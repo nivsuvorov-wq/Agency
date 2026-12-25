@@ -7190,3 +7190,42 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G290 exit result: BROWSER_LOGOUT_PASS / SERVER_SESSION_REVOKED / PROTECTED_LEAD_READ_DENIED / CSRF_COOKIE_CLEARED / SAFE_LOGIN_AFTER_RELOAD_PASS / NO_ROUTE_EXPANSION / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+
+### G291 — serialize attachment authorization with lead reassignment and reconcile the latest CI (2026-12-25)
+
+**Exact evidence — run #51848128733, tested commit `bb8b7bf0d25b212b70dc20473b94452f9bd22232`**
+- Added shared row locks to assignment-derived attachment authorization in `crm-attachment-repository.mjs`:
+  - Lead reads lock the assigned `key_leads` row.
+  - Contact reads lock the qualifying assigned lead row.
+  - Deal reads/writes lock the deal and lead rows; the existing former-booking-agent read exception remains unchanged.
+  - Property access through a deal locks the deal/lead rows; property access through a showing locks the event, event-property and attendee rows.
+- Locks are acquired by `authorizeParent` inside the same transaction that lists attachments, authorizes deletion/upload, or creates a signed download URL. A concurrent lead reassignment therefore waits for an in-flight authorized operation to finish; new authorization attempts after reassignment use the new scope.
+- Added attachment repository tests for the authorization locks and for acquiring the parent lock before signed URL issuance. Both new tests passed on Node 22.23.4, 24 and 26.
+- The attachment repository factory is not currently composed into the first-slice CRM runtime and has no current HTTP/BFF route wiring. This is repository-level defense-in-depth for a dormant candidate capability, not evidence that attachments are enabled in the ten-agent MVP.
+- Residual access contract: a signed S3-compatible download URL already issued before reassignment remains usable until expiry (adapter default 120 seconds). The existing explicit policy also allows a former booking agent to list/download deal attachments read-only after lead reassignment; upload and delete remain denied. Do not silently change either behavior without an owner-approved retention/access decision.
+
+**Same-run acceptance — run #51848128733**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- First-agency Chromium browser acceptance: PASS.
+- Employee credential lifecycle + real PostgreSQL browser acceptance: PASS.
+- Agent provisioning focused tests: PASS on Node 22.23.4 / 24 / 26.
+- Opaque session resolver unit/PostgreSQL tests: PASS on Node 22.23.4 / 24 / 26.
+- Native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: **18/21 jobs PASS**. Three Source integrity matrix jobs fail in the broad Event Core and Local Admin unit/contract suites.
+
+**Current broad-suite status — representative Node 22.23.4 run**
+- Event Core server: **834 tests, 753 PASS / 81 FAIL / 0 SKIP**.
+- Local Admin: **149 tests, 97 PASS / 50 FAIL / 2 SKIP**.
+- The new attachment authorization tests are green in all three Node matrix jobs. The broad-suite failure totals remain 81 Event Core and 50 Local Admin; the failing steps remain the known extended/deferred contracts. No test was removed, skipped, weakened or reclassified as passed.
+
+**Disposition**
+- Treat this as a repository-level concurrency hardening change, not a promotion of the attachment capability into the first-agency runtime.
+- No HTTP route, BFF allowlist, migration, dependency or role policy was added or changed.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G291 exit result: ATTACHMENT_PARENT_SCOPE_ROW_LOCKS_ADDED / ATTACHMENT_LOCK_TESTS_PASS_NODE_22_24_26 / FIRST_AGENCY_ACCEPTANCE_GREEN / BROAD_EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / ATTACHMENT_RUNTIME_NOT_MOUNTED / SIGNED_URL_RESIDUAL_WINDOW_120S / PR219_DRAFT.**
