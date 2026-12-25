@@ -198,9 +198,19 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "Lead GET handlers still lack the owner-required named-action invocation; #213/#215/#216 remain open Draft and unmergeable. Candidate CI on all three heads reports 64 Local Admin auth/UI failures and source-integrity checksum failure; no exact-base main run exists. Interaction history and reassignment remain unaccepted; contact route remains out of scope/404.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
-        "candidate_ci_status": "CI_FAILED_ON_CANDIDATE_HEADS; MAIN_GATE_A_NOT_RUN"
+        "next_blocker": "Lead GET handlers still lack the owner-required named-action invocation; #213/#215/#216 remain open Draft and unmergeable. Candidate CI on all three heads reports 64 Local Admin auth/UI failures and source-integrity checksum failure; no exact-base main run exists. Interaction history and reassignment remain unaccepted; contact route remains out of scope/404. A-45 manager workflow is only partial: main has manual intake, lead inspection and initial assignment; manager reassignment/task handoff UI exists only in PR #216. Manager interaction-history GET is not approved/wired; D-05 lead-read action invocation remains missing. A-47 role-scope source tests are authored, but record-tab tests use obsolete source markers and fail on candidate CI; no browser automation suite exists.",
+        "evidence_status": "SOURCE_AND_TEST_LINKAGE_RECONCILED; CANDIDATE_CI_FAILURES_AND_UI_TEST_DRIFT_RECORDED; ACCEPTANCE NOT UPGRADED",
+        "candidate_ci_status": "CI_FAILED_ON_CANDIDATE_HEADS; MAIN_GATE_A_NOT_RUN",
+        "test_paths": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-scope-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-assignment-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/task-scope-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-scope-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-list-request-sequence.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-ui-request-sequence.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-record-tab-deep-link.test.mjs"
+        ]
       }
     },
     {
@@ -248,7 +258,12 @@
         "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Provider/webhook ingress E2E and Gate A manual-intake acceptance remain NOT_RUN. Existing candidate PostgreSQL CI fails earlier at createManualLead because the acceptance fixture supplies unsupported property/interestType/status and omits required requestType='purchase'; source/test contract mismatch must be corrected before this test can establish acceptance.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
-        "candidate_ci_status": "FAIL_SHARED_TEST_FIXTURE_ON_PR_213_215_216; MAIN_GATE_A_NOT_RUN"
+        "candidate_ci_status": "FAIL_SHARED_TEST_FIXTURE_ON_PR_213_215_216; MAIN_GATE_A_NOT_RUN",
+        "test_paths": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/manual-lead-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs"
+        ]
       }
     },
     {
@@ -301,8 +316,19 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "PR #175 is merged and route/UI source is wired; runtime/browser and catalogue provenance/staleness acceptance remain NOT_RUN.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED"
+        "next_blocker": "A-29–A-34 source and authored-test mapping is complete, but all main Gate A rows remain NOT_RUN. Catalogue PostgreSQL assertions have not run; Local Admin BFF catalogue integration uses a stub upstream, not the real Event Core. The catalog UI loader has no request-sequence guard; its authored request-sequence test expects an obsolete renderer marker and fails in candidate CI. A-31/A-32 correctly model external availability as source observation with required timestamps, not a reservation. Runtime/browser acceptance remains NOT_RUN.",
+        "evidence_status": "SOURCE_AND_TEST_LINKAGE_RECONCILED; CANDIDATE_UI_TEST_DRIFT_IDENTIFIED; ACCEPTANCE NOT UPGRADED",
+        "test_paths": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-contract.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-http.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/real-estate-catalog-postgres-assertions.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-catalog-navigation.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/catalogue-bff-http-integration.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/catalog-ui-request-sequence.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/auth-proxy-mode.integration.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs"
+        ]
       }
     },
     {
@@ -377,9 +403,16 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "D-11 property-state semantics remain OPEN. Current main Buyer Matching repository and PostgreSQL fixture use key_properties.status while active migration 023 defines external_availability only; clean-database PostgreSQL acceptance is blocked. #213 contains a candidate correction but remains open Draft; SQL/PostgreSQL parity and browser acceptance NOT_RUN; AP-01 held-showing positive path remains deferred. Candidate Event Core PostgreSQL CI fails before Buyer Matching assertions at the manual-lead acceptance fixture; this does not validate or invalidate the Buyer Matching query path.",
+        "next_blocker": "D-11 property-state semantics remain OPEN. Current main Buyer Matching repository and PostgreSQL fixture use key_properties.status while active migration 023 defines external_availability only; clean-database PostgreSQL acceptance is blocked. #213 contains a candidate correction but remains open Draft; SQL/PostgreSQL parity and browser acceptance NOT_RUN; AP-01 held-showing positive path remains deferred. Candidate Event Core PostgreSQL CI fails before Buyer Matching assertions at the manual-lead acceptance fixture; this does not validate or invalidate the Buyer Matching query path. A-46 UI source displays assigned-lead requirements, suggestions and shortlist controls, but no dedicated Buyer Matching UI contract test exists. Buyer Matching PostgreSQL assertions are authored only; candidate CI fails earlier at manual-lead fixture setup and does not reach these assertions.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
-        "candidate_ci_status": "PR_213_POSTGRES_CI_BLOCKED_BEFORE_BUYER_MATCHING_BY_MANUAL_LEAD_FIXTURE; D-11 PROPERTY_STATE_SCHEMA_DRIFT_REMAINS_BLOCKING; MAIN_GATE_A_NOT_RUN"
+        "candidate_ci_status": "PR_213_POSTGRES_CI_BLOCKED_BEFORE_BUYER_MATCHING_BY_MANUAL_LEAD_FIXTURE; D-11 PROPERTY_STATE_SCHEMA_DRIFT_REMAINS_BLOCKING; MAIN_GATE_A_NOT_RUN",
+        "test_paths": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-explainer.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-evaluator.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-sql-parity.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-postgres-assertions.mjs"
+        ]
       }
     },
     {
