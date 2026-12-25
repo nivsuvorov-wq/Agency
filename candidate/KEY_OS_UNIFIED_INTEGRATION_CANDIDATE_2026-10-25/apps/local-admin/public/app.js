@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, interactions: { leadId: null, items: [], loading: false, error: '' }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', loading: false, error: '', selectedId: null }, loading: false, error: '' };
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -182,6 +182,36 @@ async function crmRequest(path, options = {}) {
     throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
   }
   return body;
+}
+async function loadLeadInteractions(leadId) {
+  const state = crmState.interactions;
+  state.leadId = leadId; state.items = []; state.loading = true; state.error = '';
+  renderCrmWorkspace();
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions?limit=50');
+    if (crmState.selectedLeadId !== leadId) return;
+    state.items = Array.isArray(result.items) ? result.items : [];
+  } catch (error) {
+    if (crmState.selectedLeadId === leadId) state.error = error.message;
+  } finally {
+    if (crmState.selectedLeadId === leadId) { state.loading = false; renderCrmWorkspace(); }
+  }
+}
+function renderLeadInteractionHistory(lead) {
+  const state = crmState.interactions;
+  if (state.leadId !== lead.lead_id) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-empty">Загрузка истории…</p></section>';
+  const labels = { phone: 'Телефон', messenger: 'Мессенджер', email: 'Email', meeting: 'Встреча', other: 'Другое',
+    inbound: 'Входящее', outbound: 'Исходящее', internal: 'Внутреннее' };
+  const items = state.items.map(item => '<article class="crm-task"><div><strong>' +
+    esc(labels[item.channel] || item.channel) + ' · ' + esc(labels[item.direction] || item.direction) +
+    '</strong><small>' + esc(item.actor_name || 'Сотрудник') + '</small><time>' +
+    esc(fmtDate(item.occurred_at, true)) + '</time></div></article>').join('');
+  return '<section class="crm-panel crm-interaction-history"><div class="crm-panel-heading"><div><p class="eyebrow">ИСТОРИЯ</p><h3>Взаимодействия</h3></div><span class="crm-muted">' +
+    state.items.length + '</span></div>' +
+    (state.error ? '<p class="crm-form-error" role="alert">' + esc(state.error) + '</p>' :
+      state.loading ? '<p class="crm-empty">Загрузка истории…</p>' :
+      items || '<p class="crm-empty">Взаимодействий пока нет.</p>') +
+    '<p class="crm-hint">Показаны канал, направление, сотрудник и время. Свободные заметки не включены в эту проекцию.</p></section>';
 }
 async function loadBuyerMatching(leadId) {
   if (!leadId) return;
@@ -303,7 +333,7 @@ function renderCrmWorkspace() {
         : '<div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div>') + '<div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Потребность покупателя</dt><dd>' +
       esc(selected.interest || 'Не указана') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
-      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
+      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + (agent ? renderLeadInteractionHistory(selected) : '') + '</section>';
   }
   if (selected?.request_type === 'purchase') detail += renderBuyerMatchingPanel(selected);
   else if (selected) detail += '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
@@ -451,7 +481,7 @@ async function loadCrmWorkspace() {
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
-  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); }
+  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); if (crmState.selectedLeadId && crmState.user?.role === 'agent' && crmState.interactions.leadId !== crmState.selectedLeadId) loadLeadInteractions(crmState.selectedLeadId); }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', event => {
@@ -560,7 +590,7 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); loadBuyerMatching(crmState.selectedLeadId); return; }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); loadBuyerMatching(crmState.selectedLeadId); if (crmState.user?.role === 'agent') loadLeadInteractions(crmState.selectedLeadId); return; }
   if (event.target.closest('[data-bm-refresh]')) { loadBuyerMatching(crmState.selectedLeadId); return; }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
@@ -659,6 +689,7 @@ document.addEventListener('submit', async event => {
     });
     delete form.dataset.idempotencyKey;
     toast('Взаимодействие и следующая задача сохранены атомарно.');
+    await loadLeadInteractions(form.dataset.leadId);
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
   finally { if (button.isConnected) button.disabled = false; }
