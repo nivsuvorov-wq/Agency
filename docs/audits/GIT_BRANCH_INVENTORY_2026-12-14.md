@@ -897,3 +897,11 @@ Compared the first 10 nonstandard refs against main:
 - Employee-login service branch 18/3: three auth source/test files differ from main; preserve as donor for targeted auth review, no replacement.
 
 No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
+
+## 13.1G214 — CFO/chore/CI/design branch audit (2026-12-25)
+
+Compared CFO Cockpit demo 10/2; CI consolidation 22/13; repository organization 6/11; Node22 package support 7/5; post-stabilization/cleanup/foundation refs as ancestors; lockfile repair workflow 1/1; PostgreSQL16 CI snapshot 46/209; Node compatibility workflow 2/1; lead-assignment design 18/1; docs-status refresh 4/4.
+
+Disposition: preserve old archive/CFO/CI snapshots as provenance; no bulk merge, workflow activation, lockfile transplant or acceptance claim. Main policy/docs remain authoritative. Three chore refs are ancestors with no tree delta.
+
+No refs/source changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance.
