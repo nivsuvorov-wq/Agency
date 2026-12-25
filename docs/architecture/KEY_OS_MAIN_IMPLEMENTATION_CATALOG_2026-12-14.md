@@ -558,3 +558,14 @@ Donor status refresh: #180, #181, #182, #183, #184, #186, #187, #192, #196, #201
 Known current-main Buyer Matching blocker: migration 023 defines key_properties.external_availability, not key_properties.status; current-main Buyer Matching repository and PostgreSQL assertion fixture refer to status. D-11 remains OPEN. This catalog records the static mismatch; no owner decision or source fix is implied. PR #213 carries a schema-aligned candidate revision but remains unmerged.
 
 No tests, GitHub Actions, PostgreSQL, runtime, browser or deployment acceptance were run for this refresh.
+## 6B. Candidate CI evidence refresh — G246 (2026-12-25)
+
+Exact PR-head check results: #213 6/17 success, #215 7/17 success, #216 6/16 success. All three are still OPEN/DRAFT and all have failing checks. Narrow Argon2id and opaque-session resolver checks pass; this does not accept Gate A auth/session behavior.
+
+Shared candidate failures:
+- Local Admin auth/UI suite: 64 failures on each candidate. `lead-list-request-sequence` and marketing UTM/campaign projection assertions are named examples. No base-main run exists, so pre-existing vs candidate-introduced remains unresolved.
+- Source integrity: all three candidates fail the SHA-256 check for `apps/event-core/server/package-lock.json`. The lockfile blob is identical on main and all candidate heads, so this is a main-shared baseline checksum mismatch, not a change introduced by these PRs. Main itself has no check run.
+- Event Core PostgreSQL acceptance: all three candidates fail at manual-lead creation because the fixture passes unsupported `property`, `interestType`, `status` and omits required `requestType='purchase'`. The repository source blob is identical on main and all three candidate heads. This is a shared source/test contract mismatch; do not weaken repository validation to accommodate the stale fixture.
+- PR #213's separate spike proof fails on missing `i.calendar_event_id` in the legacy spike schema; PR #215's equivalent proof passes. This is not current first-slice runtime acceptance.
+
+Gate A matrix remains NOT RUN on main. Candidate CI evidence is recorded separately from main acceptance. Buyer Matching still has its independent D-11 property-state schema blocker; its candidate PostgreSQL run fails earlier at manual-lead fixture setup and does not reach Buyer Matching assertions.
