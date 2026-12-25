@@ -982,3 +982,9 @@ No source/branch changes; no tests/Actions/DB/SQL/runtime/browser/deployment acc
 PR #213 runtime now takes `enableAp01Calendar=false` by default, validates the option as boolean, and only constructs calendar/showing-feedback repositories when explicitly enabled. The ordinary server entrypoint passes no flag, so AP-01 routes return 404 and do not query deferred tables. Added a test for default no-query/404 and explicit opt-in. SQL remains deferred/unregistered. Commits `389312c` and `908a952`; tests not run.
 
 PR #213 head `908a95222187cc9658c46bdd7f018a7dc0f9dae0`; open Draft/unmerged/not mergeable; main→candidate 31 ahead/82 behind/60 paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`.
+
+## 13.1G222 — AP-01 interaction route bypass closed (2026-12-25)
+
+Ordinary interaction POST accepted `calendarEventId` even when calendar routes were disabled, creating a path to deferred `key_calendar_events`. Added fail-closed check in `crm-http.mjs`: return 404 before lead lookup/transaction when calendar repository is absent. Added runtime test asserting no calendar reads or interaction writes. Commits `5f02edf` and `766e557`; tests not run.
+
+PR #213 head `766e557416636d92be4527c2e0b60665a692143a`; open Draft/unmerged/not mergeable; 33 ahead/84 behind/60 paths.
