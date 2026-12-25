@@ -28,25 +28,51 @@ function assertLocalDatabase(databaseUrl) {
   }
   return target;
 }
-async function readHidden(prompt) {
-  if (!stdin.isTTY || typeof stdin.setRawMode !== 'function') throw new Error('interactive_tty_required_for_password_input');
-  stdout.write(prompt);
+async function readTtyLine(prompt, { echo = false } = {}) {
+  if (!stdin.isTTY || typeof stdin.setRawMode !== 'function') throw new Error('interactive_tty_required');
   stdin.setRawMode(true);
   stdin.resume();
   stdin.setEncoding('utf8');
   return new Promise((resolvePromise, reject) => {
     let value = '';
+    const cleanup = () => {
+      stdin.removeListener('data', onData);
+      stdin.setRawMode(false);
+      stdin.pause();
+    };
     const onData = chunk => {
       for (const char of chunk) {
-        if (char === '\u0003') { cleanup(); reject(new Error('cancelled')); return; }
-        if (char === '\r' || char === '\n') { cleanup(); stdout.write('\n'); resolvePromise(value); return; }
-        if (char === '\u007f' || char === '\b') { value = Array.from(value).slice(0, -1).join(''); continue; }
-        if (char >= ' ' && char !== '\u007f') value += char;
+        if (char === '\u0003') {
+          cleanup();
+          stdout.write('\n');
+          reject(new Error('cancelled'));
+          return;
+        }
+        if (char === '\r' || char === '\n') {
+          cleanup();
+          stdout.write('\n');
+          resolvePromise(value);
+          return;
+        }
+        if (char === '\u007f' || char === '\b') {
+          if (value.length > 0) {
+            value = Array.from(value).slice(0, -1).join('');
+            if (echo) stdout.write('\b \b');
+          }
+          continue;
+        }
+        if (char >= ' ' && char !== '\u007f') {
+          value += char;
+          if (echo) stdout.write(char);
+        }
       }
     };
-    const cleanup = () => { stdin.removeListener('data', onData); stdin.setRawMode(false); stdin.pause(); };
     stdin.on('data', onData);
+    stdout.write(prompt);
   });
+}
+async function readHidden(prompt) {
+  return readTtyLine(prompt);
 }
 function isManager(actor) { return ['manager', 'admin'].includes(actor?.role); }
 function createProvisioningPolicies() {
@@ -109,11 +135,10 @@ async function main() {
     if (agentPassword !== confirmation) throw new Error('password_confirmation_mismatch');
     if (agentPassword === managerPassword) throw new Error('agent_password_must_differ_from_manager_password');
     if (Buffer.byteLength(agentPassword, 'utf8') > 1024) throw new Error('password_exceeds_1024_byte_limit');
-    const confirmationText = await new Promise(resolvePromise => {
-      const confirmRl = createInterface({ input: stdin, output: stdout });
-      stdin.resume();
-      confirmRl.question('\nCreate agent in local database "' + target.pathname.slice(1) + '"? Type CREATE AGENT: ', answer => { confirmRl.close(); resolvePromise(answer); });
-    });
+    const confirmationText = await readTtyLine(
+      '\nCreate agent in local database "' + target.pathname.slice(1) + '"? Type CREATE AGENT: ',
+      { echo: true }
+    );
     if (confirmationText !== 'CREATE AGENT') throw new Error('agent_provisioning_confirmation_failed');
     repository = createEmployeeCredentialRepository({
       pool,
