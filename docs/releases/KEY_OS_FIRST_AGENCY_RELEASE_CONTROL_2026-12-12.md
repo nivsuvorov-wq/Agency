@@ -5801,3 +5801,59 @@ This overlay refines G236's file/dependency map; it does not repeat the inventor
 
 **Current active item: SYNC-03 — reconcile data model and migrations.**
 **Next action:** compare the live-main SQL schema files and migrations 001–025 against the runtime repository queries and their unit/PostgreSQL assertion tests; identify schema objects with no consumer, repository queries with no migration support, and test/schema drift. Separately map PR #213's deferred AP-01 migrations against PR #204's approved sparse sequence, without registering or executing any migration.
+
+
+### G240 — live-main migration/schema consumer reconciliation (2026-12-25)
+
+**Baseline**
+- Live main: 5936c019f135c756e55ce3ca8226c1519f002c67; recursive tree dd75e6b0a67bdffb895207586df68f9c106e54b8, 1,038 entries, truncated=false.
+- Active manifest blob 9656df2ba9514deec38ba4bfa5d6ba17945ec453: exactly 25 entries, 001_init.sql through 025_buyer_matching_v2_requirement_metadata.sql.
+- Current-main migration runner blob 5047cf5c413094a6c487e6f6573d59c265fee8e5 validates the exact reviewed 001–025 sequence; it does not auto-discover SQL files. Preflight scripts and all sql/deferred/** donors are outside the manifest.
+- Current-main runner tests author the 25-entry fresh-install, idempotency, checksum-drift, unknown-ledger and rollback contracts. These are source tests only; none were executed in this checkpoint.
+
+**Current-main migration → source consumer map**
+| Migration | Schema capability | Source consumer / status |
+|---|---|---|
+| 001 | contacts, leads, lead events | ingress lead repository and first-slice CRM repositories |
+| 002, 007 | phone-key normalization revisions | contacts/manual-lead repository; sequential migration history |
+| 003 | users, interactions, tasks | CRM repository, lead/task/contact scopes |
+| 004, 009 | lead owner FK and relational lead/contact/interaction/task integrity | lead/task/contact/CRM repositories |
+| 005, 006 | append-only audit table and mutation/truncate guards | CRM, assignment, catalog, session and command repositories |
+| 008 | lead/task cursor and scope indexes | lead/task scoped list queries |
+| 010, 017, 020 | task assignment version; immutable lead/task assignment and command history; CRM history constraints | assignment runtime, task scope, audit/history repositories |
+| 011 | deals and deal audit | deal-repository.mjs source exists; not composed by first-slice-crm-runtime.mjs |
+| 012 | finance commission bases, expenses, movements and audit | finance-repository.mjs source exists; not composed by first-slice CRM runtime |
+| 013–016 | sessions, credentials/activation, Argon2 constraint, login rate limits | session store, credential reader and login runtime; current login runtime composes sessions/rate limiter |
+| 018–019 | MFA state and pre-auth challenges | repositories/services exist, but login runtime explicitly returns mfa_deferred/404 and does not initialize MFA keys, challenge storage or TOTP; schema is intentionally dormant for this slice |
+| 021 | background jobs and attempts | background-job repository exists; not composed by first-slice CRM runtime. Job-scheduler repository additionally references key_job_schedules and key_job_schedule_occurrences, whose donor migration remains under deferred/pr151/021_job_scheduler.sql, not active |
+| 022 | purchase-only lead request type | manual lead repository and request-type validation |
+| 023 | developers, projects, properties, property history and catalog commands | real-estate catalog repository; also Buyer Matching joins catalog |
+| 024 | buyer requirements and property shortlist | Buyer Matching repository |
+| 025 | Buyer Matching V2 requirement metadata and checks | Buyer Matching SQL evaluator/repository and SQL/JS parity contract |
+
+This map distinguishes source presence from runtime wiring. Deal/finance, job queue/scheduler and MFA modules are not silently promoted to the 10-agent first-slice runtime merely because their migrations or repositories exist.
+
+**Buyer Matching ↔ AP-01 dependency is explicitly gated**
+- Current-main Buyer Matching shortlist reads and ordinary proposed/rejected/removed updates use active 023–025 catalogue/requirements tables.
+- Transition to the presented state probes to_regclass('key_calendar_event_properties') first. If AP-01 schema is absent, it returns showing_evidence_unavailable before querying calendar tables; if present, it requires a completed held showing for the same lead and property.
+- buyer-matching-repository.test.mjs explicitly covers the absent-schema rejection and the missing-held-showing rejection. Therefore these references are a guarded future integration seam, not an unconditional query against a missing active table.
+- No calendar/showing table is created by active migrations 001–025.
+
+**AP-01 sequence reconciliation: #204 decision vs current main and #213 candidate**
+- PR #204's owner-approved sparse sequence is 028 attachments; 029 calendar events/attendees; 030 showing integrity; 031 no-show recontact task intentionally deferred; 032 event/property links; 033 calendar command idempotency; 034 intentionally unused because Buyer Matching V2 metadata already exists in active 025; 035 per-property showing feedback.
+- PR #213 head 413aeeca7bc896b12c6742e08c098a9ac8fed17b carries exactly six canonical files under sql/deferred/ap01/: 028, 029, 030, 032, 033 and 035. It omits 031 and 034 as required. Its migration-runner test asserts these files remain outside the active 001–025 manifest and exercises a future sparse version suffix [28,29,30,32,33,35] while preserving the original 001–025 prefix.
+- Current main does not yet contain the canonical deferred/ap01/ folder. It still has older donor copies under deferred/pr151/ and deferred/pr154/: attachment 034 plus scan/review refinements 058/059; calendar 035; showing integrity 054; no-show follow-up 055; property links 057; feedback 063; command idempotency 074. These are provenance donors, not the canonical AP-01 sequence and not active migrations.
+- The canonical #213 AP-01 files consolidate/refine those older donor slices: 028 combines attachment metadata/lifecycle with scan/review state; 029 is the canonical calendar base; 030 is showing integrity; 032 links calendar events to catalogue properties; 033 adds command idempotency; 035 adds append-only per-property feedback. Keep old donor paths for now; no deletion or replacement is authorized by this static map.
+- PR #213 also contains unrelated deferred/pr151/ and deferred/pr154/ donors. Do not treat the presence of canonical AP-01 files on that branch as authorization to merge the full PR. G239's REWORK/SPLIT disposition remains controlling.
+
+**Schema/test drift and unresolved boundaries**
+1. Active manifest and current runner agree on 001–025; sparse AP-01 support is candidate-only in #213 and must not be copied without the approved split/review.
+2. The background-job scheduler source references schedule tables whose migration is still deferred; neither scheduler nor worker is mounted by the first-slice runtime. Treat as dormant source, not a live capability.
+3. Deal and finance repositories consume 011/012 schema but are outside the current first-slice runtime composition; their independent runtime/API acceptance remains unproven.
+4. MFA schema and repository source exist, but login runtime explicitly defers MFA; do not activate MFA as a consequence of schema presence.
+5. The AP-01 presented shortlist transition is correctly guarded by an optional schema probe and a held-showing query; this dependency remains unavailable until the complete AP-01 sequence is separately accepted.
+6.. All tests and PostgreSQL assertion files inspected remain AUTHORED_NOT_RUN. No PostgreSQL connection, schema introspection, migration execution, Actions, runtime or browser test occurred. Actual database migration history remains UNKNOWN_NOT_VERIFIED.
+
+**SYNC-03 status:** ACTIVE — active 001–025, principal first-slice consumers, dormant/out-of-slice repositories, and AP-01 canonical-vs-donor numbering are mapped. No SQL, manifest, source, branch or PR was changed.
+
+**Next action:** perform the column/constraint-level reconciliation for the first-slice schema: compare migrations 003/004/005/006/008/009/010/017/020/022/023/024/025 against repository SELECT/INSERT/UPDATE predicates and unit/PostgreSQL assertion contracts; record any column, FK, check, trigger, index or authorization expectation that is absent, stale or only statically asserted. Keep all DB/CI execution blocked.
