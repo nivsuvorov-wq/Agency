@@ -1104,3 +1104,12 @@ The dated baseline and its feature-branch source findings are historical; the cu
 
 The feature-branch baseline rows for Calendar/Showings, Deals/Lifecycle and Deal Document Register are historical branch evidence, not current-main capabilities. Current main's active Event Core manifest is 001–025. Migration 011 supplies the base key_deals table; lifecycle base migration 026 and handoff extension 061 remain deferred under sql/deferred/pr151/. Calendar event/reminder migrations 035/036 and deal document register migration 066 under sql/deferred/pr154/are also deferred. The current first-slice runtime does not compose calendar, deal-lifecycle or deal-document-register repositories; crm-http.mjs has no calendar, deal-lifecycle or deal-document routes, and Local Admin BFF/current UI has no matching paths. Calendar reminder handler source registration is not a calendar producer/runtime. Current status: BASE DEAL SCHEMA SOURCE/ACTIVE; DEAL LIFECYCLE, BOOKING, CALENDAR/SHOWING AND DOCUMENT REGISTER NOT MOUNTED / NOT ACCEPTED. This supplements §§39–G137 and does not change any business rule or migration. No database, migration, test, Actions, runtime or browser was run.
 
+
+
+## G256 — bounded current-main source remediation (2026-12-25)
+
+- D-05 lead collection/detail GET named-action enforcement is present in main; focused test verifies authorization precedes repository access.
+- A-12/A-44/A-49 logout and session restoration are source-wired through Event Core and Local Admin BFF. Login sets a host-only session-bound CSRF bootstrap cookie; reload validates `/api/crm/me`; logout revokes the current session and clears both cookies.
+- D-06/D-07/A-24 manager reassignment UI is ported into main from the PR #216 donor without merging it. The flow requires a reason and explicit recipient per open task, carries expected versions/idempotency and requires refresh after stale conflicts.
+- A-48 catalogue loader now has immutable request snapshots, sequence ownership and invalidation on workspace/search changes; the focused test is source-aligned.
+- All focused tests remain NOT RUN. Gate A A-01–A-49 remains NOT RUN; no CI, PostgreSQL, SQL, browser or production acceptance is claimed. PR #216 remains Draft as provenance; no branches/PRs were mutated.
