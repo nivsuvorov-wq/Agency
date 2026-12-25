@@ -25,8 +25,8 @@ function normalizeCommand(leadIdInput, input) {
   if (!['in_progress', 'closed'].includes(toStatus)) throw invalid('status');
   if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1) throw invalid('expected_version');
   if (typeof input.requestId !== 'string' || !input.requestId.trim() || input.requestId.trim().length > 200) throw invalid('request_id');
-  const reason = input.reason == null ? '' : input.reason.trim();
   if (typeof input.reason !== 'undefined' && input.reason !== null && typeof input.reason !== 'string') throw invalid('reason');
+  const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
   if (reason.length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(reason)) throw invalid('reason');
   if (toStatus === 'closed' && !reason) throw invalid('closure_reason');
   return { leadId, toStatus, expectedVersion: input.expectedVersion, requestId: input.requestId.trim(), reason };
