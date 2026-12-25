@@ -65,32 +65,36 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
 });
 
 test('lead list and detail require role-specific D-05 actions before repository access', async () => {
-  const checked = [];
-  const agentCalls = [];
+  const agentSequence = [];
   const agent = harness({
-    authorizeAction: async (p, action) => { checked.push([p.role, action]); return action === 'lead.read.assigned'; },
+    authorizeAction: async (p, action) => { agentSequence.push(['action', p.role, action]); return action === 'lead.read.assigned'; },
     leadRepository: {
-      async listAssignedLeads() { agentCalls.push('list'); return []; },
-      async getAssignedLead() { agentCalls.push('detail'); return { lead_id: leadId }; }
+      async listAssignedLeads() { agentSequence.push(['repository', 'list']); return []; },
+      async getAssignedLead() { agentSequence.push(['repository', 'detail']); return { lead_id: leadId }; }
     }
   });
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads' })).status, 200);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 200);
-  assert.deepEqual(checked, [['agent', 'lead.read.assigned'], ['agent', 'lead.read.assigned']]);
-  assert.deepEqual(agentCalls, ['list', 'detail']);
+  assert.deepEqual(agentSequence, [
+    ['action', 'agent', 'lead.read.assigned'], ['repository', 'list'],
+    ['action', 'agent', 'lead.read.assigned'], ['repository', 'detail']
+  ]);
 
-  const managerChecks = [];
+  const managerSequence = [];
   const manager = harness({
     resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
-    authorizeAction: async (p, action) => { managerChecks.push([p.role, action]); return action === 'lead.read.agency'; },
+    authorizeAction: async (p, action) => { managerSequence.push(['action', p.role, action]); return action === 'lead.read.agency'; },
     leadRepository: {
-      async listAllLeadsForManager() { return []; },
-      async getLeadForManager() { return { lead_id: unassignedLeadId }; }
+      async listAllLeadsForManager() { managerSequence.push(['repository', 'list']); return []; },
+      async getLeadForManager() { managerSequence.push(['repository', 'detail']); return { lead_id: unassignedLeadId }; }
     }
   });
   assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads' })).status, 200);
   assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + unassignedLeadId })).status, 200);
-  assert.deepEqual(managerChecks, [['manager', 'lead.read.agency'], ['manager', 'lead.read.agency']]);
+  assert.deepEqual(managerSequence, [
+    ['action', 'manager', 'lead.read.agency'], ['repository', 'list'],
+    ['action', 'manager', 'lead.read.agency'], ['repository', 'detail']
+  ]);
 
   for (const authorizeAction of [null, async () => false, async () => { throw new Error('policy_unavailable'); }]) {
     const denied = harness({ authorizeAction, leadRepository: {
