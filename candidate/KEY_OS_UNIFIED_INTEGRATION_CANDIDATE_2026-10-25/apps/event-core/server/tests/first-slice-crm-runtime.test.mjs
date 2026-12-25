@@ -116,6 +116,29 @@ test('CRM runtime refuses incomplete auth or a non-canonical pool', () => {
   assert.throws(() => createFirstSliceCrmRuntime({ pool: fakePool() }), /complete_employee_auth_runtime_required/);
 });
 
+test('AP-01 calendar and showing-feedback routes stay disabled until explicitly enabled', async () => {
+  const disabledPool = fakePool();
+  const disabled = createFirstSliceCrmRuntime({ pool: disabledPool, authRuntime: authRuntime('agent') });
+  const url = '/api/crm/calendar/events?from=2026-12-25T00:00:00.000Z&to=2026-12-26T00:00:00.000Z';
+  assert.equal((await disabled.handleCrmRequest({ method: 'GET', url })).status, 404);
+  assert.equal(disabledPool.calls.some(call => call.sql.includes('FROM key_calendar_events')), false,
+    'disabled AP-01 routes must not touch deferred calendar tables');
+  assert.equal((await disabled.handleCrmRequest({
+    method: 'GET',
+    url: '/api/crm/calendar/events/123e4567-e89b-42d3-a456-426614174000/property-feedback'
+  })).status, 404);
+  assert.equal(disabledPool.calls.some(call => call.sql.includes('key_calendar_event_property_feedback')), false);
+
+  const enabledPool = fakePool();
+  const enabled = createFirstSliceCrmRuntime({
+    pool: enabledPool,
+    authRuntime: authRuntime('agent'),
+    enableAp01Calendar: true
+  });
+  assert.equal((await enabled.handleCrmRequest({ method: 'GET', url })).status, 200);
+  assert.equal(enabledPool.calls.some(call => call.sql.includes('FROM key_calendar_events e')), true);
+});
+
 test('composed CRM handler reads through scoped repositories and denies manager task access', async () => {
   const pool = fakePool();
   const runtime = createFirstSliceCrmRuntime({ pool, authRuntime: authRuntime('agent') });
