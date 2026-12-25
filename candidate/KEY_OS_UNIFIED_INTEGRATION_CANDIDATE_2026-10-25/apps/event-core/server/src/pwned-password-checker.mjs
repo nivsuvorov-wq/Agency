@@ -56,7 +56,8 @@ export function createPwnedPasswordChecker({
   }
 
   return async function isCommonOrCompromised(password) {
-    if (typeof password !== 'string' || password.length === 0) {
+    if (typeof password !== 'string' || password.length === 0 ||
+        Buffer.byteLength(password, 'utf8') > 1024) {
       throw new TypeError('invalid_password_for_compromise_check');
     }
 
@@ -65,6 +66,7 @@ export function createPwnedPasswordChecker({
     const suffix = digest.slice(5);
     const response = await fetchImpl(RANGE_URL + prefix, {
       method: 'GET',
+      redirect: 'error',
       headers: {
         'Add-Padding': 'true',
         'User-Agent': USER_AGENT
