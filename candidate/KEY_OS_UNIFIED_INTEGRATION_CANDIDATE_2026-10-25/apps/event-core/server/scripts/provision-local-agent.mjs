@@ -111,6 +111,7 @@ async function main() {
     if (Buffer.byteLength(agentPassword, 'utf8') > 1024) throw new Error('password_exceeds_1024_byte_limit');
     const confirmationText = await new Promise(resolvePromise => {
       const confirmRl = createInterface({ input: stdin, output: stdout });
+      stdin.resume();
       confirmRl.question('\nCreate agent in local database "' + target.pathname.slice(1) + '"? Type CREATE AGENT: ', answer => { confirmRl.close(); resolvePromise(answer); });
     });
     if (confirmationText !== 'CREATE AGENT') throw new Error('agent_provisioning_confirmation_failed');
