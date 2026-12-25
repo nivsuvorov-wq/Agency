@@ -137,3 +137,15 @@
 @media(max-width:720px){.crm-bm-grid{grid-template-columns:1fr}.crm-bm-wide{grid-column:auto}.crm-bm-item{grid-template-columns:1fr}.crm-bm-suggestion-head{display:block}}
 
 .crm-bm-importance{border:1px solid var(--line,#e1e5eb);border-radius:9px;padding:10px}.crm-bm-importance summary{cursor:pointer;font-size:12px;font-weight:650}.crm-bm-importance .crm-bm-grid{margin-bottom:2px}
+
+
+.crm-timeline-panel{padding-bottom:14px}
+.crm-timeline-list{display:grid;gap:0;padding:0 20px}
+.crm-timeline-item{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid #f0f2f6;min-width:0}
+.crm-timeline-item:last-child{border-bottom:0}
+.crm-timeline-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.crm-timeline-heading strong{font-size:11px;color:#30394b}
+.crm-timeline-heading time,.crm-timeline-item small{font-size:10px;color:#929aaa;white-space:nowrap}
+.crm-timeline-item p{margin:0;color:#6f7a8d;font-size:10px;line-height:1.55;overflow-wrap:anywhere}
+.crm-timeline-item .crm-timeline-notes{white-space:pre-wrap;overflow-wrap:anywhere}
+.crm-timeline-panel>[data-crm-timeline-more]{margin:12px 20px 0}
