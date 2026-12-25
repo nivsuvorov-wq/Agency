@@ -43,6 +43,12 @@
 
 - [Gate A acceptance matrix](audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md) — prepared checks only; execution requires explicit Release Control authorization.
 
+- [PR #213 — AP-01 consolidated candidate](https://github.com/nivsuvorov-wq/Agency/pull/213) — OPEN/DRAFT, deferred migrations, not mergeable against current main.
+- [PR #215 — agent-scoped interaction history](https://github.com/nivsuvorov-wq/Agency/pull/215) — OPEN/DRAFT, API/BFF/UI candidate, not integrated.
+- [PR #216 — manager reassignment UI](https://github.com/nivsuvorov-wq/Agency/pull/216) — OPEN/DRAFT, full Local Admin suite and browser acceptance unresolved.
+
+All three PRs are candidates, not accepted main functionality. Current status and integration order are controlled only by Release Control.
+
 - [End-to-end architecture audit](audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md) — supporting architecture evidence; subordinate to Release Control.
 
 ## Repository stabilization evidence
