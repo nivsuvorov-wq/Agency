@@ -7731,3 +7731,25 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G310 exit result: LOCAL_ADMIN_AUTH_FOCUSED_17_OF_17_PASS / FULL_THREE_NODE_MATRIX_RETAINED / DUPLICATE_FULL_SUITE_NOT_REEXECUTED / NO_TESTS_WEAKENED / SOURCE_TREE_RUN_PENDING / PR219_DRAFT.**
+
+
+
+### G311 — generic custom-field repository security-contract diagnosis (2026-12-26)
+
+**Scope and evidence**
+- Inspected the exact PR head immediately preceding this entry, source `apps/event-core/server/src/object-field-metadata-repository.mjs`, its test `tests/object-field-metadata-repository.test.mjs`, `first-slice-crm-runtime.mjs` and `crm-http.mjs`.
+- CI test 684, `listObjects filters role-hidden fields and never returns field settings`, fails because `hidden_agent` is returned to an agent. The same test also requires that raw field `settings` are not returned.
+- CI test 683, `custom field writes hold the lead assignment lock through commit`, fails because the implementation has no transaction-scoped assignment/record lock. The method checks record assignment before opening any transaction, optionally uses `pool.connect()`, then writes without revalidating ownership under lock.
+- `mapField` returns the `settings` object. `listObjects` maps all active fields without filtering by principal role. This confirms a real authorization/data-minimization defect in the generic metadata repository if called.
+- The write method only obtains a client if `pool.connect` exists; it does not require a transaction-capable pool, does not acquire the assignment row `FOR SHARE`, and does not hold the parent record lock through commit. The test's required lock contract is not implemented.
+
+**Reachability / product-scope boundary**
+- `first-slice-crm-runtime.mjs` does not import or instantiate `createObjectFieldMetadataRepository`; `crm-http.mjs` has no generic object/custom-field routes. No path from the currently composed first-agency runtime to this repository was found in the inspected composition.
+- Therefore these are confirmed defects in a dormant generic subsystem, not evidence that an agent can currently reach the route through the enabled first-agency MVP. Do not describe the generic custom-field subsystem as enabled or safe.
+- Because this repository is outside the approved first-agency slice, do not mount it, add routes, migrations or UI, or broaden MVP scope as part of this diagnosis. If/when promoted, role filtering and transactional assignment-lock requirements are mandatory security acceptance criteria.
+
+**Disposition**
+- No application code, route, permission, migration, test or dependency was changed in this diagnosis. No test was removed, skipped, weakened or quarantined.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G311 exit result: DORMANT_CUSTOM_FIELD_ROLE_FILTER_DEFECT_CONFIRMED / ASSIGNMENT_LOCK_CONTRACT_MISSING / NOT_REACHABLE_FROM_FIRST_AGENCY_RUNTIME / NO_SCOPE_EXPANSION / PR219_DRAFT.**
