@@ -6729,3 +6729,19 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | Release gate | INTERNAL_ONLY / NOT_PRODUCTION_APPROVED. No production DB, client data, deployment, PR, merge or main update. |
 
 **G282 exit result: LEAD_STATUS_TIMELINE_CATALOG_BUYER_MATCHING_POSTGRESQL_PASS / ACTIVE_MIGRATIONS_001_TO_025_RUNNER_PASS / ARGON2_EMPLOYEE_LOGIN_6_OF_6_PASS / EVENT_CORE_732_OF_813 / LOCAL_ADMIN_RELEVANT_CONTRACTS_PASS / CALENDAR_SHOWING_GATE_REMAINS / NO_PR / NO_MERGE.**
+
+
+## G283 — Manager-assisted agent provisioning validated for the 10-agent MVP (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Scope | Candidate branch 'feat/agent-provisioning-clean-main', Draft PR [#219](https://github.com/nivsuvorov-wq/Agency/pull/219), validated without merging or changing 'main'. Candidate head: 'c7ecaa67cce37d99ee4f30be536676eb5d791600'. |
+| Provisioning flow | Added a local manager-assisted CLI. It authenticates an existing manager/admin, creates only 'agent' accounts, issues a one-time activation token and activates the account with an Argon2id password hash. The CLI does not print passwords or raw tokens. |
+| Focused tests | Workflow [#2706](https://github.com/nivsuvorov-wq/Agency/actions/runs/51831983596): 27/27 provisioning tests passed on Node 22.23.4, 24 and 26; CLI syntax check passed. Native Argon2id runtime: 6/6 passed on all three Node versions. Opaque session resolver: 12/12 passed, including PostgreSQL 16 trusted-principal checks. |
+| PostgreSQL 16 acceptance | Dedicated 'Employee credential lifecycle PostgreSQL 16 acceptance' passed. The acceptance applied the active credential migrations in an isolated schema and exercised the real CLI: 10 distinct agent accounts were created and activated, with active role and Argon2id hashes verified. Incorrect manager credentials were rejected. A simulated HIBP 503 failed closed; the provisional account was deactivated and its activation token revoked. Password/token non-disclosure and audit checks passed. |
+| Existing Event Core acceptance | PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26 in run #2706. |
+| Broad CI remainder | The separate 'Source integrity, unit tests and build' job remains red: 85/147 tests passed, 60 failed, 2 skipped. Failures are in existing broad domains such as finance, marketing, legacy lead-list and showing-modal contracts. Local Admin PostgreSQL 16 acceptance also remains red. These are tracked separately and are not evidence of a provisioning regression. |
+| Deployment boundary | The CLI is deliberately local-only ('KEY_OS_AGENT_PROVISION_ENV=local', non-production runtime and loopback database). This acceptance used an isolated test database; it did not create production accounts or validate production deployment. A production-safe provisioning path remains a separate security-sensitive decision. |
+| Release gate | INTERNAL_ONLY / NOT_PRODUCTION_APPROVED. No production database, client data, deployment, PR merge or 'main' update. |
+
+**G283 exit result: AGENT_PROVISIONING_10_ACCOUNT_POSTGRESQL16_ACCEPTANCE_PASS / FOCUSED_TESTS_27_OF_27_ON_NODE_22_24_26 / ARGON2_6_OF_6 / OPAQUE_SESSION_12_OF_12 / EVENT_CORE_POSTGRESQL_ACCEPTANCE_PASS / BROAD_CI_FAILURES_TRACKED_SEPARATELY / LOCAL_ONLY_NO_PRODUCTION_PROVISIONING / NO_MERGE.**
