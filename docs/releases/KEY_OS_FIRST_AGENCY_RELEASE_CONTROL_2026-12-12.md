@@ -6772,6 +6772,7 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 **Expected effect / evidence status**
 - Removes three redundant executions of the 149-test Local Admin suite per workflow run: 447 repeated test cases are no longer executed inside the three PostgreSQL jobs. The canonical suite still runs in the three Source integrity Node jobs.
 - Allows Local Admin PostgreSQL jobs to reach the actual database acceptance steps. Their result on the new commit is **PENDING CI**, not presumed PASS.
+- The first run after this change (#51840357706) exposed a Git mode regression: the shell script had been committed as non-executable (`100644`), so the runner stopped with `Permission denied` before invoking the script. No database acceptance ran in that attempt. The file mode is restored to executable (`100755`) in this follow-up; the next workflow run is the actual validation.
 - No broad test matrix reduction, failure suppression, feature-scope deletion, production action or main-branch change is authorized by this optimization.
 
 **G273 exit result: 50_FAILURES_CLASSIFIED_BY_SOURCE_SURFACE / LOCAL_ADMIN_UNIT_SUITE_RETAINED / POSTGRES_UNIT_DUPLICATION_REMOVED / ACTUAL_LOCAL_ADMIN_POSTGRES_ACCEPTANCE_PENDING / PR219_DRAFT.**
