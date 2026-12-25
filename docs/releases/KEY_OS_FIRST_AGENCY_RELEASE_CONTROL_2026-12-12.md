@@ -5400,3 +5400,16 @@ Static source/schema comparison confirms #213 contains several deliberate correc
 **Fresh PR #213 state after G220:** open Draft, unmerged, mergeable=false; candidate head now `a114303d3f1ee93fb9ba20d46fef7fa33faa164b`; base SHA remains stale. Compare main → candidate: 29 ahead / 80 behind / 60 changed paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`. Do not merge yet.
 
 **Remaining release gate:** AP-01 runtime repositories/routes are constructed by `createFirstSliceCrmRuntime` while all dependent AP-01 tables (attachments 028, calendar 029, showing 030, links 032, idempotency 033, feedback 035) remain deferred/unregistered. Before merge/release, explicitly prove these routes cannot be reached until the approved migration/feature gate is active, or add an explicit route/runtime gate. No SQL activation or database execution.
+### G221 — fail-closed AP-01 runtime gate (2026-12-25)
+
+G220's remaining runtime/schema activation gate is now addressed on the PR #213 branch:
+
+- `createFirstSliceCrmRuntime` accepts explicit `enableAp01Calendar` (default `false`) and rejects non-boolean values.
+- Calendar and showing-feedback repositories are constructed and injected only when this option is explicitly true. The normal server entrypoint calls the runtime without the option, so the calendar/showing-feedback HTTP routes return 404 and do not query deferred AP-01 tables by default.
+- Added a runtime test covering default 404/no deferred-table access and explicit opt-in route wiring. This is a fail-closed integration gate, not migration activation.
+- Required AP-01 SQL remains deferred: 028 attachments, 029 calendar, 030 showing integrity, 032 event/property links, 033 idempotency, 035 property feedback. No migration was registered or executed.
+- Commits: runtime gate `389312c`; test `908a952`. Together with G220 attachment-scope correction, PR #213 head is `908a95222187cc9658c46bdd7f018a7dc0f9dae0`.
+
+**Validation status:** source/test changes were statically inspected; tests, Actions, PostgreSQL, SQL, runtime, browser and deployment acceptance were not run.
+
+Fresh PR #213 status: OPEN / DRAFT / UNMERGED / mergeable=false. Live main→candidate comparison: 31 ahead / 82 behind / 60 changed paths; merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`. Continue tree-level reconciliation; no merge.
