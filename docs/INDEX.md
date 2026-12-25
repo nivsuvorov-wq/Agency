@@ -84,3 +84,6 @@ All three PRs are candidates, not accepted main functionality. Current status an
 ## Примечание о Source Manifest — 2026-12-25
 
 KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json is a dated machine-readable snapshot with its own snapshot_date and audited_commit, not a live mirror regenerated on every documentation commit. Its tracked-file counts and provenance fields must be interpreted at that exact audited commit. Later documentation/control and test-only fixture updates do not automatically refresh the JSON. Use Release Control for active work order, Repository Cleanup Inventory for later repository/PR provenance, and exact current-main source reads plus Implementation Catalog for present wiring.
+
+
+G256 source snapshot (2026-12-25): the Source Manifest now records audited source/test baseline `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4` and the bounded source-remediation tranche. Its tests remain authored/not-run; Gate A remains NOT RUN. Release Control remains the sole task-order authority.
