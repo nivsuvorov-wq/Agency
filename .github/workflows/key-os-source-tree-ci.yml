@@ -59,10 +59,12 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run credential lifecycle, repository, schema, runtime and password policy tests
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: node --test --test-concurrency=1 tests/employee-credential-repository.test.mjs tests/employee-credential-lifecycle.test.mjs tests/employee-credential-schema.test.mjs tests/employee-credential-runtime.test.mjs tests/pwned-password-checker.test.mjs
+        run: node --test --test-concurrency=1 tests/employee-credential-repository.test.mjs tests/employee-credential-lifecycle.test.mjs tests/employee-credential-schema.test.mjs tests/employee-credential-runtime.test.mjs tests/pwned-password-checker.test.mjs tests/first-manager-bootstrap.test.mjs
       - name: Validate local provisioning CLI syntax
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: node --check scripts/provision-local-agent.mjs
+        run: |
+          node --check scripts/provision-local-agent.mjs
+          node --check scripts/bootstrap-first-manager.mjs
   baseline:
     name: Source integrity, unit tests and build
     runs-on: ubuntu-latest
