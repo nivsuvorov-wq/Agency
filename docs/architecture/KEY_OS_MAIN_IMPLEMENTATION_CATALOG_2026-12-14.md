@@ -575,7 +575,7 @@ Gate A matrix remains NOT RUN on main. Candidate CI evidence is recorded separat
 The developer/project/property catalogue is source-wired through Event Core HTTP, Local Admin BFF and UI, but remains **NOT ACCEPTED**. Exact reviewed source/test blobs and row-level evidence are in Release Control §G249.
 
 Important precision points:
-- The catalogue repository has five focused tests, all read/query-oriented. The first test incorrectly supplies `status: 'available'` for a property query; property availability is `externalAvailability`. This is an authored fixture defect, not a reason to weaken repository validation.
+- The catalogue repository has five focused tests, all read/query-oriented. The first property-query fixture was corrected in test-only commit `3621a3d7330d53f635b8f899aa367306e732937b` to use `externalAvailability` rather than the non-existent `status` filter. No test was run after correction; the repository still lacks focused mutation acceptance.
 - Repository source includes manager-only create/update, agent/manager reads, parent checks, optimistic versions, command idempotency, transactional audit and append-only property history. Those mutation contracts lack focused repository acceptance tests in the reviewed test file.
 - BFF route/method/query allowlists and CSRF forwarding are present. Current BFF tests do not cover item PATCH; focused Event Core catalogue HTTP route tests were not found.
 - UI shows provenance/check timestamps and warns that external availability is not a reservation. It does not expose a distinct stale-observation state or page navigation beyond the first 100 records.
