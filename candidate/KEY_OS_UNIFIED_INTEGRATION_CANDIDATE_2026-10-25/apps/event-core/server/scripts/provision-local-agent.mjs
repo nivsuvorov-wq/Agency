@@ -74,6 +74,7 @@ async function readTtyLine(prompt, { echo = false } = {}) {
 async function readHidden(prompt) {
   return readTtyLine(prompt);
 }
+function trace(stage) { if (process.env.KEY_OS_AGENT_PROVISION_TRACE === '1') stderr.write('[provisioning] ' + stage + '\n'); }
 function isManager(actor) { return ['manager', 'admin'].includes(actor?.role); }
 function createProvisioningPolicies() {
   const agentTargetOnly = ({ actor, target }) => isManager(actor) && target?.role === 'agent';
@@ -130,6 +131,7 @@ async function main() {
     if (Buffer.byteLength(managerPassword, 'utf8') > 1024) throw new Error('manager_password_exceeds_1024_byte_limit');
     pool = new Pool({ connectionString: databaseUrl, ssl: false, max: 1 });
     actor = await authenticateManager(pool, argon2, managerUsername, managerPassword);
+    trace('manager_authenticated');
     const agentPassword = await readHidden('New agent password (hidden): ');
     const confirmation = await readHidden('Confirm agent password (hidden): ');
     if (agentPassword !== confirmation) throw new Error('password_confirmation_mismatch');
@@ -140,6 +142,7 @@ async function main() {
       { echo: true }
     );
     if (confirmationText !== 'CREATE AGENT') throw new Error('agent_provisioning_confirmation_failed');
+    trace('confirmation_accepted');
     repository = createEmployeeCredentialRepository({
       pool,
       hashPassword: argon2.hashPassword,
@@ -147,17 +150,24 @@ async function main() {
         Buffer.byteLength(password, 'utf8') <= 1024 && await sharedPasswordPolicy(password, context),
       ...createProvisioningPolicies()
     });
+    trace('provision_employee:start');
     const provisioned = await repository.provisionEmployee({
       actorId: actor.id, username, displayName, email, role: 'agent',
       idempotencyKey: randomUUID(), requestId: randomUUID()
     });
     if (provisioned.duplicate) throw new Error('Provisioning returned an existing idempotent result; refusing to activate or deactivate an existing account.');
+    trace('provision_employee:complete');
     provisionedUserId = provisioned.userId;
+    trace('activation_token:start');
     const activation = await repository.issueActivationToken({
       actorId: actor.id, userId: provisionedUserId,
       expiresAt: new Date(Date.now() + 10 * 60 * 1000), requestId: randomUUID()
     });
+    trace('activation_token:complete');
+    trace('activate_account:start');
     await repository.activateAccount({ token: activation.token, password: agentPassword, requestId: randomUUID() });
+    trace('activate_account:complete');
+    trace('success');
     stdout.write('\nAgent account created and activated.\n');
     stdout.write('Username: ' + provisioned.username + '\n');
     stdout.write('User ID: ' + provisioned.userId + '\n');
