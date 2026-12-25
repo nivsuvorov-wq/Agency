@@ -6365,3 +6365,19 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - No branch or PR state was changed. No source was merged into main. No tests, Actions, PostgreSQL, CLI, HTTP runtime, browser, deployment or production data were used.
 - Gate A A-01–A-49 remains NOT RUN for main. PR #218's described external CI/test claims remain claims from its description, not new evidence from this G260 pass.
 - Next useful product step is to settle the remaining owner choices for employee identifier/provisioning/activation-reset lifecycle (without reopening the approved native-account model) and then, with explicit authorization, validate PR #218 only against a disposable local PostgreSQL database: provision one agent, verify activation and agent login, then verify manager lead assignment and agent interaction/task update. Keep production credentials/data out of scope.
+
+
+### G261 — acceptance deferral policy and return to MVP implementation (2026-12-25)
+
+**Decision**
+- The lack of a local Node.js workspace is not a blocker for continued MVP source work. Do not spend further cycles trying to reconstruct or download a full repository solely to run the currently deferred local test suite.
+- Static review and authored test coverage may proceed where they directly support an authorized MVP change. Any behavior not executed in a suitable runtime must remain explicitly unaccepted.
+- Record deferred verification as `TEST_REQUIRED` (or the more specific existing acceptance status where one exists), with the target environment stated: disposable virtual environment or server-side test environment. Promote to PASS only from recorded execution evidence tied to the exact commit SHA, command/test scope and result.
+- Before production release, the relevant focused unit/integration tests and required HTTP/browser checks must be executed in a controlled environment. PostgreSQL acceptance and migrations remain separately gated; this decision does not authorize either.
+
+**Execution boundary and unchanged status**
+- This G261 entry is a documentation-only policy decision. No source, tests, workflow, branch, PR, database or deployment was changed.
+- No Node.js tests, GitHub Actions, PostgreSQL, migrations, runtime, browser or production data were executed as part of this entry.
+- Gate A A-01–A-49 remains NOT RUN. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Existing test/acceptance gaps remain open and must not be represented as PASS.
+
+**G261 exit result: TEST_ENVIRONMENT_BLOCKER_DEMOTED / MVP_WORK_MAY_CONTINUE / ACCEPTANCE_PENDING.** The next work should be the next authorized MVP implementation item, not another environment-retrieval or repository-inventory cycle.
