@@ -226,6 +226,40 @@ jobs:
           KEY_ALLOW_INTERNAL_MIGRATIONS: '1'
         run: ./scripts/run-postgres-acceptance.sh
 
+  employee-credential-postgres16:
+    name: Employee credential lifecycle PostgreSQL 16 acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+        env:
+          POSTGRES_DB: keyos_test
+          POSTGRES_USER: keyos_test
+          POSTGRES_PASSWORD: keyos_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U keyos_test -d keyos_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Install exact locked Event Core server dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated employee credential lifecycle acceptance
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+          PGSSL: disable
+        run: npm run test:postgres:credentials
+
   event-core-postgres16:
     name: Event Core PostgreSQL 16 acceptance from committed source
     runs-on: ubuntu-latest
