@@ -28,7 +28,8 @@
     "github_workflow_files": 7,
     "root_files": 8,
     "local_admin_source_modules": 8,
-    "local_admin_test_files": 20
+    "local_admin_test_files": 20,
+    "audited_commit": "c151e9a8661bbc8a24cd621efba2b1a18184443f"
   },
   "canonical_paths": {
     "event_core": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
@@ -1037,6 +1038,5 @@
       "auth_login_and_crm_runtime": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED"
     }
   },
-  "live_main_commit": "2fdd42a017f9dd58f8716b27562a4fc76b220fd0",
   "application_source_baseline": "f70a8094ca0e18c2755ce65b504c9c53c90cd872"
 }
