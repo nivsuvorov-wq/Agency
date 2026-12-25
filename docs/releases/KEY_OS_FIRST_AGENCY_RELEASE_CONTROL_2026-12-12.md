@@ -6568,3 +6568,36 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Next: verify the same manager-to-agent journey through the actual Local Admin browser UI and classify the remaining 58 Local Admin failures against that first-agency journey. Do not repair unrelated finance/document/calendar features merely to make the aggregate workflow green.
 
 **G268 exit result: TEN_AGENT_CREDENTIAL_AND_CRM_VERTICAL_SLICE_POSTGRES16_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_BLOCKED / PR219_DRAFT.**
+
+
+### G269 — first-agency vertical slice retest and Local Admin baseline isolation (2026-12-25)
+
+**Scope and exact source**
+- Workstream: PR #219, `feat/agent-provisioning-clean-main`; exact tested head `f049da192e46ace99dbf56c890375ecbfa20ae43`.
+- PR #219 remains OPEN / DRAFT / UNMERGED. `main` was not modified.
+- Repaired the duplicated tail and malformed syntax in `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`. The file now contains 50 unique test declarations (669 source lines); the repeated test block and stray closing fragment were removed. This was test-harness cleanup, not a change to CRM runtime behavior.
+
+**Executed evidence — GitHub Actions run #51836206871**
+- Run: https://github.com/nivsuvorov-wq/Agency/actions/runs/51836206871
+- Focused agent provisioning tests and CLI syntax checks: PASS on Node 22.23.4, 24 and 26.
+- Native Argon2id runtime acceptance: PASS on Node 22.23.4, 24 and 26.
+- Opaque session resolver unit and PostgreSQL 16 tests: PASS on Node 22.23.4, 24 and 26.
+- Dedicated employee credential lifecycle PostgreSQL 16 acceptance: PASS. The manager CLI rejected incorrect manager credentials, provisioned and activated ten synthetic agents, verified active `agent` role and Argon2id password hashes, exercised fail-closed HIBP rejection/cleanup, and checked secret non-disclosure.
+- The exact provisioned-agent path authenticated through the real Event Core HTTP login/session/principal/CSRF flow.
+- PostgreSQL 16 verified manager assignment, assigned-agent lead visibility, interaction creation and self-assigned follow-up task. The manager-to-agent authorization boundaries and audit records were checked.
+- Full Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
+- First-slice UI contract tests PASS: lead selection/detail rendering, manager contact-data restriction, agent interaction/follow-up form, manager assignment route, and request-id retry behavior. These are source-contract tests, not browser acceptance.
+
+**Remaining aggregate CI failures — not waived**
+- The aggregate workflow remains FAILURE. Source integrity/unit/build jobs and Local Admin PostgreSQL acceptance fail because the broad Local Admin suite reports 97 passed, 50 failed and 2 skipped.
+- Failures include stale source-function expectations for finance, document, object/workspace and other legacy UI paths. The current first-slice contract assertions listed above pass; this does not establish that the full Local Admin browser experience is accepted.
+- Event Core PostgreSQL, credential lifecycle and the ten-agent provisioning/login/CRM vertical-slice checks are green. Do not attribute the 50 broad Local Admin failures to provisioning, and do not remove or weaken them merely to obtain a green aggregate workflow.
+
+**Disposition / next work**
+- Provisioning + login/session/CSRF + manager assignment + agent lead scope + interaction/follow-up task + audit: `TEN_AGENT_POSTGRES16_VERTICAL_SLICE_PASS` on the exact candidate SHA above.
+- Local Admin aggregate suite: `BASELINE_FAILING_50 / 97_PASS / 2_SKIPPED`; keep separate from the proven provisioning backend result.
+- Browser-based manager-to-agent journey remains `ACCEPTANCE_PENDING`. No production database, deployment, live staff account or real operator onboarding was used.
+- Keep PR #219 Draft. Do not merge or deploy. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Next: build and run a narrow browser acceptance for the first-agency journey, then map only failures that affect this journey to a specific fix. Preserve unrelated baseline failures and security gates.
+
+**G269 exit result: TEN_AGENT_POSTGRES16_VERTICAL_SLICE_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / FIRST_SLICE_UI_CONTRACT_PASS / LOCAL_ADMIN_BASELINE_FAILING_50 / BROWSER_ACCEPTANCE_PENDING / PR219_DRAFT.**
