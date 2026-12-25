@@ -3,7 +3,7 @@
   "snapshot_date": "2026-12-25",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "c151e9a8661bbc8a24cd621efba2b1a18184443f",
+  "audited_commit": "b3e9801c6e291b16b030f5387ea515ab64f39a77",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
@@ -29,7 +29,7 @@
     "root_files": 8,
     "local_admin_source_modules": 8,
     "local_admin_test_files": 20,
-    "audited_commit": "c151e9a8661bbc8a24cd621efba2b1a18184443f"
+    "audited_commit": "b3e9801c6e291b16b030f5387ea515ab64f39a77"
   },
   "canonical_paths": {
     "event_core": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
@@ -962,9 +962,10 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Follow docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md §G252: SYNC-07 synchronization exit review. Release Control is the sole work order.",
-    "Recheck the live main SHA, canonical documents, branch/PR census and unresolved blocker register against the G235 exit criteria. Reconcile stale manifest/inventory pointers; confirm one coherent current-main state and exactly one next product/release decision.",
-    "Do not run tests, GitHub Actions, package installation, runtime, browser, PostgreSQL, migration execution, S3, ClamAV, production access, deployment or destructive cleanup without separate explicit owner authorization."
+    "Release Control §G253 records completion of SYNC-07. SYNC-00 through SYNC-07 are DONE_MAP; Release Control remains the sole task-order authority. Do not create a parallel plan or reopen completed inventories without a documented live-change trigger.",
+    "The next product/release decision is whether to authorize a bounded source-remediation tranche for already-decided implementation gaps before Gate A execution: D-05 lead-read named-action invocation; A-12/A-44/A-49 logout and secure session restoration; A-48 catalogue request ownership/stale-response guard; and package-lock checksum reconciliation. This pointer is not authorization to modify production or execute tests.",
+    "Keep unresolved owner decisions D-09, D-10, D-11 and A-28 outside that tranche until their semantics/scope are explicitly decided. Keep PR #215 parked, PR #216 as an unmerged review candidate, and AP-01 migrations deferred/unregistered.",
+    "Gate A A-01–A-49 remains NOT RUN. Tests, GitHub Actions, PostgreSQL, migrations, runtime, browser, deployment and production access require their separate explicit authorization."
   ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
@@ -978,7 +979,7 @@
     "other_roles": "denied",
     "enforcement": "named_role_capability_plus_transactional_repository_lead_scope"
   },
-  "repository_inventory_snapshot": "c151e9a8661bbc8a24cd621efba2b1a18184443f",
+  "repository_inventory_snapshot": "b3e9801c6e291b16b030f5387ea515ab64f39a77",
   "source_baseline": {
     "commit": "5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc",
     "meaning": "application-source baseline used for implementation catalog; not the later repository inventory snapshot"
