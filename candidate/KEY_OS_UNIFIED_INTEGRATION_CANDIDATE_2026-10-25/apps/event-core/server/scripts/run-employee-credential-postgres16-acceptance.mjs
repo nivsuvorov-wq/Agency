@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { createEmployeeCredentialRepository } from '../src/employee-credential-repository.mjs';
 import { createEmployeeLoginRuntime } from '../src/employee-login-runtime.mjs';
+import { createFirstSliceCrmRuntime } from '../src/first-slice-crm-runtime.mjs';
 import {
   assertLivePostgresTestTarget,
   validatePostgresTestTarget
@@ -48,7 +49,9 @@ try {
     '014_employee_credentials.sql',
     '015_argon2_phc_parameter_order.sql',
     '016_login_rate_limit_buckets.sql',
-    '018_employee_mfa_state.sql'
+    '017_lead_assignment.sql',
+    '018_employee_mfa_state.sql',
+    '022_lead_request_type_purchase.sql'
   ];
   for (const migration of migrations) {
     const source = await readFile(new URL('../sql/' + migration, import.meta.url), 'utf8');
@@ -89,7 +92,7 @@ try {
   const failurePassword = 'AnotherAgentPassphrase!2026';
   await client.query(
     'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
-    [managerId, 'manager-provisioning@example.test', 'Provisioning Test Manager', 'admin']
+    [managerId, 'manager-provisioning@example.test', 'Provisioning Test Manager', 'manager']
   );
   await client.query(
     'INSERT INTO key_user_credentials (user_id, username, password_hash, provisioned_by, updated_by, idempotency_key, version, last_request_id) VALUES ($1,$2,NULL,$1,$1,$3,1,$4)',
@@ -292,7 +295,7 @@ try {
     rateLimitPolicy: {
       hmacSecret: 'local-provisioning-acceptance-hmac-secret-32-bytes',
       windowSeconds: 60,
-      maxAttempts: 5,
+      maxAttempts: 20,
       blockSeconds: 120,
       retentionSeconds: 3600,
       pruneBatchSize: 100
@@ -302,44 +305,52 @@ try {
     maxLoginBodyBytes: 4096,
     resolveTrustedClientKey: async () => 'provisioning-acceptance-client'
   });
-  const loginBody = { username: 'agent.01', password: 'AgentPassphrase!2026-01' };
-  const loginRequest = {
-    method: 'POST',
-    url: '/api/auth/login',
-    headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
-    body: loginBody,
-    bodyBytes: Buffer.byteLength(JSON.stringify(loginBody)),
-    requestId: randomUUID()
-  };
-  const loginResponse = await loginRuntime.handleLoginRequest(loginRequest);
-  if (loginResponse.status !== 200 || !/^[A-Za-z0-9_-]{43}$/.test(loginResponse.body?.csrfToken || '')) {
-    throw new Error('provisioned_agent_login_http_authentication_failed');
+  async function login(username, password) {
+    const body = { username, password };
+    const response = await loginRuntime.handleLoginRequest({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
+      body,
+      bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      requestId: randomUUID()
+    });
+    if (response.status !== 200 || !/^[A-Za-z0-9_-]{43}$/.test(response.body?.csrfToken || '')) {
+      throw new Error('provisioned_account_login_failed');
+    }
+    const cookies = response.headers['set-cookie'];
+    const sessionCookie = Array.isArray(cookies)
+      ? cookies.find(value => value.startsWith('__Host-key_os_session='))
+      : null;
+    const csrfCookie = Array.isArray(cookies)
+      ? cookies.find(value => value.startsWith('__Host-key_os_csrf='))
+      : null;
+    if (!sessionCookie || !csrfCookie ||
+        !sessionCookie.includes('; Path=/') || !sessionCookie.includes('; Secure') ||
+        !sessionCookie.includes('; HttpOnly') || !sessionCookie.includes('; SameSite=Lax') ||
+        /;\\s*Domain=/i.test(sessionCookie) ||
+        !csrfCookie.includes('; Path=/') || !csrfCookie.includes('; Secure') ||
+        !csrfCookie.includes('; SameSite=Strict') || /;\\s*Domain=/i.test(csrfCookie)) {
+      throw new Error('provisioned_account_login_cookie_security_attributes_invalid');
+    }
+    const sessionToken = sessionCookie.split(';', 1)[0].split('=', 2)[1];
+    const csrfToken = response.body.csrfToken;
+    const principal = await loginRuntime.resolvePrincipal({
+      method: 'GET',
+      headers: { cookie: sessionCookie.split(';', 1)[0] }
+    });
+    if (!principal.userId || principal.active !== true || principal.authMethod !== 'server-session' ||
+        principal.role !== (username === 'manager1' ? 'manager' : 'agent')) {
+      throw new Error('provisioned_account_login_did_not_resolve_expected_principal');
+    }
+    return { response, sessionCookie, csrfCookie, sessionToken, csrfToken, principal };
   }
-  const cookies = loginResponse.headers['set-cookie'];
-  const sessionCookie = Array.isArray(cookies)
-    ? cookies.find(value => value.startsWith('__Host-key_os_session='))
-    : null;
-  const csrfCookie = Array.isArray(cookies)
-    ? cookies.find(value => value.startsWith('__Host-key_os_csrf='))
-    : null;
-  if (!sessionCookie || !csrfCookie ||
-      !sessionCookie.includes('; Path=/') || !sessionCookie.includes('; Secure') ||
-      !sessionCookie.includes('; HttpOnly') || !sessionCookie.includes('; SameSite=Lax') ||
-      /;\s*Domain=/i.test(sessionCookie) ||
-      !csrfCookie.includes('; Path=/') || !csrfCookie.includes('; Secure') ||
-      !csrfCookie.includes('; SameSite=Strict') || /;\s*Domain=/i.test(csrfCookie)) {
-    throw new Error('provisioned_agent_login_cookie_security_attributes_invalid');
-  }
-  const sessionToken = sessionCookie.split(';', 1)[0].split('=', 2)[1];
-  const csrfToken = loginResponse.body.csrfToken;
-  const principal = await loginRuntime.resolvePrincipal({
-    method: 'GET',
-    headers: { cookie: sessionCookie.split(';', 1)[0] }
-  });
-  if (principal.userId == null || principal.role !== 'agent' || principal.active !== true ||
-      principal.authMethod !== 'server-session') {
-    throw new Error('provisioned_agent_login_did_not_resolve_trusted_agent_principal');
-  }
+
+  const agentLogin = await login('agent.01', 'AgentPassphrase!2026-01');
+  const { response: loginResponse, sessionCookie, csrfCookie, sessionToken, csrfToken, principal } = agentLogin;
+  const managerLogin = await login('manager1', managerPassword);
+  const secondAgentLogin = await login('agent.02', 'AgentPassphrase!2026-02');
+
   const mutationAllowed = await loginRuntime.verifyMutationRequest({
     method: 'POST',
     headers: {
@@ -395,6 +406,166 @@ try {
   if (Number(rawSessionLeaks.rows[0].count) !== 0) {
     throw new Error('raw_login_session_or_csrf_token_found_in_audit');
   }
+  const crmRuntime = createFirstSliceCrmRuntime({ pool: scopedPool, authRuntime: loginRuntime });
+  const contactId = randomUUID();
+  const leadId = randomUUID();
+  await scopedPool.query(
+    'INSERT INTO key_contacts (id, name, phone, email) VALUES ($1,$2,$3,$4)',
+    [contactId, 'Synthetic Buyer', '+79990000001', 'buyer-' + leadId + '@example.test']
+  );
+  await scopedPool.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, request_type, source, channel, interest, status)
+     VALUES ($1,$2,'provisioning-acceptance',$3,now(),'purchase','website','phone','new build','new')`,
+    [leadId, contactId, 'provisioning-' + leadId]
+  );
+
+  const managerCookie = managerLogin.sessionCookie.split(';', 1)[0];
+  const agentCookie = sessionCookie.split(';', 1)[0];
+  const secondAgentCookie = secondAgentLogin.sessionCookie.split(';', 1)[0];
+  const managerLeadList = await crmRuntime.handleCrmRequest({
+    method: 'GET', url: '/api/crm/leads?limit=50', headers: { cookie: managerCookie }
+  });
+  if (managerLeadList.status !== 200 ||
+      !managerLeadList.body.items.some(item => item.lead_id === leadId)) {
+    throw new Error('manager_could_not_read_unassigned_agency_lead');
+  }
+  const unassignedAgentList = await crmRuntime.handleCrmRequest({
+    method: 'GET', url: '/api/crm/leads?limit=50', headers: { cookie: agentCookie }
+  });
+  if (unassignedAgentList.status !== 200 || unassignedAgentList.body.items.some(item => item.lead_id === leadId)) {
+    throw new Error('agent_read_unassigned_lead_before_assignment');
+  }
+
+  const assignmentUrl = '/api/crm/leads/' + leadId + '/assignment';
+  const assignmentPreview = await crmRuntime.handleCrmRequest({
+    method: 'GET', url: assignmentUrl, headers: { cookie: managerCookie }
+  });
+  if (assignmentPreview.status !== 200 || assignmentPreview.body.item.currentAssigneeId !== null ||
+      assignmentPreview.body.item.leadVersion !== 1) {
+    throw new Error('manager_assignment_preview_did_not_match_unassigned_lead');
+  }
+  const assignmentPayload = {
+    targetAgentId: principal.userId,
+    expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1,
+    requestId: 'provisioning-assignment-' + randomUUID(),
+    taskHandoffs: []
+  };
+  const assignmentResponse = await crmRuntime.handleCrmRequest({
+    method: 'POST',
+    url: assignmentUrl,
+    headers: {
+      cookie: managerCookie,
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json',
+      'x-csrf-token': managerLogin.csrfToken
+    },
+    body: assignmentPayload
+  });
+  if (assignmentResponse.status !== 201 || assignmentResponse.body.item.assigneeId !== principal.userId ||
+      assignmentResponse.body.item.leadVersion !== 2) {
+    throw new Error('manager_could_not_assign_lead_to_provisioned_agent');
+  }
+
+  const agentLeadList = await crmRuntime.handleCrmRequest({
+    method: 'GET', url: '/api/crm/leads?limit=50', headers: { cookie: agentCookie }
+  });
+  if (agentLeadList.status !== 200 ||
+      !agentLeadList.body.items.some(item => item.lead_id === leadId && item.responsible_user_id === principal.userId)) {
+    throw new Error('provisioned_agent_could_not_read_assigned_lead');
+  }
+  const otherAgentLeadList = await crmRuntime.handleCrmRequest({
+    method: 'GET', url: '/api/crm/leads?limit=50', headers: { cookie: secondAgentCookie }
+  });
+  if (otherAgentLeadList.status !== 200 || otherAgentLeadList.body.items.some(item => item.lead_id === leadId)) {
+    throw new Error('lead_scope_leaked_to_another_agent');
+  }
+  const otherAgentDetail = await crmRuntime.handleCrmRequest({
+    method: 'GET', url: '/api/crm/leads/' + leadId, headers: { cookie: secondAgentCookie }
+  });
+  if (otherAgentDetail.status !== 404) throw new Error('unassigned_agent_could_read_another_agents_lead');
+
+  const interactionPayload = {
+    idempotencyKey: 'provisioning-interaction-' + randomUUID(),
+    channel: 'phone',
+    direction: 'outbound',
+    occurredAt: new Date().toISOString(),
+    outcome: 'connected',
+    notes: 'Synthetic provisioning acceptance interaction',
+    nextTask: {
+      title: 'Send shortlist',
+      description: 'Synthetic follow-up task',
+      dueAt: new Date(Date.now() + 3600000).toISOString(),
+      priority: 'normal'
+    }
+  };
+  const interactionUrl = '/api/crm/leads/' + leadId + '/interactions';
+  const managerInteraction = await crmRuntime.handleCrmRequest({
+    method: 'POST',
+    url: interactionUrl,
+    headers: {
+      cookie: managerCookie,
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json',
+      'x-csrf-token': managerLogin.csrfToken
+    },
+    body: { ...interactionPayload, idempotencyKey: interactionPayload.idempotencyKey + '-manager' }
+  });
+  if (managerInteraction.status !== 403) throw new Error('manager_was_allowed_agent_only_interaction_action');
+
+  const otherAgentInteraction = await crmRuntime.handleCrmRequest({
+    method: 'POST',
+    url: interactionUrl,
+    headers: {
+      cookie: secondAgentCookie,
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json',
+      'x-csrf-token: ' + secondAgentLogin.csrfToken
+    },
+    body: { ...interactionPayload, idempotencyKey: interactionPayload.idempotencyKey + '-other-agent' }
+  });
+  if (otherAgentInteraction.status !== 404) throw new Error('unassigned_agent_could_record_interaction');
+
+  const interactionResponse = await crmRuntime.handleCrmRequest({
+    method: 'POST',
+    url: interactionUrl,
+    headers: {
+      cookie: agentCookie,
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json',
+      'x-csrf-token': csrfToken
+    },
+    body: interactionPayload
+  });
+  if (interactionResponse.status !== 201 || interactionResponse.body.item.duplicate !== false) {
+    throw new Error('provisioned_agent_could_not_record_interaction_and_followup');
+  }
+  const taskList = await crmRuntime.handleCrmRequest({
+    method: 'GET', url: '/api/crm/tasks?limit=50', headers: { cookie: agentCookie }
+  });
+  if (taskList.status !== 200 ||
+      !taskList.body.items.some(item => item.id === interactionResponse.body.item.taskId &&
+        item.lead_id === leadId && item.assigned_to === principal.userId && item.title === 'Send shortlist')) {
+    throw new Error('provisioned_agent_followup_task_not_visible_or_not_self_assigned');
+  }
+  const flowRows = await scopedPool.query(
+    `SELECT i.id AS interaction_id, t.id AS task_id, t.assigned_to, t.created_by,
+            count(a.id)::int AS audit_count
+       FROM key_interactions i
+       JOIN key_tasks t ON t.interaction_id=i.id
+       LEFT JOIN key_audit_events a
+         ON (a.entity_type='interaction' AND a.entity_id=i.id AND a.event_type='interaction.recorded')
+         OR (a.entity_type='task' AND a.entity_id=t.id AND a.event_type='task.created')
+      WHERE i.id=$1
+      GROUP BY i.id, t.id, t.assigned_to, t.created_by`,
+    [interactionResponse.body.item.interactionId]
+  );
+  if (flowRows.rowCount !== 1 || flowRows.rows[0].task_id !== interactionResponse.body.item.taskId ||
+      flowRows.rows[0].assigned_to !== principal.userId || flowRows.rows[0].created_by !== principal.userId ||
+      Number(flowRows.rows[0].audit_count) !== 2) {
+    throw new Error('provisioned_agent_interaction_task_audit_transaction_invalid');
+  }
 
   for (let index = 1; index <= 10; index += 1) {
     const suffix = String(index).padStart(2, '0');
@@ -438,6 +609,7 @@ try {
 
   console.log('PASS: 10 agents provisioned and activated through the manager CLI.');
   console.log('PASS: provisioned agent authenticated through the real Event Core HTTP login, session, principal and CSRF path.');
+  console.log('PASS: manager assignment, assigned-agent lead visibility, interaction and self-assigned follow-up task verified against PostgreSQL 16.');
   console.log('PASS: local CLI manager authentication, agent activation, HIBP fail-closed cleanup, and secret non-disclosure.');
   console.log('PASS: isolated PostgreSQL 16 employee credential lifecycle acceptance.');
 
