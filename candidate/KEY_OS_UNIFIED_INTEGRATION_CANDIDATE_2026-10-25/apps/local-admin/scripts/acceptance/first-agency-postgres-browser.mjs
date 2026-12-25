@@ -138,6 +138,21 @@ try {
   assert.equal(managerWorkspace.includes('+79990000002'), false, 'manager browser must not render customer phone');
   assert.equal(managerWorkspace.includes('browser-' + leadId + '@example.test'), false, 'manager browser must not render customer email');
 
+  const missingCsrfStatus = await managerPage.evaluate(async () => (await fetch('/api/crm/leads', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      requestId: '00000000-0000-4000-8000-000000000001',
+      requestType: 'purchase',
+      contact: { name: 'CSRF Probe', phone: '+79990000009', email: 'csrf-probe@example.test' },
+      source: 'Browser acceptance',
+      channel: 'website',
+      interest: 'CSRF mutation must be rejected'
+    })
+  })).status);
+  assert.equal(missingCsrfStatus, 403, 'manager lead mutation without the CSRF header must be rejected');
+
   await assignSelect.selectOption({ label: 'Provisioned Agent 02' });
   await managerPage.locator('[data-crm-reassign="' + leadId + '"]').waitFor({ state: 'visible' });
   await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Provisioned Agent 02' }).waitFor({ state: 'visible' });
@@ -151,6 +166,26 @@ try {
   await agentPage.locator('#authPassword').fill('AgentPassphrase!2026-02');
   await agentPage.locator('#loginSubmit').click();
   await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+
+  const agentCsrfToken = await agentPage.evaluate(() => {
+    const cookie = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith('__Host-key_os_csrf='));
+    return cookie ? decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1)) : null;
+  });
+  assert.match(agentCsrfToken || '', /^[A-Za-z0-9_-]{43}$/, 'authenticated agent must have a valid CSRF bootstrap token');
+  const agentLeadCreateStatus = await agentPage.evaluate(async token => (await fetch('/api/crm/leads', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', 'x-csrf-token': token },
+    body: JSON.stringify({
+      requestId: '00000000-0000-4000-8000-000000000002',
+      requestType: 'purchase',
+      contact: { name: 'Agent Lead Probe', phone: '+79990000008', email: 'agent-lead-probe@example.test' },
+      source: 'Browser acceptance',
+      channel: 'website',
+      interest: 'Agent role must not create leads'
+    })
+  })).status, agentCsrfToken);
+  assert.equal(agentLeadCreateStatus, 403, 'valid CSRF must not grant an agent manager-only lead creation permission');
 
   const agentDetail = await agentPage.locator('.crm-detail').innerText();
   assert.ok(agentDetail.includes('Browser Acceptance Buyer'), 'assigned agent must see the real PostgreSQL contact name');
