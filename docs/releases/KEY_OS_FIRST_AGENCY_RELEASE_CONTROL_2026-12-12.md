@@ -5067,3 +5067,17 @@ Exact compare against live main for indices 20–29:
 - `docs/key-os-finance-integration-status` (3/3): older repository status and CFO contract/spec. Main CFO data contract is newer/larger (10,926 vs 8,856 bytes); no overwrite or import.
 
 **G207 disposition:** current main versions supersede these donor docs. No unique source change identified for transfer in this block; retain branch refs as historical provenance. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 30–39.
+### G208 — documentation branch audit, indices 30–39 (2026-12-25)
+
+Exact compare against live main for indices 30–39:
+
+- `docs/key-os-gate-a-acceptance-matrix` and `docs/rc03-current-source-route-reconciliation`: strict ancestors of main, zero changed paths.
+- `docs/key-os-product-guardrails` (6/5): older PR template, AGENTS.md, README, INDEX and product guardrails. Main AGENTS.md is newer/larger (4,823 vs 2,390 bytes); main guardrails are also newer. No overwrite.
+- `docs/keyos-status-after-http-and-task-version-acceptance` (5/3): older architecture decision/source mapping/status docs; preserve as provenance, no overwrite of current canonical docs.
+- `docs/local-development-environment` (3/3): its Event Core `.env.example` is blob-identical to main; remaining README/env documentation deltas are not a new configuration implementation. No source transplant.
+- `docs/main-repository-structure-audit` (2/31): large legacy/archive donor including original business plan PDFs, historical HTML, academy sources, CFO cockpit JSX, ZIP reference packs and root profession passport. Keep as an archive-content review source; do not bulk merge 31 paths or reintroduce root-level duplicates. For each absent original, decide whether it belongs under `archive/` and preserve provenance/checksum before any import.
+- `docs/main-source-of-truth` (19/19): donor README, passport and source manifest are older/smaller than main (manifest 4,690 vs 53,227 bytes; passport 14,810 vs 15,997). Current main source manifest is the expanded authoritative inventory; no donor overwrite.
+- `docs/mvp-reuse-map` (3/2): reuse map file is blob-identical to main; no content transplant.
+- `docs/reconcile-buyer-crm-gap-report` (2/1) and `docs/reconcile-d01-owner-decision` (6/4): historical buyer gap and D01 decision drafts/status snapshots. Preserve for decision provenance; current main implementation catalog/status and architecture decision register remain authoritative. Do not overwrite them with older snapshots.
+
+**G208 disposition:** main remains authoritative; unique legacy originals from the structure-audit branch are queued for content-level archive review only. No refs/source changed. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 40–49.
