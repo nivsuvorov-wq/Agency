@@ -1050,3 +1050,11 @@ This addendum supersedes earlier statements in this status file that logout is n
 - Local Admin now renders logout inside both lead and catalogue workspace headers (`app.js` blob `45a50c4b01c8edc274a7b5bf62e00a65843832b9`). `auth-ui.js` delegates `[data-auth-logout]`, sends the CSRF-protected logout request, and restores a session only after authenticated `/api/crm/me` validates the user role (blob `343fe8b6466583cc62a453a8e5b874819764bfef`). `index.html` loads this UI and has no separate hidden logout control (blob `20a542c8feb50fe803cdbda385d6e4fcd87a1e5f`).
 - Current UI contract test blob `233f84320ebe305e800ed07d4a2a0077a3f974ae` is authored, NOT RUN. No runtime or browser behavior is inferred.
 - Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. No tests, Actions, PostgreSQL, browser, deployment or production access was performed.
+
+
+## G258 — repository and source snapshot separation (2026-12-25)
+
+- Repository/documentation snapshot at G258 start: `c6ef58d57b23cad9da498759f5e6de2fd9e210c9`. Compared with G257's source snapshot `fddd19701a41068b49a26817a152bf54bed7c2a2`, the delta is 15 commits / 10 documentation paths only; no application source or tests changed.
+- Current branch census: 243 refs (242 non-main). Open PRs #213/#215/#216 remain Draft and unmerged; current comparisons at G258 start are #213 70/199/58, #215 1/199/8, #216 8/199/2 (ahead/behind/paths).
+- The current implementation source baseline remains `fddd197...`; later G257/G258 commits in this interval are documentation-only. Do not confuse repository HEAD with a new application-source baseline.
+- Focused tests remain NOT RUN; Gate A A-01–A-49 remains NOT RUN. No Actions, runtime, PostgreSQL, browser or deployment acceptance was performed.
