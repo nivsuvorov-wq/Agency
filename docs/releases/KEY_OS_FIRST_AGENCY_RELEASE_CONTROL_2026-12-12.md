@@ -6065,3 +6065,40 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Next: map the remaining CRM and manual-intake rows A-17–A-23, A-25–A-28 against exact current-main source/test blobs, keeping the G246 lead-read and D-09 blockers intact. Then map catalogue rows A-29–A-34 and browser rows A-45–A-48. Do not run Actions, tests, PostgreSQL, migrations, runtime or browser acceptance without the explicit authorization required by Release Control.
 
 **Execution boundary:** GitHub metadata and static source/test inspection only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
+
+### G248 — SYNC-06 CRM and manual-intake acceptance evidence map (2026-12-25)
+
+**Baseline and evidence rule**
+- Current main at review: `122cea8fa775bc0cf61aba0b3e5df43fadbc4c9b`. G247 is a documentation-only commit relative to the G246 application-source baseline; the application source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`. All findings below are static source/test inspection. No row is upgraded to PASS.
+- Current source blobs: `crm-http.mjs` `78342539c6dfb989189b54251260a24f052ea433`; `authz.mjs` `aa21ef6fa2ebbee713ee80c201786bc16d7a2b72`; `manual-lead-repository.mjs` `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596`; `lead-assignment-repository.mjs` `72001e3f7dbccde76997b54b93b9ae71a0be97df`; `lead-scope-repository.mjs` `3e0a04ee8895fc141017c0f616c7e9b1f84f9a73`; `task-scope-repository.mjs` `3f636b3876635db22982fa0a597e3a2db3e7e253`; `contact-scope-repository.mjs` `c38551a3b3eca2f28321aec28105c1ce346ba8d3`.
+- Current authored test blobs: `crm-http.test.mjs` `66ab0e62a8020a24725f27ac5336644f699533de`; `manual-lead-repository.test.mjs` `fb49ac7c3021ce2a6066fb6ede509655afa06d84`; `crm-repository.test.mjs` `9d9ad9c35cbe6492f94483a15e3734b1b0ee7c9e`; `contact-scope-repository.test.mjs` `48f7465008d3a8dfa3e488ffba11b51eb276f513`; `lead-assignment-repository.test.mjs` `1acd0c17d2e43c8e3bde159a71aa4618a79cbee1`; `lead-scope-repository.test.mjs` `017ba26f2054f1b7a4710164348d809ac3120d85`; `task-scope-repository.test.mjs` `3fd13026a47221b5d60296a846f461598d1f4fd1`.
+
+**A-17 / A-18 — unsupported roles and audit atomicity**
+- `authz.test.mjs` `ee0eb480682e1ba144271d8c461d6c4928de38ff` and `crm-http.test.mjs` contain deny-by-default role coverage, including rejection before repository access. `manual-lead-repository.test.mjs` contains an atomic contact + lead + audit creation contract; `task-scope-repository.test.mjs` verifies task status/audit transaction ordering and rollback when audit storage fails. `crm-repository.test.mjs` verifies interaction/next-task transaction and audit rollback behavior.
+- These are authored unit/contract tests using mocked repository/database dependencies; they do not prove live HTTP, database isolation or production audit durability. Status: AUTHORED_NOT_RUN; A-17/A-18 remain NOT RUN.
+
+**A-19–A-22 — manual intake, idempotency and contact identity**
+- `crm-http.mjs` and `manual-lead-repository.mjs` are the current intake route/repository sources. `crm-http.test.mjs` covers manager-only lead creation, rejection of browser-supplied actor identity, rejection of agent creation and non-purchase request types. `manual-lead-repository.test.mjs` covers trusted-manager requirements, atomic creation, duplicate request replay, conflicting idempotency payload and no silent phone/email identity merge.
+- `crm-repository.test.mjs` contains explicit Russian phone identity normalization tests for 7/8/10-digit forms and shared contact identity keys. This is authored source-level evidence, not executed normalization or database acceptance.
+- Status: A-19–A-22 test sources are AUTHORED_NOT_RUN. No provider ingress or webhook claim is implied.
+
+**A-23 / A-25 — assignment and agent self-escalation boundary**
+- `lead-assignment-repository.mjs` and `lead-assignment-repository.test.mjs` cover initial assignment, same-agent no-op, reassignment, task recipient handoff, assignment history, audit writes, idempotency, recipient-policy denial and rollback before domain writes. `crm-http.test.mjs` covers manager assignment routes and fail-closed mutation handling.
+- `lead-scope-repository.test.mjs` covers manager and agent role scope, independently scoped agent queries and denial of unsupported roles. `crm-http.test.mjs` covers rejection of agents attempting manager-only lead creation/staff enumeration. No broad task permission expansion is authorized.
+- Status: AUTHORED_NOT_RUN. The owner-approved task visibility rule remains executor OR current linked-lead owner; do not add `task.read.visible` without a policy decision.
+
+**A-26 / A-27 — task lifecycle and interaction write**
+- `task-scope-repository.mjs` / `task-scope-repository.test.mjs` cover task read predicate, locked status transitions, audit ordering, audit-failure rollback and role/scope denial. `crm-repository.test.mjs` covers interaction + next-task creation in one transaction, idempotency replay, actor/lead/task relationship integrity and audit rollback. `crm-http.test.mjs` covers trusted actor/contact derivation, scoped lead reads, idempotent interaction replay and fail-closed action/CSRF handling.
+- A-27 remains append-only interaction POST in the accepted first-slice scope. It does not approve interaction-history GET or timeline projection; D-09 remains OPEN and PR #215 stays parked.
+- Status: AUTHORED_NOT_RUN. No task/interaction runtime acceptance is claimed.
+
+**A-28 — provider ingress boundary**
+- The reviewed current-main evidence supports manual intake only. No provider/webhook end-to-end acceptance artifact was identified in the first-slice test set. Manual intake and idempotency tests are not substitutes for provider authentication, delivery replay and ingress contract acceptance.
+- Status: NOT RUN / OUTSIDE CURRENT MANUAL-INTAKE ACCEPTANCE; preserve the provider-ingress blocker.
+
+**SYNC-06 disposition at G248**
+- Mapped A-17–A-23 and A-25–A-28 to current-main source and authored-test blobs. Test artifacts are AUTHORED_NOT_RUN; all corresponding Gate A rows remain NOT RUN.
+- Carry-forward blockers remain: A-14–A-16 lead GET named-action invocation gap; A-24 reassignment UI acceptance; A-27 D-09 read-policy boundary; A-28 provider ingress not accepted; A-35–A-43 Buyer Matching `status` / D-11 schema mismatch; A-06–A-09 migration ledger and DB-role evidence not verified.
+- Next: map catalogue rows A-29–A-34 and browser rows A-45–A-48 against exact current-main source/test blobs. Do not run Actions, tests, PostgreSQL, migrations, runtime or browser acceptance without the explicit authorization required by Release Control.
+
+**Execution boundary:** GitHub metadata and static source/test inspection only. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data.
