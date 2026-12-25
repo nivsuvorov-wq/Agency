@@ -125,10 +125,10 @@ async function revokeUserSessions(client, actorId, userId, request, eventType) {
   );
   return result.rowCount;
 }
-async function hashPassword(password, hasher, passwordPolicy, purpose) {
+async function hashPassword(password, hasher, passwordPolicy, purpose, role) {
   if (typeof password !== 'string' || password.length === 0) throw invalid('password');
   let accepted = false;
-  try { accepted = (await passwordPolicy(password, Object.freeze({ purpose }))) === true; }
+  try { accepted = (await passwordPolicy(password, Object.freeze({ purpose, role }))) === true; }
   catch { accepted = false; }
   if (!accepted) throw invalid('password_policy');
   let encoded;
@@ -225,21 +225,25 @@ export function createEmployeeCredentialRepository({
     const request = requestId(command.requestId);
     const tokenHash = tokenDigest(rawToken);
     const candidate = await pool.query(
-      `SELECT id, user_id FROM key_user_activation_tokens
-       WHERE token_hash=$1 AND purpose=$2
-         AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at>now()`,
+      `SELECT t.id, t.user_id, u.role
+       FROM key_user_activation_tokens AS t
+       JOIN key_users AS u ON u.id=t.user_id
+       WHERE t.token_hash=$1 AND t.purpose=$2
+         AND t.consumed_at IS NULL AND t.revoked_at IS NULL AND t.expires_at>now()`,
       [tokenHash, purpose]
     );
     if (candidate.rowCount !== 1) throw unauthorized();
-    const encodedPassword = await hashPassword(command.password, argon2idHash, passwordPolicy, purpose);
+    const encodedPassword = await hashPassword(
+      command.password, argon2idHash, passwordPolicy, purpose, candidate.rows[0].role
+    );
 
     return withTransaction(pool, async client => {
       const userResult = await client.query(
-        'SELECT id, active FROM key_users WHERE id=$1 FOR UPDATE',
+        'SELECT id, role, active FROM key_users WHERE id=$1 FOR UPDATE',
         [candidate.rows[0].user_id]
       );
       const targetUser = userResult.rows[0];
-      if (!targetUser || targetUser.active !== true) throw unauthorized();
+      if (!targetUser || targetUser.active !== true || targetUser.role !== candidate.rows[0].role) throw unauthorized();
       const credentialResult = await client.query(
         'SELECT activated_at FROM key_user_credentials WHERE user_id=$1 FOR UPDATE',
         [targetUser.id]

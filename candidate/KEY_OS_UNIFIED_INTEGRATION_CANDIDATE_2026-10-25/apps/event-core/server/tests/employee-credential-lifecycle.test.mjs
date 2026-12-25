@@ -42,7 +42,7 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
       assert.deepEqual(values.slice(-2), [tokenHash, 'activation']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation' }], rowCount: 1 };
     }
-    if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
     if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: null }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_credentials')) {
       storedHash = values[1];
@@ -74,7 +74,7 @@ test('password reset uses its own token purpose and revokes every active session
       assert.deepEqual(values.slice(-2), [tokenHash, 'password_reset']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'password_reset' }], rowCount: 1 };
     }
-    if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
     if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: new Date('2026-10-30T10:00:00Z') }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_credentials')) return { rows: [{ user_id: userId }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };

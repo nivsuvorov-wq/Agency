@@ -1075,7 +1075,9 @@ async function assertCrmInteractionTaskAtomicity() {
        (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
     [actorId, command.idempotencyKey]
   );
-  assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 2 },
+  // One deliberately unrelated audit row with the same request_id was inserted above;
+  // the changed-payload conflict must not add a fourth row or mutate the original pair.
+  assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 3 },
     'changed-payload conflict must leave the original interaction/task/audit pair untouched');
 
   // A pre-existing command with only one audit event is corruption, not a valid replay.
@@ -1411,7 +1413,7 @@ async function assertCrmInteractionReassignmentRace() {
       'reassignment based on an empty open-task preview must not omit the newly created follow-up');
     assert.equal(reassignmentResult.error?.code, 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
     const persisted = await client.query(`
-      SELECT l.responsible_user_id, l.assignment_version,
+      SELECT l.responsible_user_id, l.assignment_version::int AS assignment_version,
         (SELECT count(*)::int FROM key_interactions i
           WHERE i.lead_id=l.lead_id AND i.actor_id=$2 AND i.idempotency_key=$3) AS interactions,
         (SELECT count(*)::int FROM key_tasks t
@@ -2106,6 +2108,14 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
+  // Keep the isolated acceptance schema aligned with the active manifest.
+  // Manual lead creation requires 022; later buyer/catalogue migrations are
+  // part of the same canonical schema and must be present in acceptance too.
+  await client.query(await sql('../sql/021_background_job_queue.sql'));
+  await client.query(await sql('../sql/022_lead_request_type_purchase.sql'));
+  await client.query(await sql('../sql/023_real_estate_catalog.sql'));
+  await client.query(await sql('../sql/024_buyer_matching.sql'));
+  await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
