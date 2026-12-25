@@ -526,12 +526,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'task');
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
+        if (principal.role !== 'agent' || !(await authorizeReadAction('task.read.visible'))) return fail(403, 'forbidden');
         const items = await taskRepository.listAssignedTasks(principal, { limit, before });
         return json(200, { items });
       }
       const taskMatch = path.match(/^\/api\/crm\/tasks\/([^/]+)(?:\/status)?$/);
       if (taskMatch && method === 'GET' && !path.endsWith('/status')) {
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
+        if (principal.role !== 'agent' || !(await authorizeReadAction('task.read.visible'))) return fail(403, 'forbidden');
         const item = await taskRepository.getAssignedTask(principal, taskMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
