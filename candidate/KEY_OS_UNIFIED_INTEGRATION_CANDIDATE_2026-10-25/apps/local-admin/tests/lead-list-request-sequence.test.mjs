@@ -40,5 +40,7 @@ test('manager initial assignment preserves its request ID across ambiguous retri
   const handler = appSource.slice(start, end);
   assert.match(handler, /select\.dataset\.requestId \|\| \(select\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
   assert.match(handler, /select\.dataset\.requestTargetAgentId !== targetAgentId/);
-  assert.ok(handler.indexOf('delete select.dataset.requestId') > handler.indexOf('await crmRequest'));
+  const postStart = handler.indexOf("method: 'POST'");
+  const successReset = handler.indexOf('delete select.dataset.requestId;', postStart);
+  assert.ok(postStart >= 0 && successReset > postStart);
 });
