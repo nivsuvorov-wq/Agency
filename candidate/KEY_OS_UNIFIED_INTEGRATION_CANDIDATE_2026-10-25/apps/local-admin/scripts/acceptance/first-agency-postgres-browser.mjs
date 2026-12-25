@@ -173,7 +173,20 @@ try {
   assert.ok(reloadedAgentDetail.includes('Browser Acceptance Buyer'), 'agent session must restore the assigned lead after reload');
   assert.ok(reloadedAgentDetail.includes('+79990000002'), 'reloaded agent session must retain authorized contact access');
   assert.equal(await agentPage.locator('[data-crm-assign]').count(), 0, 'reloaded agent session must not expose manager assignment controls');
-  await agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' }).waitFor({ state: 'visible' });
+  const followUpTask = agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await followUpTask.waitFor({ state: 'visible' });
+
+  // Complete the follow-up through the agent-only HTTP action and verify the persisted state.
+  await followUpTask.locator('[data-crm-task-status="completed"]').click();
+  const completedFollowUp = agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await completedFollowUp.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
+  assert.equal(await completedFollowUp.locator('[data-crm-task-status]').count(), 0, 'completed task must not expose open-task actions');
+
+  await agentPage.reload({ waitUntil: 'domcontentloaded' });
+  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  const persistedCompletedFollowUp = agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await persistedCompletedFollowUp.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
+  assert.equal(await persistedCompletedFollowUp.locator('[data-crm-task-status]').count(), 0, 'completed status must survive a fresh agent page load');
 
   assert.deepEqual(pageErrors, [], 'PostgreSQL browser journey must not raise uncaught JavaScript errors');
   await agentContext.close();
