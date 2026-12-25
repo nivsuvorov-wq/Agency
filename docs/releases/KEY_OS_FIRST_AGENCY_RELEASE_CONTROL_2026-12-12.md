@@ -6574,3 +6574,16 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | PR status | #219 OPEN / DRAFT / UNMERGED; latest fetch reports `mergeable=false`. Do not treat earlier `mergeable=true` snapshots as current. |
 | Next action | Resolve six main-only commits without rewriting shared history; inspect whether they are documentation-only before any controlled synchronization. Then run the focused credential-repository tests in a complete checkout and schedule disposable-PostgreSQL acceptance. |
 | Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+
+## G273 — Provisioning verification and divergence classification
+| Field | Result |
+|---|---|
+| Focused checker tests | Fetched the current checker and its six-test suite from PR #219 and ran the equivalent isolated Node.js v22.16.0 harness: 6 passed, 0 failed. Coverage includes real CRLF/LF row parsing, k-anonymity prefix-only lookup, compromised and absent matches, zero-count padding, malformed/service failures, input/config validation, and early cancellation above 512 KiB. This is not a full repository run. |
+| Source integrity | Re-fetched the feature-branch files. Streaming byte cap and cancellation are present; the parser uses CRLF/LF line separators. The fixtures encode actual CRLF at runtime. |
+| Main-only history | Current compare reports 19 commits ahead / 7 behind, common ancestor `e86cbc02103921f989b9c2e1a0892e09860a2ad6`. Inspected all seven main-only commits: each changes only `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`; no product source, migrations, or acceptance fixtures. |
+| PR status | #219 OPEN / DRAFT / UNMERGED; latest fetch reports mergeable=true. Six changed paths remain unchanged. No branch synchronization, rebase, merge, or rewrite performed. |
+| Remaining verification | Credential-repository tests have not been executed in a complete checkout; full package suite, Actions, PostgreSQL, migrations, CLI runtime, and end-to-end provisioning remain pending. |
+| Decision | The seven-commit divergence is documentation-only and does not justify another synchronization cycle before acceptance. Keep PR #219 Draft. Do not spend further effort on branch history; next product task is strengthen and execute the provisioning repository/CLI acceptance checks in an available Node 22 + disposable PostgreSQL environment. |
+| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+
+**G273 exit result: HIBP_CHECKER_6_OF_6_PASS / SEVEN_MAIN_ONLY_COMMITS_DOCS_ONLY / PR219_OPEN_DRAFT / REPOSITORY_AND_POSTGRES_ACCEPTANCE_PENDING.**
