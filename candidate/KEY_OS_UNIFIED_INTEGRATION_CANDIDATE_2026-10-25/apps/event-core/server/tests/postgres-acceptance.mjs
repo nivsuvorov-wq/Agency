@@ -2107,6 +2107,8 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
+  await client.query(await sql('../sql/021_background_job_queue.sql'));
+  await client.query(await sql('../sql/022_lead_request_type_purchase.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
