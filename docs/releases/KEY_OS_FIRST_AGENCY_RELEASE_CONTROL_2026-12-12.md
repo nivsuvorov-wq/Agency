@@ -7949,3 +7949,31 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No application code, route, permission, migration, test or dependency changed in G319. PR #219 remains Draft/Open/Unmerged; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G319 exit result: LEGACY_LOCAL_ADMIN_UI_CONTRACT_DRIFT_CONFIRMED / ACTIVE_FIRST_AGENCY_UI_SCOPE_DISTINGUISHED / NO_TESTS_CHANGED / BROAD_LOCAL_ADMIN_SUITE_STILL_RED / PR219_DRAFT.**
+
+
+### G320 — current source-tree CI failure classification and first-agency reachability check (2026-12-26)
+
+**Exact CI snapshot**
+- PR #219 head: `af5414ad384eef40eb46839959029f6986749caf`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Source-tree workflow run #51855208772. Source-integrity/unit/build jobs on Node 22.23.4, 24 and 26 report the same Event Core result: 834 tests, 760 pass, 74 fail, 0 skipped. The corresponding Local Admin suite reports 150 tests, 98 pass, 50 fail, 2 existing skips. Node 26 exact logs inspected; Node 24 counts independently confirmed. Do not reuse the older 81-failure Event Core count from prior run #51853852815.
+- First-agency CRM UI/BFF acceptance job `160317284445`: SUCCESS.
+- First-agency Chromium acceptance job `160317285007`: SUCCESS.
+- Event Core PostgreSQL 16 acceptance jobs `160317284746` (Node 26), `160317284984` (Node 24), `160317285048` (Node 22): SUCCESS.
+- Local Admin PostgreSQL 16 acceptance jobs `160317284957` (Node 26), `160317284977` (Node 24), `160317285222` (Node 22): Node 24 and Node 22 SUCCESS; Node 26 was still in progress at this review.
+- Provisioning focused tests `160317284624` (Node 24), `160317284697` (Node 22.23.4), `160317284734` (Node 26): SUCCESS.
+- Employee credential lifecycle/PostgreSQL browser job `160317284690` was still in progress at this review. No result is claimed until it completes.
+- Native Argon2id and opaque session resolver checks completed successfully on the reported Node versions.
+
+**Concrete source findings**
+- Event Core's 74 broad-suite failures are a mixture, not one cause. The exact Node 26 log includes failures in KPI-plan idempotency, attachment scan gate, calendar/showing property invariants, old catalog/global-search UI contracts, marketing spend/campaign contracts, generic object workspace and metadata, per-property showing feedback/outbox, workflow trigger outbox, booking-agent commission history, deal-document lifecycle, and related UI request-sequence tests.
+- The showing repository has a genuine invariant gap: `crm-calendar-event-repository.mjs` permits creating a showing with an empty property list and permits explicitly clearing the final linked property on update, while the tests require at least one linked property. G313 already established this repository is not composed by `first-slice-crm-runtime.mjs`; this remains a dormant-subsystem defect, not proof of an active first-agency route failure.
+- Per-property feedback source tests assert migration files `sql/063_calendar_event_property_feedback.sql` and `sql/064_workflow_outbox_property_feedback_events.sql`, HTTP routes, Local Admin wiring and runtime composition. At this head the named migration paths are absent and `first-slice-crm-runtime.mjs` does not instantiate `createCrmShowingFeedbackRepository`; the HTTP handler's constructor/route set likewise has no showing-feedback dependency. This is an incomplete feature/source-contract cluster, not a defect in the approved lead/assignment/task first-agency slice. Do not mount it or add migrations/routes/UI without explicit scope approval.
+- The remaining failures are not blanket-classified as legacy or harmless. Each server-side family must be checked for current runtime reachability and contract correctness before disposition. Existing test assertions remain visible.
+
+**Disposition**
+- Treat the focused first-agency UI/BFF, Chromium and PostgreSQL results as positive evidence for those tested paths only; do not infer whole-repository readiness.
+- Keep the 74 Event Core and 50 Local Admin broad failures visible. Do not delete, skip, weaken, quarantine or rewrite tests, and do not restore dormant modules merely to turn CI green.
+- Continue prioritizing the owner-approved 10-agent MVP and G318 temporary-password credential lifecycle. Keep the dormant showing feedback, generic object metadata, marketing, finance, booking commission and document lifecycle work out of the MVP unless separately approved.
+- No application code, route, permission, migration, test or dependency changed in G320. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G320 exit result: CURRENT_EVENT_CORE_BROAD_74_FAIL / LOCAL_ADMIN_BROAD_50_FAIL / FIRST_AGENCY_UI_BFF_PASS / CHROMIUM_PASS / PG_EVENT_CORE_PASS / PROVISIONING_FOCUSED_PASS / CREDENTIAL_LIFECYCLE_PENDING / DORMANT_FEATURES_NOT_PROMOTED / NO_TESTS_WEAKENED / PR219_DRAFT.**
