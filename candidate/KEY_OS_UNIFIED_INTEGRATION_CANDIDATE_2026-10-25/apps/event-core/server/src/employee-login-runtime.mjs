@@ -6,6 +6,7 @@ import { createPostgresLoginRateLimiter } from './login-rate-limiter.mjs';
 import { createPostgresAuthSessionStore } from './auth-session-store.mjs';
 import { createPrincipalResolver, createFirstSliceActionAuthorizer } from './authz.mjs';
 import { createSessionMutationVerifier } from './session-mutation-integrity.mjs';
+import { createEmployeeLogoutHttpHandler } from './employee-logout-http.mjs';
 
 /**
  * Compose the first-slice Event Core employee-auth services over one canonical
@@ -85,9 +86,15 @@ export async function createEmployeeLoginRuntime({
     allowedOrigins
   });
   const authorizeAction = createFirstSliceActionAuthorizer();
+  const handleLogoutRequest = createEmployeeLogoutHttpHandler({
+    resolvePrincipal,
+    verifyMutationRequest,
+    sessionStore
+  });
 
   return Object.freeze({
     handleLoginRequest,
+    handleLogoutRequest,
     handleMfaRequest,
     sessionStore,
     rateLimiter,
