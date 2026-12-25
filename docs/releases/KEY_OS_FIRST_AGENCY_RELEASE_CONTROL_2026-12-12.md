@@ -6745,3 +6745,19 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | Release gate | INTERNAL_ONLY / NOT_PRODUCTION_APPROVED. No production database, client data, deployment, PR merge or 'main' update. |
 
 **G283 exit result: AGENT_PROVISIONING_10_ACCOUNT_POSTGRESQL16_ACCEPTANCE_PASS / FOCUSED_TESTS_27_OF_27_ON_NODE_22_24_26 / ARGON2_6_OF_6 / OPAQUE_SESSION_12_OF_12 / EVENT_CORE_POSTGRESQL_ACCEPTANCE_PASS / BROAD_CI_FAILURES_TRACKED_SEPARATELY / LOCAL_ONLY_NO_PRODUCTION_PROVISIONING / NO_MERGE.**
+
+
+## G284 — Provisioned-agent login and trusted session acceptance (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Scope | Extends G283. Candidate branch 'feat/agent-provisioning-clean-main'; no merge or 'main' update. |
+| Database acceptance | The isolated PostgreSQL 16 acceptance now applies the login rate-limit and MFA-state migrations and tests the actual Event Core HTTP login runtime using an agent created by the CLI. |
+| Successful agent login | A provisioned agent authenticates through 'POST /api/auth/login'. The runtime issues host-only Secure/HttpOnly session and CSRF cookies; resolving the session returns the trusted active 'agent' principal. |
+| Mutation protection | The issued CSRF token authorizes a mutation; a wrong token is rejected. Wrong password and inactive-agent login both return 401. |
+| Token storage | The database stores SHA-256 session and CSRF token hashes. Raw session/CSRF values are not persisted in the session or audit records. |
+| Evidence | Run #2712 completed the relevant Node 22.23.4/24/26 focused provisioning, native Argon2id, opaque session resolver and Event Core PostgreSQL 16 jobs successfully; the dedicated employee credential acceptance logged PASS for 10-agent CLI provisioning and the real HTTP login/session/principal/CSRF path. Latest repeat run #2713 also passed the dedicated PostgreSQL acceptance and 27/27 focused provisioning tests. |
+| Remaining gate | Latest full workflow still has unrelated broad source-tree/Local Admin failures. Run #2713 had two Node 22 jobs still in progress at the time of this entry. The BFF contract update in commit 'de61d246' is being validated separately. |
+| Deployment boundary | Still LOCAL_ONLY / NOT_PRODUCTION_APPROVED. This validates the Event Core login runtime against an isolated test database; it does not provision production users or validate the deployed Local Admin BFF. Production-safe provisioning remains a separate security-sensitive owner decision. |
+
+**G284 exit result: TEN_AGENT_PROVISIONING_PASS / REAL_EVENT_CORE_LOGIN_PASS / TRUSTED_AGENT_SESSION_PASS / CSRF_PASS / INVALID_AND_INACTIVE_LOGIN_REJECTED / HASH_ONLY_SESSION_STORAGE / PRODUCTION_PROVISIONING_PENDING.**
