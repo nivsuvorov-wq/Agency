@@ -242,6 +242,25 @@ try {
     method: 'GET', cache: 'no-store', credentials: 'same-origin'
   })).status, taskId);
   assert.equal(formerTaskStatus, 404, 'former assignee session must be denied direct task-detail access after handoff');
+  const formerInteractionStatus = await agentPage.evaluate(async ({ id, token }) => (await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/interactions', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', 'x-csrf-token': token },
+    body: JSON.stringify({
+      idempotencyKey: 'former-agent-after-reassignment',
+      channel: 'phone',
+      direction: 'outbound',
+      occurredAt: new Date().toISOString(),
+      outcome: 'Unauthorized former-assignee interaction probe',
+      notes: 'This mutation must be denied after reassignment.',
+      nextTask: {
+        title: 'Former agent must not create follow-up',
+        description: '',
+        dueAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
+      }
+    })
+  })).status, { id: leadId, token: agentCsrfToken });
+  assert.equal(formerInteractionStatus, 404, 'former assignee with a valid CSRF token must not record interactions or create follow-up tasks after reassignment');
 
   // The new assignee receives the lead and task, completes it, and retains the completed state after reload.
   const successorContext = await browser.newContext();
