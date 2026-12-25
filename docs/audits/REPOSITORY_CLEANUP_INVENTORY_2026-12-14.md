@@ -1,9 +1,9 @@
 # KEY OS — Repository Stabilization Inventory
 
-**Snapshot date:** 2026-12-25 (G245 live branch/PR refresh; historical cleanup decisions retain their original dates)  
+**Snapshot date:** 2026-12-25 (G249 live branch/PR refresh; historical cleanup decisions retain their original dates)  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872`  
-**G245 live census main:** `c9aaf6b16a9e7708f9f5a3a6b305a7b11b731b8a` (snapshot immediately before inventory documentation update)  
+**G249 live census main:** `46f9df61b44d4b256ac7651a6949423700bba159` (snapshot immediately before G249 documentation updates)  
 **Historical snapshot boundary:** original cleanup snapshot was captured after PR #206; its historical counts are superseded by G245 below.  
 **Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
 **Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
@@ -10942,3 +10942,9 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Four closed-unmerged reconstruction PRs #210, #211, #212 and #214 are explicitly superseded by #213. Preserve their refs and commit history. The original interaction-history branch and two no-PR reconstruction variants are also preserved as provenance; #215 v2 is the active review branch.
 - No branch refs were created, deleted, moved or force-pushed in this inventory update. No PR was merged. Technical deletion candidates remain candidates only; owner approval and provenance checks are still required.
 - No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance were run.
+## G249 — live ref and PR refresh (2026-12-25)
+
+- Main at the G249 pre-update snapshot: `46f9df61b44d4b256ac7651a6949423700bba159`. Six commits after the G248 snapshot changed documentation only; the application-source baseline is unchanged.
+- Live GitHub census remains 243 branch refs and 206 PR records: 3 open / 139 merged / 64 closed-unmerged. The tracked-file and docs-file counts remain 918 and 253 respectively; no files or refs were added or removed by this refresh.
+- The only open PRs remain #213/#215/#216. Current comparisons are recorded in the Git Branch Inventory G249 section: #213 70/41/58; #215 1/41/8; #216 8/41/2 (ahead/behind/changed paths). All are diverged and use stale base SHAs.
+- This update changes only the census pointer and comparison evidence. No branch was created, moved, force-pushed, merged or deleted. No tests, Actions, PostgreSQL, runtime, browser or deployment acceptance was run.
