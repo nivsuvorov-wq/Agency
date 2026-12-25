@@ -66,3 +66,11 @@ The following entries preserve the original change notes. They describe earlier 
 
 - Reconciled the current-main inventory snapshot and synchronized the existing PR #213 candidate against the five documentation-only main commits accumulated after G230.
 - PR #213 now compares 46 ahead / 0 behind / 57 changed paths and remains Draft/unmerged. No tests, Actions, PostgreSQL, SQL, runtime or deployment acceptance.
+
+## 2026-12-25 — SYNC-07 preparation / G252
+
+- Corrected the manual-intake PostgreSQL acceptance fixture to match the current `createLead` contract (`requestType='purchase'`; removed unsupported legacy fields).
+- Corrected three catalogue property-query test fixtures to use `externalAvailability` rather than the unrelated `status` filter.
+- Reconciled the Gate A matrix, Implementation Catalog and Release Control with the exact source/test evidence. The catalogue UI request-sequence test remains mismatched with the current renderer and stale-response ownership is still an open UI defect.
+- Refreshed the 243-ref / 206-PR census and current open-PR comparisons. All three open candidates remain Draft, diverged and unmerged. No branches or PRs were deleted, rebased or merged.
+- No tests, Actions, PostgreSQL, migrations, runtime, browser or deployment acceptance were run. Gate A remains PREPARED / NOT EXECUTED / RELEASE BLOCKED.
