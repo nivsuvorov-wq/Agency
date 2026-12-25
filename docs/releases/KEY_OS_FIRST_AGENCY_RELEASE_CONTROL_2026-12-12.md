@@ -7493,3 +7493,26 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests were removed, skipped, weakened or quarantined. PR #219 remains Draft / Open / Unmerged; main is unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G301 exit result: CACHE_SEED_CONFIRMED / WARM_CACHE_PERFORMANCE_PENDING / 18_GATES_PASS / 3_KNOWN_BROAD_MATRIX_FAILURES / G298_POSTGRES_BROWSER_RUN_PASS / PR219_DRAFT.**
+
+
+### G302 — classify broad-suite failures against the active first-agency MVP contract (2026-12-26)
+
+**Evidence reviewed**
+- Exact workflow run #51850514951 on candidate commit `156b2d1c938021e9eedd1985131c8bc86456c5e4`: 18 jobs passed, 3 broad source-integrity/unit/build matrix jobs failed (Node 22.23.4, 24 and 26). Fixture-backed Chromium and real Chromium + PostgreSQL 16 credential/reassignment acceptance completed successfully.
+- The three broad failures are the same source-integrity/unit-test job family across the supported Node matrix, not three independent product regressions. The Local Admin failure output includes static assertions against legacy loaders/panels that are absent from the compact first-agency `public/app.js`; examples include `loadCrmFinanceOverview`, finance movement/account panels, campaign spend association and older record/object/document workspace loaders.
+- The current Release Control runtime map (G296) remains authoritative: the composed first-agency runtime and BFF expose the compact lead/task/agent, catalogue and buyer-matching slice; calendar, deal/document register, finance, KPI/analytics, workflow, generic metadata/custom fields, saved views and attachments are not part of the composed first-agency runtime unless separately approved.
+- Active first-agency UI/BFF contract tests, provisioning-focused tests, PostgreSQL acceptance across Node 22/24/26, opaque-session tests, native Argon2id tests, fixture Chromium and real Chromium/PostgreSQL acceptance all passed in this run.
+
+**Root-cause classification**
+1. **Legacy Local Admin source-contract drift / deferred UI surfaces:** assertions requiring absent finance, marketing, calendar, deal-document, attachment, generic object/page-layout/widget, saved-view and legacy workspace loaders/panels are testing a previous broad UI contract, not the current compact first-agency UI. These failures do not establish that the active first-agency screens are broken. Keep the tests and evidence visible; do not restore legacy panels or add routes merely to satisfy static source assertions.
+2. **Deferred Event Core capability contracts:** failing tests for calendar, showing/property, campaign/marketing, widget aggregation, workflow/outbox, booking-agent document/commission history, generic object capability registry, custom fields, page layouts, record widgets, finance import and per-property feedback concern repositories, migrations or routes not composed into the current first-agency runtime per G296. They are deferred-scope failures, not evidence that the ten-agent lead/task flow regressed. Do not widen runtime composition or public HTTP/BFF surface without an explicit product decision.
+3. **Active-slice candidates requiring separate proof:** lead-list pagination/workspace state, lead/assignment idempotency, task/interaction authorization and any assertion touching the compact first-agency UI must not be dismissed solely because other tests in the same file are legacy. Reconcile each candidate against the actual active route/UI and the passing first-agency contract/Chromium acceptance. G288 remains the explicit deferred lead-details update contract; do not wire it implicitly.
+4. **No confirmed npm-cache regression:** cache changes only setup-node npm download caching; `npm ci`, lockfiles, runtime matrix, test commands, PostgreSQL and Chromium gates were retained. Focused and real acceptance gates passed. The broad failure signatures match the pre-existing source-contract drift already recorded in G295/G296; no evidence currently ties them to cache behavior.
+
+**Disposition**
+- Classification is at root-cause family level, with the active-slice candidate group deliberately left for route-by-route reconciliation rather than blanket deferral. This is not a declaration that all broad-suite failures are harmless or that the broad suite is green.
+- No tests were removed, skipped, weakened or quarantined. No application routes, runtime composition, authorization policy, migrations or dependencies were changed.
+- Preserve the broad matrix as a visible red diagnostic gate until the legacy/deferred contract ownership is explicitly resolved and active-slice candidates are reconciled. Do not add legacy product capabilities simply to turn these static tests green.
+- Next executable work: extract the exact failing test identifiers for the active-slice candidate group and trace each to the current composed runtime, BFF route and first-agency acceptance. Then decide, per test, whether it is an active product defect, a stale test contract or a deliberately deferred capability; make no scope expansion without approval.
+
+**G302 exit result: BROAD_FAILURES_ROOT_CAUSE_FAMILIES_CLASSIFIED / LEGACY_AND_DEFERRED_CONTRACT_DRIFT_IDENTIFIED / ACTIVE_SLICE_CANDIDATES_REMAIN_FOR_ROUTE_LEVEL_RECONCILIATION / NO_TESTS_WEAKENED / PR219_DRAFT.**
