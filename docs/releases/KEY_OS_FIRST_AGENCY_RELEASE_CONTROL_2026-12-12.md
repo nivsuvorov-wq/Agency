@@ -6939,3 +6939,50 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No product code or test assertion changed. G280's failure classification and the green job conclusions remain valid; this entry narrows only the evidence wording.
 
 **G281 exit result: BROWSER_ACCEPTANCE_CLAIM_NARROWED / NO_CODE_CHANGE / NO_TESTS_WAIVED.**
+
+
+### G282 — selective external CRM architecture review (2026-12-25)
+
+**Repositories reviewed**
+- `twentyhq/twenty` — active TypeScript CRM monorepo; root declares AGPL-3.0, with explicitly marked Enterprise files and MIT-licensed SDK/tooling/UI packages. Current root stack uses Node 26.5+, Yarn 4 and Nx; the application includes NestJS server and React front end, metadata-driven objects/fields/views and a substantial role/permission subsystem.
+- `frappe/crm` — active Frappe CRM, currently documented with `develop` as unstable and the stable compatibility branches separated by Frappe version. The repository is AGPL-3.0 and is built on the Python Frappe Framework with Vue/Frappe UI. Its role and assignment code is tightly coupled to Frappe document permissions, role profiles and hooks.
+
+**Useful design observations**
+- Twenty demonstrates a metadata-driven permission model and disciplined separation of server, front-end, SDK and extension packages. It is a useful reference for future extensibility, but its Nx monorepo and workspace metadata model are substantially larger than the approved ten-agent first-agency slice.
+- Frappe demonstrates explicit privilege escalation checks in role changes, protection against modifying system managers, and a guard that verifies write permission on the referenced CRM record before an assignment changes. Its assignment hook also distinguishes record ownership from co-assignment.
+- Both projects are useful for design review; neither is a drop-in module for KOS. Their frameworks, persistence models and lifecycle hooks do not match the current Event Core / PostgreSQL / Local Admin architecture.
+
+**Adoption decision**
+- No source code, migrations, runtime dependencies, framework, or external CRM subsystem is imported from either repository.
+- Reuse design principles only where they improve an already approved KOS capability: server-side actor authorization, authorization before mutation, explicit separation of record ownership and assignment, and auditable state transitions.
+- Treat Twenty's AGPL-3.0-covered server/application files and Frappe's AGPL-3.0 repository as copyleft code. Any future code-level reuse requires file/package-level license verification first. Twenty's MIT exceptions are limited to the packages explicitly identified by its LICENSE; do not infer that the whole repository is MIT.
+- Do not repeat broad repository surveys without a specific implementation decision they can resolve. A new external project is admitted only when it offers a bounded capability that fits the current stack and measurably reduces implementation or maintenance work.
+
+**G282 exit result: TWENTY_AND_FRAPPE_REVIEWED / ARCHITECTURAL_PATTERNS_RETAINED / NO_CODE_IMPORTED / NO_DEPENDENCIES_ADDED / LICENSE_BOUNDARIES_RECORDED.**
+
+### G283 — latest branch CI evidence and failure-scope reconciliation (2026-12-25)
+
+**Exact evidence — run #51843699107, commit `5914a87deded91e0f7d65113e96368fef690d464`**
+- Source archive normalization, byte-reproducible archive verification, Event Core root regression tests and Event Core build: PASS on the source-integrity matrix.
+- Canonical Event Core server suite: **745 PASS / 80 FAIL**.
+- Local Admin unit/contract suite: **97 PASS / 50 FAIL / 2 SKIP**.
+- Independent first-agency acceptance jobs PASS: manager-to-agent Chromium journey; first-agency CRM UI/BFF contracts; employee credential lifecycle with real PostgreSQL 16 and Chromium; Local Admin PostgreSQL 16 on Node 22.23.4 / 24 / 26; Event Core PostgreSQL 16 on Node 22.23.4 / 24 / 26; provisioning focused tests; opaque session resolver; native Argon2id.
+- All three source-integrity matrix jobs fail at the canonical broad Event Core and Local Admin suites. The archive and build steps themselves complete successfully.
+
+**Event Core failure disposition**
+- The 80 failures are concentrated in capabilities outside the approved first-agency vertical slice: KPI plan/repository behavior; attachment scanning and deal/property attachment access; calendar/showings and feedback; advanced catalogue URL/history navigation; global-search interaction navigation; marketing spend/campaign association; generic object workspace, custom fields and page layouts; widgets; outbox dispatch; booking/commission history; deal document lifecycle; and Finance/Tochka statement processing.
+- These remain future product contracts, not authorization to activate their migrations, routes, data models or UI. Preserve every test and its failure visibility.
+- The focused first-agency acceptance jobs remain the current release-critical evidence. Their success does not make the broad Event Core or Local Admin suites green and does not establish production readiness.
+
+**Change / safety status**
+- The latest commit adds credential actor-identity authorization coverage and tightens logout-cookie assertions. The dedicated provisioning, session, Argon2id and PostgreSQL/browser jobs pass on the exact commit.
+- No test was deleted, weakened, quarantined or hidden; no migration or deferred module was activated.
+- PR #219 remains Draft / Open / Unmerged. `main` is unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Next execution order**
+1. Preserve the passing first-agency browser, BFF, provisioning, session and PostgreSQL acceptance jobs as the critical regression gate.
+2. Keep the 80 Event Core and 50 Local Admin broad-suite failures visible and grouped by deferred module.
+3. Continue only with first-slice defects or release-gate improvements that can be demonstrated end-to-end. Do not implement the deferred modules merely to turn the broad suites green.
+4. Keep external-repository research bounded; Twenty and Frappe remain architecture references, not source dependencies.
+
+**G283 exit result: FIRST_AGENCY_ACCEPTANCE_GREEN / EVENT_CORE_BROAD_80_FAILURES_VISIBLE / LOCAL_ADMIN_BROAD_50_FAILURES_VISIBLE / EXTERNAL_CODE_NOT_IMPORTED / PR219_DRAFT / MAIN_UNCHANGED.**
