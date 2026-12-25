@@ -124,7 +124,6 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      responsibleAgentId=principal.role==='agent'?principal.userId:(input.responsibleAgentId||lead.rows[0].responsible_user_id);
      if(!responsibleAgentId)throw invalid('showing_responsible_agent_required');
      if(responsibleAgentId!==lead.rows[0].responsible_user_id)throw invalid('showing_agent_must_own_lead');
-     if(responsibleAgentId!==old.lead_responsible_user_id)throw invalid('showing_agent_must_own_lead');
      const valid=await client.query(`SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true`,[responsibleAgentId]);
      if(!valid.rowCount)throw invalid('responsible_agent_not_active_agent');
     }
