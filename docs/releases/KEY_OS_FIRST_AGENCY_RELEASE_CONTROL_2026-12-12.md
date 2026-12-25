@@ -5565,3 +5565,26 @@ G200–G225 have completed branch census, donor disposition and initial static r
 | Verification | Re-read the catalog after update; no stale open/Draft labels remain for the closed PR set. The migration manifest remains 001–025; AP-01 remains deferred. |
 | Acceptance boundary | PR status is repository workflow metadata, not feature acceptance. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. |
 | Next | Continue semantic review of the remaining architecture/security/finance/infrastructure documents. Keep PR #213 Draft; synchronize after the G233 control record. |
+
+
+
+### G234 — owner-directed transition from inventory-only work to Main-first development (2026-12-25)
+
+**Owner direction:** The owner explicitly confirmed that the latest working decision is to stop repeating repository-wide inventory and move to Main-first development. This entry is the current work order and supersedes earlier §3C/G85 instructions wherever they require inventory-only work, prohibit application-source changes, or direct the session back to G85/G-series inventory.
+
+| Field | Current direction |
+|---|---|
+| Active workstream | **MAIN-FIRST DEVELOPMENT.** Treat live `main` as the authoritative product baseline. Do not restart G85 or continue G-series inventory as the default task. |
+| Objective | Move the existing KEY OS toward a coherent, usable first-slice CRM for the agency's 10-agent operating model. Prefer fixing proven defects and completing existing user paths over adding speculative modules or producing more audit documents. |
+| Work method | Start from current `main`; inspect the exact source, runtime wiring, relevant tests and overlapping open PRs for one bounded user-facing task. Reuse existing code. Keep one active change set and update this Release Control only when the task materially changes. |
+| Source-change authorization | **AUTHORIZED** for bounded application-source, UI, API, test and directly necessary configuration changes selected under this Main-first workstream. This supersedes older inventory-only/source-change prohibitions. Use the existing active PR branch when its scope matches; otherwise follow repository branch discipline and create no duplicate candidate. Do not push experiments directly to `main`. |
+| Test authorization | Local, deterministic checks and relevant unit tests are authorized when dependencies are already available and execution is safe. Report exact commands, commit SHA and observed results. Do not install packages merely to make a check run. |
+| Still prohibited without separate explicit approval | GitHub Actions dispatch, production/shared database access, applying or registering migrations, SQL execution against a live database, real client data, production secrets, deployment, release/production activation, irreversible data operations, PR merge, destructive branch/ref/file cleanup. Keep AP-01 SQL deferred and unregistered unless a separate activation decision is made. |
+| Product/security boundaries | Preserve fail-closed authorization, privacy, audit and data-integrity controls. Do not invent business policy, customer commitments, pricing/compensation, role grants or data visibility. Keep repository `PUBLIC`, product `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until acceptance is evidenced. |
+| PR #213 | Existing open Draft candidate remains unmerged. Review it against live `main`; do not assume mergeability or acceptance from historical snapshots. Preserve unique work and its history. |
+| Verification language | Distinguish static review, locally executed tests, CI, PostgreSQL acceptance, runtime/browser acceptance and production readiness. Anything not actually run remains `NOT_RUN` / `AUTHORED_NOT_RUN`. |
+| Completion protocol | One bounded task at a time. State the problem, expected behavior, acceptance criteria, exact paths/SHAs, checks actually run, unverified layers, blockers and exactly one next action. No cosmetic documentation commits or parallel plans. |
+
+**Superseded instructions:** G227–G233 next-action statements that resume semantic inventory from G85; older checkpoints that prohibit all source changes; inventory-only §3C as the active workstream. Those records remain historical provenance and are not deleted.
+
+**Current next action:** perform a focused Main-first review of the highest-impact existing CRM user path and its source/test wiring, then implement the first bounded, evidence-backed defect or missing behavior. Do not begin another repository-wide census.
