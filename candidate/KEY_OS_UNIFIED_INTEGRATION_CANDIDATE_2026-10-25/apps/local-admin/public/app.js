@@ -310,6 +310,7 @@ function renderLeadReassignmentPanel(lead) {
     '<label>Причина переназначения<input name="reason" required maxlength="1000" placeholder="Укажите причину передачи лида"></label>' +
     (taskRows || '<p class="crm-hint crm-wide">Открытых задач нет. Переназначение не затронет завершённые или отменённые задачи.</p>') +
     '</div>' +
+    (targetAgents.length === 0 ? '<p class="crm-form-error" role="alert">Нет другого активного агента, которому можно передать этот лид.</p>' : '') +
     (conflictMessage ? '<p class="crm-form-error" role="alert">' + esc(conflictMessage) + '</p>' : '') +
     '<p class="crm-hint">Для каждой открытой задачи необходимо явно выбрать исполнителя. Выбор сохраняет текущего исполнителя, если он остаётся активным агентом. Изменения лида и задач выполняются одной транзакцией.</p>' +
     '<div class="crm-create-actions"><button class="primary-button" type="submit" ' + (state.needsRefresh || targetAgents.length === 0 ? 'disabled' : '') + '>Подтвердить переназначение</button>' +
@@ -708,7 +709,6 @@ document.addEventListener('submit', async event => {
     expectedVersion: task.taskVersion,
     newAssigneeId: String(data.get('taskRecipient_' + task.taskId) || '')
   }));
-  const errorNode = form.querySelector('[role="alert"]');
   const button = form.querySelector('button[type="submit"]');
   if (!targetAgentId || targetAgentId === preview.currentAssigneeId) {
     state.error = 'Выберите другого активного агента.';
