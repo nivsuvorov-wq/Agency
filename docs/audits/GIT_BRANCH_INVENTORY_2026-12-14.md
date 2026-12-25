@@ -1030,3 +1030,11 @@ Next: tree-level reconcile all 60 paths against current main-only history; no in
 - Existing PR #213 branch head before refresh: `048189022a86a610112b2a02699195f9b1eb292d`; after refresh: `f5d283fc526f3d96b0839ca9f8c1ca8002af4f88`.
 - Main baseline: `c151e9a8661bbc8a24cd621efba2b1a18184443f`. Live comparison: 46 ahead / 0 behind / 57 changed paths. PR remains the only known active candidate in this scope, Draft/open/unmerged.
 - No branch created or deleted; no merge or acceptance run.
+
+
+## Live branch refresh — G232 (2026-12-25)
+
+- Current main at synchronization checkpoint: `3c50a868c95589e376a2c0216e3edc88eb5a81cf`.
+- PR #213 existing branch `reconcile/ap01-stack-current-main-2026-12-25-g182` advanced from `d7e608301172d2fea1321fc6ca466cae1f12184c` to `a535efdd36a7e610ddd5f82abc84e82664f72843`.
+- Live compare at this checkpoint: 48 ahead / 0 behind / 57 changed paths; merge base equals main. PR remains OPEN / DRAFT / UNMERGED.
+- No branch was created or deleted; no merge or acceptance run. The PR's 57-path scope remains the reviewed AP-01 candidate package; do not activate migrations.
