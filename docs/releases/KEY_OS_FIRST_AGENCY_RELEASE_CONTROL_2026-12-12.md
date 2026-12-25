@@ -5213,3 +5213,21 @@ Donor findings:
 - `fix/ap01-defer-calendar-chain-until-028-029-ready` (224 / 58): source/evidence donor for the attachment-first 028/029 deferral and dependent AP-01 files. Its useful preparation/evidence is represented in #213, while all AP-01 SQL remains under `sql/deferred/ap01/` and active manifest remains 001–025. Keep as provenance; no independent merge or SQL execution.
 
 Disposition: KEEP all ten refs; MERGE none; DELETE none; POSTPONE finance read-model and session-store donor adoption pending their own bounded parity/acceptance review. Do not activate spike SQL/workflows or the AP-01 migration chain. No tests, Actions, PostgreSQL, SQL, runtime, browser, provider or deployment acceptance was run. Next: indices 80–89 of the 101-ref docs/feat/fix family.
+
+
+### G213 — BRANCH-SYNC-09: fix branch family, indices 80–89 (2026-12-25)
+
+Live candidate comparison after G212 documentation commits:
+- Main: `5b6ef68a81d12dddff58f40ece71b54536990d5e`.
+- PR #213 head: `41c42ae3c2540ecc07b880fadc35ead6fea79de6`.
+- Compare: diverged, 24 commits ahead / 61 behind / 60 changed paths. Keep Draft; no merge or ref update.
+
+Donor findings:
+- `fix/auth-store-outage-status-v1` (29 ahead / 15 paths) and `fix/crm-interaction-audit-atomicity-v1` (102 / 19): historical auth/CRM snapshots with opaque PostgreSQL session-resolver spike files and old normalized ZIP artifacts. Current main has later authz/CRM boundaries. Keep provenance; no cherry-pick or workflow/SQL activation.
+- `fix/buyer-matching-held-showing-ui-feedback` (2 / 2), `fix/buyer-matching-shortlist-inventory-eligibility` (5 / 8), `fix/buyer-matching-v2-acceptance-migration-path` (3 / 2), and `fix/buyer-matching-v2-ui-evidence-display` (2 / 2): donor behavior is represented selectively in #213; the Local Admin request-sequence test variants are not adopted because their assertions depend on loader functions absent from the current UI source. The standalone Buyer Matching V2 PostgreSQL assertion file remains excluded because its required migration/harness contract is absent. No separate donor merge.
+- `fix/catalogue-bff-route-current-main` (2 / 2): superseded by merged catalogue BFF route #175. Keep branch as provenance; no transplant.
+- `fix/contact-identity-warning-no-auto-merge` (8 / 5): adds proposed migration 010, but current main already uses 010 for task-assignment versioning and its contact-identity contract is fail-closed/manual-review without this warning table. POSTPONE; do not register or renumber the migration.
+- `fix/crm-http-explicit-action-authorization` (1 / 5): earlier CRM action authorization and task-scope snapshot superseded by current named-action policy. No transplant.
+- `fix/crm-interaction-lead-owner-lock` (4 / 3): historical owner-lock variant; current main's later interaction transaction and owner-scope implementation remain authoritative. No transplant.
+
+Disposition: KEEP all ten refs; MERGE none; DELETE none; POSTPONE migration 010 and the standalone Buyer Matching V2 assertion module. No tests, Actions, PostgreSQL, SQL, runtime, browser, provider or deployment acceptance was run. Next: indices 90–100, final 11 refs of the docs/feat/fix family.
