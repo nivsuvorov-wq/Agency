@@ -111,8 +111,10 @@ test('shortlist presentation revalidates active requirement and developer-owned 
   assert.ok(!repository.includes("p.status='available'"));
   assert.ok(repository.includes("pr.status IN ('active','completed') AND d.status='active'"));
   assert.ok(repository.includes('FOR SHARE OF p,pr,d'));
-  const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
-  assert.ok(postgresAssertions.includes("error?.message === 'buyer_requirement_not_active'"));
+  const postgresAssertions = await readFile(new URL('./buyer-catalog-postgres-assertions.mjs', import.meta.url), 'utf8');
+  assert.ok(postgresAssertions.includes("external_availability"));
+  assert.ok(postgresAssertions.includes("showing_evidence_unavailable"));
+  assert.ok(postgresAssertions.includes('assertBuyerCatalogPostgresAcceptance'));
 });
 
 
