@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, leadStatusRuntime: overrides.leadStatusRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -683,4 +683,47 @@ test('buyer matching returns not found for a lead outside the repository scope',
   const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
   assert.equal(response.status, 404);
   assert.equal(response.body.error, 'not_found');
+});
+
+
+test('lead status transition route enforces CSRF, named action and strict payload before runtime', async () => {
+  const calls = [];
+  const leadStatusRuntime = {
+    async transitionLead(request, id, command) {
+      calls.push({ requestId: request.requestId, id, command });
+      return { leadId: id, fromStatus: 'new', toStatus: 'in_progress', version: 2, auditEventId: 12, duplicate: false };
+    }
+  };
+  const authorized = harness({
+    leadStatusRuntime,
+    authorizeAction: async (_principal, action, resource) => {
+      assert.equal(action, 'lead.status.transition');
+      assert.deepEqual(resource, { resourceType: 'lead', resourceId: leadId });
+      return true;
+    }
+  });
+  const request = {
+    method: 'POST', url: `/api/crm/leads/${leadId}/status-transitions`,
+    requestId: 'http-status-1',
+    body: { toStatus: 'in_progress', expectedVersion: 1, requestId: 'status-1' }
+  };
+  const response = await authorized.handler(request);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.item.auditEventId, 12);
+  assert.deepEqual(calls[0], {
+    requestId: 'http-status-1', id: leadId,
+    command: { toStatus: 'in_progress', expectedVersion: 1, requestId: 'status-1', reason: undefined }
+  });
+
+  const denied = harness({
+    leadStatusRuntime: { async transitionLead() { throw new Error('must_not_write'); } },
+    verifyMutationRequest: async () => false,
+    authorizeAction: async () => { throw new Error('action_must_not_run'); }
+  });
+  assert.equal((await denied.handler(request)).status, 403);
+
+  assert.equal((await authorized.handler({ ...request, method: 'GET' })).status, 405);
+  assert.equal((await authorized.handler({ ...request, body: { ...request.body, actorId: agentId } })).status, 400);
+  assert.equal((await authorized.handler({ ...request, url: `/api/crm/leads/not-a-uuid/status-transitions` })).status, 400);
+  assert.equal(calls.length, 1);
 });
