@@ -196,9 +196,10 @@ try {
         settled = true;
         clearTimeout(timer);
         const secrets = [managerPassword, managerPasswordInput, agentPassword].filter(Boolean);
+        const safeOutput = secrets.reduce((value, secret) => value.replaceAll(secret, '[REDACTED]'), output);
         if (sent !== prompts.length) return reject(new Error('provisioning_cli_prompt_sequence_incomplete'));
-        if (code !== expectedCode) return reject(new Error('provisioning_cli_exit_code_unexpected: ' + output));
-        if (!output.includes(expectedMarker)) return reject(new Error('provisioning_cli_result_marker_missing: ' + output));
+        if (code !== expectedCode) return reject(new Error('provisioning_cli_exit_code_unexpected: ' + safeOutput));
+        if (!output.includes(expectedMarker)) return reject(new Error('provisioning_cli_result_marker_missing: ' + safeOutput));
         if (secrets.some(secret => output.includes(secret))) return reject(new Error('provisioning_cli_echoed_a_password'));
         if (/\b[A-Za-z0-9_-]{43}\b/.test(output)) return reject(new Error('provisioning_cli_exposed_a_one_time_token'));
         resolve(output);
