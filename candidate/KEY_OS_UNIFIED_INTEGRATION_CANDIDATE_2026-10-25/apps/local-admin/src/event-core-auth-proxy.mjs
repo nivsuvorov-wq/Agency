@@ -1,8 +1,6 @@
 const AUTH_ROUTES = new Map([
-  ['/api/auth/activate', new Set(['POST'])],
   ['/api/auth/login', new Set(['POST'])],
-  ['/api/auth/logout', new Set(['POST'])],
-  ['/api/auth/employees', new Set(['POST'])]
+  ['/api/auth/logout', new Set(['POST'])]
 ]);
 const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const CRM_ROUTES = [
@@ -115,14 +113,12 @@ export function createEventCoreAuthProxy({
     }
 
     const cookie = request.headers?.cookie;
-    const authenticatedAuthRoute = target.pathname === '/api/auth/employees';
-    if ((isCrm || authenticatedAuthRoute) && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
+    if (isCrm && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
       return { status: 401, body: { error: 'unauthorized' }, headers: {} };
     }
     const mutating = method !== 'GET';
     const csrf = request.headers?.['x-csrf-token'];
-    if ((isCrm || authenticatedAuthRoute || target.pathname === '/api/auth/logout') &&
-        mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
+    if ((isCrm || target.pathname === '/api/auth/logout') && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
       return { status: 403, body: { error: 'mutation_request_rejected' }, headers: {} };
     }
     if (mutating && (!request.body || typeof request.body !== 'object' || Array.isArray(request.body))) {
