@@ -40,7 +40,13 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   }else if(lock&&parentType==='deal'){
    await client.query("SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid FOR SHARE OF d,l",[parentId]);
   }else if(lock&&parentType==='property'&&principal.role==='agent'){
-   await client.query("SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.property_id=$1::uuid AND l.responsible_user_id=$2::uuid FOR SHARE OF d,l",[parentId,principal.userId]);
+   await client.query(
+    `SELECT br.id FROM key_buyer_requirements br
+     JOIN key_buyer_shortlist_items si ON si.requirement_id=br.id
+     JOIN key_leads l ON l.lead_id=br.lead_id
+     WHERE si.property_id=$1::uuid AND si.status IN ('proposed','presented','interested')
+       AND br.status='active' AND l.responsible_user_id=$2::uuid
+     FOR SHARE OF br,si,l`,[parentId,principal.userId]);
    await client.query("SELECT e.id FROM key_calendar_event_properties ep JOIN key_calendar_events e ON e.id=ep.event_id JOIN key_leads l ON l.lead_id=e.lead_id WHERE ep.property_id=$1::uuid AND e.event_purpose='showing' AND e.status IN ('scheduled','completed') AND (l.responsible_user_id=$2::uuid OR e.responsible_agent_id=$2::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees a WHERE a.event_id=e.id AND a.user_id=$2::uuid)) FOR SHARE OF e,l",[parentId,principal.userId]);
   }
   if(parentType==='lead')sql=principal.role==='manager'
@@ -60,8 +66,11 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    sql=principal.role==='manager'
     ? "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid"
     : `SELECT p.id FROM key_properties p WHERE p.id=$1::uuid AND (
-       EXISTS(SELECT 1 FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id
-         WHERE d.property_id=p.id AND l.responsible_user_id=$2::uuid)
+       EXISTS(SELECT 1 FROM key_buyer_requirements br
+         JOIN key_buyer_shortlist_items si ON si.requirement_id=br.id
+         JOIN key_leads l ON l.lead_id=br.lead_id
+         WHERE si.property_id=p.id AND si.status IN ('proposed','presented','interested')
+           AND br.status='active' AND l.responsible_user_id=$2::uuid)
        OR EXISTS(SELECT 1 FROM key_calendar_event_properties ep
          JOIN key_calendar_events e ON e.id=ep.event_id
          JOIN key_leads l ON l.lead_id=e.lead_id
