@@ -7287,3 +7287,25 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G293 exit result: AGENT_ATTACHMENT_INTERNAL_METADATA_OMITTED / MANAGER_AUDIT_METADATA_PRESERVED / ATTACHMENT_PRIVACY_TESTS_PASS_NODE_22_24_26 / CUSTOM_FIELD_REPOSITORY_DORMANT / CUSTOM_FIELD_FAILURES_CLASSIFIED_DEFERRED / NO_ROUTE_EXPANSION / PR219_DRAFT.**
+
+
+### G294 — add direct former-assignee interaction-write denial after reassignment (2026-12-25)
+
+**Implementation under test — commit `17b804cdb951e092cd46c781f86e1b2a4a606b46`**
+- Extended the real first-agency browser acceptance after lead reassignment and task handoff.
+- The previous agent remains authenticated and presents a valid CSRF token, then attempts `POST /api/crm/leads/{leadId}/interactions` with a follow-up task payload.
+- Acceptance requires **404**, proving the old assignee cannot create an interaction or follow-up task through the protected API after reassignment; this complements G292's direct GET denial for lead and task details.
+- Source review confirms the HTTP handler verifies mutation integrity, checks `interaction.record_and_followup`, then resolves the lead through `getAssignedLead` and returns 404 before calling `recordInteractionAndCreateTask` when the actor is no longer assigned. The repository independently locks the lead row with `FOR UPDATE` and rechecks `responsible_user_id` before writing.
+- No production code, route, BFF allowlist, schema, migration or role policy changed. This commit changes the acceptance test only.
+
+**CI status — run #51848812243**
+- Agent provisioning focused tests, opaque session resolver, Argon2id and Event Core/Local Admin PostgreSQL acceptance: PASS.
+- Employee credential lifecycle + real PostgreSQL browser acceptance: PASS.
+- First-agency Chromium job is still installing its pinned Chromium runtime; the new interaction-write assertion has **not yet been verified by the browser job**.
+- Broad Event Core and Local Admin source-integrity suites fail on Node 22.23.4 / 24 / 26 in their existing deferred contract tests. Overall run was 17 jobs PASS, 3 FAIL, 1 IN PROGRESS at last observation.
+
+**Disposition**
+- Keep this as an acceptance-only authorization regression test. Do not claim the interaction-write denial gate is green until the browser job completes successfully.
+- PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G294 exit result: FORMER_AGENT_INTERACTION_WRITE_DENIAL_TEST_ADDED / HANDLER_AND_REPOSITORY_SCOPE_CHECKED / POSTGRES_CREDENTIAL_ACCEPTANCE_PASS / CHROMIUM_GATE_PENDING / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
