@@ -6468,3 +6468,35 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - No source files, PR state, branch or database changed in this review. No tests, Actions, PostgreSQL, migrations, runtime or deployment were executed. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G265 exit result: TECHNICAL_REVIEW_COMPLETE / PR218_REBASE_AND_SPLIT_REQUIRED / PASSWORD_POLICY_GAP / TEST_REQUIRED.**
+
+
+### G266 — isolated first-agent provisioning verification (2026-12-25)
+
+**Scope and exact source**
+- Workstream: PR #219, feat/agent-provisioning-clean-main; current head at verification: ce77df41b4a0ebcaee0c21935185148159fa8f6b.
+- PR remains OPEN / DRAFT / UNMERGED. main was not modified.
+- The change remains local-only: loopback PostgreSQL, explicit disposable/local target checks, authenticated manager/admin actor, target role fixed to agent, hidden password entry, one-time activation, Argon2id storage, audit attribution, and cleanup attempt on post-provisioning failure.
+- CLI now authenticates the manager before requesting the new agent password. Shared createEmployeePasswordPolicy is used with the HIBP k-anonymity checker; a missing, malformed, oversized, timed-out, redirected, or failed checker response rejects activation. No seven-item fallback denylist is used.
+- The test fixtures now include the candidate user's role so they exercise the repository's role-consistency recheck under row lock.
+
+**Executed evidence**
+- GitHub Actions run #2694: https://github.com/nivsuvorov-wq/Agency/actions/runs/51829573468, exact head ce77df41b4a0ebcaee0c21935185148159fa8f6b.
+- Focused credential repository, lifecycle, schema, runtime, and password-checker tests: PASS on Node 22.23.4, 24, and 26.
+- Local provisioning CLI syntax check: PASS on Node 22.23.4, 24, and 26.
+- Native Argon2id runtime acceptance: PASS on Node 22.23.4, 24, and 26.
+- Isolated PostgreSQL 16 employee-credential acceptance: PASS. It applies the credential dependency migrations in a uniquely named disposable schema and verifies provisioning/idempotency, immutable username, no default password, hash-only one-time activation/reset tokens, password reset session revocation, offboarding revocation, and required audit events. The test schema is dropped in finally.
+- Source-tree lockfile integrity checks: PASS after correcting the stale SHA-256 entry for the Event Core server lockfile.
+- The isolated PostgreSQL job validates the live server and client addresses and refuses any database other than the approved loopback keyos_test target; no production database was contacted.
+
+**Remaining repository-wide failures — explicitly not waived**
+- The full Event Core PostgreSQL acceptance matrix still fails before completing the broad CRM acceptance because an insert expects key_leads.request_type, while the test schema at that point does not contain the column. Migration 022_lead_request_type_purchase.sql exists in the manifest; the broad acceptance path's migration application/order must be reconciled separately. This does not invalidate the focused employee-credential PostgreSQL result and is not patched by adding unrelated CRM schema changes to this provisioning feature.
+- Local Admin unit/contract tests and Local Admin PostgreSQL acceptance remain failing in unrelated UI/finance/catalog areas. The focused agent-provisioning job is independent and green; these broad failures are not represented as provisioning failures.
+- The full Event Core and Local Admin suites therefore remain NOT GREEN. No production/browser acceptance, real interactive TTY provisioning, or first-ten-agent rollout has been performed.
+
+**Disposition / next work**
+- Provisioning core: focused Node matrix + isolated PostgreSQL 16 lifecycle acceptance PASS.
+- Keep PR #219 Draft. Do not merge until the broader product integration gate and the actual interactive operator flow have been reviewed.
+- Next: trace why the broad Event Core acceptance path omits migration 022; separately decide which Local Admin failures are in the 10-agent MVP scope. Do not reopen broad branch archaeology or alter unrelated CRM/finance behavior merely to obtain a green aggregate workflow.
+- Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G266 exit result: AGENT_PROVISIONING_FOCUSED_NODE_MATRIX_PASS / ISOLATED_POSTGRES16_CREDENTIAL_LIFECYCLE_PASS / BROAD_CRM_ACCEPTANCE_BLOCKED / PR219_DRAFT.**
