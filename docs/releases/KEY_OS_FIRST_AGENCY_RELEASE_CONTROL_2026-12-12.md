@@ -5243,3 +5243,18 @@ Exact compare against live main:
 - `auth/employee-login-service` (18/3): login service/credential reader/test files differ from main. Main reader and test are larger; service branch is slightly larger but not blob-identical. Preserve as security donor; no source replacement until behavior-by-behavior review of current auth/session contract.
 
 **G213 disposition:** no source or branch changes. Old candidate snapshots, workflows and audit outputs remain provenance only; no test/CI pass inferred. Next: continue nonstandard refs beginning with CFO Cockpit/chore/CI/design.
+### G214 — CFO/chore/CI/design branch audit (2026-12-25)
+
+Compared the next 12 nonstandard refs against live main:
+
+- `cfo-cockpit/demo-data-and-finance-labels` (10/2): older archived CFO JSX and finance data-contract variant. Keep the legacy UI under archive provenance; current main CFO contract remains authoritative. Never treat demo values as financial actuals.
+- `chore/ci-consolidation` (22/13) and `ci/key-os-postgres16-acceptance` (46/209): historical candidate/CI bootstrap snapshots, old workflows, lockfiles, scripts, test outputs and ZIP artifacts. Preserve as evidence; do not restore old workflow topology, materialization pipelines or candidate tree wholesale. CI branch does not prove PostgreSQL acceptance.
+- `chore/key-os-repository-organization` (6/11): historical archive organization and audit packages; preserve as archive provenance, no bulk merge.
+- `chore/node22-engine-support` (7/5): old package/lockfile and checksum snapshot; current package files are authoritative. No lockfile transplant.
+- `chore/post-stabilization-control-refresh`, `chore/repository-cleanup-governance`, and `chore/repository-foundation`: strict ancestors of main, no tree delta.
+- `chore/repair-event-core-server-lockfile` (1/1): isolated workflow-only repair branch. Do not activate or run Actions; inspect only if a current lockfile repair is separately demonstrated.
+- `ci/node-compatibility-matrix` (2/1): old workflow-only Node matrix variant. No transplant while current Actions constraints remain.
+- `design/lead-assignment-command-contract-v0-1` (18/1): old draft contract; main lead-assignment command contract is newer and more complete. No overwrite.
+- `docs-status-refresh` (4/4): old CHANGELOG, candidate README/branch manifest and repository-status snapshot; current main docs are authoritative.
+
+**G214 disposition:** preserve historical CI/archive evidence, do not reintroduce old workflows or snapshots. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: feature/* and finance/* families.
