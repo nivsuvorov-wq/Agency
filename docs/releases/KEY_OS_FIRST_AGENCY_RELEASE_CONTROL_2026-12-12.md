@@ -6538,3 +6538,15 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 - Updated PR #219 verification notes to distinguish the isolated checker test from full repository validation. PR remains OPEN / DRAFT / UNMERGED; do not merge until remaining checks pass.
 
 **G269 exit result: CHECKER_UNIT_TESTS_5_OF_5_PASS / CLI_SYNTAX_PASS / FULL_REPO_AND_POSTGRES_ACCEPTANCE_PENDING.**
+
+### G270 — provisioning readiness review (2026-12-25)
+
+- Re-fetched PR #219 and all six changed paths. PR remains OPEN / DRAFT / UNMERGED; GitHub currently reports mergeable=true.
+- The six-file feature diff remains isolated: package script, local provisioning CLI, credential repository, repository tests, Pwned Passwords checker, checker tests. No migrations, PostgreSQL acceptance fixture, or unrelated CRM changes are present.
+- Reconfirmed the CLI calls the existing role-aware `createEmployeePasswordPolicy` and that the policy enforces 12 Unicode code points minimum. HIBP lookup sends only the first five SHA-1 hex characters; suffix matching remains local. SHA-1 is not used for password storage; Argon2id remains the storage hash.
+- Important scope qualification: HIBP screens against its breached-password corpus, but does not constitute a complete dictionary/entropy-based common-password detector. PR body explicitly records this limitation; do not claim exhaustive common-password coverage.
+- The four commits behind current main are Release Control/documentation updates after the PR base. The feature branch has not been rebased; mergeability=true is not authorization to merge. No branch sync or merge was performed.
+- Checker unit tests 5/5 and CLI syntax check are recorded in G269. No new tests were run in this review. Credential-repository tests, full package suite, Actions, PostgreSQL, migrations, runtime and end-to-end provisioning remain NOT RUN.
+- No source files changed in G270. Keep PR #219 Draft. Next engineering step is execute repository-level tests and the disposable PostgreSQL acceptance matrix, then reconcile the branch with current main before any merge decision.
+
+**G270 exit result: SIX_FILE_SCOPE_RECONFIRMED / PR219_OPEN_DRAFT_MERGEABLE / MAIN_DOC_COMMITS_UNSYNCED / FULL_ACCEPTANCE_PENDING.**
