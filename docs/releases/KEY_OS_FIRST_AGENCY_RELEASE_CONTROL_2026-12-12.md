@@ -5318,3 +5318,30 @@ Compared all 20 `finance/*` refs against live main and checked representative so
 - Live PR #213 comparison refreshed: main `5ae78c2abe8c5a210e4b4bf102828a664e8234de`, head `41c42ae3c2540ecc07b880fadc35ead6fea79de6`, merge base `500890f642fe61dcf0f7a8f03a7862667e58911a`; diverged, 24 ahead / 65 behind / 60 paths. Keep Draft; no merge.
 
 Next: continue remaining feature/finance branch families.
+
+### G217 — integration/prep/security/source branch audit (2026-12-25)
+
+Compared the remaining `integrate/*`, `integration/*`, `prep/*`, `security/*`, `ops/*`, `source/*`, `validation/*` and `infra/*` refs against live main; additionally inspected PR #201/#202 and selected exact blobs.
+
+**Buyer Matching / AP-01 integration donors**
+- `integrate/buyer-matching-schema-024-025` (6/5): old 024/025 migration/runner variant. Its 024 carries V2 metadata columns (`property_type_explicit`, `criterion_importance`) that current main separates into canonical migration 025. The donor 025 file is blob-identical to main; the donor 024 differs and duplicates/misplaces the metadata. Keep current main split; do not transplant donor 024.
+- `integrate/buyer-matching-v2-runtime` (22/10) and `integration/buyer-matching-first-slice` (21/10): older Buyer Matching runtime/schema/test variants. Current main already contains the selected source; no wholesale merge.
+- `integrate/showing-event-feedback-and-property-reactions` (115/38): older calendar/showing chain with 028/030/032/033/035 SQL. Superseded by the attachment-first layout; no merge or SQL activation.
+- `prep/ap01-attachment-migration-028` is PR #202 (161/48); `prep/ap01-calendar-migration-029` is PR #201 (156/46). Both PRs are closed/unmerged and their descriptions explicitly say **SUPERSEDED BY PR #213**. #202 prepares deferred attachment migration 028; #201 prepares deferred calendar 029. Both say active manifest stays 001–025, SQL stays under `sql/deferred/ap01/`, no migration execution, and no independent merge. PR #204 reconciles their stack; #213 is the selected integrated candidate.
+
+**CRM/auth/security and first-slice integration donors**
+- `integration/crm-first-slice-clean-import` (53/53) and `integration/manager-mfa-local-admin-slice` (53/51): old wide candidate snapshots with auth/login/MFA/lead-assignment/UI/SQL/acceptance changes. Preserve as provenance; no bulk merge, no MFA enablement or SQL/workflow activation.
+- `integration/crm-interaction-audit` (9/8) and `integration/manager-lead-read-auth` (21/13): old CRM audit and manager-read candidate implementations plus normalized ZIP/hash artifacts. Preserve as targeted security/audit donors; current main/#213 source remains selected.
+- `security/approved-session-principal-policy` (18/14), `security/shared-task-version-status-transition` (11/4), `security/testable-crm-http-boundary` (6/5), `security/voice-proxy-boundary` (33/19), and `security/voice-response-bounds` (6/5): historical security/runtime/voice source and test variants. Keep for targeted review only; do not activate PostgreSQL session resolver SQL or historical workflows. `security/argon2id-package-selection` is an ancestor with zero tree delta.
+- `integration/opaque-session-proof` (10/10) and `ops/rebuild-normalized-archive-v1` (31/15): dormant PostgreSQL session resolver/normalized candidate archive variants. Preserve, no workflow or SQL activation.
+- `validation/rc-0.3-proxy-contract` (3/2): older Local Admin auth-proxy contract/test variant. Keep as donor evidence; do not replace the current proxy wholesale.
+
+**Finance, infrastructure and provenance**
+- `integration/finance-exact-money-boundary` (8/8): `rubMoney.mjs` and Event Core `finance-repository.mjs` are both blob-identical to main. No source transplant.
+- `integration/infrastructure-and-recovery-docs` (4/4): all four documents exist in main; three are newer/larger there, and `PROVIDER_SELECTION_MATRIX.md` is blob-identical. No overwrite.
+- `integration/argon2id-decision-record` (1/1): historical decision-doc delta only; current security docs remain authoritative.
+- `integration/mvp-baseline` (2/2): old MVP integration register/index; preserve as history. `integration/mvp-code`, `integration/key-os-10p-catalogue`, `integration/pr145-phase-a-extraction`, `integration/pr-1-151-preservation`, and `infra/infrastructure-design-v1` are ancestors with zero tree delta.
+- `integration/pr145-phase-a-a1-catalogue` (3/2) and v2 (2/2): historical catalogue static-review docs; preserve, no source changes.
+- `source/import-normalized-candidate` (37/204): old normalized candidate import snapshot with legacy workflows, audit/test-output artifacts and ZIP/hash releases. Preserve as provenance only; no bulk restore.
+
+**G217 disposition:** PR #201/#202/#204 are closed, unmerged donor stack superseded by #213. Active migration manifest remains 001–025; AP-01 migrations remain deferred. No source or branch changes. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance.
