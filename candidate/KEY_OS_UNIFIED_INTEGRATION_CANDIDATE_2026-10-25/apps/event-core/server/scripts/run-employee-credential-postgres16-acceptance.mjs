@@ -150,6 +150,7 @@ try {
       ...process.env,
       DATABASE_URL: cliDatabaseUrl.toString(),
       KEY_OS_AGENT_PROVISION_ENV: 'local',
+      KEY_OS_AGENT_PROVISION_TRACE: '1',
       NODE_ENV: 'test',
       KEY_OS_ARGON2_MEMORY_COST_KIB: '19456',
       KEY_OS_ARGON2_TIME_COST: '2',
