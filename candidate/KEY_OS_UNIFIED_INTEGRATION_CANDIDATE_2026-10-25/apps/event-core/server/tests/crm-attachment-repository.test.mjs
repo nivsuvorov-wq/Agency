@@ -115,7 +115,7 @@ test('manager attachment list preserves the existing review and audit metadata p
 });
 
 test('agent property attachments require a property on the agent active shortlist or assigned showing',async()=>{
- const assigned=fixture('agent',userId,propertyId,'deal');
+ const assigned=fixture('agent',userId,propertyId,'shortlist');
  const visible=await assigned.repository.list({userId,role:'agent',active:true},{parentType:'property',parentId:propertyId});
  assert.equal(visible.length,1);
  const scopeSql=assigned.calls.find(call=>call.sql.includes('FROM key_properties p WHERE p.id=$1::uuid')).sql;
@@ -124,12 +124,12 @@ test('agent property attachments require a property on the agent active shortlis
  assert.match(scopeSql,/si\.status IN \\(\x27proposed\x27,\x27presented\x27,\x27interested\x27\\)/);
  assert.match(scopeSql,/l\.responsible_user_id=\$2::uuid/);
  assert.match(scopeSql,/key_calendar_event_properties/);
- const outside=fixture('agent',userId,otherPropertyId,'deal');
+ const outside=fixture('agent',userId,otherPropertyId,'shortlist');
  await assert.rejects(
   outside.repository.list({userId,role:'agent',active:true},{parentType:'property',parentId:propertyId}),
   error=>error?.status===404
  );
- const downloadOutside=fixture('agent',userId,otherPropertyId,'deal','property',propertyId);
+ const downloadOutside=fixture('agent',userId,otherPropertyId,'shortlist','property',propertyId);
  await assert.rejects(
   downloadOutside.repository.createDownload({userId,role:'agent',active:true},attachmentId),
   error=>error?.status===404
