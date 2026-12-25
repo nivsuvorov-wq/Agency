@@ -32,21 +32,25 @@ function mockPool({event={},linked=true}={}){
    const row={id:String(state.audits.length+1),event_type:values[1],entity_type:'calendar_event_property_feedback',entity_id:values[2],occurred_at:new Date('2026-12-11T12:00:00Z'),after_state:JSON.parse(values[4])};
    state.audits.push(row);return {rowCount:1,rows:[row]};
   }
-  if(q.includes('FROM key_audit_events')&&q.includes('WHERE id = $1::bigint')){
-   const row=state.audits.find(x=>x.id===values[0]);return {rowCount:row?1:0,rows:row?[row]:[]};
-  }
-  if(q.includes('INSERT INTO key_workflow_trigger_outbox'))return {rowCount:1,rows:[{id:'outbox-1'}]};
   throw new Error('Unexpected SQL: '+q);
  },release(){}};
- return {state,async connect(){return client;}};
+ return {state,
+  async query(sql,values=[]){
+   const q=String(sql);state.calls.push({sql:q,values});
+   if(q.includes('FROM key_calendar_events WHERE id=$1::uuid'))return {rowCount:1,rows:[{id:eventId,lead_id:leadId,event_purpose:'showing',status:'completed',attendance_result:'held',responsible_agent_id:actorId,has_event_summary:true}]};
+   if(q.includes('FROM key_calendar_event_properties ep'))return {rowCount:0,rows:[]};
+   throw new Error('Unexpected pool SQL: '+q);
+  },
+  async connect(){return client;}
+ };
 }
 
-test('records independent per-property feedback and an outbox occurrence',async()=>{
+test('records independent per-property feedback and an immutable audit occurrence',async()=>{
  const pool=mockPool(),repo=createCrmShowingFeedbackRepository(pool);
  const result=await repo.record(principal,leadId,eventId,propertyId,base);
  assert.equal(result.version,1);assert.equal(result.reaction,'interested');assert.equal(result.duplicate,false);
  assert.equal(pool.state.history.length,1);assert.equal(pool.state.audits[0].event_type,'calendar_event.property_feedback_recorded');
- assert.equal(pool.state.calls.some(x=>x.sql.includes('INSERT INTO key_workflow_trigger_outbox')),true);
+ assert.equal(pool.state.calls.some(x=>x.sql.includes('INSERT INTO key_workflow_trigger_outbox')),false);
  assert.equal(pool.state.commits,1);
 });
 
@@ -87,4 +91,14 @@ test('rejects feedback unless the same responsible agent records a completed hel
   await assert.rejects(repo.record(principal,leadId,eventId,propertyId,base),e=>e.message===expected);
   assert.equal(pool.state.history.length,0);
  }
+});
+
+test('manager can read agency-wide showing feedback but cannot author agent feedback',async()=>{
+ const pool=mockPool(),repo=createCrmShowingFeedbackRepository(pool);
+ const manager={userId:'a8b0d1e2-1234-4234-9234-123456789abc',role:'manager',active:true};
+ const result=await repo.list(manager,eventId);
+ assert.equal(result.eventId,eventId);
+ assert.deepEqual(result.items,[]);
+ await assert.rejects(repo.record(manager,leadId,eventId,propertyId,base),e=>e.message==='forbidden');
+ assert.equal(pool.state.history.length,0);
 });
