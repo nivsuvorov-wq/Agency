@@ -7334,3 +7334,21 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G295 exit result: BROAD_FAILURES_RECONCILED_81_EVENT_CORE_50_LOCAL_ADMIN / NO_NEW_G294_FAILURE_NAMES / FAILURE_FAMILIES_CLASSIFIED_NOT_BLANKET_DEFERRED / CHROMIUM_RUNNER_STALLED / FORMER_AGENT_INTERACTION_WRITE_GATE_UNVERIFIED / PR219_DRAFT.**
+
+
+### G296 — reconcile broad Local Admin contracts against the active first-agency runtime (2026-12-26)
+
+**Current branch source evidence**
+- Active Event Core composition: first-slice-crm-runtime.mjs (blob c86e4663618bb48519ed4fb0397c5236093d2d3e) composes lead scope, interaction/task command, assignment, task scope, contact scope, manual lead, employee directory, real-estate catalogue and buyer-matching repositories. It does not compose calendar, deal/document-register, finance, KPI/analytics, workflow, generic metadata/custom fields, saved-view or attachment repositories.
+- Active Local Admin BFF allowlist: event-core-auth-proxy.mjs (blob ddced5ec6130e23b7bf8227d7b5285f00cb1f19a) exposes auth login/logout, /me, agents, leads list/create/detail, lead assignment, lead interactions, tasks list/detail/status, catalogue collection/item, buyer matching, buyer requirement and shortlist routes. It does not expose calendar, deal documents, finance, KPI/analytics, workflow, generic records/metadata, saved views or attachment routes.
+- Current UI source app.js (blob 2062c4b9e24ce915af800b6ec72e8e91dc1bbec9) is the compact first-agency workspace (leads/tasks/agents, buyer matching state and real-estate catalogue). It does not define legacy full-workspace loaders such as loadCrmLeads, loadSavedLeadViews, loadCrmObjectRecords, finance loaders, calendar loaders or document-register loaders.
+- The broad Local Admin test file crm-ui-request-sequence.test.mjs (blob 87c470e9c2756d9982d655008f50ac3fab0be614) contains static source-contract assertions for those absent legacy helpers and for deferred finance, calendar, metadata, saved-view, object workspace, page-layout and deal-document features. Its sourceFunction helper explicitly fails when a named loader is absent. This explains a substantial part of the 50 Local Admin broad-suite failures as UI/test-generation drift, not runtime failures in the current compact first-agency UI.
+- Do not blanket-classify all Local Admin failures as stale: tests for lead pagination, current lead workspace state and idempotent interaction/assignment behavior must still be checked against the actual enabled UI contract. Existing first-agency PostgreSQL/Chromium acceptance remains the authoritative runtime evidence for the current manager-to-agent journey.
+- The active first-agency UI/BFF contract acceptance and real PostgreSQL credential lifecycle acceptance passed in run #51848812243. The dedicated Chromium job remains stuck before the browser journey and does not yet verify G294's new former-assignee interaction-write assertion.
+
+**Scope disposition**
+- Treat calendar, deal/document register, finance, KPI/analytics, workflow, generic metadata/custom fields, saved views and attachments as not part of the currently composed first-agency runtime unless a separately approved route is added.
+- Preserve all broad tests and their failures. Do not delete, skip, quarantine or weaken static contracts. Before changing any such test, first identify whether it should be retained as a deferred-feature contract or replaced with a current-runtime contract, and record the disposition in Release Control.
+- Keep the current MVP focused on the composed lead/task/assignment/interaction, manual intake, employee directory, catalogue and buyer-matching paths. No route expansion or production code change was made during this reconciliation.
+
+**G296 exit result: ACTIVE_RUNTIME_AND_BFF_SCOPE_MAPPED / LEGACY_UI_STATIC_CONTRACT_DRIFT_IDENTIFIED / NO_TESTS_REMOVED_OR_WEAKENED / FIRST_AGENCY_RUNTIME_SCOPE_RETAINED / CHROMIUM_GATE_PENDING / PR219_DRAFT.**
