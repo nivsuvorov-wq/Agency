@@ -738,3 +738,15 @@ Compared 17 refs on the live page-3 branch set against main by exact SHA.
 - Buyer Matching donor's three test cases absent from main: all-operation assignment-scope denial; all-operation unsupported-role rejection before DB acquisition; direct HTTP reads/mutations hiding unassigned leads. Closed PR title identifies it as superseded by #192. Preserve as donor for adaptation when tests can be run.
 
 No branch was deleted, merged, rebased or force-pushed. No tests/Actions/DB/SQL/runtime/browser/deployment acceptance run. Next family: remaining docs/fix/feat/finance/integration refs.
+
+## 13.1G204 — docs/feat/fix branch-family audit (indices 80–100; 2026-12-25)
+
+Fetched 101 refs matching `docs/*`, `feat/*`, `fix/*`; exact comparisons for indices 80–100 yielded:
+
+- 29-ahead/15-path `fix/auth-store-outage-status-v1`; 102/19 `fix/crm-interaction-audit-atomicity-v1`; 8/5 contact-identity warning; 4/9 relational-integrity; 11/8 task-visibility; 4/3 owner-lock; 2/2 request-integrity; 2/2 interaction lead-owner; 1/5 explicit action auth; 3/2 and 2/2 catalog BFF variants. Preserve as historical donors; no bulk merge, no spike SQL/workflow/ZIP/hash activation.
+- Buyer Matching donors: held-showing UI 2/2; shortlist inventory 5/8; V2 acceptance 3/2; V2 evidence UI 2/2. Keep as provenance; compare to #213/#192/#209 before any targeted test port. Do not separately merge.
+- Deal lifecycle donor 6/3: exact source file is older than main and lacks current property_id inventory transition/audit logic. No transplant.
+- RC03 lead-read action enforcement v1 24/9 and v2 9/7: preserve for focused security review. V2 CRM HTTP adds explicit read-action authorization and response redaction absent in the same form in main; main's current shortlist HTTP mapping exposes repository suggestions. Do not replace whole module; conduct focused route/data-minimization review.
+- Migration-ledger donor 139/44 contains obsolete manifest sequence 028/030/032/033/035; incompatible with PR #204's current 028/029 plan. Do not transplant manifest or activate SQL. General sparse-number/immutable-prefix validation is reusable only where verified against #213. `fix/sparse-migration-version-ledger` (6/2) is not a better runner/test pair than #213. PostgreSQL 001–025 acceptance branch (5/2) is a dormant harness donor; no acceptance claim.
+
+No refs or source files changed; no tests/Actions/DB/SQL/runtime/browser/deployment acceptance run. Next continue the remaining docs/feat/fix indices 0–79, then perform targeted security and buyer/calendar reconciliation.
