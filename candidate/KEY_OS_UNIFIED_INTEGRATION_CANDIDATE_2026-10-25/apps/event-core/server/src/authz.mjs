@@ -137,6 +137,8 @@ export async function requireResourceAccess(principal, { resourceType, resourceI
 export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'lead.read.assigned': Object.freeze(['agent']),
   'lead.read.agency': Object.freeze(['manager']),
+  'contact.read.via_assigned_lead': Object.freeze(['agent']),
+  'task.read.visible': Object.freeze(['agent']),
   'lead.create': Object.freeze(['manager']),
   'lead.assign': Object.freeze(['manager']),
   'lead.reassign': Object.freeze(['manager']),
@@ -147,7 +149,12 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'catalog.manage': Object.freeze(['manager']),
   'buyer_requirement.update': Object.freeze(['agent', 'manager']),
   'buyer_shortlist.add': Object.freeze(['agent', 'manager']),
-  'buyer_shortlist.update': Object.freeze(['agent', 'manager'])
+  'buyer_shortlist.update': Object.freeze(['agent', 'manager']),
+  'calendar.read': Object.freeze(['agent', 'manager']),
+  'calendar.event.create': Object.freeze(['agent', 'manager']),
+  'calendar.event.update': Object.freeze(['agent', 'manager']),
+  'calendar.event.attendance': Object.freeze(['agent', 'manager']),
+  'calendar.event.respond': Object.freeze(['agent', 'manager'])
 });
 
 

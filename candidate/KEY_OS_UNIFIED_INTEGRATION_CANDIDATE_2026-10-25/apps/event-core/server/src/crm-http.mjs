@@ -26,7 +26,7 @@ function parseCursor(value, kind) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, calendarEventRepository = null, showingFeedbackRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -39,7 +39,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/calendar/events' || path.startsWith('/api/crm/calendar/events/');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -49,6 +49,19 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const code = status === 403 ? 'forbidden' : status === 401 ? 'unauthorized' : 'crm_temporarily_unavailable';
       return fail(status, code);
     }
+
+    const authorizeReadAction = async (action) => {
+      if (typeof authorizeAction !== 'function') return false;
+      try {
+        return (await authorizeAction(principal, action)) === true;
+      } catch (error) {
+        if (error?.status === 503) throw error;
+        return false;
+      }
+    };
+    const leadReadAction = principal.role === 'manager'
+      ? 'lead.read.agency'
+      : principal.role === 'agent' ? 'lead.read.assigned' : null;
 
     try {
       if (path === '/api/crm/me') {
@@ -106,7 +119,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             status: url.searchParams.get('status') || null,
             externalAvailability: url.searchParams.get('externalAvailability') || null
           });
-          return json(200, { items, limit, offset });
+          const responseItems = items.map(({ created_by, updated_by, ...item }) => item);
+          return json(200, { items: responseItems, limit, offset });
         }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
@@ -155,6 +169,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
+        if (principal.role !== 'agent' || !(await authorizeReadAction('contact.read.via_assigned_lead'))) return fail(403, 'forbidden');
         if (!contactRepository || typeof contactRepository.getContactForAssignedLead !== 'function') return fail(404, 'not_found');
         const item = await contactRepository.getContactForAssignedLead(principal, contactMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
@@ -165,6 +180,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'lead');
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
+        if (!leadReadAction || !(await authorizeReadAction(leadReadAction))) return fail(403, 'forbidden');
         const items = principal.role === 'manager'
           ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
           : await leadRepository.listAssignedLeads(principal, { limit, before });
@@ -224,6 +240,38 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(result.duplicate || result.noOp ? 200 : 201, { item: result });
       }
+      const propertyFeedbackMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/calendar-events\/([^/]+)\/properties\/([^/]+)\/feedback$/);
+      if (propertyFeedbackMatch) {
+        const [, leadId, eventId, propertyId] = propertyFeedbackMatch;
+        if (![leadId, eventId, propertyId].every(value => UUID.test(value))) return fail(400, 'invalid_resource_id');
+        if (!showingFeedbackRepository) return fail(404, 'not_found');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'interaction.record_and_followup', { resourceType: 'lead', resourceId: leadId }) !== true) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['reaction', 'notes', 'idempotencyKey', 'correctionReason'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.reaction !== 'string' || typeof body.idempotencyKey !== 'string' ||
+            (body.notes != null && typeof body.notes !== 'string') ||
+            (body.correctionReason != null && typeof body.correctionReason !== 'string')) return fail(400, 'invalid_property_feedback_payload');
+        const item = await showingFeedbackRepository.record(principal, leadId, eventId, propertyId, body);
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      const propertyFeedbackListMatch = path.match(/^\/api\/crm\/calendar\/events\/([^/]+)\/property-feedback$/);
+      if (propertyFeedbackListMatch) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!showingFeedbackRepository) return fail(404, 'not_found');
+        if (!UUID.test(propertyFeedbackListMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!(await authorizeReadAction('calendar.read'))) return fail(403, 'forbidden');
+        return json(200, await showingFeedbackRepository.list(principal, propertyFeedbackListMatch[1]));
+      }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
       if (interactionMatch) {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
@@ -252,7 +300,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!actionAllowed) return fail(403, 'forbidden');
 
         const body = request?.body;
-        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask'];
+        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask', 'calendarEventId'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowedBodyKeys.includes(key)) ||
             typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() ||
@@ -263,6 +311,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             (body.notes != null && typeof body.notes !== 'string')) {
           return fail(400, 'invalid_interaction_payload');
         }
+        if (body.calendarEventId != null &&
+            (!UUID.test(body.calendarEventId) || body.channel !== 'meeting' ||
+             !['interested','considering','not_interested','wants_another_showing'].includes(body.outcome))) {
+          return fail(400, 'invalid_showing_feedback_payload');
+        }
+        if (body.calendarEventId != null && !calendarEventRepository) return fail(404, 'not_found');
         const nextTask = body.nextTask;
         const allowedTaskKeys = ['title', 'description', 'dueAt', 'priority'];
         if (!nextTask || typeof nextTask !== 'object' || Array.isArray(nextTask) ||
@@ -291,6 +345,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           occurredAt: body.occurredAt,
           outcome: body.outcome,
           notes: body.notes,
+          calendarEventId: body.calendarEventId ?? null,
           nextTask: {
             title: nextTask.title,
             description: nextTask.description,
@@ -302,12 +357,87 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: result });
       }
 
+      const calendarCollection = path === '/api/crm/calendar/events';
+      const calendarEventMatch = path.match(new RegExp('^/api/crm/calendar/events/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:/(attendance|response))?$', 'i'));
+      if (calendarCollection || calendarEventMatch) {
+        if (!calendarEventRepository) return fail(404, 'not_found');
+        if (!['agent', 'manager'].includes(principal.role)) return fail(403, 'forbidden');
+        if (calendarCollection && method === 'GET') {
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['from', 'to', 'assigneeId'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          const from = url.searchParams.get('from');
+          const to = url.searchParams.get('to');
+          if (!from || !to || !Number.isFinite(Date.parse(from)) || !Number.isFinite(Date.parse(to)) ||
+              Date.parse(to) <= Date.parse(from) || Date.parse(to) - Date.parse(from) > 42 * 86400000) return fail(400, 'invalid_calendar_range');
+          const assigneeId = url.searchParams.get('assigneeId') || null;
+          if (assigneeId && !UUID.test(assigneeId)) return fail(400, 'invalid_assignee');
+          if (principal.role === 'agent' && assigneeId) return fail(403, 'forbidden');
+          if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'calendar.read') !== true) return fail(403, 'forbidden');
+          const items = await calendarEventRepository.list(principal, { from, to, assigneeId });
+          return json(200, { items });
+        }
+        if (calendarCollection && method === 'POST') {
+          if (url.search) return fail(400, 'invalid_query');
+          if (!request?.body || typeof request.body !== 'object' || Array.isArray(request.body)) return fail(400, 'invalid_event_payload');
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'calendar.event.create') !== true) return fail(403, 'forbidden');
+          const item = await calendarEventRepository.create(principal, request.body);
+          return json(item?.duplicate ? 200 : 201, { item });
+        }
+        if (calendarEventMatch) {
+          const eventId = calendarEventMatch[1];
+          const command = calendarEventMatch[2] || null;
+          if (!command && method === 'PATCH') {
+            if (url.search) return fail(400, 'invalid_query');
+            if (!request?.body || typeof request.body !== 'object' || Array.isArray(request.body)) return fail(400, 'invalid_event_payload');
+            if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+            let mutationAllowed = false;
+            try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+            catch (error) { if (error?.status === 503) throw error; }
+            if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+            if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'calendar.event.update', { resourceType: 'calendar_event', resourceId: eventId }) !== true) return fail(403, 'forbidden');
+            const item = await calendarEventRepository.update(principal, eventId, request.body);
+            return item ? json(200, { item }) : fail(404, 'not_found');
+          }
+          if (command === 'attendance' && method === 'POST') {
+            if (url.search) return fail(400, 'invalid_query');
+            if (!request?.body || typeof request.body !== 'object' || Array.isArray(request.body)) return fail(400, 'invalid_attendance_payload');
+            if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+            let mutationAllowed = false;
+            try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+            catch (error) { if (error?.status === 503) throw error; }
+            if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+            if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'calendar.event.attendance', { resourceType: 'calendar_event', resourceId: eventId }) !== true) return fail(403, 'forbidden');
+            const item = await calendarEventRepository.recordAttendance(principal, eventId, request.body);
+            return item ? json(200, { item }) : fail(404, 'not_found');
+          }
+          if (command === 'response' && method === 'POST') {
+            if (url.search) return fail(400, 'invalid_query');
+            if (!request?.body || typeof request.body !== 'object' || Array.isArray(request.body)) return fail(400, 'invalid_response_payload');
+            if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+            let mutationAllowed = false;
+            try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+            catch (error) { if (error?.status === 503) throw error; }
+            if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+            if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'calendar.event.respond', { resourceType: 'calendar_event', resourceId: eventId }) !== true) return fail(403, 'forbidden');
+            const item = await calendarEventRepository.respond(principal, eventId, request.body);
+            return item ? json(item.duplicate ? 200 : 200, { item }) : fail(404, 'not_found');
+          }
+          if (command) return fail(405, 'method_not_allowed');
+        }
+      }
+
       const buyerMatchingMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-matching$', 'i'));
       if (buyerMatchingMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
-        if (!buyerMatchingRepository) return fail(404, 'not_found');
         if (!['agent', 'manager'].includes(principal.role)) return fail(403, 'forbidden');
+        if (!leadReadAction || !(await authorizeReadAction(leadReadAction))) return fail(403, 'forbidden');
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
         const leadId = buyerMatchingMatch[1];
         const [current, suggestions] = await Promise.all([
           buyerMatchingRepository.get(principal, leadId),
@@ -317,7 +447,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, {
           requirement: current?.requirement || suggestions.requirement || null,
           shortlist: current?.items || [],
-          suggestions: suggestions.items || []
+          suggestions: (suggestions.items || []).map(item => ({
+            id: item.id,
+            project_name: item.project_name,
+            unit_number: item.unit_number,
+            developer_name: item.developer_name,
+            city: item.city,
+            price: item.price,
+            currency: item.currency,
+            matchingV2: item.matchingV2
+          }))
         });
       }
       const buyerRequirementMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-requirement$', 'i'));
@@ -377,6 +516,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!leadReadAction || !(await authorizeReadAction(leadReadAction))) return fail(403, 'forbidden');
         const item = principal.role === 'manager'
           ? await leadRepository.getLeadForManager(principal, leadMatch[1])
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
@@ -387,12 +527,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'task');
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
+        if (principal.role !== 'agent' || !(await authorizeReadAction('task.read.visible'))) return fail(403, 'forbidden');
         const items = await taskRepository.listAssignedTasks(principal, { limit, before });
         return json(200, { items });
       }
       const taskMatch = path.match(/^\/api\/crm\/tasks\/([^/]+)(?:\/status)?$/);
       if (taskMatch && method === 'GET' && !path.endsWith('/status')) {
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
+        if (principal.role !== 'agent' || !(await authorizeReadAction('task.read.visible'))) return fail(403, 'forbidden');
         const item = await taskRepository.getAssignedTask(principal, taskMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
@@ -431,6 +573,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (method !== 'GET' && !(method === 'PATCH' && path.endsWith('/status'))) return fail(405, 'method_not_allowed');
       return fail(404, 'not_found');
     } catch (error) {
+      if (error?.status === 400) return fail(400, error.message || 'invalid_request');
+      if (error?.status === 404) return fail(404, 'not_found');
+      if (error?.status === 409 && String(error?.message || '').startsWith('calendar_event_')) return fail(409, error.message);
+      if (error?.status === 409 && String(error?.message || '').startsWith('showing_')) return fail(409, error.message);
       if (error?.status === 422) return fail(400, error.message || 'invalid_catalog_payload');
       if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
       if (error?.status === 401) return fail(401, 'unauthorized');
@@ -449,7 +595,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, calendarEventRepository = null, showingFeedbackRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, calendarEventRepository, showingFeedbackRepository, authorizeAction, verifyMutationRequest });
 }

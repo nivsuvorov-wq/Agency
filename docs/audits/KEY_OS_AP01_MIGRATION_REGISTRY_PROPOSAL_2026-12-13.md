@@ -1,5 +1,7 @@
 # KEY OS — AP-01 migration registry and dependency proposal
 
+> **CURRENT-STATE NOTICE — 2026-12-14:** This is a historical AP-01 design/provenance record. Its earlier proposed migration slots and dated findings are superseded by the canonical sequence below and the current Release Control. Do not use sections 1–17 to select, register, rename or execute migrations. The active Event Core manifest on `main` remains 001–025. All AP-01 candidates remain deferred and unregistered. The only active task order is `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`.
+
 **Date:** 2026-12-13  
 **Package:** AP-01 preparation only  
 **Status:** DESIGN PROPOSAL / NOT AN EXECUTABLE REGISTRY  
@@ -720,14 +722,184 @@ Source tests were updated for purchase-only ingress, seller/rental rejection, se
 This records the owner's direction for the bounded first-release implementation; it does not authorize applying migrations. The canonical runner/manifest, checksum ledger, preflight and disposable PostgreSQL acceptance gates remain open.
 
 
-## Current-main reconciliation — 2026-12-24
+## 17. Migration sequence reconciliation against current main and PR #187 (2026-12-14)
 
-This AP-01 document remains a historical design/provenance proposal, not the current migration runner or an authorization to apply SQL. Its 2026-12-13 statements that no manifest-backed runner exists and that the PR #168 catalogue migration is only a donor collision are superseded by current main.
+This section records a static delta review. It does not replace the AP-01 proposal with an executable registry and does not authorize SQL edits, migration execution or PR merges.
 
-- PR #160 and PR #168 are CLOSED / MERGED through octopus merge b6681b8cfafb1d1744c2ad120d2dc7727b3cf848; current main is a descendant.
-- Current main has a canonical contiguous migrations.manifest.json sequence 001–025, including 020_crm_history_integrity.sql and 023_real_estate_catalog.sql. The PR #168 file 020_real_estate_catalog.sql is not in the active SQL root; its catalogue schema was reconciled under 023. The standalone PR #168 MIGRATION_REGISTRY.md was not adopted.
-- Current main contains src/migration-runner.mjs and npm run migrate. The runner requires a dedicated DATABASE_MIGRATION_URL and migration role, explicit confirmation, a non-production environment/target, role separation from the runtime account, no superuser/CREATEDB/CREATEROLE privileges, contiguous manifest order and checksum/history consistency; migrations are applied transactionally.
-- A PostgreSQL 16 migration-runner acceptance script and unit tests are present. They have not been executed. The runner is not evidence that any migration has been applied.
-- Migration 023 is registered in the current manifest, but its applied status is unknown. Before any database action, reconcile the target database's actual migration ledger and checksums; do not infer application from file or manifest presence.
-- No migration, database, test, Actions, runtime, browser or deployment operation was performed during this reconciliation.
-- This addendum supersedes only the proposal's current-state claims. The historical collision analysis, original donor filenames and blob provenance remain useful and must be preserved.
+### 17.1 Exact reviewed snapshots
+
+- Current `main`: `f725d9b932b00126ba36fc9d2db1870830186aaf`.
+- Current `main` migration manifest blob: `9656df2ba9514deec38ba4bfa5d6ba17945ec453`.
+- PR #187 head reviewed: `ffd6ddba44bc1a86e7724fe30b67b6edb17ff4f3` (stacked on `feat/shortlist-to-showing-handoff`, not directly on `main`).
+- PR #187 migration manifest blob: `b90bb7a76868123586f122c01fc96b0a55e9627b`.
+- Phase2 donor branch reviewed: `feature/key-os-phase2-won-milestone-ui` at `487d891af7f4a2f28855eb939d4825f7e84194fe`.
+
+The five active main migrations 021–025 are:
+
+| Active ID | Main file | Blob SHA | Confirmed schema purpose |
+|---|---|---|---|
+| 021 | `021_background_job_queue.sql` | `40c14b10bcf8485a446b4300a7e36cec717b4990` | Durable background job and attempt tables |
+| 022 | `022_lead_request_type_purchase.sql` | `ee247e8519dda30ebfc98e2b87255f83ebf9c71d` | Nullable purchase-only lead discriminator; unresolved legacy rows remain NULL |
+| 023 | `023_real_estate_catalog.sql` | `d85a834704bb060cba9e57fa787198914e629091` | Developer → project → property catalogue and sourced availability observations |
+| 024 | `024_buyer_matching.sql` | `c6ac91a6ac0ca85110846e6faf9469545f0f96c5` | Buyer requirements and property shortlist |
+| 025 | `025_buyer_matching_v2_requirement_metadata.sql` | `4f374e1574bd84533d62a5744713ece39407598d` | Explicit property-type intent and criterion-importance metadata |
+
+**Consequence:** the donor `025_canonical_booking_inventory.sql` cannot retain ID 025, and the earlier AP-01 proposal to place Buyer Matching v2 metadata at 034 is stale: that capability is already active as main migration 025. Do not import a second copy or renumber the main migration.
+
+### 17.2 Booking and lifecycle donor provenance
+
+| Donor capability | Original donor file | Blob SHA | Static dependency / behavior |
+|---|---|---|---|
+| Canonical booking references | `025_canonical_booking_inventory.sql` | `5978c1fb3947f0e4b88bd78dd43178773458dd52` | Main `key_deals` from 011; catalogue `key_projects`/`key_properties` from 023; adds canonical project/property FKs and booking audit payload |
+| Append-only deal lifecycle | `026_deal_lifecycle.sql` | `95c6257dd86467d82b0a0742c07f4fc0d21e441f` | Main `key_deals` and `key_users`; creates ordered events and seeds `booking_confirmed` for every existing deal |
+| Attachment metadata | `034_crm_attachments.sql` | `f11f66be91628d5506c7f4c7d642a583cf5db617` | Independent private attachment metadata/audit tables; no object storage or malware-scanning service is created by SQL |
+| Developer document handoff | `061_deal_developer_document_handoff.sql` | `4779db1aad0e1048caa249931312e43a0b8d088a` | Alters lifecycle status constraints to add requested/received/handed-to-developer milestones |
+| Later lifecycle alignment | `071_deal_lifecycle_schema_alignment.sql` | `457588ba0018e3a296f5e926aff0b56dff38443f` | Depends on lifecycle events and attachment table; includes the same document-handoff statuses plus `signed_at` and optional evidence attachment |
+
+The main `011_crm_deals.sql` contract establishes `key_deals.created_by` as NOT NULL and FK-bound to `key_users`. It defines each row as a confirmed booking and protects the booking row against UPDATE, DELETE and TRUNCATE. Therefore the lifecycle seed actor is structurally present for rows created under this schema, but the migration still requires a database preflight for actual row counts, prior lifecycle objects/data and sequence/idempotency conflicts.
+
+### 17.3 Collision-free planning map — proposal only
+
+The following map preserves every active main ID and the already-registered PR #187 calendar/showing IDs. It is a candidate for owner review, not an approved manifest:
+
+| Candidate ID | Capability / source | Disposition |
+|---|---|---|
+| 021–025 | Current main chain | Preserve exact files and IDs |
+| 026 | Canonical booking references, donor 025 | Candidate; rewrite transaction/constraint guards and preflight |
+| 027 | Append-only deal lifecycle, donor 026 | Candidate; validate historical deal seed before execution |
+| 028 | Private attachment metadata, donor 034 | Candidate only if signed-contract evidence workflow is in scope; runner-owned transaction required |
+| 029 | CRM calendar events, PR #187 migration 028 | Candidate renumbering required because 028 is occupied by attachment metadata in this map |
+| 030 | Showing integrity, PR #187 migration 030 | Preserve proposed ID |
+| 031 | No-show recontact tasks, donor 055 | Deferred; not present in PR #187 active manifest |
+| 032 | Calendar event ↔ property links, PR #187 migration 032 | Preserve proposed ID |
+| 033 | Calendar command idempotency, PR #187 migration 033 | Preserve proposed ID; add TRUNCATE protection in canonical rewrite |
+| 034 | No migration proposed | Do not duplicate Buyer Matching v2 metadata already active as 025 |
+| 035 | Per-property showing feedback, PR #187 migration 035 | Preserve proposed ID; add TRUNCATE protection and close actor/time-window DB-boundary review |
+
+The PR #187 manifest currently registers 028, 030, 032, 033 and 035. It cannot be copied unchanged into the proposed map because its 028 is calendar events, while this map assigns 028 to attachment metadata. If attachments are explicitly excluded from the accepted first release, a different map may keep calendar events at 028; do not mix the two alternatives in one manifest.
+
+The narrow PR #187 repositories inspected at its exact head use the calendar event, attendee, property-link, command-idempotency and feedback tables. The showing-feedback repository writes its audit row to `key_audit_events`; it does not call the workflow-trigger outbox repository. The calendar repository also does not call that outbox repository. The outbox repository exists as separate source, but its existence alone does not establish a schema dependency for this PR. Therefore do not insert the proposed outbox migrations 029/036 into this calendar slice without a concrete runtime consumer and approved event-delivery scope.
+
+### 17.4 Donor 061 is not a standalone selected migration
+
+Migration 061 only expands the lifecycle status constraints for document handoff. Later donor migration 071 includes those same handoff statuses and additionally adds signed-contract timestamp and optional attachment-reference semantics. Applying both 061 and 071 would duplicate the same status expansion and constraint replacement. If signed-contract evidence is approved, prepare one canonical lifecycle-alignment migration based on 071 after lifecycle and attachment foundations; do not apply donor 061 as well. If signed-contract evidence is outside the accepted slice, defer both 061 and 071.
+
+The owner-approved booking boundary remains unchanged: a developer-confirmed booking can be recorded without a mandatory document. Optional attachment evidence in the later `contract_signed` milestone is a separate concern.
+
+### 17.5 Required preflight and rewrite gates
+
+1. **Booking references (donor 025):** the donor adds unique/FK constraints without existence guards. Verify the intended constraints are absent before first application and that all referenced catalogue tables/columns exist. Existing `project_ref`/`property_ref` text snapshots cannot be safely converted to canonical IDs by guessing; leave historical canonical IDs NULL unless a separately reviewed deterministic mapping is supplied. No stock, availability or property-history mutation is permitted.
+2. **Lifecycle seed (donor 026):** count all existing `key_deals`; verify `created_by` actors exist; verify no incompatible lifecycle table, prior events, duplicate initial idempotency keys or sequence rows exist. Confirm that every existing `key_deals` row truly represents a developer-confirmed booking under the 011 contract before seeding `booking_confirmed`.
+3. **Attachments (donor 034):** canonical runner must wrap the full migration in one transaction. The donor actor columns lack FKs to `key_users`; retain or change that policy only through explicit integrity review. SQL creates metadata only, not private object storage, upload authorization or malware scanning.
+4. **Calendar (PR #187):** the calendar-event migration (candidate ID 029; donor/PR #187 source ID 028) must retain the composite `(lead_id, contact_id)` FK to main 009's `key_leads_lead_contact_uq`; perform mismatch preflight first. Showing integrity 030, property links 032 and feedback 035 must be tested as one dependent chain against calendar events and catalogue 023. The feedback/command-idempotency append-only claims require UPDATE, DELETE and TRUNCATE denial tests.
+5. **Transaction and ledger:** canonical migration runner owns one transaction per migration, including migration-history ID and checksum insertion. Remove donor BEGIN/COMMIT wrappers when producing canonical files. Do not treat `IF NOT EXISTS` as a substitute for a verified applied-history ledger. Fresh-install order and upgrade order must be specified separately.
+6. **No inferred database state:** repository file presence, a manifest, or a branch name does not prove that any target database has applied a migration. Obtain actual migration ledger/checksums, PostgreSQL version, backup state and a disposable PostgreSQL acceptance environment before execution.
+7. **No implicit inventory authority:** booking and lifecycle writes remain confined to `key_deals`, lifecycle events and deal audit. They must not update `key_properties.external_availability`, `availability_checked_at`, `key_property_history`, or claim to reserve developer inventory.
+
+### 17.6 Current disposition after this reconciliation
+
+| Item | Result |
+|---|---|
+| Main 021–025 exact identity and purpose | **STATICALLY VERIFIED** |
+| PR #187 manifest and migration IDs at exact head | **STATICALLY VERIFIED** |
+| Booking/lifecycle donor 025/026 provenance | **STATICALLY VERIFIED** |
+| Donor 061 versus 071 overlap | **STATICALLY VERIFIED; 061 not selected** |
+| Collision-free candidate map | **PROPOSED; owner review required** |
+| Full SQL dependency and data preflight | **PARTIAL; not executable-ready** |
+| Fresh-install / upgrade / rerun tests | **NOT RUN** |
+| Applied DB history, checksums, backups and PostgreSQL version | **UNKNOWN** |
+| Authorization to edit or execute SQL / merge PRs | **NOT GRANTED** |
+
+**AP-01 remains PREPARATION IN PROGRESS.** This update is documentation-only. No SQL, application source, runtime route, migration manifest or existing PR was changed. No test or database command was run. PR #187 and PR #197 remain untouched.
+
+
+### 17.7 Migration-runner and PostgreSQL acceptance harness parity gate
+
+Static source inspection at the same main baseline found that the runner and its two acceptance layers are not all synchronized:
+
+| Component | Main blob SHA | Current contract |
+|---|---|---|
+| `src/migration-runner.mjs` | `5047cf5c413094a6c487e6f6573d59c265fee8e5` | `validateManifest()` hardcodes the exact ordered filename list 001–025; each ledger `version` is the 1-based manifest position, while `filename` is stored and checksum-verified separately |
+| `tests/migration-runner.test.mjs` | `a78fab78cc223c568b2441669886c9fe62ebfc3b` | Unit fixture and fresh-install assertions already use 25 migrations |
+| `scripts/run-migration-runner-postgres16-acceptance.mjs` | `7008e139ec9501ae31223f42e5f2155f83085a25` | Rollback recovery and final-ledger assertions still expect the old 001–023 sequence |
+| `docs/audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md` | `17090ed662622309d29f51ad53672b64acf6688d` | Several descriptions and examples still state 001–023 |
+
+**Concrete acceptance-harness mismatch:** the PostgreSQL script injects a deliberate failure into migration 023 after 001–022, which remains a valid rollback checkpoint. But after restoring the original SQL it expects only migration 023 to apply and expects a final 23-row ledger. The current manifest contains 025, so recovery will apply 023, 024 and 025; the expected applied count is three, and the final ledger count is 25. The script also inserts its synthetic unknown-history row at version 24, which now collides with the real migration 024 ledger row after a complete run. Its unknown-version probe must use a free version after the current manifest (or another explicitly impossible history shape), then remove that row in cleanup.
+
+**Required parity work before PostgreSQL acceptance:**
+1. Update the acceptance harness recovery expectation to the exact pending suffix 023–025, with 22 previously applied entries and 25 final entries.
+2. Move the synthetic unknown-history probe away from occupied version 24 and assert the expected refusal without leaving test residue.
+3. Update the runner audit/status documentation from 001–023 to the actual 001–025 manifest, including the current expected PostgreSQL schema checks.
+4. When AP-01 adds migrations, update `validateManifest()`, its unit fixture and counts, the PostgreSQL harness rollback/recovery/ledger assertions, and the migration-runner documentation in the same bounded change.
+5. Decide the meaning of numeric prefixes versus ledger versions. The runner assigns ledger version by manifest position and verifies the exact filename; it does not currently parse the filename prefix into the ledger version. If the canonical manifest preserves gaps such as 031 or 034, document and test that ordinal-ledger rule. Alternatively, choose a contiguous canonical filename sequence before freezing the manifest. Do not silently assume filename prefix and ledger version are interchangeable.
+
+The runner itself verifies PostgreSQL 16+, separate migration/runtime roles, explicit non-production environment/database confirmation, advisory serialization, checksum identity, unknown/out-of-order history refusal, and transactional DDL plus ledger insertion. Those are useful implemented source safeguards, but the test harness mismatch above means the full PostgreSQL acceptance script is not currently reliable against the 001–025 manifest.
+
+**Status:** static source mismatch confirmed; no code or harness was modified and no unit/PostgreSQL test was executed.
+
+
+### 17.8 Append-only manifest compatibility check against PR #187 (2026-12-14)
+
+A focused static check was performed against the exact PR #187 manifest and SQL files, using the append-only filename contract prepared in PR #200. This is a compatibility review only; no migration SQL or manifest was changed.
+
+**Exact PR #187 manifest:** blob `b90bb7a76868123586f122c01fc96b0a55e9627b`. It preserves main 001–025 and appends source filenames 028, 030, 032, 033 and 035. The proposed append-only runner rule accepts strictly increasing prefixes with gaps; the ledger version remains the 1-based manifest position, not the numeric filename prefix.
+
+**Collision result:** the candidate map in §17.3 is internally ordered and compatible with that rule, but there are two mutually exclusive calendar/attachment layouts. Do not combine them:
+
+| Layout | Appended filenames after 025 | Decision / constraint |
+|---|---|---|
+| Attachments included | 026 booking references; 027 deal lifecycle; 028 attachment metadata; 029 calendar events; 030 showing integrity; 032 event/property links; 033 command idempotency; 035 property feedback | Collision-free candidate. PR #187 source migration `028_crm_calendar_events.sql` must be canonically renamed/re-written as `029_crm_calendar_events.sql`, and its manifest entry and any filename references must change together. |
+| Attachments excluded | 026 booking references; 027 deal lifecycle; 028 calendar events; 030 showing integrity; 032 event/property links; 033 command idempotency; 035 property feedback | Calendar keeps PR #187's 028 ID. Do not add attachment metadata at 028. |
+
+In both layouts:
+- 031 remains deferred (no-show recontact task migration is not in PR #187's manifest).
+- 034 remains unused; Buyer Matching V2 metadata is already active as main 025 and must not be duplicated.
+- 030, 032, 033 and 035 retain their proposed IDs. Gaps are valid under the ordinal-ledger contract, but filenames must remain strictly increasing.
+- No outbox migration is required by the inspected PR #187 calendar and feedback repositories: neither repository calls the workflow-trigger outbox. Do not add 029/036 outbox migrations to this slice absent a concrete consumer and approved scope.
+
+**SQL dependency spot-check at PR #187 head:**
+
+| Source migration | Blob SHA | Static dependency confirmed |
+|---|---|---|
+| `028_crm_calendar_events.sql` | `c22eb05abc69d1b18f11c434be3dd8bab26d8d0a` | Creates calendar events/attendees; composite `(lead_id, contact_id)` FK to main `key_leads` contract from 009; actor FKs to main users. |
+| `030_crm_showing_integrity.sql` | `68f1661e961741e0d24c5f29e6f87ae51a5e5425` | Alters calendar events and adds interaction/event relationship constraints; depends on 028 and main CRM interaction schema. |
+| `032_calendar_event_properties.sql` | `6aa4b2564a6744d26ecf2c46eeec0d6e6f4df4b3` | Links calendar events to catalogue properties; depends on 028 and main 023 property catalogue. |
+| `033_calendar_event_command_idempotency.sql` | `d71591bb89096fb669eb82ad1ab68a5281d649b8` | Command replay ledger references users and calendar events; depends on 028. UPDATE/DELETE and TRUNCATE protections are present in this source file. |
+| `035_calendar_event_property_feedback.sql` | `9b734fd516a047b3b95f3ed817cde926b1cd9d22` | Feedback references event/property links and held-showing fields; depends on 028, 030 and 032. UPDATE/DELETE and TRUNCATE protections are present in this source file. |
+
+**Concrete rewrite blocker found:** PR #187 migration 035 currently contains its own `BEGIN;` and `COMMIT;` wrappers. The canonical runner owns one transaction per migration, including ledger/checksum insertion. Therefore 035 cannot be copied unchanged into the canonical migration set: remove the wrappers in the canonical rewrite and verify the complete migration plus ledger write remains atomic under the runner. This is a source-level finding, not a test result.
+
+**Other acceptance gates remain:** verify 030's historical-row defaults and all FK/unique constraints on a disposable PostgreSQL 16 database; test append-only UPDATE/DELETE/TRUNCATE denials for 033 and 035; verify event/property feedback trigger behavior and actor/time-window conditions; perform catalogue availability-field reconciliation for any repository query that projects property status; and validate the exact composite FK target from main 009. The SQL spot-check does not establish upgrade safety against an existing database.
+
+**Disposition:**
+- Filename ordering and append-only compatibility: **STATICALLY COMPATIBLE**, provided one of the two layouts above is selected.
+- Attachment inclusion: **OWNER SCOPE DECISION REQUIRED** before choosing 028/029.
+- PR #187 035 transaction wrapper: **CANONICAL REWRITE REQUIRED**.
+- SQL execution, unit tests, PostgreSQL 16 acceptance, applied-history preflight and merge authorization: **PENDING / NOT PERFORMED**.
+
+No SQL, application source or manifest was modified in this check. No tests or database commands were run.
+
+
+## 18. Canonical AP-01 sequence — supersedes earlier proposed slots (2026-12-14)
+
+The current owner-approved attachment-first planning sequence is:
+
+| Version | Candidate | Current disposition |
+|---:|---|---|
+| 028 | CRM attachments metadata/lifecycle | Deferred, PR #202; not registered |
+| 029 | CRM calendar events/attendees | Deferred, PR #201; not registered |
+| 030 | Showing integrity | Deferred |
+| 031 | No-show recontact task extension | Deferred; owner/product scope still required |
+| 032 | Calendar-event/property links | Deferred |
+| 033 | Calendar command idempotency | Deferred |
+| 034 | Intentionally unused | No migration; Buyer Matching V2 metadata is already active as main migration 025 |
+| 035 | Per-property showing feedback | Deferred |
+
+Rules:
+- Keep the active manifest immutable at 001–025 until the attachment 028 and calendar 029 candidates are jointly reviewed and accepted.
+- Keep every AP-01 SQL file under `sql/deferred/ap01/`; no AP-01 candidate is registered in the active manifest.
+- 028 must precede 029. Do not introduce no-op gaps, renumber existing active migrations, or use ordinal list positions as migration IDs. The runner derives IDs from migration filenames.
+- PR #204 is the current reconciliation candidate for the attachment/calendar stack and carries the filename-derived PostgreSQL acceptance-harness correction previously split across PRs #199 and #203. Those PRs are superseded; do not merge them independently.
+- PR #198's earlier migration sequence proposal is superseded by this section and the current PR #204 candidate.
+- No migration has been executed and no database was accessed. Unit, PostgreSQL 16, runtime and browser acceptance remain NOT RUN.
+- This section records planning state only. It does not authorize activation, migration execution, deployment or production use.

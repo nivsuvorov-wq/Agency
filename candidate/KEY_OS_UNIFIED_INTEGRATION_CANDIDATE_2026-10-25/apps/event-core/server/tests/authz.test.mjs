@@ -129,6 +129,8 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   assert.equal(hasPermission(agent, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'task.status.cancel', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'contact.read.via_assigned_lead', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'task.read.visible', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.reassign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
@@ -137,6 +139,8 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   assert.equal(hasPermission(manager, 'catalog.manage', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'catalog.manage', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(manager, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(hasPermission(manager, 'contact.read.via_assigned_lead', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(hasPermission(manager, 'task.read.visible', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(admin, 'lead.read.agency', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(admin, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(Object.isFrozen(KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
@@ -152,6 +156,10 @@ test('runtime action authorizer binds named D-05 capability to authoritative rol
   assert.equal(await authorize(agent, 'task.status.complete'), true);
   assert.equal(await authorize(agent, 'task.status.cancel'), true);
   assert.equal(await authorize(agent, 'interaction.record_and_followup'), true);
+  assert.equal(await authorize(agent, 'contact.read.via_assigned_lead'), true);
+  assert.equal(await authorize(manager, 'contact.read.via_assigned_lead'), false);
+  assert.equal(await authorize(agent, 'task.read.visible'), true);
+  assert.equal(await authorize(manager, 'task.read.visible'), false);
   assert.equal(await authorize(agent, 'lead.create'), false);
   assert.equal(await authorize(manager, 'lead.create'), true);
   assert.equal(await authorize(manager, 'lead.assign'), true);
@@ -175,4 +183,35 @@ test('runtime action authorizer validates custom policy shape and snapshots it i
   const authorize = createFirstSliceActionAuthorizer(policy);
   roles.push('manager');
   assert.equal(await authorize({ userId, role: 'manager', active: true }, 'example.action'), false);
+});
+
+test('Buyer Matching named capabilities are limited to active agents and managers', async () => {
+  const authorize = createFirstSliceActionAuthorizer();
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  const admin = { userId, role: 'admin', active: true };
+  const operations = { userId, role: 'operations', active: true };
+  const inactiveAgent = { userId, role: 'agent', active: false };
+  const actions = ['buyer_requirement.update', 'buyer_shortlist.add', 'buyer_shortlist.update'];
+
+  for (const action of actions) {
+    assert.equal(await authorize(agent, action), true, action + ' should be available to agents');
+    assert.equal(await authorize(manager, action), true, action + ' should be available to managers');
+    assert.equal(await authorize(admin, action), false, action + ' must deny admins');
+    assert.equal(await authorize(operations, action), false, action + ' must deny operations');
+    assert.equal(await authorize(inactiveAgent, action), false, action + ' must deny inactive agents');
+  }
+});
+
+
+test('calendar capabilities are limited to agent and manager roles', async () => {
+  const authorize = createFirstSliceActionAuthorizer();
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  const admin = { userId, role: 'admin', active: true };
+  for (const action of ['calendar.read', 'calendar.event.create', 'calendar.event.update', 'calendar.event.attendance', 'calendar.event.respond']) {
+    assert.equal(await authorize(agent, action), true, `agent must have ${action}`);
+    assert.equal(await authorize(manager, action), true, `manager must have ${action}`);
+    assert.equal(await authorize(admin, action), false, `admin must not inherit ${action}`);
+  }
 });

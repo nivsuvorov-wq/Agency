@@ -5576,3 +5576,50 @@ G200–G225 have completed branch census, donor disposition and initial static r
 **Superseded instructions:** G227–G233 next-action statements that resume semantic inventory from G85; older checkpoints that prohibit all source changes; inventory-only §3C as the active workstream. Those records remain historical provenance and are not deleted.
 
 **Current next action:** perform a focused Main-first review of the highest-impact existing CRM user path and its source/test wiring, then implement the first bounded, evidence-backed defect or missing behavior. Do not begin another repository-wide census.
+
+
+### G235 — D-05 contact-read action alignment (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Active workstream | Main-first development; one bounded authorization correction in the existing PR #213 candidate. |
+| Finding | The candidate's contact-detail route used `lead.read.assigned` as its action gate, although D-05 defines the narrower, distinct `contact.read.via_assigned_lead` capability for an agent reading a contact through a currently assigned lead. Record-level scope remains independently enforced by `getContactForAssignedLead`. |
+| Change | Added `contact.read.via_assigned_lead: ['agent']` to the first-slice action policy; changed only the contact-detail route to require that action; updated authorization-policy and CRM HTTP tests to assert agent allow, manager deny, and the distinct contact action. |
+| Paths / commits | `authz.mjs` — `15c1b4763329bc5f0278d0d444e0956730d6b380`; `crm-http.mjs` — `adb8ca8a992cae9cc70f9fbd4129d1e734c11126`; `authz.test.mjs` — `dd9d7a159a18b00f942d8263b3dbab732559aca3`; `crm-http.test.mjs` — `a9f6b903cb3d8b7480b7ad2944b65cc788785672`. |
+| Verification | All four files were read back from the PR branch; the dedicated action, role policy and corresponding test assertions are present. Tests remain `AUTHORED_NOT_RUN`; no local Node test execution, Actions, PostgreSQL, runtime or browser acceptance is claimed. |
+| PR state | #213 remains OPEN / DRAFT / UNMERGED. Current-main comparison at this checkpoint: 60 commits ahead / 0 behind / 57 changed paths; GitHub reports mergeable=true. This is not merge authorization. |
+| Next action | Continue the focused Main-first review of the next highest-impact existing CRM user path; preserve this change unmerged until its focused tests can be executed and the full candidate review gates are satisfied. |
+
+
+### G236 — D-05 task-read action alignment (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Finding | The candidate's task list and task-detail GET routes relied on repository scoping without enforcing the separate D-05 `task.read.visible` capability. D-05 limits this read surface to agents; the repository must still enforce assignee/current-lead scope. |
+| Change | Added `task.read.visible: ['agent']` to the first-slice action policy. Both task list and detail now fail closed unless the principal is an agent and the named action authorizer allows the read. Added policy tests and HTTP tests for allowed agent reads, denied action, and manager denial before repository access. |
+| Paths / commits | `authz.mjs` — `2d595a7dd9af075538ed0378f86bfb869bf19e74`; `crm-http.mjs` — `d1feb658823c3da694788034081ff9026c6f9b38`; `authz.test.mjs` — `7023926f30f8b1a3e56806179e2accc192e2c12f`; `crm-http.test.mjs` — `8f58d6a908cb47b20f2a13283925197d13527c99`. |
+| Verification | All four files were read back from the PR branch; the role/action gates and corresponding negative-path assertions are present. Tests remain `AUTHORED_NOT_RUN`; no local Node test execution, Actions, PostgreSQL, runtime or browser acceptance is claimed. |
+| Next action | Continue the bounded review of the CRM interaction and follow-up-task write path, checking policy, transactional scope, idempotency and negative-path coverage without changing approved business rules. |
+
+
+### G237 — CRM interaction write-path static review (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Scope | Existing `POST /api/crm/leads/:id/interactions` path and its repository transaction, idempotency and audit tests. |
+| Static findings | The handler verifies request integrity before named-action authorization and resource reads; derives actor/contact from trusted server state; the repository locks the lead and rechecks current ownership before contact access; interaction, follow-up task and two audit events commit in one transaction. Replays compare the stored payload and audit counts; mismatched payloads conflict. |
+| Boundary | This is source/test review only. No database or runtime execution was performed. It does not prove PostgreSQL behavior or production acceptance. |
+| Disposition | No change made to this path in this review; existing protections are retained. The next code change should target a separately demonstrated defect rather than refactor this flow speculatively. |
+| Verification | Source and test files read from the current PR branch. Test execution remains `AUTHORED_NOT_RUN`. |
+| Next action | Review the remaining active CRM read surfaces for D-05 action/record-scope alignment, without expanding into deferred AP-01 activation or another repository-wide inventory. |
+
+
+### G238 — showing-feedback read authorization (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Finding | The property-feedback GET route relied on repository role/record checks but did not enforce the already-registered `calendar.read` action. The adjacent calendar-event collection GET route already enforced that action. |
+| Change | Added the same `calendar.read` action gate to property-feedback listing before repository access. Added a negative HTTP test proving denied policy does not call the feedback repository. Existing repository checks still restrict agents to their own responsible showings and managers to agency scope. |
+| Paths / commits | `crm-http.mjs` — `3d9f344ce4b5154f6d84f000cafd9e62c176aec8`; `crm-http.test.mjs` — `a1466ec89c1327a7f278aee63d0ea9740fb13fa7`. |
+| Verification | Both files read back from the PR branch; route gate and denial-before-repository assertion are present. Test execution remains `AUTHORED_NOT_RUN`; no Actions, PostgreSQL, runtime or browser acceptance. |
+| Next action | Finish this bounded read-policy pass with a final current-branch comparison and source read-back; then stop adding scope until focused tests can be run. |
