@@ -93,6 +93,7 @@ test('scanner outage returns the attachment to quarantine and fails closed', asy
   assert.equal(f.row.state, 'quarantined');
   assert.equal(f.row.scan_result, 'error');
   assert.equal(f.calls.some(call => call[0] === 'promote'), false);
+  assert.ok(f.calls.some(call => call[0] === 'db' && call[2]?.[2] === 'quarantined'), 'retryable scanner outage must use quarantined audit action');
 });
 
 test('missing scanner never advances an attachment to available', async () => {
@@ -117,6 +118,7 @@ test('object replacement between HEAD and GET cannot be scanned or promoted', as
   );
   assert.equal(f.row.state, 'quarantined');
   assert.equal(f.calls.some(call => call[0] === 'promote'), false);
+  assert.ok(f.calls.some(call => call[0] === 'db' && call[2]?.[2] === 'quarantined'), 'retryable object-change failures must be audited as quarantined');
 });
 
 

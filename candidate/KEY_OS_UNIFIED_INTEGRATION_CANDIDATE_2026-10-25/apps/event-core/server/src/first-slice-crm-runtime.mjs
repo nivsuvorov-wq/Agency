@@ -8,6 +8,8 @@ import { createManualLeadRepository } from './manual-lead-repository.mjs';
 import { createEmployeeDirectoryRepository } from './employee-directory-repository.mjs';
 import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
 import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
+import { createCrmCalendarEventRepository } from './crm-calendar-event-repository.mjs';
+import { createCrmShowingFeedbackRepository } from './crm-showing-feedback-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -17,7 +19,7 @@ import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
  * The active server entrypoint mounts this handler only after the explicit employee
  * auth runtime has been configured. All record scopes and writes remain in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime, enableAp01Calendar = false } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -26,6 +28,10 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
       typeof authRuntime.authorizeAction !== 'function' ||
       typeof authRuntime.verifyMutationRequest !== 'function') {
     throw new TypeError('complete_employee_auth_runtime_required');
+  }
+
+  if (typeof enableAp01Calendar !== 'boolean') {
+    throw new TypeError('enable_ap01_calendar_must_be_boolean');
   }
 
   const leadRepository = createLeadScopeRepository(pool);
@@ -48,6 +54,14 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const employeeDirectoryRepository = createEmployeeDirectoryRepository(pool);
   const realEstateCatalogRepository = createRealEstateCatalogRepository(pool);
   const buyerMatchingRepository = createBuyerMatchingRepository(pool);
+  // AP-01 calendar/showing routes remain unavailable until all required deferred
+  // migrations are owner-approved, registered and applied (028/029/030/032/033/035).
+  const calendarEventRepository = enableAp01Calendar
+    ? createCrmCalendarEventRepository(pool, { scheduleReminders: false })
+    : null;
+  const showingFeedbackRepository = enableAp01Calendar
+    ? createCrmShowingFeedbackRepository(pool)
+    : null;
 
   const handler = createCrmHttpHandler({
     resolvePrincipal: authRuntime.resolvePrincipal,
@@ -61,7 +75,9 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     manualLeadRepository,
     employeeDirectoryRepository,
     realEstateCatalogRepository,
-    buyerMatchingRepository
+    buyerMatchingRepository,
+    calendarEventRepository,
+    showingFeedbackRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
