@@ -5589,3 +5589,14 @@ G200–G225 have completed branch census, donor disposition and initial static r
 | Verification | All four files were read back from the PR branch; the dedicated action, role policy and corresponding test assertions are present. Tests remain `AUTHORED_NOT_RUN`; no local Node test execution, Actions, PostgreSQL, runtime or browser acceptance is claimed. |
 | PR state | #213 remains OPEN / DRAFT / UNMERGED. Current-main comparison at this checkpoint: 60 commits ahead / 0 behind / 57 changed paths; GitHub reports mergeable=true. This is not merge authorization. |
 | Next action | Continue the focused Main-first review of the next highest-impact existing CRM user path; preserve this change unmerged until its focused tests can be executed and the full candidate review gates are satisfied. |
+
+
+### G236 — D-05 task-read action alignment (2026-12-25)
+
+| Field | Result |
+|---|---|
+| Finding | The candidate's task list and task-detail GET routes relied on repository scoping without enforcing the separate D-05 `task.read.visible` capability. D-05 limits this read surface to agents; the repository must still enforce assignee/current-lead scope. |
+| Change | Added `task.read.visible: ['agent']` to the first-slice action policy. Both task list and detail now fail closed unless the principal is an agent and the named action authorizer allows the read. Added policy tests and HTTP tests for allowed agent reads, denied action, and manager denial before repository access. |
+| Paths / commits | `authz.mjs` — `2d595a7dd9af075538ed0378f86bfb869bf19e74`; `crm-http.mjs` — `d1feb658823c3da694788034081ff9026c6f9b38`; `authz.test.mjs` — `7023926f30f8b1a3e56806179e2accc192e2c12f`; `crm-http.test.mjs` — `8f58d6a908cb47b20f2a13283925197d13527c99`. |
+| Verification | All four files were read back from the PR branch; the role/action gates and corresponding negative-path assertions are present. Tests remain `AUTHORED_NOT_RUN`; no local Node test execution, Actions, PostgreSQL, runtime or browser acceptance is claimed. |
+| Next action | Continue the bounded review of the CRM interaction and follow-up-task write path, checking policy, transactional scope, idempotency and negative-path coverage without changing approved business rules. |
