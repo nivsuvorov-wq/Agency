@@ -2,6 +2,15 @@
 
 > **Current status (2026-12-25):** repository visibility is `PUBLIC`; product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public visibility does not grant production approval or authorize real client data. Current inventory snapshot: 918 tracked files / 253 docs; see the current source manifest and Release Control for authoritative counts and work status.
 
+## 2026-12-25 — G244 canonical documentation synchronization
+
+- Refreshed Implementation Catalog against live main `2fdd42a017f9dd58f8716b27562a4fc76b220fd0`; application-source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`. The 14 commits between that source baseline and current main change only two documentation paths.
+- Reconciled current open Draft PRs: #213 (AP-01), #215 (agent interaction history), and #216 (manager reassignment UI). All remain unmerged and unaccepted; #213 is 70 ahead / 14 behind / 58 changed paths and GitHub reports mergeable=false.
+- Refreshed donor PR dispositions: #180–#209 in the reviewed AP-01/CRM/Buyer Matching stream are CLOSED / UNMERGED where individually checked; provenance branches remain preserved.
+- Updated Source Manifest, Acceptance Matrix and docs/INDEX.md to reflect live PR status, the D-11 Buyer Matching property-state/schema mismatch, the lead-read named-action gap, and outstanding reassignment/interaction-history acceptance.
+- Buyer Matching current-main repository and PostgreSQL assertion fixture refer to `key_properties.status`, while active migration 023 defines `external_availability` only. D-11 remains OPEN; no code or migration change was made.
+- Current recursive tree remains 918 blobs / 253 docs, `truncated=false`. No tests, GitHub Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production data were used. All acceptance remains NOT RUN.
+
 ## 2026-12-24 — Repository inventory and status reconciliation
 
 - Reconciled the Source Manifest and Implementation Catalog snapshot references to the verified current-main tree `2d22d148842ffa9f86fa688593b2339d0bc7a018` (918 tracked files / 253 docs); the interval from the prior snapshot contained documentation/changelog changes only, with no application-source, SQL, workflow or runtime configuration changes.
