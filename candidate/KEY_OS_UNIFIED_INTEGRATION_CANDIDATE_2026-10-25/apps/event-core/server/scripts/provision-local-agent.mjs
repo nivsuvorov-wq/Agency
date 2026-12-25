@@ -7,6 +7,7 @@ import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { createEmployeeCredentialRepository } from '../src/employee-credential-repository.mjs';
 import { createEmployeePasswordPolicy } from '../src/employee-password-policy.mjs';
 import { createPwnedPasswordChecker } from '../src/pwned-password-checker.mjs';
+import { createLocalAgentProvisioningPolicies } from '../src/employee-credential-authorization.mjs';
 
 function required(name) {
   const value = process.env[name];
@@ -75,17 +76,7 @@ async function readHidden(prompt) {
   return readTtyLine(prompt);
 }
 function trace(stage) { if (process.env.KEY_OS_AGENT_PROVISION_TRACE === '1') stderr.write('[provisioning] ' + stage + '\n'); }
-function isManager(actor) { return ['manager', 'admin'].includes(actor?.role); }
-function createProvisioningPolicies() {
-  const agentTargetOnly = ({ actor, target }) => isManager(actor) && target?.role === 'agent';
-  return Object.freeze({
-    authorizeProvisionEmployee: ({ actor, employee }) => isManager(actor) && employee?.role === 'agent',
-    authorizeIssueActivationToken: agentTargetOnly,
-    authorizeIssuePasswordResetToken: agentTargetOnly,
-    authorizeDeactivateEmployee: agentTargetOnly
-  });
-}
-async function authenticateManager(pool, argon2, username, password) {
+async function authenticateAdmin(pool, argon2, username, password) {
   const result = await pool.query(
     `SELECT c.user_id, c.password_hash, u.role, u.active
      FROM key_user_credentials AS c
@@ -95,7 +86,7 @@ async function authenticateManager(pool, argon2, username, password) {
     [username]
   );
   const row = result.rows[0];
-  if (!row || row.active !== true || !isManager({ role: row.role }) || typeof row.password_hash !== 'string') throw new Error('manager_authentication_rejected');
+  if (!row || row.active !== true || row.role !== 'admin' || typeof row.password_hash !== 'string') throw new Error('admin_authentication_rejected');
   let valid = false;
   try { valid = await argon2.verifyPassword(row.password_hash, password); }
   catch { throw new Error('manager_authentication_rejected'); }
@@ -122,7 +113,7 @@ async function main() {
     stdout.write('\nKEY OS — local agent provisioning\n');
     stdout.write('Creates one active agent account in loopback PostgreSQL. No manager/admin roles can be created.\n');
     stdout.write('Compromised-password screening uses HIBP Pwned Passwords k-anonymity; only a 5-character SHA-1 prefix is sent. Network/checker errors reject the password.\n\n');
-    const managerUsername = (await rl.question('Manager username: ')).trim();
+    const managerUsername = (await rl.question('Administrator username: ')).trim();
     const username = (await rl.question('New agent username: ')).trim();
     const displayName = (await rl.question('Agent display name: ')).trim();
     const email = (await rl.question('Agent email (optional): ')).trim() || null;
@@ -130,7 +121,7 @@ async function main() {
     const managerPassword = await readHidden('Manager password (hidden): ');
     if (Buffer.byteLength(managerPassword, 'utf8') > 1024) throw new Error('manager_password_exceeds_1024_byte_limit');
     pool = new Pool({ connectionString: databaseUrl, ssl: false, max: 1 });
-    actor = await authenticateManager(pool, argon2, managerUsername, managerPassword);
+    actor = await authenticateAdmin(pool, argon2, managerUsername, managerPassword);
     trace('manager_authenticated');
     const agentPassword = await readHidden('New agent password (hidden): ');
     const confirmation = await readHidden('Confirm agent password (hidden): ');
@@ -148,7 +139,7 @@ async function main() {
       hashPassword: argon2.hashPassword,
       passwordPolicy: async (password, context = {}) =>
         Buffer.byteLength(password, 'utf8') <= 1024 && await sharedPasswordPolicy(password, context),
-      ...createProvisioningPolicies()
+      ...createLocalAgentProvisioningPolicies()
     });
     trace('provision_employee:start');
     const provisioned = await repository.provisionEmployee({
