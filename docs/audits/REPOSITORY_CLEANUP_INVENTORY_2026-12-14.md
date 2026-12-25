@@ -10969,3 +10969,11 @@ Disposition: KEEP PR #213 Draft; no merge, no donor branch deletion, no AP-01 mi
 - Current open PR comparisons: #213 70/100, #215 1/100, #216 8/100 (ahead/behind). All remain Draft, unmerged and diverged; preserve the existing KEEP / REWORK / PARK dispositions.
 - No branch/ref or PR mutation was performed. No tests, Actions, PostgreSQL, SQL execution, runtime, browser, deployment or production-data access occurred.
 - Synchronization is complete as an evidence-backed map only. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; Gate A remains NOT RUN.
+
+## G254 — SYNC-07 current-main exit snapshot (2026-12-25)
+
+- Main snapshot `821ba30b18b2d4e00f4f783c3debec10d00df98f`: 114 commits ahead / 0 behind / 14 changed paths relative to application-source baseline `f70a8094ca0e18c2755ce65b504c9c53c90cd872`. Changed paths comprise two test-only fixtures and twelve documentation/control paths; no application runtime module, SQL migration, workflow or runtime configuration changed.
+- Recursive tree remains 1,038 entries / 918 blobs / 253 docs. Branch census: 243 refs, all represented; 242 non-main branch SHAs match. PR census: 206 records — 3 open / 139 merged / 64 closed-unmerged.
+- Current open Draft PR comparisons against G254 main: #213 70 ahead / 114 behind / 58 paths; #215 1 / 114 / 8; #216 8 / 114 / 2. All remain diverged and unmerged; preserve #213 REWORK/SPLIT, #215 PARK and #216 REWORK candidate dispositions.
+- Ten non-PR issues remain open. #128 and #46 were updated to correct stale runtime/route-wiring descriptions while retaining the staging and route-exposure stop conditions. No issue was closed.
+- No branch, PR, tag or release was deleted or mutated. Physical cleanup remains separately gated and is not required for synchronization. Gate A A-01–A-49 remains NOT RUN; no tests, Actions, PostgreSQL, runtime, browser, deployment or production-data acceptance was performed.
