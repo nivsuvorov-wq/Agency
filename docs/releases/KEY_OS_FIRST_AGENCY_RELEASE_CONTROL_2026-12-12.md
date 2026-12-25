@@ -7879,3 +7879,25 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G316 exit result: CONTACT_SQL_SCOPE_CONFIRMED / EVENT_CORE_ROUTE_NOT_BFF_EXPOSED / D08_CONTACT_VISIBILITY_DISTINGUISHED_FROM_NAMED_ACTION_GRANT / NO_PERMISSION_EXPANSION / NO_NEW_RUNTIME_EVIDENCE / PR219_DRAFT.**
+
+
+
+### G317 — local agent provisioning CLI conflicts with approved credential lifecycle boundaries (2026-12-26)
+
+**Evidence reviewed at PR #219 head `e6eaf5a7da0880c736f6a361c56592db0f49eb77`**
+- `apps/event-core/server/scripts/provision-local-agent.mjs` authenticates a principal accepted by `isManager()`, which returns true for both `manager` and `admin`; `createProvisioningPolicies()` therefore permits either role to provision, issue an activation token and deactivate an agent.
+- The same CLI prompts the operator for `New agent password (hidden)` and `Confirm agent password (hidden)`, then passes that password to `repository.activateAccount()`. Hidden terminal echo does not change the fact that the operator chooses and knows the employee's final password.
+- The CLI does restrict the target role to `agent`, requires loopback PostgreSQL, explicit local opt-in, an interactive TTY, fresh manager/admin password verification and a typed confirmation. Those controls do not resolve the policy conflicts below.
+
+**Controlling owner-approved requirements**
+- `docs/audits/KEY_OS_EMPLOYEE_ACCOUNT_LIFECYCLE_INTEGRATION_GAP_2026-12-11.md` §Owner-approved requirements says administrator provisioning and one-time employee activation; administrator-triggered reset must not let the administrator see the final password. Its security constraints state that only Event Core mutates credentials and the administrator must not choose or observe the employee's final password.
+- The same record leaves activation/reset token delivery and operator handoff open. The active Release Control keeps D-03 credential bootstrap/delivery details as an owner decision.
+- Therefore the current local CLI has two policy mismatches: manager-role provisioning is broader than administrator-only provisioning; operator-entered final employee password contradicts the separation requirement. Printing or handing out a raw activation token as a workaround would itself select an unresolved delivery/handoff model and is not authorized by this review.
+
+**Disposition**
+- Confirmed candidate defect / policy mismatch; not a runtime exploit finding. The CLI is local-only and no employee lifecycle HTTP/BFF/UI route is mounted.
+- Do not merge or mark provisioning accepted. Do not silently change the flow to email, temporary password, token display, or another handoff method. Keep the provisioning CLI behind the existing Draft PR and hold the final activation step until the owner resolves D-03 delivery/handoff.
+- A later bounded fix must enforce administrator-only provisioning and implement the owner's selected employee-controlled activation/handoff; add positive/negative tests for manager denial, admin allow, and proof the administrator cannot learn/set the employee's final password.
+- No application code, route, permission, migration, test or dependency changed in G317. No tests were removed, skipped, weakened or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G317 exit result: LOCAL_CLI_POLICY_MISMATCH_CONFIRMED / MANAGER_ROLE_OVERGRANTED / OPERATOR_KNOWS_FINAL_EMPLOYEE_PASSWORD / D03_HANDOFF_UNRESOLVED / NO_CODE_CHANGE / DO_NOT_ACCEPT_PROVISIONING / PR219_DRAFT.**
