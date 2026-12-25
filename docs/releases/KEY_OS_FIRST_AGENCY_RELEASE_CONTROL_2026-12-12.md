@@ -5039,3 +5039,17 @@ Exact compare against live main for the first 10 of 101 `docs/*`/`feat/*`/`fix/*
 - `docs/cfo-data-source-decision-draft-2026-11-01` (3/2) and `docs/cfo-no-data-status-2026-11-01` (2/2): older CFO Cockpit decision/status variants. Current main has evolved finance contracts/specs; preserve donors, no direct merge. Demos remain non-factual; no CFO data source is activated by these refs.
 
 **G205 disposition:** no source or branch changes. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Main's newer versions remain authoritative; unique business-source originals are retained as a separate archive-review queue. Next: indices 10–19.
+### G206 — documentation branch audit, indices 10–19 (2026-12-25)
+
+Exact compare against live main for the next 10 of 101 `docs/*`/`feat/*`/`fix/*` refs:
+
+- `docs/cfo-register-integrity-status` (2 ahead/2 paths) and `docs/cfo-snapshot-v1-status` (2/2): older CFO Cockpit README/rebuild-spec status snapshots. Main's rebuild spec and app README have newer content; preserve as history, no overwrite. Do not treat snapshots as proof that registers or data sources are connected.
+- `docs/clarify-manager-lead-scope` (1/1): only an older `REPOSITORY_STATUS.md` snapshot; main status is substantially newer (144 KB vs 24 KB). No transplant.
+- `docs/contact-identity-review-design` (2 ahead/0 changed paths): commit-only history with no tree delta. No source reconciliation required.
+- `docs/d04-trusted-principal-contract`: strict ancestor of main (ahead 0, no changed paths). No action.
+- `docs/decide-native-employee-auth` (5/5): older employee-auth decision and related drafts. Main's decision document is newer/larger (6,869 vs 5,966 bytes) and current identity/tenant contracts supersede the donor. Preserve provenance only.
+- `docs/engineering-session-context-and-pr-queue` (3/3) and `...-v2` (1/3): old session context/queue snapshots. V2 `WORKING_AGREEMENT.md` is longer but contains duplicated §10 and old instructions that conflict with current main's concise governance: Release Control is the single queue, one active task, no manual Actions, no production/shared DB, no bulk deletion. Main's version is authoritative; do not restore the older text.
+- `docs/finalize-policy-records` (5/5): older role/scope and buyer lifecycle policy drafts. Main matrix is newer/larger; keep only as decision provenance.
+- `docs/finance-model-evidence-alignment` (3/2): the `AGENCY_FINANCIAL_MODEL_SPEC.md` file is blob-identical to main; its remaining delta is documentation/README only. No financial model content needs transplant.
+
+**G206 disposition:** no source or branch changes. CFO and finance docs remain evidence-first; no demo values are treated as actuals. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance. Next: indices 20–29.
