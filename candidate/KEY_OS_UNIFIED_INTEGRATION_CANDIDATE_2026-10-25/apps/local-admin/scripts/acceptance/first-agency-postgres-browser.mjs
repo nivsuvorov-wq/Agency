@@ -176,19 +176,60 @@ try {
   const followUpTask = agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
   await followUpTask.waitFor({ state: 'visible' });
 
-  // Complete the follow-up through the agent-only HTTP action and verify the persisted state.
-  await followUpTask.locator('[data-crm-task-status="completed"]').click();
-  const completedFollowUp = agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
-  await completedFollowUp.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
-  assert.equal(await completedFollowUp.locator('[data-crm-task-status]').count(), 0, 'completed task must not expose open-task actions');
+  const taskId = await followUpTask.locator('[data-task-id]').getAttribute('data-task-id');
+  assert.ok(taskId, 'open follow-up task must expose its stable task ID to the authorized agent');
 
+  // Manager reassigns the lead and explicitly hands the open task to another active agent.
+  await managerPage.locator('[data-crm-reassign="' + leadId + '"]').click();
+  const reassignmentForm = managerPage.locator('#crmReassignmentForm');
+  await reassignmentForm.waitFor({ state: 'visible' });
+  await reassignmentForm.locator('select[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 03' });
+  await reassignmentForm.locator('input[name="reason"]').fill('Coverage handoff during first-agency acceptance');
+  const taskRecipient = reassignmentForm.locator('select[name="taskRecipient_' + taskId + '"]');
+  await taskRecipient.waitFor({ state: 'visible' });
+  await taskRecipient.selectOption({ label: 'Provisioned Agent 03' });
+  await reassignmentForm.locator('button[type="submit"]').click();
+  await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Provisioned Agent 03' }).waitFor({ state: 'visible' });
+
+  // The former agent must lose both the lead/contact and the handed-off task.
   await agentPage.reload({ waitUntil: 'domcontentloaded' });
-  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
-  const persistedCompletedFollowUp = agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
-  await persistedCompletedFollowUp.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
-  assert.equal(await persistedCompletedFollowUp.locator('[data-crm-task-status]').count(), 0, 'completed status must survive a fresh agent page load');
+  await agentPage.locator('.crm-workspace').waitFor({ state: 'visible' });
+  assert.equal(await agentPage.locator('#crmInteractionForm').count(), 0, 'former assignee must no longer receive the lead interaction form');
+  const formerAgentWorkspace = await agentPage.locator('.crm-workspace').innerText();
+  assert.equal(formerAgentWorkspace.includes('+79990000002'), false, 'former assignee must lose customer phone access after reassignment');
+  assert.equal(formerAgentWorkspace.includes('browser-' + leadId + '@example.test'), false, 'former assignee must lose customer email access after reassignment');
+  assert.equal(await agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' }).count(), 0, 'former assignee must lose the handed-off task');
+
+  // The new assignee receives the lead and task, completes it, and retains the completed state after reload.
+  const successorContext = await browser.newContext();
+  const successorPage = await successorContext.newPage();
+  successorPage.on('pageerror', error => pageErrors.push(error.message));
+  await successorPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await successorPage.locator('#loginForm').waitFor({ state: 'visible' });
+  await successorPage.locator('#authUsername').fill('agent.03');
+  await successorPage.locator('#authPassword').fill('AgentPassphrase!2026-03');
+  await successorPage.locator('#loginSubmit').click();
+  await successorPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  const successorDetail = await successorPage.locator('.crm-detail').innerText();
+  assert.ok(successorDetail.includes('Browser Acceptance Buyer'), 'new assignee must see the reassigned customer');
+  assert.ok(successorDetail.includes('+79990000002'), 'new assignee must receive authorized customer phone access');
+  assert.ok(successorDetail.includes('browser-' + leadId + '@example.test'), 'new assignee must receive authorized customer email access');
+  assert.equal(await successorPage.locator('[data-crm-assign]').count(), 0, 'agent browser must not expose manager assignment controls');
+  const successorTask = successorPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await successorTask.waitFor({ state: 'visible' });
+  await successorTask.locator('[data-crm-task-status="completed"]').click();
+  const completedSuccessorTask = successorPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await completedSuccessorTask.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
+  assert.equal(await completedSuccessorTask.locator('[data-crm-task-status]').count(), 0, 'completed task must not expose open-task actions');
+
+  await successorPage.reload({ waitUntil: 'domcontentloaded' });
+  await successorPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  const persistedCompletedTask = successorPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await persistedCompletedTask.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
+  assert.equal(await persistedCompletedTask.locator('[data-crm-task-status]').count(), 0, 'completed status must survive a fresh agent page load');
 
   assert.deepEqual(pageErrors, [], 'PostgreSQL browser journey must not raise uncaught JavaScript errors');
+  await successorContext.close();
   await agentContext.close();
   await managerContext.close();
   console.log('PASS: Chromium manager-to-agent journey against the real Event Core HTTP server and isolated PostgreSQL 16 schema.');
