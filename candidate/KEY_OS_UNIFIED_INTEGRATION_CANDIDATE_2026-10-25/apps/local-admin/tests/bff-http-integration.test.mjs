@@ -25,7 +25,7 @@ async function readBody(request) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-test('Local Admin BFF carries login cookie, CRM session and logout across real HTTP without exposing open lifecycle routes', async t => {
+test('Local Admin BFF carries first-login activation, login cookie, CRM session and logout across real HTTP', async t => {
   const upstreamRequests = [];
   const sessionValue = 'S'.repeat(43);
   const csrfValue = 'C'.repeat(43);
