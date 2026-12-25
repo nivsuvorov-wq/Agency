@@ -27,6 +27,7 @@ test('Pwned Passwords checker sends only a five-character SHA-1 prefix with padd
   assert.equal(await checker(password), true);
   assert.equal(request.url, 'https://api.pwnedpasswords.com/range/' + digest.slice(0, 5));
   assert.equal(request.url.includes(password), false);
+  assert.equal(request.options.redirect, 'error');
   assert.equal(request.options.headers['Add-Padding'], 'true');
   assert.equal(request.options.headers['User-Agent'], 'KEY-OS-Agent-Provisioning/0.1');
 });
@@ -79,4 +80,5 @@ test('checker validates configuration and input', async () => {
   assert.throws(() => createPwnedPasswordChecker({ timeoutMs: 50 }), /invalid_pwned_password_timeout/);
   const checker = createPwnedPasswordChecker({ fetchImpl: async () => response(200, 'A'.repeat(35) + ':1') });
   await assert.rejects(checker(''), /invalid_password_for_compromise_check/);
+  await assert.rejects(checker('x'.repeat(1025)), /invalid_password_for_compromise_check/);
 });
