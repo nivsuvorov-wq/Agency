@@ -24,13 +24,15 @@ test('manager employee provisioning UI remains unexposed until invitation/bootst
   assert.doesNotMatch(appJs, /renderCrmEmployeeAccessPanel|data-employee-provision|\/api\/auth\/employees/i);
 });
 
-test('authenticated UI restores CSRF continuity from the host-only cookie and exposes logout', () => {
+test('authenticated UI restores CSRF continuity and exposes logout inside the visible CRM workspace', async () => {
+  const appJs = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(authUi, /__Host-key_os_csrf/);
   assert.match(authUi, /async function restoreSession\(\)/);
   assert.match(authUi, /fetch\('\/api\/crm\/me'/);
   assert.match(authUi, /authRequest\('\/api\/auth\/logout', \{\}, true\)/);
-  assert.match(authUi, /auth\$\('#logoutBtn'\)/);
-  assert.match(indexHtml, /id="logoutBtn"/);
+  assert.match(authUi, /\[data-auth-logout\]/);
+  assert.match(appJs, /data-auth-logout/);
+  assert.doesNotMatch(indexHtml, /logoutBtn/);
   assert.match(authUi, /SameSite=Strict/);
   assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
 });
