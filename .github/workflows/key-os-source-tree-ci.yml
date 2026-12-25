@@ -49,6 +49,9 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['22.23.4', '24', '26']
+          cache: npm
+          cache-dependency-path: |
+            candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -73,6 +76,11 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['22.23.4', '24', '26']
+          cache: npm
+          cache-dependency-path: |
+            candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/package-lock.json
+                        candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
+                        candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package-lock.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -161,6 +169,9 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22.23.4'
+          cache: npm
+          cache-dependency-path: |
+            candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package-lock.json
       - name: Install exact locked Local Admin dependencies
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: npm ci --ignore-scripts --no-audit --no-fund
@@ -181,6 +192,9 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22.23.4'
+          cache: npm
+          cache-dependency-path: |
+            candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package-lock.json
       - name: Install exact locked Local Admin dependencies
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: npm ci --ignore-scripts --no-audit --no-fund
@@ -204,6 +218,9 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['22.23.4', '24', '26']
+          cache: npm
+          cache-dependency-path: |
+            candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package-lock.json
     services:
       postgres:
         image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
@@ -257,6 +274,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22.23.4'
+          cache: npm
+          cache-dependency-path: |
+            candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
+                        candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package-lock.json
       - name: Install exact locked Event Core server dependencies
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: npm ci --no-audit --no-fund
@@ -285,6 +306,9 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['22.23.4', '24', '26']
+          cache: npm
+          cache-dependency-path: |
+            candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -329,6 +353,9 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['22.23.4', '24', '26']
+          cache: npm
+          cache-dependency-path: |
+            spikes/postgres-session-resolver/package-lock.json
     services:
       postgres:
         image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
@@ -369,6 +396,9 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['22.23.4', '24', '26']
+          cache: npm
+          cache-dependency-path: |
+            candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
