@@ -258,6 +258,7 @@ function renderBuyerMatchingPanel(lead) {
 }
 function calendarDateTimeValue(date){const d=new Date(date);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 async function loadCalendarEvents(){
+  if (!AP01_CALENDAR_ENABLED) return;
   const cal=crmState.calendar;cal.loading=true;cal.error='';renderCrmWorkspace();
   try{
     const fromDate=new Date(cal.from+'T00:00:00');const toDate=new Date(cal.to+'T00:00:00');toDate.setDate(toDate.getDate()+1);
@@ -498,7 +499,7 @@ function renderRealEstateCatalogWorkspace(){
   const createForm=manager?'<form class="crm-catalog-form" data-catalog-create="'+kind+'"><h3>Добавить запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,{})+'</div><button class="primary-button" type="submit">Создать</button></form>':'';
   const editForm=manager&&selected?'<form class="crm-catalog-form" data-catalog-update="'+kind+'" data-record-id="'+esc(selected.id)+'" data-version="'+esc(selected.version)+'"><h3>Изменить выбранную запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,selected)+'</div><button class="primary-button" type="submit">Сохранить</button></form>':'';
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Каталог недвижимости</h1><p class="crm-muted">Единый внутренний каталог. Внешняя доступность — только наблюдение из указанного источника.</p></div><button class="outline-button" type="button" data-catalog-refresh>Обновить ↻</button></header>'+
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button><button type="button" data-crm-view="calendar">Календарь</button></nav>'+
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button>'+(AP01_CALENDAR_ENABLED?'<button type="button" data-crm-view="calendar">Календарь</button>':'')+</nav>'+
     '<div class="crm-catalog-tabs">'+tabs+'</div>'+
     (state.error?'<div class="crm-error" role="alert">'+esc(state.error)+'</div>':'')+
     '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>'+esc(CRM_CATALOG_LABELS[kind])+'</h2><span class="crm-muted">'+items.length+'</span></div>'+
