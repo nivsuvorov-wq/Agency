@@ -1088,3 +1088,14 @@ All old 233 table-row SHAs match current live refs except `main`, which advanced
 - All three base SHAs are behind the comparison snapshot. No mergeability is inferred from these comparisons. Dispositions remain: #213 KEEP DRAFT / REWORK-SPLIT with AP-01 migrations deferred; #215 PARK pending D-09; #216 KEEP DRAFT pending exact-base and browser acceptance.
 - Since the prior G249 comparison snapshot `46f9df61b44d4b256ac7651a6949423700bba159`, main advanced 17 commits across 10 paths. The only non-documentation paths changed were two test fixtures (`postgres-acceptance.mjs` and `real-estate-catalog-repository.test.mjs`); no application runtime/source module changed. Those test edits are not acceptance results.
 - No branch was created, moved, rebased, force-pushed, merged or deleted. No PR was merged. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. Subsequent SYNC-07 documentation-only commits are outside this comparison snapshot and do not alter the above candidate source diff.
+## G253 — SYNC-07 final live ref and PR comparison refresh (2026-12-25)
+
+**Comparison snapshot:** main `c32e2727b575995c9082bff0eb1a380e67b0e256`.
+- Complete live branch pagination returned 243 refs (100 + 100 + 43). Every current branch name is already present in this inventory; zero missing/new names. G245 dispositions and G252 branch classification remain unchanged.
+- Live PR census returned 206 records: 3 OPEN, 139 MERGED, 64 CLOSED / UNMERGED. The only open PRs remain #213, #215 and #216.
+- #213 head `413aeeca7bc896b12c6742e08c098a9ac8fed17b`, declared base `4d666795a8f7e5f30d638d5cd88f313d6a11149b`: 70 ahead / 74 behind / 58 changed paths; OPEN / DRAFT / diverged.
+- #215 head `ae90513dbd09026f2fe93b0e625da2b9ce878ec9`, declared base `f70a8094ca0e18c2755ce65b504c9c53c90cd872`: 1 ahead / 74 behind / 8 changed paths; OPEN / DRAFT / diverged.
+- #216 head `77852b82781767c633c14209470b513eac8a6665`, declared base `f70a8094ca0e18c2755ce65b504c9c53c90cd872`: 8 ahead / 74 behind / 2 changed paths; OPEN / DRAFT / diverged.
+- No candidate is mergeable by implication; no mergeability claim is made. Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT with AP-01 migrations deferred; #215 PARK pending D-09; #216 KEEP DRAFT pending exact-base and browser acceptance.
+- Since G252, the main-only commits are documentation/control synchronization. The application-source baseline remains `f70a8094ca0e18c2755ce65b504c9c53c90cd872`; no runtime/source module changed. Test-only fixture corrections are recorded separately and have not been executed.
+- No branch was created, moved, rebased, force-pushed, merged or deleted. No PR was merged. No tests, Actions, PostgreSQL, SQL, runtime, browser or deployment acceptance was run. Subsequent SYNC-07 documentation-only commits are outside this comparison snapshot.
