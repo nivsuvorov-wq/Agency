@@ -6599,3 +6599,15 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 | Product direction | Once provisioning acceptance passes, move to the first actual CRM workflow: agent workspace and developer-client assignment. Do not restart repository-wide inventory or branch synchronization. |
 
 **G274 exit result: AUTHORIZATION_AND_DEACTIVATION_TESTS_ADDED_3 / EXECUTION_PENDING / PR219_OPEN_DRAFT / SIX_FILE_SCOPE_PRESERVED.**
+
+## G275 — Provisioning execution gate and CRM reuse decision (2026-12-25)
+| Field | Result |
+|---|---|
+| Local execution check | Node.js v22.16.0 is present in the available container. Network access to GitHub is unavailable from that container, and no disposable PostgreSQL instance is available. Therefore the nine credential-repository tests, full `npm test`, and PostgreSQL acceptance were not run. No pass result is claimed. |
+| PR #219 | Re-fetched after G274. PR remains OPEN / DRAFT / UNMERGED, six changed paths. Current compare against main: 21 commits ahead / 9 behind, status DIVERGED; GitHub reports mergeable=false. No rebase, merge, or branch synchronization performed. |
+| CRM reuse check | Current main already contains manager lead-assignment preview/command, assignment runtime composition, agent-scoped lead/task reads, task follow-up, and Local Admin workspace UI. Existing focused tests include 15 lead-assignment repository/runtime cases and 6 first-slice CRM runtime/HTTP cases. This is source/test presence only; those suites were not executed in this session. |
+| Product decision | Do not recreate agent workspace or lead assignment. Their next gate is executable role-based HTTP/browser and PostgreSQL acceptance. The broader lead-status transition command remains a separate unresolved product contract; do not invent a transition graph or change lead statuses until the exact owner-approved rules are explicit. |
+| Next action | Keep PR #219 Draft. Resume provisioning acceptance when a complete Node 22 checkout and disposable PostgreSQL are available. In parallel, continue only with source-level product work that does not duplicate existing assignment/workspace capabilities; no further repo-wide inventory or branch cleanup. |
+| Safety boundary | No GitHub Actions run, no PostgreSQL migration, no runtime provisioning, no production data, no merge. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
+
+**G275 exit result: LOCAL_NODE22_PRESENT / NETWORK_AND_POSTGRES_UNAVAILABLE / PR219_DIVERGED_21_AHEAD_9_BEHIND / CRM_ASSIGNMENT_AND_WORKSPACE_ALREADY_PRESENT / ACCEPTANCE_PENDING.**
