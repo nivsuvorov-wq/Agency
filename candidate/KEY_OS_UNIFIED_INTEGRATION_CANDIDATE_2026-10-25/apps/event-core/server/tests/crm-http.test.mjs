@@ -49,7 +49,7 @@ function harness(overrides = {}) {
     async record(p, lead, event, property, body) { feedbackCalls.push(['record', p.userId, lead, event, property, body]); return { id: 'feedback-1', duplicate: body.idempotencyKey === 'feedback-replay' }; },
     ...overrides.showingFeedbackRepository
   };
-  return { calls, crmCalls, calendarCalls, feedbackCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, calendarEventRepository, showingFeedbackRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: overrides.authorizeAction === undefined ? (async (p, action) => (p.role === 'agent' && ['lead.read.assigned','calendar.read','calendar.event.create','calendar.event.update','calendar.event.attendance','calendar.event.respond'].includes(action)) || (p.role === 'manager' && ['lead.read.agency','calendar.read','calendar.event.create','calendar.event.update','calendar.event.attendance','calendar.event.respond'].includes(action))) : overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, calendarCalls, feedbackCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, calendarEventRepository, showingFeedbackRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: overrides.authorizeAction === undefined ? (async (p, action) => (p.role === 'agent' && ['lead.read.assigned','contact.read.via_assigned_lead','calendar.read','calendar.event.create','calendar.event.update','calendar.event.attendance','calendar.event.respond'].includes(action)) || (p.role === 'manager' && ['lead.read.agency','calendar.read','calendar.event.create','calendar.event.update','calendar.event.attendance','calendar.event.respond'].includes(action))) : overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -87,12 +87,17 @@ test('all lead-scoped read routes require the role-specific named action before 
       async get(p, id) { agentBuyerCalls.push(['get', p.role, id]); return { requirement: null, items: [] }; },
       async suggest(p, id) { agentBuyerCalls.push(['suggest', p.role, id]); return { requirement: null, items: [] }; }
     },
-    authorizeAction: async (p, action) => { agentActions.push([p.role, action]); return action === 'lead.read.assigned'; }
+    authorizeAction: async (p, action) => { agentActions.push([p.role, action]); return ['lead.read.assigned', 'contact.read.via_assigned_lead'].includes(action); }
   });
   for (const url of ['/api/crm/leads?limit=20', '/api/crm/leads/' + leadId, '/api/crm/leads/' + leadId + '/buyer-matching', '/api/crm/contacts/' + leadId]) {
     assert.equal((await agent.handler({ method: 'GET', url })).status, 200);
   }
-  assert.deepEqual(agentActions, Array(4).fill(['agent', 'lead.read.assigned']));
+  assert.deepEqual(agentActions, [
+    ['agent', 'lead.read.assigned'],
+    ['agent', 'lead.read.assigned'],
+    ['agent', 'lead.read.assigned'],
+    ['agent', 'contact.read.via_assigned_lead']
+  ]);
   assert.deepEqual(agentBuyerCalls, [['get', 'agent', leadId], ['suggest', 'agent', leadId]]);
 
   const managerActions = [];
