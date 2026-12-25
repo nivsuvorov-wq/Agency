@@ -83,7 +83,7 @@ All three PRs are candidates, not accepted main functionality. Current status an
 
 ## Примечание о Source Manifest — 2026-12-25
 
-KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json is a dated machine-readable snapshot with its own snapshot_date and audited_commit, not a live mirror regenerated on every documentation commit. Its tracked-file counts and provenance fields must be interpreted at that exact audited commit. Later source, test, documentation and control updates do not automatically refresh the JSON. Use Release Control for active work order, Repository Cleanup Inventory for later repository/PR provenance, and exact current-main source reads plus Implementation Catalog for present wiring.
+The G258 Source Manifest records repository HEAD `c6ef58d57b23cad9da498759f5e6de2fd9e210c9` separately from the unchanged application-source baseline `fddd19701a41068b49a26817a152bf54bed7c2a2`. The G257→G258 delta is documentation-only. Nested tracked-file counts retain their historical inventory snapshot `72e5ef21f75249964b3e4886cd75f3002c5bab97`; they are not a live tree census. The manifest also records G258 branch/PR comparison metadata. It remains a dated machine-readable snapshot, not an automatically generated live mirror. Use Release Control for task order, Repository Cleanup Inventory and Branch Inventory for repository/PR provenance, and exact current-main reads plus Implementation Catalog for present source wiring.
 
 
-G256 source snapshot (2026-12-25): the Source Manifest now records audited source/test baseline `fddd19701a41068b49a26817a152bf54bed7c2a2` and the bounded source-remediation tranche. Its tests remain authored/not-run; Gate A remains NOT RUN. Release Control remains the sole task-order authority.
+G256/G257 source remediation remains present in main; focused tests are authored but not run. G258 changes only repository/control documentation. Gate A A-01–A-49 remains NOT RUN. Release Control remains the sole task-order authority.
