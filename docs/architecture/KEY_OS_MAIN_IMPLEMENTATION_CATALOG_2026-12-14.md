@@ -602,17 +602,18 @@ The developer/project/property catalogue is source-wired through Event Core HTTP
 **A-12/A-44/A-49 — logout and session restoration**
 - Current main wires `POST /api/auth/logout` through the canonical employee auth runtime, Event Core HTTP server and Local Admin BFF. A live session requires the existing exact-Origin/session-bound CSRF mutation check; only the current session is revoked. Both the HttpOnly session cookie and the CSRF bootstrap cookie are cleared. Missing/expired sessions are cleared idempotently.
 - Login sets a host-only `__Host-key_os_csrf` cookie (`Secure; Path=/; SameSite=Strict`, no `Domain`, intentionally readable by same-origin UI) whose value is checked against the session-bound CSRF hash. The UI restores it into memory only after `GET /api/crm/me` confirms the server-side session and role. No persistent browser storage is used.
+- The sign-out control is present in both authenticated CRM workspace headers; the legacy topbar is hidden in Event Core mode and is not the active logout surface.
 - Source blobs: auth session store `76e3b556330cd4d8aa7a8cbee612f7525aeb26a9`; login service `d1fccf79924290a5a0f3433ccdf7dbc1cab5764f`; logout handler `5c2f0d5791c5c05f6bb660aec2f49454cb7f913c`; auth runtime `8f5aebdc6e5ed080074b7556e18bcbc60c301fac`; Event Core HTTP `ce8bc521519206579d753e18ea66163533695f25`; Local Admin BFF `ddced5ec6130e23b7bf8227d7b5285f00cb1f19a`; auth UI `f446316806aa0e396f76e52abbeeaf0b122f02f8`.
 - Focused tests were added/updated across cookie serialization, login, logout, HTTP dispatch, BFF and UI restoration. Status: SOURCE_IMPLEMENTED / TESTS_AUTHORED_NOT_RUN / GATE_A_NOT_RUN.
 
 **D-06/D-07/A-24 — manager reassignment UI**
 - The UI portion of PR #216 was ported to current main without merging the PR. It uses the existing preview/command API and transactional Event Core behavior; no new API, repository, SQL or migration was added.
 - Manager flow requires a reason, a different active lead assignee and an explicit recipient choice for every open task. It sends previewed lead/task versions plus an idempotency key; stale conflicts require preview refresh. Initial assignment remains unchanged.
-- `app.js` blob `1f6fc2ea9dfd03a9c9de4fbcf7f8a377201fc02d`; focused test blob `4e990bc6f586ff5951d0f8b13887f58b8aae9068`. PR #216 remains OPEN/DRAFT/UNMERGED as donor provenance; do not merge. Browser/HTTP acceptance is outstanding.
+- `app.js` blob `45a50c4b01c8edc274a7b5bf62e00a65843832b9`; focused test blob `4e990bc6f586ff5951d0f8b13887f58b8aae9068`. PR #216 remains OPEN/DRAFT/UNMERGED as donor provenance; do not merge. Browser/HTTP acceptance is outstanding.
 
 **A-48 — catalogue request ownership**
 - `loadRealEstateCatalog` now captures immutable request inputs and sequence ownership. Workspace and search changes invalidate prior requests; stale dependency/result/error/loading completions cannot publish into current state.
-- The focused request-sequence test now matches the current loader and renderer rather than stale function names. `app.js` blob `1f6fc2ea9dfd03a9c9de4fbcf7f8a377201fc02d`; test blob `c7ead444f05a2d6f7a489e434ec7446cc1c8408d`.
+- The focused request-sequence test now matches the current loader and renderer rather than stale function names. `app.js` blob `45a50c4b01c8edc274a7b5bf62e00a65843832b9`; test blob `c7ead444f05a2d6f7a489e434ec7446cc1c8408d`.
 
 **D-05 test strengthening**
 - The source implementation from G255 remains in force. The focused test now asserts that `lead.read.agency` / `lead.read.assigned` authorization occurs before lead list/detail repository access. Test blob `4deda3d7856524f1a3f808ade5ec20e8c20d657f`.
