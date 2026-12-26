@@ -479,3 +479,12 @@ Fixed test-only issues: SQL kind literals are matched in the query text rather t
 At exact head `a700668f46748854ede7b950b81d49d52b7ff1c8`, Fast Feedback, auth UI and compatibility audit passed. Event Core PG16 acceptance passed on Node 22.23.4/24/26; migration runner PG16 and Local Admin PG16 passed. CRM UI/BFF, Chromium, employee credential browser, Argon2id, opaque sessions and provisioning lanes passed.
 
 Broad Source Tree remains failed on all three Node versions due deferred deal-document/CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contracts. No contact identity characterization or preflight failure appears in the exact-head logs reviewed. Keep all gates intact; do not broaden MVP or mark release ready. No runtime policy, dependency, migration behavior, auto-merge or cutover change. Main unchanged; PR #219 remains Draft; Issue #33 remains open.
+
+
+## 29. G405 — reader/writer convergence proof
+
+Active first-slice composition uses `createLeadScopeRepository` and `createContactScopeRepository`, both projecting phone/email from `key_contact_identity_point_values` via `key_contact_identity_roots`. The signed provider writer and manager manual writer both persist versioned contact points and leave legacy contact phone/email blank. Added PG16 acceptance that runs each writer, assigns the lead, reads it through active lead and contact scope repositories, verifies the exact display values, and verifies the legacy columns remain blank.
+
+At code head `30660fc6554e5386af1ca7949f67f18dbfa693a4`, Event Core PG16 and migration runner passed on Node 22.23.4/24/26; Fast Feedback passed. Broad Source Tree remains red on deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contract failures. No identity projection failure appears in the logs reviewed.
+
+Dormant/unmounted readers `lead-relations-scope-repository`, `crm-record-scope-repository`/`crm-filter-group-sql` and `crm-global-search-repository` plus source-only `crm-record-command-repository::updateContactDetails` still use legacy columns. Keep them out of runtime until adapted and tested. This is first-slice convergence only, not a global contact-module cutover. No auto-merge, no legacy-index removal, no runtime policy change. Main unchanged; PR #219 Draft; Issue #33 open.
