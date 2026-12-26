@@ -718,11 +718,17 @@ async function assertContactScope() {
     'SELECT contact_id FROM key_leads WHERE lead_id=$1::uuid', [providerProjection.leadId]
   );
   const providerLeadView = await leadRepository.getAssignedLead(projectionAgent, providerProjection.leadId);
+  const providerListView = (await leadRepository.listAssignedLeads(projectionAgent))
+    .find(row => row.lead_id === providerProjection.leadId);
   const providerContactView = await contactRepository.getContactForAssignedLead(
     projectionAgent, providerContactRow.rows[0].contact_id
   );
   assert.equal(providerLeadView.contact_phone, providerPhone);
   assert.equal(providerLeadView.contact_email, providerEmail);
+  assert.equal(providerListView?.contact_phone, providerPhone,
+    'active agent lead-list projection must read provider contact phone from identity points');
+  assert.equal(providerListView?.contact_email, providerEmail,
+    'active agent lead-list projection must read provider contact email from identity points');
   assert.equal(providerContactView.phone, providerPhone);
   assert.equal(providerContactView.email, providerEmail);
   const providerLegacyColumns = await client.query(
@@ -751,9 +757,15 @@ async function assertContactScope() {
     [manualProjection.leadId, actorA]
   );
   const manualLeadView = await leadRepository.getAssignedLead(projectionAgent, manualProjection.leadId);
+  const manualListView = (await leadRepository.listAssignedLeads(projectionAgent))
+    .find(row => row.lead_id === manualProjection.leadId);
   const manualContactView = await contactRepository.getContactForAssignedLead(projectionAgent, manualProjection.contactId);
   assert.equal(manualLeadView.contact_phone, manualPhone);
   assert.equal(manualLeadView.contact_email, manualEmail);
+  assert.equal(manualListView?.contact_phone, manualPhone,
+    'active agent lead-list projection must read manual contact phone from identity points');
+  assert.equal(manualListView?.contact_email, manualEmail,
+    'active agent lead-list projection must read manual contact email from identity points');
   assert.equal(manualContactView.phone, manualPhone);
   assert.equal(manualContactView.email, manualEmail);
   const manualLegacyColumns = await client.query(
