@@ -331,6 +331,60 @@ async function assertLegacyContactIdentityPreflight() {
   assert.deepEqual(indexAfter.rows, indexBefore.rows, 'read-only preflight must not mutate legacy indexes');
 }
 
+async function assertLegacyIdentityPreflightBeforeMigration026() {
+  const suffix = randomUUID().replaceAll('-', '');
+  const email = `legacy-${suffix}@example.test`;
+  const values = [
+    { name: 'Legacy identity A', email: email.toUpperCase() },
+    { name: 'Legacy identity B', email: ` ${email} ` },
+    { name: 'Legacy identity C', email: 'not-an-email' },
+    { name: 'Legacy identity D', email: '' }
+  ];
+  const ids = [];
+  for (const value of values) {
+    const row = await client.query(
+      'INSERT INTO key_contacts (name,phone,email) VALUES ($1,$2,$3) RETURNING id::text AS id',
+      [value.name, '', value.email]
+    );
+    ids.push(row.rows[0].id);
+  }
+
+  const report = await runLegacyContactIdentityPreflight(scopedPool(freshSchema));
+  assert.equal(report.totalContacts, 5,
+    'the existing responsible-user migration fixture plus four legacy identity fixtures must be visible');
+  assert.equal(report.email.collisionGroupCount, 1);
+  assert.equal(report.email.collisionCandidateCount, 2);
+  assert.equal(report.email.uniqueCandidateContacts, 2);
+  assert.equal(report.email.contactsWithoutValue, 1);
+  assert.equal(report.formatValidation.email, 'not_performed');
+  assert.equal(report.reconciliation.email.balanced, true);
+  assert.deepEqual(
+    report.collisionGroups.find((group) => group.kind === 'email').candidateContactIds,
+    ids.slice(0, 2).sort()
+  );
+  return { ids, email };
+}
+
+async function assertLegacyIdentityBackfillPreservesCollisionCandidates(fixture) {
+  const result = await client.query(
+    `SELECT contact_id::text AS contact_id, normalized_value
+       FROM key_contact_points
+      WHERE kind='email' AND normalized_value=$1
+      ORDER BY contact_id`,
+    [fixture.email]
+  );
+  assert.deepEqual(result.rows.map((row) => row.contact_id), fixture.ids.slice(0, 2).sort(),
+    'migration 026 must backfill both colliding contacts without merging or dropping either');
+  assert.ok(result.rows.every((row) => row.normalized_value === fixture.email));
+  const contacts = await client.query(
+    'SELECT id::text AS id, merged_into_contact_id FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY id',
+    [fixture.ids]
+  );
+  assert.deepEqual(contacts.rows.map((row) => row.id), fixture.ids.slice(0, 2).sort());
+  assert.ok(contacts.rows.every((row) => row.merged_into_contact_id === null),
+    'legacy identity collisions must remain separate contacts after migration');
+}
+
 async function assertRussianPhoneMigrationCollisionRollback() {
   await client.query(await sql('../sql/001_init.sql'));
   await client.query(
@@ -2498,7 +2552,9 @@ try {
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  const legacyIdentityFixture = await assertLegacyIdentityPreflightBeforeMigration026();
   await client.query(await sql('../sql/026_contact_identity_review.sql'));
+  await assertLegacyIdentityBackfillPreservesCollisionCandidates(legacyIdentityFixture);
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
