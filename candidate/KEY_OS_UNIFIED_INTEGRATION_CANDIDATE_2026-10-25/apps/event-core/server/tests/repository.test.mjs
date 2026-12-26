@@ -43,7 +43,8 @@ function providerPool({ matches = [], prior = null, insertConflict = false, race
       if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(text)) return { rowCount: null, rows: [] };
       if (text.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
       if (text.includes('SELECT lead_id, raw_metadata->>\'requestHash\' AS request_hash FROM key_leads WHERE provider=$1 AND submission_id=$2')) {
-        return prior ? { rowCount: 1, rows: [prior] } : { rowCount: 0, rows: [] };
+        const existing = leadInsertAttempted ? racePrior : prior;
+        return existing ? { rowCount: 1, rows: [existing] } : { rowCount: 0, rows: [] };
       }
       if (text.includes('SELECT roots.root_id AS contact_id')) return { rowCount: matches.length, rows: matches };
       if (text.includes('INSERT INTO key_contacts')) return { rowCount: 1, rows: [{ id: 'a8b0d1e2-1234-4234-9234-123456789abc' }] };
