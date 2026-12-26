@@ -560,21 +560,26 @@ Next work remains on the agreed donor/skill roadmap. Do not divert into unrelate
 **Code/test commits**
 - Repository command: `53c933bb7253652114d3af79413e35b5af08cd46`.
 - HTTP contract: `4d94fdaae79997c8072cf3cbcd351a8d53d1d018`.
-- UI: `f4e970c521fe25a4bef3f1459a5bebc0b481d829`.
+- Authenticated first-slice UI: final implementation is in `apps/local-admin/public/crm-ui.js`; the earlier legacy demo-shell `app.js` attempt was fully reverted and is not part of the final feature.
 - Repository tests: `05fc983aa3c7274ade1f0d8fe296e7bb1bdd5778`.
 - HTTP tests: `4a4a2324935fecd273fc20fe29fc42433a1145ba`.
-- UI tests and assertion correction: `13d668396b72289646ae113484f63ffc02165f8e`, `b523b759aa2d44640de7b5b81d878dba7f369c8b`, `c0149e10624fa69641994da7c8678203f8f15527`, `beb6dc3a333ffca064cb65f3c16510b865668d36`.
+- Authenticated UI contract: `apps/local-admin/tests/crm-ui-contract.test.mjs`; final UI contract run passed 56/56. API/repository acceptance covers no-task payload and replay.
 - Research note: `874fb3a60bbb9cdb9008c499888fdcc4e4d71ede`.
 
-**Exact-head verification — tested code head `beb6dc3a333ffca064cb65f3c16510b865668d36`**
-- Subsequent commits `24bee50c932bbde04c580e347d37422be67dc6eb`, `1273474ed52d5f97ff1d7a79af12d92c83379531` and `d078abec2772adc93b3e918894c548b95b0397b9` update only Release Control / execution-plan documentation; no application or test source changed after the verified code head.
-- Fast Feedback run #401 (`51978121093`): **SUCCESS**. CRM and provisioning fast contracts PASS on Node 22.23.4 / 24 / 26; combined Node 24 runner and developer-container configuration PASS.
-- Local Admin authentication UI run #2453 (`51978121112`): **SUCCESS**.
-- First CRM cycle compatibility audit run #2390 (`51978121097`): **SUCCESS**.
-- Source Tree run #3583 (`51978121126`): CRM UI/BFF contract acceptance, Chromium browser acceptance, employee credential lifecycle browser acceptance, Event Core PostgreSQL 16 acceptance on Node 22/24/26, Local Admin PostgreSQL 16 acceptance on Node 22/24/26, migration runner, provisioning, opaque sessions and Argon2id focused jobs all **PASS**.
-- Interaction-specific acceptance: Event Core test set **90/90 PASS**; UI/BFF interaction contract suite **55/55 PASS**; focused UI request-sequence selection **5/5 PASS**. No-task success, required reason, mutual exclusion and exact replay are covered.
-- Broad source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4 / 24 / 26 due to the already inventoried deferred/legacy contract families (deal documents/lifecycle, capability/registry, record-page/widgets, relation metadata, showing/timeline and statement registry). The new interaction path is not among the reported failures. No test was deleted, skipped, weakened, filtered or quarantined.
-- One earlier fast run caught a stale UI copy assertion after the form copy changed. The assertion was corrected; all final exact-head fast and targeted acceptance jobs above pass.
+**Exact-head verification — tested code head `1e2267970f92bb4ad4bd033dc8931e52e5f3e672`**
+- The authenticated first-agency UI is `apps/local-admin/public/crm-ui.js`, loaded by `index.html`. An earlier attempt modified the legacy demo `app.js`; that change and its legacy-only tests were fully reverted. The optional-follow-up form and task action controls are now in `crm-ui.js`; no legacy demo UI behavior remains changed.
+- Fast Feedback run #424 (`51980407563`): **SUCCESS**. CRM and provisioning fast contracts PASS on Node 22.23.4 / 24 / 26; combined Node 24 runner and developer-container configuration PASS.
+- Local Admin authentication UI run #2476 (`51980407596`): **SUCCESS**.
+- First CRM cycle compatibility audit run #2413 (`51980407532`): **SUCCESS**.
+- Source Tree run #3606 (`51980407593`): targeted first-agency gates **PASS**:
+  - CRM UI/BFF contract acceptance job `160715325010`: PASS.
+  - Chromium browser acceptance job `160715325142`: PASS.
+  - Employee credential lifecycle + PostgreSQL browser job `160715325038`: PASS.
+  - Event Core PostgreSQL 16 acceptance jobs `160715324768` (Node 22.23.4), `160715324978` (Node 24), `160715324963` (Node 26): PASS.
+  - Local Admin PostgreSQL 16 acceptance jobs `160715325327` (Node 22.23.4), `160715325291` (Node 24), `160715325359` (Node 26): PASS.
+  - Migration runner `160715325143`, provisioning, opaque sessions and native Argon2id focused jobs: PASS.
+- Interaction coverage in the CRM UI/BFF job: authenticated UI contract **56/56 PASS**, focused request-sequence selection **5/5 PASS**, and Event Core command/HTTP tests **91/91 PASS**. No-task success, missing reason rejection, mutual exclusion and exact replay are covered.
+- Broad source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4 / 24 / 26 due to the already inventoried deferred/legacy contract families (deal documents/lifecycle, capability/registry, record-page/widgets, relation metadata, showing/timeline and statement registry). The new interaction path is not among the targeted failures. No test was deleted, skipped, weakened, filtered or quarantined.
 
 **Release boundary**
 - PR #219 remains OPEN / DRAFT / UNMERGED; base `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
@@ -610,13 +615,17 @@ Next work remains on the agreed donor/skill roadmap. Do not divert into unrelate
 - UI cancellation contract test: `4aa7c161e242ad6de37949cc5bc93f6f98a19037`.
 - Skills/donor research: `282495761a0cd607c9e65d10d06b814c99743afa`.
 
-**Verification**
-- Exact-head CI is pending retrieval. No new test PASS is claimed until Fast Feedback, Local Admin UI, compatibility audit and Source Tree finish on the exact code head.
-- Source Tree must confirm Event Core PostgreSQL 16, Local Admin PostgreSQL 16, actual Node HTTP task-status acceptance and existing status-vs-handoff concurrency acceptance.
-- Broad deferred/legacy Source Tree failures remain separate; do not suppress or alter unrelated contracts.
+**Exact-head verification — tested code head `1e2267970f92bb4ad4bd033dc8931e52e5f3e672`**
+- Fast Feedback run #424 (`51980407563`): **SUCCESS**. CRM fast contracts PASS on Node 22.23.4 / 24 / 26; provisioning fast contracts PASS on all three.
+- Local Admin authentication UI run #2476 (`51980407596`): **SUCCESS**.
+- CRM compatibility audit run #2413 (`51980407532`): **SUCCESS**.
+- Source Tree run #3606 (`51980407593`): targeted CRM UI/BFF, Chromium, employee credential lifecycle browser acceptance, Event Core PostgreSQL 16 (Node 22/24/26), Local Admin PostgreSQL 16 (Node 22/24/26), migration runner, provisioning, opaque sessions and Argon2id jobs all **PASS**.
+- Task lifecycle coverage: actual Node HTTP tests verify `open → cancelled`, terminal transition denial and same-state no-op; HTTP test verifies distinct `task.status.cancel`; PostgreSQL 16 acceptance verifies cancellation actor/before/after/request ID, assignment-version increment, same-state no-op, terminal cross-transition rejection and no extra audit/version writes. Existing status-vs-handoff concurrency and audit rollback tests pass.
+- The first PostgreSQL acceptance attempt exposed a test fixture assumption that the last audit row was always the base fixture; the selector now targets the fixture's stable request ID. The first browser acceptance attempt exposed a stale selector for the former completion-only button; the harness now targets `data-crm-task-status="completed"`. Final exact-head targeted runs pass.
+- Broad source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4 / 24 / 26 due to the already inventoried deferred/legacy contracts. These are separate from the passing task-status and first-agency gates; no tests were suppressed or weakened.
 
 **Release boundary**
 - PR #219 remains Draft/unmerged; `main` unchanged. No production deployment or real-data operation.
 - Issue #47 remains open until exact-head evidence is recorded.
 
-**G412 result: OWNER_POLICY_RECONCILED / EXPLICIT_RUNTIME_GRAPH_INJECTED / CANCELLATION_TERMINAL_AND_NOOP_TESTS_ADDED / EXACT_HEAD_CI_PENDING / ISSUE47_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+**G412 result: OWNER_POLICY_RECONCILED / EXPLICIT_RUNTIME_GRAPH_INJECTED / CANCEL_TERMINAL_NOOP_AND_PG16_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / ISSUE47_OPEN_PENDING_PR219_MERGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
