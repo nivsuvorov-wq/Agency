@@ -147,7 +147,7 @@ test('showing PATCH replaces concrete lot links and audits before and after targ
         propertyRead++;
         return { rows: propertyRead === 1 ? [{ id: propertyId }] : [{ id: propertyId }, { id: secondPropertyId }], rowCount: propertyRead === 1 ? 1 : 2 };
       }
-      if (query.includes('SELECT p.id') && query.includes('FROM key_properties p')) {
+      if (query.includes('SELECT id FROM key_properties WHERE id=ANY($1::uuid[])')) {
         return { rows: [{ id: propertyId }, { id: secondPropertyId }], rowCount: 2 };
       }
       if (query.startsWith('UPDATE key_calendar_events')) {
