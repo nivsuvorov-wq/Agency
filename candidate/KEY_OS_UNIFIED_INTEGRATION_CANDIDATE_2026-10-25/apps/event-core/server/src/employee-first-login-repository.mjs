@@ -99,7 +99,8 @@ export function createEmployeeFirstLoginRepository({
       const issued = await withTransaction(pool, async client => {
         const target = await client.query(
           `SELECT u.id, u.active, c.must_change_password,
-                  c.temporary_password_expires_at,\n                  (c.temporary_password_expires_at > now()) AS temporary_password_valid, c.version
+                  c.temporary_password_expires_at,
+                  (c.temporary_password_expires_at > now()) AS temporary_password_valid, c.version
            FROM key_users AS u
            JOIN key_user_credentials AS c ON c.user_id=u.id
            WHERE u.id=$1
