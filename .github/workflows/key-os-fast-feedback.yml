@@ -111,7 +111,7 @@ jobs:
       - name: Validate Dev Container JSON and setup scripts
         run: |
           node -e "JSON.parse(require('node:fs').readFileSync('.devcontainer/devcontainer.json', 'utf8'))"
-          bash -n .devcontainer/post-create.sh scripts/dev/test-fast.sh
+          bash -n .devcontainer/post-create.sh scripts/dev/test-fast.sh scripts/dev/collect-ci-diagnostics.sh
           node --check scripts/dev/detect-test-impact.mjs
           node --test scripts/dev/test-impact.test.mjs
           node --check scripts/dev/analyze-test-diagnostics.mjs
