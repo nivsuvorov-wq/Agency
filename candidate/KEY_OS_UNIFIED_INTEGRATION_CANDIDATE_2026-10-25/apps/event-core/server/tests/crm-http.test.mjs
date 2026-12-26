@@ -478,7 +478,7 @@ test('manager workload endpoint returns one aggregate and fails closed for agent
   let reads = 0;
   const manager = harness({
     resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }),
-    authorizeAction: async (_principal, action) => action === 'lead.read.agency',
+    authorizeAction: async (_principal, action) => action === 'lead.read.agency' || action === 'lead.assign',
     leadRepository: {
       async getManagerWorkloadSummary(p) {
         reads += 1;
@@ -502,6 +502,14 @@ test('manager workload endpoint returns one aggregate and fails closed for agent
     leadRepository: { async getManagerWorkloadSummary() { throw new Error('must_not_read'); } }
   });
   assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403);
+
+  const directoryDenied = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => action === 'lead.read.agency',
+    leadRepository: { async getManagerWorkloadSummary() { throw new Error('must_not_read_without_directory_permission'); } }
+  });
+  assert.equal((await directoryDenied.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403,
+    'manager without lead.assign must not receive the agent directory embedded in workload');
 });
 
 

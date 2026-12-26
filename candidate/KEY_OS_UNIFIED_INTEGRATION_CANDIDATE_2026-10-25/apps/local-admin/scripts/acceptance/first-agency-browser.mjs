@@ -109,6 +109,22 @@ const upstream = http.createServer(async (req, res) => {
     if (url.pathname === '/api/crm/me' && req.method === 'GET') {
       return sendJson(res, 200, { user: { id: session.id, role: session.role } });
     }
+    if (url.pathname === '/api/crm/workload' && req.method === 'GET') {
+      if (session.role !== 'manager') return sendJson(res, 403, { error: 'forbidden' });
+      const assigned = leads.filter(item => item.responsible_user_id === agentId);
+      return sendJson(res, 200, { item: {
+        totalLeads: leads.length,
+        unassignedLeads: leads.filter(item => item.responsible_user_id === null).length,
+        inactiveOwnerLeads: 0,
+        agents: [{
+          id: agent.id, displayName: agent.display_name, email: agent.email,
+          total: assigned.length,
+          active: assigned.filter(item => item.status !== 'closed').length,
+          qualified: assigned.filter(item => item.qualification_status === 'qualified').length,
+          closed: assigned.filter(item => item.status === 'closed').length
+        }]
+      } });
+    }
     if (url.pathname === '/api/crm/leads' && req.method === 'GET') {
       const visible = leads.filter(item => session.role === 'manager' || item.responsible_user_id === session.id);
       return sendJson(res, 200, { items: visible, nextCursor: null });

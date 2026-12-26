@@ -4,6 +4,7 @@ import { createLeadScopeRepository } from '../src/lead-scope-repository.mjs';
 
 const agentId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'b8b0d1e2-1234-4234-9234-123456789abc';
+const otherId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 const principal = { userId: agentId, role: 'agent', active: true };
 
 test('lead list query is scoped in SQL to the trusted actor and bounded', async () => {

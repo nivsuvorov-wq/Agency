@@ -81,6 +81,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (url.search) return fail(400, 'invalid_query');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
         if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
+        let directoryAllowed = false;
+        try { directoryAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.assign') === true; } catch { directoryAllowed = false; }
+        if (!directoryAllowed) return fail(403, 'forbidden');
         if (typeof leadRepository.getManagerWorkloadSummary !== 'function') return fail(404, 'not_found');
         const item = await leadRepository.getManagerWorkloadSummary(principal);
         return json(200, { item });
