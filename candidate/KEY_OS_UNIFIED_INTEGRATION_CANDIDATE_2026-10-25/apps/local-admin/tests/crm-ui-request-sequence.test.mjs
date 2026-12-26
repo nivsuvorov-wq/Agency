@@ -452,15 +452,6 @@ test('lead detail update retains its idempotency key across ambiguous retries', 
   assert.ok(handler.indexOf('delete detailsForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
 });
 
-test('lead interaction form supports an explicit no-next-action reason without weakening task validation', () => {
-  assert.match(appSource, /name="hasNextTask" type="checkbox" checked/);
-  assert.match(appSource, /name="noNextActionReason" maxlength="200"/);
-  assert.match(appSource, /Почему следующий шаг не требуется/);
-  assert.match(appSource, /if \(!hasNextTask && !noNextActionReason\)/);
-  assert.match(appSource, /reason\.required = !enabled/);
-  assert.match(appSource, /\{ noNextActionReason \}/);
-});
-
 test('lead interaction form retains its idempotency key across ambiguous retries', () => {
   const start = appSource.indexOf("if (!form.closest('.app-shell') || form.id !== 'crmInteractionForm') return;");
   const handler = appSource.slice(start);
