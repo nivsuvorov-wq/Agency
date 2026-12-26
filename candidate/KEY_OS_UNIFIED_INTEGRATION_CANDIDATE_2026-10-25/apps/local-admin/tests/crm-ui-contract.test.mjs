@@ -216,8 +216,8 @@ test('manager workload is independent of lead-list pagination and its 1,000-row 
 });
 
 
-test('failed task completion request restores the action button for retry', () => {
-  assert.match(workspace, /if \(complete\.disabled\) return;[\s\S]*?complete\.disabled = true;[\s\S]*?try \{[\s\S]*?crmRequest\([\s\S]*?catch \(error\) \{[\s\S]*?if \(complete\.isConnected\) complete\.disabled = false;[\s\S]*?throw error;/);
+test('failed task completion or cancellation request restores its action button for retry', () => {
+  assert.match(workspace, /if \(taskStatusAction\.disabled \|\| !taskId \|\| !\['completed', 'cancelled'\]\.includes\(status\)\) return;[\s\S]*?taskStatusAction\.disabled = true;[\s\S]*?try \{[\s\S]*?crmRequest\([\s\S]*?catch \(error\) \{[\s\S]*?if \(taskStatusAction\.isConnected\) taskStatusAction\.disabled = false;[\s\S]*?throw error;/);
 });
 
 
