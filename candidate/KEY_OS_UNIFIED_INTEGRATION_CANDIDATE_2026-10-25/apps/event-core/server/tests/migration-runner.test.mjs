@@ -44,7 +44,8 @@ const MIGRATIONS = [
   "018_employee_mfa_state.sql","019_employee_auth_challenges.sql",
   "020_crm_history_integrity.sql","021_background_job_queue.sql",
   "022_lead_request_type_purchase.sql","023_real_estate_catalog.sql",
-  "024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql","026_contact_identity_review.sql","027_interaction_history_cursor_index.sql"
+  "024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql","026_contact_identity_review.sql","027_interaction_history_cursor_index.sql",
+  "028_lead_lifecycle_version.sql"
 ];
 
 async function fixture(t, { failAt = null } = {}) {
@@ -139,7 +140,7 @@ test('checksum drift is rejected before any new migration executes', async t => 
   await runMigrations(f.args);
   await writeFile(path.join(f.sqlDir, MIGRATIONS[0]), 'CREATE TABLE changed(id integer);\n');
   await assert.rejects(runMigrations(f.args), /Checksum mismatch/);
-  assert.equal(f.state.commits, 27);
+  assert.equal(f.state.commits, 28);
   assert.equal(f.state.migrationSql.length, 28);
 });
 
