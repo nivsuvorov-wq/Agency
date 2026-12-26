@@ -454,7 +454,7 @@ function renderCrmWorkspace() {
       '<p class="crm-form-error" id="crmInteractionError" role="alert"></p><button class="primary-button" type="submit">Сохранить взаимодействие и задачу</button>' +
       '<p class="crm-hint">Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core.</p></form>';
     else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
-    detail = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
+    const detailsPanel = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
       esc((selected.request_type === 'purchase' ? 'Покупка · ' : 'Требует уточнения · ') + (selected.interest || 'Исторический запрос')) + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
       '</span></div><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
       '</dd></div>' + (manager
@@ -462,11 +462,26 @@ function renderCrmWorkspace() {
         : '<div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div>') + '<div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Потребность покупателя</dt><dd>' +
       esc(selected.interest || 'Не указана') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
-      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
+      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></section>';
+    const allowedTabs = manager ? ['details','actions','timeline','matching','relations'] : ['details','actions','matching','relations'];
+    if (!allowedTabs.includes(crmState.recordTab)) crmState.recordTab = 'details';
+    const activeTab = crmState.recordTab;
+    const tabLabels = { details: 'Данные', actions: 'Действия', timeline: 'История', matching: 'Подбор', relations: 'Связи' };
+    const tabs = '<nav class="crm-record-tabs" aria-label="Разделы карточки">' + allowedTabs.map(tab =>
+      '<button type="button" data-crm-record-tab="' + tab + '" aria-selected="' + (activeTab === tab ? 'true' : 'false') + '" class="' + (activeTab === tab ? 'active' : '') + '">' + tabLabels[tab] + '</button>'
+    ).join('') + '</nav>';
+    const panel = (name, html) => '<div data-crm-record-panel="' + name + '"' + (activeTab === name ? '' : ' hidden') + '>' + html + '</div>';
+    const actionsPanel = '<section class="crm-panel crm-actions"><h3>Действия по лиду</h3>' + interaction + (manager ? renderLeadReassignmentPanel(selected) : '') + '</section>';
+    const matchingPanel = selected.request_type === 'purchase'
+      ? renderBuyerMatchingPanel(selected)
+      : '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
+    detail = tabs +
+      panel('details', detailsPanel) +
+      panel('actions', actionsPanel) +
+      (manager ? panel('timeline', renderLeadTimelinePanel(selected)) : '') +
+      panel('matching', matchingPanel) +
+      panel('relations', renderLeadRelationsPanel(selected));
   }
-  if (selected?.request_type === 'purchase') detail += renderBuyerMatchingPanel(selected);
-  else if (selected) detail += '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
-  if (manager && selected) detail += renderLeadReassignmentPanel(selected);
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
       const open = task.status === 'open';
