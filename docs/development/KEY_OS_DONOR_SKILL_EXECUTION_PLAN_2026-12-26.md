@@ -534,3 +534,45 @@ Exact-head evidence:
 Next work remains on the agreed donor/skill roadmap. Do not divert into unrelated legacy failures unless a failure is on an active first-slice path or a mandatory release gate. Preserve the donor/skill method: problem → compatible skill/method → donor evidence → Adopt/Adapt/Reject decision → one vertical implementation → focused and regression verification → Release Control update.
 
 **G409 status: LEAD_STATUS_FOCUSED_PATH_VERIFIED / BROAD_REGRESSION_BLOCKER_OPEN / PR219_DRAFT / MAIN_UNCHANGED.**
+
+## 31. G411 — fifth bounded first-agency pilot: interaction without mandatory follow-up (2026-12-26)
+
+**Problem selected from the active buyer workflow**
+- The current ordinary interaction command and Local Admin form require a next task for every recorded interaction.
+- The first-agency operating process explicitly permits either a next action or a recorded reason why no next action is required.
+- This is an active first-slice gap; it is not one of the deferred showing/no-show, calendar, Finance or legacy Source Tree surfaces.
+
+**Skill and donor decision**
+- Apply test-first characterization, closed API payload design, server-side validation, systematic debugging and post-patch exact-head verification.
+- NextCRM: ADAPT only its previously reviewed resource-scoped authorization and negative-path test patterns. No code copied.
+- Atomic CRM: REJECT for the backend transaction; its UI stack does not establish KEY OS PostgreSQL transaction, lead lock, trusted principal or idempotency guarantees.
+- Twenty: no matching native command contract in the reviewed scope. Temporal/workflow engine rejected for this synchronous single-database transaction.
+- Full package: `docs/development/KEY_OS_INTERACTION_NO_NEXT_ACTION_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
+
+**Implementation added on PR #219 candidate branch**
+- Repository command accepts exactly one of: validated `nextTask`, or non-empty `noNextActionReason` (maximum 200 characters).
+- The explicit reason is stored in the existing interaction `outcome` field; no migration/table/dependency added. The no-task path writes one interaction and one interaction audit event, no task and no task-created audit event.
+- Idempotent replay checks the no-task shape and exact payload; response returns `taskId: null`. Existing task-backed behavior remains.
+- HTTP retains strict body allowlist, trusted principal/contact resolution, assigned-lead scope, named action and CSRF/Origin verification; the two command variants are mutually exclusive.
+- Local Admin offers a task/no-task toggle and requires a reason when no task is selected. Existing idempotency key and occurred-at retry handling are preserved.
+- Added repository, HTTP and UI contract tests for no-task success, missing reason, conflicting payload variants and replay.
+
+**Code/test commits**
+- Repository command: `53c933bb7253652114d3af79413e35b5af08cd46`.
+- HTTP contract: `4d94fdaae79997c8072cf3cbcd351a8d53d1d018`.
+- UI: `f4e970c521fe25a4bef3f1459a5bebc0b481d829`.
+- Repository tests: `05fc983aa3c7274ade1f0d8fe296e7bb1bdd5778`.
+- HTTP tests: `4a4a2324935fecd273fc20fe29fc42433a1145ba`.
+- UI tests and assertion correction: `13d668396b72289646ae113484f63ffc02165f8e`, `b523b759aa2d44640de7b5b81d878dba7f369c8b`.
+- Research note: `874fb3a60bbb9cdb9008c499888fdcc4e4d71ede`.
+
+**Verification**
+- Exact PR head at this checkpoint: `874fb3a60bbb9cdb9008c499888fdcc4e4d71ede`.
+- Exact-head CI is pending/awaiting workflow result retrieval. No test pass is claimed yet. No local checkout or local PostgreSQL execution was performed.
+- Next: read Fast Feedback, Local Admin UI, compatibility audit and Source Tree results for this exact head; diagnose failures without weakening tests. Confirm PostgreSQL 16 acceptance and browser interaction for both variants.
+
+**Release boundary**
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production deployment or real-data access.
+- Broad Source Tree remains an independent release blocker; this pilot does not resolve or conceal it.
+
+**G411 result: NEXT_GAP_EVIDENCED / SKILL_DONOR_DECISION_RECORDED / IMPLEMENTATION_AND_TESTS_ADDED / EXACT_HEAD_CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
