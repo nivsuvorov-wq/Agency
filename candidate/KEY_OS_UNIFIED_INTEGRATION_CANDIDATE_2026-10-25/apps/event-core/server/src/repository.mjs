@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto';
 import {
   prepareContactIdentityIntake,
-  createContactIdentityReviewCase
+  createContactIdentityReviewCase,
+  normalizeContactPhone
 } from './contact-identity-intake.mjs';
+
+// Preserve the existing repository-level normalization export for callers/tests.
+export const normalizePhoneKey = normalizeContactPhone;
 
 function providerSubmissionPayloadHash(lead) {
   return createHash('sha256').update(JSON.stringify({
