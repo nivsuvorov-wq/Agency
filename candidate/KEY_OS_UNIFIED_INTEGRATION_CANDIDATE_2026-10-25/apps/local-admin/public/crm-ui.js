@@ -210,7 +210,7 @@ function crmRenderLeadDetail(lead) {
         <p class="crm-inline-error" id="crmQualificationError" role="alert"></p>
       </form>
     </section>
-    ${manager ? '<section class="crm-panel"><h2>Назначение</h2><p>Назначение лида доступно через защищённый серверный процесс. При переназначении можно передать открытые задачи новому ответственному. Для каждой задачи требуется явно выбрать исполнителя.</p><button class="crm-button" data-crm-assignment-preview>Проверить назначение и задачи</button><div id="crmAssignment"></div></section>' : `
+    ${manager ? '<section class="crm-panel"><h2>Назначение</h2><p>Назначение лида доступно через защищённый серверный процесс. При переназначении можно передать открытые задачи новому ответственному. Для каждой задачи требуется явно выбрать исполнителя.</p><button class="crm-button" data-crm-assignment-preview>Проверить назначение и задачи</button><div id="crmAssignment"></div></section>' : status === 'closed' ? '<p class="crm-footnote">Лид закрыт. Чтобы продолжить работу и создавать новые задачи, менеджер должен повторно открыть его.</p>' : `
       <section class="crm-panel"><h2>Зафиксировать взаимодействие</h2><form id="crmInteractionForm" class="crm-form">
         <label>Канал<select name="channel"><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="meeting">Встреча</option><option value="other">Другое</option></select></label>
         <label>Направление<select name="direction"><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label>
@@ -239,16 +239,18 @@ function crmRenderLeadDetail(lead) {
   const leadStatusForm = main.querySelector('#crmLeadStatusForm');
   if (leadStatusForm) leadStatusForm.addEventListener('submit', crmSubmitLeadStatus);
   if (!manager) {
-    const due = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    due.setMinutes(due.getMinutes() - due.getTimezoneOffset());
-    const input = main.querySelector('[name="dueAt"]');
-    input.value = due.toISOString().slice(0, 16);
     const interactionForm = main.querySelector('#crmInteractionForm');
-    interactionForm.addEventListener('input', () => {
-      delete interactionForm.dataset.idempotencyKey;
-      delete interactionForm.dataset.occurredAt;
-    });
-    interactionForm.addEventListener('submit', crmSubmitInteraction);
+    if (interactionForm) {
+      const due = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      due.setMinutes(due.getMinutes() - due.getTimezoneOffset());
+      const input = interactionForm.querySelector('[name="dueAt"]');
+      input.value = due.toISOString().slice(0, 16);
+      interactionForm.addEventListener('input', () => {
+        delete interactionForm.dataset.idempotencyKey;
+        delete interactionForm.dataset.occurredAt;
+      });
+      interactionForm.addEventListener('submit', crmSubmitInteraction);
+    }
   }
 }
 
