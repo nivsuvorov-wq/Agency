@@ -9291,3 +9291,17 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G406 exit result: NEXT_MVP_GAP_EVIDENCED / SOURCE_GAP_CONFIRMED / SKILLS_REVIEWED / DONORS_SCREENED / NO_CODE_ADOPTED / OWNER_DECISION_REQUIRED / NO_IMPLEMENTATION / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G407 — owner approval and implementation authorization: operational lead status (2026-12-26)
+
+- Owner explicitly approved the minimal operational graph `new → in_progress → closed`, with manager-only `closed → in_progress` reopen.
+- Assigned active agent may start/close own lead; manager may start/close within agency scope, including unassigned leads; only manager may reopen. Close and reopen each require a non-empty operational reason.
+- Close is blocked while any linked task is `open`; no task is silently cancelled, reassigned or hidden.
+- Operational status remains independent of qualification and commercial deal outcome. Legacy `status='qualified'` is preserved read-only; no historical mapping or data rewrite.
+- Implementation authorized on PR #219 candidate branch only. Dedicated `lifecycle_version`; preserve `assignment_version`. Dedicated status command, resource-scoped named actions, transactionally atomic status + audit; no workflow engine/dependency.
+- Donor/skill decision remains: adapt NextCRM's resource-scope guard and negative-path test patterns; apply Superpowers-derived plan/TDD/systematic debugging/verification; reject generic status-ID update as transition enforcement and reject Temporal for this synchronous transaction.
+- Implementation sequence: (1) contract and action-policy wiring; (2) repository transition function and unit tests; (3) migration + PG16 repository/HTTP acceptance; (4) BFF allowlist and UI control; (5) exact-head CI and regression verification.
+- No merge, no main changes, no production deployment. Existing broad Source Tree deferred/legacy failures remain separate release blockers.
+
+**G407 result: OWNER_POLICY_APPROVED / IMPLEMENTATION_AUTHORIZED_ON_PR219_ONLY / TDD_REQUIRED / MAIN_UNCHANGED / PR219_DRAFT / NOT_PRODUCTION_READY.**
