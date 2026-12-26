@@ -36,7 +36,7 @@ try {
 const { Client, Pool } = await import('pg');
 const { createLeadRepository } = await import('../src/repository.mjs');
 const { createCrmRepository } = await import('../src/crm-repository.mjs');
-const { createTaskScopeRepository } = await import('../src/task-scope-repository.mjs');
+const { createTaskScopeRepository, isFirstSliceTaskStatusTransitionAllowed } = await import('../src/task-scope-repository.mjs');
 const { createContactScopeRepository } = await import('../src/contact-scope-repository.mjs');
 const { createLeadAssignmentRepository } = await import('../src/lead-assignment-repository.mjs');
 const { createLeadScopeRepository } = await import('../src/lead-scope-repository.mjs');
@@ -950,7 +950,7 @@ async function assertTaskStatusAuditAtomicity() {
   const taskId = task.rows[0].id;
   const repository = createTaskScopeRepository(scopedPool(freshSchema), {
     statusMutationPolicy: 'task_assignee',
-    statusTransitionPolicy: async transition => transition.fromStatus === 'open' && transition.toStatus === 'completed'
+    statusTransitionPolicy: isFirstSliceTaskStatusTransitionAllowed
   });
   const principal = { userId: actorId, role: 'agent', active: true };
   const updated = await repository.updateAssignedTaskStatus(principal, taskId, 'completed', { requestId: 'acceptance-audit-1' });
@@ -976,6 +976,49 @@ async function assertTaskStatusAuditAtomicity() {
   assert.equal(Number(sameState.assignment_version), 2, 'same-state retry is a no-op and must not increment the shared version');
   const auditAfterNoOp = await client.query('SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [taskId]);
   assert.equal(auditAfterNoOp.rows[0].n, 1, 'same-state retry must not create a duplicate audit event');
+
+  const cancelInteraction = await client.query(
+    `INSERT INTO key_interactions
+       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+     VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+    [contactId, leadId, actorId, `audit-status-cancel-${randomUUID()}`]
+  );
+  const cancelTask = await client.query(
+    `INSERT INTO key_tasks
+       (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
+     VALUES ($1,$2,$3,'Audit cancellation task',$4,$4,now() + interval '1 hour') RETURNING id`,
+    [contactId, leadId, cancelInteraction.rows[0].id, actorId]
+  );
+  const cancelled = await repository.updateAssignedTaskStatus(principal, cancelTask.rows[0].id, 'cancelled', {
+    requestId: 'acceptance-cancel-audit-1'
+  });
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(Number(cancelled.assignment_version), 2);
+  const cancelAudit = await client.query(
+    `SELECT actor_id, event_type, before_state, after_state, request_id
+     FROM key_audit_events WHERE entity_id=$1 ORDER BY id`, [cancelTask.rows[0].id]
+  );
+  assert.equal(cancelAudit.rowCount, 1);
+  assert.equal(cancelAudit.rows[0].actor_id, actorId);
+  assert.equal(cancelAudit.rows[0].event_type, 'task.status_changed');
+  assert.deepEqual(cancelAudit.rows[0].before_state, { status: 'open', assignmentVersion: 1 });
+  assert.deepEqual(cancelAudit.rows[0].after_state, { status: 'cancelled', assignmentVersion: 2 });
+  assert.equal(cancelAudit.rows[0].request_id, 'acceptance-cancel-audit-1');
+  const cancelSameState = await repository.updateAssignedTaskStatus(principal, cancelTask.rows[0].id, 'cancelled');
+  assert.equal(Number(cancelSameState.assignment_version), 2);
+  await assert.rejects(
+    repository.updateAssignedTaskStatus(principal, cancelTask.rows[0].id, 'completed'),
+    error => error?.status === 403
+  );
+  const cancelFinal = await client.query(
+    `SELECT status, assignment_version FROM key_tasks WHERE id=$1`, [cancelTask.rows[0].id]
+  );
+  assert.equal(cancelFinal.rows[0].status, 'cancelled');
+  assert.equal(Number(cancelFinal.rows[0].assignment_version), 2);
+  const cancelAuditCount = await client.query(
+    `SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1`, [cancelTask.rows[0].id]
+  );
+  assert.equal(cancelAuditCount.rows[0].n, 1, 'same-state and forbidden terminal transition must not append audit');
 
   const rollbackInteraction = await client.query(
     `INSERT INTO key_interactions
@@ -2336,7 +2379,7 @@ async function assertLeadAssignmentAtomicity() {
   const statusWinsTask = await makeTask(statusWinsLead, agentA, 'status-wins');
   const taskStatusRepository = createTaskScopeRepository(scopedPool(freshSchema), {
     statusMutationPolicy: 'task_assignee',
-    statusTransitionPolicy: async () => true
+    statusTransitionPolicy: isFirstSliceTaskStatusTransitionAllowed
   });
   const statusBarrier = await concurrentPool.connect();
   let statusBarrierHeld = false;
