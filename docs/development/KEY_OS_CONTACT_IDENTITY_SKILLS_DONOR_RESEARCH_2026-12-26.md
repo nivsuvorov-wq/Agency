@@ -121,3 +121,48 @@ Repository `zinggAI/zingg`, AGPL-3.0, Spark-oriented, current product positionin
 **Proceed with Pilot 4D only as a read-only synthetic preflight and migration proof.** Do not expand scope to fuzzy matching, manager review UI, merge/unmerge, or index retirement. Before implementation, compare the preflight code already present in the branch against these gates; do not assume it passes merely because a file exists. If it leaks normalized values, mutates source state, lacks transaction consistency, or cannot reconcile counts, fix it test-first.
 
 Issue #33 remains OPEN. Reviewer authorization, contact-point retention/privacy, survivor and unmerge semantics are still owner-policy blockers. PR #219 stays Draft/Open/Unmerged; `main` unchanged; no production readiness claim.
+
+
+### 3.5 Legacy Customer Data Migration Pipeline — deterministic conflict grouping
+
+Repository: https://github.com/unmyx/legacy-customer-data-migration-pipeline, reviewed `main` commit `59a6a137f2f3aa7ce361297d40b90caa91b7c1ff`; Python; 0 stars / 0 forks at review; last push 2026-10-02; no root LICENSE file found. README describes it as an independent portfolio project and reports 385 passing tests / 53 PostgreSQL integration tests; these counts are upstream claims and were not independently executed in this review.
+
+Reviewed:
+- `src/legacy_migration/resolution/grouping.py`, blob `90b92bb21770de52c8431f8b1f0ab4938236471f`.
+- `src/legacy_migration/resolution/merge.py`, blob `37f5c2f85f4ea4fbab41c026ea6eabf4524d9bcd`.
+- `src/legacy_migration/resolution/resolver.py`, blob `17f983cae532ad8e6600b9bc8930b3b3c3ff8898`.
+- `tests/unit/test_resolution_review.py`, blob `d08965dcb4c36998840529b7689f436187baae50`.
+- `tests/unit/test_ground_truth_resolution.py`, blob `afd01aca17aaa918cb6652607b79c77ce86e0010`.
+
+**Useful (ADAPT conceptually):**
+- Deterministic connected components per matching rule, kept separate by evidence type.
+- Partial overlap between otherwise distinct phone and email groups is represented as a conflict; the affected records stay separate and are flagged for review.
+- Near-duplicate evidence is distinct from deterministic identity evidence and never silently merges records.
+- Ground-truth synthetic fixtures assert exact membership, conflict membership and one-owner-per-source-row invariants.
+- Field-level provenance tracks which source supplied each canonical field.
+
+**Reject source-code reuse:** no license was found, the project is a small unmaintained/low-signal portfolio repository, it is Python/SQLAlchemy rather than Node/pg, and its migration use case differs from an operational CRM preflight. README-reported test counts are not independently verified. Use the high-level conflict model and test oracle ideas only; do not copy source or introduce Python runtime.
+
+**Decision:** ADAPT the partial-overlap conflict model and deterministic synthetic-oracle tests into the read-only preflight; REJECT code/dependency reuse. This is a lower-maturity pattern donor, not a production authority.
+
+### 3.6 Atomic CRM — contact merge implementation
+
+Repository: https://github.com/marmelab/atomic-crm, reviewed `7ebab3fdc99f6af907fe228bc5b0f28471747b18`; 1,529 stars / 954 forks; TypeScript; MIT; active at review.
+
+Reviewed:
+- `supabase/functions/merge_contacts/index.ts`, blob `aa56ca16af00c92c388fd16c379e94a862990511`.
+- `supabase/functions/merge_contacts/replaceContactId.ts`, blob `173e4822fd583e6501939856e99e2c862823d8c3`.
+- `supabase/functions/merge_contacts/replaceContactId.test.ts`, blob `30a823dfdb69bf393b422d8a24a7dcf8515f37c3`.
+- `src/components/atomic-crm/providers/commons/mergeContacts.ts`, blob `5de5b5352d7e9e752a68251bfd922c5619eb7b9e`.
+- `supabase/migrations/20251204172855_merge_contacts_function.sql`, blob `81ffd928014ad7970f4bfef9fda70505c0561c7e`.
+- `supabase/migrations/20251204201317_drop_merge_contacts_function.sql`, blob `80da0658467036aa84c67673d3982aac1699f631`.
+- `.claude/skills/backend-dev/SKILL.md`, blob `b6cbf6841fdf64115d164ec56ff27b6e6c369e73`.
+- `.claude/skills/writing-migrations/SKILL.md`, blob `d444085ec52904b688bb33a09374c4491887dc86`.
+
+**Useful (ADAPT):** the Edge Function version moves task, note and deal relationships and updates the survivor inside one database transaction; it has an explicit authenticated/RLS execution context and a focused regression test for bigint/number relation-array normalization. This supports a transaction-boundary and relationship-inventory checklist for any future manual merge.
+
+**Reject direct implementation:** the React dataProvider variant runs independent writes concurrently without one transaction; the Edge Function variant still lacks a preview/dry-run, optimistic version guard, deterministic row locks, append-only merge audit, idempotency key and compensating unmerge journal in the reviewed path, and hard-deletes the losing contact. These conflict with KEY OS's unresolved merge policy and reversibility requirements. The SQL-function migration was later dropped in favor of the Edge Function path; no reason is inferred beyond the migration's explicit note.
+
+**Skill disposition:** Atomic's `backend-dev` guidance for Supabase Edge Functions and RLS is stack-specific; adapt only its auth-before-handler and atomic multi-table mutation checks. Its `writing-migrations` skill is a specialized deploy-time Supabase worktree process, not a general PostgreSQL migration skill; reject for KEY OS migration-runner work.
+
+**Decision:** ADAPT transaction boundaries, explicit relationship inventory and narrow relation-array tests; REJECT destructive merge semantics and runtime/code/skill installation. Manual merge remains gated by Issue #33 and is not part of Pilot 4D.
