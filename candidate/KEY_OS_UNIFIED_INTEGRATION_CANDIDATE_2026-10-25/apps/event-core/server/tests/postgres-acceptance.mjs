@@ -1660,16 +1660,37 @@ async function assertManualLeadCreation() {
   await assert.rejects(repository.createLead({ ...command, source: 'Different source' }),
     error => error.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT');
 
-  await assert.rejects(repository.createLead({
-    ...command, requestId: 'manual-collision-' + randomUUID(),
-    contact: { name: 'Duplicate Identity', phone: '8 ' + phoneDigits, email: 'different-' + randomUUID() + '@example.test' }
-  }), error => error.code === 'KEY_CONTACT_IDENTITY_CONFLICT');
-
-  const audit = await client.query(
-    "SELECT count(*)::int AS n FROM key_audit_events WHERE entity_type='lead' AND entity_id=$1",
-    [created.leadId]
+  const collisionCommand = {
+    ...command,
+    requestId: 'manual-collision-' + randomUUID(),
+    contact: { name: 'Shared Identifier Enquiry', phone: '8 ' + phoneDigits, email: 'different-' + randomUUID() + '@example.test' }
+  };
+  const collision = await repository.createLead(collisionCommand);
+  assert.equal(collision.duplicate, false, 'a shared identifier creates a distinct manual enquiry');
+  assert.notEqual(collision.contactId, created.contactId, 'manual intake never silently attaches to the prior contact');
+  const review = await client.query(
+    `SELECT r.id, c.candidate_contact_id, c.matched_kinds
+     FROM key_contact_identity_review_cases r
+     JOIN key_contact_identity_review_candidates c ON c.review_case_id=r.id
+     WHERE r.lead_id=$1`,
+    [collision.leadId]
   );
-  assert.equal(audit.rows[0].n, 1, 'manual lead creation must append one audit event');
+  assert.equal(review.rowCount, 1, 'manual shared-identifier intake creates a review case');
+  assert.equal(review.rows[0].candidate_contact_id, created.contactId, 'the existing contact is retained as a candidate');
+  assert.deepEqual(review.rows[0].matched_kinds, ['phone']);
+  const provisional = await client.query(
+    'SELECT phone,email FROM key_contacts WHERE id=$1',
+    [collision.contactId]
+  );
+  assert.deepEqual(provisional.rows[0], { phone: '', email: '' },
+    'new manual contacts leave legacy globally-unique identity columns empty');
+  const audit = await client.query(
+    "SELECT count(*)::int AS n, string_agg(after_state::text, '') AS states FROM key_audit_events WHERE entity_type='lead' AND entity_id=ANY($1::uuid[])",
+    [[created.leadId, collision.leadId]]
+  );
+  assert.equal(audit.rows[0].n, 2, 'each manual lead creation appends one audit event');
+  assert.ok(!audit.rows[0].states.includes(command.contact.phone), 'audit state must not contain raw phone PII');
+  assert.ok(!audit.rows[0].states.includes(command.contact.email), 'audit state must not contain raw email PII');
 
   await client.query("CREATE FUNCTION key_test_fail_manual_lead_audit() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN IF NEW.event_type = 'lead.created.manual' THEN RAISE EXCEPTION 'synthetic_manual_lead_audit_failure'; END IF; RETURN NEW; END $function$");
   await client.query('CREATE TRIGGER key_test_fail_manual_lead_audit BEFORE INSERT ON key_audit_events FOR EACH ROW EXECUTE FUNCTION key_test_fail_manual_lead_audit()');
@@ -1684,9 +1705,11 @@ async function assertManualLeadCreation() {
   }), /synthetic_manual_lead_audit_failure/);
   await client.query('DROP TRIGGER key_test_fail_manual_lead_audit ON key_audit_events');
   await client.query('DROP FUNCTION key_test_fail_manual_lead_audit()');
-  const rollbackContact = await client.query('SELECT count(*)::int AS n FROM key_contacts WHERE email=$1', [rollbackEmail]);
+  const rollbackContact = await client.query('SELECT count(*)::int AS n FROM key_contacts WHERE name=$1', ['Rollback Contact']);
+  const rollbackPoints = await client.query('SELECT count(*)::int AS n FROM key_contact_points WHERE display_value=ANY($1::text[])', [[rollbackPhone, rollbackEmail]]);
   const rollbackLead = await client.query("SELECT count(*)::int AS n FROM key_leads WHERE provider='manual' AND submission_id=$1", [rollbackRequest]);
-  assert.equal(rollbackContact.rows[0].n, 0, 'contact insert must roll back with failed audit');
+  assert.equal(rollbackContact.rows[0].n, 0, 'provisional contact insert must roll back with failed audit');
+  assert.equal(rollbackPoints.rows[0].n, 0, 'contact points must roll back with failed audit');
   assert.equal(rollbackLead.rows[0].n, 0, 'lead insert must roll back with failed audit');
 }
 
