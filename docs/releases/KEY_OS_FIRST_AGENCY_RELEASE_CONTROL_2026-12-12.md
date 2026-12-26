@@ -8381,3 +8381,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. The broad suite is not green and the product is not production-ready.
 
 **G345 exit result: ATTACHMENT_SCAN_ASSERTION_FIXED / 6_ATTACHMENT_SCAN_TESTS_PASS / MVP_FOCUSED_CI_GREEN / BROAD_SOURCE_TREE_CI_RED_64_EVENT_CORE_47_LOCAL_ADMIN / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G346 — Legacy calendar timeline test separated from first-slice CRM timeline (2026-12-26)
+
+- Traced the remaining `timeline-calendar-event-projection.test.mjs` failure to its explicit UI target: it reads `apps/local-admin/public/app.js` and expects the legacy workspace strings for showing purpose, location and linked property labels. The active 10-agent workspace is mounted from the separate `crm-ui.js`; the legacy demo shell is hidden after authentication.
+- Verified the actual first-slice lead detail in `crm-ui.js`: agents receive the interaction-history panel, load up to 100 interactions from `GET /api/crm/leads/:id/interactions`, and the request sequence guard prevents stale responses from replacing the selected lead's history. API text is escaped before rendering. The corresponding `crm-ui-contract.test.mjs` test asserts that only agents receive this scoped timeline and that manager detail omits it.
+- Verified Event Core's interaction GET route independently enforces agent role, named `lead.read.assigned` authorization and assigned-lead repository scope. It does not expose a generic or manager-wide interaction history.
+- The legacy calendar-event timeline test is therefore not evidence that the first-slice interaction history is broken. Calendar-event timeline rendering in the old full workspace is outside the currently agreed 10-agent first slice. Do not copy the old UI into the active workspace or weaken/remove the test to make the broad suite green.
+- No production code or tests changed in this increment. Existing first-slice CRM UI/BFF contract acceptance and Chromium browser acceptance passed in run #51932570913. Broad Event Core suite remains red with 64 failures / 877 tests on Node 24; Local Admin remains 47 failures / 164 tests. No tests removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G346 exit result: FIRST_SLICE_INTERACTION_TIMELINE_SOURCE_VERIFIED / AGENT_SCOPE_ENFORCED / LEGACY_CALENDAR_UI_TEST_OUT_OF_MVP_SCOPE / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
