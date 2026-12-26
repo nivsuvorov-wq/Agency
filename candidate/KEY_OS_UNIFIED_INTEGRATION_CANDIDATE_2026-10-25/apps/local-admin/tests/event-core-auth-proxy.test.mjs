@@ -128,6 +128,25 @@ test('CRM mutations require session cookie and in-memory CSRF token', async () =
   assert.deepEqual(JSON.parse(calls[0].options.body), body);
 });
 
+test('assigned-lead interaction history GET is allowlisted with a bounded limit', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }});
+  const url = '/api/crm/leads/' + leadId + '/interactions?limit=50';
+  const result = await proxy({ method: 'GET', url, headers: { cookie: sessionCookie } });
+  assert.equal(result.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + url);
+  assert.equal(calls[0].options.method, 'GET');
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+  assert.equal(calls[0].options.body, undefined);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=50&actorId=' + agentId, headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal(calls.length, 1, 'unknown history query parameters must not reach Event Core');
+});
+
 test('assignment routes and task routes are allowlisted; unknown CRM paths are not', async () => {
   let calls = 0;
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => { calls += 1; return new Response(JSON.stringify({ item: {} }), { status: 200 }); }});
