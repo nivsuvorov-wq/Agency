@@ -498,3 +498,50 @@ jobs:
       - name: Verify native Argon2id hash and PHC verification
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: npm run test:argon2
+
+  migration-runner-postgres16:
+    name: Migration runner PostgreSQL 16 acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
+      - name: Start isolated PostgreSQL 16 database
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name keyos-migration-postgres --network host \\
+            -e POSTGRES_DB=keyos_test \\
+            -e POSTGRES_USER=keyos_test \\
+            -e POSTGRES_PASSWORD=keyos_test_only \\
+            postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+          for attempt in $(seq 1 30); do
+            if docker exec keyos-migration-postgres pg_isready -U keyos_test -d keyos_test; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec keyos-migration-postgres psql -v ON_ERROR_STOP=1 -U keyos_test -d keyos_test -c "CREATE ROLE key_migrator LOGIN PASSWORD 'migrator_only'; GRANT CONNECT, CREATE ON DATABASE keyos_test TO key_migrator; GRANT USAGE, CREATE ON SCHEMA public TO key_migrator; CREATE ROLE key_runtime LOGIN PASSWORD 'runtime_only'; GRANT CONNECT ON DATABASE keyos_test TO key_runtime; GRANT USAGE ON SCHEMA public TO key_runtime;"
+      - name: Install exact locked Event Core dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run guarded migration runner PostgreSQL 16 acceptance
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+          KEY_OS_MIGRATION_ENV: test
+          KEY_OS_MIGRATION_ROLE: key_migrator
+          KEY_OS_MIGRATION_CONFIRM_DATABASE: keyos_test
+          DATABASE_MIGRATION_URL: postgres://key_migrator:migrator_only@127.0.0.1:5432/keyos_test
+          DATABASE_URL: postgres://key_runtime:runtime_only@127.0.0.1:5432/keyos_test
+          PGSSL: disable
+        run: npm run test:migrations:postgres
+      - name: Remove isolated PostgreSQL container
+        if: always()
+        run: docker rm --force keyos-migration-postgres || true
+
