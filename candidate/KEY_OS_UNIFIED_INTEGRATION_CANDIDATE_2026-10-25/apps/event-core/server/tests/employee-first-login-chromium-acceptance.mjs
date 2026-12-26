@@ -214,7 +214,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     const username = 'chromium.agent.' + randomUUID().replaceAll('-', '').slice(0, 8);
     await adminPage.locator('#newEmployeeUsername').fill(username);
     await adminPage.locator('#newEmployeeDisplayName').fill('Chromium E2E Agent');
-    await adminPage.locator('#newEmployeeEmail').fill('');
+    const employeeEmail = username + '@example.test';
+    await adminPage.locator('#newEmployeeEmail').fill(employeeEmail);
     await adminPage.locator('#employeeProvisionSubmit').click();
     await adminPage.waitForFunction(() => {
       const result = document.querySelector('#temporaryPasswordResult');
@@ -273,8 +274,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     assert.equal(storedSecrets.includes(permanentPassword), false);
 
     const employeeUser = await client.query(
-      "SELECT id FROM key_users WHERE username=$1 AND role='agent' AND active=true",
-      [username]
+      "SELECT id FROM key_users WHERE email=$1 AND role='agent' AND active=true",
+      [employeeEmail]
     );
     assert.equal(employeeUser.rowCount, 1);
     const employeeId = employeeUser.rows[0].id;
