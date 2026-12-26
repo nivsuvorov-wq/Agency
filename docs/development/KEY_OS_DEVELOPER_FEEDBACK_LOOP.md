@@ -1,6 +1,7 @@
 # KEY OS — developer feedback loop
 
-**Scope:** local fast feedback for the canonical Event Core server and Local Admin source tree. This guide documents developer tooling; it does not create a second backlog or alter product acceptance.
+**Status:** SPECIALIST REFERENCE; the concise [Engineering Guide](KEY_OS_ENGINEERING_GUIDE.md) is the default operational standard.  
+**Scope:** detailed local fast-feedback commands, CI topology and diagnostic implementation for the canonical Event Core server and Local Admin source tree. Read only when changing or operating this tooling; it does not create a second backlog or alter product acceptance.
 
 ## Reproducible workspace
 
@@ -56,9 +57,9 @@ Input is bounded per log: files up to 10 MiB are read in full; larger files are 
 
 Failure clusters are triage hints, not automatic root-cause decisions. The report never edits source, skips tests, suppresses failures or changes release gates. Always inspect the original job step before making a code change.
 
-## Engineering delivery standard (owner-approved)
+## Historical detailed engineering delivery guidance
 
-This section is the canonical operating model for engineering throughput. It complements the existing fast-feedback scripts and workflows; it does not create a second backlog or weaken product/release gates.
+The concise Engineering Guide now owns the current operating rules. The detailed guidance below is retained as supporting rationale and implementation detail; do not treat it as a second mandatory policy source. It does not create a second backlog or weaken product/release gates.
 
 ### Delivery objectives
 
