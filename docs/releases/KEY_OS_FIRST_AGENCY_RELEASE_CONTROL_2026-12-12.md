@@ -9145,3 +9145,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G396 exit result: SHARED_PROVIDER_AND_MANUAL_IDENTITY_INTAKE / DISTINCT_PROVISIONAL_CONTACTS / NO_SILENT_ATTACH_OR_MERGE / IDEMPOTENCY_AND_OPAQUE_LOCKS_PRESERVED / CANONICAL_FIRST_SLICE_READS / PG16_NODE22_24_26_GREEN / FOCUSED_BROWSER_AND_CRM_LANES_GREEN / FAST_FEEDBACK_AUTH_UI_COMPATIBILITY_GREEN / BROAD_SOURCE_TREE_RED / ISSUE_33_OPEN / LEGACY_INDEXES_RETAINED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G397 — problem-specific skills and donor research for Pilot 4D (2026-12-26)
+
+- Re-established the agreed problem → skill → donor source review → comparative decision → implementation plan → test/verify loop before further Pilot 4D code changes.
+- Reviewed six relevant external skills from MIT-licensed `wshobson/agents` pinned at `6bd882757248cbe78282d8625b61fec169bf3045`: database migration, PostgreSQL table design, data-quality frameworks, GDPR data handling, debugging strategies and SQL optimization. Adopted/adapted methods only; no external skill/plugin is claimed installed.
+- Source-reviewed donors:
+  - Twenty CRM merge workflow: dry-run preview, permission-aware preservation of unreadable fields, typed conflict rules, transactional relationship movement; no source code copied (GitHub license metadata is NOASSERTION; KEY OS merge policy is unresolved).
+  - Splink (MIT): deterministic vs probabilistic matching, candidate-pair diagnostics and threshold/cluster evaluation; no Python/Splink runtime added.
+  - Dedupe (MIT): labeled-pair review, blocking and confidence-aware clusters; no production fuzzy matching dependency added.
+  - Zingg (AGPL-3.0, Spark-oriented): rejected for current integration due license and runtime/scale mismatch.
+- Full provenance and Adopt/Adapt/Reject rationale: `docs/development/KEY_OS_CONTACT_IDENTITY_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
+- **Decision:** Pilot 4D remains a read-only synthetic legacy-collision preflight and migration proof. Use a consistent read-only PostgreSQL snapshot; deterministic exact-normalized phone/email collision groups; privacy-minimized counts and opaque contact IDs; reconciliation, determinism and fresh/legacy PG16 migration gates. Keep all legacy indexes.
+- This is a research/methodology milestone, not a code verification or release pass. Next: review the already-present preflight implementation against the documented gates, write failing tests for gaps, then correct test-first. No fuzzy matching, manager review UI, merge/unmerge or index retirement.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; Issue #33 remains OPEN; NOT_PRODUCTION_READY.
+
+**G397 exit result: PROBLEM_SPECIFIC_SKILLS_REVIEWED / DONORS_SOURCE_REVIEWED / ADOPT_ADAPT_REJECT_RECORDED / PILOT4D_SCOPE_NARROWED / NO_NEW_RUNTIME_DEPENDENCIES / IMPLEMENTATION_REVIEW_NEXT / NO_INDEX_RETIREMENT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
