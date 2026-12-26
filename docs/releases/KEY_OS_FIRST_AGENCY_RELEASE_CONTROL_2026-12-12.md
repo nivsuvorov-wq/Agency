@@ -4,8 +4,8 @@
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file alone controls work order, acceptance gates, blockers and release status. `docs/PROJECT_STATE.md` is a compact navigation summary, not a competing plan.
-- **Current workstream:** No product item is ACTIVE. RC-0.3 is DONE_SOURCE. RC-0.4 and RC-0.5 remain DEFERRED; this policy update does not silently activate either gate. The next product task must be selected in this Release Control and produce a bounded MVP vertical slice, not another broad audit.
-- **Engineering execution reset — PR #232:** merged to `main` at `781563be6a6a84e726624f4e0a473fc3d0c78a22`. Updated Engineering Guide, Release Control, AGENTS, Project State, Working Agreement and README to enforce vertical MVP delivery, contract-first work, task-bounded donor/skills research, up to five independent workstreams under one integrator, up to ten isolated local test lanes, and evidence-based progress. Documentation-only; no application code or runtime behavior changed; no tests or Actions were run. The next product task remains to be explicitly selected/activated in this Release Control; no deferred gate was silently activated.
+- **Current workstream:** `MVP-01 — Lead operational status lifecycle` is ACTIVE. PR #222 is the single active product candidate, synchronized to current main `c033df7ac9b52c2cd10d8ab584110828a4e62132`; integration commit/head `f947ece7b4a0f0ce643125533133526b59241ec8`. The tested source tree is preserved, but exact-head revalidation is pending. RC-0.4/0.5 remain DEFERRED unless a specific active MVP slice needs one of their decisions or migration evidence.
+- **Engineering execution reset — PR #232:** merged to `main` at `781563be6a6a84e726624f4e0a473fc3d0c78a22`. The owner subsequently delegated authority to activate MVP tasks, change roadmap order, remove unnecessary artifacts and merge any PR that independently satisfies the standing readiness criteria. MVP-01 is now ACTIVE; this is a product task, not another process checkpoint.
 - **Latest RC-0.3 checkpoint:** PR #229 is CLOSED / MERGED. Squash merge commit: `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`. Exactly 3 documentation files changed; no product source, tests, SQL, migrations, workflows, runtime configuration or deployment changed. Product PR #219 remains separate and untouched.
 - **Documentation model added:** `docs/PROJECT_STATE.md` (quick context/navigation), `docs/development/KEY_OS_ENGINEERING_GUIDE.md` (concise operating standard); AGENTS/README/INDEX now direct progressive reading.
 - **Latest completed verification evidence (older PR head `bd6815dce3e7645f28c1407903c253eb37ffdb72`):** Fast Feedback SUCCESS (run 51993324011); Local Admin authentication UI SUCCESS (51993323940); CRM compatibility audit SUCCESS (51993324024). Source Tree CI FAILURE (51993323926): PostgreSQL acceptance, migration runner, native Argon2id, credential lifecycle/browser and CRM UI/BFF jobs passed; source-integrity/unit/build failed on Node 22/24/26. These results are historical evidence for that tested snapshot, not the current PR head or release approval.
@@ -113,8 +113,8 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 | RC-0.1 — source baseline | `RECORDED / REFRESH ON TRIGGER` | Historical baseline and source reconciliation are recorded. Do not repeat a repository-wide audit. Reopen only for a concrete main-source change, contradiction or failed acceptance. |
 | **RC-0.2 — evidence register** | **`DONE_SOURCE / RECONCILED`** | All 18 canonical capability IDs now have exact current-main source paths, source/wiring state, live PR disposition or explicit no-PR mapping, acceptance scope/check IDs, NOT_RUN/NOT_ACCEPTED state and unresolved blocker. Catalog, Manifest and Acceptance Matrix crosswalks are aligned. No test execution. |
 | **RC-0.3 — route, role and action contract** | **`DONE_SOURCE — 2026-12-27`** | Current-main source-only review is recorded in §4 and the specialist matrix: 19 direct UI call expressions, 17 logical crosswalk rows, 15 BFF CRM patterns, Event Core-only routes, action/record/field mapping, raw-path disposition and RC-0.4 carry-forward questions. Documentation-only PR #229 merged at `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`. No runtime acceptance or code change is implied. |
-| RC-0.4 — owner/product decisions | `DEFERRED; reconcile only after project-wide source-of-truth synchronization` | Reconcile existing owner decisions into one canonical decision state. Do not ask the owner to decide something already explicitly decided. |
-| RC-0.5 — migration and runtime inventories | `DEFERRED; no execution or inventory expansion during synchronization` | Read-only inventories only, after RC-0.3/0.4. No runner implementation or migration activation. |
+| RC-0.4 — owner/product decisions | `DEFERRED / NON-BLOCKING FOR MVP FAST TRACK` | Reconcile only the exact existing decision that blocks an ACTIVE MVP slice; do not create a blanket decision gate or ask duplicate questions. |
+| RC-0.5 — migration and runtime inventories | `DEFERRED / NON-BLOCKING FOR MVP FAST TRACK` | Review only the schema/runtime dependency required by the ACTIVE vertical slice. No blanket inventory and no production migration execution. |
 
 **Historical checkpoint (superseded 2026-12-27):** repository stabilization, SYNC-0 and RC-0.2 retain their recorded DONE_SOURCE states. RC-0.3 was deferred at the time of this historical note and Gate 0 remained incomplete. The owner explicitly reactivated RC-0.3 on 2026-12-27; see the current checkpoint below. No acceptance or production readiness is implied.
 
@@ -127,25 +127,33 @@ The 22 `backup/*` refs, 15 divergent unassociated branches and four behind-only/
 - Test sources that were not executed remain `AUTHORED_NOT_RUN`. No test, runtime, browser, PostgreSQL, migration, deployment or CI pass may be inferred from source inspection.
 - Current CRM protected surface remains unavailable for operational use pending the release/security gates. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; public repository visibility does not authorize operational or production use.
 
-## 3. Single ordered backlog
+## 3. Single ordered backlog — MVP fast track
 
-At most one workstream is ACTIVE. G419, 0B, RC-0.2 and RC-0.3 are DONE_SOURCE. No backlog item is ACTIVE. RC-0.3 closed after its documentation-only checkpoint merged; product-code remediation, tests/Actions, migrations and deployment were not part of that work. RC-0.4 and RC-0.5 remain DEFERRED.
+**Roadmap decision (2026-12-27):** the former sequential Gate 0 → Gate 5 program is replaced as the execution order by a bounded first-agency MVP fast track. Historical Gate 0 evidence remains valid; broad RC-0.4/0.5 inventories and owner-decision reconciliation are no longer blanket prerequisites. Resolve a deferred decision only when it blocks the active slice. Exactly one product item is ACTIVE.
+
+**MVP acceptance target:** one agency, 10 agents, manager and agent roles; secure employee access; complete lead operations; contact/interaction/task history; developer catalogue; buyer requirements, matching and shortlist; manager visibility and audit; verified PostgreSQL-backed browser journeys. Calendar integrations, attachments, deal documents, finance/compensation, marketing, custom objects, saved views and multi-tenant SaaS are outside the first operational MVP unless a concrete dependency is approved.
 
 | Order | Item | Status | Exit condition |
 |---:|---|---|---|
-| 0 | SYNC-0 — project-wide source-of-truth synchronization | DONE_SOURCE | Canonical document roles, source baseline vs inventory snapshot, all 18 capability IDs, architecture flow, acceptance boundary, PR provenance and owner-decision status are reconciled in existing artifacts. |
-| 0A | **G419 — architecture documentation reconciliation** | **DONE_SOURCE** | Isolated documentation-only PR #221 merged to main after explicit owner authorization; main verified at merge commit `fe6624e6d8d73c7c75b566c9f2693b34fcf0f993`. No product-code or CI changes. |
-| 0B | **Main-first source architecture reconciliation** | **DONE_SOURCE** | Read-only source/wiring comparison and evidence-based gap matrix recorded in the canonical Release Control. Documentation-only PR #227 merged to `main` at `6b9b5dbc27398c5910aa59a6e66ac761feb45521`. No product-code change, tests, migration, deployment or real-data use. Any product-code extraction requires a separately bounded authorization. |
-| 1 | **RC-0.2 — reconcile release evidence register** | **DONE_SOURCE** | All 18 capability IDs have traceable source/wiring evidence, relevant PR disposition or explicit no-PR mapping, acceptance scope/status, exact source paths and explicit blockers in existing Catalog/Manifest/Matrix. |
-| 2 | RC-0.3 — route, role and action contract | DONE_SOURCE — 2026-12-27 | Current-main source reconciliation is recorded in the specialist matrix and canonical checkpoint. PR #229 merged at `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`. Implementation gaps and owner-policy questions remain explicit; no tests or runtime acceptance. |
-| 3 | RC-0.4 — reconcile owner/product decisions | DEFERRED | Reconcile existing owner decisions; do not ask duplicate questions. |
-| 4 | RC-0.5 — migration and runtime inventories | DEFERRED | Read-only inventories only when selected; no runner implementation or migration activation. |
-| 5 | Gate 0 exit review | BLOCKED | Scope, evidence, decisions and operational blockers agree; owner confirms Gate 0 exit. |
-| 6 | Gate 1 — secure and operable foundation | NOT AUTHORIZED | Authentication/session, authorization, migration process, runtime operations and in-scope attachment handling accepted. |
-| 7 | Gate 2 — daily CRM operations | NOT AUTHORIZED | Lead/contact lifecycle, tasks, interactions, calendar and core workspaces accepted end-to-end. |
-| 8 | Gate 3 — property and buyer journey | NOT AUTHORIZED | Catalogue, matching, shortlist, showing/feedback, developer-confirmed booking and deal milestones accepted. |
-| 9 | Gate 4 — management and finance | NOT AUTHORIZED | One reconciled financial source of truth and defined, scoped management metrics. |
-| 10 | Gate 5 — pilot and release | NOT AUTHORIZED | Agent/manager pilot, security, recovery, operational runbooks and owner release decision on one exact candidate. |
+| 0 | SYNC-0 — project-wide source-of-truth synchronization | DONE_SOURCE | Canonical document roles, source baseline, capability IDs, architecture flow, acceptance boundary, PR provenance and owner decisions reconciled. |
+| 0A | G419 — architecture documentation reconciliation | DONE_SOURCE | PR #221 merged at `fe6624e6d8d73c7c75b566c9f2693b34fcf0f993`. |
+| 0B | Main-first source architecture reconciliation | DONE_SOURCE | PR #227 merged at `6b9b5dbc27398c5910aa59a6e66ac761feb45521`; RC-0.3 source contract completed by PR #229. |
+| 1 | RC-0.2 — release evidence register | DONE_SOURCE | All 18 capability IDs mapped to source, wiring, PR disposition and acceptance state. |
+| 2 | RC-0.3 — route, role and action contract | DONE_SOURCE — 2026-12-27 | Current-main source reconciliation recorded; PR #229 merged at `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`. |
+| 3 | **MVP-01 — Lead operational status lifecycle** | **ACTIVE** | Merge the clean, main-synchronized PR #222 only after exact-head focused L0–L2 and required PR checks pass. Verify agent-own-lead scope, manager agency scope, `new → in_progress → closed`, manager-only reopen with reason, close blocked by open tasks, lifecycle version/idempotency/audit atomicity, UI/BFF authorization and migration 026. |
+| 4 | MVP-02 — Lead record workspace, interaction timeline and pagination | NOT_STARTED | Reconcile PR #225 and #224 against post-MVP-01 main; expose only scoped API-backed tabs, deep links, cursor pagination, stale-response protection and stable interaction retry semantics; verify manager/agent visibility. |
+| 5 | MVP-03 — Employee provisioning and first-login | NOT_STARTED | Extract the smallest complete provisioning slice from PR #219/#226: admin-only temporary credential issuance, one-time expiry/consumption, employee-chosen permanent password, Pwned Passwords k-anonymity screening, no session before activation, Local Admin UI and ten-agent PostgreSQL/Chromium acceptance. |
+| 6 | MVP-04 — Core buyer workflow | NOT_STARTED | Verify catalogue, buyer requirements, matching and shortlist end-to-end against current schemas and role scopes; reuse merged PR #178 rather than reimplementing. |
+| 7 | MVP-05 — Core CRM integration and manager operations | NOT_STARTED | Verify contacts, interactions, tasks, lead reassignment/handoff, workload, audit and role boundaries as one coherent manager/agent workflow. |
+| 8 | MVP-06 — MVP regression and pilot readiness | NOT_STARTED | L3 regression/security/privacy, recovery and operational checks; 10-agent pilot evidence; exact-SHA release decision. Does not itself authorize production deployment. |
+| 9 | Phase 2 — showings, developer-confirmed booking and deal milestones | DEFERRED | Activate only after core MVP is accepted and migration/schema dependencies are reviewed. |
+| 10 | Phase 3 — finance, compensation and management reporting | DEFERRED | Activate after core MVP; preserve one canonical finance source of truth. |
+| 11 | RC-0.4 — owner/product decision reconciliation | DEFERRED / NON-BLOCKING | Resolve only a specific unresolved decision that blocks an active MVP item; reuse existing owner decisions and never ask duplicates. |
+| 12 | RC-0.5 — migration/runtime inventory | DEFERRED / NON-BLOCKING | Review only migrations/runtime dependencies required by the active vertical slice; no blanket inventory or migration activation. |
+
+**Candidate disposition:** #222 is the active candidate. #223 is QA/CI support with broad inherited Local Admin failures still visible; do not merge until required checks satisfy the exact-head gate. #224 and #225 are the next workspace/reliability candidates, not parallel active items. #226 remains incomplete and stacked on #222. #219 is a broad source donor, not a merge target. #213/AP-01 and the legacy non-main donor #145 remain outside first MVP scope.
+
+**Roadmap control:** this fast track supersedes the former Gate 0 exit-review sequencing for first-agency MVP execution. It does not declare any feature ACCEPTED, authorize production use, or activate deferred migrations.
 
 ## 3A. Completed SYNC-0 checkpoint
 
@@ -265,137 +273,18 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 
 | Field | Current record |
 |---|---|
-| Active gate / item | None. RC-0.3 — DONE_SOURCE. |
-| State | DONE_SOURCE on 2026-12-27. Documentation-only PR #229 merged to main at `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`; exactly three documentation files changed. No product source, tests, SQL, migrations, workflows, runtime configuration or deployment changed. |
-| Main baseline | `4091ad9b8cc514e3936db808f866f0aa639578b7`; RC-0.3 documentation closeout merge: `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`. |
-| Caller / route map | Current Local Admin app.js has 19 direct crmRequest call expressions; the existing crosswalk has 17 logical rows; the BFF has 15 explicit CRM route patterns. The two added call expressions are reassignment preview and commit, reusing the existing assignment route. Event Core contact detail remains outside the BFF and has no UI caller. |
-| Source identities | UI 45a50c4b01c8edc274a7b5bf62e00a65843832b9; BFF ddced5ec6130e23b7bf8227d7b5285f00cb1f19a; Event Core HTTP e4670d6472adf7686ddc0856ed75f70adf0ee569; authz aa21ef6fa2ebbee713ee80c201786bc16d7a2b72; CRM runtime c86e4663618bb48519ed4fb0397c5236093d2d3e; assignment repository 72001e3f7dbccde76997b54b93b9ae71a0be97df; contact repository f38cd2706bc135202a717a52a73814ac5be762f8; task repository 3f636b3876635db22982fa0a597e3a2db3e7e253; Buyer Matching repository 63d9734e6426b49d8131ddfd9b7d17aa407f9376; catalogue repository c38551a3b3eca2f28321aec28105c1ce346ba8d3. |
-| Completed source reconciliation | Lead list/detail named actions are in main. All 19 UI calls map to BFF patterns. Initial assignment and reassignment request branches are separately traced. UI-consumed task, Buyer Matching and catalogue fields are checked against current repository/HTTP projections. PR #209, #213 and #153 are re-evaluated against live refs. Raw-path canonicalization is classified as defense-in-depth with one discriminating regression specification. Full details are in the 2026-12-27 addendum of KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md. |
-| Known source-conformance gaps | Buyer Matching GET lacks the named lead-read action gate; contact.read.via_assigned_lead and task.read.visible are D-05 visibility keys absent from the current action map/HTTP gates; assignment preview always checks lead.reassign even for initial assignment; task, Buyer Matching and catalogue response minimization candidates are not in main; BFF raw-path alias rejection is not implemented. These are findings, not authorization to change code. |
-| Candidate PR disposition | PR #209 CLOSED / UNMERGED, 9 ahead / 1832 behind; do not merge/cherry-pick. PR #213 OPEN / DRAFT, 70 ahead / 244 behind, 58 changed paths including deferred AP-01; do not merge as RC-0.3. PR #153 CLOSED / UNMERGED, 3 ahead / 4013 behind; use only as defense-in-depth donor evidence. No product PR was merged or modified. |
-| RC-0.4 carry-forward | FIELD-04 manager contact-detail scope; FIELD-05 developer phone/email visibility and future searchability; free-text allowed content, role visibility and retention; audit/replay/property-history retention. Current safe behavior and exact questions are in the specialist matrix. RC-0.4 remains DEFERRED until separately selected. |
-| Verification | Static source inspection only. Test sources remain AUTHORED_NOT_RUN / NOT_RUN. No tests, GitHub Actions, runtime, browser, PostgreSQL, migration, deployment or production acceptance were executed. |
-| Process deviation | No new process deviation during this RC-0.3 source review. The earlier PR #228 check-run metadata-query deviation remains recorded in its historical checkpoint; do not repeat it. |
-| Blockers / decisions | The source map is reconciled, but the listed implementation gaps remain. FIELD-04/05 and free-text/retention questions require owner policy in RC-0.4. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
-| Next action | Select and activate the smallest eligible MVP vertical slice in this Release Control after resolving only its necessary existing owner decisions. Do not reopen unrelated deferred decisions or start another repository-wide audit. |
-| Explicitly not authorized | This policy checkpoint does not itself authorize application-code changes, deferred migrations, deployment, real-client data access, branch deletion or history rewriting. Relevant isolated local tests are permitted only within a subsequently ACTIVE item. GitHub Actions restrictions remain as stated in §6. PR merging follows standing delegation. |
-
-
-## 5. Product boundaries and decisions
-
-These rules are fixed unless the owner explicitly changes them:
-
-- Agent and manager are the first-release roles. Unsupported roles fail closed.
-- Developer controls inventory availability and reservation confirmation. KEY OS never locks or reserves inventory.
-- A showing requires at least one concrete apartment/property; multiple alternatives and multiple ЖК are allowed.
-- A showing is not a booking. Booking confirmation and signed-contract commercial `won` are distinct milestones.
-- No second CRM core, task/calendar/finance/event/attachment system or parallel source of truth.
-- No generic workflow-engine expansion, multi-tenant SaaS, Avito, PBX, external calendar/email sync or broad import/export in the first release unless scope is explicitly reopened.
-- No migration activation until the attachment/calendar migration dependency chain is jointly reviewed and accepted. Migration IDs are filename-derived; do not create no-op gaps or casually rename migrations.
-
-Open decisions must be reconciled against existing owner comments and canonical decision artifacts before asking the owner. The same question must not be raised twice merely because a document or PR is stale.
-
-## 6. Work-control rules
-
-1. **One control, one active item.** Every session starts by reading this file from `main` and naming the exact active item and bounded output.
-2. **No duplicate work.** Before acting, compare the proposed task with this backlog, current `main`, the relevant evidence artifact and all related open PRs. Reuse existing work.
-3. **No activity for activity's sake.** No speculative feature, adjacent refactor, repeated audit, new PR or new tracker unless a concrete gap in the active item requires it.
-4. **Draft is not done.** An open or Draft PR is parked candidate work, not a shipped capability. Review it against the standing merge-delegation criteria. If fully ready, mark it Ready and merge without per-PR approval; otherwise preserve its Draft/blocked state and record the exact blocker. Branch deletion and migration activation remain separately gated.
-5. **Truthful verification.** Record exactly what was run, on which SHA, and its result. Otherwise state `NOT_RUN` or `AUTHORED_NOT_RUN`.
-6. **Testing is part of authorized engineering work.** For an ACTIVE item, run relevant local L0–L2 tests in isolated non-production environments and parallelize up to ten independent lanes only when isolation is proven. Run L3 at the control points defined by the item. Never use production/shared databases or real client data. GitHub Actions must not be manually dispatched, rerun or inspected through prohibited check-run metadata; use normal PR-triggered workflows when available and respect quota/outage restrictions. If a required gate cannot run, record the exact blocker; do not mark acceptance.
-7. **No unsafe environments.** No production/shared database, real client data, unapproved migration, deployment or runtime operation.
-8. **Bounded parallel delivery.** One active Release Control item and one integrator; up to five independent, isolated workstreams may execute sub-tasks under that item. No competing backlog, overlapping file ownership or unintegrated parallel stacks.
-9. **No silent policy decisions.** Unresolved product/permission decisions stay blocked until their existing owner decision is reconciled or a focused owner decision is obtained.
-
-
-### Mandatory session control — anti-drift protocol
-
-This protocol is binding for every development, audit, planning and continuation session. Chat history is not the project state; this Release Control and its linked evidence are.
-
-**Session start / resume**
-1. Read this file from the live main ref before taking any project action. Do not rely on a prior assistant summary, remembered task, old PR body or chat-only checkpoint when the live control is available.
-2. Establish the active gate, one active backlog item, its exact bounded output, current blockers and last recorded checkpoint.
-3. Read only the specialist evidence linked to that active item and inspect only relevant current source/PR changes since its recorded SHAs. Do not restart completed audits.
-4. If the active item or last checkpoint cannot be established from this control and linked evidence, STOP. Restore the missing state from the named artifacts; do not invent a task, create a new audit, or ask the owner to repeat decisions already recorded.
-
-**One-task execution boundary**
-- Exactly one backlog item may be ACTIVE. Subtasks are allowed only when they directly produce that item's stated output.
-- Before each action, verify that it advances the active item's exit criteria. If not, do not perform it; record a newly discovered issue under the appropriate existing backlog item or blocker.
-- No scope expansion, duplicate implementation, new roadmap, tracker or audit document without a concrete gap. Up to five bounded workstreams and ten isolated test lanes are permitted by the Engineering Guide when they directly advance the active item's exit criteria.
-- A finding does not automatically authorize a code change. Record evidence, impact and proposed disposition; continue only within the active item's authority.
-- Run relevant isolated local tests for an ACTIVE item under rule 6. Do not manually dispatch/rerun GitHub Actions or query prohibited check-run metadata; respect CI quota/outage limits. Runtime, browser, database, migration or deployment operations remain subject to the item's explicit gates.
-
-**Task closure is evidence-based**
-A task may leave ACTIVE only when its exit criteria are individually accounted for and the control records:
-- outcome and exact scope completed;
-- source paths, PR numbers, commit/tree SHAs and relevant evidence references;
-- checks actually executed, or explicit NOT_RUN / AUTHORED_NOT_RUN labels;
-- unresolved items transferred to named backlog entries with dependencies;
-- the next single eligible item and why it is now eligible.
-
-Use DONE_SOURCE only when the relevant source/evidence is in main; use ACCEPTED only after the required acceptance was actually executed on the exact candidate SHA. A review, static trace, authored test, open PR or merged code alone is not runtime acceptance.
-
-**No silent reopening**
-A completed item is not repeated because a new session starts, context is missing, a summary is short, or a similar idea is proposed in chat. Reopen it only for one of these reasons, recorded in this control: (a) a concrete contradiction in current source/evidence; (b) a relevant source change after the recorded SHA; (c) a failed acceptance; or (d) an explicit owner decision changing scope/policy. Reopening must name the new evidence and the smallest affected portion; it must not trigger a repository-wide re-audit.
-
-**Session end / interruption checkpoint**
-Before ending a bounded work session, update this same Release Control in the same workstream. Record the last completed action, files/PRs/SHAs examined or changed, exact findings, what was deliberately not done, active item status, blockers and one next action. If work is interrupted before a result is established, leave the item ACTIVE or BLOCKED and record the precise stopping point; never mark it complete by implication.
-
-**Owner-facing continuation rule**
-When the owner says “continue”, “go ahead” or equivalent, resume the one recorded next action. Do not redesign, repeat audits or activate deferred product gates by implication. Running relevant isolated local tests is part of an authorized active engineering item under rule 6. PR merging is governed by the permanent standing owner delegation above. If a necessary action is outside task scope or a separate gate, record the precise blocker.
-
-**Drift recovery rule**
-If the assistant notices that it has started work outside the active item, it must stop immediately, not defend or extend the detour. Re-read this control, identify the exact point of drift, record any useful finding under the correct existing item, and resume the last valid checkpoint. The owner should not have to diagnose and correct the drift.
-
-## 6A. Mandatory MVP execution standard
-
-The Engineering Guide is binding for all work under an ACTIVE item. Deliver complete vertical business slices, not isolated layers. Before implementation, establish the contract and acceptance scenarios; search task-relevant skills.sh/installed skills and mature open-source donors; use up to five genuinely independent workstreams with one integrator; and run up to ten isolated test lanes where safe. If an actual multi-agent runtime or skills.sh access is unavailable, disclose that limitation and do not claim it was used. Donor/skill research must be bounded by the active slice. Record Adopt / Adapt / Reject and exact provenance for donor decisions. Documentation is supporting evidence, not a progress metric.
-
-**MVP progress metric:** count complete, wired, tested and accepted user-visible business scenarios on exact SHAs. Do not count documents, commits, open PRs, authored-but-unrun tests or source-only components as accepted MVP progress.
-
-## 7. Task lifecycle and update protocol
-
-Every backlog item has exactly one state:
-
-- `NOT_STARTED`
-- `ACTIVE`
-- `BLOCKED` — must name the blocking dependency and the condition to unblock
-- `DONE_SOURCE` — source change/evidence is present in `main`; runtime acceptance is not implied
-- `ACCEPTED` — required acceptance was actually executed on the exact candidate SHA
-- `DEFERRED` — deliberately outside current release scope
-- `CANCELLED` — explicitly removed from scope, with reason
-
-A task is not complete because a PR was opened, a test was authored, a file was added or a static audit was performed. A source task closes only after the change is in `main`, evidence is linked and remaining acceptance is explicit.
-
-**After every bounded work session, update this same file in the same workstream:**
-- change the task state;
-- record what changed and what did not;
-- link exact paths, PRs and commit SHAs;
-- record checks actually executed and their result;
-- record blockers and the single next item;
-- refresh the main HEAD.
-
-Do not append another dated essay. Edit the relevant status row or decision entry. Keep detailed technical evidence in its specialist artifact and link it here. Preserve superseded history in the archive, not in the active control.
-
-
-### Required session checkpoint format
-
-Every session-end update keeps one compact checkpoint in this control. Historical checkpoints are preserved in the archive; do not restore an old next action merely because it appears there.
-
 | Field | Current record |
 |---|---|
-| Active gate / item | None. RC-0.3 — DONE_SOURCE. |
-| State | RC-0.3 is DONE_SOURCE. PR #229 merged to main at `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`; main-first source reconciliation 0B and RC-0.2 remain DONE_SOURCE. No item is ACTIVE; RC-0.4 and RC-0.5 remain DEFERRED. |
-| Last completed step | Revalidated current main 4091ad9b8cc514e3936db808f866f0aa639578b7 and updated the specialist route matrix with current UI/BFF/Event Core identities, all caller/route/action/field findings, candidate PR dispositions, raw-path disposition and RC-0.4 carry-forward questions. Corrected the D-05 current UI call-expression count from 17 to 19. |
-| Evidence-based contract | 19 direct UI crmRequest call expressions; 17 logical crosswalk rows; 15 BFF CRM patterns. Each crosswalk row is explicitly labeled SOURCE_CONFIRMED, AUTHORED_NOT_RUN or NOT_RUN; no row is RUNTIME_ACCEPTED. Lead list/detail action gates are in main. Buyer Matching read lacks the lead-read named action; contact.read.via_assigned_lead and task.read.visible are absent from the current action map/HTTP gates; assignment preview always checks lead.reassign even for initial assignment. Current task, Buyer Matching and catalogue responses still transfer fields not consumed by the UI; minimization remains donor-only. |
-| Candidate PR disposition | PR #209 CLOSED / UNMERGED (9 ahead / 1832 behind); PR #213 OPEN / DRAFT (70 ahead / 244 behind; 58 changed paths incl. deferred AP-01); PR #153 CLOSED / UNMERGED (3 ahead / 4013 behind). None merged or modified. |
-| RC-0.4 carry-forward | FIELD-04 manager contact visibility; FIELD-05 developer phone/email display and searchability; free-text content/visibility/retention; developer audit/replay and property-history retention. Current safe behavior and exact owner questions are in the specialist matrix. RC-0.4 remains deferred. |
-| Source evidence | Specialist matrix 2026-12-27 addendum. Current source blobs: UI 45a50c4b01c8edc274a7b5bf62e00a65843832b9; BFF ddced5ec6130e23b7bf8227d7b5285f00cb1f19a; Event Core HTTP e4670d6472adf7686ddc0856ed75f70adf0ee569; authz aa21ef6fa2ebbee713ee80c201786bc16d7a2b72; runtime c86e4663618bb48519ed4fb0397c5236093d2d3e. |
-| Verification | Static source inspection only. Test sources remain AUTHORED_NOT_RUN / NOT_RUN. No tests, GitHub Actions, runtime, browser, PostgreSQL, migrations, deployment or production acceptance were executed. |
-| Process deviation | No new process deviation in this RC-0.3 review. The earlier PR #228 check-run metadata-query deviation remains recorded in the historical checkpoint. |
-| Blockers / decisions | Source-map reconciliation is complete; source-conformance gaps and owner decisions remain explicit. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
-| Next action | None for RC-0.3. Resume only a separately selected downstream item; no tests, runtime acceptance, product-code remediation or deployment is implied. |
-| Explicitly not authorized | No application-code change, test execution, GitHub Actions, migration execution/activation, product PR merge, deployment, real-client data access, branch deletion or history rewriting. |
+| Active gate / item | MVP-01 — Lead operational status lifecycle (PR #222). |
+| State | ACTIVE. PR #222 branch `feat/lead-operational-status-main-final` synchronized with current main `c033df7ac9b52c2cd10d8ab584110828a4e62132` using merge commit/head `f947ece7b4a0f0ce643125533133526b59241ec8`. PR is now mergeable=true, still Draft. |
+| Last completed step | Reconciled the 7 main-only commits into the candidate without replacing its 18 product/workflow files; retained current-main versions of Release Control and governance docs. Candidate code tree is unchanged from the previously tested source commit `c9deb39e687edad117e79a67fdb55c5996f8e7a5`; the new merge head has not yet been revalidated. |
+| Contract / acceptance | Agent may change only own assigned lead; manager may change agency leads. Allowed transitions: `new → in_progress → closed`; close requires reason and is blocked by any `open` linked task; reopen is manager-only with reason. Separate lifecycle_version, row lock, idempotency receipt, atomic audit and mutation authorization are required. Qualification and commercial outcome remain separate dimensions. |
+| Source scope | Migration `026_lead_lifecycle_version.sql`; migration manifest/runner; Event Core authz, CRM HTTP and repository; Local Admin BFF/UI; focused unit, HTTP, authz, PostgreSQL acceptance and UI contract tests. Exact changed-file list is the PR #222 diff. |
+| Verification | Focused workflow `52002651160` and CRM compatibility audit `52002651048` passed on source head `c9deb39e687edad117e79a67fdb55c5996f8e7a5`. New synchronized head `f947ece7b4a0f0ce643125533133526b59241ec8`: NOT_RUN / exact-head revalidation pending. No tests were run in this session; no GitHub Actions were manually dispatched or rerun. |
+| Related PRs | #223 QA/CI support remains blocked by inherited broad Local Admin failures; #224 interaction retry fix and #225 lead workspace are queued after MVP-01; #226 first-login policy is incomplete and stacked on #222; #219 remains a broad donor, not a merge candidate. |
+| Blockers / decisions | No known product-scope blocker identified in the focused status slice. Required checks must pass on the synchronized head before merge. Migration 026 is source-only and must not be executed against production. |
+| Next action | Run the permitted isolated L0–L2 acceptance for the synchronized PR #222 head and let the normal PR workflow provide exact-head CI evidence. Diagnose and fix any failure without weakening tests. Merge automatically once all standing readiness criteria pass; then activate MVP-02. |
+| Explicitly not authorized | Production deployment, production/shared DB access, real client data, production migration execution, branch deletion or history rewriting. Manual GitHub Actions dispatch/rerun and prohibited check-run metadata queries remain disallowed. PR merging is delegated under the standing owner rule, subject to readiness. |
 
 A continuation response must resume the one next action above. If CI results are unavailable or the head changes, refresh the PR and update this same checkpoint; do not restart broad audits.
 
