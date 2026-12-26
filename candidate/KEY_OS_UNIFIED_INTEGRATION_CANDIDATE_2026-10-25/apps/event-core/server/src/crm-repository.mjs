@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const badInput = (message) => {
   const error = new Error(message);
   error.code = 'KEY_CRM_VALIDATION_ERROR';
@@ -77,11 +79,26 @@ export function createCrmRepository(pool) {
       }
       const reason = optionalText(reasonValue, 'status_transition_reason', 500);
       if (targetStatus === 'closed' && !reason) throw badInput('status_close_reason_required');
-      if (targetStatus === 'in_progress' && reasonValue && !reason) throw badInput('invalid_status_transition_reason');
 
+      const payloadHash = createHash('sha256').update(JSON.stringify({
+        leadId, status: targetStatus, reason, expectedLifecycleVersion
+      }), 'utf8').digest('hex');
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        await client.query(
+          'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+          [`lead-status:${actorId}:${requestId}`]
+        );
+        const actorResult = await client.query(
+          'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
+          [actorId]
+        );
+        const actor = actorResult.rows[0];
+        if (!actorResult.rowCount || actor.active !== true || actor.role !== role) {
+          throw forbidden('status_transition_actor_inactive_or_role_changed');
+        }
+
         const leadResult = await client.query(
           `SELECT lead_id, status, lifecycle_version, responsible_user_id
              FROM key_leads
@@ -94,18 +111,28 @@ export function createCrmRepository(pool) {
           return null;
         }
         const lead = leadResult.rows[0];
-        const actorResult = await client.query(
-          'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
-          [actorId]
-        );
-        const actor = actorResult.rows[0];
-        if (!actorResult.rowCount || actor.active !== true || actor.role !== role) {
-          throw forbidden('status_transition_actor_inactive_or_role_changed');
-        }
         if (role === 'agent' &&
             String(lead.responsible_user_id || '').toLowerCase() !== actorId) {
           await client.query('ROLLBACK');
           return null;
+        }
+
+        const prior = await client.query(
+          `SELECT payload_hash, result
+             FROM key_lead_status_commands
+            WHERE actor_id=$1 AND request_id=$2
+            FOR UPDATE`,
+          [actorId, requestId]
+        );
+        if (prior.rowCount) {
+          if (String(prior.rows[0].payload_hash).trim() !== payloadHash) {
+            const conflict = new Error('status_request_id_reused_with_different_payload');
+            conflict.code = 'KEY_CRM_IDEMPOTENCY_CONFLICT';
+            conflict.status = 409;
+            throw conflict;
+          }
+          await client.query('COMMIT');
+          return { ...prior.rows[0].result, duplicate: true };
         }
 
         const currentStatus = lead.status;
@@ -120,11 +147,18 @@ export function createCrmRepository(pool) {
           throw stale;
         }
         if (currentStatus === targetStatus) {
-          await client.query('COMMIT');
-          return {
+          const result = {
             lead_id: leadId, status: currentStatus,
             lifecycle_version: currentVersion, changed: false
           };
+          await client.query(
+            `INSERT INTO key_lead_status_commands
+               (actor_id, request_id, payload_hash, result)
+             VALUES ($1::uuid, $2, $3, $4::jsonb)`,
+            [actorId, requestId, payloadHash, JSON.stringify(result)]
+          );
+          await client.query('COMMIT');
+          return result;
         }
 
         const allowed =
@@ -187,8 +221,17 @@ export function createCrmRepository(pool) {
             reason: reason || null
           }), requestId]
         );
+        const result = {
+          ...updated.rows[0], changed: true
+        };
+        await client.query(
+          `INSERT INTO key_lead_status_commands
+             (actor_id, request_id, payload_hash, result)
+           VALUES ($1::uuid, $2, $3, $4::jsonb)`,
+          [actorId, requestId, payloadHash, JSON.stringify(result)]
+        );
         await client.query('COMMIT');
-        return { ...updated.rows[0], changed: true };
+        return result;
       } catch (error) {
         await client.query('ROLLBACK').catch(() => {});
         throw error;
