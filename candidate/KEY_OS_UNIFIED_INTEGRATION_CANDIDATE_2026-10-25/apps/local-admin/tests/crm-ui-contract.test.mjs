@@ -48,6 +48,18 @@ test('first-slice CRM navigation and reads are role-scoped through Event Core en
   assert.doesNotMatch(workspace, /\/api\/crm\/contacts\//, 'lead detail uses only the supported scoped lead endpoint');
 });
 
+test('manager can create a purchase lead through the protected Event Core endpoint', () => {
+  assert.match(workspace, /data-crm-create-lead/);
+  assert.match(workspace, /if \(manager && crmState\.createLeadOpen\)/);
+  assert.match(workspace, /crmFirstSliceCreateLeadForm/);
+  assert.match(workspace, /crmRequest\('\/api\/crm\/leads', \{[\s\S]*?method: 'POST'/);
+  assert.match(workspace, /requestType: 'purchase'/);
+  assert.match(workspace, /contact: \{ name, phone, email \}/);
+  assert.match(workspace, /if \(!name \|\| \(!phone && !email\)\)/);
+  assert.match(workspace, /contact_identity_conflict/);
+  assert.match(workspace, /form\.dataset\.requestId \|\| \(form\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
+});
+
 test('agent interaction command records an employee-owned follow-up with an idempotency key', () => {
   assert.match(workspace, /\/interactions/);
   assert.match(workspace, /idempotencyKey: crypto\.randomUUID\(\)/);
