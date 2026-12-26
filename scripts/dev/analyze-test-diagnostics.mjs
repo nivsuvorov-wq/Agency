@@ -1,8 +1,10 @@
 import { openSync, readSync, closeSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-const SUMMARY_PATTERN = /^# (tests|pass|fail|skipped)\s+(\d+)\s*$/gm;
-const FAILURE_PATTERN = /^not ok \d+ - (.+)$/gm;
+const SUMMARY_PATTERN = /^(?:#|ℹ)\s*(tests|pass|fail|skipped)\s+(\d+)\s*$/gm;
+const TAP_FAILURE_PATTERN = /^not ok \d+ - (.+)$/gm;
+const SPEC_FAILURE_PATTERN = /^✖ (.+?) \(\d+(?:\.\d+)?ms\)$/gm;
+const SPEC_DETAIL_START = /^test at (.+):(\d+):(\d+)$/gm;
 
 function collectFiles(paths) {
   const files = [];
@@ -18,29 +20,81 @@ function collectFiles(paths) {
   return files.sort();
 }
 
+function sourceLabel(source) {
+  const normalized = String(source).replaceAll('\\', '/');
+  const parts = normalized.split('/').filter(Boolean);
+  return parts.length > 1 ? parts.slice(-2).join('/') : basename(normalized);
+}
+
 function classify(text) {
   if (/SyntaxError|ERR_INVALID_MODULE_SPECIFIER|Unexpected token/i.test(text)) return 'syntax';
   if (/ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Cannot find module|Cannot find package/i.test(text)) return 'module-resolution';
-  if (/AssertionError|ERR_ASSERTION|Assertion failed|Expected .* to (?:equal|deepEqual|match)/i.test(text)) return 'assertion';
+  if (/AssertionError|ERR_ASSERTION|assertion failed/i.test(text)) return 'assertion';
   if (/TimeoutError|timed?\s*out|test timed out/i.test(text)) return 'timeout';
   if (/ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOSPC|EACCES|EPERM|npm ERR!/i.test(text)) return 'environment-or-dependency';
   if (/PostgreSQL|database|migration|SQLSTATE|relation .* does not exist/i.test(text)) return 'database-or-migration';
+  if (/\b(?:TypeError|ReferenceError|RangeError|URIError)\b/.test(text)) return 'runtime';
   return 'other';
 }
 
 function firstStackLocation(block) {
   const lines = block.split(/\r?\n/);
   for (const line of lines) {
-    const match = line.match(/\bat\s+(?:.+?\s+\()?((?:\/|[A-Za-z]:\\)[^()\s]+):\d+:\d+\)?/);
-    if (match) return match[1].replaceAll('\\', '/').replace(/^.*\/candidate\//, 'candidate/');
+    let match = line.match(/location:\s*['"]?((?:file:\/\/)?\/[^'"\s]+):\d+:\d+/);
+    if (!match) match = line.match(/\bat\s+.*?\(?((?:file:\/\/)?\/[^()\s]+):\d+:\d+\)?/);
+    if (match) return match[1].replace(/^file:\/\//, '').replaceAll('\\', '/').replace(/^.*\/candidate\//, 'candidate/');
   }
   return '';
 }
 
 function normalizeError(block) {
   const lines = block.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const preferred = lines.find(line => /(?:AssertionError|SyntaxError|Error:|ERR_[A-Z_]+|Cannot find module)/.test(line));
-  return (preferred || lines.find(line => !line.startsWith('not ok')) || 'Failure without an extracted error').replace(/\s+/g, ' ').slice(0, 240);
+  const typed = lines.find(line => /\b(?:AssertionError|TypeError|SyntaxError|ReferenceError|RangeError|URIError)\b|\bError:/.test(line));
+  const explicit = lines.find(line => /Cannot find (?:module|package)|ECONNREFUSED|ECONNRESET|ETIMEDOUT|SQLSTATE|unsupported_[a-z_]+/.test(line));
+  const fallback = lines.find(line => !line.startsWith('not ok') && !line.startsWith('✖') && line !== '---' && !line.startsWith('code:') && !line.startsWith('error:'));
+  return (typed || explicit || fallback || 'No detailed failure payload in reporter output').replace(/\s+/g, ' ').slice(0, 240);
+}
+
+function failureRecord(source, testName, block, location = '') {
+  const category = classify(block);
+  const error = normalizeError(block);
+  const resolvedLocation = location || firstStackLocation(block);
+  return {
+    source: sourceLabel(source),
+    test: testName.trim(),
+    category,
+    location: resolvedLocation,
+    error,
+    signature: [category, resolvedLocation, error].join('|')
+  };
+}
+
+function parseSpecFailures(text, source) {
+  const firstDetail = text.search(/^test at .+:\d+:\d+$/m);
+  const summary = firstDetail >= 0 ? text.slice(0, firstDetail) : text;
+  const detailText = firstDetail >= 0 ? text.slice(firstDetail) : '';
+  const details = new Map();
+  const starts = [...detailText.matchAll(SPEC_DETAIL_START)];
+  for (let i = 0; i < starts.length; i++) {
+    const start = starts[i].index;
+    const end = starts[i + 1]?.index ?? detailText.length;
+    const block = detailText.slice(start, end).slice(0, 12000);
+    const testLine = block.match(/^✖ (.+?) \(\d+(?:\.\d+)?ms\)$/m);
+    if (testLine) {
+      details.set(testLine[1].trim(), {
+        block,
+        location: starts[i][1].replace(/^file:\/\//, '').replaceAll('\\', '/').replace(/^.*\/candidate\//, 'candidate/') + ':' + starts[i][2]
+      });
+    }
+  }
+
+  const failures = [];
+  for (const match of summary.matchAll(SPEC_FAILURE_PATTERN)) {
+    const name = match[1].trim();
+    const detail = details.get(name);
+    failures.push(failureRecord(source, name, detail?.block || '', detail?.location || ''));
+  }
+  return failures;
 }
 
 export function analyzeDiagnosticText(text, source = 'unknown.log', truncated = false) {
@@ -48,25 +102,15 @@ export function analyzeDiagnosticText(text, source = 'unknown.log', truncated = 
   for (const match of text.matchAll(SUMMARY_PATTERN)) totals[match[1]] = Number(match[2]);
 
   const failures = [];
-  const matches = [...text.matchAll(FAILURE_PATTERN)];
-  for (let i = 0; i < matches.length; i++) {
-    const start = matches[i].index;
-    const end = matches[i + 1]?.index ?? text.length;
-    const block = text.slice(start, end).slice(0, 12000);
-    const category = classify(block);
-    const location = firstStackLocation(block);
-    const error = normalizeError(block);
-    failures.push({
-      source: basename(source),
-      test: matches[i][1].trim(),
-      category,
-      location,
-      error,
-      signature: [category, location, error.replace(/:\s*line \d+/i, '')].join('|')
-    });
+  const tapMatches = [...text.matchAll(TAP_FAILURE_PATTERN)];
+  for (let i = 0; i < tapMatches.length; i++) {
+    const start = tapMatches[i].index;
+    const end = tapMatches[i + 1]?.index ?? text.length;
+    failures.push(failureRecord(source, tapMatches[i][1], text.slice(start, end).slice(0, 12000)));
   }
 
-  return { source: basename(source), totals, failures, truncated };
+  if (!tapMatches.length) failures.push(...parseSpecFailures(text, source));
+  return { source: sourceLabel(source), totals, failures, truncated };
 }
 
 export function buildFailureReport(results) {
@@ -101,10 +145,10 @@ export function buildFailureReport(results) {
     lines.push('| ' + file.source + ' | ' + (file.tests ?? 'n/a') + ' | ' + (file.pass ?? 'n/a') + ' | ' + (file.fail ?? 'n/a') + ' | ' + (file.skipped ?? 'n/a') + ' | ' + file.extractedFailures + ' | ' + (file.truncated ? 'yes' : 'no') + ' |');
   }
   lines.push('', '## Failure clusters', '');
-  if (!ranked.length) lines.push('No TAP not-ok failures were extracted from the available logs.');
+  if (!ranked.length) lines.push('No TAP or spec-reporter failures were extracted from the available logs.');
   ranked.forEach((group, index) => {
     lines.push('### ' + (index + 1) + '. ' + group.category + ' — ' + group.tests.length + ' occurrence(s)');
-    if (group.location) lines.push('- First stack location: ' + group.location);
+    if (group.location) lines.push('- First failure location: ' + group.location);
     lines.push('- Error signature: ' + group.error.replaceAll(String.fromCharCode(96), "'"));
     lines.push('- Diagnostic sources: ' + [...group.sources].sort().join(', '));
     lines.push('- Tests:');
