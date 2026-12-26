@@ -314,7 +314,7 @@ jobs:
           POSTGRES_USER: key_os_test
           POSTGRES_PASSWORD: key_os_test_only
         ports:
-          - 55432:5432
+          - 5432
         options: >-
           --health-cmd "pg_isready -U key_os_test -d key_os_test"
           --health-interval 2s
@@ -335,7 +335,7 @@ jobs:
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         env:
           KEY_SKIP_LOCAL_UNIT_TESTS: '1'
-          KEY_DATABASE_URL: postgresql://key_os_test:key_os_test_only@127.0.0.1:55432/key_os_test
+          KEY_DATABASE_URL: postgresql://key_os_test:key_os_test_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/key_os_test
           KEY_ALLOW_INTERNAL_MIGRATIONS: '1'
         run: ./scripts/run-postgres-acceptance.sh
 
@@ -449,7 +449,7 @@ jobs:
           POSTGRES_USER: keyos_session_test
           POSTGRES_PASSWORD: keyos_session_test_only
         ports:
-          - 55432:5432
+          - 5432
         options: >-
           --health-cmd "pg_isready -U keyos_session_test -d keyos_session_test"
           --health-interval 2s
@@ -472,7 +472,7 @@ jobs:
       - name: Run guarded PostgreSQL 16 acceptance
         working-directory: spikes/postgres-session-resolver
         env:
-          KEY_OS_TEST_DATABASE_URL: postgres://keyos_session_test:keyos_session_test_only@127.0.0.1:55432/keyos_session_test
+          KEY_OS_TEST_DATABASE_URL: postgres://keyos_session_test:keyos_session_test_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/keyos_session_test
           KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
         run: npm run test:postgres
 
