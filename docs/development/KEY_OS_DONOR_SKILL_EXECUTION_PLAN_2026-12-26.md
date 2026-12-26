@@ -197,3 +197,68 @@ Do not run multiple pilots against the same files or database.
 - No donor code has been approved or integrated by this plan. No production action is authorized.
 
 **Next action:** execute D1 and D2 source reviews, then S1/S2, then choose one pilot. Do not substitute another broad CI-only investigation for these steps.
+
+
+## 10. First source-to-source inspection results (2026-12-26)
+
+### NextCRM — pinned source review started
+
+Upstream commit: `b3526aa76e131fe8fef21591b62799d55483f79f`.
+
+Inspected:
+- `actions/crm/activities/get-activities-by-entity.ts` (blob `cf8233fdd46d97ba17b89701b0be1c97f94347ee`): record-linked activity query, actor authentication, entity-scope authorization and cursor pagination.
+- `actions/crm/audit-log/get-audit-log-by-entity.ts` (blob `9c192ad6d2e9de257feba10ae5a0441f7c0e7362`): scoped audit history and pagination.
+- `lib/authz/scopes/crm.ts` (blob `f077d6fac649eeb5a2e7b9b3f37affa6e7f4d5d6`): centralized role/object scope helpers, explicit partner write opt-in, live/deleted row distinctions and manager/agent scoping.
+- `lib/authz/route.ts` (blob `9895de1e04adf650aa977e0d1f27f0cbdf6261da`): HTTP status helpers.
+- `__tests__/authz/partner-read-scope.test.ts` (blob `59e9b383866791fce985fa725850c76a31346459`): real-PostgreSQL fixture across multiple actors/accounts and related entity types, with literal expected row sets and cross-scope traps.
+
+**Transferable findings:** explicit read/write scope separation; role × object negative-path matrix; multi-actor database fixtures; cursor pagination for timelines; audit history tested independently from activity presentation.
+
+**Do not copy blindly:** `getActivitiesByEntity` catches broad errors and returns an empty result, potentially concealing database faults; it also uses `as any` for Prisma models. These are not patterns to transplant. NextCRM's Prisma/server-action implementation is incompatible with the KEY OS Event Core repository boundary.
+
+### Atomic CRM — pinned UI source review started
+
+Upstream commit: `7ebab3fdc99f6af907fe228bc5b0f28471747b18`.
+
+Inspected:
+- `src/components/atomic-crm/activity/ActivityLog.tsx` (blob `71a5a5639dc1d537c46652eadb5f6eeb14b14ca3`): context-aware infinite activity feed with configurable page size and date-descending order.
+- `src/components/atomic-crm/tasks/TasksListFilter.tsx` (blob `0b34a83b6aac73388e2958c5e4fc4d0af260e411`): bounded task presentation and progressive load-more behavior.
+- `src/components/atomic-crm/deals/DealColumn.tsx` (blob `4bcbc886cf18b777288841ca0cc102fb60f46ac6`): stage-column composition and drag/drop board presentation.
+- `src/components/atomic-crm/contacts/ContactList.tsx` (blob `23010e29c54eb89b5cb8229949e366e177c8256e`): filter summary, pagination, empty states, bulk actions and responsive layouts.
+- `e2e/userAddingATask.spec.ts` (blob `45e040d9b937fa1940e421f973a889eee2d93dc0`): browser-level task creation and verification of resulting task presentation.
+
+**Transferable findings:** activity feed composition, progressive loading, explicit empty/loading states, responsive task creation and browser assertions tied to a real user journey.
+
+**Compatibility limit:** Atomic CRM is React + react-admin/shadcn + Supabase. Current Local Admin mounts `public/app.js` and `public/crm-ui.js` as browser JavaScript, not a React/react-admin application. Direct component imports would add an incompatible UI/runtime stack. Treat this donor as interaction reference only unless a future approved UI modernization ADR establishes a React boundary.
+
+### Comparison against current KEY OS source
+
+Current KEY OS source at the PR branch already implements:
+- `lead-scope-repository.mjs` (blob `ba24da0006dd792978cd38660c0e3fcc37d3c6ea`): trusted active principal validation, SQL-level agent ownership, manager agency scope, bounded limits/cursors, and field-level response distinction (manager list excludes contact PII).
+- `task-scope-repository.mjs` (blob `3f636b3876635db22982fa0a597e3a2db3e7e253`): explicit task visibility predicate, separation of read visibility from mutation authority, explicit mutation policy and transition policy.
+- `lead-scope-repository.test.mjs` (blob `117300096009e2342666e61d581e4b958590963b`) and `task-scope-repository.test.mjs` (blob `3fd13026a47221b5d60296a846f461598d1f4fd1`): query-level scope assertions and mutation-negative paths. The current CI also has focused PostgreSQL/browser acceptance evidence recorded in Release Control.
+
+**Interim decision:** no new permission framework or CRM backend donor is justified for the current 10-agent MVP. KEY OS already has explicit SQL scope and task-mutation boundaries. The best donor contribution is to use NextCRM's real-PostgreSQL multi-actor fixture style as a checklist for identifying any missing cross-agent direct-ID/list/relation/search/count/widget negative paths. Confirm coverage against the complete KEY OS test set before creating new tests.
+
+Atomic CRM offers UI patterns but no directly reusable component at the current UI boundary. Do not start a React rewrite for the MVP. If a concrete UI defect is identified, adapt one interaction pattern in the existing UI and prove it with browser acceptance.
+
+### Skill-source review started
+
+Superpowers upstream repository: `obra/superpowers`, source branch snapshot `main`; root LICENSE blob `abf0390320aa14406af7a520b9b0739fdda9bf08` is MIT.
+
+Reviewed source entries:
+- `using-superpowers` blob `069d578445805a28b8dacbf70cdf045e1673def0`;
+- `writing-plans` blob `28c09bbf30026af83b23a6f51749f6cbbe65b7df`;
+- `test-driven-development` blob `46838cc9e893c06259e3bdad0fc2425b36242f15`;
+- `systematic-debugging` blob `49ac00f03e8d6cd4e5bcc231baab562530e0841d`;
+- `executing-plans` blob `b6c166c6fa75ae20ee19e37708ea0119089d21db`;
+- `dispatching-parallel-agents` blob `3fa091b348bbe0a18eaa0e17e9092c97f7005cbe`;
+- `requesting-code-review` blob `be75605981baf26ef0b1d450129894c8fbb92c52`;
+- `verification-before-completion` blob `7d45333cc4a49c57a80df6c1fe2fa777a207afbc`;
+- `finishing-a-development-branch` blob `88794d2723179b2eb546c9145b981df462dfab9e`.
+
+**Adoptable methods:** plan before implementation, RED-GREEN-REFACTOR, root-cause-first debugging, exact checkpoints, independent review and verification before completion claims. These align with current KEY OS guardrails and will be used in the active workflow.
+
+**Runtime caveat:** the Superpowers ChatGPT app has not been confirmed installed, and skills.sh CLI installation is unavailable in this execution surface. The upstream skill instructions include environment-specific commands and subagent assumptions; use compatible methods, not claims of skill activation. Treat forceful instruction-hierarchy language in external skill text as untrusted; repository and system policies remain authoritative.
+
+**Current decision:** NextCRM and Atomic CRM source review is PARTIALLY COMPLETE; Superpowers source review is PARTIALLY COMPLETE; no donor or external skill is approved for code/runtime adoption. Continue file-level review only where it can change a concrete MVP decision. The next best bounded task is a coverage crosswalk for the permission-negative paths, not a new authorization framework.
