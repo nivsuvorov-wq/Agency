@@ -23,7 +23,7 @@
     "root_cfo_ui_files": 4,
     "root_finance_source_files": 4,
     "root_finance_test_files": 5,
-    "active_event_core_migrations": 25,
+    "active_event_core_migrations": 27,
     "github_directory_files": 8,
     "github_workflow_files": 7,
     "root_files": 8,
@@ -47,18 +47,18 @@
   },
   "active_migrations": {
     "first": 1,
-    "last": 25,
+    "last": 27,
     "not_applied_or_verified": true,
     "not_auto_run_on_server_start": true
   },
   "capabilities": [
     {
       "id": "auth_sessions",
-      "status": "LOGIN_MFA_LOGOUT_SESSION_RESTORE_SOURCE_MOUNTED; CREDENTIAL_PROVISIONING_ACTIVATION_RESET_NOT_WIRED; MFA_DEFERRED; RUNTIME_NOT_ACCEPTED",
+      "status": "LOGIN_LOGOUT_SESSION_RESTORE_AND_EMPLOYEE_PROVISIONING_FIRST_LOGIN_SOURCE_MOUNTED; MVP-03 FOCUSED L0-L2 POSTGRESQL16_AND_CHROMIUM_PASS; BROAD_L3_PARTIAL; MFA_DEFERRED; NOT_PRODUCTION_READY",
       "catalog_section": "§4.1",
       "evidence_register": {
-        "acceptance_scope": "Gate A matrix; A-01 through auth/session checks",
-        "acceptance_status": "NOT_RUN",
+        "acceptance_scope": "MVP-03 admin provisioning and employee first-login vertical slice; exact-head focused L0-L2 evidence, with broader L3 gaps tracked separately.",
+        "acceptance_status": "FOCUSED_L0_L2_PASS; BROAD_L3_PARTIAL; PRODUCTION_NOT_AUTHORIZED",
         "docs": [
           [
             "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
@@ -78,6 +78,11 @@
             "number": 160,
             "status": "MERGED",
             "scope": "Phase A authentication/CRM integration source; acceptance not implied"
+          },
+          {
+            "number": 235,
+            "status": "MERGED",
+            "scope": "MVP-03 admin-only employee provisioning, temporary credential reissue, employee-owned first login, Argon2id, Pwned Passwords k-anonymity, Local Admin/BFF and focused PostgreSQL 16 + Chromium acceptance"
           }
         ],
         "source_paths": [
@@ -93,7 +98,12 @@
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/server.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/auth-ui.js",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/index.html"
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/index.html",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-credential-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-provision-http.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-first-login-http.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-first-login-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/027_employee_temporary_password_first_login.sql"
         ],
         "acceptance_matrix_checks": [
           "A-05",
@@ -108,7 +118,7 @@
           "A-44",
           "A-49"
         ],
-        "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
+        "acceptance_boundary": "PR #235 product/test source head 4774e10d4e1950206912054d17bd247218da0c02; merged main fe4287751e82ba40a59a7daff91689a179d951a9. Focused Local Admin auth/UI, Event Core contracts, disposable PostgreSQL 16, Chromium first-login and compatibility checks passed. Broad legacy finance/deal/workflow regressions remain failed.",
         "pr_disposition_checked_at": "2026-12-14",
         "next_blocker": "Complete owner-authorized credential provisioning, one-time activation/reset delivery and relay configuration; then exact-SHA HTTP/browser/PostgreSQL/security acceptance for login, MFA-deferred behavior, logout, session restore, expiry, revocation and stale privileged UI. CI remains separately owner-authorized; no acceptance is implied by source wiring.",
         "evidence_status": "LOGIN_LOGOUT_SESSION_RESTORE_SOURCE_AND_TEST_LINKAGE_RECONCILED; CREDENTIAL_LIFECYCLE_AND_RELAY_UNCONFIGURED; ACCEPTANCE NOT UPGRADED",
@@ -121,21 +131,24 @@
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/http-server.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/auth-ui-contract.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/auth-proxy-mode.integration.test.mjs",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs"
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-credential-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-first-login-http.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-first-login-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-first-login-chromium-acceptance.mjs"
         ]
       },
-      "evidence_status": "LOGIN_LOGOUT_SESSION_RESTORE_SOURCE_AND_TEST_LINKAGE_RECONCILED; CREDENTIAL_LIFECYCLE_AND_RELAY_UNCONFIGURED; ACCEPTANCE NOT UPGRADED",
+      "evidence_status": "MVP-03 PR #235 MERGED; exact-head focused Event Core, PostgreSQL 16, Chromium first-login, Local Admin BFF/UI, lead regressions and CRM compatibility PASS; broad legacy Source Tree/Local Admin finance-deal suites remain FAIL; no production migration or deployment.",
       "wiring_notes": [
-        "employee-login-runtime.mjs constructs and returns the logout handler; server.mjs passes it as employeeLogoutHandler; http-server.mjs dispatches POST /api/auth/logout. The Local Admin BFF AUTH_ROUTES allowlists login and logout.",
-        "auth-ui.js exposes sign-out and performs hard-reload session restoration: it reads the host-only __Host-key_os_csrf cookie and calls authenticated GET /api/crm/me before restoring the workspace. The opaque session cookie remains HttpOnly.",
-        "employee-login-service.mjs issues the session-bound CSRF cookie; employee-logout-http.mjs revokes the current server session and clears both session and CSRF cookies. BFF and UI contract tests cover the source wiring; all remain NOT_RUN.",
-        "Session store exposes revokeCurrentSession and rotateSession primitives; revokeAllSessions requires an authorization callback not supplied by current runtime.",
-        "employee-credential-runtime.mjs, employee-provision-http.mjs, employee-credential-issue-http.mjs and employee-credential-public-http.mjs are source-present with tests but are not imported/composed by active server.mjs or dispatched by http-server.mjs.",
-        "Local Admin BFF/UI has no employee-management panel, credential issue, activation or reset routes. Credential issue/delivery requires AUTH_CREDENTIAL_MAIL_RELAY_URL, AUTH_CREDENTIAL_MAIL_RELAY_TOKEN and AUTH_PUBLIC_APP_ORIGIN; no relay is provisioned.",
-        "Public credential completion requires a mandatory rate-limit dependency and is not mounted. MFA enrollment remains deferred for all roles; the reserved MFA routes return 404 mfa_deferred.",
-        "Migration 014 is present in the active manifest but unapplied/unaccepted; first-manager bootstrap is local-only and was not executed."
+        "Employee login, credential provisioning/reissue and first-login handlers are composed by Event Core server.mjs and dispatched by http-server.mjs.",
+        "Local Admin BFF exact auth allowlist and auth-ui.js expose admin provisioning/reissue and employee first-login; the permanent password is entered by the employee and is never returned to the administrator.",
+        "Migration 027 is registered in the source manifest and was executed only in disposable PostgreSQL 16 acceptance.",
+        "Temporary password and first-login challenges are hash-only, bounded-expiry and single-use; first-login challenge is bound to credential version; no normal session is issued before permanent-password change.",
+        "Argon2id, fail-closed Pwned Passwords k-anonymity using only five SHA-1 prefix characters, rate limits, audit and session revocation are wired.",
+        "Exact-head PR #235 focused L0-L2 checks passed, including Chromium first-login. Broad Source Tree and Local Admin finance/deal regressions remain visible and are not represented as passes.",
+        "MFA remains deferred for every role. No production migration, deployment or real-client data access occurred."
       ],
-      "next_blocker": "Complete owner-authorized credential provisioning, one-time activation/reset delivery and relay configuration; then exact-SHA HTTP/browser/PostgreSQL/security acceptance for login, MFA-deferred behavior, logout, session restore, expiry, revocation and stale privileged UI. CI remains separately owner-authorized; no acceptance is implied by source wiring."
+      "next_blocker": "Broad L3 regression/security/privacy and operational acceptance remain incomplete; MFA remains deferred. Do not apply migration 027 to shared/production databases. Complete the remaining MVP workflow slices and final ten-agent pilot evidence before any production-readiness decision."
     },
     {
       "id": "crm_leads_tasks_assignment_interactions",
