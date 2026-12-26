@@ -55,3 +55,52 @@ The analyzer supports both Node test-runner TAP output and the spec reporter use
 Input is bounded per log: files up to 10 MiB are read in full; larger files are sampled from the first 8 MiB and last 2 MiB, with the report marking the input as bounded. Artifact ZIP paths are checked before extraction. If artifacts are unavailable, the report explicitly says that evidence is incomplete rather than treating missing logs as passing tests.
 
 Failure clusters are triage hints, not automatic root-cause decisions. The report never edits source, skips tests, suppresses failures or changes release gates. Always inspect the original job step before making a code change.
+
+## Engineering delivery standard (owner-approved)
+
+This section is the canonical operating model for engineering throughput. It complements the existing fast-feedback scripts and workflows; it does not create a second backlog or weaken product/release gates.
+
+### Delivery objectives
+
+Optimize end-to-end lead time from defect/change detection to verified result, not typing speed. Prefer early, cheap, high-signal feedback; parallelize independent work; preserve deterministic evidence and full regression coverage. Spend deeper analysis effort on high-risk or ambiguous changes (authentication, provisioning, authorization, migrations, transactionality, data integrity and security), not on trivial edits.
+
+### Test and verification tiers
+
+1. **L0 — static/local preflight:** syntax, configuration/schema validation, lint/format checks where configured, shell validation and diff/safety checks. Run after each relevant edit.
+2. **L1 — focused tests:** unit and contract tests selected from changed modules and their consumers. Run after every code change.
+3. **L2 — integration acceptance:** HTTP/BFF, PostgreSQL, browser and cross-module tests for affected boundaries. Mandatory for changes crossing those boundaries; critical security/data paths require negative-path and integrity coverage.
+4. **L3 — full regression:** complete Event Core and Local Admin suites, supported Node matrix (22/24/26), browser and required acceptance lanes at release gates and scheduled/control checkpoints. L3 is never deleted, weakened, skipped, filtered or quarantined to obtain a green result.
+
+Test Impact Analysis may select L0–L2 for routine iteration only when dependency classification is complete and fail-safe. Unknown paths, classifier errors, workflow/config changes, shared contracts and uncertain impact must expand to all relevant lanes. Critical-path rules override narrow selection. A focused pass is not full-suite or release acceptance.
+
+### Parallel execution and isolation
+
+Run independent test lanes concurrently (target ceiling: 10 independent lanes, subject to available resources and safe isolation). Parallelism is allowed only with isolated databases/schemas, unique fixtures and identities, separate temp paths/ports/processes, and deterministic cleanup. Never parallelize destructive tests against shared state. Preserve each lane's exit status and exact commit SHA. Fail-fast stays disabled for independent diagnostic lanes when collecting all failures is more useful than stopping at the first one.
+
+### CI topology and queue discipline
+
+Reuse the existing fast-feedback workflow, impact classifier, combined parallel runner, source-tree CI and failure-analysis job before creating new tooling. Audit overlapping workflows for duplicate execution; deduplicate repeated work only when the same required assurance remains represented by a named required gate or reusable workflow. Do not remove independent security, PostgreSQL, browser, Node compatibility or full-regression coverage.
+
+Use concurrency cancellation only for superseded, non-authoritative fast runs where a newer commit provides the same signal. Do not cancel the only full-regression/release evidence run or any run needed to preserve a gate result. Do not manually dispatch Actions or create commits solely to trigger CI. If Actions are unavailable/queued, continue safe local/static work and report the wait as an infrastructure constraint, not a product test result.
+
+### Failure diagnosis and repair
+
+Classify every failure before editing: PRODUCT_DEFECT, TEST_DEFECT, INFRASTRUCTURE_DEFECT, CONTRACT_MISMATCH or UNKNOWN. Use the existing Failure Analyzer as a triage aid: compare exact-run artifacts, group signatures, identify the first failing step and source location, and link to original logs. Clusters are hypotheses, not root-cause proof. Reproduce the smallest failure, state competing hypotheses, change the narrowest responsible layer, then run focused, adjacent and risk-based integration tests. After two unsuccessful diagnostic iterations, stop speculative edits and perform a dedicated root-cause analysis. Every fixed bug receives a regression test unless a documented technical reason makes that impossible.
+
+### Change and review discipline
+
+Keep changes small, coherent and independently attributable. Avoid combining unrelated product, migration, test-infrastructure and documentation changes. Before editing, inspect current source, relevant tests, exact PR head and overlapping work; reuse completed evidence instead of repeating audits. Do not modify main, merge a PR, or change owner/business/security policy without the required authorization.
+
+### Evidence, metrics and context retention
+
+For each bounded change record: problem/classification, root cause, paths, commit SHA, focused and integration checks actually run, exact results, unverified gates, blocker and one next action in the existing Release Control. Tests not run remain AUTHORED_NOT_RUN/NOT_RUN; a missing job/log is not PASS. Preserve old broad-suite failures as a baseline until resolved; never relabel them as new regressions without comparison.
+
+Measure at least: queue wait, workflow/job duration, time to first useful failure, diagnosis time, fix-to-focused-pass time, fix-to-integration-pass time, rerun count, duplicate execution, failure recurrence and change failure rate. Establish a baseline before setting hard SLOs. Initial working targets (not guarantees): fast feedback p50 ≤5 minutes; typical defect classification/diagnosis ≤10 minutes; focused verification p50 ≤10 minutes. Revisit targets using observed data.
+
+### Implementation sequence
+
+A. Baseline workflow/job timings and duplicate test execution. B. Improve analyzer output and failure classification. C. Isolate parallel PostgreSQL/browser lanes and scale safe concurrency. D. Extend and validate dependency-to-test mapping, including fail-safe unknown handling. E. Automate evidence capture into the existing Release Control and report delivery metrics. Product MVP work continues in parallel; process optimization must not become a new open-ended project.
+
+### Current repository capability boundary
+
+Already present at this review: scripts/dev/test-fast.sh, scripts/dev/detect-test-impact.mjs, scripts/dev/test-impact.test.mjs, scripts/dev/analyze-test-diagnostics.mjs, scripts/dev/analyze-test-diagnostics.test.mjs, scripts/dev/collect-ci-diagnostics.sh, .github/workflows/key-os-fast-feedback.yml, source-tree CI and its failure-analysis lane. These provide focused CRM/provisioning lanes, changed-path classification, a combined parallel fast runner and bounded artifact analysis. Their presence does not prove complete dependency coverage, isolated parallel PostgreSQL capacity, queue optimization, metrics collection or automatic Release Control updates. Validate each gap before adding a replacement; do not duplicate existing scripts/workflows.
