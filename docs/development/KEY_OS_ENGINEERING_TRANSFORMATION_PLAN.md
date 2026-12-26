@@ -141,3 +141,30 @@ Do not optimize one metric in isolation. Faster tests that miss defects or reuse
 ## 12. Current execution boundary
 
 The first-agency MVP and PR #219 remain the immediate product context. This plan initially authorizes research, documentation and isolated evaluation only. Source-code integration or scope changes must be explicitly placed into the active Release Control sequence. Main remains unchanged; no PR is merged by this plan.
+
+
+## 13. Owner-approved engineering operating model — 2026-12-26
+
+This section records the agreed default method for developing KEY OS. It is subordinate to Release Control and does not authorize product-scope expansion, merge, deployment or changes to main.
+
+### 13.1 Optimize verified throughput
+
+Optimize elapsed time from a well-defined task to a verified, integrated capability—not lines of code, token minimization, commit count or raw test count. Spend more analysis and compute where uncertainty or failure cost is high (authorization, authentication, credentials, migrations, transactions, data integrity and security). Keep trivial edits proportionate. Reuse completed evidence and exact-SHA artifacts rather than repeating audits.
+
+### 13.2 Parallel engineering model
+
+Use up to five independent workstreams when real task independence exists: (1) backend/API/domain, (2) frontend/BFF/UX, (3) QA and acceptance, (4) architecture/donor/skills research, and (5) developer experience/CI automation. These are workstream roles, not a requirement to spawn five agents for every task. A single integrator owns task decomposition, shared contracts, branch integration, final diff review and Release Control updates.
+
+Independent code changes use isolated branches or worktrees, explicit file ownership and bounded interfaces. Do not let multiple workers edit the same file or shared state concurrently. Research and test execution may run in parallel without granting parallel write authority. Integrate small coherent slices; resolve conflicts centrally.
+
+### 13.3 Contract-first vertical delivery
+
+For each feature, trace the real path and define its contract before expanding implementation or acceptance fixtures: UI → BFF/proxy → Event Core route/authorization → domain/repository → PostgreSQL. Record roles, record scope, request/response, validation, errors, state transitions, audit/idempotency and negative cases. Then implement and test one end-to-end business vertical slice. Test doubles must derive from the real production contract; they must not invent endpoints, permissions, selectors or persistence behavior. A mock-backed browser test proves only the mocked boundary and must be labelled accordingly.
+
+### 13.4 Measured process improvement
+
+Use the Developer Feedback Loop as the operational test/CI standard. Establish a baseline, change one evidenced bottleneck at a time, pilot on a representative task, compare before/after and retain only repeatable gains without quality loss. Track lead time, feedback time, first-pass rate, rework rate, escaped defects, queue time, diagnosis time and reruns. Do not promise a multiplier before measurement.
+
+### 13.5 Tooling and safety boundaries
+
+Prefer the local reproducible development environment and existing scripts/dev tooling for fast iteration; retain GitHub Actions as independent authoritative CI evidence. Use GitHub MCP for repository/PR/CI operations and targeted file changes, not as a substitute for a local terminal when shell, full-repository search, diff, worktrees or local test execution are required. Do not claim local execution unless that environment is actually available and the command was run. Do not add a new tool/workflow when an existing one already provides the required assurance. Preserve full regression and release gates; parallelize only isolated tests. No merge, main modification, production deployment or real-data operation is authorized by this process standard.
