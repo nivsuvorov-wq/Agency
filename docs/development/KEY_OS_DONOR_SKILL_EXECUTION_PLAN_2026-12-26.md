@@ -351,3 +351,16 @@ The manager workload pilot is implemented on PR #219:
 - Exact corrected head `df2bdaf06fa78097b2198d39cf784c2e4c5e1491`: focused PostgreSQL acceptance passed on Node 22.23.4/24/26; CRM UI/BFF, Chromium browser, migration runner, credential lifecycle, opaque-session, provisioning and Argon2id lanes passed. Local Admin auth proxy/UI run also passed.
 - Broad Source Tree remains red with 66 Event Core and 47 Local Admin failures on all three Node versions. The added tests increased the suite totals by three and one respectively, with no increase in failed counts. Failure analysis remains 339 occurrences / 159 signatures, matching the preceding baseline. Do not misrepresent focused acceptance as full release readiness.
 - **Decision:** ACCEPT the aggregate implementation as a focused first-agency MVP capability on the draft branch. Keep PR #219 unmerged and main unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+## 17. Acceptance correction — inactive-owner workload coverage (2026-12-26)
+
+A post-implementation review found the initial G391 real-PostgreSQL fixture did not contain an inactive owner. Added a fourth fixture lead assigned to a separate inactive agent. The acceptance now proves:
+- The inactive agent's lead is not visible in the ordinary active-agent list.
+- The manager's agency queue includes the inactive-owner lead.
+- The workload response reports the correct inactive/unknown-owner count and excludes the inactive account from the active-agent rows.
+- The aggregate matches an independent SQL query over the complete database; fixture-specific assertions are scoped to the four HTTP acceptance lead IDs, because the PostgreSQL acceptance database also contains leads created by earlier acceptance stages.
+
+The test-first commit failed on the missing inactive-owner fixture, as intended. The initial expanded fixture exposed a stale manual-create row-count expectation; corrected it without changing product behavior. Exact corrected head `fd95675c47de30d25732f7181796a2dfb6822b1b` passed Event Core PostgreSQL acceptance on Node 22.23.4/24/26 and all focused first-agency, credential, session, provisioning and migration acceptance lanes. Fast Feedback, Local Admin auth UI and compatibility audit also passed.
+
+The broad Source Tree matrix remains red at the established 66 Event Core / 47 Local Admin failures across Node 22.23.4, 24 and 26 (339 extracted occurrences / 159 signatures). The new acceptance does not increase that baseline. This is a focused acceptance result, not production or release readiness.
