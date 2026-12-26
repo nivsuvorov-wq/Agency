@@ -103,7 +103,7 @@ test('Local Admin BFF forwards authenticated CRM traffic through the real Event 
   }
   assert.equal(ready, true, 'Local Admin must start with the Event Core proxy enabled');
 
-  const origin = base;
+  const origin = 'https://crm.local';
   const login = await fetch(base + '/api/auth/login', {
     method: 'POST',
     headers: { origin, 'content-type': 'application/json' },
