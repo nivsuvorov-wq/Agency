@@ -313,3 +313,17 @@ A real broad-suite failure provided a bounded test-maintenance pilot:
 
 **Pilot assessment:** the source-of-truth check plus targeted test repair is a useful process improvement. Continue only where each remaining failure has an independently demonstrated stale target or real product defect. Do not rewrite tests merely to match the desired result.
 
+
+
+## 14. First-agency pilot result — interaction history keyset pagination (2026-12-26)
+
+The first bounded product pilot selected after the donor/skills crosswalk is complete on the PR #219 working branch:
+
+- **Gap:** the agent interaction timeline fetched only one bounded list and had no continuation path for older history.
+- **Implementation:** stable keyset order `(occurred_at DESC, id DESC)`, timestamp+UUID cursor, PostgreSQL microsecond-preserving cursor serialization, page size 50, cursor index migration 027, strict HTTP query validation and agent-only assigned-lead scope. Local Admin appends further pages without dropping the already-rendered timeline and guards stale responses.
+- **Acceptance authored:** repository cursor-order/validation tests, HTTP cursor forwarding/malformed-cursor tests, UI contract coverage, and real-PostgreSQL HTTP acceptance for 55 records over 50+5 pages with no duplicates, plus manager denial and malformed-cursor rejection.
+- **Migration runner follow-through:** updated the explicit reviewed manifest allowlist and unit/guarded PostgreSQL acceptance contracts to 001–027. The real PostgreSQL rollback test now proves migration 027's index DDL and ledger row roll back together; recovery applies 027 exactly once; second run is idempotent.
+- **Exact-head evidence:** PR #219 commit `68c1c82c5cd1b1df3319910ab04de90af61f1ee2`; Fast Feedback `51953222866`, Local Admin auth UI `51953222855`, compatibility audit `51953222861` all SUCCESS. Source Tree `51953222857` has focused browser/PostgreSQL/provisioning/session/migration acceptance green, but broad Event Core (66 failures) and Local Admin (47 failures) matrices remain red with the same counts as the preceding G388 baseline.
+- **Pilot decision:** ACCEPT the bounded pagination implementation as source/contract/PG-acceptance complete on this draft branch; do not describe the overall product or PR as release-ready while broad Source Tree remains red. No React rewrite or donor code adoption was needed.
+- **Next step:** select one more real first-agency acceptance gap from the current branch and Release Control. Do not select deferred CRM platform features merely because their legacy tests are red; do not alter tests/gates without proven source ownership and product scope.
+
