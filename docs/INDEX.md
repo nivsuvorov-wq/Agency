@@ -25,11 +25,24 @@
 
 ## Продукт, решения и контекст
 
-- [Паспорт контекста проекта](PROJECT_CONTEXT_PASSPORT.md) — бизнес-контекст, роли и ограничения.
-- [Product Guardrails](product/KEY_OS_PRODUCT_GUARDRAILS.md) — границы первого релиза и условия PASS/WARN/BLOCK.
-- [Architecture Decision Register](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) — решения и открытые архитектурные вопросы.
+- [Паспорт контекста проекта](PROJECT_CONTEXT_PASSPORT.md) — подтверждённый бизнес-контекст и решения владельца.
+- [Product Guardrails](product/KEY_OS_PRODUCT_GUARDRAILS.md) — продуктовые принципы и ограничения первого релиза.
+- [Architecture Decision Register](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) — реестр owner-approved, частично решённых и открытых решений; статус фиксируется по каждому ID.
 - [Манифест продукта](../Манифест.md) — стратегическое видение, не реестр готовности функций.
-- [Рабочее соглашение](WORKING_AGREEMENT.md) — общие принципы взаимодействия; не задаёт отдельную очередь задач.
+- [Рабочее соглашение](WORKING_AGREEMENT.md) — делегирование и границы решений владельца; не задаёт отдельную очередь задач.
+
+## Канонические архитектурные основания
+
+Эти документы задают утверждённые границы и доменные решения. Не путать их с картой фактической реализации:
+
+- [Single agency / single legal entity](architecture/KEY_OS_SINGLE_AGENCY_SINGLE_LEGAL_ENTITY_DECISION_2026-10-31.md) — организационная граница; без multi-tenant модели.
+- [CRM deal / transaction model](architecture/KEY_OS_CRM_DEAL_ENTITY_CONTRACT_DRAFT_2026-11-01.md) — каноническая доменная модель сделки; имя файла с DRAFT не отменяет owner-approved статус, зафиксированный в inventory.
+- [Real-estate request and property domain](architecture/KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md) — утверждённый scope заявки и недвижимости первого релиза.
+- [Unified finance domain direction](architecture/KEY_OS_UNIFIED_FINANCE_DOMAIN_DECISION_AND_PLAN_2026-11-01.md) — утверждённое архитектурное направление Finance; не означает подключённый runtime.
+- [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) — единственная человекочитаемая карта текущего source/wiring state.
+- [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — машинное зеркало Catalog, не отдельный источник решений.
+
+Полная пофайловая классификация 92 документов в `docs/architecture/` находится в [Repository Cleanup Inventory §12](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md): 6 canonical decisions/maps, 31 architecture reference to verify against Catalog, 34 design proposals that are not authority, 20 historical references and 1 historical snapshot. Do not promote a reference or draft to canonical status without an explicit owner decision and an update to that inventory.
 
 ## Инженерный процесс
 
