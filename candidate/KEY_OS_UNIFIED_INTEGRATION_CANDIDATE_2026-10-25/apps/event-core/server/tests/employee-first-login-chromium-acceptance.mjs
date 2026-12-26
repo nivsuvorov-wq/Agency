@@ -197,6 +197,14 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
       }
     ]);
     const adminPage = await adminContext.newPage();
+    let employeeProvisionResponseStatus = null;
+    adminPage.on('response', response => {
+      try {
+        if (new URL(response.url()).pathname === '/api/auth/employees') {
+          employeeProvisionResponseStatus = response.status();
+        }
+      } catch {}
+    });
     await adminPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await adminPage.locator('#employeeProvisionPanel').waitFor({ state: 'visible', timeout: 20000 });
 
@@ -205,7 +213,15 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await adminPage.locator('#newEmployeeDisplayName').fill('Chromium E2E Agent');
     await adminPage.locator('#newEmployeeEmail').fill('');
     await adminPage.locator('#employeeProvisionSubmit').click();
-    await adminPage.locator('#temporaryPasswordResult').waitFor({ state: 'visible', timeout: 20000 });
+    await adminPage.waitForFunction(() => {
+      const result = document.querySelector('#temporaryPasswordResult');
+      const error = document.querySelector('#authError');
+      return Boolean((result && !result.hidden) || error?.textContent?.trim());
+    }, null, { timeout: 20000 });
+    const provisioningUiError = (await adminPage.locator('#authError').textContent()).trim();
+    assert.equal(provisioningUiError, '',
+      'employee provisioning UI failed (HTTP ' + employeeProvisionResponseStatus + '): ' + provisioningUiError);
+    await adminPage.locator('#temporaryPasswordResult').waitFor({ state: 'visible', timeout: 1000 });
     const temporaryPassword = (await adminPage.locator('#temporaryPasswordValue').textContent()).trim();
     assert.match(temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
 
