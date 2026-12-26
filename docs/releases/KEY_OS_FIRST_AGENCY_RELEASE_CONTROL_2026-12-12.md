@@ -8845,3 +8845,17 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No application code, test, workflow, migration or release gate changed in this investigation. PR #219 remains Draft/Open/Unmerged; base `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
 
 **G378 exit result: LOCAL_ADMIN_LEGACY_SOURCE_TARGET_MISMATCH_CONFIRMED / MVP_LEAD_EDIT_OUT_OF_SCOPE / EVENT_CORE_DEFERRED_FAMILIES_IDENTIFIED / ALL_67_FAILURES_NOT_YET_PROVEN_STALE / NO_RUNTIME_OR_TEST_CHANGES / BROAD_MATRIX_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G379 — latest focused integration and authentication CI results (2026-12-26)
+
+- Exact PR head under test: `87c27b79caf74ece35fd0087330ec6b0990375c4`; PR #219 remains Draft/Open/Unmerged; base `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`.
+- First CRM cycle integration compatibility audit run `51947269976`: **SUCCESS**. Assignment proof, contact-identity proof, contact-identity PostgreSQL acceptance and integration audit steps all completed successfully. This is test evidence only; it does not approve or activate the previously unapproved contact identity policy in the production MVP.
+- Local Admin authentication UI run `51947270023`: **SUCCESS**. Browser/proxy JavaScript syntax check and focused authentication UI/proxy contracts passed.
+- Fast Feedback run `51947269943`: still pending/queued at observation; affected-lane detection job `160611201664` queued, no result yet.
+- Source Tree CI run `51947269979`: pending with no jobs reported yet. No broad regression result is available for this head.
+- No application code, test, workflow, migration or release gate changed in this update. This is an evidence-only refresh. Do not interpret the two successful workflows as a complete MVP acceptance: source-tree regression and fast feedback are not yet reported.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G379 exit result: INTEGRATION_COMPATIBILITY_GREEN / ASSIGNMENT_AND_CONTACT_PROOF_TESTS_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / FAST_FEEDBACK_QUEUED / SOURCE_TREE_CI_PENDING / NO_PRODUCT_CODE_CHANGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
