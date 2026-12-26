@@ -160,3 +160,23 @@ Useful: explicit actor/entity scope checks, read/write policy separation, role-s
 Useful: context-aware activity feed, progressive loading, responsive empty/loading states, task creation and browser-level journey assertions. Compatibility limitation: the current KEY OS Local Admin is browser JavaScript (`app.js` + `crm-ui.js`), not React/react-admin. No direct component import is justified; treat as UI interaction reference unless a separately approved modernization decision changes the UI boundary.
 
 **Cross-donor decision:** no donor code, dependency or runtime is approved for adoption. Current KEY OS already has explicit SQL lead scope, manager/agent field separation, task read/mutation policy separation and focused tests. Use the NextCRM fixture style as a coverage checklist, then compare against existing tests before adding any new coverage. Do not build a second permission framework.
+
+## Twenty CRM — contact merge and CRM hygiene review (2026-12-26)
+
+**Upstream snapshot:** `twentyhq/twenty`, `main` commit `1c5b8aebc25416f5490cfecfd816f5ef48e8a400`. Root license is predominantly AGPLv3; separately marked packages may be MIT. The inspected server implementation and merge service are in the AGPLv3 portion. No code copied.
+
+Reviewed source:
+- `packages/twenty-server/src/engine/core-modules/record-crud/services/merge-many-records.service.ts`, blob `995e2e7094d263ab88183968c38d6f5da2c13a3e`.
+- `packages/twenty-server/test/integration/graphql/suites/object-generated/people-merge-many.integration-spec.ts`, blob `dd70ce6628512463f221e972a9b3e9e87f0fe15f`.
+- `packages/twenty-server/test/integration/graphql/utils/merge-many-operation-factory.util.ts`, blob `7a14993fe6da9e5cf1f02e338b819db987916f4f`.
+- `packages/twenty-server/src/database/commands/upgrade-version-command/2-54/constants/crm-hygiene-skill-content-before-merge-tool.constant.ts`, blob `b8a46ff48fe79422c49bc869dd52695f760e6a30`.
+
+Findings:
+- Merge UI supports preview/dry-run and explicit conflict-priority selection; integration tests cover linked records and field conflict handling.
+- Generic merge is gated by both update and destroy permissions and operates through a generic record merge runner. It is not KEY OS's non-destructive alias/compensating-unmerge contract.
+- CRM hygiene guidance says to show findings, fix only what the user approves, and not simulate a merge by copying fields and deleting a record.
+- **ADAPT:** preview-before-commit, explicit survivor/conflict choice, linked-record integration fixtures, negative permission tests and human approval.
+- **REJECT:** destructive merge/deletion semantics, generic object merge framework and direct source reuse. Licensing and stack also make import inappropriate for the current KEY OS runtime.
+- No dependency, skill or runtime code adopted.
+
+**Cross-donor decision:** contact identity is not a reason to import a full CRM merge subsystem. Keep KEY OS's provisional-contact, immutable relationship and alias-history design; complete source-writer/reader convergence before any route or cutover.
