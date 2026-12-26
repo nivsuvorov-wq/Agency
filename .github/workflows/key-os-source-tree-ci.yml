@@ -139,10 +139,20 @@ jobs:
         if: ${{ always() }}
         shell: bash
         run: |
-          set -euo pipefail
+          set +e
           cd "$CANDIDATE_ROOT/apps/event-core"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
+          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/event-core-root-install.log" 2>&1
+          install_status=$?
+          if [ "$install_status" -eq 0 ]; then
+            npm test > "$RUNNER_TEMP/event-core-root-tests.log" 2>&1
+            test_status=$?
+          else
+            test_status="$install_status"
+          fi
+          grep -E '^(not ok |# (tests|pass|fail|skipped)|ℹ |✖ )' "$RUNNER_TEMP/event-core-root-tests.log" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          if [ "$install_status" -ne 0 ]; then tail -n 80 "$RUNNER_TEMP/event-core-root-install.log"; fi
+          if [ "$test_status" -ne 0 ]; then grep -A 8 -B 2 -E '^(not ok |✖ |Error:|AssertionError)' "$RUNNER_TEMP/event-core-root-tests.log" | tail -n 240 || tail -n 100 "$RUNNER_TEMP/event-core-root-tests.log"; fi
+          exit "$test_status"
       - name: Event Core build
         if: ${{ always() }}
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core
@@ -150,15 +160,50 @@ jobs:
       - name: Event Core server unit and contract tests
         if: ${{ always() }}
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        shell: bash
         run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
+          set +e
+          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/event-core-server-install.log" 2>&1
+          install_status=$?
+          if [ "$install_status" -eq 0 ]; then
+            npm test > "$RUNNER_TEMP/event-core-server-tests.log" 2>&1
+            test_status=$?
+          else
+            test_status="$install_status"
+          fi
+          grep -E '^(not ok |# (tests|pass|fail|skipped)|ℹ |✖ )' "$RUNNER_TEMP/event-core-server-tests.log" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          if [ "$install_status" -ne 0 ]; then tail -n 80 "$RUNNER_TEMP/event-core-server-install.log"; fi
+          if [ "$test_status" -ne 0 ]; then grep -A 8 -B 2 -E '^(not ok |✖ |Error:|AssertionError)' "$RUNNER_TEMP/event-core-server-tests.log" | tail -n 240 || tail -n 100 "$RUNNER_TEMP/event-core-server-tests.log"; fi
+          exit "$test_status"
       - name: Local Admin unit and contract tests
         if: ${{ always() }}
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        shell: bash
         run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
+          set +e
+          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/local-admin-install.log" 2>&1
+          install_status=$?
+          if [ "$install_status" -eq 0 ]; then
+            npm test > "$RUNNER_TEMP/local-admin-tests.log" 2>&1
+            test_status=$?
+          else
+            test_status="$install_status"
+          fi
+          grep -E '^(not ok |# (tests|pass|fail|skipped)|ℹ |✖ )' "$RUNNER_TEMP/local-admin-tests.log" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          if [ "$install_status" -ne 0 ]; then tail -n 80 "$RUNNER_TEMP/local-admin-install.log"; fi
+          if [ "$test_status" -ne 0 ]; then grep -A 8 -B 2 -E '^(not ok |✖ |Error:|AssertionError)' "$RUNNER_TEMP/local-admin-tests.log" | tail -n 240 || tail -n 100 "$RUNNER_TEMP/local-admin-tests.log"; fi
+          exit "$test_status"
+      - name: Upload focused test diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: key-os-test-diagnostics-${{ github.sha }}-node-${{ matrix.node-version }}
+          path: |
+            ${{ runner.temp }}/event-core-root-*.log
+            ${{ runner.temp }}/event-core-server-*.log
+            ${{ runner.temp }}/local-admin-*.log
+          if-no-files-found: warn
+          retention-days: 14
 
   first-agency-ui-contracts:
     name: First-agency CRM UI and BFF contract acceptance
