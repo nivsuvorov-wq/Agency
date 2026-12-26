@@ -8911,3 +8911,17 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No production code, test threshold, workflow gate or main-branch content was weakened or removed. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
 
 **G381 exit result: TEN_AGENT_PROVISION_ACTIVATE_LOGIN_PASS / TEN_DISTINCT_PERSISTED_SESSIONS_AND_CSRF_TOKENS / REAL_POSTGRES16_BROWSER_JOURNEY_PASS / RATE_LIMIT_TEST_FIXTURE_ISOLATED_WITHOUT_THRESHOLD_CHANGE / FAST_FEEDBACK_9_OF_9_GREEN / FIRST_SLICE_ACCEPTANCE_GREEN / BROAD_MATRIX_3_OF_3_RED / 67_EVENT_CORE_AND_47_LOCAL_ADMIN_FAILURES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G382 — Engineering transformation strategy and donor/skills research (2026-12-26)
+
+- Added the subordinate Engineering Transformation Plan, Donor Evaluation Register, Skills Governance and Recursive Engineering Playbook under docs/development/.
+- Linked the standards from README, docs/INDEX.md, AGENTS.md and WORKING_AGREEMENT.md. Release Control remains the sole active task-order authority; these documents do not create a parallel backlog.
+- Initial donor reconnaissance: Keycloak (IAM), Twenty (CRM; mostly AGPLv3 with some enterprise-marked commercial files), Temporal (MIT durable workflows), and TigerBeetle (Apache-2.0 financial transaction database). These are research leads only; no donor code was copied, installed or integrated.
+- Initial skills.sh research reviewed Trail of Bits candidates: differential-review, supply-chain-risk-auditor, post-patch-validation, patching-bugs, agentic-actions-auditor, code-improver, pr-improver and skill-improver. Their source instructions and limitations were inspected. The current ChatGPT runtime does not expose a general skills.sh installer/activation API; no external skill is claimed installed.
+- Trail of Bits repository root license is CC BY-SA 4.0; skill text is not copied into KEY OS. The selected methods may be independently adapted subject to license and security review.
+- No application code, tests, workflows, migrations, runtime wiring, production settings or release gates changed. No tests were run for this documentation-only package.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: complete evidence-based donor/skill shortlist and then continue the current first-agency MVP/Source Tree failure work under the active Release Control order.
+
+**G382 exit result: ENGINEERING_STRATEGY_DOCUMENTED / DONOR_RESEARCH_REGISTERED / SKILLS_GOVERNANCE_DOCUMENTED / RECURSIVE_LOOP_DOCUMENTED / NO_EXTERNAL_SKILL_INSTALLED / NO_DONOR_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
