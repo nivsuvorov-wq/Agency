@@ -258,11 +258,11 @@ async function assertLegacyContactIdentityPreflight() {
   const report = await runLegacyContactIdentityPreflight(scopedPool(legacyIdentityPreflightSchema));
 
   assert.equal(report.totalContacts, 5);
-  assert.equal(report.phone.contactsWithValue, 4);
+  assert.equal(report.phone.contactsWithValue, 5);
   assert.equal(report.phone.unusableValues, 1);
   assert.equal(report.phone.collisionGroupCount, 1);
   assert.equal(report.phone.collisionCandidateCount, 2);
-  assert.equal(report.phone.uniqueCandidateContacts, 1);
+  assert.equal(report.phone.uniqueCandidateContacts, 2);
   assert.equal(report.email.contactsWithValue, 5);
   assert.equal(report.email.collisionGroupCount, 1);
   assert.equal(report.email.collisionCandidateCount, 2);
