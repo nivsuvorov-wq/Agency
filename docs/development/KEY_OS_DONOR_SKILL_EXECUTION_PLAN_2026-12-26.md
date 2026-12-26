@@ -299,3 +299,17 @@ Additional skill sources reviewed:
 - NextCRM-style multi-actor authorization test crosswalk: completed against KEY OS tests and real-PostgreSQL HTTP acceptance. Existing coverage already tests manager/agent/other-agent isolation, direct-ID denial, PII boundary, mutation denial, rollback and error propagation. No redundant test or authorization framework should be added.
 
 **Revised next action:** use the Implementation Catalog and Release Control to select the next actual MVP product gap or acceptance gap. Apply the Superpowers-derived planning/TDD/systematic-debugging/review method to that concrete task. Do not invent a donor integration merely to demonstrate reuse. If no donor improves the chosen gap, record NO_ADOPTION and preserve the existing implementation.
+
+## 13. First bounded process pilot — active reassignment contract test (2026-12-26)
+
+A real broad-suite failure provided a bounded test-maintenance pilot:
+
+- The test originally inspected Local Admin public/app.js and expected an obsolete currentAgentId variable.
+- The active index.html loads public/crm-ui.js; the current reassignment flow uses currentAssigneeId and explicit taskHandoffs. The test was therefore checking a non-active UI source, not the shipped first-agency UI.
+- Updated the test to assert that index.html loads crm-ui.js, then verify the active reassignment flow carries the current assignee, expected lead version and explicit task handoffs, and does not send booking-agent mutation fields. Existing HTTP/BFF authorization assertions remain.
+- The corrected test passed in the exact-head Source Tree diagnostics on Node 22.23.4, 24 and 26.
+- The broad Event Core matrix moved from 67 to 66 failures; Local Admin remains at 47. Extracted failure occurrences moved from 342 to 339 and distinct signatures from 160 to 159. This is one stale source-target mismatch removed, not a broad-suite resolution.
+- No product runtime behavior changed. No test was removed, skipped, weakened, filtered or quarantined.
+
+**Pilot assessment:** the source-of-truth check plus targeted test repair is a useful process improvement. Continue only where each remaining failure has an independently demonstrated stale target or real product defect. Do not rewrite tests merely to match the desired result.
+

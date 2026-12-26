@@ -8993,3 +8993,18 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G387 exit result: FIND_SKILLS_AND_SKILL_CREATOR_REVIEWED / AUTHZ_DONOR_CROSSWALK_COMPLETE / EXISTING_KOS_ACCEPTANCE_COVERS_DONOR_PATTERN / NO_REDUNDANT_TEST_OR_FRAMEWORK / NO_DONOR_CODE_ADOPTED / NEXT_ACTION_SELECT_REAL_MVP_GAP / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G388 — correct stale manager reassignment source-target test (2026-12-26)
+
+- The failing test read Local Admin public/app.js and expected an obsolete currentAgentId variable, while active index.html loads public/crm-ui.js. The active UI implements the current-assignee/version/taskHandoffs command and does not send booking-agent mutation fields.
+- Updated the test to inspect the active crm-ui.js loaded by index.html and preserve the HTTP/BFF checks. It now asserts currentAssigneeId, expected lead version, explicit taskHandoffs and absence of booking-agent mutation.
+- Exact-head Source Tree diagnostics on PR head abba13f889003f2ecd9fc5415b0ad70ef3c9f097 confirm the corrected test passes on Node 22.23.4, 24 and 26.
+- Broad Source Tree run 51950989309 remains failed in all three matrix jobs: Event Core 894 tests / 828 passed / 66 failed / 0 skipped; Local Admin 176 tests / 127 passed / 47 failed / 2 skipped. The counts are identical across Node 22.23.4, 24 and 26. Failure analyzer extracted 339 occurrences / 159 distinct signatures. Prior snapshot was 67 Event Core and 47 Local Admin failures; one stale-target failure was removed without weakening coverage.
+- Exact-head companion workflows: Fast Feedback 51950989106 SUCCESS; Local Admin authentication UI 51950989098 SUCCESS; CRM integration compatibility audit 51950989092 SUCCESS. Source Tree remains the only red workflow among these four.
+- Focused acceptance jobs in Source Tree run 51950989309 all succeeded: credential lifecycle + PostgreSQL browser acceptance; first-agency Chromium; CRM UI/BFF contracts; provisioning tests; Event Core and Local Admin PostgreSQL 16 acceptance; opaque-session tests; native Argon2id; migration runner, across Node 22.23.4/24/26 as applicable.
+- No test was deleted, skipped, weakened, filtered or quarantined; no CI gate removed. No production code/runtime behavior changed in this pilot.
+- PR #219 remains Draft/Open/Unmerged; base main SHA remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: continue selecting a real MVP gap from the Implementation Catalog and active Release Control, using the donor/skills execution plan. Do not force a donor adoption.
+
+**G388 exit result: STALE_REASSIGNMENT_TEST_TARGET_CORRECTED / TEST_PASS_NODE22_24_26 / EVENT_CORE_BROAD_FAILURES_67_TO_66 / LOCAL_ADMIN_BROAD_FAILURES_UNCHANGED_47 / FOCUSED_ACCEPTANCE_GREEN / FAST_FEEDBACK_GREEN / COMPATIBILITY_AUDIT_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / SOURCE_TREE_BROAD_MATRIX_RED / NO_TEST_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
