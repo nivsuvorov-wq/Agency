@@ -621,7 +621,7 @@ try {
   assert.equal(await agentPage.locator('[data-crm-lead="' + leadId + '"]').count(), 0,
     'former lead owner must no longer see the reassigned lead');
   const formerOwnerBuyerMatching = await fetch(baseUrl + `/api/crm/leads/${leadId}/buyer-matching`, {
-    headers: { cookie: '__Host-key_os_session=' + agentSession, origin: 'https://crm.local' }
+    headers: { cookie: '__Host-key_os_session=' + agentSession, origin: baseUrl }
   });
   assert.equal(formerOwnerBuyerMatching.status, 404,
     'former lead owner must lose buyer requirement and shortlist access after reassignment');
