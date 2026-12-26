@@ -30,15 +30,19 @@
 
 KEY OS фиксирует работу агентства и подтверждённые события. Система не владеет инвентарём застройщика, не меняет доступность квартир и не создаёт бронирование вместо застройщика.
 
-## Канонические архитектурные зоны
+## Архитектурные границы и реализация
 
-- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/` — Event Core: единственный владелец CRM API, бизнес-логики, авторизации, repositories и PostgreSQL.
-- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/` — Local Admin UI и BFF.
-- `apps/cfo-cockpit/`, `src/finance/`, `tests/finance/` — отдельная CFO/Finance наработка; не считать её подключённым финансовым runtime Event Core.
+Утверждённые архитектурные решения:
+
+- **Одна агентская компания / одно юридическое лицо**; multi-tenant SaaS не входит в текущий релиз.
+- **Event Core** — единственный владелец canonical CRM API, доменной логики, авторизации, repositories и PostgreSQL (Architecture Decision Register D-01).
+- **Local Admin** — клиентский UI и BFF; не создаёт независимый CRM backend или canonical write model.
+- **CFO/Finance** (`apps/cfo-cockpit/`, `src/finance/`, `tests/finance/`) — отдельная финансовая наработка; не считать её подключённым к Event Core финансовым runtime.
+
+Это архитектурные решения, а не утверждение о полной реализации или production acceptance. Фактическое состояние каждого capability, runtime wiring и SQL см. только в [Implementation Catalog](docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) и его [Source Manifest](docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json). Имя `candidate/` историческое: актуальный интегрированный кандидат находится в `main`, но наличие файла не доказывает доступность функции пользователю.
+
 - `spikes/` — изолированные эксперименты, не production runtime.
 - `archive/` и `releases/internal/` — исторические исходники и релизные артефакты, публично доступные в этом репозитории. Эти каталоги не ограничены правами доступа и не являются активной поставкой; не размещайте в них секреты или реальные данные клиентов.
-
-Имя `candidate/` историческое: актуальные интегрированные исходники находятся там и присутствуют в `main`. Наличие модуля в каталоге не доказывает runtime wiring или acceptance.
 
 ## Правила проверки
 
