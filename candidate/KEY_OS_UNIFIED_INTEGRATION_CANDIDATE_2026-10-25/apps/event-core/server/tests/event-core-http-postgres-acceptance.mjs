@@ -1026,6 +1026,9 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       'SELECT assigned_to, assignment_version, status FROM key_tasks WHERE id=$1',
       [handoffTaskId]
     );
+    const handoffTaskDetails = await pool.query(
+      'SELECT due_at, priority FROM key_tasks WHERE id=$1', [handoffTaskId]
+    );
     assert.deepEqual(handoffLeadBefore.rows[0], {
       responsible_user_id: agentId, assignment_version: 2, responsible_id: ''
     });
@@ -1047,8 +1050,8 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.deepEqual(handoffPreview.tasks[0], {
       taskId: handoffTaskId,
       assignedTo: agentId,
-      dueAt: handoffTaskBefore.rows[0].due_at,
-      priority: handoffTaskBefore.rows[0].priority,
+      dueAt: handoffTaskDetails.rows[0].due_at.toISOString(),
+      priority: handoffTaskDetails.rows[0].priority,
       taskVersion: 1
     });
     assert.equal(JSON.stringify(handoffPreview).includes('HTTP handoff acceptance task'), false);
