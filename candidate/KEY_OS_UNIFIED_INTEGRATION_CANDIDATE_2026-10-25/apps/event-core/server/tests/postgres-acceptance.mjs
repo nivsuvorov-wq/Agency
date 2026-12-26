@@ -397,7 +397,7 @@ async function assertLegacyIdentityBackfillPreservesCollisionCandidates(fixture)
   assert.ok(result.rows.every((row) => row.normalized_value === fixture.email));
   const contacts = await client.query(
     'SELECT id::text AS id, merged_into_contact_id FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY id',
-    [fixture.ids.slice(0, 2)]
+    [fixture.ids]
   );
   assert.deepEqual(contacts.rows.map((row) => row.id), [...fixture.ids].sort(),
     'migration must preserve all four fixture contacts, including the two non-collision controls');
