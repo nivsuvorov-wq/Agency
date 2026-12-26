@@ -8875,3 +8875,22 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
 
 **G380 exit result: MANAGER_ASSIGNMENT_PREVIEW_RACE_FIXED / REGRESSION_TEST_ADDED / FAST_FEEDBACK_9_OF_9_GREEN / CRM_NODE_22_24_26_GREEN / PROVISIONING_NODE_22_24_26_GREEN / FIRST_SLICE_ACCEPTANCE_GREEN / BROAD_MATRIX_3_OF_3_RED / 67_EVENT_CORE_AND_47_LEGACY_LOCAL_ADMIN_FAILURES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G381 — ten-agent HTTP login acceptance and exact-head regression refresh (2026-12-26)
+
+- Exact PR head: `cf8fb1520b4d68f992ef06418916fee867ab4953`; base `main`: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- At the immediately preceding test head, the new ten-agent credential acceptance reached a real rate-limit response (`429 too_many_attempts`) because all synthetic agents were assigned the same trusted client key. This was a test-fixture collision, not a password or credential-storage failure. The harness now assigns a distinct synthetic trusted client key per employee while keeping each employee's activation and login on the same simulated device. The test still exercises the shared PostgreSQL limiter; no production threshold or runtime policy was relaxed.
+- Safe failure diagnostics now include the synthetic username, HTTP status and public error code, never passwords, activation tokens, cookies or hashes.
+- Current-head CI:
+  - Fast Feedback `51948332603`: **SUCCESS**.
+  - Local Admin authentication UI `51948332576`: **SUCCESS**.
+  - First CRM cycle integration compatibility audit `51948332563`: **SUCCESS**.
+  - Source Tree CI `51948332570`: **FAILURE** in all three broad source/unit matrix lanes (Node 22.23.4, 24 and 26); each failed Event Core server unit/contracts and Local Admin unit/contracts.
+- Current-head focused acceptance lanes passed: employee credential lifecycle and real PostgreSQL 16 browser acceptance (including activation and real HTTP login for all ten distinct agent accounts); first-agency Chromium browser acceptance; first-agency CRM UI/BFF contracts; Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance on Node 22.23.4/24/26; provisioning focused tests on Node 22.23.4/24/26; opaque-session resolver unit/PostgreSQL 16 tests on all three Node versions; native Argon2id runtime on all three Node versions; migration-runner PostgreSQL 16 acceptance.
+- Exact Source Tree diagnostics artifact `17912670640`: Event Core **894 tests / 827 passed / 67 failed / 0 skipped**; Local Admin **176 tests / 127 passed / 47 failed / 2 skipped**. Extractor reported 342 cross-version failure occurrences and 160 distinct signatures; repeated failures across Node versions are not unique tests. The same 67/47 clusters remain as in G380; no new Node-specific difference is established.
+- The focused first-agency journey and all ten real HTTP login/session/principal checks are now green. This materially strengthens the internal MVP evidence, but does not close the broad source regression gate or constitute production readiness. No test was removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
+- No production rate-limit policy was changed. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G381 exit result: TEN_AGENT_ACTIVATION_AND_REAL_HTTP_LOGIN_GREEN / FIRST_AGENCY_CHROMIUM_GREEN / CRM_BFF_GREEN / POSTGRES_ACCEPTANCE_GREEN / FAST_FEEDBACK_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / CRM_INTEGRATION_AUDIT_GREEN / BROAD_SOURCE_TREE_3_OF_3_RED_WITH_EXISTING_67_EVENT_CORE_AND_47_LOCAL_ADMIN_FAILURES / NO_TEST_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
