@@ -8789,3 +8789,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No workflow/test was changed in this measurement step. main unchanged; PR #219 remains Draft/Open/Unmerged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G374 exit result: CI_TIMINGS_MEASURED_SINGLE_SAMPLE / DUPLICATE_TEST_EXECUTION_CONFIRMED / FAST_FEEDBACK_PASS / SOURCE_TREE_BROAD_MATRIX_FAILS_3_OF_3 / FIRST_SLICE_ACCEPTANCE_LANES_PASS / REQUIRED_CHECK_CONFIGURATION_PERMISSION_BLOCKER / NO_GATES_REMOVED / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+### G375 — make CI failure extraction completeness explicit (2026-12-26)
+
+- Failure Analyzer now compares the test runner's reported failure total with the number of failures actually extracted from each diagnostic log. A mismatch is surfaced in the report's extraction-check column and a dedicated warning section; the warning explicitly says the report is incomplete and directs reviewers back to the original job log. Missing runner totals remain unavailable rather than being treated as a match. This improves triage visibility only; it does not change test outcomes or release gates.
+- Added regression coverage for both mismatch and exact-match cases in `scripts/dev/analyze-test-diagnostics.test.mjs`; analyzer implementation is in `scripts/dev/analyze-test-diagnostics.mjs`.
+- Exact PR head: `aa2f258aeb7425927280500f4ae3d46fa5c34327`; base: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Fast Feedback run `51945758208`: **SUCCESS**. All 9 jobs passed, including Node 22.23.4/24/26 CRM and provisioning contracts, combined parallel runner, classifier and developer-container validation. The latter executed `node --test scripts/dev/analyze-test-diagnostics.test.mjs` and completed successfully.
+- Local Admin authentication UI run `51945758258`: **SUCCESS**. First CRM cycle integration compatibility audit run `51945758206`: **SUCCESS**.
+- Source Tree CI run `51945758249`: **FAILURE**, with the three broad source-integrity/unit/build matrix jobs failing on Node 22.23.4, 24 and 26. First-agency Chromium, CRM UI/BFF, employee credential lifecycle/PostgreSQL browser, focused provisioning, opaque sessions, native Argon2id, Event Core/Local Admin PostgreSQL 16 and migration-runner acceptance lanes passed. Failure-analysis collection/report publication completed successfully; artifact `17911181579`.
+- These broad-suite failures remain an existing release blocker and are not represented as caused or fixed by this diagnostics change. No tests were removed, skipped, weakened, filtered or quarantined. No workflow gates were removed. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G375 exit result: FAILURE_EXTRACTION_MISMATCH_WARNING_IMPLEMENTED / REGRESSION_TESTS_PASS / FAST_FEEDBACK_9_OF_9_GREEN / FIRST_SLICE_ACCEPTANCE_LANES_GREEN / BROAD_MATRIX_3_OF_3_RED / FAILURE_REPORT_PUBLISHED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
