@@ -4,7 +4,7 @@
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file alone controls work order, acceptance gates, blockers and release status. `docs/PROJECT_STATE.md` is a compact navigation summary, not a competing plan.
-- **Current workstream:** No item is ACTIVE. RC-0.3 — route, role and action contract — is DONE_SOURCE; its documentation-only checkpoint PR #229 merged to `main` at `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`. Item 0B remains DONE_SOURCE (PR #227). RC-0.4 and RC-0.5 remain DEFERRED; no downstream item is activated by this closeout.
+- **Current workstream:** No product item is ACTIVE. RC-0.3 is DONE_SOURCE. RC-0.4 and RC-0.5 remain DEFERRED; this policy update does not silently activate either gate. The next product task must be selected in this Release Control and produce a bounded MVP vertical slice, not another broad audit.
 - **Latest RC-0.3 checkpoint:** PR #229 is CLOSED / MERGED. Squash merge commit: `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`. Exactly 3 documentation files changed; no product source, tests, SQL, migrations, workflows, runtime configuration or deployment changed. Product PR #219 remains separate and untouched.
 - **Documentation model added:** `docs/PROJECT_STATE.md` (quick context/navigation), `docs/development/KEY_OS_ENGINEERING_GUIDE.md` (concise operating standard); AGENTS/README/INDEX now direct progressive reading.
 - **Latest completed verification evidence (older PR head `bd6815dce3e7645f28c1407903c253eb37ffdb72`):** Fast Feedback SUCCESS (run 51993324011); Local Admin authentication UI SUCCESS (51993323940); CRM compatibility audit SUCCESS (51993324024). Source Tree CI FAILURE (51993323926): PostgreSQL acceptance, migration runner, native Argon2id, credential lifecycle/browser and CRM UI/BFF jobs passed; source-integrity/unit/build failed on Node 22/24/26. These results are historical evidence for that tested snapshot, not the current PR head or release approval.
@@ -276,8 +276,8 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 | Verification | Static source inspection only. Test sources remain AUTHORED_NOT_RUN / NOT_RUN. No tests, GitHub Actions, runtime, browser, PostgreSQL, migration, deployment or production acceptance were executed. |
 | Process deviation | No new process deviation during this RC-0.3 source review. The earlier PR #228 check-run metadata-query deviation remains recorded in its historical checkpoint; do not repeat it. |
 | Blockers / decisions | The source map is reconciled, but the listed implementation gaps remain. FIELD-04/05 and free-text/retention questions require owner policy in RC-0.4. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
-| Next action | None for RC-0.3. All unresolved implementation and owner-policy items remain explicitly carried to RC-0.4 or later gates; no downstream gate is activated. |
-| Explicitly not authorized | No application-code change, test execution, GitHub Actions, migration execution/activation, deployment, real-client data access, branch deletion or history rewriting. PR merging is covered by the standing owner delegation and remains subject to Release Control scope and readiness gates. |
+| Next action | Select and activate the smallest eligible MVP vertical slice in this Release Control after resolving only its necessary existing owner decisions. Do not reopen unrelated deferred decisions or start another repository-wide audit. |
+| Explicitly not authorized | This policy checkpoint does not itself authorize application-code changes, deferred migrations, deployment, real-client data access, branch deletion or history rewriting. Relevant isolated local tests are permitted only within a subsequently ACTIVE item. GitHub Actions restrictions remain as stated in §6. PR merging follows standing delegation. |
 
 
 ## 5. Product boundaries and decisions
@@ -301,9 +301,9 @@ Open decisions must be reconciled against existing owner comments and canonical 
 3. **No activity for activity's sake.** No speculative feature, adjacent refactor, repeated audit, new PR or new tracker unless a concrete gap in the active item requires it.
 4. **Draft is not done.** An open or Draft PR is parked candidate work, not a shipped capability. Review it against the standing merge-delegation criteria. If fully ready, mark it Ready and merge without per-PR approval; otherwise preserve its Draft/blocked state and record the exact blocker. Branch deletion and migration activation remain separately gated.
 5. **Truthful verification.** Record exactly what was run, on which SHA, and its result. Otherwise state `NOT_RUN` or `AUTHORED_NOT_RUN`.
-6. **Actions and tests are owner-locked.** Do not dispatch, trigger, rerun or check GitHub Actions; do not run local tests or acceptance commands. This prohibition remains in force even if quota availability changes. Only a separate explicit owner instruction may change it. Documentation commits are not permission to execute or inspect CI.
+6. **Testing is part of authorized engineering work.** For an ACTIVE item, run relevant local L0–L2 tests in isolated non-production environments and parallelize up to ten independent lanes only when isolation is proven. Run L3 at the control points defined by the item. Never use production/shared databases or real client data. GitHub Actions must not be manually dispatched, rerun or inspected through prohibited check-run metadata; use normal PR-triggered workflows when available and respect quota/outage restrictions. If a required gate cannot run, record the exact blocker; do not mark acceptance.
 7. **No unsafe environments.** No production/shared database, real client data, unapproved migration, deployment or runtime operation.
-8. **Minimal change.** One bounded change at a time. No parallel implementation stacks.
+8. **Bounded parallel delivery.** One active Release Control item and one integrator; up to five independent, isolated workstreams may execute sub-tasks under that item. No competing backlog, overlapping file ownership or unintegrated parallel stacks.
 9. **No silent policy decisions.** Unresolved product/permission decisions stay blocked until their existing owner decision is reconciled or a focused owner decision is obtained.
 
 
@@ -320,7 +320,7 @@ This protocol is binding for every development, audit, planning and continuation
 **One-task execution boundary**
 - Exactly one backlog item may be ACTIVE. Subtasks are allowed only when they directly produce that item's stated output.
 - Before each action, verify that it advances the active item's exit criteria. If not, do not perform it; record a newly discovered issue under the appropriate existing backlog item or blocker.
-- No scope expansion, parallel workstream, duplicate implementation, new roadmap, tracker or audit document without a concrete gap and explicit owner authorization.
+- No scope expansion, duplicate implementation, new roadmap, tracker or audit document without a concrete gap. Up to five bounded workstreams and ten isolated test lanes are permitted by the Engineering Guide when they directly advance the active item's exit criteria.
 - A finding does not automatically authorize a code change. Record evidence, impact and proposed disposition; continue only within the active item's authority.
 - Preserve the existing no-tests/no-Actions constraint until the owner explicitly changes it and the CI limitation is resolved. No test, workflow, runtime, browser, database, migration or deployment execution is implied by static inspection.
 
@@ -341,10 +341,16 @@ A completed item is not repeated because a new session starts, context is missin
 Before ending a bounded work session, update this same Release Control in the same workstream. Record the last completed action, files/PRs/SHAs examined or changed, exact findings, what was deliberately not done, active item status, blockers and one next action. If work is interrupted before a result is established, leave the item ACTIVE or BLOCKED and record the precise stopping point; never mark it complete by implication.
 
 **Owner-facing continuation rule**
-When the owner says “continue”, “go ahead” or equivalent, resume the one recorded next action. Do not reinterpret the request as permission to redesign, re-audit, broaden scope, run tests, activate deferred work, delete branches or change architecture. PR merging is governed by the permanent standing owner delegation above: merge every PR that passes its readiness criteria without asking for per-PR approval. If a necessary action is outside the recorded task scope or a separate gate, stop and record the precise blocker.
+When the owner says “continue”, “go ahead” or equivalent, resume the one recorded next action. Do not redesign, repeat audits or activate deferred product gates by implication. Running relevant isolated local tests is part of an authorized active engineering item under rule 6. PR merging is governed by the permanent standing owner delegation above. If a necessary action is outside task scope or a separate gate, record the precise blocker.
 
 **Drift recovery rule**
 If the assistant notices that it has started work outside the active item, it must stop immediately, not defend or extend the detour. Re-read this control, identify the exact point of drift, record any useful finding under the correct existing item, and resume the last valid checkpoint. The owner should not have to diagnose and correct the drift.
+
+## 6A. Mandatory MVP execution standard
+
+The Engineering Guide is binding for all work under an ACTIVE item. Deliver complete vertical business slices, not isolated layers. Before implementation, establish the contract and acceptance scenarios; search task-relevant skills.sh/installed skills and mature open-source donors; use up to five genuinely independent workstreams with one integrator; and run up to ten isolated test lanes where safe. If an actual multi-agent runtime or skills.sh access is unavailable, disclose that limitation and do not claim it was used. Donor/skill research must be bounded by the active slice. Record Adopt / Adapt / Reject and exact provenance for donor decisions. Documentation is supporting evidence, not a progress metric.
+
+**MVP progress metric:** count complete, wired, tested and accepted user-visible business scenarios on exact SHAs. Do not count documents, commits, open PRs, authored-but-unrun tests or source-only components as accepted MVP progress.
 
 ## 7. Task lifecycle and update protocol
 
