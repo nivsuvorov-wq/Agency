@@ -151,7 +151,7 @@ test('direct new-to-closed and unknown transitions are rejected', async () => {
   })), /invalid_status_transition/);
   await assert.rejects(createCrmRepository(pool).transitionLeadStatus(input({
     status: 'qualified'
-  })), /invalid_status_transition/);
+  })), /invalid_operational_lead_status/);
 });
 
 test('same status is a no-op without version or audit mutation', async () => {
