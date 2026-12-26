@@ -183,7 +183,8 @@ function readCrmUrlState() {
 }
 function restoreCrmWorkspaceUrlState() {
   const parsed = readCrmUrlState();
-  const allowedTabs = ['details','actions','timeline','matching','relations'];
+  const allowedTabs = crmState.user?.role==='agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
+  if (crmState.user?.role==='agent' && parsed.recordTab === 'timeline') parsed.recordTab = null;
   
   crmState.selectedLeadId = parsed.recordId && crmState.leads.some(item => item.lead_id === parsed.recordId) ? parsed.recordId : (crmState.leads[0]?.lead_id || null);
   crmState.recordTab = allowedTabs.includes(parsed.recordTab) ? parsed.recordTab : 'details';
@@ -517,7 +518,7 @@ function renderCrmWorkspace() {
       esc(selected.interest || 'Не указана') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></section>';
-    const allowedTabs = (manager || agent) ? ['details','actions','timeline','matching','relations'] : ['details','actions','matching','relations'];
+    const allowedTabs = manager ? ['details','actions','timeline','matching','relations'] : ['details','actions','matching','relations'];
     if (!allowedTabs.includes(crmState.recordTab)) crmState.recordTab = 'details';
     const activeTab = crmState.recordTab;
     const tabLabels = { details: 'Данные', actions: 'Действия', timeline: 'История', matching: 'Подбор', relations: 'Связи' };
@@ -532,7 +533,7 @@ function renderCrmWorkspace() {
     detail = tabs +
       panel('details', detailsPanel) +
       panel('actions', actionsPanel) +
-      ((manager || agent) ? panel('timeline', renderLeadTimelinePanel(selected)) : '') +
+      (manager ? panel('timeline', renderLeadTimelinePanel(selected)) : '') +
       panel('matching', matchingPanel) +
       panel('relations', renderLeadRelationsPanel(selected));
   }
@@ -706,7 +707,7 @@ async function loadCrmWorkspace() {
   try {
     const identity = await crmRequest('/api/crm/me');
     crmState.user = identity.user;
-    if (!['agent', 'manager'].includes(crmState.user?.role)) {
+    if (!crmState.user?.role === 'manager') {
       crmState.leads = []; crmState.tasks = [];
     } else {
       await loadCrmLeads({ append: false, render: false });
@@ -838,7 +839,7 @@ document.addEventListener('click', async event => {
   const recordTab = event.target.closest('[data-crm-record-tab]');
   if (recordTab) {
     const tab = recordTab.dataset.crmRecordTab;
-    const allowed = ['details','actions','timeline','matching','relations'];
+    const allowed = crmState.user?.role === 'agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
     if (!allowed.includes(tab)) return;
     crmState.recordTab = tab;
     writeCrmUrlState();
