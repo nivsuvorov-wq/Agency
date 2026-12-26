@@ -9386,3 +9386,44 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Next action: do not restart broad Source Tree archaeology across the already inventoried deferred/legacy clusters. Resume the G387/G406 execution order: select one concrete next first-agency MVP gap from the current branch and Release Control, then apply the bounded skill/donor method. Reopen a broad failure only when an exact source trace shows it affects an active first-slice path or a mandatory release gate. Keep the broad gate red and visible; do not suppress tests or implement deferred runtime surfaces as a CI workaround.
 
 **G410 result: FIRST_SLICE_CRM_FIXTURE_RECONCILED / FAST_AND_TARGETED_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G411 — fifth bounded first-agency pilot: interaction without mandatory follow-up (2026-12-26)
+
+**Gap and governing contract**
+- The active interaction command and agent form required a next task for every interaction.
+- The first-agency operating process allows a recorded interaction to end with either a next task or an explicit reason why no next task is required.
+- Selected only this ordinary lead-interaction path. No showing/no-show, calendar, workflow, notification or Finance runtime was activated.
+
+**Skill/donor decision**
+- Applied TDD/test-first, closed API contract, server-side validation, systematic debugging and exact-head verification discipline.
+- NextCRM: ADAPT previously reviewed resource-scoped authorization and negative-path test patterns only; no code copied.
+- Atomic CRM: REJECT as a backend transaction donor; its UI stack does not prove KEY OS PostgreSQL transaction, lead locking, trusted principal or idempotency behavior.
+- Twenty: no matching native command contract. Temporal/workflow engine rejected as unnecessary for a synchronous single-transaction command.
+- Research: `docs/development/KEY_OS_INTERACTION_NO_NEXT_ACTION_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
+
+**Implementation**
+- `recordInteractionAndCreateTask` now accepts exactly one of two shapes: validated `nextTask`, or non-empty `noNextActionReason` (maximum 200 characters).
+- The reason is persisted in the existing interaction `outcome` field; no migration, table or dependency was added.
+- No-task variant writes one interaction and one interaction audit event; it does not insert a task or task-created audit event. The response exposes `taskId: null`.
+- Idempotency replay validates the taskless record shape, single interaction audit, absence of task and exact payload; payload drift remains a conflict.
+- HTTP retains strict body allowlist, trusted actor/contact resolution, assigned-lead scope, named action and CSRF/Origin verification; both payload variants are mutually exclusive.
+- Local Admin offers a next-task toggle and requires a reason when the user chooses not to create a task.
+- Existing task-backed interaction behavior remains supported.
+
+**Commits**
+- Repository: `53c933bb7253652114d3af79413e35b5af08cd46`.
+- HTTP: `4d94fdaae79997c8072cf3cbcd351a8d53d1d018`.
+- UI: `f4e970c521fe25a4bef3f1459a5bebc0b481d829`.
+- Repository tests: `05fc983aa3c7274ade1f0d8fe296e7bb1bdd5778`.
+- HTTP tests: `4a4a2324935fecd273fc20fe29fc42433a1145ba`.
+- UI tests: `13d668396b72289646ae113484f63ffc02165f8e`, `b523b759aa2d44640de7b5b81d878dba7f369c8b`.
+- Research: `874fb3a60bbb9cdb9008c499888fdcc4e4d71ede`.
+- Execution plan checkpoint: `9d0f0b6c3834377d0e0f60517e723641cb569270`.
+
+**Verification state**
+- Exact PR head at G411 documentation checkpoint is pending final read-back.
+- CI for the exact code/documentation head is pending; no PASS claim is made. Read Fast Feedback, Local Admin auth UI, CRM compatibility audit and Source Tree, including Event Core PostgreSQL 16 and browser acceptance for both command variants.
+- Do not merge or deploy. PR #219 remains Draft; `main` unchanged.
+- Broad Source Tree deferred/legacy failures remain an independent release blocker and must remain visible.
+
+**G411 result: NEXT_FIRST_AGENCY_GAP_SELECTED / SKILL_DONOR_RESEARCH_RECORDED / INTERACTION_NO_TASK_VARIANT_IMPLEMENTED / TESTS_ADDED / EXACT_HEAD_CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
