@@ -212,7 +212,7 @@ try {
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor();
 
-  const managerLeadText = await managerPage.locator('.crm-workspace').innerText();
+  const managerLeadText = await managerPage.locator('#crmWorkspace').innerText();
   assert.equal(managerLeadText.includes(lead.contact_name), false, 'manager UI must not expose customer identity');
   assert.equal(managerLeadText.includes(lead.contact_phone), false, 'manager UI must not expose the customer phone');
   assert.equal(managerLeadText.includes(lead.contact_email), false, 'manager UI must not expose the customer email');
