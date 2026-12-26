@@ -69,7 +69,7 @@ export function createObjectFieldMetadataRepository(pool) {
         FROM key_object_metadata o LEFT JOIN key_field_metadata f
         ON f.object_metadata_id=o.id AND f.is_active=true
         WHERE o.object_key=$1 AND o.is_active=true GROUP BY o.id LIMIT 1`, [objectKey]);
-      return result.rows[0] ? mapObject(result.rows[0]) : null;
+      return result.rows[0] ? mapObject(filterVisibleFields(result.rows[0], principal.role)) : null;
     },
     async createCustomField(principal, objectKey, input) {
       validateManager(principal);
