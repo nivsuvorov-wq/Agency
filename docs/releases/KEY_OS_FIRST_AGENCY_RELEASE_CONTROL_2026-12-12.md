@@ -9627,3 +9627,24 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The broad Source Tree failure is not a reason to expand legacy Finance, deal documents, calendar or old shell UI into the first-agency runtime.
 
 **G417 result: SHORTLIST_NAVIGATION_RACE_FIXED / FAST_FEEDBACK_GREEN / AUTH_UI_GREEN / CRM_COMPATIBILITY_GREEN / FIRST_AGENCY_BROWSER_GREEN_WITH_FAKE_UPSTREAM / PG_PROVISIONING_AND_FIRST_SLICE_GATES_GREEN / BROAD_SOURCE_TREE_3_OF_3_RED_ON_DEFERRED_CONTRACT_DRIFT / BUYER_MATCHING_READ_POLICY_DECISION_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G418 — owner-approved engineering operating model recorded (2026-12-26)
+
+**Decision recorded**
+- Adopt the Engineering Transformation Plan §13 and Developer Feedback Loop execution refinements as the default engineering operating model for KOS CRM / KEY OS.
+- Optimize verified end-to-end delivery time, not code volume or token economy. Spend deeper analysis/compute on high-risk and ambiguous work; avoid repeated audits when exact-SHA evidence already exists.
+- Use up to five genuinely independent workstreams (backend/API, frontend/BFF, QA/acceptance, architecture/donor research, DevEx/CI), with one integrator responsible for decomposition, contracts, shared-file boundaries, integration and Release Control. Isolated branches/worktrees and explicit file ownership are required for parallel code changes.
+- Use up to ten independent test lanes only where database, fixtures, identities, ports, temporary paths and cleanup are isolated. Ten is a ceiling, not a mandatory target. Preserve all L0–L3 assurance and exact-SHA evidence.
+- Apply contract-first vertical delivery: trace UI → BFF → Event Core route/authorization → domain/repository → PostgreSQL before expanding mocks or acceptance tests. Fixtures must reflect production contracts. Mock-backed browser tests must not be described as real API or persistence acceptance.
+- Prefer the existing Dev Container and scripts/dev/test-fast.sh for local feedback when actually available; GitHub Actions remains independent CI evidence. GitHub MCP remains useful for repository/PR/CI operations, not a substitute for local terminal capabilities where those are required.
+- Automate CI failure grouping and diff/contract review where existing tooling can provide it; do not duplicate workflows or create commits solely to trigger CI. After two unsuccessful diagnostic iterations, stop speculative edits and investigate root cause.
+- Measure lead time, feedback time, first-pass rate, rework, escaped defects, queue time, diagnosis time and reruns. Do not claim a multiplier without measured comparison.
+
+**Scope and safety**
+- This is a process decision, not a product feature or a new product backlog. Product task order remains governed solely by this Release Control.
+- No test may be removed, skipped, filtered, quarantined or weakened to improve status. Full regression and security/data-integrity gates remain intact.
+- No merge, deployment, production migration, real-data operation or change to main is authorized by this entry.
+- PR #219 remains OPEN / DRAFT / UNMERGED; exact current PR head and CI must be checked before further product changes. Existing buyer-matching uncertainty is not resolved by this process decision.
+
+**G418 result: ENGINEERING_OPERATING_MODEL_APPROVED_AND_DOCUMENTED / L0_L3_GATES_PRESERVED / FIVE_WORKSTREAM_CEILING / TEN_ISOLATED_TEST_LANE_CEILING / SINGLE_INTEGRATOR / CONTRACT_FIRST / MAIN_UNCHANGED / PR219_DRAFT / NOT_PRODUCTION_READY.**
