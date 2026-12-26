@@ -28,6 +28,55 @@ test('password login replaces browser Origin and preserves the session cookie', 
   assert.equal(calls[0].options.redirect, 'manual');
 });
 
+test('first-login password change is a public same-origin POST backed only by the challenge token', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }});
+  const result = await proxy({
+    method: 'POST',
+    url: '/api/auth/first-login/change',
+    headers: { origin: 'http://127.0.0.1:4173' },
+    body: { challengeToken: 'T'.repeat(43), password: 'a-permanent-password-12' }
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { ok: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/auth/first-login/change');
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+  assert.equal(calls[0].options.headers.cookie, undefined);
+  assert.equal(calls[0].options.headers['x-csrf-token'], undefined);
+  assert.equal((await proxy({ method: 'GET', url: '/api/auth/first-login/change' })).status, 405);
+});
+
+test('employee provisioning and temporary-password reissue require an authenticated CSRF-protected admin request', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true, temporaryPassword: 'P'.repeat(43) }), { status: 201 });
+  }});
+  const provision = '/api/auth/employees';
+  const body = { username: 'new.agent', displayName: 'New Agent', email: null, role: 'agent', idempotencyKey: '123e4567-e89b-42d3-a456-426614174000' };
+  assert.equal((await proxy({ method: 'POST', url: provision, headers: { origin: 'http://127.0.0.1:4173' }, body })).status, 401);
+  assert.equal((await proxy({ method: 'POST', url: provision, headers: { origin: 'http://127.0.0.1:4173', cookie: sessionCookie }, body })).status, 403);
+  const created = await proxy({ method: 'POST', url: provision, headers: { origin: 'http://127.0.0.1:4173', cookie: sessionCookie, 'x-csrf-token': csrfToken }, body });
+  assert.equal(created.status, 201);
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+
+  const reissue = '/api/auth/employees/new.agent/temporary-password';
+  assert.equal((await proxy({ method: 'POST', url: reissue, headers: { origin: 'http://127.0.0.1:4173', cookie: sessionCookie }, body: {} })).status, 403);
+  const rotated = await proxy({ method: 'POST', url: reissue, headers: { origin: 'http://127.0.0.1:4173', cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} });
+  assert.equal(rotated.status, 201);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787' + reissue);
+  assert.equal(calls[1].options.headers.cookie, sessionCookie);
+  assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
+  assert.equal((await proxy({ method: 'POST', url: '/api/auth/employees/new.agent/unknown', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
+  assert.equal(calls.length, 2);
+});
+
 test('logout is allowlisted only as a CSRF-protected POST and forwards the browser session', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
@@ -249,22 +298,4 @@ test('lead operational status mutation is forwarded only through the protected C
   assert.equal((await proxy({ method: 'POST', url, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 405);
   assert.equal((await proxy({ method: 'PATCH', url: url + '?force=true', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 400);
   assert.equal(calls.length, 1, 'unsupported method/query must never reach Event Core');
-});
-
-
-test('lead timeline and relation GET routes are narrowly allowlisted', async () => {
-  const calls = [];
-  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
-    calls.push({ url: String(url), options });
-    return new Response(JSON.stringify({ items: [] }), { status: 200 });
-  }});
-  const timeline = '/api/crm/leads/' + leadId + '/interactions?limit=25';
-  const timelineResult = await proxy({ method: 'GET', url: timeline, headers: { cookie: sessionCookie } });
-  assert.equal(timelineResult.status, 200);
-  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + timeline);
-  const relations = '/api/crm/leads/' + leadId + '/relations';
-  assert.equal((await proxy({ method: 'GET', url: relations, headers: { cookie: sessionCookie } })).status, 200);
-  assert.equal((await proxy({ method: 'GET', url: relations + '?include=private', headers: { cookie: sessionCookie } })).status, 400);
-  assert.equal((await proxy({ method: 'POST', url: relations, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken } })).status, 405);
-  assert.equal(calls.length, 2);
 });

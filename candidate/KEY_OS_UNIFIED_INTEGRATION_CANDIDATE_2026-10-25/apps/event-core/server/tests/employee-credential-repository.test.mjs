@@ -12,6 +12,7 @@ const config = {
   authorizeProvisionEmployee: allow,
   authorizeIssueActivationToken: allow,
   authorizeIssuePasswordResetToken: allow,
+  authorizeIssueTemporaryPassword: allow,
   authorizeDeactivateEmployee: allow
 };
 const empty = () => ({ rows: [], rowCount: 0 });
@@ -92,4 +93,79 @@ test('invalid token is rejected before password hashing', async () => {
     error => error?.status === 401
   );
   assert.equal(hashes, 0);
+});
+
+
+test('temporary-password provisioning hashes the generated secret and marks first-login state', async () => {
+  const expiry = new Date('2026-12-27T12:00:00Z');
+  const pool = poolFor(async sql => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('pg_advisory_xact_lock')) return empty();
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: actorId, role: 'admin', active: true }], rowCount: 1 };
+    if (sql.includes('FROM key_user_credentials AS c')) return empty();
+    if (sql.includes('INSERT INTO key_users')) return { rows: [{ id: userId }], rowCount: 1 };
+    if (sql.includes('INSERT INTO key_user_credentials')) return empty();
+    if (sql.includes('UPDATE key_user_credentials') && sql.includes('must_change_password=true')) {
+      assert.equal(values[1], phc);
+      assert.equal(values[2], actorId);
+      assert.match(values[3], /:temporary$/);
+      return { rows: [{ temporary_password_expires_at: expiry }], rowCount: 1 };
+    }
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({
+    pool,
+    ...config,
+    hashPassword: async (password, context) => {
+      assert.equal(context, undefined);
+      assert.equal(password.length, 43);
+      return phc;
+    },
+    passwordPolicy: async (password, context) => {
+      assert.equal(context.purpose, 'temporary_password');
+      assert.equal(context.role, 'agent');
+      return password.length >= 12;
+    }
+  });
+  const result = await repo.provisionEmployeeWithTemporaryPassword({
+    actorId, username: 'agent.temp', displayName: 'Temporary Agent', role: 'agent',
+    idempotencyKey: 'temp-provision-1', requestId: 'temp-provision-request'
+  });
+  assert.equal(result.duplicate, false);
+  assert.equal(result.userId, userId);
+  assert.equal(result.temporaryPassword.length, 43);
+  assert.equal(result.expiresAt.toISOString(), expiry.toISOString());
+  assert.equal(JSON.stringify(pool.calls).includes(result.temporaryPassword), false);
+});
+
+test('temporary-password reissue rotates the hash, revokes sessions and invalidates outstanding challenges', async () => {
+  const expiry = new Date('2026-12-27T12:00:00Z');
+  const pool = poolFor(async (sql, values) => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('pg_advisory_xact_lock')) return empty();
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: actorId, role: 'admin', active: true }], rowCount: 1 };
+    if (sql.includes('WHERE c.username_normalized=lower($1)')) return { rows: [{ id: userId, role: 'agent', active: true, version: 3 }], rowCount: 1 };
+    if (sql.includes('UPDATE key_user_credentials') && sql.includes('must_change_password=true')) {
+      assert.equal(values[1], phc);
+      assert.equal(values[2], actorId);
+      assert.equal(values[4], 3);
+      return { rows: [{ temporary_password_expires_at: expiry }], rowCount: 1 };
+    }
+    if (sql.includes('UPDATE key_sessions')) return empty();
+    if (sql.includes('UPDATE key_user_auth_challenges')) return empty();
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({
+    pool,
+    ...config,
+    passwordPolicy: async (_password, context) => context.purpose === 'temporary_password' && context.role === 'agent'
+  });
+  const result = await repo.issueTemporaryPassword({
+    actorId, username: 'agent.temp', requestId: 'temp-reissue-request'
+  });
+  assert.equal(result.userId, userId);
+  assert.equal(result.temporaryPassword.length, 43);
+  assert.equal(result.expiresAt.toISOString(), expiry.toISOString());
+  assert.equal(pool.calls.some(call => call.sql.includes('UPDATE key_sessions')), true);
+  assert.equal(pool.calls.some(call => call.sql.includes("purpose='first_login_change'")), true);
 });

@@ -27,7 +27,8 @@ export function createEmployeeLoginService({
   verifyPassword,
   dummyPasswordHash,
   rateLimiter,
-  sessionStore
+  sessionStore,
+  firstLoginChallengeIssuer = null
 } = {}) {
   if (!credentialReader || typeof credentialReader.findByUsername !== 'function') {
     throw new TypeError('employee_login_credential_reader_required');
@@ -77,7 +78,10 @@ export function createEmployeeLoginService({
         typeof credential.userId === 'string' && UUID.test(credential.userId);
       const malformedStoredHash = accountCandidate && credential.passwordHash != null &&
         (typeof credential.passwordHash !== 'string' || !PHC_ARGON2ID.test(credential.passwordHash));
-      const eligible = accountCandidate && !malformedStoredHash &&
+      const temporaryPasswordEligible = credential?.mustChangePassword !== true ||
+        (Number.isSafeInteger(Number(credential.credentialVersion)) && Number(credential.credentialVersion) > 0 &&
+         credential.temporaryPasswordValid === true);
+      const eligible = accountCandidate && !malformedStoredHash && temporaryPasswordEligible &&
         typeof credential.passwordHash === 'string' && PHC_ARGON2ID.test(credential.passwordHash);
 
       // Always perform one Argon2id verification, including unknown, inactive or
@@ -92,6 +96,28 @@ export function createEmployeeLoginService({
 
       if (malformedStoredHash) return unavailable();
       if (!eligible || passwordMatches !== true) return unauthorized();
+
+      if (credential.mustChangePassword === true) {
+        if (typeof firstLoginChallengeIssuer !== 'function') return unavailable();
+        let challenge;
+        try {
+          challenge = await firstLoginChallengeIssuer(Object.freeze({
+            userId: credential.userId,
+            expectedCredentialVersion: Number(credential.credentialVersion),
+            requestId
+          }));
+        } catch (error) {
+          return error?.status === 401 ? unauthorized() : unavailable();
+        }
+        if (!challenge || typeof challenge.token !== 'string' || !TOKEN.test(challenge.token) ||
+            !(challenge.expiresAt instanceof Date || typeof challenge.expiresAt === 'string' || typeof challenge.expiresAt === 'number') ||
+            !Number.isFinite(new Date(challenge.expiresAt).getTime())) return unavailable();
+        return response(202, {
+          firstLoginRequired: true,
+          challengeToken: challenge.token,
+          expiresAt: new Date(challenge.expiresAt).toISOString()
+        });
+      }
 
       // First-slice owner policy (2026-12-12): MFA is deferred for every role.
       // A valid password creates the normal server-side session regardless of role

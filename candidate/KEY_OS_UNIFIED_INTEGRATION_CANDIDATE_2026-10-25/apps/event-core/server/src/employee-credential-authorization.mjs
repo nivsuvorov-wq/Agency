@@ -2,6 +2,7 @@ const ACTIONS = Object.freeze({
   authorizeProvisionEmployee: 'auth.employee.provision',
   authorizeIssueActivationToken: 'auth.employee.activation.issue',
   authorizeIssuePasswordResetToken: 'auth.employee.password_reset.issue',
+  authorizeIssueTemporaryPassword: 'auth.employee.temporary_password.issue',
   authorizeDeactivateEmployee: 'auth.employee.deactivate'
 });
 
@@ -14,6 +15,7 @@ export function createEmployeeCredentialAuthorizationPolicies({ authorizeAction 
       const actor = context?.actor;
       if (!actor || typeof actor.id !== 'string' ||
           !['agent', 'manager', 'admin', 'operations'].includes(actor.role)) return false;
+      if (['authorizeProvisionEmployee', 'authorizeIssueTemporaryPassword'].includes(policyName) && actor.role !== 'admin') return false;
       return await authorizeAction(Object.freeze({
         userId: actor.id,
         role: actor.role,
