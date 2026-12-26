@@ -8321,3 +8321,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`. This entry records baseline provenance, not a green full-suite claim.
 
 **G340 exit result: CI_DIAGNOSTICS_ARTIFACT_FLOW_VERIFIED / FIRST_SLICE_MVP_CHECKS_GREEN_ON_OBSERVED_RUN / LOCAL_ADMIN_LEGACY_TEST_SOURCE_MISMATCH_PROVEN_ON_BASE / EVENT_CORE_FAILURES_SPLIT_BY_UNIMPLEMENTED_FEATURE_FAMILY / NO_TESTS_SUPPRESSED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G341 — marketing spend decimal validation fixed and confirmed by CI diagnostics (2026-12-26)
+
+- PR head before this Release Control update: `1b1e7f5f8eb7638efeb69504b6d383f359330505`; PR #219 remains Draft/Open/Unmerged. Base remains `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Downloaded and inspected the bounded test-diagnostics artifacts from source-tree workflow run #51931832306 rather than injecting the multi-megabyte Actions logs into the analysis context.
+- Found a concrete defect in `apps/event-core/server/src/crm-marketing-spend-repository.mjs`: the amount validator used a double-escaped decimal point in its regular expression, rejecting valid decimal strings and numeric values such as `1.15`, `2.55`, `100.1` and `99.00`. Corrected the expression to match a literal decimal point while retaining the existing positive-value, precision and 1e12 cap checks.
+- The Node 22.23.4 diagnostic artifact confirms the two affected tests now pass: `marketing spend preserves valid two-decimal amounts without binary-float rejection` and `marketing spend stores an explicitly supplied stable campaign id without rewriting raw campaign labels`. The focused validator reproduction also accepted six valid inputs and rejected six invalid inputs. No test was modified or weakened.
+- The same Node 22.23.4 artifact still reports Event Core server 812 passed / 65 failed / 0 skipped of 877 and Local Admin 115 passed / 47 failed / 2 skipped of 164. Node 24 diagnostics show the same 65 Event Core and 47 Local Admin failure groups. Remaining marketing-spend allocation tests fail because `allocateToExpense` is not implemented; this is a separate missing feature, not a decimal-validation regression.
+- On run #51931832306, the active first-agency CRM UI/BFF contract (job 160562372441), Chromium browser acceptance (160562372301), employee credential lifecycle + PostgreSQL browser acceptance (160562372478), provisioning focused tests on Node 22/24/26, native Argon2id, opaque-session tests, and Event Core/Local Admin PostgreSQL 16 acceptance on Node 22/24/26 passed. The three broad source-integrity/unit/build jobs failed due to the remaining broader-suite failures.
+- The diagnostics workflow now provides bounded failure excerpts and downloadable artifacts; use those artifacts for subsequent analysis rather than loading full raw logs. No tests were removed, skipped, weakened, filtered or quarantined. No changes to `main`.
+
+**G341 exit result: MARKETING_SPEND_DECIMAL_VALIDATION_FIXED_AND_CI_CONFIRMED / TWO_EXISTING_TESTS_PASS / FIRST_SLICE_CRM_UI_CHROMIUM_PROVISIONING_POSTGRES_PASS / BROAD_MATRIX_65_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
