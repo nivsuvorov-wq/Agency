@@ -1,0 +1,84 @@
+name: KEY OS fast feedback
+
+on:
+  pull_request:
+    paths:
+      - '.devcontainer/**'
+      - 'scripts/dev/**'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/**'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/**'
+      - '.github/workflows/key-os-fast-feedback.yml'
+  push:
+    branches:
+      - main
+      - feat/agent-provisioning-clean-main
+    paths:
+      - '.devcontainer/**'
+      - 'scripts/dev/**'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/**'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/**'
+      - '.github/workflows/key-os-fast-feedback.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: key-os-fast-feedback-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  crm-contracts:
+    name: CRM fast contracts (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22.23.4', '24', '26']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package-lock.json
+      - name: Install exact locked Local Admin dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run CRM fast feedback lane
+        run: bash scripts/dev/test-fast.sh crm
+
+  provisioning-contracts:
+    name: Provisioning fast contracts (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22.23.4', '24', '26']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
+      - name: Install exact locked Event Core dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run provisioning fast feedback lane
+        run: bash scripts/dev/test-fast.sh provisioning
+
+  devcontainer-config:
+    name: Developer container configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Validate Dev Container JSON and setup scripts
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('.devcontainer/devcontainer.json', 'utf8'))"
+          bash -n .devcontainer/post-create.sh scripts/dev/test-fast.sh
