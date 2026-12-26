@@ -347,6 +347,55 @@ test('interaction route scopes the lead and derives contact and actor from trust
   assert.equal(crmCalls[0].nextTask.assignedTo, agentId);
 });
 
+test('interaction route accepts an explicit no-next-action reason without creating a task', async () => {
+  const { handler, crmCalls } = harness({
+    leadRepository: {
+      async getAssignedLead() { return { lead_id: leadId, contact_id: contactId }; }
+    },
+    crmRepository: {
+      async recordInteractionAndCreateTask(command) {
+        crmCalls.push(command);
+        return { duplicate: false, interactionId: 'interaction-no-task', taskId: null };
+      }
+    },
+    authorizeAction: async () => true
+  });
+  const response = await handler({
+    method: 'POST',
+    url: `/api/crm/leads/${leadId}/interactions`,
+    body: {
+      idempotencyKey: 'interaction-no-task-1',
+      channel: 'phone', direction: 'outbound',
+      occurredAt: '2026-12-09T12:00:00.000Z',
+      noNextActionReason: 'Клиент самостоятельно вернётся после согласования'
+    }
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.body.item.taskId, null);
+  assert.equal(crmCalls.length, 1);
+  assert.equal(crmCalls[0].noNextActionReason, 'Клиент самостоятельно вернётся после согласования');
+  assert.equal(Object.hasOwn(crmCalls[0], 'nextTask'), false);
+});
+
+test('interaction route rejects missing or conflicting next-action instructions', async () => {
+  const { handler, crmCalls } = harness({ authorizeAction: async () => true });
+  const base = {
+    idempotencyKey: 'interaction-invalid-no-task',
+    channel: 'phone', direction: 'outbound',
+    occurredAt: '2026-12-09T12:00:00.000Z'
+  };
+  const missing = await handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/interactions`, body: base
+  });
+  assert.equal(missing.status, 400);
+  const conflict = await handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/interactions`,
+    body: { ...base, nextTask: { title: 'Call', dueAt: '2026-12-10T12:00:00.000Z' }, noNextActionReason: 'Not needed' }
+  });
+  assert.equal(conflict.status, 400);
+  assert.equal(crmCalls.length, 0);
+});
+
 test('interaction route returns 200 for a repository-confirmed idempotent replay', async () => {
   const { handler } = harness({
     leadRepository: {
