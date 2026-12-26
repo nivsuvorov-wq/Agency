@@ -303,6 +303,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     const agentLeadIds = agentLeadItems.map(item => item.lead_id);
     assert.ok(agentLeadIds.includes(assignedLeadId));
     const legacyAssignedLead = agentLeadItems.find(item => item.lead_id === assignedLeadId);
+    assert.equal(legacyAssignedLead.lifecycle_version, 1, 'lead list exposes independent lifecycle version');
     assert.deepEqual({
       contact_name: legacyAssignedLead.contact_name,
       contact_phone: legacyAssignedLead.contact_phone,
@@ -517,6 +518,40 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     );
     assert.equal(managerQualificationAudit.rows[0].n, 1);
 
+    const startStatus = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      { status: 'in_progress', expectedLifecycleVersion: 1 },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(startStatus.response.status, 200);
+    assert.equal(startStatus.payload?.item?.status, 'in_progress');
+    assert.equal(startStatus.payload?.item?.lifecycle_version, 2);
+
+    const otherAgentStatus = await postJson(
+      baseUrl, `/api/crm/leads/${otherLeadId}/status`,
+      { status: 'in_progress', expectedLifecycleVersion: 1 },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(otherAgentStatus.response.status, 404, 'agent cannot mutate another agent lead');
+
+    const managerStartUnassigned = await postJson(
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/status`,
+      { status: 'in_progress', expectedLifecycleVersion: 1 },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(managerStartUnassigned.response.status, 200,
+      'manager may start work on an unassigned agency lead');
+    assert.equal(managerStartUnassigned.payload?.item?.lifecycle_version, 2);
+
+    const statusIsolationBeforeTask = await pool.query(
+      'SELECT status, lifecycle_version, assignment_version, qualification_status FROM key_leads WHERE lead_id=$1',
+      [assignedLeadId]
+    );
+    assert.deepEqual(statusIsolationBeforeTask.rows[0], {
+      status: 'in_progress', lifecycle_version: '2', assignment_version: '1',
+      qualification_status: 'qualified'
+    }, 'operational status transition changes only its own dimension and lifecycle version');
+
     const beforeDenied = await countDomainRows(pool, agentId);
     const interactionPayload = {
       idempotencyKey: 'http-interaction-' + suffix,
@@ -638,6 +673,74 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.ok(created.payload?.item?.interactionId);
     assert.ok(created.payload?.item?.taskId);
     const taskId = created.payload.item.taskId;
+    const blockedClose = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      { status: 'closed', reason: 'Работа агентства завершена', expectedLifecycleVersion: 2 },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(blockedClose.response.status, 409);
+    assert.equal(blockedClose.payload?.error, 'KEY_CRM_OPEN_TASKS_BLOCK_CLOSE');
+    const stillOpenAfterBlockedClose = await pool.query(
+      'SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1', [assignedLeadId]
+    );
+    assert.deepEqual(stillOpenAfterBlockedClose.rows[0], { status: 'in_progress', lifecycle_version: '2' });
+
+    const completedTask = await postJson(
+      baseUrl, `/api/crm/tasks/${taskId}/status`, { status: 'completed' },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(completedTask.response.status, 200);
+    assert.equal(completedTask.payload?.item?.status, 'completed');
+
+    const closeStatus = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      { status: 'closed', reason: 'Работа агентства завершена', expectedLifecycleVersion: 2 },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(closeStatus.response.status, 200);
+    assert.equal(closeStatus.payload?.item?.status, 'closed');
+    assert.equal(closeStatus.payload?.item?.lifecycle_version, 3);
+
+    const agentReopen = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      { status: 'in_progress', reason: 'Клиент вернулся', expectedLifecycleVersion: 3 },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(agentReopen.response.status, 403, 'agent cannot reopen closed lead');
+
+    const managerReopen = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      { status: 'in_progress', reason: 'Клиент повторно обратился', expectedLifecycleVersion: 3 },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(managerReopen.response.status, 200);
+    assert.equal(managerReopen.payload?.item?.status, 'in_progress');
+    assert.equal(managerReopen.payload?.item?.lifecycle_version, 4);
+
+    const finalStatusIsolation = await pool.query(
+      'SELECT status, lifecycle_version, assignment_version, qualification_status FROM key_leads WHERE lead_id=$1',
+      [assignedLeadId]
+    );
+    assert.deepEqual(finalStatusIsolation.rows[0], {
+      status: 'in_progress', lifecycle_version: '4', assignment_version: '1',
+      qualification_status: 'qualified'
+    });
+    const finalTaskState = await pool.query('SELECT status FROM key_tasks WHERE id=$1', [taskId]);
+    assert.equal(finalTaskState.rows[0].status, 'completed',
+      'status close/reopen must not mutate task state');
+    const statusAudits = await pool.query(
+      `SELECT count(*)::int AS n FROM key_audit_events
+        WHERE actor_id IN ($1,$2) AND entity_type='lead' AND entity_id=$3
+          AND event_type='lead.status_changed'`,
+      [agentId, managerId, assignedLeadId]
+    );
+    assert.equal(statusAudits.rows[0].n, 3, 'start, close and manager reopen each write one audit');
+    const statusCommands = await pool.query(
+      'SELECT count(*)::int AS n FROM key_lead_status_commands WHERE actor_id IN ($1,$2)',
+      [agentId, managerId]
+    );
+    assert.equal(statusCommands.rows[0].n, 3, 'successful status commands persist idempotency receipts');
+
 
     const seededHistory = await pool.query(
       `INSERT INTO key_interactions
