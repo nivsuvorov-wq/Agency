@@ -1,6 +1,6 @@
 # KEY OS — contact identity convergence pilot
 
-**Status:** SELECTED / SOURCE INVENTORY COMPLETE / IMPLEMENTATION NOT STARTED  
+**Status:** PILOT 4A AND 4B IMPLEMENTED / FOCUSED ACCEPTANCE VERIFIED / REVIEW POLICY AND CUTOVER GATES OPEN  
 **Date:** 2026-12-26  
 **Scope:** first-agency CRM candidate, synthetic data and disposable PostgreSQL only.  
 **Authority:** Issue #33's owner-approved invariants govern; this pilot does not approve unresolved production policy, real-data migration, deployment or PR merge.
@@ -137,3 +137,34 @@ Continue applying the already reviewed Superpowers-derived plan-first, RED/GREEN
 **Next action:** execute Pilot 4A test-first, beginning with both active ingress paths and preserving the Issue #33 invariants. Stop only at an actual owner decision boundary; do not wire the helper alone or run a mixed-writer cutover.
 
 **Exit status:** `CONTACT_IDENTITY_SPLIT_WRITER_CONFIRMED / BOTH_ACTIVE_INGRESS_PATHS_MAPPED / MIGRATION_026_AND_READ_PATH_GAP_MAPPED / TWENTY_SOURCE_REVIEWED_NO_CODE_ADOPTED / PILOT_4_SELECTED / IMPLEMENTATION_NOT_STARTED / ISSUE_33_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY`.
+
+
+## 8. Pilot 4A implementation and verification (2026-12-26)
+
+**Implemented on candidate branch, exact head `ee64e66127ce1739c93c423ab095bb8c67d926b9`:**
+- Provider ingress `createLeadRepository().acceptLead` and manager manual intake `createManualLeadRepository().createLead` both call the same `prepareContactIdentityIntake` and `createContactIdentityReviewCase` transaction helpers.
+- Both writers create a separate provisional contact and contact-point rows. Neither attaches a new lead to an existing identity match.
+- Phone/email matches are collected from canonical identity views; all matched contact candidates are persisted to the review case. Phone-to-A/email-to-B remains a multi-candidate review case.
+- Provider submission idempotency remains keyed by provider + submission ID; manual request idempotency remains separately keyed by manual request ID. Exact retries replay, changed payloads conflict.
+- Opaque SHA-256-derived phone/email advisory-lock keys are acquired in deterministic sorted order. Raw identifiers are not used as lock keys.
+- Review-case creation, provisional contact/points and lead creation share the caller's transaction; failure rolls back the complete intake. Manual audit event is in the same transaction and contains no phone/email.
+- Legacy unique indexes and columns remain intact; no index retirement or production cutover occurred.
+
+**Pilot 4B compatible first-slice reads:**
+- `contact-scope-repository.mjs` reads contact identity through `key_contact_identity_roots` and `key_contact_identity_point_values`.
+- `lead-scope-repository.mjs` list and direct-read projections use the same canonical views, preserving root contact fields and empty-string compatibility for absent phone/email.
+- Existing lead ownership predicates, manager scope, field-level response shape and task/contact authorization are unchanged. `crm-repository.mjs` still uses the concrete contact row for a write-side row lock; it is not a user-facing identity projection.
+
+**Tests and exact-head verification:**
+- Added identity-intake unit coverage for normalization, opaque deterministic locks, separate provisional contacts, multi-candidate review cases, PII minimization and validation.
+- Provider/manual repository tests cover same-contact and split phone/email candidates, no silent attachment, idempotent exact replay, changed-payload conflicts and transaction boundaries.
+- Added migration schema assertions and canonical projection SQL assertions for lead list/direct-read and contact detail.
+- Extended disposable PostgreSQL 16 acceptance for fresh/legacy migration paths, canonical point reads, provider/manual intake, identity concurrency/locking, rollback, and legacy compatibility. Updated browser acceptance fixtures to seed canonical points for legacy test contacts.
+- At exact head `ee64e66127ce1739c93c423ab095bb8c67d926b9`, Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26; Local Admin PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26; Chromium first-agency, CRM UI/BFF, employee credential lifecycle, provisioning, opaque-session, Argon2id and migration-runner lanes passed. Fast Feedback, Local Admin authentication UI and compatibility audit passed.
+- Broad Source Tree CI remains failed on legacy/deferred Event Core and Local Admin unit/contract matrices. No test or gate was removed, skipped, weakened, filtered or quarantined. This is not a green release gate.
+
+**Not implemented / not approved:** manager review queue route/UI, reviewer permission policy, contact-point retention/privacy policy, merge/unmerge semantics, legacy collision preflight and index retirement. Issue #33 remains OPEN. No real PII, production database, deployment, merge to main or PR merge.
+
+**Next safe action:** complete the read-only synthetic legacy-collision preflight and migration/cutover proof (Pilot 4D) while keeping legacy unique indexes. Do not expose review actions or approve merge/unmerge/index retirement without the unresolved owner policy.
+
+**Exit status:** `PILOT_4A_AND_4B_IMPLEMENTED / BOTH_INGRESS_WRITERS_SHARE_TRANSACTIONAL_IDENTITY_INTAKE / CANONICAL_FIRST_SLICE_READS / PG16_NODE22_24_26_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / ISSUE_33_OPEN / NO_REVIEW_ROUTE_OR_INDEX_RETIREMENT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY`.
