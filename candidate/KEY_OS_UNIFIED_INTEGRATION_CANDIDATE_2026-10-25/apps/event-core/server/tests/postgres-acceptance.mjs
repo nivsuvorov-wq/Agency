@@ -10,6 +10,7 @@ import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { runLegacyContactIdentityPreflight } from '../src/contact-identity-legacy-preflight.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -53,6 +54,7 @@ const duplicateSchema = `${root}_dupes`;
 const phoneCollisionSchema = `${root}_phone_collisions`;
 const relationalMismatchSchema = `${root}_relational_mismatch`;
 const historyMismatchSchema = `${root}_history_mismatch`;
+const legacyIdentityPreflightSchema = `${root}_identity_preflight`;
 const bootstrapSchema = `${root}_bootstrap`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
@@ -228,6 +230,78 @@ async function assertRussianPhoneNormalization() {
     [secondEmailResult.leadId]
   );
   assert.deepEqual(emailReview.rows[0].matched_kinds, ['email'], 'email-only matches are preserved for review');
+}
+
+async function assertLegacyContactIdentityPreflight() {
+  const values = [
+    { name: 'Preflight A', phone: '+7 (900) 123-45-67', email: 'Alpha@Example.test' },
+    { name: 'Preflight B', phone: '8 900 123-45-67', email: 'beta@example.test' },
+    { name: 'Preflight C', phone: '+7 901 222-33-44', email: ' alpha@example.test ' },
+    { name: 'Preflight D', phone: 'letters-only', email: 'not-an-email' },
+    { name: 'Preflight E', phone: '+7 902 333-44-55', email: 'unique@example.test' }
+  ];
+  const inserted = [];
+  for (const value of values) {
+    const row = await client.query(
+      'INSERT INTO key_contacts (name,phone,email) VALUES ($1,$2,$3) RETURNING id::text AS id',
+      [value.name, value.phone, value.email]
+    );
+    inserted.push(row.rows[0].id);
+  }
+
+  const before = await client.query(
+    'SELECT id::text AS id, name, phone, email FROM key_contacts ORDER BY id'
+  );
+  const indexBefore = await client.query(
+    "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=current_schema() AND tablename='key_contacts' ORDER BY indexname"
+  );
+  const report = await runLegacyContactIdentityPreflight(scopedPool(legacyIdentityPreflightSchema));
+
+  assert.equal(report.totalContacts, 5);
+  assert.equal(report.phone.contactsWithValue, 4);
+  assert.equal(report.phone.unusableValues, 1);
+  assert.equal(report.phone.collisionGroupCount, 1);
+  assert.equal(report.phone.collisionCandidateCount, 2);
+  assert.equal(report.phone.uniqueCandidateContacts, 1);
+  assert.equal(report.email.contactsWithValue, 5);
+  assert.equal(report.email.collisionGroupCount, 1);
+  assert.equal(report.email.collisionCandidateCount, 2);
+  assert.equal(report.email.uniqueCandidateContacts, 3);
+  assert.equal(report.collisionGroupCount, 2);
+  assert.equal(report.collisionContactCount, 3);
+  assert.equal(report.crossContactConflictGroupCount, 1);
+  assert.equal(report.crossContactConflictContactCount, 3);
+  assert.deepEqual(report.collisionContactIds, [...report.collisionContactIds].sort());
+  assert.deepEqual(
+    report.collisionGroups.find((group) => group.kind === 'phone').candidateContactIds,
+    inserted.slice(0, 2).sort()
+  );
+  assert.deepEqual(
+    report.collisionGroups.find((group) => group.kind === 'email').candidateContactIds,
+    [inserted[0], inserted[2]].sort()
+  );
+
+  const serialized = JSON.stringify(report);
+  for (const privateValue of [
+    '+7 (900) 123-45-67',
+    '8 900 123-45-67',
+    'Alpha@Example.test',
+    ' alpha@example.test ',
+    '79001234567',
+    '9001234567',
+    'alpha@example.test'
+  ]) {
+    assert.equal(serialized.includes(privateValue), false, 'preflight report must not expose raw or normalized identifiers');
+  }
+
+  const after = await client.query(
+    'SELECT id::text AS id, name, phone, email FROM key_contacts ORDER BY id'
+  );
+  const indexAfter = await client.query(
+    "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=current_schema() AND tablename='key_contacts' ORDER BY indexname"
+  );
+  assert.deepEqual(after.rows, before.rows, 'read-only preflight must not mutate contact rows');
+  assert.deepEqual(indexAfter.rows, indexBefore.rows, 'read-only preflight must not mutate legacy indexes');
 }
 
 async function assertRussianPhoneMigrationCollisionRollback() {
@@ -2438,6 +2512,11 @@ try {
   await createSchema(duplicateSchema);
   await assertMigrationRollbackOnDuplicates();
   console.log('PASS: legacy duplicate-phone migration fails safely and preserves rows');
+
+  await createSchema(legacyIdentityPreflightSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await assertLegacyContactIdentityPreflight();
+  console.log('PASS: read-only legacy contact identity preflight on PostgreSQL 16; collisions, cross-contact conflicts, PII minimization, and legacy index preservation');
 
   await createSchema(phoneCollisionSchema);
   await assertRussianPhoneMigrationCollisionRollback();
