@@ -19,11 +19,11 @@ test('contact read is constrained in SQL by an explicitly assigned lead and retu
   assert.deepEqual(call.values, [contactId, agentId]);
   assert.match(call.sql, /EXISTS\s*\(/);
   assert.match(call.sql, /l\.responsible_user_id = \$2::uuid/);
-  assert.match(call.sql, /SELECT \\$1::uuid AS id, c\.name/);
-  assert.match(call.sql, /JOIN key_contact_identity_roots AS roots ON roots\.id = \\$1::uuid/);
+  assert.match(call.sql, /SELECT \$1::uuid AS id, c\.name/);
+  assert.match(call.sql, /JOIN key_contact_identity_roots AS roots ON roots\.id = \$1::uuid/);
   assert.match(call.sql, /key_contact_identity_point_values AS phone_points/);
-  assert.match(call.sql, /phone_points\.display_values\\[1\\]/);
-  assert.match(call.sql, /email_points\.display_values\\[1\\]/);
+  assert.match(call.sql, /phone_points\.display_values\[1\]/);
+  assert.match(call.sql, /email_points\.display_values\[1\]/);
   assert.match(call.sql, /l\.contact_id = roots\.id/);
   assert.doesNotMatch(call.sql, /first_touch|last_paid_touch|raw_metadata/i);
 });
