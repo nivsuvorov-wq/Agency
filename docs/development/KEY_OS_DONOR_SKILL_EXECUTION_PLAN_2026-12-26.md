@@ -338,3 +338,16 @@ The first bounded product pilot selected after the donor/skills crosswalk is com
 **TDD acceptance sequence:** repository SQL/manager-principal tests → HTTP role/action/query fail-closed tests → Local Admin contract tests → real PostgreSQL HTTP acceptance with assigned, unassigned and inactive/unknown owner rows → exact-head Fast Feedback and Source Tree focused acceptance. Preserve all broad suite tests and gates. No donor code or new dependency is needed; this is a native extension of the existing scoped lead repository and authorization policy.
 
 **Exit criteria:** aggregate totals reconcile to the fixture's literal expected counts; agent request is denied before repository access; denied manager action is denied before repository access; response contains no lead/contact row data; UI does not fetch lead pages and cannot publish a stale aggregate after navigation. Keep PR #219 Draft and main unchanged.
+
+
+## 16. Pilot verification — manager workload aggregate (2026-12-26)
+
+The manager workload pilot is implemented on PR #219:
+
+- Event Core exposes a manager-only aggregate endpoint; authorization reuses the existing agency lead-read action and is checked before repository access.
+- The repository calculates all totals in one PostgreSQL statement. Active-agent rows include total, non-closed, qualified and closed lead counts; separate totals cover unassigned and inactive/unknown owners.
+- The response contains aggregate fields only. Local Admin's BFF allowlist permits only GET with no query parameters. The UI no longer downloads paginated lead records for this view and still rejects stale responses after navigation.
+- Repository, HTTP, proxy, UI and real-PostgreSQL acceptance coverage was added. The real PostgreSQL fixture independently queries the complete database lead set and compares the aggregate counts; it also checks agent denial and that lead/contact identifiers and contact data are absent from the response.
+- Exact corrected head `df2bdaf06fa78097b2198d39cf784c2e4c5e1491`: focused PostgreSQL acceptance passed on Node 22.23.4/24/26; CRM UI/BFF, Chromium browser, migration runner, credential lifecycle, opaque-session, provisioning and Argon2id lanes passed. Local Admin auth proxy/UI run also passed.
+- Broad Source Tree remains red with 66 Event Core and 47 Local Admin failures on all three Node versions. The added tests increased the suite totals by three and one respectively, with no increase in failed counts. Failure analysis remains 339 occurrences / 159 signatures, matching the preceding baseline. Do not misrepresent focused acceptance as full release readiness.
+- **Decision:** ACCEPT the aggregate implementation as a focused first-agency MVP capability on the draft branch. Keep PR #219 unmerged and main unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
