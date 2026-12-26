@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false };
+const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -25,7 +25,10 @@ async function crmRequest(path, options = {}) {
       mutation_request_rejected: 'Запрос не прошёл проверку безопасности. Обновите страницу.',
       crm_temporarily_unavailable: 'CRM временно недоступна. Попробуйте позже.',
       invalid_assignment_payload: 'Данные назначения изменились. Обновите карточку лида.',
-      invalid_interaction_payload: 'Проверьте заполнение взаимодействия и следующей задачи.'
+      invalid_interaction_payload: 'Проверьте заполнение взаимодействия и следующей задачи.',
+      invalid_lead_payload: 'Проверьте имя контакта и укажите телефон или email.',
+      contact_identity_conflict: 'Контакт с таким телефоном или email уже существует. Проверьте существующие лиды; автоматическое объединение запрещено.',
+      idempotency_conflict: 'Этот ключ запроса уже использован с другими данными. Проверьте список лидов и обновите форму.'
     };
     throw new Error(messages[body.error] || 'Не удалось выполнить запрос (' + response.status + ').');
   }
@@ -64,7 +67,7 @@ function crmRenderLeads() {
   const main = document.querySelector('#crmMain');
   const manager = crmState.user?.role === 'manager';
   main.innerHTML = `
-    <div class="crm-heading"><div><p class="crm-eyebrow">РАБОЧАЯ ВОРОНКА</p><h1>Лиды</h1><p>Записи, доступные вашей роли.</p></div><button class="crm-button crm-secondary" data-crm-reload>Обновить</button></div>
+    <div class="crm-heading"><div><p class="crm-eyebrow">РАБОЧАЯ ВОРОНКА</p><h1>Лиды</h1><p>Записи, доступные вашей роли.</p></div><div class="crm-heading-actions"><button class="crm-button crm-secondary" data-crm-reload>Обновить</button>${manager ? '<button type="button" class="crm-button" data-crm-create-lead>Добавить лид</button>' : ''}</div></div>
     ${crmState.leads.length ? `<div class="crm-lead-list">${crmState.leads.map(lead => `
       <button type="button" class="crm-lead-row" data-crm-lead="${crmEscape(lead.lead_id)}">
         <span class="crm-lead-main"><strong>${crmEscape(crmLeadLabel(lead))}</strong><small>${crmEscape(lead.source || 'Источник не указан')} · ${crmEscape(lead.channel || 'Канал не указан')}</small></span>
@@ -73,6 +76,33 @@ function crmRenderLeads() {
       </button>`).join('')}</div>` : '<section class="crm-panel"><p>Доступных лидов пока нет.</p></section>'}
     ${crmState.leadBefore ? '<button type="button" class="crm-button crm-secondary" data-crm-more-leads>Загрузить ещё</button>' : ''}
     <p class="crm-footnote">${manager ? 'Менеджер видит лиды агентства. Контактные данные открываются только в разрешённом контексте.' : 'Агент видит только назначенные ему лиды.'}</p>`;
+  if (crmState.createLeadNotice) {
+    const notice = document.createElement('p');
+    notice.className = 'crm-success';
+    notice.setAttribute('role', 'status');
+    notice.textContent = crmState.createLeadNotice;
+    main.querySelector('.crm-heading')?.after(notice);
+  }
+  if (manager && crmState.createLeadOpen) {
+    const panel = document.createElement('section');
+    panel.className = 'crm-panel';
+    panel.innerHTML = `
+      <h2>Новый лид</h2>
+      <form id="crmFirstSliceCreateLeadForm" class="crm-form">
+        <label>Имя контакта<input name="name" maxlength="120" autocomplete="name" required></label>
+        <label>Телефон<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+        <label>Email<input name="email" type="email" maxlength="160" autocomplete="email"></label>
+        <label>Источник<input name="source" maxlength="80" value="Ручной ввод"></label>
+        <label>Канал<select name="channel"><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="website">Сайт</option><option value="referral">Рекомендация</option><option value="other">Другое</option></select></label>
+        <label>Интерес / запрос<textarea name="interest" rows="3" maxlength="500"></textarea></label>
+        <p class="crm-inline-error" id="crmCreateLeadError" role="alert"></p>
+        <div class="crm-form-actions"><button class="crm-button" type="submit">Создать лид</button><button class="crm-button crm-secondary" type="button" data-crm-create-lead-cancel>Отмена</button></div>
+      </form>`;
+    main.querySelector('.crm-heading')?.after(panel);
+    const form = panel.querySelector('#crmFirstSliceCreateLeadForm');
+    form.addEventListener('input', () => { delete form.dataset.requestId; });
+    form.addEventListener('submit', crmSubmitLead);
+  }
 }
 
 function crmRenderTasks() {
@@ -130,6 +160,45 @@ async function crmLoadLeads({ append = false } = {}) {
   crmState.leads = append ? [...crmState.leads, ...rows] : rows;
   crmState.leadBefore = rows.length === 50 ? rows[rows.length - 1].received_at + '|' + rows[rows.length - 1].lead_id : null;
   crmRenderLeads();
+}
+
+async function crmSubmitLead(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const error = form.querySelector('#crmCreateLeadError');
+  const button = form.querySelector('button[type="submit"]');
+  const values = new FormData(form);
+  const name = String(values.get('name') || '').trim();
+  const phone = String(values.get('phone') || '').trim();
+  const email = String(values.get('email') || '').trim();
+  error.textContent = '';
+  if (!name || (!phone && !email)) {
+    error.textContent = 'Укажите имя контакта и телефон или email.';
+    return;
+  }
+  const requestId = form.dataset.requestId || (form.dataset.requestId = crypto.randomUUID());
+  button.disabled = true;
+  try {
+    await crmRequest('/api/crm/leads', {
+      method: 'POST',
+      body: JSON.stringify({
+        requestId,
+        requestType: 'purchase',
+        contact: { name, phone, email },
+        source: String(values.get('source') || '').trim(),
+        channel: String(values.get('channel') || ''),
+        interest: String(values.get('interest') || '').trim()
+      })
+    });
+    delete form.dataset.requestId;
+    crmState.createLeadOpen = false;
+    crmState.createLeadNotice = 'Лид создан и добавлен в воронку.';
+    await crmLoadLeads();
+  } catch (failure) {
+    error.textContent = failure.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
 }
 
 async function crmLoadTasks({ append = false } = {}) {
@@ -265,6 +334,15 @@ crmRoot?.addEventListener('click', async event => {
     if (lead) return await crmOpenLead(lead.dataset.crmLead);
     if (event.target.closest('[data-crm-back]')) return await crmLoadLeads();
     if (event.target.closest('[data-crm-reload]') || event.target.closest('[data-crm-retry]')) return await (crmState.view === 'tasks' ? crmLoadTasks() : crmLoadLeads());
+    if (event.target.closest('[data-crm-create-lead]')) {
+      crmState.createLeadOpen = !crmState.createLeadOpen;
+      crmState.createLeadNotice = '';
+      return crmRenderLeads();
+    }
+    if (event.target.closest('[data-crm-create-lead-cancel]')) {
+      crmState.createLeadOpen = false;
+      return crmRenderLeads();
+    }
     if (event.target.closest('[data-crm-more-leads]')) return await crmLoadLeads({ append: true });
     if (event.target.closest('[data-crm-more-tasks]')) return await crmLoadTasks({ append: true });
     if (event.target.closest('[data-crm-assignment-preview]')) return await crmAssignmentPreview();
