@@ -8442,3 +8442,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G350 exit result: STALE_MANAGER_WORKLOAD_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_STARTED_OR_NOT_RETURNED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G351 — superseded lead-page request no longer feeds manager workload (2026-12-26)
+
+- Follow-up inspection of G350 found a second race within the manager workload's shared lead-pagination pipeline: `crmLoadLeads` silently returned when a newer lead request superseded it, while `crmLoadWorkload` continued using the prior cursor/data and could render a partial or stale workload.
+- `crmLoadLeads` now returns an explicit completion signal: `true` only when its response was applied, `false` when superseded. Existing callers that do not need the signal remain compatible.
+- `crmLoadWorkload` now stops immediately when either the initial lead-page request or any subsequent pagination request was superseded; it does not fetch/render the agent directory using stale lead data.
+- Added a focused CRM UI contract test for the completion signal and both workload pagination checkpoints.
+- Code commit: `4c1d7b55c5e09a76a31349aa57a922738469252a`; test commit: `e73bf589c5ffc592ba556a10c926b71ce558bb60`.
+- No workflow run was returned for the test commit at inspection time; G351 is **not CI-verified**. No local execution of the project test suite is claimed.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G351 exit result: SUPERSEDED_WORKLOAD_LEAD_REQUEST_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_RETURNED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
