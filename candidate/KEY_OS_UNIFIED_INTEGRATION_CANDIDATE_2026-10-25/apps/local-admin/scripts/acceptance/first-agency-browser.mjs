@@ -106,6 +106,10 @@ const upstream = http.createServer(async (req, res) => {
       const visible = session.role === 'manager' || lead.responsible_user_id === session.id ? [lead] : [];
       return sendJson(res, 200, { items: visible, nextCursor: null });
     }
+    if (url.pathname === '/api/crm/leads/' + leadId && req.method === 'GET') {
+      if (session.role !== 'manager' && lead.responsible_user_id !== session.id) return sendJson(res, 404, { error: 'not_found' });
+      return sendJson(res, 200, { item: lead });
+    }
     if (url.pathname === '/api/crm/agents' && req.method === 'GET' && session.role === 'manager') {
       return sendJson(res, 200, { items: [agent], nextCursor: null });
     }
@@ -137,7 +141,9 @@ const upstream = http.createServer(async (req, res) => {
         title: body.nextTask.title,
         status: 'open',
         priority: body.nextTask.priority,
-        due_at: body.nextTask.dueAt
+        due_at: body.nextTask.dueAt,
+        assigned_to: session.id,
+        created_at: new Date().toISOString()
       });
       return sendJson(res, 201, { item: { id: '423e4567-e89b-42d3-a456-426614174000' } });
     }
@@ -195,17 +201,20 @@ try {
   await managerPage.locator('#authPassword').fill('manager-test-password');
   await managerPage.locator('#loginSubmit').click();
   await managerPage.locator('.crm-workspace').waitFor({ state: 'visible' });
-  await managerPage.getByRole('heading', { name: 'Рабочее пространство' }).waitFor();
-  const assignSelect = managerPage.locator('[data-crm-assign="' + leadId + '"]');
-  await assignSelect.waitFor({ state: 'visible' });
+  await managerPage.getByRole('heading', { name: 'Лиды' }).waitFor();
+  await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
+  await managerPage.getByRole('heading', { name: 'Тестовый клиент' }).waitFor();
 
   const managerLeadText = await managerPage.locator('.crm-workspace').innerText();
   assert.equal(managerLeadText.includes(lead.contact_phone), false, 'manager UI must not expose the customer phone');
   assert.equal(managerLeadText.includes(lead.contact_email), false, 'manager UI must not expose the customer email');
 
-  await assignSelect.selectOption(agentId);
-  await managerPage.locator('[data-crm-reassign="' + leadId + '"]').waitFor({ state: 'visible' });
-  await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Агент Browser' }).waitFor({ state: 'visible' });
+  await managerPage.locator('[data-crm-assignment-preview]').click();
+  const assignmentForm = managerPage.locator('#crmAssignForm');
+  await assignmentForm.waitFor({ state: 'visible' });
+  await assignmentForm.locator('[name="targetAgentId"]').selectOption(agentId);
+  await assignmentForm.locator('button[type="submit"]').click();
+  await managerPage.getByRole('heading', { name: 'Тестовый клиент' }).waitFor({ state: 'visible' });
   assert.equal(assignmentWrites.length, 1, 'manager assignment must reach the Event Core BFF path');
 
   const agentContext = await browser.newContext();
@@ -216,9 +225,11 @@ try {
   await agentPage.locator('#authUsername').fill('agent.one');
   await agentPage.locator('#authPassword').fill('agent-test-password');
   await agentPage.locator('#loginSubmit').click();
+  await agentPage.getByRole('heading', { name: 'Лиды' }).waitFor();
+  await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
 
-  const agentDetail = await agentPage.locator('.crm-detail').innerText();
+  const agentDetail = await agentPage.locator('.crm-detail-grid').innerText();
   assert.ok(agentDetail.includes(lead.contact_name), 'assigned agent must see the customer name');
   assert.ok(agentDetail.includes(lead.contact_phone), 'assigned agent must see the customer phone');
   assert.ok(agentDetail.includes(lead.contact_email), 'assigned agent must see the customer email');
@@ -230,7 +241,9 @@ try {
   await agentPage.locator('#crmInteractionForm textarea[name="notes"]').fill('Browser acceptance: synthetic interaction');
   await agentPage.locator('input[name="taskTitle"]').fill('Контрольный повторный звонок');
   await agentPage.locator('#crmInteractionForm button[type="submit"]').click();
-  await agentPage.locator('.crm-task').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
+  await agentPage.locator('#crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
+  await agentPage.locator('[data-crm-view="tasks"]').click();
+  await agentPage.locator('.crm-task-row').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
 
   assert.equal(interactions.length, 1, 'agent interaction must reach Event Core BFF path');
   assert.match(interactions[0].idempotencyKey, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
