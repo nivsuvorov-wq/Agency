@@ -79,3 +79,16 @@ test('provider submission idempotency conflicts are non-retryable 409 responses'
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'submission_idempotency_conflict', retryable: false });
 });
+
+
+test('provider adapter characterization: trims/lowercases but does not validate identifier syntax', () => {
+  const lead = normalizeExternalLead({
+    formSubmissionId: 'syntax-characterization',
+    phone: 'letters-only',
+    email: '  NOT-AN-EMAIL  '
+  }, 'form-test');
+  assert.equal(lead.contact.phone, 'letters-only');
+  assert.equal(lead.contact.email, 'not-an-email');
+  // This is the current adapter boundary, not an approved validation policy.
+  // The downstream identity normalizer may still reject an unnormalizable phone.
+});
