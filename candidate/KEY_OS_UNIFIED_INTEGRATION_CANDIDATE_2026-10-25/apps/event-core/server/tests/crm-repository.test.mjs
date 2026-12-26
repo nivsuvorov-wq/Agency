@@ -182,6 +182,58 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.description)));
 });
 
+test('CRM command records an interaction with an explicit no-next-action reason and no task', async () => {
+  const pool = mockPool();
+  const result = await createCrmRepository(pool).recordInteractionAndCreateTask({
+    ...command, nextTask: undefined, outcome: undefined,
+    noNextActionReason: 'Клиент самостоятельно вернётся после согласования'
+  });
+  assert.equal(result.duplicate, false);
+  assert.equal(result.interactionId, 'interaction-1');
+  assert.equal(result.taskId, null);
+  const sql = pool.calls.map(call => call.sql);
+  assert.ok(sql.some(entry => entry.includes('INSERT INTO key_interactions')));
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+  assert.equal(sql.filter(entry => entry.includes('INSERT INTO key_audit_events')).length, 1);
+  const insert = pool.calls.find(call => call.sql.includes('INSERT INTO key_interactions'));
+  assert.equal(insert.values[6], 'Клиент самостоятельно вернётся после согласования');
+  assert.equal(sql.at(-1), 'COMMIT');
+});
+
+test('CRM command rejects an interaction without a task or explicit no-next-action reason before DB access', async () => {
+  const pool = mockPool();
+  await assert.rejects(
+    createCrmRepository(pool).recordInteractionAndCreateTask({ ...command, nextTask: undefined }),
+    error => error?.code === 'KEY_CRM_VALIDATION_ERROR' &&
+      /next_task_or_no_next_action_reason_required/.test(error.message)
+  );
+  assert.equal(pool.calls.length, 0);
+});
+
+test('CRM command replays a no-task interaction only when its explicit reason and audit are intact', async () => {
+  const prior = {
+    interaction_id: 'interaction-existing', task_id: null,
+    contact_id: command.contactId, lead_id: command.leadId,
+    channel: command.channel, direction: command.direction,
+    outcome: 'Клиент самостоятельно вернётся после согласования',
+    notes: command.notes, occurred_at: new Date(command.occurredAt),
+    task_contact_id: null, task_lead_id: null, task_created_by: null,
+    task_title: null, task_description: null, assigned_to: null,
+    due_at: null, priority: null,
+    interaction_audit_count: 1, task_audit_count: 0
+  };
+  const pool = mockPool({ priorInteraction: prior });
+  const result = await createCrmRepository(pool).recordInteractionAndCreateTask({
+    ...command, nextTask: undefined, outcome: undefined,
+    noNextActionReason: 'Клиент самостоятельно вернётся после согласования'
+  });
+  assert.equal(result.duplicate, true);
+  assert.equal(result.interactionId, 'interaction-existing');
+  assert.equal(result.taskId, null);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_tasks')), false);
+});
+
 test('UUID case variants normalize before actor and task-assignee comparison', async () => {
   const pool = mockPool();
   const repo = createCrmRepository(pool);
