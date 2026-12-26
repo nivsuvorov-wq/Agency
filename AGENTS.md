@@ -10,10 +10,10 @@ The Project State is a navigation/summary layer, not a competing authority. Rele
 
 ## Non-negotiable rules
 
-- Work only on the exact active item named in Release Control. One bounded task/change set at a time.
+- Work only on the exact active item named in Release Control. One active item, one integrator; allow up to five independent, bounded workstreams as sub-tasks when file ownership and contracts are isolated.
 - Before changing anything, inspect current `main`, the canonical source, relevant tests and all overlapping open PRs. Reuse existing work; do not repeat completed audits.
 - **Branch discipline:** only `main` and branches explicitly listed as heads/bases of currently open PRs in Release Control are active development refs. Every other branch is read-only provenance, not a starting point for new work. Before creating a branch or PR, search the live branch inventory and all open/closed PR dispositions for the same scope; recover existing unique commits into the canonical candidate instead of recreating their work.
-- No new feature development before the current Release Control gate authorizes it.
+- No product work outside the active Release Control item. Within it, prioritize complete user-visible vertical slices; do not spend cycles on broad audits or documentation without a concrete acceptance dependency.
 - Do not create parallel plans, master plans, readiness trackers, duplicate modules, competing source-of-truth documents or speculative PRs.
 - Do not merge, close, delete branches, activate migrations or deploy unless the Release Control/user authorization and evidence support that exact action. Superseded PRs may be closed only after their unique changes are preserved and the disposition is recorded.
 - Keep confirmed facts, owner-approved decisions, proposals, hypotheses and unknowns distinct. A file in Git is not automatically approved.

@@ -36,14 +36,14 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 
 ## Mandatory development rules
 - Read this file, then the current Release Control operational summary/task and only relevant specialist evidence. Do not read the entire historical Release Control or every architecture document by default.
-- Release Control is the only backlog. One authorized workstream at a time; no speculative features or duplicate plans.
+- Release Control is the only backlog and permits one active item. Up to five independent sub-workstreams may execute under one integrator when boundaries are isolated; no speculative features or duplicate plans.
 - Contract-first; implement real vertical slices. Tests must reflect production contracts, never invented mock-only behavior.
-- One integrator; up to five independent workstreams; isolated branches/worktrees and file ownership.
+- One integrator; up to five genuinely independent workstreams; isolated branches/worktrees, explicit contracts and file ownership. Parallel tool calls alone are not multi-agent development; disclose when an agent runtime is unavailable.
 - Up to ten isolated test lanes; run relevant tests in parallel only when state/resources are isolated.
-- L0–L2 local/focused checks as available; L3 full CI/regression/security gates at control points. Never weaken or misreport checks.
+- Execute relevant L0–L2 local checks for active work; L3 full regression/security gates at control points. Up to ten test lanes only with proven isolation. GitHub Actions remain subject to quota and no-manual-dispatch/check-run restrictions. Never weaken or misreport checks.
 - Review complete diff; diagnose root causes; after two failed diagnostic attempts stop speculative edits.
 - Record exact SHA, observed test results, NOT_RUN items, blockers, and one next action in Release Control.
-- Keep main unchanged and PRs unmerged unless separately authorized. No deployment, production migration, or real-data use by inference.
+- Merge any PR that meets the standing readiness criteria in Release Control; no per-PR approval. No deployment, production migration, branch deletion or real-data use by inference.
 
 ## Current repository/release pointers
 - Candidate branch: `feat/agent-provisioning-clean-main` (PR #219 reference). PR state, base/head SHAs, mergeability, and CI are live data: fetch them successfully before any PR action; do not rely on this summary.
