@@ -20,7 +20,7 @@ run_crm() {
     tests/event-core-bff-http-contract.test.mjs \
     tests/crm-record-tab-deep-link.test.mjs \
     tests/lead-reassignment-ui-contract.test.mjs \
-    tests/crm-ui-contract.test.mjs \\
+    tests/crm-ui-contract.test.mjs \
     tests/event-core-auth-proxy.test.mjs
   node --test --test-name-pattern='manager assignment controls remain available|manager initial assignment preserves its request ID|lead interaction form retains its idempotency key|lead interaction retries preserve the original occurredAt|first-agency lead pagination|active first-slice lead pagination' \
     tests/crm-ui-request-sequence.test.mjs
