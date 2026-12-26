@@ -29,6 +29,9 @@ test('single lead read enforces both lead ID and trusted actor in SQL', async ()
   const repo = createLeadScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [] }; } });
   assert.equal(await repo.getAssignedLead(principal, leadId), null);
   assert.match(captured.sql, /l\.lead_id = \$1::uuid AND l\.responsible_user_id = \$2::uuid/);
+  assert.match(captured.sql, /JOIN key_contact_identity_roots AS roots ON roots\.id = l\.contact_id/);
+  assert.match(captured.sql, /phone_points\.display_values\[1\] AS contact_phone/);
+  assert.match(captured.sql, /email_points\.display_values\[1\] AS contact_email/);
   assert.deepEqual(captured.values, [leadId, agentId]);
 });
 
