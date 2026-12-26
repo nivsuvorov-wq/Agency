@@ -238,7 +238,8 @@ async function assertLegacyContactIdentityPreflight() {
     { name: 'Preflight B', phone: '8 900 123-45-67', email: 'beta@example.test' },
     { name: 'Preflight C', phone: '+7 901 222-33-44', email: ' alpha@example.test ' },
     { name: 'Preflight D', phone: 'letters-only', email: 'not-an-email' },
-    { name: 'Preflight E', phone: '+7 902 333-44-55', email: 'unique@example.test' }
+    { name: 'Preflight E', phone: '+7 902 333-44-55', email: 'unique@example.test' },
+    { name: 'Preflight F', phone: '', email: '' }
   ];
   const inserted = [];
   for (const value of values) {
@@ -257,13 +258,15 @@ async function assertLegacyContactIdentityPreflight() {
   );
   const report = await runLegacyContactIdentityPreflight(scopedPool(legacyIdentityPreflightSchema));
 
-  assert.equal(report.totalContacts, 5);
+  assert.equal(report.totalContacts, 6);
   assert.equal(report.phone.contactsWithValue, 5);
+  assert.equal(report.phone.contactsWithoutValue, 1);
   assert.equal(report.phone.unusableValues, 1);
   assert.equal(report.phone.collisionGroupCount, 1);
   assert.equal(report.phone.collisionCandidateCount, 2);
   assert.equal(report.phone.uniqueCandidateContacts, 2);
   assert.equal(report.email.contactsWithValue, 5);
+  assert.equal(report.email.contactsWithoutValue, 1);
   assert.equal(report.email.collisionGroupCount, 1);
   assert.equal(report.email.collisionCandidateCount, 2);
   assert.equal(report.email.uniqueCandidateContacts, 3);
@@ -272,21 +275,21 @@ async function assertLegacyContactIdentityPreflight() {
   assert.equal(report.crossContactConflictGroupCount, 1);
   assert.equal(report.crossContactConflictContactCount, 3);
   assert.deepEqual(report.reconciliation.phone, {
-    totalContacts: 5,
-    missingContacts: 0,
+    totalContacts: 6,
+    missingContacts: 1,
     unusableValues: 1,
     unassessedNonCollisionContacts: 2,
     collisionCandidateContacts: 2,
-    reconciledContacts: 5,
+    reconciledContacts: 6,
     balanced: true
   });
   assert.deepEqual(report.reconciliation.email, {
-    totalContacts: 5,
-    missingContacts: 0,
+    totalContacts: 6,
+    missingContacts: 1,
     unusableValues: 0,
     unassessedNonCollisionContacts: 3,
     collisionCandidateContacts: 2,
-    reconciledContacts: 5,
+    reconciledContacts: 6,
     balanced: true
   });
   assert.equal(report.formatValidation.phone, 'not_performed');
@@ -312,7 +315,8 @@ async function assertLegacyContactIdentityPreflight() {
     ' alpha@example.test ',
     '79001234567',
     '9001234567',
-    'alpha@example.test'
+    'alpha@example.test',
+    'not-an-email'
   ]) {
     assert.equal(serialized.includes(privateValue), false, 'preflight report must not expose raw or normalized identifiers');
   }
