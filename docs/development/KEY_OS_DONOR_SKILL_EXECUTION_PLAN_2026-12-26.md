@@ -502,4 +502,18 @@ After contact identity preflight and writer-contract characterization, the next 
 - The existing lifecycle draft's candidate graph `new → in_progress → closed`, with manager-only reopen, remains design-only. Owner-approved meaning of `closed` does not approve transition edges, close reason, reopen policy or open-task disposition.
 - Research and decision package: `docs/development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
 
-**Next step:** obtain owner approval or correction of the operational status transition package before any implementation. No status route, migration, test or UI should be added until this decision is made. Contact identity remains cutover-blocked by Issue #33 policy; broad Source Tree remains an explicit release blocker.
+**Superseded by owner approval on 2026-12-26:** the operational status transition package is approved and implementation is authorized on the candidate branch. The approval is recorded in lifecycle contract §13 and Release Control G407. Do not request approval again. Contact identity remains cutover-blocked by Issue #33 policy; broad Source Tree remains an explicit release blocker.
+
+## 29. G408 — operational lead status implementation
+
+The owner-approved operational status graph is implemented on PR #219 candidate branch as a dedicated repository command, HTTP route, BFF allowlist and Local Admin UI control.
+
+- Reuse migration 028's independent `lifecycle_version` and `key_lead_status_commands`; do not reuse `assignment_version` or add another migration.
+- Repository command rechecks active actor and lead scope under transaction locks; supports only `new → in_progress`, `in_progress → closed`, and manager-only `closed → in_progress`; requires close/reopen reason; blocks close when any linked task is open; audits and stores idempotency receipt atomically.
+- HTTP route is `PATCH /api/crm/leads/:id/status`, strict allowlist, CSRF/Origin verification and resource-scoped start/close/reopen action. BFF permits only this protected PATCH. UI uses expected lifecycle version and does not optimistically mutate status.
+- Added focused repository, HTTP, BFF, UI and PostgreSQL 16 mounted-runtime acceptance tests. Migration-runner fixtures now reflect the already-manifested 028 migration.
+- No auto-transition, status taxonomy, historical `qualified` rewrite, qualification/deal/task side effects, new dependency or workflow engine.
+
+Exact-head CI was pending at the checkpoint. Next: read all workflow results for the latest branch HEAD; diagnose and fix failures without weakening tests; verify Event Core PG16 and migration-runner acceptance on Node 22/24/26; then update Release Control with exact run IDs and outcomes. Keep PR #219 Draft and `main` unchanged.
+
+**G408 exit result: IMPLEMENTATION_ADDED / EXACT_HEAD_VERIFICATION_PENDING / NO_MAIN_CHANGE / PR219_DRAFT.**
