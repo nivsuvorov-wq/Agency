@@ -8480,3 +8480,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G353 exit result: G348_G351_RACE_TESTS_PASS / CRM_UI_BFF_CONTRACT_PASS / POSTGRES_ACCEPTANCE_PASS / FOCUSED_SECURITY_RUNTIME_PASS / BROAD_UNIT_SUITES_STILL_RED / BROWSER_JOBS_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G352 — repair CI test harness regressions exposed by G351 (2026-12-26)
+
+- Inspected failed run `51933665837` using bounded diagnostics artifacts, not full raw GitHub Actions logs.
+- Confirmed three new CRM UI contract tests failed before evaluating their assertions: each re-read `crm-ui.js` through the async `readFile` helper and passed the resulting Promise to `assert.match`. Removed the redundant local reads; the tests now use the already awaited top-level `workspace` source snapshot. This also corrected the same pattern in the existing lead-detail race test.
+- Confirmed Event Core server tests could not parse `deal-assignment-finance-contract.test.mjs`: a prior route-formatting assertion had been left as an unterminated regex. Replaced it with valid regex literals that independently assert the `/assignment` route and the GET/POST method set while allowing formatting whitespace.
+- Fix commits: CRM contract harness `18bbc4ba511d8cf5cc9a5b8dc26c7bcbefa0ad72`; assignment regex correction `95e2d6e8cfdb4e39fefe1d72de84d036ee664ff2`. The current PR head was refreshed to the latter SHA.
+- The previous CI run also exposed broad pre-existing legacy-surface failures: Local Admin tests reference loaders/UI from the old full CRM shell that are absent from the active first-slice `crm-ui.js`; Event Core suite includes additional deferred repository/schema/contract failures. These were not modified, deleted, skipped or weakened in G352.
+- New push workflow run `51934233628` was returned as `pending`; no job results were available at the time of this entry. G352 is **not yet CI-verified**.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G352 exit result: CRM_TEST_HARNESS_ASYNC_READ_FIXED / EVENT_CORE_TEST_SYNTAX_FIXED / BROAD_LEGACY_FAILURES_RETAINED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
