@@ -80,8 +80,7 @@ export function createEmployeeLoginService({
         (typeof credential.passwordHash !== 'string' || !PHC_ARGON2ID.test(credential.passwordHash));
       const temporaryPasswordEligible = credential?.mustChangePassword !== true ||
         (Number.isSafeInteger(Number(credential.credentialVersion)) && Number(credential.credentialVersion) > 0 &&
-         credential.temporaryPasswordExpiresAt != null &&
-         new Date(credential.temporaryPasswordExpiresAt).getTime() > Date.now());
+         credential.temporaryPasswordValid === true);
       const eligible = accountCandidate && !malformedStoredHash && temporaryPasswordEligible &&
         typeof credential.passwordHash === 'string' && PHC_ARGON2ID.test(credential.passwordHash);
 
