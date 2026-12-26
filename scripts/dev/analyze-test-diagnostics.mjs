@@ -118,6 +118,8 @@ export function buildFailureReport(results) {
     source: result.source,
     ...result.totals,
     extractedFailures: result.failures.length,
+    extractionMismatch: result.totals.fail !== null && result.totals.fail !== result.failures.length,
+    extractionDelta: result.totals.fail === null ? null : result.totals.fail - result.failures.length,
     truncated: result.truncated
   }));
   const allFailures = results.flatMap(result => result.failures);
@@ -138,11 +140,19 @@ export function buildFailureReport(results) {
     '',
     '## Test-file summaries',
     '',
-    '| Diagnostic file | Tests | Passed | Failed | Skipped | Extracted failures | Input bounded |',
-    '|---|---:|---:|---:|---:|---:|---|'
+    '| Diagnostic file | Tests | Passed | Failed | Skipped | Extracted failures | Extraction check | Input bounded |',
+    '|---|---:|---:|---:|---:|---:|---|---|'
   ];
   for (const file of files) {
-    lines.push('| ' + file.source + ' | ' + (file.tests ?? 'n/a') + ' | ' + (file.pass ?? 'n/a') + ' | ' + (file.fail ?? 'n/a') + ' | ' + (file.skipped ?? 'n/a') + ' | ' + file.extractedFailures + ' | ' + (file.truncated ? 'yes' : 'no') + ' |');
+    const extractionCheck = file.fail === null ? 'unavailable' : file.extractionMismatch ? 'MISMATCH (' + (file.extractionDelta > 0 ? '+' : '') + file.extractionDelta + ')' : 'matched';
+    lines.push('| ' + file.source + ' | ' + (file.tests ?? 'n/a') + ' | ' + (file.pass ?? 'n/a') + ' | ' + (file.fail ?? 'n/a') + ' | ' + (file.skipped ?? 'n/a') + ' | ' + file.extractedFailures + ' | ' + extractionCheck + ' | ' + (file.truncated ? 'yes' : 'no') + ' |');
+  }
+  const mismatches = files.filter(file => file.extractionMismatch);
+  if (mismatches.length) {
+    lines.push('', '## Diagnostic extraction warnings', '');
+    for (const file of mismatches) {
+      lines.push('- **' + file.source + '**: reporter says ' + file.fail + ' failed test(s), but the analyzer extracted ' + file.extractedFailures + '; delta ' + (file.extractionDelta > 0 ? '+' : '') + file.extractionDelta + '. Inspect the original job log; this report is incomplete.');
+    }
   }
   lines.push('', '## Failure clusters', '');
   if (!ranked.length) lines.push('No TAP or spec-reporter failures were extracted from the available logs.');
