@@ -327,7 +327,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: result });
       }
 
-      const relationsMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/relations$/);
+      const relationsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/relations$/);
       if (relationsMatch && method === 'GET') {
         if (!UUID.test(relationsMatch[1])) return fail(400, 'invalid_resource_id');
         if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
