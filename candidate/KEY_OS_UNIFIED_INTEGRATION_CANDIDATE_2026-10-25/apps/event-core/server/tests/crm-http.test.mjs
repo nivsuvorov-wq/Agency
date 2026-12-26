@@ -720,3 +720,111 @@ test('buyer matching returns not found for a lead outside the repository scope',
   assert.equal(response.status, 404);
   assert.equal(response.body.error, 'not_found');
 });
+
+
+test('lead qualification endpoint passes trusted actor and resource-scoped action to the command repository', async () => {
+  const calls = [];
+  const agent = harness({
+    authorizeAction: async (principal, action, resource) => {
+      calls.push(['authorize', principal.role, action, resource]);
+      return action === 'lead.qualification.update';
+    },
+    crmRepository: {
+      async updateLeadQualification(command) {
+        calls.push(['repository', command]);
+        return {
+          lead_id: leadId,
+          qualification_status: command.qualificationStatus,
+          disqualification_reason: command.disqualificationReason,
+          changed: true
+        };
+      }
+    }
+  });
+  const response = await agent.handler({
+    method: 'PATCH',
+    url: '/api/crm/leads/' + leadId + '/qualification',
+    requestId: 'server-request-qualification-1',
+    body: { qualificationStatus: 'disqualified', disqualificationReason: 'Not an agency service' }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.item, {
+    lead_id: leadId,
+    qualification_status: 'disqualified',
+    disqualification_reason: 'Not an agency service',
+    changed: true
+  });
+  assert.deepEqual(calls, [
+    ['authorize', 'agent', 'lead.qualification.update', { resourceType: 'lead', resourceId: leadId }],
+    ['repository', {
+      leadId, actorId: agentId, role: 'agent',
+      qualificationStatus: 'disqualified',
+      disqualificationReason: 'Not an agency service',
+      requestId: 'server-request-qualification-1'
+    }]
+  ]);
+});
+
+test('manager qualification correction is allowed by the named action and remains a separate command', async () => {
+  let command;
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => action === 'lead.qualification.update',
+    crmRepository: { async updateLeadQualification(value) { command = value; return { lead_id: leadId, qualification_status: 'qualified', disqualification_reason: '', changed: true }; } }
+  });
+  const response = await manager.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    requestId: 'manager-correction-1',
+    body: { qualificationStatus: 'qualified', disqualificationReason: '' }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(command.role, 'manager');
+  assert.equal(command.actorId, otherId);
+  assert.equal(command.qualificationStatus, 'qualified');
+});
+
+test('qualification endpoint rejects missing CSRF, denied action, malformed payload and unsupported methods before writes', async () => {
+  let writes = 0;
+  const common = {
+    crmRepository: { async updateLeadQualification() { writes++; return { lead_id: leadId }; } },
+    authorizeAction: async (_principal, action) => action === 'lead.qualification.update'
+  };
+  const noGuard = harness({ ...common, verifyMutationRequest: async () => false });
+  assert.equal((await noGuard.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 403);
+  const denied = harness({ ...common, authorizeAction: async () => false });
+  assert.equal((await denied.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 403);
+  const valid = harness(common);
+  assert.equal((await valid.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification?force=true',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 400);
+  assert.equal((await valid.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified', status: 'closed' }
+  })).status, 400);
+  assert.equal((await valid.handler({
+    method: 'POST', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 405);
+  assert.equal(writes, 0);
+});
+
+test('qualification endpoint hides an unassigned lead from the agent', async () => {
+  let writes = 0;
+  const agent = harness({
+    authorizeAction: async (_principal, action) => action === 'lead.qualification.update',
+    crmRepository: { async updateLeadQualification() { writes++; return null; } }
+  });
+  const response = await agent.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  });
+  assert.equal(response.status, 404);
+  assert.equal(writes, 1, 'repository performs the authoritative assignment check');
+});
