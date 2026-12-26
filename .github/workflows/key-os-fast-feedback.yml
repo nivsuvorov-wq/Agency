@@ -114,6 +114,8 @@ jobs:
           bash -n .devcontainer/post-create.sh scripts/dev/test-fast.sh
           node --check scripts/dev/detect-test-impact.mjs
           node --test scripts/dev/test-impact.test.mjs
+          node --check scripts/dev/analyze-test-diagnostics.mjs
+          node --test scripts/dev/analyze-test-diagnostics.test.mjs
 
   parallel-fast-runner:
     needs: detect-impact
