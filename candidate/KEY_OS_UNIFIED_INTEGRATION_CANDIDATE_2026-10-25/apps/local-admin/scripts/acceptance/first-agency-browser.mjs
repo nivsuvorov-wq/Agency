@@ -221,6 +221,7 @@ try {
   const assignmentForm = managerPage.locator('#crmAssignForm');
   await assignmentForm.waitFor({ state: 'visible' });
   await assignmentForm.locator('[name="targetAgentId"]').selectOption(agentId);
+  await assignmentForm.locator('[name="reason"]').fill('Browser acceptance manager reassignment');
   await assignmentForm.locator('button[type="submit"]').click();
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor({ state: 'visible' });
   assert.equal(assignmentWrites.length, 1, 'manager assignment must reach the Event Core BFF path');
