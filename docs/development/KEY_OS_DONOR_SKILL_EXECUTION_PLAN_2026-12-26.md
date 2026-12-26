@@ -1,10 +1,12 @@
 # KEY OS — donor and engineering-skills execution plan
 
 **Date:** 2026-12-26  
-**Status:** ACTIVE EXECUTION PLAN — subordinate to Release Control  
+**Status:** REFERENCE ONLY / CANDIDATE EXECUTION RECORD — Release Control alone authorizes active work  
 **Target:** KEY OS first-agency product for 10 agents  
 **Branch:** `feat/agent-provisioning-clean-main` / PR #219  
 **Owner:** engineering orchestrator
+
+**Current work-order boundary:** the former ACTIVE EXECUTION PLAN label is historical and does not create an active workstream. The current active task is G419 in Release Control; candidate pilots and recommendations in this document remain evidence/reference until Release Control explicitly selects one.
 
 ## 1. Why this plan exists
 
