@@ -119,3 +119,19 @@ No migration should be added unless the approved graph requires a database const
 **Recommendation:** approve the minimal graph only if it matches the agency's actual process; otherwise amend the graph before code. The current code has no status mutation route, so the capability is genuinely missing, but the transition semantics are not safe to infer.
 
 Status: **OWNER DECISION REQUIRED / NO IMPLEMENTATION / NO MIGRATION / NO DEPENDENCY / PR #219 DRAFT / MAIN UNCHANGED / NOT PRODUCTION READY.**
+
+
+## 8. Owner decision and implementation status addendum (2026-12-26)
+
+The owner approved the candidate transition model and authorized implementation on PR #219 only. The earlier "NOT APPROVED / OWNER DECISION REQUIRED" wording in §§5–7 is retained as historical research state and is superseded by the approval and implementation record in Release Control G407–G409.
+
+The approved graph is:
+- `new → in_progress`: assigned agent or manager.
+- `in_progress → closed`: assigned agent or manager, with a required operational close reason.
+- `closed → in_progress`: manager only, with a required reopen reason.
+- Closing is blocked while any linked task remains open.
+- Qualification, commercial outcome and archive remain separate dimensions; no auto-merge or historical status rewrite.
+
+The candidate implementation is now verified on the first-agency path: repository command, HTTP route, BFF allowlist, agent/manager UI, lifecycle version, audit/idempotency receipts, open-task guard, and PostgreSQL 16 HTTP/browser acceptance. Focused CRM fast tests pass on Node 22.23.4, 24 and 26. The broad source-integrity/unit/build matrix remains a release blocker due deferred/legacy contracts; see Release Control G409 for exact workflow runs and outcomes.
+
+No donor source or runtime dependency was copied/adopted for this implementation beyond the documented adapted patterns. PR #219 remains Draft/Open/Unmerged; `main` unchanged.
