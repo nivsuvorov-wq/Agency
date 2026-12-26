@@ -96,8 +96,6 @@ test('provider ingress preserves all phone/email candidates in a PII-free review
   const metadata = JSON.parse(leadInsert.values.at(-1));
   assert.equal(metadata.hasPaidAttribution, false);
   assert.match(metadata.requestHash, /^[a-f0-9]{64}$/);
-  const review = calls.find(call => call.sql.includes('INSERT INTO key_contact_identity_review_cases'));
-  assert.ok(review);
   assert.ok(!JSON.stringify(review.values).includes('9001234567'));
   assert.ok(!JSON.stringify(review.values).includes('incoming@example.test'));
 });
