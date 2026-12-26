@@ -459,7 +459,7 @@ test('lead interaction form supports an explicit no-next-action reason without w
   assert.match(appSource, /next_task_or_no_next_action_reason_required/);
   assert.match(appSource, /if \(!hasNextTask && !noNextActionReason\)/);
   assert.match(appSource, /reason\.required = !enabled/);
-  assert.match(appSource, /taskId: null/);
+  assert.match(appSource, /\{ noNextActionReason \}/);
 });
 
 test('lead interaction form retains its idempotency key across ambiguous retries', () => {
