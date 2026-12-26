@@ -278,11 +278,16 @@ async function crmOpenLead(id) {
   crmState.interactionRequestSequence += 1;
   const main = document.querySelector('#crmMain');
   main.innerHTML = '<div class="crm-loading">Загружаем карточку…</div>';
-  const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(id));
-  if (requestSequence !== crmState.selectedLeadRequestSequence || crmState.view !== 'leads') return;
-  crmState.selectedLead = data.item;
-  crmRenderLeadDetail(data.item);
-  if (crmState.user?.role === 'agent') await crmLoadInteractions(id);
+  try {
+    const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(id));
+    if (requestSequence !== crmState.selectedLeadRequestSequence || crmState.view !== 'leads') return;
+    crmState.selectedLead = data.item;
+    crmRenderLeadDetail(data.item);
+    if (crmState.user?.role === 'agent') await crmLoadInteractions(id);
+  } catch (error) {
+    if (requestSequence !== crmState.selectedLeadRequestSequence || crmState.view !== 'leads') return;
+    throw error;
+  }
 }
 
 async function crmLoadInteractions(leadId) {
