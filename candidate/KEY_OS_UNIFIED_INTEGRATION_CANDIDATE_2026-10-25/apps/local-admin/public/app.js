@@ -162,7 +162,36 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+function writeCrmUrlState() {
+  const url = new URL(window.location.href), params = url.searchParams;
+  const recordId = crmState.selectedLeadId;
+  let recordTab = crmState.recordTab || 'details';
+  if (crmState.user?.role === 'agent' && recordTab === 'timeline') recordTab = 'details';
+  if (recordId) params.set('crmRecord', recordId); else params.delete('crmRecord');
+  if(recordId&&['details','actions','timeline','matching','relations'].includes(recordTab))params.set('crmRecordTab',recordTab);
+  else params.delete('crmRecordTab');
+  history.pushState({ crmRecord: recordId, crmRecordTab: recordTab }, '', url);
+}
+function readCrmUrlState() {
+  const params = new URLSearchParams(window.location.search);
+  const recordId = params.get('crmRecord');
+  const tab = params.get('crmRecordTab');
+  if (!['details','actions','timeline','matching','relations'].includes(tab)) return { recordId, recordTab:null };
+  return { recordId, recordTab: tab };
+}
+function restoreCrmWorkspaceUrlState() {
+  const parsed = readCrmUrlState();
+  const allowedTabs = crmState.user?.role==='agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
+  if (crmState.user?.role==='agent' && parsed.recordTab === 'timeline') parsed.recordTab = null;
+  crmState.selectedLeadId = parsed.recordId && crmState.leads.some(item => item.lead_id === parsed.recordId) ? parsed.recordId : (crmState.leads[0]?.lead_id || null);
+  crmState.recordTab = allowedTabs.includes(parsed.recordTab) ? parsed.recordTab : 'details';
+}
+function writeCrmWorkspaceUrlState() {
+  const url = new URL(window.location.href);
+  if (crmState.view !== 'leads') ['crmRecord','crmRecordTab'].forEach(key=>url.searchParams.delete(key));
+  history.pushState({ crmView: crmState.view }, '', url);
+}
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
