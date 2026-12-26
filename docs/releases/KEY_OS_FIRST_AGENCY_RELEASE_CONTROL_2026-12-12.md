@@ -8519,3 +8519,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No local test run is claimed. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G354 exit result: CRM_UI_BFF_AND_BROWSER_ACCEPTANCE_GREEN / POSTGRES_ACCEPTANCE_GREEN / LEGACY_BROAD_SUITES_STILL_RED / G353_CI_QUEUED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G354 — logout invalidates pending workspace bootstrap and clears prior user data (2026-12-26)
+
+- Inspection of the authenticated CRM lifecycle found a cross-session race: a pending `GET /api/crm/me` bootstrap could resolve after logout and repopulate the in-memory user state; the logout listener previously only hid the workspace. Other pending lead, task, interaction, and workload requests also were not invalidated at logout.
+- Added a bootstrap generation guard checked after the identity request and in its error path. Logout now increments the bootstrap and all workspace request generations, clears the authenticated user, leads, tasks, agents, selected lead and pagination cursors, and empties/hides the CRM root. Late responses from the previous session are ignored.
+- Added a focused CRM UI contract test for pending-bootstrap invalidation, state clearing, and logout listener wiring.
+- UI commit: `4b4f9d155b0745723fabcd360defa6911c1668f1`; test commit: `a1f49e7e5b7307fad98cf790cecfdd4b770902f7`.
+- Workflow `51934391686` for the preceding G353 test commit was in progress at last inspection. Its CRM UI/BFF contract job succeeded; Node 24 broad source-tree job failed in Event Core and Local Admin legacy test suites; PostgreSQL acceptance and provisioning jobs were still running. G354 changes have not yet been observed in a workflow run and are **not CI-verified**.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G354 exit result: LOGOUT_BOOTSTRAP_RACE_GUARDED / PRIOR_SESSION_STATE_CLEARED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
