@@ -2,15 +2,11 @@
 
 ## Mandatory starting point
 
-Before any work, read in this order:
+1. Read `docs/PROJECT_STATE.md` for compact product context, authority map, current pointers and working rules.
+2. Read the current operational summary and exact active item in `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`; do not load or re-read its full historical evidence by default.
+3. Read only the source catalog, decision, product, security, test, or implementation evidence directly relevant to that item. Refresh live PR/head/CI state before acting.
 
-1. `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` — the sole active work order, current state, backlog and exit criteria.
-2. `README.md` and `docs/INDEX.md` — repository boundaries and navigation.
-3. `docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md` and `docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json` — current source map and inventory.
-4. `docs/PROJECT_CONTEXT_PASSPORT.md`, `docs/product/KEY_OS_PRODUCT_GUARDRAILS.md`, `Манифест.md` and the current architecture decision register — approved context and constraints.
-5. Only then, the specialist evidence directly relevant to the active Release Control item.
-
-No other document, issue, PR description, branch name or chat message may establish a competing task order. Historical plans and audit snapshots are references only.
+The Project State is a navigation/summary layer, not a competing authority. Release Control alone owns task order, gates, blockers and release status. Historical plans and audit snapshots are references only.
 
 ## Non-negotiable rules
 
@@ -53,12 +49,12 @@ After each bounded work session, update the same Release Control. Do not append 
 
 ## Engineering delivery policy
 
-Follow the canonical Developer Feedback Loop at docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md for L0–L3 test tiers, Test Impact Analysis, safe parallel execution, CI queue discipline, failure classification, diagnostic iteration limits, metrics and evidence capture. Reuse existing scripts/workflows before adding tools. Never trade away tests or release gates for speed. Parallelize only isolated lanes; unknown impact fails safe. Keep main unchanged and PRs unmerged without explicit authorization. Record exact-SHA evidence and the next action in the existing Release Control; do not create a competing process tracker.
+Follow the concise canonical [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) for contract-first delivery, L0–L3 test tiers, isolated parallelism, diagnosis, metrics and evidence capture. The detailed Developer Feedback Loop is reference material; consult only when its specific commands or environment setup are needed. Reuse existing scripts/workflows before adding tools. Never trade away tests or release gates for speed. Parallelize only isolated lanes; unknown impact fails safe. Keep main unchanged and PRs unmerged without explicit authorization. Record exact-SHA evidence and the next action in the existing Release Control; do not create a competing process tracker.
 
 ## Donor research and recursive engineering strategy
 
-Use the following engineering standards when the active Release Control item or its authorized research scope calls for them:
-- `docs/development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md` — strategy, workstreams, donor adoption gates and measurable outcomes.
+Load these specialist references only when the active task specifically requires them:
+- `docs/development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md` — historical strategy and rationale; the concise Engineering Guide is the operational standard.
 - `docs/development/KEY_OS_DONOR_EVALUATION_REGISTER.md` — evidence register for external components; research only, not a backlog.
 - `docs/development/KEY_OS_SKILLS_GOVERNANCE.md` — provenance, security review, sandbox validation and lifecycle for external skills.
 - `docs/development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md` — bounded experiments for improving the engineering system.
