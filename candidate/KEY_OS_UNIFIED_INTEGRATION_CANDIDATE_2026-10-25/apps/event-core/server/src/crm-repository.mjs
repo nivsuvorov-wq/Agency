@@ -409,7 +409,7 @@ export function createCrmRepository(pool) {
       const id = requiredUuid(leadId, 'lead_id');
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw badInput('invalid_limit');
       const result = await pool.query(
-        `SELECT i.id, i.channel, i.direction, i.outcome, i.notes,
+        `SELECT i.id, i.channel, i.direction, i.outcome,
                 i.occurred_at, i.created_at, i.actor_id,
                 COALESCE(NULLIF(u.display_name, ''), u.email) AS actor_name
          FROM key_interactions i
