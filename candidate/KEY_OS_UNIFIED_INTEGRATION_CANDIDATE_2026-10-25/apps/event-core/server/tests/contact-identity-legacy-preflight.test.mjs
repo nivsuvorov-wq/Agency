@@ -18,6 +18,24 @@ test('legacy preflight groups exact application-normalized collisions without re
   assert.equal(report.email.collisionGroupCount, 1);
   assert.equal(report.collisionGroupCount, 2);
   assert.equal(report.collisionContactCount, 3);
+  assert.deepEqual(report.reconciliation.phone, {
+    totalContacts: 4,
+    missingContacts: 1,
+    unusableValues: 0,
+    uniqueCandidateContacts: 2,
+    collisionCandidateContacts: 2,
+    reconciledContacts: 4,
+    balanced: true
+  });
+  assert.deepEqual(report.reconciliation.email, {
+    totalContacts: 4,
+    missingContacts: 1,
+    unusableValues: 0,
+    uniqueCandidateContacts: 2,
+    collisionCandidateContacts: 2,
+    reconciledContacts: 4,
+    balanced: true
+  });
   assert.deepEqual(report.collisionGroups.map(group => group.kind), ['email', 'phone']);
   assert.deepEqual(report.collisionGroups.find(group => group.kind === 'phone').candidateContactIds,
     ['contact-a', 'contact-c']);
