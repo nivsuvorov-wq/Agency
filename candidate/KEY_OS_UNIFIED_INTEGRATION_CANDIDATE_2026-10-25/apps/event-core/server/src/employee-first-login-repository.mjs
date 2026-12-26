@@ -238,10 +238,19 @@ export function createEmployeeFirstLoginRepository({
         if (consumed.rowCount !== 1) throw unauthorized();
 
         const sessions = await client.query(
-          `UPDATE key_user_sessions
-           SET revoked_at=now(), revoked_by=$2, last_request_id=$3
-           WHERE user_id=$1 AND revoked_at IS NULL
-           RETURNING id`,
+          `WITH changed AS (
+             UPDATE key_sessions
+             SET revoked_at=now()
+             WHERE user_id=$1 AND revoked_at IS NULL
+             RETURNING id
+           )
+           INSERT INTO key_audit_events
+             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+           SELECT $2, 'auth.session.revoked_on_first_login_password_change',
+                  'auth_session', id, '{}'::jsonb,
+                  jsonb_build_object('userId',$1::text), $3, now()
+           FROM changed
+           RETURNING entity_id`,
           [target.user_id, target.user_id, request + ':sessions']
         );
         return Object.freeze({
