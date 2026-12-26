@@ -18,6 +18,15 @@ function mapField(row) {
     defaultValue: row.default_value, options: row.options, settings: row.settings,
     system: row.is_system, active: row.is_active, uiEditable: row.is_ui_editable, position: row.position };
 }
+function filterVisibleFields(row, role) {
+  const visibilityKey = role === 'agent' ? 'agentVisible' : 'managerVisible';
+  return {
+    ...row,
+    fields: Array.isArray(row.fields)
+      ? row.fields.filter(field => field?.settings?.[visibilityKey] !== false)
+      : []
+  };
+}
 function mapObject(row) {
   return { id: row.id, key: row.object_key, tableName: row.table_name, labelSingular: row.label_singular,
     labelPlural: row.label_plural, description: row.description, icon: row.icon, system: row.is_system,
@@ -49,7 +58,7 @@ export function createObjectFieldMetadataRepository(pool) {
         FROM key_object_metadata o LEFT JOIN key_field_metadata f
         ON f.object_metadata_id=o.id AND f.is_active=true
         WHERE o.is_active=true GROUP BY o.id ORDER BY o.label_plural,o.object_key`);
-      return result.rows.map(mapObject);
+      return result.rows.map(row => mapObject(filterVisibleFields(row, principal.role)));
     },
     async getObject(principal, objectKey) {
       validateManager(principal);
