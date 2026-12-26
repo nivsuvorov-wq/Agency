@@ -94,7 +94,7 @@ test('manager workload summary includes bounded task counts without exposing tas
   assert.deepEqual(await repo.getManagerWorkloadSummary(manager), expected);
   assert.deepEqual(captured.values, [agentId]);
   assert.match(captured.sql, /task_counts AS/);
-  assert.match(captured.sql, /JOIN key_leads AS l ON l\.lead_id\s*=\s*t\.lead_id/);
+  assert.match(captured.sql, /JOIN key_leads AS linked_lead ON linked_lead\.lead_id\s*=\s*t\.lead_id/);
   assert.match(captured.sql, /t\.assigned_to/);
   assert.match(captured.sql, /t\.status\s*=\s*'open'/);
   assert.match(captured.sql, /transaction_timestamp\(\)/);
