@@ -65,3 +65,25 @@ A first-party skill must define purpose, prerequisites, inputs, exact workflow, 
 Capture task type, time, quality, rework, errors, reviewer corrections and safety incidents. Propose changes only when repeated evidence shows a gap. Test old and new revisions on the same representative cases. Adopt only if quality is non-inferior and efficiency improves measurably. Retain the prior revision for rollback.
 
 Skills cannot edit their own approval status, widen their permissions, alter release gates or self-install into trusted locations.
+
+## 8. First skills.sh research pass (2026-12-26)
+
+Registry entry point: https://skills.sh/trailofbits/skills. The listing exposed a broad Trail of Bits catalogue; install counts and registry security badges are time-sensitive signals, not proof of quality. Upstream source: https://github.com/trailofbits/skills.
+
+Inspected complete entry-point portions and supporting READMEs/SKILL.md files for the following candidates:
+
+| Skill | Potential KOS use | Preliminary decision / caveat |
+|---|---|---|
+| differential-review | Risk-first review of PRs, auth/crypto changes, git history, blast radius and test gaps | Strong methodology candidate. Its declared tool surface includes Bash; constrain execution and preserve independent review. |
+| supply-chain-risk-auditor | Dependency advisories, lockfile tree, abandoned upstreams, install scripts | Strong candidate for a controlled dependency audit. Collector covers npm, PyPI and Go; it explicitly does not parse every lockfile (for example pnpm/yarn/poetry), so coverage must be checked against our manifests. Requires uv and authenticated GitHub CLI for useful repository coverage. |
+| post-patch-validation | Validate fixes against baseline, variants, preserved behavior and regressions | Strong validation methodology candidate. Executes local code/tests and requires authorization; use only in isolated checkout with pinned inputs. |
+| patching-bugs | Reproduce one bug, independently validate, implement scoped fix and prove patch/revert | Useful workflow design, but depends on additional skills, clean local Git checkout and Python/uv helpers; not directly executable through the current GitHub connector-only workflow. |
+| agentic-actions-auditor | Static audit of workflows invoking AI agents | Conditional; valuable only for workflows that actually invoke AI coding agents. It does not replace general Actions security review. |
+| code-improver / pr-improver / skill-improver | Reviewer/fixer loop for a code target, PR or skill | Do not adopt as-is: the published entry points rely on Claude-specific dynamic workflows, reviewer/fixer agents and/or plugin-dev dependencies. Port the bounded review/repair/ledger/stop-guard concepts only if an equivalent supported runtime is available. |
+
+The Trail of Bits repository root LICENSE is Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), reviewed blob 3b7b82d0da2db857eda1a798dbd908ea136f07b5. Treat skill text as licensed material: do not copy it verbatim into this repository without checking attribution and ShareAlike obligations. Independently authored summaries and workflows must not reproduce protected text.
+
+Registry pages at review time reported these install counts: differential-review 14.7K, supply-chain-risk-auditor 12.4K, post-patch-validation 2.7K, code-improver 2.8K and pr-improver 2.9K. Counts change and are not an approval metric. Registry audit badges are third-party signals and do not replace source inspection.
+
+**Runtime boundary:** the current ChatGPT session does not expose a general skills.sh installer or a local plugin/skill activation API. Upstream source can be inspected through available repository tools and methods can be independently adapted into repository-owned instructions, but claiming that these skills were installed or activated would be false. No external skill was installed in this pass.
+
