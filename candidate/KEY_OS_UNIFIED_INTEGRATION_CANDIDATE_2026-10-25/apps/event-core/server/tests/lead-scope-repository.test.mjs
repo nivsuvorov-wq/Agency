@@ -18,8 +18,8 @@ test('lead list query is scoped in SQL to the trusted actor and bounded', async 
   assert.match(captured.sql, /JOIN key_contact_identity_roots AS roots ON roots\.id = l\.contact_id/);
   assert.match(captured.sql, /JOIN key_contacts AS c ON c\.id = roots\.root_id/);
   assert.match(captured.sql, /key_contact_identity_point_values AS phone_points/);
-  assert.match(captured.sql, /phone_points\.display_values\\[1\\] AS contact_phone/);
-  assert.match(captured.sql, /email_points\.display_values\\[1\\] AS contact_email/);
+  assert.match(captured.sql, /phone_points\.display_values\[1\] AS contact_phone/);
+  assert.match(captured.sql, /email_points\.display_values\[1\] AS contact_email/);
   assert.match(captured.sql, /ORDER BY l\.received_at DESC, l\.lead_id DESC/);
   assert.deepEqual(captured.values, [agentId, 25]);
 });
