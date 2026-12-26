@@ -178,7 +178,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = principal.role === 'manager'
           ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
           : await leadRepository.listAssignedLeads(principal, { limit, before });
-        return json(200, { items });
+        const last = items.at(-1);
+        const nextCursor = items.length === limit && last?.received_at && last?.lead_id
+          ? new Date(last.received_at).toISOString() + '|' + last.lead_id
+          : null;
+        return json(200, { items, nextCursor });
       }
       const assignmentMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/assignment$/);
       if (assignmentMatch) {
