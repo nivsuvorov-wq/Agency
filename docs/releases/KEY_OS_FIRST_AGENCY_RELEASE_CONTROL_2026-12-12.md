@@ -1,6 +1,6 @@
 # Current operational snapshot — 2026-12-26
 
-> Read this snapshot and the single active Release Control item only. Historical sections below are evidence, not a startup reading assignment.
+> Read this compact operational snapshot and the single active Release Control item only. Detailed historical checkpoints are preserved in the linked archive and are not a startup reading assignment.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file alone controls work order, acceptance gates, blockers and release status. `docs/PROJECT_STATE.md` is a compact navigation summary, not a competing plan.
