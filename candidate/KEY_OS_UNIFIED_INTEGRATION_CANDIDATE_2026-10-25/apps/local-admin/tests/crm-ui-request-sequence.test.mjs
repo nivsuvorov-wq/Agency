@@ -145,7 +145,7 @@ test('active first-slice lead pagination ignores stale responses and preserves k
   assert.match(loader, /if \(requestSequence !== crmState\.leadRequestSequence\) return/);
   assert.match(loader, /crmState\.leads = append \? \[\.\.\.crmState\.leads, \.\.\.rows\] : rows/);
   assert.match(loader, /crmState\.leadBefore = rows\.length === 50/);
-  assert.match(loader, /if \(requestSequence === crmState\.leadRequestSequence\) throw error/);
+  assert.match(loader, /if \(requestSequence !== crmState\.leadRequestSequence \|\| !\['leads', 'workload'\]\.includes\(crmState\.view\)\) return false/);\n  assert.match(loader, /throw error/);
 });
 
 test('object metadata fallback does not overwrite the next object after a stale metadata failure', () => {
