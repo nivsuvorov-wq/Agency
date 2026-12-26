@@ -201,6 +201,33 @@ async function assertRussianPhoneNormalization() {
   );
   assert.equal(reviews.rows[0].cases, 2, 'the second and third enquiries require human review');
   assert.equal(reviews.rows[0].candidates, 3, 'all matched candidates are retained across both review cases');
+
+  const emailRepository = createLeadRepository(scopedPool(freshSchema));
+  const sharedEmail = 'email-only-' + randomUUID() + '@example.test';
+  const emailFirst = leadFixture({
+    provider: 'provider-email-only-normalization', submissionId: 'email-only-first',
+    contact: { name: 'Email First', phone: '+7 900 ' + String(Math.floor(10000000 + Math.random() * 90000000)), email: sharedEmail }
+  });
+  const emailSecond = leadFixture({
+    provider: 'provider-email-only-normalization', submissionId: 'email-only-second',
+    contact: { name: 'Email Second', phone: '+7 901 ' + String(Math.floor(10000000 + Math.random() * 90000000)), email: sharedEmail }
+  });
+  const firstEmailResult = await emailRepository.acceptLead(emailFirst);
+  const secondEmailResult = await emailRepository.acceptLead(emailSecond);
+  assert.notEqual(firstEmailResult.leadId, secondEmailResult.leadId);
+  const emailPoints = await client.query(
+    `SELECT count(DISTINCT contact_id)::int AS n FROM key_contact_points
+     WHERE kind='email' AND normalized_value=$1`,
+    [sharedEmail]
+  );
+  assert.equal(emailPoints.rows[0].n, 2, 'shared email identifiers are represented across separate provisional contacts');
+  const emailReview = await client.query(
+    `SELECT c.matched_kinds FROM key_contact_identity_review_cases r
+     JOIN key_contact_identity_review_candidates c ON c.review_case_id=r.id
+     WHERE r.lead_id=$1`,
+    [secondEmailResult.leadId]
+  );
+  assert.deepEqual(emailReview.rows[0].matched_kinds, ['email'], 'email-only matches are preserved for review');
 }
 
 async function assertRussianPhoneMigrationCollisionRollback() {
@@ -354,6 +381,14 @@ async function assertConcurrentContactCreation() {
   );
   assert.equal(review.rows[0].cases, 1, 'the later concurrent submission receives a review case');
   assert.equal(review.rows[0].candidates, 1, 'the matching first contact is retained as a review candidate');
+  const dualMatch = await client.query(
+    `SELECT matched_kinds FROM key_contact_identity_review_candidates c
+     JOIN key_contact_identity_review_cases r ON r.id=c.review_case_id
+     JOIN key_leads l ON l.lead_id=r.lead_id
+     WHERE l.provider='provider-concurrency'`
+  );
+  assert.deepEqual(dualMatch.rows[0].matched_kinds, ['email', 'phone'],
+    'a single existing contact matched by both keys remains one candidate with both match reasons');
 }
 
 async function assertConcurrentIdempotency() {
@@ -375,6 +410,15 @@ async function assertConcurrentIdempotency() {
     [lead.provider, lead.submissionId]
   );
   assert.equal(rows.rows[0].n, 1, 'parallel duplicate deliveries must persist one lead');
+  await assert.rejects(repository.acceptLead({
+    ...lead,
+    contact: { ...lead.contact, name: 'Changed payload under same provider key' }
+  }), error => error.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT');
+  const unchanged = await client.query(
+    `SELECT count(*)::int AS n FROM key_leads WHERE provider=$1 AND submission_id=$2`,
+    [lead.provider, lead.submissionId]
+  );
+  assert.equal(unchanged.rows[0].n, 1, 'changed provider payload cannot create a second result');
 }
 
 async function assertIdentityConflictDoesNotMerge() {
@@ -1708,6 +1752,25 @@ async function assertManualLeadCreation() {
   assert.ok(!audit.rows[0].states.includes(command.contact.phone), 'audit state must not contain raw phone PII');
   assert.ok(!audit.rows[0].states.includes(command.contact.email), 'audit state must not contain raw email PII');
 
+  await client.query("CREATE FUNCTION key_test_fail_contact_review_candidate() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN RAISE EXCEPTION 'synthetic_contact_review_failure'; END $function$");
+  await client.query('CREATE TRIGGER key_test_fail_contact_review_candidate BEFORE INSERT ON key_contact_identity_review_candidates FOR EACH ROW EXECUTE FUNCTION key_test_fail_contact_review_candidate()');
+  const failedReviewRequest = 'manual-review-rollback-' + randomUUID();
+  const failedReviewPhone = '8 ' + phoneDigits;
+  const failedReviewEmail = 'failed-review-' + randomUUID() + '@example.test';
+  await assert.rejects(repository.createLead({
+    ...command,
+    requestId: failedReviewRequest,
+    contact: { name: 'Failed Review Contact', phone: failedReviewPhone, email: failedReviewEmail }
+  }), /synthetic_contact_review_failure/);
+  await client.query('DROP TRIGGER key_test_fail_contact_review_candidate ON key_contact_identity_review_candidates');
+  await client.query('DROP FUNCTION key_test_fail_contact_review_candidate()');
+  const failedReviewContact = await client.query("SELECT count(*)::int AS n FROM key_contacts WHERE name='Failed Review Contact'");
+  const failedReviewPoints = await client.query('SELECT count(*)::int AS n FROM key_contact_points WHERE display_value=ANY($1::text[])', [[failedReviewPhone, failedReviewEmail]]);
+  const failedReviewLead = await client.query("SELECT count(*)::int AS n FROM key_leads WHERE provider='manual' AND submission_id=$1", [failedReviewRequest]);
+  assert.equal(failedReviewContact.rows[0].n, 0, 'review failure rolls back the provisional contact');
+  assert.equal(failedReviewPoints.rows[0].n, 0, 'review failure rolls back contact points');
+  assert.equal(failedReviewLead.rows[0].n, 0, 'review failure rolls back the lead');
+  
   await client.query("CREATE FUNCTION key_test_fail_manual_lead_audit() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN IF NEW.event_type = 'lead.created.manual' THEN RAISE EXCEPTION 'synthetic_manual_lead_audit_failure'; END IF; RETURN NEW; END $function$");
   await client.query('CREATE TRIGGER key_test_fail_manual_lead_audit BEFORE INSERT ON key_audit_events FOR EACH ROW EXECUTE FUNCTION key_test_fail_manual_lead_audit()');
   const rollbackRequest = 'manual-rollback-' + randomUUID();
