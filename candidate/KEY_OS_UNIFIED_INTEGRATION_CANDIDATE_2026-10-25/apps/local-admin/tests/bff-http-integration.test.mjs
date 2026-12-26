@@ -231,37 +231,31 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
     item: { leadId: '123e4567-e89b-42d3-a456-426614174000', assigned: true }
   });
 
-  const uploadIntentUrl = base + '/api/crm/attachments/upload-intents';
-  const uploadIntentPayload = {
-    parentType: 'deal', parentId: '123e4567-e89b-42d3-a456-426614174000',
-    filename: 'contract.pdf', mediaType: 'application/pdf', byteSize: 128,
-    idempotencyKey: '623e4567-e89b-42d3-a456-426614174000'
-  };
-  const uploadIntentWithoutCsrf = await fetch(uploadIntentUrl, {
+  // Attachments are not part of the active MVP vertical slice. Keep them fail-closed:
+  // unknown routes must not be forwarded even when a caller supplies a valid session/CSRF token.
+  const upstreamCountBeforeUnsupportedRoutes = upstreamRequests.length;
+  const unsupportedUploadIntent = base + '/api/crm/attachments/upload-intents';
+  const unsupportedWithoutCsrf = await fetch(unsupportedUploadIntent, {
     method: 'POST', headers: { origin, cookie, 'content-type': 'application/json' },
-    body: JSON.stringify(uploadIntentPayload)
+    body: JSON.stringify({ parentType: 'deal', parentId: '123e4567-e89b-42d3-a456-426614174000' })
   });
-  assert.equal(uploadIntentWithoutCsrf.status, 403);
-  const uploadIntent = await fetch(uploadIntentUrl, {
+  assert.equal(unsupportedWithoutCsrf.status, 404);
+  assert.deepEqual(await unsupportedWithoutCsrf.json(), { error: 'not_found' });
+  const unsupportedWithCsrf = await fetch(unsupportedUploadIntent, {
     method: 'POST',
     headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' },
-    body: JSON.stringify(uploadIntentPayload)
+    body: JSON.stringify({ parentType: 'deal', parentId: '123e4567-e89b-42d3-a456-426614174000' })
   });
-  assert.equal(uploadIntent.status, 201);
-  assert.deepEqual(await uploadIntent.json(), {
-    upload: { url: 'https://storage.example.test/upload' },
-    attachment: { id: '523e4567-e89b-42d3-a456-426614174000' }
-  });
-  const uploadCompleteUrl = base + '/api/crm/attachments/523e4567-e89b-42d3-a456-426614174000/complete';
-  const uploadComplete = await fetch(uploadCompleteUrl, {
-    method: 'POST',
-    headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' },
-    body: '{}'
-  });
-  assert.equal(uploadComplete.status, 200);
-  assert.deepEqual(await uploadComplete.json(), {
-    item: { id: '523e4567-e89b-42d3-a456-426614174000', state: 'pending' }
-  });
+  assert.equal(unsupportedWithCsrf.status, 404);
+  assert.deepEqual(await unsupportedWithCsrf.json(), { error: 'not_found' });
+  const unsupportedUploadComplete = await fetch(
+    base + '/api/crm/attachments/523e4567-e89b-42d3-a456-426614174000/complete',
+    { method: 'POST', headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' }, body: '{}' }
+  );
+  assert.equal(unsupportedUploadComplete.status, 404);
+  assert.deepEqual(await unsupportedUploadComplete.json(), { error: 'not_found' });
+  assert.equal(upstreamRequests.length, upstreamCountBeforeUnsupportedRoutes,
+    'unsupported attachment endpoints are not forwarded to Event Core');
 
   const logout = await fetch(base + '/api/auth/logout', {
     method: 'POST',
@@ -278,8 +272,6 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
     '/api/auth/first-login/change', '/api/auth/login', '/api/auth/employees', '/api/auth/employees/new.agent/temporary-password', '/api/crm/me',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
-    '/api/crm/attachments/upload-intents',
-    '/api/crm/attachments/523e4567-e89b-42d3-a456-426614174000/complete',
     '/api/auth/logout'
   ]);
   for (const request of upstreamRequests) {
@@ -301,11 +293,5 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
   assert.equal(upstreamRequests[6].csrf, 'C'.repeat(43));
   assert.deepEqual(upstreamRequests[6].body, assignmentPayload);
   assert.equal(upstreamRequests[7].method, 'POST');
-  assert.equal(upstreamRequests[7].cookie, cookie);
-  assert.equal(upstreamRequests[7].csrf, 'C'.repeat(43));
-  assert.deepEqual(upstreamRequests[7].body, uploadIntentPayload);
-  assert.equal(upstreamRequests[8].method, 'POST');
-  assert.equal(upstreamRequests[8].cookie, cookie);
-  assert.equal(upstreamRequests[8].csrf, 'C'.repeat(43));
-  assert.deepEqual(upstreamRequests[8].body, {});
+  assert.deepEqual(upstreamRequests[7].body, {});
 });
