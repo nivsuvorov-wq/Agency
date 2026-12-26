@@ -361,13 +361,11 @@ function renderCrmWorkspace() {
       '<div class="crm-form-grid"><label>Канал<select name="channel" required><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="meeting">Встреча</option><option value="other">Другое</option></select></label>' +
       '<label>Направление<select name="direction" required><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label>' +
       '<label>Результат<input name="outcome" maxlength="200" placeholder="Например, договорились о звонке"></label>' +
-      '<label class="crm-wide"><input name="hasNextTask" type="checkbox" checked> Создать следующую задачу</label>' +
-      '<label data-next-task-field>Срок следующего контакта<input name="dueAt" type="datetime-local" required></label>' +
-      '<label class="crm-wide" data-next-task-field>Следующая задача<input name="taskTitle" required maxlength="200" value="Связаться с клиентом"></label>' +
-      '<label class="crm-wide" data-no-next-action-field hidden>Почему следующий шаг не требуется?<input name="noNextActionReason" maxlength="200" placeholder="Например, клиент сам вернётся после согласования"></label>' +
-      '<label class="crm-wide">Заметка<textarea name="notes" rows="3" maxlength="5000"></textarea></label></div>' +
-      '<p class="crm-form-error" id="crmInteractionError" role="alert"></p><button class="primary-button" type="submit">Сохранить взаимодействие</button>' +
-      '<p class="crm-hint">Взаимодействие и выбранный результат сохраняются одной транзакцией Event Core. Следующая задача необязательна, но причина её отсутствия обязательна.</p></form>';
+      '<label>Следующий контакт<input name="dueAt" type="datetime-local" required></label>' +
+      '<label class="crm-wide">Заметка<textarea name="notes" rows="3" maxlength="5000"></textarea></label>' +
+      '<label class="crm-wide">Следующая задача<input name="taskTitle" required maxlength="200" value="Связаться с клиентом"></label></div>' +
+      '<p class="crm-form-error" id="crmInteractionError" role="alert"></p><button class="primary-button" type="submit">Сохранить взаимодействие и задачу</button>' +
+      '<p class="crm-hint">Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core.</p></form>';
     else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
     detail = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
       esc((selected.request_type === 'purchase' ? 'Покупка · ' : 'Требует уточнения · ') + (selected.interest || 'Исторический запрос')) + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
@@ -896,35 +894,15 @@ document.addEventListener('change', event => {
   if (form?.id === 'crmInteractionForm') {
     delete form.dataset.idempotencyKey;
     delete form.dataset.occurredAt;
-    if (event.target.name === 'hasNextTask') {
-      const enabled = event.target.checked;
-      form.querySelectorAll('[data-next-task-field]').forEach(node => {
-        node.hidden = !enabled;
-        const input = node.querySelector('input');
-        input.required = enabled;
-        input.disabled = !enabled;
-      });
-      const reason = form.querySelector('[name="noNextActionReason"]');
-      reason.closest('[data-no-next-action-field]').hidden = enabled;
-      reason.required = !enabled;
-      reason.disabled = enabled;
-      const outcome = form.querySelector('[name="outcome"]');
-      outcome.disabled = !enabled;
-      if (!enabled) outcome.value = '';
-      else reason.value = '';
-    }
   }
 });
 document.addEventListener('submit', async event => {
   const form = event.target;
   if (!form.closest('.app-shell') || form.id !== 'crmInteractionForm') return;
   event.preventDefault();
-  const data = new FormData(form), hasNextTask = data.get('hasNextTask') === 'on';
-  const dueAt = hasNextTask ? new Date(data.get('dueAt')) : null;
-  const noNextActionReason = String(data.get('noNextActionReason') || '').trim();
+  const data = new FormData(form), dueAt = new Date(data.get('dueAt'));
   const errorNode = document.getElementById('crmInteractionError'), button = form.querySelector('button[type="submit"]');
-  if (hasNextTask && Number.isNaN(dueAt?.getTime())) { errorNode.textContent = 'Укажите корректный срок следующей задачи.'; return; }
-  if (!hasNextTask && !noNextActionReason) { errorNode.textContent = 'Укажите причину, почему следующий шаг не требуется.'; return; }
+  if (Number.isNaN(dueAt.getTime())) { errorNode.textContent = 'Укажите корректный срок следующей задачи.'; return; }
   button.disabled = true; errorNode.textContent = '';
   const idempotencyKey = form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID());
   const occurredAt = form.dataset.occurredAt || (form.dataset.occurredAt = new Date().toISOString());
@@ -932,13 +910,12 @@ document.addEventListener('submit', async event => {
     await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions', {
       method: 'POST',
       body: { idempotencyKey, channel: data.get('channel'), direction: data.get('direction'),
-        occurredAt, ...(hasNextTask
-          ? { outcome: data.get('outcome'), nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' } }
-          : { noNextActionReason }), notes: data.get('notes') }
+        occurredAt, outcome: data.get('outcome'), notes: data.get('notes'),
+        nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' } }
     });
     delete form.dataset.idempotencyKey;
     delete form.dataset.occurredAt;
-    toast(hasNextTask ? 'Взаимодействие и следующая задача сохранены атомарно.' : 'Взаимодействие и причина отсутствия следующего шага сохранены.');
+    toast('Взаимодействие и следующая задача сохранены атомарно.');
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
   finally { if (button.isConnected) button.disabled = false; }
