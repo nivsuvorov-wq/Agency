@@ -28,6 +28,31 @@ test('password login replaces browser Origin and preserves the session cookie', 
   assert.equal(calls[0].options.redirect, 'manual');
 });
 
+test('temporary credential activation is a public same-origin POST and never requires a prior session', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }});
+  const result = await proxy({
+    method: 'POST',
+    url: '/api/auth/activate',
+    headers: { origin: 'http://127.0.0.1:4173' },
+    body: { token: 'T'.repeat(43), password: 'a-valid-permanent-password' }
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { ok: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/auth/activate');
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+  assert.equal(calls[0].options.headers.cookie, undefined);
+  assert.equal(calls[0].options.headers['x-csrf-token'], undefined);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    token: 'T'.repeat(43), password: 'a-valid-permanent-password'
+  });
+  assert.equal((await proxy({ method: 'GET', url: '/api/auth/activate' })).status, 405);
+});
+
 test('logout is allowlisted only as a CSRF-protected POST and forwards the browser session', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
