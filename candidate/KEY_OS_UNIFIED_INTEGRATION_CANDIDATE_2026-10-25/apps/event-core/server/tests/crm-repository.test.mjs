@@ -407,7 +407,7 @@ test('manager lead timeline read is scoped to one lead and bounded by limit', as
   assert.equal(items.length, 1);
   assert.equal(Object.hasOwn(items[0], 'notes'), false, 'free-text interaction notes remain write-only pending content/retention policy');
   assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
-  assert.doesNotMatch(calls[0].sql, /i\\.notes/);
+  assert.doesNotMatch(calls[0].sql, /i\.notes/);
   assert.match(calls[0].sql, /WHERE i\.lead_id=\$1::uuid/);
   assert.match(calls[0].sql, /ORDER BY i\.occurred_at DESC, i\.id DESC/);
   await assert.rejects(
