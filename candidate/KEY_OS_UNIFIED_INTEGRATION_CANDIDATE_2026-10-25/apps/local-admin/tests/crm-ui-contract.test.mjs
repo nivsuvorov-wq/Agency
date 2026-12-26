@@ -146,3 +146,10 @@ test('manager workload ignores stale responses after navigation to another view'
   assert.match(workspace, /async function crmSetView\(view\)[\s\S]*?crmState\.workloadRequestSequence \+= 1;[\s\S]*?crmState\.view = view/);
   assert.match(workspace, /if \(crmState\.view === 'leads'\) crmRenderLeads\(\)/);
 });
+
+
+test('manager workload stops when its shared lead-page request is superseded', () => {
+  const workspace = read('../public/crm-ui.js');
+  assert.match(workspace, /async function crmLoadLeads\([\s\S]*?if \(requestSequence !== crmState\.leadRequestSequence\) return false;[\s\S]*?return true;[\s\S]*?return false;/);
+  assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?if \(!await crmLoadLeads\(\)\) return;[\s\S]*?while \(crmState\.leadBefore && pages < 20\)[\s\S]*?if \(!await crmLoadLeads\(\{ append: true \}\)\) return;/);
+});
