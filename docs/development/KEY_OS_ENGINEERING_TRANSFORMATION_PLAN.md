@@ -5,7 +5,7 @@
 
 ## 1. Authority
 
-This is an engineering strategy, not a competing backlog. Release Control remains the sole authority for task order, active work, product status, blockers, acceptance gates and release decisions. The Implementation Catalog remains the source map for implementation and runtime wiring. The Developer Feedback Loop remains the detailed standard for test tiers, CI and failure diagnosis.
+This is an engineering strategy, not a competing backlog. Release Control remains the sole authority for task order, active work, product status, blockers, acceptance gates and release decisions. The Implementation Catalog remains the source map for implementation and runtime wiring. The Developer Feedback Loop remains the detailed technical reference for local commands, CI topology and failure diagnosis.
 
 Every implementation task arising from this strategy must be authorized and sequenced through the existing Release Control. This plan cannot override product scope, security policy, data policy, migration policy or owner decisions.
 
