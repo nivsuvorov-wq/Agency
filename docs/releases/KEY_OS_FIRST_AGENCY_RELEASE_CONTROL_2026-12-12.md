@@ -8565,3 +8565,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G357 exit result: PARSER_FIX_CI_VERIFIED / FIRST_SLICE_BROWSER_AND_POSTGRES_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_MATRIX_RED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G358 — suppress stale lead-detail errors after rapid lead switching (2026-12-26)
+
+- Inspection of the active first-slice crm-ui.js found that crmOpenLead() guarded successful responses with selectedLeadRequestSequence and the current leads view, but allowed a rejected stale request to escape to the delegated click handler. If an earlier lead-detail request failed after a newer lead had opened, the global error handler could replace the newer lead detail with an obsolete error screen.
+- Added the same request-generation and view guard to the error path. A stale failure now returns silently; a failure from the currently selected lead still propagates to the existing user-facing error handler.
+- Production UI fix: 32ac52a4ab82837ac8a81358b4f6b9786797a8e5.
+- Added a focused CRM UI contract test requiring both success and failure paths to check the current request generation and view before applying results or surfacing errors.
+- Test commit: d1c5ce8cb709090e8a5f8ce6976f723cde9287fa.
+- CI has not yet been observed for these two commits. No test execution or pass is claimed for G358.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged.
+
+**G358 exit result: STALE_LEAD_DETAIL_ERROR_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
