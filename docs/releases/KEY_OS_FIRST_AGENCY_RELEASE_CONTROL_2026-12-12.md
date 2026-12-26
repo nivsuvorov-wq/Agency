@@ -9210,3 +9210,25 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Decision: do not modify or weaken the unrelated broad test families as part of Pilot 4D. Keep deferred features out of the first-agency MVP unless separately approved. Next work remains to trace existing canonical validation/normalization contracts and decide whether the preflight can remain explicitly unassessed until product policy is approved. Do not retire legacy indexes or auto-merge contacts.
 
 **G401 exit result: ALL_FOCUSED_MVP_LANES_GREEN / PREFLIGHT_PG16_ACCEPTANCE_GREEN_22_24_26 / CREDENTIAL_BROWSER_GREEN / FAST_FEEDBACK_AUTH_UI_COMPATIBILITY_GREEN / SOURCE_TREE_RED_ALL_THREE_NODE_VERSIONS_DUE_DEFERRED_AND_LEGACY_CONTRACTS / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G402 — Validation/normalization contract trace (2026-12-26)
+
+**Source evidence, pinned to base 72a5102943efe884ea0528a8b697bed54ad03550 and candidate source on this PR:**
+
+- Canonical schema apps/event-core/server/sql/001_init.sql: generated phone_key removes every non-ASCII digit; global partial unique index on non-null phone key. Email index is lower(email) where email <> ''; it does not trim stored values.
+- Active migration 007_phone_key_ru_normalization.sql: strips non-digits, and removes the leading digit only for 11-digit keys starting 7 or 8. This is a Russian 10/11-digit key rule, not international phone parsing or proof that the number is assigned/valid. Its read-only preflight exposes raw phone values and IDs; do not reuse that output surface for the new privacy-minimized report.
+- Legacy provider writer src/repository.mjs: phone digits-only + 11-digit 7/8 leading-digit removal; email trim/lowercase; exact lookups; no phone-country/format or email-syntax validation before matching. A single match silently attaches and may fill blank fields; cross-contact phone/email match returns conflict.
+- Manual writer src/manual-lead-repository.mjs: different behavior. Phone is accepted when normalized digit count is 5–20 (no numbering-plan validation); email uses the simple pattern ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$. This is a basic intake guard, not a shared canonical validator.
+- Candidate contact-identity-intake.mjs defines ru-v1/email-v1 normalizers, but its normalizers still only strip digits/remove 7/8 prefix and trim/lowercase email. It does not validate phone syntax/country or email syntax. It must not be interpreted as approved validator contract. The G399 preflight correctly labels format validation not_performed.
+- Result: there is no single shared validator/normalizer contract across all current writers. There is a demonstrated email-index/lookup whitespace asymmetry and differing provider/manual validation behavior. A unified validator cannot safely be inferred from current code.
+
+**Donor/skill assessment (G402):**
+
+- Twenty CRM: its data model treats email and phone as composite fields and its import guidance requires valid email format and uniqueness, with phone split into number/country/calling code. Adapt structured phone country context and field-specific validation. Reject global email uniqueness as a policy for KEY OS because the existing owner decision allows shared family/contact points and requires review rather than hard rejection. Twenty issue #28764 also documents a phone validation weakness (short/overlong numbers and silently discarded letters); do not copy a donor implementation without regression vectors.
+- libphonenumber-js: candidate / not adopted. It distinguishes possible length from numbering-plan validity and documents metadata trade-offs; strict metadata can become stale and reject newly assigned ranges. It only becomes appropriate after owner chooses supported countries, whether default country exists, extension handling, possible-vs-valid semantics, and metadata update policy. No dependency added.
+- Skills/method: systematic debugging + characterization tests + database migration/data-quality review. Use writer-by-writer behavior matrix, exact normalizer vectors, privacy-safe collision preflight, migration rollback tests, and all-writer cutover review. No speculative regex or silent normalization change.
+
+**Decision:** keep format validation not_performed for the identity pilot; keep ambiguous/nonempty keys unassessed; preserve current indexes; no backfill/cutover. Next safe engineering task is add a source-backed writer/normalizer contract matrix and differential characterization tests (without asserting an unapproved business policy). Owner decision is required before implementing a canonical phone country/format contract or changing email syntax acceptance.
+
+**G402 result: VALIDATION_GAP_CONFIRMED / WRITER_BEHAVIOUR_DIVERGENCE_CONFIRMED / NO_CANONICAL_VALIDATOR / TWENTY_STRUCTURED_FIELDS_ADAPT / TWENTY_GLOBAL_EMAIL_UNIQUENESS_REJECT / LIBPHONENUMBER_CANDIDATE_ONLY / NO_DEPENDENCY / NO_POLICY_CHANGE / CUTOVER_BLOCKED.**
