@@ -683,7 +683,9 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
-  if (!crmState.user || crmState.view !== 'leads') return;
+  if (!crmState.user) return;
+  crmState.view = history.state?.crmView === 'catalog' ? 'catalog' : 'leads';
+  if (crmState.view === 'catalog') { renderCrmWorkspace(); loadRealEstateCatalog(); return; }
   restoreCrmWorkspaceUrlState();
   renderCrmWorkspace();
   if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
@@ -695,7 +697,7 @@ document.addEventListener('click', event => {
   if(viewButton){
     const nextView=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
     invalidateCrmWorkspaceReadRequests(nextView);
-    writeCrmWorkspaceUrlState();
+    if (nextView === 'catalog') writeCrmWorkspaceUrlState(); else writeCrmUrlState();
     if(crmState.view==='catalog')loadRealEstateCatalog();
     else renderCrmWorkspace();
     return;
