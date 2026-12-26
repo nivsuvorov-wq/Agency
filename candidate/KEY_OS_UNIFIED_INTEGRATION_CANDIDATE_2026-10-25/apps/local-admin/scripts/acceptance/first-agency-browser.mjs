@@ -239,7 +239,7 @@ try {
   await agentPage.locator('#loginSubmit').click();
   await agentPage.getByRole('heading', { name: 'Лиды' }).waitFor();
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
-  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  await agentPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
 
   const agentDetail = await agentPage.locator('.crm-detail-grid').innerText();
   assert.ok(agentDetail.includes(lead.contact_name), 'assigned agent must see the customer name');
@@ -250,10 +250,10 @@ try {
   const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
   await agentPage.locator('input[name="outcome"]').fill('Связались, согласовали следующий контакт');
   await agentPage.locator('input[name="dueAt"]').fill(dueAt);
-  await agentPage.locator('#crmInteractionForm textarea[name="notes"]').fill('Browser acceptance: synthetic interaction');
+  await agentPage.locator('#crmMain #crmInteractionForm textarea[name="notes"]').fill('Browser acceptance: synthetic interaction');
   await agentPage.locator('input[name="taskTitle"]').fill('Контрольный повторный звонок');
-  await agentPage.locator('#crmInteractionForm button[type="submit"]').click();
-  await agentPage.locator('#crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
+  await agentPage.locator('#crmMain #crmInteractionForm button[type="submit"]').click();
+  await agentPage.locator('#crmMain #crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
   await agentPage.locator('[data-crm-view="tasks"]').click();
   await agentPage.locator('.crm-task-row').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
 
