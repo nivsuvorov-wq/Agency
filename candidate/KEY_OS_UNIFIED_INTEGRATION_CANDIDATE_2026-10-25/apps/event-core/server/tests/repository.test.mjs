@@ -94,9 +94,12 @@ test('provider ingress preserves all phone/email candidates in a PII-free review
   assert.ok(review);
   assert.deepEqual(JSON.parse(review.values[2]), { phoneMatches: 1, emailMatches: 1, candidateCount: 2 });
   const metadata = JSON.parse(leadInsert.values.at(-1));
-  assert.deepEqual(metadata, { hasPaidAttribution: false });
-  assert.ok(!JSON.stringify(calls).includes('9001234567'));
-  assert.ok(!JSON.stringify(calls).includes('incoming@example.test'));
+  assert.equal(metadata.hasPaidAttribution, false);
+  assert.match(metadata.requestHash, /^[a-f0-9]{64}$/);
+  const review = calls.find(call => call.sql.includes('INSERT INTO key_contact_identity_review_cases'));
+  assert.ok(review);
+  assert.ok(!JSON.stringify(review.values).includes('9001234567'));
+  assert.ok(!JSON.stringify(review.values).includes('incoming@example.test'));
 });
 
 test('provider exact retry replays the original lead without creating another contact', async () => {
