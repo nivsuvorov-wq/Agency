@@ -8639,8 +8639,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The G362 full source-tree run confirmed the new `crmLoadLeads()` guard and its dedicated contract test passed. It also exposed one additional assertion in the existing `crm-ui-request-sequence.test.mjs` that still required the old catch condition (`requestSequence === leadRequestSequence`) and therefore failed after the correct view-aware guard was introduced.
 - Updated that existing contract to require both behaviors: stale/superseded requests or requests outside Leads/Workload return without surfacing an error; failures in the active Leads/Workload views still propagate to their existing handlers. Cursor, keyset pagination, append behavior and stale-success checks remain asserted.
 - Test-only correction commit: `3e3523df2a564e5fa31cd19c57451e663f77fe5f`. No production behavior changed in G363.
-- New workflows for the correction are in progress/queued: source-tree CI `51937493690`, CRM integration proof `51937493682`, fast feedback `51937493839`, Local Admin auth/UI `51937493705`. G363 is not yet CI-verified.
+- The first G363 attempt (`3e3523df2a564e5fa31cd19c57451e663f77fe5f`) contained a literal escaped newline in the test source and failed the Node 26 CRM fast lane with a test-file `SyntaxError`; the product code and G362 contract test itself passed before the request-sequence test module failed to parse. Corrected the newline in `3251321b59e2b1bf72fe40128a30cece72830c8a` and escaped the guard regex in `fc781be3f343993854434ae439aac91f3a455f7c`. New workflows for `fc781be3f343993854434ae439aac91f3a455f7c` are pending: source-tree CI `51937621388`, CRM integration proof `51937621382`, fast feedback `51937621395`, Local Admin auth/UI `51937621371`. G363 is not yet CI-verified.
 - G362 full run `51937174023` had all first-slice/browser/PostgreSQL/provisioning/security-focused jobs pass; only the three broad source-tree unit/build matrix jobs failed. Node 24 diagnostics show Event Core `880` tests / `813` pass / `67` fail; Local Admin `172` tests / `122` pass / `48` fail / `2` skipped. The additional Local Admin failure was this stale contract assertion; it is now corrected in G363. Remaining broad failures stay in the previously identified deferred legacy modules and are not removed or weakened.
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G363 exit result: LEAD_PAGINATION_CONTRACT_ALIGNED / G362_FAST_FEEDBACK_9_OF_9_GREEN / G362_FIRST_SLICE_BROWSER_AND_POSTGRES_GATES_GREEN / STALE_ASSERTION_CORRECTED / G363_CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G364 — repair G363 contract-test source formatting (2026-12-26)
+
+- The initial G363 test-only update introduced a literal `\\n` token between two JavaScript assertions, causing Node 26 to stop parsing `crm-ui-request-sequence.test.mjs`. The CRM fast lane log confirmed the exact syntax error at the added assertion; the 32 focused CRM UI/BFF contract tests immediately before that file had passed.
+- Replaced the literal escape with a real source newline in commit `3251321b59e2b1bf72fe40128a30cece72830c8a`, then corrected the assertion regex to match the literal opening parenthesis in the active `if (requestSequence ...)` statement in commit `fc781be3f343993854434ae439aac91f3a455f7c`.
+- This is a test-source repair only. It retains the intended view-aware error contract and does not change application code or remove any assertions.
+- New CI for the corrected head is pending (source-tree `51937621388`, fast feedback `51937621395`, CRM integration `51937621382`, Local Admin auth/UI `51937621371`). No passing result is claimed yet.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G364 exit result: TEST_SOURCE_NEWLINE_REPAIRED / GUARD_REGEX_ESCAPED / TEST_ASSERTION_PRESERVED / CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
