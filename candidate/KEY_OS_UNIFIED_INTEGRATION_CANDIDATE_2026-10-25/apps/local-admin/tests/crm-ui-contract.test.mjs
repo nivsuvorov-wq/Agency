@@ -114,6 +114,18 @@ test('assigned agents receive a scoped interaction timeline while manager detail
   assert.match(workspace, /crmEscape\(item\.outcome/);
 });
 
+test('closed agent leads cannot create new interactions or tasks until a manager reopens them', () => {
+  const start = workspace.indexOf('function crmRenderLeadDetail(lead)');
+  const end = workspace.indexOf('async function crmSubmitLeadStatus', start);
+  assert.ok(start >= 0 && end > start, 'lead detail renderer and status handler must exist');
+  const detail = workspace.slice(start, end);
+  assert.match(detail, /Лид закрыт\. Чтобы продолжить работу и создавать новые задачи, менеджер должен повторно открыть его\./);
+  assert.match(detail, /if \(interactionForm\) \{/,
+    'closed agent detail must not initialize a missing interaction form');
+  assert.match(detail, /status === 'closed' \? '[^']*' : /,
+    'closed status must select the non-interactive detail branch');
+});
+
 test('manager reassignment requires an explicit recipient for every open task', () => {
   assert.match(workspace, /\/assignment/);
   assert.match(workspace, /taskHandoffs = tasks\.map/);
