@@ -122,3 +122,23 @@ Do not add Cypress, Testing Library or another dependency. The repository alread
 - Issue #217 remains OPEN pending test-inventory reconciliation and a deliberate gate-scope decision.
 
 **Disposition:** BASELINE_CONFIRMED / ACTIVE_FIRST_SLICE_FOCUSED_GATES_GREEN / FULL_LOCAL_ADMIN_SUITE_RED / DEFERRED_SURFACES_NOT_IMPLEMENTED / NO_RUNTIME_CHANGE.
+
+
+## 7. Exact residual test inventory at code head 6012406
+
+The 45 failing cases inside `crm-ui-request-sequence.test.mjs` were reviewed by test name against the current authenticated workspace surface. They concern legacy/deferred functionality, not a failing first-slice lead/task/interaction/assignment command:
+
+| Scope | Failing test cases |
+|---|---|
+| Custom fields, analytics and KPI | custom lead-value loader; sales analytics loader; KPI loader |
+| Documents and attachments | deal document-register loader; attachment review queue; attachment list; document item detail; document list invalidation; lead detail update idempotency; deal document attachment idempotency; deal document status idempotency |
+| Generic record/object workspace and widgets | object metadata refresh; record/object workspace invalidation; record widget refresh; switching record clears document/attachment state; object metadata fallback; workspace bootstrap/object history; related-object navigation; popstate object restoration; object collection stale-error handling; saved lead-view refresh; saved object-view completion; widget config save; widget config reload; failed deal record loading; missing record item handling; workspace bootstrap stale-route handling; page-layout reload; page-layout save; page-layout persistence |
+| Broad lead relation/navigation surface | leaving lead workspace invalidates timeline/relation/matching/calendar reads; related-lead navigation |
+| Finance | finance pagination; finance evidence detail; serialized Finance writes; stale Finance overview projections; mutation-vs-refresh outcome; Finance write lock; Finance movement history; Finance balances; Finance manager accounts/transfers |
+| Showing and calendar | showing edit modal invalidation; calendar view invalidation; calendar create/update idempotency; showing modal focus after replacement |
+
+The two additional file-level failures are `finance-overview-request-sequence.test.mjs` and `finance-payment-execution-boundary.test.mjs`. They are also deferred Finance surface contracts.
+
+The active first-slice cases in the same file — manager assignment control, manual lead creation retry, lead interaction retry/occurredAt retention, and first-slice keyset lead pagination — are not among the 45 failures. This aligns with the passing CRM fast contracts, CRM UI/BFF contract acceptance, Chromium flow and Event Core PostgreSQL 16 acceptance. It does not turn the full suite green; it establishes that the residual failures are outside the currently mounted first-slice command set.
+
+**Inventory decision:** keep these 47 residual failures visible in the broad gate. Do not repair them by restoring the legacy demo implementation or adding Finance/document/calendar/object-workspace runtime. Reconcile their scope and gate ownership separately from the active first-slice acceptance.
