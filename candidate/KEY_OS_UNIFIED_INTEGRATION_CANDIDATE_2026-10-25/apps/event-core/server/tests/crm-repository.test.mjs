@@ -574,8 +574,8 @@ test('manager can correct qualification for an agency lead without changing oper
   assert.equal(result.changed, true);
   assert.ok(pool.calls.some(call => call.sql.includes('UPDATE key_leads') && call.sql.includes('qualification_status')));
   const update = pool.calls.find(call => call.sql.includes('UPDATE key_leads'));
-  assert.match(update.sql, /SET qualification_status=\\$2/);
-  assert.doesNotMatch(update.sql, /(?:^|,)\\s*status\\s*=/i,
+  assert.ok(update.sql.includes('SET qualification_status=$2'));
+  assert.equal(update.sql.includes(', status='), false,
     'qualification command must not mutate operational lead status');
 });
 
