@@ -58,11 +58,12 @@ test('commission allocation and payout remain bound to the booking agent after r
   assert.match(readModel, /d\.booking_agent_id/);
 });
 
-test('HTTP, BFF and manager UI expose reassignment without exposing booking-agent mutation', async () => {
-  const [http, proxy, ui] = await Promise.all([
+test('HTTP, BFF and active manager UI expose reassignment without exposing booking-agent mutation', async () => {
+  const [http, proxy, index, ui] = await Promise.all([
     read('../../../../apps/event-core/server/src/crm-http.mjs'),
     read('../../../../apps/local-admin/src/event-core-auth-proxy.mjs'),
-    read('../../../../apps/local-admin/public/app.js')
+    read('../../../../apps/local-admin/public/index.html'),
+    read('../../../../apps/local-admin/public/crm-ui.js')
   ]);
 
   const routeStart = http.indexOf('const assignmentMatch');
@@ -74,11 +75,15 @@ test('HTTP, BFF and manager UI expose reassignment without exposing booking-agen
   assert.match(proxy, /\/assignment/);
   assert.match(proxy, /methods:\s*new Set\(\['GET',\s*'POST'\]\)/);
 
-  const uiStart = ui.indexOf("const reassignSelect = event.target.closest('[data-crm-reassign]')");
-  const uiEnd = ui.indexOf("const select = event.target.closest('[data-crm-assign]')", uiStart);
+  assert.match(index, /<script src="\/crm-ui\.js" defer><\/script>/);
+  const uiStart = ui.indexOf('const taskHandoffs = tasks.map');
+  const uiEnd = ui.indexOf('} catch (failure)', uiStart);
+  assert.ok(uiStart >= 0 && uiEnd > uiStart, 'active CRM UI reassignment flow must exist');
   const reassignmentUi = ui.slice(uiStart, uiEnd);
-  assert.match(reassignmentUi, /expectedCurrentAssigneeId: currentAgentId/);
-  assert.match(reassignmentUi, /taskHandoffs:/);
+  assert.match(reassignmentUi, /expectedCurrentAssigneeId: currentAssigneeId/);
+  assert.match(reassignmentUi, /expectedLeadVersion: preview\.item\.leadVersion/);
+  assert.match(reassignmentUi, /taskHandoffs/);
+  assert.match(reassignmentUi, /taskHandoffs\.some/);
   assert.doesNotMatch(reassignmentUi, /bookingAgentId|booking_agent_id/);
 });
 
