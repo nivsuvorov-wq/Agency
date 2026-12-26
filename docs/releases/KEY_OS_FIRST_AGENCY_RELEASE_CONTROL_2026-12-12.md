@@ -8937,3 +8937,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 
 **G383 exit result: DONOR_SHORTLIST_EXPANDED / LICENSE_AND_MAINTENANCE_RED_FLAGS_RECORDED / MINIO_REJECTED_FOR_NEW_ADOPTION / NO_DONOR_APPROVED / NO_CODE_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
 
+### G384 — integrate risk-first review and post-patch proof into developer feedback loop (2026-12-26)
+
+- Extended the canonical Developer Feedback Loop with risk-first differential review for high-risk changes, including exact base/head, history, blast radius, trust-boundary/data-flow analysis, coverage gaps and explicit confidence limits.
+- Added a proportionate post-patch proof protocol for security/data-integrity fixes: pinned baseline, reproducible baseline failure, patched behavior, reverted-patch regression where feasible, root-cause variants and behavior-preservation checks.
+- Added dependency/donor supply-chain review requirements: actual lockfiles, direct/transitive advisories, maintenance/archive status, license, publisher/provenance, install scripts and explicit unassessable coverage.
+- Added the Skills Governance requirement: no unreviewed external skills; Claude-specific workflows are not assumed compatible with this ChatGPT runtime; adapt methods without claiming installation.
+- These are process/documentation changes only. No product code, test, workflow, migration, security policy or release gate changed. No tests run for this documentation-only update.
+- PR #219 remains Draft/Open/Unmerged; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: wait for the exact-head documentation commit CI to finish, then resume the current first-agency Source Tree failure investigation.
+
+**G384 exit result: RISK_FIRST_REVIEW_STANDARD_ADDED / HIGH_RISK_PATCH_PROOF_ADDED / SUPPLY_CHAIN_REVIEW_ADDED / SKILL_GOVERNANCE_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
