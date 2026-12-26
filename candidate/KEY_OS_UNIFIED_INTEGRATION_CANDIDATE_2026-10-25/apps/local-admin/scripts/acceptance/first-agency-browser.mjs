@@ -10,21 +10,25 @@ const appRoot = fileURLToPath(new URL('../..', import.meta.url));
 const serverPath = fileURLToPath(new URL('../../src/server.mjs', import.meta.url));
 const leadId = '123e4567-e89b-42d3-a456-426614174000';
 const agentId = '223e4567-e89b-42d3-a456-426614174000';
+const agentTwoId = '323e4567-e89b-42d3-a456-426614174001';
 const createdLeadId = '523e4567-e89b-42d3-a456-426614174000';
 const managerSession = 'M'.repeat(43);
 const agentSession = 'A'.repeat(43);
+const agentTwoSession = 'B'.repeat(43);
 const managerCsrf = 'm'.repeat(43);
 const agentCsrf = 'a'.repeat(43);
+const agentTwoCsrf = 'b'.repeat(43);
 const sessions = new Map([
   [managerSession, { role: 'manager', csrf: managerCsrf, id: 'manager-id' }],
-  [agentSession, { role: 'agent', csrf: agentCsrf, id: agentId }]
+  [agentSession, { role: 'agent', csrf: agentCsrf, id: agentId }],
+  [agentTwoSession, { role: 'agent', csrf: agentTwoCsrf, id: agentTwoId }]
 ]);
 const interactions = [];
 const interactionWrites = [];
 const assignmentWrites = [];
 const manualLeadWrites = [];
 const qualificationWrites = [];
-const tasks = [{ id: '723e4567-e89b-42d3-a456-426614174000', title: 'PRIVATE INACTIVE TASK', status: 'open', priority: 'normal', due_at: '2026-12-27T12:00:00.000Z', assigned_to: 'manager-id', created_at: '2026-12-25T10:00:00.000Z' }];
+const tasks = [{ id: '723e4567-e89b-42d3-a456-426614174000', title: 'PRIVATE INACTIVE TASK', status: 'open', priority: 'normal', due_at: '2026-12-27T12:00:00.000Z', assigned_to: 'manager-id', created_at: '2026-12-25T10:00:00.000Z', lead_id: null, assignment_version: 1 }];
 
 const lead = {
   lead_id: leadId,
@@ -46,6 +50,7 @@ const lead = {
 };
 const leads = [lead];
 const agent = { id: agentId, display_name: 'Агент Browser', email: 'agent.browser@example.test', status: 'active' };
+const agentTwo = { id: agentTwoId, display_name: 'Агент Browser Two', email: 'agent.two.browser@example.test', status: 'active' };
 
 function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...headers });
@@ -84,9 +89,10 @@ const upstream = http.createServer(async (req, res) => {
     if (url.pathname === '/api/auth/login' && req.method === 'POST') {
       const isManager = body.username === 'manager.one' && body.password === 'manager-test-password';
       const isAgent = body.username === 'agent.one' && body.password === 'agent-test-password';
-      if (!isManager && !isAgent) return sendJson(res, 401, { error: 'invalid_credentials' });
-      const token = isManager ? managerSession : agentSession;
-      const csrf = isManager ? managerCsrf : agentCsrf;
+      const isAgentTwo = body.username === 'agent.two' && body.password === 'agent-two-test-password';
+      if (!isManager && !isAgent && !isAgentTwo) return sendJson(res, 401, { error: 'invalid_credentials' });
+      const token = isManager ? managerSession : isAgent ? agentSession : agentTwoSession;
+      const csrf = isManager ? managerCsrf : isAgent ? agentCsrf : agentTwoCsrf;
       return sendJson(res, 200, { csrfToken: csrf }, {
         'set-cookie': '__Host-key_os_session=' + token + '; Path=/; Secure; HttpOnly; SameSite=Lax'
       });
@@ -111,22 +117,25 @@ const upstream = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/crm/workload' && req.method === 'GET') {
       if (session.role !== 'manager') return sendJson(res, 403, { error: 'forbidden' });
-      const assigned = leads.filter(item => item.responsible_user_id === agentId);
       const openTasks = tasks.filter(item => item.status === 'open');
-      const agentTasks = openTasks.filter(item => item.assigned_to === agentId);
+      const activeAgents = [agent, agentTwo];
       return sendJson(res, 200, { item: {
         totalLeads: leads.length,
         unassignedLeads: leads.filter(item => item.responsible_user_id === null).length,
         inactiveOwnerLeads: 0,
-        openTasksForInactiveOwners: openTasks.filter(item => item.assigned_to !== agentId).length,
-        agents: [{
-          id: agent.id, displayName: agent.display_name, email: agent.email,
-          total: assigned.length,
-          active: assigned.filter(item => item.status !== 'closed').length,
-          qualified: assigned.filter(item => item.qualification_status === 'qualified').length,
-          closed: assigned.filter(item => item.status === 'closed').length,
-          openTasks: agentTasks.length, overdueTasks: 0, dueTodayTasks: 0
-        }]
+        openTasksForInactiveOwners: openTasks.filter(item => !activeAgents.some(owner => owner.id === item.assigned_to)).length,
+        agents: activeAgents.map(owner => {
+          const assigned = leads.filter(item => item.responsible_user_id === owner.id);
+          const agentTasks = openTasks.filter(item => item.assigned_to === owner.id && item.lead_id);
+          return {
+            id: owner.id, displayName: owner.display_name, email: owner.email,
+            total: assigned.length,
+            active: assigned.filter(item => item.status !== 'closed').length,
+            qualified: assigned.filter(item => item.qualification_status === 'qualified').length,
+            closed: assigned.filter(item => item.status === 'closed').length,
+            openTasks: agentTasks.length, overdueTasks: 0, dueTodayTasks: 0
+          };
+        })
       } });
     }
     if (url.pathname === '/api/crm/leads' && req.method === 'GET') {
@@ -190,7 +199,7 @@ const upstream = http.createServer(async (req, res) => {
       return sendJson(res, 200, { items });
     }
     if (url.pathname === '/api/crm/agents' && req.method === 'GET' && session.role === 'manager') {
-      return sendJson(res, 200, { items: [agent], nextCursor: null });
+      return sendJson(res, 200, { items: [agent, agentTwo], nextCursor: null });
     }
     if (url.pathname === '/api/crm/tasks' && req.method === 'GET' && session.role === 'agent') {
       return sendJson(res, 200, { items: tasks.filter(item => item.assigned_to === session.id), nextCursor: null });
@@ -200,17 +209,51 @@ const upstream = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/crm/leads/' + leadId + '/assignment' && req.method === 'GET' && session.role === 'manager') {
       return sendJson(res, 200, {
-        item: { leadId, currentAssigneeId: lead.responsible_user_id, leadVersion: lead.version, tasks: [] }
+        item: {
+          leadId, currentAssigneeId: lead.responsible_user_id, leadVersion: lead.version,
+          tasks: tasks.filter(item => item.lead_id === leadId && item.status === 'open')
+            .map(item => ({
+              taskId: item.id, assignedTo: item.assigned_to, dueAt: item.due_at,
+              priority: item.priority, taskVersion: item.assignment_version
+            }))
+        }
       });
     }
     if (url.pathname === '/api/crm/leads/' + leadId + '/assignment' && req.method === 'POST' && session.role === 'manager') {
-      if (body.expectedCurrentAssigneeId !== null || body.expectedLeadVersion !== lead.version || body.targetAgentId !== agentId) {
+      const currentAssigneeId = lead.responsible_user_id || null;
+      const target = [agent, agentTwo].find(item => item.id === body.targetAgentId);
+      const openTasks = tasks.filter(item => item.lead_id === leadId && item.status === 'open')
+        .sort((a, b) => a.id.localeCompare(b.id));
+      if (body.expectedCurrentAssigneeId !== currentAssigneeId ||
+          body.expectedLeadVersion !== lead.version || !target ||
+          (currentAssigneeId && (!body.reason || !body.reason.trim())) ||
+          !Array.isArray(body.taskHandoffs) || body.taskHandoffs.length !== openTasks.length) {
         return sendJson(res, 409, { error: 'KEY_ASSIGNMENT_CONFLICT' });
       }
+      for (const task of openTasks) {
+        const handoff = body.taskHandoffs.find(item => item.taskId === task.id);
+        const recipient = [agent, agentTwo].find(item => item.id === handoff?.newAssigneeId);
+        if (!handoff || handoff.expectedAssigneeId !== task.assigned_to ||
+            handoff.expectedVersion !== task.assignment_version || !recipient) {
+          return sendJson(res, 409, { error: 'KEY_ASSIGNMENT_CONFLICT' });
+        }
+      }
       assignmentWrites.push(body);
-      lead.responsible_user_id = agentId;
+      const changedTaskIds = [];
+      for (const handoff of body.taskHandoffs) {
+        const task = openTasks.find(item => item.id === handoff.taskId);
+        if (task.assigned_to !== handoff.newAssigneeId) {
+          task.assigned_to = handoff.newAssigneeId;
+          task.assignment_version += 1;
+          changedTaskIds.push(task.id);
+        }
+      }
+      lead.responsible_user_id = target.id;
       lead.version += 1;
-      return sendJson(res, 201, { item: { leadId, responsibleUserId: agentId, version: lead.version } });
+      return sendJson(res, 201, { item: {
+        leadId, responsibleUserId: target.id, assigneeId: target.id,
+        leadVersion: lead.version, changedTaskIds
+      } });
     }
     if (url.pathname === '/api/crm/leads/' + leadId + '/interactions' && req.method === 'POST' && session.role === 'agent') {
       if (lead.responsible_user_id !== session.id) return sendJson(res, 403, { error: 'forbidden' });
@@ -233,7 +276,9 @@ const upstream = http.createServer(async (req, res) => {
         priority: body.nextTask.priority,
         due_at: body.nextTask.dueAt,
         assigned_to: session.id,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        lead_id: leadId,
+        assignment_version: 1
       });
       return sendJson(res, 201, { item: { id: '423e4567-e89b-42d3-a456-426614174000' } });
     }
