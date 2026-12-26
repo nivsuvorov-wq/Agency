@@ -419,7 +419,7 @@ export function createCrmRepository(pool) {
         // Assignment/handoff must take this same lead-row lock, so ownership cannot
         // change between this check and the interaction/task/audit commit.
         const lead = await client.query(
-          `SELECT lead_id, responsible_user_id
+          `SELECT lead_id, responsible_user_id, status
            FROM key_leads
            WHERE lead_id=$1 AND contact_id=$2
            FOR UPDATE`,
@@ -428,6 +428,13 @@ export function createCrmRepository(pool) {
         if (!lead.rowCount) throw badInput('lead_not_found_for_contact');
         if (lead.rows[0].responsible_user_id !== actorId) {
           throw forbidden('lead_not_assigned_to_actor');
+        }
+
+        if (lead.rows[0].status === 'closed') {
+          const closed = new Error('lead_closed_reopen_required');
+          closed.code = 'KEY_CRM_LEAD_CLOSED';
+          closed.status = 409;
+          throw closed;
         }
 
         const prior = await client.query(
