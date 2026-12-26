@@ -117,7 +117,7 @@ test('contact identity migration backfills canonical points and preserves legacy
   const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
   assert.ok(manifest.migrations.includes('026_contact_identity_review.sql'));
   assert.match(migration, /CREATE TABLE IF NOT EXISTS key_contact_points/i);
-  assert.match(migration, /INSERT INTO key_contact_points[\\s\\S]*FROM key_contacts/i);
+  assert.match(migration, /INSERT INTO key_contact_points[\s\S]*FROM key_contacts/i);
   assert.match(migration, /CREATE OR REPLACE VIEW key_contact_identity_roots/i);
   assert.match(migration, /CREATE OR REPLACE VIEW key_contact_identity_point_values/i);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS key_contact_identity_review_cases/i);
