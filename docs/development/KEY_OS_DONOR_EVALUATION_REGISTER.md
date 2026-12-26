@@ -191,7 +191,7 @@ Reviewed:
 - `supabase/functions/merge_contacts/replaceContactId.ts`, blob `173e4822fd583e6501939856e99e2c862823d8c3`.
 - `supabase/functions/merge_contacts/replaceContactId.test.ts`, blob `30a823dfdb69bf393b422d8a24a7dcf8515f37c3`.
 - `src/components/atomic-crm/providers/commons/mergeContacts.ts`, blob `5de5b5352d7e9e752a68251bfd922c5619eb7b9e`.
-- `supabase/migrations/20251204172855_merge_contacts_function.sql`, blob `0561c7e...` (SQL function implementation).
+- `supabase/migrations/20251204172855_merge_contacts_function.sql`, blob `81ffd928014ad7970f4bfef9fda70505c0561c7e` (SQL function implementation).
 - `supabase/migrations/20251204201317_drop_merge_contacts_function.sql`, blob `80da0658467036aa84c67673d3982aac1699f631`.
 - `.claude/skills/backend-dev/SKILL.md`, blob `b6cbf6841fdf64115d164ec56ff27b6e6c369e73`.
 - `.claude/skills/writing-migrations/SKILL.md`, blob `d444085ec52904b688bb33a09374c4491887dc86`.
