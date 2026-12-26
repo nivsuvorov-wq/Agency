@@ -598,7 +598,7 @@ try {
   await agentTwoContext.close();
   await agentContext.close();
   await managerContext.close();
-  console.log('PASS: Chromium manager login, lead initial assignment and reassignment, explicit open-task handoff, old/new agent scopes, interaction and follow-up task.');
+  console.log('PASS: Chromium manager login, lead assignment and task handoff, agent qualification, buyer requirements, explainable matching, shortlist, interaction and follow-up task.');
 } catch (error) {
   console.error('First-agency browser acceptance failed:', error);
   for (const [index, page] of browserPages.entries()) {
