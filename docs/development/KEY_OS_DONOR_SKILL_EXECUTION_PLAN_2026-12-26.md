@@ -281,3 +281,21 @@ Current KEY OS evidence:
 **Pilot decision:** do not create a redundant authorization pilot. Use the Superpowers workflow methods as the process pilot on the next real bounded product defect/capability. Select a code donor only when a concrete gap remains after this crosswalk. Atomic CRM's infinite activity-feed pattern is a possible later enhancement, but current 10-agent MVP fetches a bounded interaction history and does not yet justify introducing a new pagination UX.
 
 The next work is therefore a product-gap selection using the existing Implementation Catalog and current first-agency acceptance, followed by one isolated TDD implementation using the adopted planning/debugging/review method. Continue broad CI investigation only for failures that can affect current shipped paths or are required release gates.
+
+
+## 12. Skills discovery follow-up and current work selection (2026-12-26)
+
+Additional skill sources reviewed:
+- Vercel Labs find-skills: root LICENSE is MIT (blob eabe3008f6c0275929faa8b07d406e82717648cc); skill entry blob 822c359b75f17f751fc127cc6117e0b64ccf9e37. Its npx skills find/add/check/update workflow is designed for local coding-agent environments; it cannot be executed from this ChatGPT connector-only session. Updates may overwrite local edits, so local skills must be versioned before updates.
+- Anthropic skill-creator: source blob 65b3a402dbd09b8e83f9d637c6b553875189085c. Its draft → representative prompts → agent evaluation → qualitative/quantitative review → iteration method is useful, but the inspected instructions assume Claude-specific tooling (claude-with-access-to-the-skill, eval-viewer) and cannot be claimed executed here. Root license not verified in this pass.
+
+### Current donor/skill work status
+
+- NextCRM source review: partial, enough to reject direct backend transplant and identify permission/activity test patterns worth comparing.
+- Atomic CRM source review: partial, enough to reject direct component import into the current non-React Local Admin and retain interaction patterns only.
+- Superpowers: source reviewed; compatible methods adopted manually, not installed.
+- find-skills: source reviewed; CLI unavailable in this runtime.
+- skill-creator: source reviewed; Claude-specific evaluator unavailable.
+- NextCRM-style multi-actor authorization test crosswalk: completed against KEY OS tests and real-PostgreSQL HTTP acceptance. Existing coverage already tests manager/agent/other-agent isolation, direct-ID denial, PII boundary, mutation denial, rollback and error propagation. No redundant test or authorization framework should be added.
+
+**Revised next action:** use the Implementation Catalog and Release Control to select the next actual MVP product gap or acceptance gap. Apply the Superpowers-derived planning/TDD/systematic-debugging/review method to that concrete task. Do not invent a donor integration merely to demonstrate reuse. If no donor improves the chosen gap, record NO_ADOPTION and preserve the existing implementation.
