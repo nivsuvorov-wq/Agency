@@ -503,7 +503,7 @@ try {
        ($1,'email',$2,lower($2),'email-v1',true),
        ($3,'phone','+79990000002','9990000002','ru-v1',true),
        ($3,'email',$4,lower($4),'email-v1',true)`,
-    ['${contactId}', 'buyer-' + leadId + '@example.test', '${browserContactId}', 'browser-' + browserLeadId + '@example.test']
+    [contactId, 'buyer-' + leadId + '@example.test', browserContactId, 'browser-' + browserLeadId + '@example.test']
   );
   await scopedPool.query(
     `INSERT INTO key_leads
