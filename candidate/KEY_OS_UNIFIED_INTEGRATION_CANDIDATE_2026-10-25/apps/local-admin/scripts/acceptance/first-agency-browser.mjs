@@ -131,7 +131,7 @@ const upstream = http.createServer(async (req, res) => {
       assignmentWrites.push(body);
       lead.responsible_user_id = agentId;
       lead.version += 1;
-      return sendJson(res, 200, { item: { leadId, responsibleUserId: agentId, version: lead.version } });
+      return sendJson(res, 201, { item: { leadId, responsibleUserId: agentId, version: lead.version } });
     }
     if (url.pathname === '/api/crm/leads/' + leadId + '/interactions' && req.method === 'POST' && session.role === 'agent') {
       if (lead.responsible_user_id !== session.id) return sendJson(res, 403, { error: 'forbidden' });
@@ -222,7 +222,13 @@ try {
   await assignmentForm.waitFor({ state: 'visible' });
   await assignmentForm.locator('[name="targetAgentId"]').selectOption(agentId);
   await assignmentForm.locator('[name="reason"]').fill('Browser acceptance manager reassignment');
+  const assignmentResponsePromise = managerPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads/' + leadId + '/assignment') &&
+    response.request().method() === 'POST'
+  );
   await assignmentForm.locator('button[type="submit"]').click();
+  const assignmentResponse = await assignmentResponsePromise;
+  assert.equal(assignmentResponse.status(), 201, 'manager assignment must return the created assignment status');
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor({ state: 'visible' });
   assert.equal(assignmentWrites.length, 1, 'manager assignment must reach the Event Core BFF path');
 
