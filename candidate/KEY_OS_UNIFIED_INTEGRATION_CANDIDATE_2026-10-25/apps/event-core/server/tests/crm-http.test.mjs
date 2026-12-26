@@ -741,3 +741,18 @@ test('lead relations endpoint delegates to role-scoped repository for agents and
   assert.equal(managerResponse.status, 200);
   assert.equal(managerResponse.body.item.contact_name, null);
 });
+
+
+test('lead list returns a stable cursor for the next scoped page', async () => {
+  const agent = harness({
+    leadRepository: {
+      async listAssignedLeads(_principal, options) {
+        assert.deepEqual(options, { limit: 1, before: null });
+        return [{ lead_id: leadId, received_at: '2026-12-26T10:00:00.000Z' }];
+      }
+    }
+  });
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads?limit=1' });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.nextCursor, '2026-12-26T10:00:00.000Z|' + leadId);
+});
