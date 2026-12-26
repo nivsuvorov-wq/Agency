@@ -95,6 +95,7 @@ function crmRenderLeadDetail(lead) {
       <div><span>Интерес</span><strong>${crmEscape(lead.interest || lead.property || '—')}</strong></div>
       <div><span>Следующее действие</span><strong>${crmEscape(lead.next_action || '—')}</strong></div>
       <div><span>Ответственный</span><strong>${crmEscape(lead.responsible_user_id || 'Не назначен')}</strong></div>
+      ${manager ? '' : `<div><span>Контакт</span><strong>${crmEscape(lead.contact_name || '—')}</strong></div><div><span>Телефон</span><strong>${crmEscape(lead.contact_phone || '—')}</strong></div><div><span>Email</span><strong>${crmEscape(lead.contact_email || '—')}</strong></div>`}
       
     </section>
     ${manager ? '<section class="crm-panel"><h2>Назначение</h2><p>Назначение лида доступно через защищённый серверный процесс. Управление передачей открытых задач будет добавлено отдельным шагом; текущий экран не меняет ответственного автоматически.</p><button class="crm-button" data-crm-assignment-preview>Проверить возможность назначения</button><div id="crmAssignment"></div></section>' : `
