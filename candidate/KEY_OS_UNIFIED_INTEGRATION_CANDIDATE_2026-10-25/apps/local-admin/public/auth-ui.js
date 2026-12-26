@@ -34,6 +34,7 @@ async function authRequest(path, body, includeCsrf = false) {
 }
 
 function showLogin(title = 'Вход в систему', description = 'Войдите под своей учётной записью.') {
+  auth$('#crmWorkspace')?.setAttribute('hidden', '');
   auth$('#loginForm').hidden = false;
   auth$('#credentialForm').hidden = true;
   auth$('#credentialForm').reset();
@@ -51,7 +52,8 @@ function showAuthenticated(data) {
   csrfToken = data.csrfToken;
   auth$('#loginForm').reset();
   auth$('#authScreen').hidden = true;
-  document.querySelector('.app-shell')?.removeAttribute('hidden');
+  document.querySelector('.app-shell')?.setAttribute('hidden', '');
+  auth$('#crmWorkspace')?.removeAttribute('hidden');
   window.dispatchEvent(new CustomEvent('keyos:authenticated'));
 }
 
@@ -87,6 +89,8 @@ window.KEYOS_AUTH = Object.freeze({
     document.cookie = '__Host-key_os_csrf=; Path=/; Max-Age=0; Secure; SameSite=Strict';
     auth$('#authScreen').hidden = false;
     document.querySelector('.app-shell')?.setAttribute('hidden', '');
+    auth$('#crmWorkspace')?.setAttribute('hidden', '');
+    window.dispatchEvent(new CustomEvent('keyos:logout'));
     showLogin('Вход в систему', 'Сессия завершена. Войдите повторно.');
   }
 });
@@ -98,6 +102,8 @@ async function logout(button) {
     csrfToken = null;
     auth$('#authScreen').hidden = false;
     document.querySelector('.app-shell')?.setAttribute('hidden', '');
+    auth$('#crmWorkspace')?.setAttribute('hidden', '');
+    window.dispatchEvent(new CustomEvent('keyos:logout'));
     showLogin('Вход в систему', 'Вы вышли из KEY OS. Для продолжения войдите снова.');
   } catch (error) {
     auth$('#authError').textContent = error.message;
