@@ -78,7 +78,8 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     const page = await fetch(base);
     const html = await page.text();
     assert.match(html, /auth-ui\.js/);
-    assert.match(html, /id="enrollmentPanel"/);
+    assert.match(html, /id="firstLoginForm"/);
+    assert.match(html, /id="employeeProvisionPanel"/);
     const browserScript = await fetch(base + '/auth-ui.js');
     const browserCode = await browserScript.text();
     assert.equal(browserScript.status, 200);
