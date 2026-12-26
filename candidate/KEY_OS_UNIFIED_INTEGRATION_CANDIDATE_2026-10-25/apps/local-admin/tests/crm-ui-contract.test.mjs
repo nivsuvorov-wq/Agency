@@ -175,3 +175,11 @@ test('stale lead-detail errors cannot replace the currently selected lead', () =
   const loader = workspace.slice(start, end);
   assert.match(loader, /try \{[\s\S]*?await crmRequest\([\s\S]*?if \(requestSequence !== crmState\.selectedLeadRequestSequence \|\| crmState\.view !== 'leads'\) return;[\s\S]*?catch \(error\) \{[\s\S]*?if \(requestSequence !== crmState\.selectedLeadRequestSequence \|\| crmState\.view !== 'leads'\) return;[\s\S]*?throw error;/);
 });
+
+test('lead-list errors are suppressed after leaving leads and workload views', () => {
+  const start = workspace.indexOf('async function crmLoadLeads(');
+  const end = workspace.indexOf('async function crmSubmitLead', start);
+  assert.ok(start >= 0 && end > start);
+  const loader = workspace.slice(start, end);
+  assert.match(loader, /catch \(error\) \{[\s\S]*?if \(requestSequence !== crmState\.leadRequestSequence \|\| !\['leads', 'workload'\]\.includes\(crmState\.view\)\) return false;[\s\S]*?throw error;/);
+});
