@@ -8122,3 +8122,22 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 snapshot before this Release Control update: `71bce556a46ec93185c7f8e904b860298df1363b`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G329 exit result: PROVISIONING_AND_POSTGRES_MATRIX_PASS / CRM_UI_RUNTIME_DEFECT_FIXED_IN_SOURCE / BFF_AND_BROWSER_ACCEPTANCE_HARNESS_ALIGNED / REVERIFICATION_PENDING_RUN_51921561208 / BROAD_MATRIX_NOT_GREEN / PR219_DRAFT.**
+
+
+### G330 — first-agency browser acceptance, assignment validation and legacy-handler isolation (2026-12-26)
+
+- Re-read the failed browser and PostgreSQL acceptance logs from the latest attempts and corrected the actual causes rather than relaxing the assertions.
+- Initial manager assignment previously failed when the first-slice UI sent an empty reason string. lead-assignment-repository.mjs now normalizes an omitted or empty reason to the empty default; the domain rule still requires a non-empty reason when changing an existing assignee. The existing successful initial-assignment repository test now explicitly covers an empty reason.
+- Browser acceptance selectors were scoped to #crmWorkspace / #crmMain to avoid matching duplicate IDs and controls inside the hidden legacy demo shell. The browser test now asserts the real 201 creation response for initial assignment. The PostgreSQL browser journey now fills the required reason for the second reassignment and verifies the persisted assignee before checking that the former agent loses access.
+- The PostgreSQL browser journey reached teardown and exposed duplicate context cleanup, including an undefined intakeAgentContext. Removed the duplicate cleanup statements; no acceptance steps were removed.
+- The Chromium browser run exposed a real integration defect: the legacy app.js document-level interaction submit handler also processed the new first-slice form because both used crmInteractionForm. That produced an invalid /api/crm/leads/undefined/interactions request. The legacy handler is now explicitly scoped to forms inside .app-shell; the CRM UI contract suite verifies this isolation. The browser harness records failed response URLs rather than suppressing 404s.
+- GitHub Actions run 51925414840 on PR head 06d3e97cdf96c2fa12905c0dd28af165de80bb31:
+  - First-agency CRM UI/BFF contract acceptance: SUCCESS (160542165734).
+  - First-agency Chromium browser acceptance: SUCCESS (160542165489); logs confirm manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: SUCCESS (160542165720); logs confirm all 10 agents provisioned/activated, manager assignment, assigned-agent visibility, interaction/task persistence, former-assignee denial with no interaction/task/audit rows, and successful logout/session revocation.
+  - Agent provisioning focused tests, Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, opaque-session PostgreSQL/unit tests and native Argon2id runtime tests: SUCCESS across Node 22.23.4, 24 and 26.
+  - The three full source-integrity/unit/build jobs remain FAILED. Event Core reports 74 failures out of 837 tests (763 passed); Local Admin reports 48 failures out of 160 tests (110 passed). The recurring failures include missing migration files in active server/sql paths (058, 074, 057, 063, 065, 040, 028, 026), missing CRM_RECORD_QUERY_CAPABILITIES / CRM_RECORD_QUERY_FIELDS exports, and legacy calendar/catalogue/finance/object-workspace/page-layout/workflow contracts. These remain visible and are not classified as passes.
+- No tests were removed, skipped, weakened, filtered or quarantined. No deferred runtime surfaces were restored to satisfy unrelated legacy contracts.
+- PR #219 head at this entry: 06d3e97cdf96c2fa12905c0dd28af165de80bb31; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G330 exit result: INITIAL_ASSIGNMENT_EMPTY_REASON_FIXED / FIRST_SLICE_BROWSER_AND_POSTGRES_ACCEPTANCE_PASS / LEGACY_DEMO_HANDLER_ISOLATED / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_74_EVENT_CORE_PLUS_48_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
