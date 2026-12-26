@@ -241,14 +241,25 @@ try {
      ORDER BY l.provider`,
     [[providerResult.leadId, manualResult.leadId]]
   );
-  assert.equal(reviewRows.rowCount, 2, 'both active ingress paths persist their review candidates');
-  assert.ok(reviewRows.rows.every(row => row.candidate_contact_id === legacyContact.rows[0].id));
-  assert.ok(reviewRows.rows.every(row => row.matched_kinds.join(',') === 'email,phone'));
-  assert.ok(reviewRows.rows.every(row =>
+  assert.equal(reviewRows.rowCount, 3, 'provider preserves the legacy match and manual intake preserves both legacy and provider candidates');
+  const providerContactId = writerLeads.rows.find(row => row.provider === 'provider-shared-identity').contact_id;
+  const providerReview = reviewRows.filter(row => row.provider === 'provider-shared-identity');
+  const manualReviews = reviewRows.filter(row => row.provider === 'manual');
+  assert.deepEqual(providerReview.map(row => row.candidate_contact_id), [legacyContact.rows[0].id]);
+  assert.deepEqual(manualReviews.map(row => row.candidate_contact_id).sort(), [
+    legacyContact.rows[0].id, providerContactId
+  ].sort());
+  assert.ok(reviewRows.every(row => row.matched_kinds.join(',') === 'email,phone'));
+  assert.ok(providerReview.every(row =>
     row.match_summary.phoneMatches === 1 &&
     row.match_summary.emailMatches === 1 &&
     row.match_summary.candidateCount === 1
-  ), 'review summaries contain aggregate match counts only');
+  ));
+  assert.ok(manualReviews.every(row =>
+    row.match_summary.phoneMatches === 2 &&
+    row.match_summary.emailMatches === 2 &&
+    row.match_summary.candidateCount === 2
+  ), 'review summaries contain aggregate match counts only and preserve all candidates');
 
   const pointCounts = await client.query(
     `SELECT kind, count(DISTINCT contact_id)::int AS contacts
