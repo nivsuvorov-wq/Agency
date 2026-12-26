@@ -143,7 +143,7 @@ function crmRenderWorkload() {
     '<div class="crm-workload-summary"><article><span>Всего лидов</span><strong>' + (Number(summary.totalLeads) || 0) + '</strong></article>' +
     '<article><span>Без ответственного</span><strong>' + (Number(summary.unassignedLeads) || 0) + '</strong></article>' +
     '<article><span>У неактивных / неизвестных ответственных</span><strong>' + (Number(summary.inactiveOwnerLeads) || 0) + '</strong></article>' +
-    '<article><span>Открытые задачи у неактивных исполнителей</span><strong>' + (Number(summary.openTasksForInactiveOwners) || 0) + '</strong></article></div>' +
+    '<article><span>Открытые задачи у неактивных / иных исполнителей</span><strong>' + (Number(summary.openTasksForInactiveOwners) || 0) + '</strong></article></div>' +
     '<section class="crm-panel"><h2>По агентам</h2>' +
     (rows || '<p class="crm-footnote">Активные агенты не найдены.</p>') +
     '</section>' +
