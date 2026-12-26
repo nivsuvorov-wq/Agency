@@ -653,7 +653,7 @@ Next work remains on the agreed donor/skill roadmap. Do not divert into unrelate
 - CRM integration compatibility audit `51982113954`: SUCCESS.
 - Local Admin authentication UI `51982113935`: SUCCESS.
 - CRM fast contracts Node 22.23.4 / 24 / 26: SUCCESS.
-- Provisioning fast contracts Node 22.23.4 / 24: SUCCESS; Node 26 remained in progress at the last poll (do not mark complete until rechecked).
+- Provisioning fast contracts Node 22.23.4 / 24 / 26: SUCCESS; Node 26 job `160722079702` completed successfully.
 - Event Core PostgreSQL 16 acceptance Node 22.23.4 / 24 / 26: SUCCESS, including explicit manager handoff HTTP and repository acceptance.
 - Local Admin PostgreSQL 16 acceptance Node 22.23.4 / 24 / 26, Chromium browser acceptance, CRM UI/BFF contracts, employee credential lifecycle browser acceptance, migration runner, opaque sessions and Argon2id focused jobs: SUCCESS.
 - Chromium log explicitly confirms: manager login, initial assignment and reassignment, explicit open-task handoff, old/new agent scopes.
