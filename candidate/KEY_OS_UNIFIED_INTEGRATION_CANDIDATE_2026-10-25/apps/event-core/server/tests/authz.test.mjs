@@ -190,9 +190,12 @@ test('runtime action authorizer validates custom policy shape and snapshots it i
 });
 
 
-test('interaction timeline read is a manager-only named action', async () => {
+test('interaction timeline read is scoped to the agent own lead or manager agency', async () => {
   const authorize = createFirstSliceActionAuthorizer();
   assert.equal(await authorize({ userId, role: 'manager', active: true }, 'interaction.read.agency'), true);
   assert.equal(await authorize({ userId, role: 'agent', active: true }, 'interaction.read.agency'), false);
+  assert.equal(await authorize({ userId, role: 'agent', active: true }, 'interaction.read.own'), true);
+  assert.equal(await authorize({ userId, role: 'manager', active: true }, 'interaction.read.own'), false);
   assert.deepEqual(KEY_OS_FIRST_SLICE_ACTION_POLICY['interaction.read.agency'], ['manager']);
+  assert.deepEqual(KEY_OS_FIRST_SLICE_ACTION_POLICY['interaction.read.own'], ['agent']);
 });
