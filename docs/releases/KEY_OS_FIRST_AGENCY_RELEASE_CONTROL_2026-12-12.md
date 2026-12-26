@@ -9175,3 +9175,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - **Next:** add test-first coverage for preflight reconciliation and invalid/unassessed distinction; trace validators and legacy key semantics before implementation; add a dedicated PG16 acceptance that invokes the preflight against synthetic migrated legacy rows and asserts read-only behavior, deterministic report and no PII. Keep Issue #33 open, legacy indexes intact, and no review/merge UI.
 
 **G398 exit result: PREFLIGHT_SOURCE_REVIEWED / READ_ONLY_SNAPSHOT_AND_DETERMINISM_PRESENT / RECONCILIATION_AND_FORMAT_VALIDATION_GAPS_FOUND / PG16_PREFLIGHT_SPECIFIC_PROOF_NOT_YET_ISOLATED / FAST_FEEDBACK_GREEN / COMPATIBILITY_GREEN / SOURCE_TREE_RED / AUTH_UI_PENDING_AT_LAST_POLL / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+## G399 — Pilot 4D reconciliation implementation (2026-12-26)
+
+- Added test-first assertions for per-dimension reconciliation, then implemented a `reconciliation` report section for phone and email.
+- The partition is explicit and mutually exclusive: missing + unusable + unassessed non-collision + collision-participating contacts = total contacts. `balanced` is computed from that sum; unvalidated values are not labeled clean.
+- Extended PostgreSQL 16 acceptance with an explicit blank/null contact, malformed phone, malformed-but-normalizable email, phone/email split collision, byte-equivalent repeated report, PII non-disclosure and before/after row/index parity assertions. Existing legacy indexes remain untouched.
+- The report continues to state `formatValidation: not_performed` for both dimensions. No validator policy was invented; cutover remains blocked pending owner-approved validation semantics.
+- At the time of this checkpoint, the latest exact-head Source Tree, Fast Feedback and compatibility workflows were queued/pending; no passing result is claimed for these new assertions. Local Admin auth UI was still running. The previous known broad Source Tree gate remains a blocker until new evidence replaces it.
+- Next: inspect the latest exact-head run logs, correct any test/implementation defects, then isolate the PostgreSQL 16 preflight acceptance result. Do not retire legacy indexes or expose merge/review actions.
+
+**G399 exit result: RECONCILIATION_PARTITION_IMPLEMENTED / UNASSESSED_VALUES_EXPLICIT / SYNTHETIC_PG16_ORACLE_EXTENDED / DETERMINISM_AND_PRIVACY_ASSERTIONS_ADDED / CI_PENDING_AT_CHECKPOINT / LEGACY_INDEXES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
