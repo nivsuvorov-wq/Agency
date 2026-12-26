@@ -143,3 +143,30 @@ Do not infer dependency health from stars, download counts, search snippets or m
 
 Use the repository's Skills Governance before importing or installing external skills. Skills may contribute review methods and checklists, but their tool requirements, license, source provenance and runtime compatibility must be verified. Claude-specific dynamic workflows are not assumed to run in this ChatGPT/GitHub connector environment. Port useful concepts into first-party procedures rather than claiming unsupported installation or activation.
 
+
+
+## Owner-approved execution refinements — 2026-12-26
+
+These refinements operationalize the engineering model; they do not weaken the existing L0–L3 gates or authorize product changes.
+
+### Workstream parallelism
+
+- Use up to five independent workstreams for backend/API, frontend/BFF, QA/acceptance, architecture/donor research and DevEx/CI. Scale down when the task does not contain independent work. One integrator owns decomposition, contracts, shared-file boundaries, integration, final review and Release Control.
+- Research and test lanes may run concurrently. Code-writing work must use isolated branches/worktrees or otherwise isolated patches, explicit file ownership and stable interfaces. Never allow concurrent writes to the same file or shared database/state.
+- Up to ten independent test lanes may run concurrently when compute is available and isolation is proven. Ten is a ceiling, not a target. Preserve per-lane logs, exit codes, exact SHA, database/schema/port/temp-path identity and cleanup. If isolation is uncertain, serialize the conflicting lanes.
+
+### Contract-first acceptance
+
+Before adding or extending a mock, fixture or browser scenario, trace the real production path from UI through BFF/proxy and Event Core authorization to repository and PostgreSQL. Derive fixture routes, payloads, response fields, permission behavior and selectors from that contract. A fake upstream can prove browser behavior only at the mocked boundary; it cannot prove real API wiring or persistence. Label evidence precisely and add real HTTP/PostgreSQL acceptance for critical persistence and authorization paths.
+
+### Local feedback and CI division
+
+Use the existing Dev Container and scripts/dev/test-fast.sh as the first local feedback path when the environment is available. Run L0/L1 after relevant edits, then affected L2 acceptance; preserve L3 full regression and exact-head GitHub Actions evidence at release/control points. Local green is not GitHub CI green, and focused green is not full-suite green. Do not create commits solely to trigger workflows or duplicate assurance already provided by existing lanes.
+
+### Failure and review discipline
+
+Classify failures before editing; reproduce the smallest failing case; inspect the original log and exact diff; fix the narrowest responsible layer. After two unsuccessful diagnostic iterations, stop speculative changes and perform root-cause analysis. Before integration, review the complete diff for accidental fixture-only implementations, invented contracts, duplicate CSS/rules, untracked files, secret leakage and unrelated scope. Every accepted fix needs a regression proof proportionate to risk.
+
+### Measurement
+
+Record task start and accepted completion, local feedback duration, CI queue/execution duration, first-pass result, reruns, diagnosis/fix time, rework and escaped defects. Compare like-for-like vertical slices. No speedup target is considered achieved without observed data; never optimize throughput by reducing coverage, negative-path assertions or release gates.
