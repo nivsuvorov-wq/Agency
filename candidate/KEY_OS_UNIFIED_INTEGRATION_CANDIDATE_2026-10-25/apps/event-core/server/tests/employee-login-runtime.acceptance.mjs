@@ -89,6 +89,9 @@ test('runtime composes session principal, Origin/CSRF verifier and cleanup over 
   assert.equal(await runtime.authorizeAction(principal, 'lead.assign'), false);
   assert.equal(await runtime.authorizeAction({ ...principal, role: 'manager' }, 'lead.assign'), true);
   assert.equal(await runtime.authorizeAction({ ...principal, role: 'admin' }, 'interaction.record_and_followup'), false);
+  assert.equal(await runtime.authorizeAction({ ...principal, role: 'admin' }, 'auth.employee.provision'), true);
+  assert.equal(await runtime.authorizeAction({ ...principal, role: 'manager' }, 'auth.employee.provision'), false);
+  assert.equal(typeof runtime.handleFirstLoginPasswordChange, 'function');
   assert.equal((await runtime.handleMfaRequest()).status, 404);
   assert.deepEqual((await runtime.handleMfaRequest()).body, { error: 'mfa_deferred' });
 
