@@ -26,7 +26,9 @@ test('agent lead detail exposes the interaction and next-task form while manager
   assert.match(renderer, /if \(agent\) interaction = '<form id="crmInteractionForm"/);
   assert.match(renderer, /Менеджерский режим: просмотр лидов/);
   assert.match(renderer, /Следующая задача/);
-  assert.match(renderer, /Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core/);
+  assert.match(renderer, /Взаимодействие и выбранный результат сохраняются одной транзакцией Event Core/);
+  assert.match(renderer, /причина её отсутствия обязательна/);
+  assert.match(renderer, /noNextActionReason/);
 });
 
 test('record tabs and deep-link state remain outside the first-ten-agent MVP UI', () => {
