@@ -42,7 +42,7 @@
 - [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) — единственная человекочитаемая карта текущего source/wiring state.
 - [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — машинное зеркало Catalog, не отдельный источник решений.
 
-Полная пофайловая классификация 92 документов в `docs/architecture/` находится в [Repository Cleanup Inventory §12](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md): 6 canonical decisions/maps, 31 architecture reference to verify against Catalog, 34 design proposals that are not authority, 20 historical references and 1 historical snapshot. Do not promote a reference or draft to canonical status without an explicit owner decision and an update to that inventory.
+Пофайловая классификация main snapshot в [Repository Cleanup Inventory §12](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) охватывает 92 документа `docs/architecture/`: 6 canonical decisions/maps, 31 architecture reference to verify against Catalog, 34 design proposals that are not authority, 20 historical references and 1 historical snapshot. Текущая candidate-ветка содержит 93-й документ — [Contact Identity MVP Policy](architecture/KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md); это PROPOSED CANDIDATE POLICY / NOT OWNER-APPROVED, не каноническое решение. Не продвигать reference или draft в canonical без явного решения владельца и обновления inventory.
 
 ## Инженерный процесс
 
@@ -60,6 +60,7 @@
 - [AP-01 migration registry proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — provenance; актуальную последовательность и deferred status сверять с Release Control и PR #204.
 - [Migration runner contract](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — safety contract; active manifest 001–025; PostgreSQL acceptance harness in main has stale 001–023 assertions and must not be run/cited as acceptance until separately reconciled.
 - [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — статические находки по calendar migration candidate.
+- [Contact Identity MVP Policy](architecture/KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md) — candidate-branch proposal, NOT OWNER-APPROVED; only Issue #33 invariants are approved. Do not treat normalization, review or merge/unmerge details as canonical policy.
 
 ## Current PR supporting evidence
 
