@@ -204,7 +204,7 @@ try {
   await managerPage.locator('#authUsername').fill('manager.one');
   await managerPage.locator('#authPassword').fill('manager-test-password');
   await managerPage.locator('#loginSubmit').click();
-  await managerPage.locator('.crm-workspace').waitFor({ state: 'visible' });
+  await managerPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
   await managerPage.locator('#crmMain').waitFor({ state: 'visible' });
   await managerPage.waitForFunction(() => { const main = document.querySelector('#crmMain'); return Boolean(main && (main.querySelector('h1') || main.querySelector('.crm-error'))); });
   const managerMain = await managerPage.locator('#crmMain').innerText();
