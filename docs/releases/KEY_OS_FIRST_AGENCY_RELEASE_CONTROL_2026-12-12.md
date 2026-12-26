@@ -8455,3 +8455,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G351 exit result: SUPERSEDED_WORKLOAD_LEAD_REQUEST_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_RETURNED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G352 — asynchronous contract-test reads corrected; G351 CI diagnosis (2026-12-26)
+
+- GitHub Actions run `51933665837` for the pre-correction G351 test commit `e73bf589c5ffc592ba556a10c926b71ce558bb60` completed its relevant jobs.
+- Node 26 source-tree diagnostics: Event Core server `871` tests, `812` passed, `59` failed; Local Admin `168` tests, `115` passed, `51` failed, `2` skipped. The four newly added CRM UI race contract tests failed before evaluating their assertions because they called the asynchronous `read()` helper without `await`; the workload contract also still expected the pre-G351 call shape. This was a test-harness defect introduced in G348–G351, not evidence that the guarded UI code failed at runtime.
+- Corrected all four tests to be async and await the source read; updated the workload assertion to match the G351 early-return guard. Test conditions remain intact; no tests were removed, skipped, weakened, filtered or quarantined.
+- Correction commit: `392aa35e3094d6258024bcaf53fe9e730c440c59`; follow-up assertion correction commit: `37e528314c229af1843716376eebe046dd66ead8`.
+- Independent successful jobs in run `51933665837`: Chromium first-agency browser acceptance; employee credential lifecycle + real PostgreSQL browser acceptance; Local Admin PostgreSQL acceptance on Node 22/24/26; Event Core PostgreSQL acceptance on Node 22/24/26; opaque-session resolver PostgreSQL/unit jobs on Node 22/24/26; agent-provisioning focused tests on Node 22/24/26; native Argon2id runtime on Node 22/24/26.
+- CRM UI/BFF contract acceptance failed because of the four test-harness defects above. Source integrity/unit/build failed on Node 22/24/26 because of the broader pre-existing test families recorded in earlier G344/G345 entries; Node 26 bounded diagnostics show Event Core calendar/catalogue/marketing/filter/property-feedback/automation/deal-document/record-widget and registry failures, and Local Admin legacy UI/finance/showing-editor request-sequence failures. Do not copy deferred legacy UI back into the first-slice application or weaken those tests.
+- No workflow run was returned for the corrected head at inspection time; the test correction is not yet CI-verified. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G352 exit result: CONTRACT_TEST_ASYNC_READ_FIXED / WORKLOAD_ASSERTION_ALIGNED / BROWSER_AND_POSTGRES_ACCEPTANCE_GREEN / BROAD_UNIT_SUITES_STILL_RED / CORRECTION_AWAITS_CI / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
