@@ -75,7 +75,7 @@
 ## 3. Архитектура, которую уже нужно сохранять
 
 1. **Одна агентская компания / одно юридическое лицо.** Multi-tenant SaaS модель не входит в текущий релиз.
-2. **Event Core — единственный владелец CRM API, доменной логики, авторизации, repositories и PostgreSQL.**
+2. **Event Core — единственный владелец CRM API, доменной логики, авторизации, repositories и PostgreSQL** (owner-approved Architecture Decision Register D-01). Это архитектурное назначение; фактическое состояние wiring и acceptance по каждой capability описано отдельно в этом каталоге.
 3. **Local Admin — пользовательский интерфейс и BFF.** Его Local JSON mode — только synthetic demo. Не развивать второй CRM backend и не переносить в него canonical write model.
 4. **Root CFO Cockpit — отдельная финансовая UI/расчётная наработка**, пока не подключённая к ledger Event Core.
 5. Папки `archive/`, `spikes/`, `releases/internal/` и исторические файлы внутри candidate — не действующий runtime только из-за присутствия в Git.
