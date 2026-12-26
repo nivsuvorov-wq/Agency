@@ -8272,3 +8272,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The latest source-tree run above predates this fix. No CI result for the new commits is claimed yet. Inspect the naturally triggered workflow for the updated PR head before marking the fix verified. No tests were removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; main is unchanged.
 
 **G337 exit result: ACTIVE_INTERACTION_IDEMPOTENCY_BUG_FIXED_IN_SOURCE / CONTRACT_ASSERTIONS_ADDED_NOT_YET_CI_VERIFIED / FIRST_AGENCY_BROWSER_AND_POSTGRES_ACCEPTANCE_PREVIOUS_HEAD_PASS / BROAD_MATRIX_STILL_FAILED_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+### G338 — interaction retry idempotency verified; broad-suite boundary reconciled (2026-12-26)
+
+- Verified PR head `a08a1ddce3eec7548857b223c1aad36d92ec4d67` and completed GitHub Actions source-tree run #51930487633.
+- The active first-agency checks on this head passed: CRM UI/BFF contract acceptance (job 160558375145), Chromium browser acceptance (160558374943), employee credential lifecycle + PostgreSQL browser acceptance (160558374678), Event Core and Local Admin PostgreSQL 16 acceptance across Node 22.23.4 / 24 / 26, focused agent-provisioning tests, native Argon2id runtime and opaque-session tests.
+- The CRM UI/BFF contract job passed with the interaction retry assertions present in `crm-ui-contract.test.mjs`: stable form-scoped idempotency key and occurredAt, invalidation on input, clearing after successful response, and absence of the old per-submit key generation. Chromium acceptance also passed on this head. This verifies the G337 first-slice fix; no claim is made that every legacy mutation surface has retry idempotency.
+- The three broad source-integrity/unit/build jobs failed on Node 22.23.4, 24 and 26. The Node 22.23.4 log reports Event Core 67 failures / 810 passes / 0 skipped out of 877, and Local Admin 47 failures / 115 passes / 2 skipped out of 164. Failures include deferred object/workspace, finance, calendar, showing editor and legacy `app.js` request-sequence contracts. One Event Core assertion named "lead detail update retains its idempotency key across ambiguous retries" targets a different legacy lead-update path; it is not the first-slice interaction form covered by the passing CRM UI/BFF contract. It remains an open broad-suite failure and is not waived.
+- No tests were removed, skipped, weakened, filtered or quarantined by this increment. The Local Admin suite's two skipped cases are reported as emitted by the existing test run, not introduced by this change.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G338 exit result: FIRST_SLICE_INTERACTION_IDEMPOTENCY_CI_VERIFIED / CRM_UI_BFF_AND_CHROMIUM_PASS / PROVISIONING_AND_POSTGRES_MATRIX_PASS / BROAD_MATRIX_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES_ON_NODE22 / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
