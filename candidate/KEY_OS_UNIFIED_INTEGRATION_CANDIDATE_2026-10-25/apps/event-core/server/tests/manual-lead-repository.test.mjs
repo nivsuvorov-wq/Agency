@@ -83,6 +83,14 @@ test('same request ID returns existing result without creating duplicate records
   assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_leads')), false);
 });
 
+test('legacy manual idempotency rows without a payload hash still replay the original result', async () => {
+  const pool = poolHarness({ duplicate: true, duplicateHash: null });
+  const result = await createManualLeadRepository(pool).createLead(command);
+  assert.deepEqual(result, { duplicate: true, leadId, contactId });
+  assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_contacts')), false);
+  assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_leads')), false);
+});
+
 
 test('reusing an idempotency key with a different payload is a conflict', async () => {
   const pool = poolHarness({ duplicate: true, duplicateHash: '0'.repeat(64) });
