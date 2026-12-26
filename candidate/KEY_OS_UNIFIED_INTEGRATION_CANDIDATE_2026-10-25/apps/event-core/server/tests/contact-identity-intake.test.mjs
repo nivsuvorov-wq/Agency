@@ -118,3 +118,20 @@ test('email-v1 is a normalization transform, not an email syntax validator', () 
   assert.equal(normalizeContactEmail('  NOT-AN-EMAIL  '), 'not-an-email');
   assert.equal(normalizeContactEmail('buyer@example.test'), 'buyer@example.test');
 });
+
+
+test('provider identity intake characterization: nonempty short phone and malformed email normalize without format validation', async () => {
+  const client = clientHarness([]);
+  const result = await prepareContactIdentityIntake(client, {
+    name: 'Unassessed format fixture',
+    phone: '1234',
+    email: 'not-an-email'
+  });
+  assert.deepEqual(result, { contactId, matches: [], reviewRequired: false });
+  const points = client.calls.filter(call => call.sql.includes('INSERT INTO key_contact_points'));
+  assert.deepEqual(points.map(call => call.values.slice(1, 3)), [
+    ['1234', '1234'],
+    ['not-an-email', 'not-an-email']
+  ]);
+  // Characterizes current transforms only; it does not mark either identifier valid.
+});
