@@ -309,6 +309,7 @@ try {
   await agentPage.locator('#crmMain input[name="taskTitle"]').fill('Контрольный повторный звонок');
   await agentPage.locator('#crmMain #crmInteractionForm button[type="submit"]').click();
   await agentPage.locator('#crmMain #crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
+  await agentPage.locator('#crmInteractionTimeline').getByText('Browser acceptance: synthetic interaction').waitFor({ state: 'visible' });
   await agentPage.locator('[data-crm-view="tasks"]').click();
   await agentPage.locator('.crm-task-row').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
 
