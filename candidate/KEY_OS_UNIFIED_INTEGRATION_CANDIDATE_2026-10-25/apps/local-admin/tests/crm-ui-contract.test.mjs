@@ -160,7 +160,7 @@ test('task completion and cancellation use the named status endpoint and never p
   assert.match(workspace, /'completed', 'cancelled'/);
   assert.match(workspace, /data-crm-task-status="completed"/);
   assert.match(workspace, /data-crm-task-status="cancelled"/);
-  assert.match(workspace, /status === 'completed' \? 'Задача отмечена выполненной\.' : 'Задача отменена\.'/);
+  assert.match(workspace, /taskStatusAction\.dataset\.crmTaskStatus/);
   assert.match(workspace, /task\.status === 'open'/);
   assert.doesNotMatch(workspace, /status: 'open'\s*\}\)/);
 });
