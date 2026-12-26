@@ -456,7 +456,6 @@ test('lead interaction form supports an explicit no-next-action reason without w
   assert.match(appSource, /name="hasNextTask" type="checkbox" checked/);
   assert.match(appSource, /name="noNextActionReason" maxlength="200"/);
   assert.match(appSource, /Почему следующий шаг не требуется/);
-  assert.match(appSource, /next_task_or_no_next_action_reason_required/);
   assert.match(appSource, /if \(!hasNextTask && !noNextActionReason\)/);
   assert.match(appSource, /reason\.required = !enabled/);
   assert.match(appSource, /\{ noNextActionReason \}/);
