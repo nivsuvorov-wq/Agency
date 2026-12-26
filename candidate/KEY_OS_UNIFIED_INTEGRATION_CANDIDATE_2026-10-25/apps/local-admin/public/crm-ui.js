@@ -119,26 +119,35 @@ function crmRenderTasks() {
 function crmRenderWorkload() {
   const main = document.querySelector('#crmMain');
   if (crmState.user?.role !== 'manager') return crmError('Сводка нагрузки доступна только менеджеру.');
-  const summary = crmState.workloadSummary || { totalLeads: 0, unassignedLeads: 0, inactiveOwnerLeads: 0, agents: [] };
+  const summary = crmState.workloadSummary || {
+    totalLeads: 0, unassignedLeads: 0, inactiveOwnerLeads: 0,
+    openTasksForInactiveOwners: 0, agents: []
+  };
   const agents = Array.isArray(summary.agents) ? summary.agents : [];
   const maxLeads = Math.max(1, ...agents.map(item => Number(item.total) || 0));
   const rows = agents.map(item => {
     const name = item.displayName || item.email || crmShortId(item.id);
     const total = Number(item.total) || 0;
     const width = Math.max(0, Math.min(100, Math.round(total / maxLeads * 10) * 10));
+    const openTasks = Number(item.openTasks) || 0;
+    const overdueTasks = Number(item.overdueTasks) || 0;
+    const dueTodayTasks = Number(item.dueTodayTasks) || 0;
     return '<article class="crm-workload-card"><div class="crm-workload-card-head"><strong>' + crmEscape(name) +
       '</strong><span>' + total + ' лид.</span></div><div class="crm-workload-track"><progress max="100" value="' + width + '" aria-label="Относительная нагрузка агента"></progress></div>' +
       '<div class="crm-workload-breakdown"><span>Активные: ' + (Number(item.active) || 0) + '</span><span>Квалифицированы: ' + (Number(item.qualified) || 0) +
-      '</span><span>Закрыты: ' + (Number(item.closed) || 0) + '</span></div></article>';
+      '</span><span>Закрыты: ' + (Number(item.closed) || 0) + '</span></div>' +
+      '<div class="crm-workload-breakdown"><span>Открытые задачи: ' + openTasks + '</span><span>Просрочены: ' + overdueTasks +
+      '</span><span>На сегодня: ' + dueTodayTasks + '</span></div></article>';
   }).join('');
-  main.innerHTML = '<div class="crm-heading"><div><p class="crm-eyebrow">АГЕНТСТВО</p><h1>Нагрузка по лидам</h1><p>Распределение лидов между активными агентами.</p></div><div class="crm-heading-actions"><button class="crm-button crm-secondary" data-crm-reload>Обновить</button><button class="crm-button" data-crm-view="leads">К лидам</button></div></div>' +
+  main.innerHTML = '<div class="crm-heading"><div><p class="crm-eyebrow">АГЕНТСТВО</p><h1>Нагрузка по лидам и задачам</h1><p>Распределение лидов и открытых задач между активными агентами.</p></div><div class="crm-heading-actions"><button class="crm-button crm-secondary" data-crm-reload>Обновить</button><button class="crm-button" data-crm-view="leads">К лидам</button></div></div>' +
     '<div class="crm-workload-summary"><article><span>Всего лидов</span><strong>' + (Number(summary.totalLeads) || 0) + '</strong></article>' +
     '<article><span>Без ответственного</span><strong>' + (Number(summary.unassignedLeads) || 0) + '</strong></article>' +
-    '<article><span>У неактивных / неизвестных ответственных</span><strong>' + (Number(summary.inactiveOwnerLeads) || 0) + '</strong></article></div>' +
+    '<article><span>У неактивных / неизвестных ответственных</span><strong>' + (Number(summary.inactiveOwnerLeads) || 0) + '</strong></article>' +
+    '<article><span>Открытые задачи у неактивных исполнителей</span><strong>' + (Number(summary.openTasksForInactiveOwners) || 0) + '</strong></article></div>' +
     '<section class="crm-panel"><h2>По агентам</h2>' +
     (rows || '<p class="crm-footnote">Активные агенты не найдены.</p>') +
     '</section>' +
-    '<p class="crm-footnote">Сводка построена по агрегированным данным лидов. Содержимое контактов и личные заметки не загружаются; задачи агентов в эту сводку не входят.</p>';
+    '<p class="crm-footnote">Сводка построена по агрегированным данным. Содержимое задач, контактов и личные заметки не загружаются. Просроченные задачи могут одновременно входить в число задач на сегодня.</p>';
 }
 
 function crmRenderLeadDetail(lead) {
