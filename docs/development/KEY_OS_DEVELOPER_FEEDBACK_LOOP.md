@@ -42,6 +42,6 @@ Those remain separate CI/release gates. Never point destructive acceptance tests
 
 ## CI topology
 
-`.github/workflows/key-os-fast-feedback.yml` runs the CRM and provisioning lanes independently across Node 22, 24 and 26, with fail-fast disabled. This provides an early result while the broader source-tree workflow continues its full regression matrix. The developer-container job validates the JSON and shell setup files; it does not claim that a Codespaces image was actually built.
+`.github/workflows/key-os-fast-feedback.yml` runs the CRM and provisioning lanes independently across Node 22, 24 and 26, with fail-fast disabled. A separate Node 24 job executes the combined `all` scope to verify that both lanes really run concurrently and that a failure in either lane fails the combined command. This provides an early result while the broader source-tree workflow continues its full regression matrix. The developer-container job validates the JSON and shell setup files; it does not claim that a Codespaces image was actually built.
 
 A green fast lane is a focused signal, not a release approval. The full workflow and exact Release Control acceptance criteria remain authoritative.
