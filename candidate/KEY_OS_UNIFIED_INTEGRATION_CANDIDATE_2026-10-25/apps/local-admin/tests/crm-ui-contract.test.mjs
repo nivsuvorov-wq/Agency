@@ -68,11 +68,14 @@ test('agent interaction command records an employee-owned follow-up with an idem
   assert.match(workspace, /x-csrf-token/);
 });
 
-test('manager assignment refuses to move a lead while open tasks lack an explicit handoff', () => {
+test('manager reassignment requires an explicit recipient for every open task', () => {
   assert.match(workspace, /\/assignment/);
-  assert.match(workspace, /if \(tasks\.length\)/);
-  assert.match(workspace, /Передача задач должна быть согласована отдельно/);
-  assert.match(workspace, /taskHandoffs: \[\]/);
+  assert.match(workspace, /taskHandoffs = tasks\.map/);
+  assert.match(workspace, /expectedAssigneeId: task\.assignedTo/);
+  assert.match(workspace, /expectedVersion: task\.taskVersion/);
+  assert.match(workspace, /newAssigneeId: String\(values\.get\('taskRecipient_'/);
+  assert.match(workspace, /Выберите активного исполнителя для каждой открытой задачи/);
+  assert.match(workspace, /requestId,\s*reason,\s*taskHandoffs/);
 });
 
 test('task completion uses the named status endpoint and never permits reopening from the UI', () => {
