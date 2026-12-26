@@ -9232,3 +9232,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 **Decision:** keep format validation not_performed for the identity pilot; keep ambiguous/nonempty keys unassessed; preserve current indexes; no backfill/cutover. Next safe engineering task is add a source-backed writer/normalizer contract matrix and differential characterization tests (without asserting an unapproved business policy). Owner decision is required before implementing a canonical phone country/format contract or changing email syntax acceptance.
 
 **G402 result: VALIDATION_GAP_CONFIRMED / WRITER_BEHAVIOUR_DIVERGENCE_CONFIRMED / NO_CANONICAL_VALIDATOR / TWENTY_STRUCTURED_FIELDS_ADAPT / TWENTY_GLOBAL_EMAIL_UNIQUENESS_REJECT / LIBPHONENUMBER_CANDIDATE_ONLY / NO_DEPENDENCY / NO_POLICY_CHANGE / CUTOVER_BLOCKED.**
+
+
+### G403 — writer differential characterization tests (2026-12-26)
+
+- Added test-only characterization to provider adapter, shared contact identity normalizer and manual intake tests.
+- Provider adapter characterization records that the boundary trims values and lowercases email but does not validate phone/email syntax; it accepts `letters-only` phone and `not-an-email` as strings. This does not mean they are accepted by the downstream persistence path or approved as valid.
+- Shared `email-v1` characterization records trim/lowercase only, not syntax validation.
+- Manual intake characterization records its current distinct policy: rejects `not-an-email` by its existing simple email-shape guard and rejects a four-digit phone by its 5–20 normalized-digit guard, before DB connection.
+- No production source code, validator behavior, migration, dependency or data policy changed. This is intentionally a characterization checkpoint; tests document divergence rather than endorsing it.
+- Exact-head CI for `8cea1bd8048a218fe2d69e05023c796d9613f3f5` was queued/pending at checkpoint. No local execution was available; do not claim tests pass until Fast Feedback logs confirm the new cases.
+
+**G403 result: TEST_ONLY_CHARACTERIZATION_ADDED / WRITER_DIVERGENCE_LOCKED_AS_CURRENT_BEHAVIOUR_NOT_POLICY / NO_RUNTIME_CHANGE / CI_PENDING / CUTOVER_BLOCKED.**
