@@ -14,6 +14,7 @@ test('all roles require a 12-code-point minimum', async () => {
   assert.equal(await policy('a'.repeat(12), { role: 'manager', purpose: 'password_reset' }), true);
   assert.equal(await policy('a'.repeat(12), { role: 'admin', purpose: 'activation' }), true);
   assert.equal(await policy('a'.repeat(12), { role: 'operations', purpose: 'activation' }), true);
+  assert.equal(await policy('a'.repeat(12), { role: 'agent', purpose: 'first_login_change' }), true);
 });
 
 test('password length counts Unicode code points, not UTF-16 code units', async () => {
