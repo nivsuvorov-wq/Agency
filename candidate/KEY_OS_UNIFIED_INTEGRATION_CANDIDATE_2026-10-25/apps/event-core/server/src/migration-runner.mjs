@@ -52,7 +52,8 @@ export function validateManifest(manifest) {
     "022_lead_request_type_purchase.sql",
     "023_real_estate_catalog.sql",
     "024_buyer_matching.sql",
-    "025_buyer_matching_v2_requirement_metadata.sql"
+    "025_buyer_matching_v2_requirement_metadata.sql",
+    "026_contact_identity_review.sql"
   ];
   if (manifest.migrations.length !== expected.length ||
       manifest.migrations.some((name, index) => name !== expected[index])) {
