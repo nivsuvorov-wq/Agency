@@ -8359,3 +8359,14 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The two allocation tests remain intact and failing in the broad suite; no tests were removed, skipped, weakened, filtered or quarantined. No production code changed in this increment; `main` remains unchanged. PR #219 remains Draft/Open/Unmerged.
 
 **G343 exit result: MARKETING_EXPENSE_ALLOCATION_ROOT_CAUSE_IDENTIFIED / DEFERRED_FINANCE_MIGRATION_077 / DECIMAL_VALIDATION_FIX_UNAFFECTED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G344 — Local Admin broad-suite failures reconciled against the actual first-slice UI (2026-12-26)
+
+- Inspected the bounded Node 24 Local Admin diagnostics artifact from run #51931832306. It reports 47 failures / 115 passes / 2 skips out of 164. The failing set is concentrated in legacy finance, analytics/KPI, deal documents/attachments, object workspace/filter history, record widgets/page layouts, calendar/showing editor, and old lead/document mutation retry paths.
+- Compared the test contracts with the exact current PR-head `apps/local-admin/public/app.js` (923 lines). The active first-slice workspace is mounted by the separate `crm-ui.js`; the legacy `app.js` does not contain the finance account form, showing edit modal, calendar editor or the many object/document/finance loaders expected by `crm-ui-request-sequence.test.mjs`. G340 already established the same absence on base `main`, proving this failure family predates PR #219.
+- The two finance execution test files also fail in the broad Local Admin run; they concern finance payment execution and request sequencing, not the active 10-agent lead/task/interaction slice.
+- Safe disposition: preserve these tests and report the broad suite as red; do not add dummy selectors/functions, copy stale UI back into `app.js`, or mark absent features as implemented. They are deferred legacy surfaces. The active first-slice CRM UI/BFF and Chromium acceptance remain the relevant MVP gates and passed on the previously observed source run.
+- No code or tests changed in this increment. No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G344 exit result: LOCAL_ADMIN_47_FAILURES_TRACED_TO_PREEXISTING_LEGACY_SURFACE_TESTS / ACTIVE_FIRST_SLICE_SEPARATE_AND_PREVIOUSLY_GREEN / PRESERVE_ALL_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
