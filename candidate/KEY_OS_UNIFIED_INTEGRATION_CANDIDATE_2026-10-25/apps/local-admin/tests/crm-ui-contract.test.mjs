@@ -21,6 +21,11 @@ test('Event Core authenticated sessions mount the CRM workspace, not the synthet
   assert.match(auth, /keyos:authenticated/);
 });
 
+test('authenticated workspace script has an isolated scope and cannot redeclare demo globals', () => {
+  assert.match(workspace, /^\(\(\) => \{/);
+  assert.match(workspace, /\}\)\(\);\\?\s*$/);
+});
+
 test('manager-facing lead labels never use contact identity', () => {
   assert.match(workspace, /const mayViewContact = crmState\.user\?\.role !== 'manager'/);
   assert.match(workspace, /crmLeadLabel\(lead\)/);
