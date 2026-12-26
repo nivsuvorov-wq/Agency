@@ -262,7 +262,7 @@ try {
   const initialWorkload = await managerPage.locator('#crmMain').innerText();
   assert.match(initialWorkload, /Всего лидов\s+2/);
   assert.match(initialWorkload, /Без ответственного\s+2/);
-  assert.match(initialWorkload, /Provisioned Agent 02/);
+  assert.match(initialWorkload, /Agent Browser/);
   await managerPage.locator('[data-crm-view="leads"]').click();
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
@@ -290,7 +290,7 @@ try {
   await managerPage.locator('[data-crm-view="workload"]').click();
   await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
   const assignedWorkload = await managerPage.locator('#crmMain').innerText();
-  assert.match(assignedWorkload, /Provisioned Agent 02/);
+  assert.match(assignedWorkload, /Agent Browser/);
   assert.match(assignedWorkload, /Без ответственного\s+1/);
 
   const agentContext = await browser.newContext();
