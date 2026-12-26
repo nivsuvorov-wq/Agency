@@ -9,9 +9,11 @@ const otherId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 
 function harness({
   status = 'new', version = 1, assignee = agentId, actorRole = 'agent',
-  actorActive = true, openTask = false, failAudit = false, leadExists = true
+  actorActive = true, openTask = false, failAudit = false, leadExists = true,
+  priorCommand = null
 } = {}) {
   const calls = [];
+  const commands = [];
   let currentStatus = status;
   let currentVersion = version;
   const client = {
@@ -19,11 +21,15 @@ function harness({
       sql = String(sql);
       calls.push({ sql, values });
       if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: null, rows: [] };
+      if (sql.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
       if (sql.includes('FROM key_leads') && sql.includes('FOR UPDATE')) {
         return { rowCount: leadExists ? 1 : 0, rows: leadExists ? [{
           lead_id: leadId, status: currentStatus, lifecycle_version: currentVersion,
           responsible_user_id: assignee
         }] : [] };
+      }
+      if (sql.includes('FROM key_lead_status_commands')) {
+        return { rowCount: priorCommand ? 1 : 0, rows: priorCommand ? [priorCommand] : [] };
       }
       if (sql.includes('FROM key_users') && sql.includes('FOR SHARE')) {
         return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{
@@ -41,6 +47,10 @@ function harness({
           lead_id: leadId, status: currentStatus, lifecycle_version: currentVersion
         }] };
       }
+      if (sql.includes('INSERT INTO key_lead_status_commands')) {
+        commands.push({ payload_hash: values[2], result: JSON.parse(values[3]) });
+        return { rowCount: 1, rows: [] };
+      }
       if (sql.includes('INSERT INTO key_audit_events')) {
         if (failAudit) throw new Error('simulated_audit_failure');
         return { rowCount: 1, rows: [] };
@@ -50,7 +60,7 @@ function harness({
     release() {}
   };
   return {
-    calls,
+    calls, commands,
     get status() { return currentStatus; },
     get version() { return currentVersion; },
     async connect() { return client; }
@@ -115,9 +125,9 @@ test('agent closes own lead with reason and leaves tasks and other lifecycle dim
   assert.equal(result.status, 'closed');
   assert.equal(result.lifecycle_version, 5);
   const audit = pool.calls.find(x => x.sql.includes('INSERT INTO key_audit_events'));
-  assert.equal(audit.values[1], 'lead.status_changed');
-  assert.equal(audit.values[3], leadId);
-  assert.equal(audit.values[5], 'status-request-1');
+  assert.match(audit.sql, /'lead.status_changed'/);
+  assert.equal(audit.values[1], leadId);
+  assert.equal(audit.values[4], 'status-request-1');
 });
 
 test('only manager can reopen closed lead and reopen requires a reason', async () => {
@@ -131,6 +141,7 @@ test('only manager can reopen closed lead and reopen requires a reason', async (
     expectedLifecycleVersion: 5, reason: 'Клиент повторно обратился'
   }));
   assert.equal(result.status, 'in_progress');
+  assert.equal(managerPool.commands.length, 1);
 });
 
 test('direct new-to-closed and unknown transitions are rejected', async () => {
@@ -173,4 +184,33 @@ test('inactive actors and admin role fail closed', async () => {
   await assert.rejects(createCrmRepository(admin).transitionLeadStatus(input({
     actorId: managerId, role: 'admin'
   })), error => error?.status === 403);
+});
+
+test('exact request replay returns the stored result without a second mutation or audit', async () => {
+  const prior = {
+    payload_hash: 'placeholder',
+    result: { lead_id: leadId, status: 'in_progress', lifecycle_version: 2, changed: true }
+  };
+  const firstPool = harness();
+  const first = await createCrmRepository(firstPool).transitionLeadStatus(input());
+  const stored = firstPool.commands[0];
+  const replayPool = harness({
+    status: 'in_progress', version: 2,
+    priorCommand: { payload_hash: stored.payload_hash, result: stored.result }
+  });
+  const replay = await createCrmRepository(replayPool).transitionLeadStatus(input());
+  assert.equal(replay.duplicate, true);
+  assert.equal(replay.lifecycle_version, 2);
+  assert.equal(replayPool.calls.some(x => x.sql.includes('UPDATE key_leads')), false);
+  assert.equal(replayPool.calls.some(x => x.sql.includes('INSERT INTO key_audit_events')), false);
+});
+
+test('same request id with a changed payload conflicts', async () => {
+  const pool = harness({ priorCommand: {
+    payload_hash: '0'.repeat(64),
+    result: { lead_id: leadId, status: 'in_progress', lifecycle_version: 2, changed: true }
+  }});
+  await assert.rejects(createCrmRepository(pool).transitionLeadStatus(input()),
+    error => error?.status === 409 && error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT');
+  assert.equal(pool.calls.some(x => x.sql.includes('UPDATE key_leads')), false);
 });
