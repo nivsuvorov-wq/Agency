@@ -154,9 +154,11 @@ test('manager assignment preview ignores stale results after lead or view change
   assert.match(workspace, /async function crmSetView\(view\)[\s\S]*?crmState\.assignmentRequestSequence \+= 1;/);
 });
 
-test('task completion uses the named status endpoint and never permits reopening from the UI', () => {
-  assert.match(workspace, /\/status/);
+test('task completion and cancellation use the named status endpoint and never permit reopening from the UI', () => {
+  assert.match(workspace, /\/api\/crm\/tasks\/.*\/status/);
   assert.match(workspace, /status: 'completed'/);
+  assert.match(workspace, /'completed', 'cancelled'/);
+  assert.match(workspace, /status === 'completed' \? 'Задача отмечена выполненной\.' : 'Задача отменена\.'/);
   assert.match(workspace, /task\.status === 'open'/);
   assert.doesNotMatch(workspace, /status: 'open'\s*\}\)/);
 });
