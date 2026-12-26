@@ -56,7 +56,7 @@ export function createLeadRepository(pool) {
           [submissionLock]
         );
         const priorLead = await client.query(
-          'SELECT lead_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider=$1 AND submission_id=$2',
+          `SELECT lead_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider=$1 AND submission_id=$2`,
           [lead.provider, lead.submissionId]
         );
         const requestHash = providerSubmissionPayloadHash(lead);
