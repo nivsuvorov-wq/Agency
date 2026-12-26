@@ -47,6 +47,90 @@ function validDate(value, name) {
  */
 export function createCrmRepository(pool) {
   return {
+    async updateLeadQualification({ leadId: leadIdValue, actorId: actorIdValue, role, qualificationStatus, disqualificationReason = '', requestId: requestIdValue }) {
+      const leadId = requiredUuid(leadIdValue, 'lead_id');
+      const actorId = requiredUuid(actorIdValue, 'actor_id');
+      const requestId = requiredText(requestIdValue, 'request_id', 200);
+      if (!['agent', 'manager'].includes(role)) throw forbidden('qualification_role_not_allowed');
+      if (!['pending', 'qualified', 'disqualified'].includes(qualificationStatus)) {
+        throw badInput('invalid_qualification_status');
+      }
+      const reason = optionalText(disqualificationReason, 'disqualification_reason', 500);
+      if (qualificationStatus === 'disqualified' && !reason) {
+        throw badInput('disqualification_reason_required');
+      }
+      if (qualificationStatus !== 'disqualified' && reason) {
+        throw badInput('disqualification_reason_only_for_disqualified');
+      }
+
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const lead = await client.query(
+          `SELECT lead_id, responsible_user_id, qualification_status, disqualification_reason
+             FROM key_leads
+            WHERE lead_id=$1
+            FOR UPDATE`,
+          [leadId]
+        );
+        if (!lead.rowCount) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const current = lead.rows[0];
+        if (role === 'agent' &&
+            String(current.responsible_user_id || '').toLowerCase() !== actorId) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const actor = await client.query(
+          'SELECT id FROM key_users WHERE id=$1 AND active=true',
+          [actorId]
+        );
+        if (!actor.rowCount) throw forbidden('qualification_actor_inactive');
+
+        const before = {
+          qualificationStatus: current.qualification_status || 'pending',
+          disqualificationReason: current.disqualification_reason || ''
+        };
+        if (before.qualificationStatus === qualificationStatus &&
+            before.disqualificationReason === reason) {
+          await client.query('COMMIT');
+          return {
+            lead_id: leadId,
+            qualification_status: before.qualificationStatus,
+            disqualification_reason: before.disqualificationReason,
+            changed: false
+          };
+        }
+
+        const updated = await client.query(
+          `UPDATE key_leads
+              SET qualification_status=$2,
+                  disqualification_reason=$3,
+                  updated_at=now()
+            WHERE lead_id=$1
+            RETURNING lead_id, qualification_status, disqualification_reason`,
+          [leadId, qualificationStatus, reason]
+        );
+        await client.query(
+          `INSERT INTO key_audit_events
+             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
+           VALUES ($1::uuid, 'lead.qualification_changed', 'lead', $2::uuid,
+                   $3::jsonb, $4::jsonb, $5)`,
+          [actorId, leadId, JSON.stringify(before), JSON.stringify({
+            qualificationStatus, disqualificationReason: reason
+          }), requestId]
+        );
+        await client.query('COMMIT');
+        return { ...updated.rows[0], changed: true };
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
     async listInteractionsForAssignedLead({ leadId: leadIdValue, actorId: actorIdValue, limit = 50 }) {
       const leadId = requiredUuid(leadIdValue, 'lead_id');
       const actorId = requiredUuid(actorIdValue, 'actor_id');
