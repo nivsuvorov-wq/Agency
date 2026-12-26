@@ -843,13 +843,14 @@ test('manager-only lead interaction timeline checks named permission and lead sc
     crmRepository: {
       async listLeadInteractionsForManager(_principal, id, options) {
         sequence.push(['timeline', id, options]);
-        return [{ id: 'interaction-1' }];
+        return [{ id: 'interaction-1', channel: 'phone', direction: 'outbound', outcome: 'connected', occurred_at: '2026-12-26T10:00:00.000Z', created_at: '2026-12-26T10:00:00.000Z', actor_id: otherId, actor_name: 'Manager' }];
       }
     }
   });
   const response = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions?limit=20` });
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body.items, [{ id: 'interaction-1' }]);
+  assert.deepEqual(Object.keys(response.body.items[0]).sort(), ['actor_id', 'actor_name', 'channel', 'created_at', 'direction', 'id', 'occurred_at', 'outcome']);
+  assert.equal(Object.hasOwn(response.body.items[0], 'notes'), false);
   assert.deepEqual(sequence, [
     ['authorize', 'lead.read.agency'],
     ['authorize', 'interaction.read.agency'],
