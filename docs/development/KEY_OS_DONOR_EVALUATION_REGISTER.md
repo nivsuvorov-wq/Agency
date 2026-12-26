@@ -180,3 +180,33 @@ Findings:
 - No dependency, skill or runtime code adopted.
 
 **Cross-donor decision:** contact identity is not a reason to import a full CRM merge subsystem. Keep KEY OS's provisional-contact, immutable relationship and alias-history design; complete source-writer/reader convergence before any route or cutover.
+
+
+## Atomic CRM — contact merge implementation review (2026-12-26)
+
+**Upstream snapshot:** `marmelab/atomic-crm`, commit `7ebab3fdc99f6af907fe228bc5b0f28471747b18`; 1,529 stars / 954 forks at review; TypeScript; MIT; active upstream push 2026-12-23. This is a source-level review of the merge path, not a complete security audit.
+
+Reviewed:
+- `supabase/functions/merge_contacts/index.ts`, blob `aa56ca16af00c92c388fd16c379e94a862990511`.
+- `supabase/functions/merge_contacts/replaceContactId.ts`, blob `173e4822fd583e6501939856e99e2c862823d8c3`.
+- `supabase/functions/merge_contacts/replaceContactId.test.ts`, blob `30a823dfdb69bf393b422d8a24a7dcf8515f37c3`.
+- `src/components/atomic-crm/providers/commons/mergeContacts.ts`, blob `5de5b5352d7e9e752a68251bfd922c5619eb7b9e`.
+- `supabase/migrations/20251204172855_merge_contacts_function.sql`, blob `0561c7e...` (SQL function implementation).
+- `supabase/migrations/20251204201317_drop_merge_contacts_function.sql`, blob `80da0658467036aa84c67673d3982aac1699f631`.
+- `.claude/skills/backend-dev/SKILL.md`, blob `b6cbf6841fdf64115d164ec56ff27b6e6c369e73`.
+- `.claude/skills/writing-migrations/SKILL.md`, blob `d444085ec52904b688bb33a09374c4491887dc86`.
+
+**Useful (ADAPT):**
+- Complex related-record movement is kept server-side and wrapped in one database transaction in the Edge Function version.
+- The mutation explicitly moves task/note references, rewrites many-to-many deal contact arrays, deduplicates array values, then applies field precedence to the survivor.
+- The narrow bigint/number normalization helper has focused regression tests for relation-array rewriting.
+- Backend skill guidance insists on authentication middleware before handlers and explicit RLS context. These are sound checks, but the Supabase/Deno/RLS implementation is not the KEY OS runtime.
+
+**Reject direct reuse:**
+- The older React dataProvider implementation launches independent updates with `Promise.all` and deletes the loser afterwards; it has no encompassing transaction, so partial relationship movement is possible.
+- The Edge Function improves atomicity but does not show a dry-run preview, optimistic version check, deterministic row locking, append-only merge audit, idempotency key, or compensating unmerge journal in the reviewed path.
+- It hard-deletes the losing contact. That conflicts with KEY OS's proposed tombstone/redirect and reversible relationship-journal requirements.
+- The SQL function was explicitly dropped in a later migration in favor of the Edge Function approach; do not infer why from the migration name alone.
+- The `writing-migrations` skill is a Supabase-specific deploy-time session-branch workflow, not a general PostgreSQL migration method. Do not apply its worktree/migration-regeneration rules to KEY OS's migration runner.
+
+**Decision:** ADAPT only the server-side transaction boundary, explicit related-table inventory, field-level merge review and focused array-rewrite test idea. REJECT the implementation and its destructive semantics. No code, package, Supabase runtime, Edge Function, or external skill installed/copied. Contact merge remains out of Pilot 4D and blocked by Issue #33.
