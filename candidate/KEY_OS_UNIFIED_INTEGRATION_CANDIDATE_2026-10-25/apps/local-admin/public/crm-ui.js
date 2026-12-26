@@ -116,7 +116,7 @@ function crmRenderTasks() {
     <div class="crm-heading"><div><p class="crm-eyebrow">МОИ ДЕЙСТВИЯ</p><h1>Задачи</h1><p>Задачи, назначенные вам или связанные с вашими текущими лидами.</p></div><button class="crm-button crm-secondary" data-crm-reload>Обновить</button></div>
     ${crmState.tasks.length ? `<div class="crm-task-list">${crmState.tasks.map(task => `
       <article class="crm-task-row"><div><strong>${crmEscape(task.title)}</strong><small>${crmEscape(task.description || 'Без описания')} · срок: ${crmEscape(crmDate(task.due_at))}</small></div>
-      <div class="crm-task-actions"><span class="crm-status">${crmEscape(task.status)}</span>${task.status === 'open' && task.assigned_to === crmState.user.id ? `<button class="crm-button crm-small" data-crm-task-complete="${crmEscape(task.id)}">Завершить</button>` : ''}</div></article>`).join('')}</div>` : '<section class="crm-panel"><p>Открытых задач пока нет.</p></section>'}
+      <div class="crm-task-actions"><span class="crm-status">${crmEscape(task.status)}</span>${task.status === 'open' && task.assigned_to === crmState.user.id ? `<button class="crm-button crm-small" data-crm-task-status="completed" data-task-id="${crmEscape(task.id)}">Завершить</button><button class="crm-button crm-small" data-crm-task-status="cancelled" data-task-id="${crmEscape(task.id)}">Отменить</button>` : ''}</div></article>`).join('')}</div>` : '<section class="crm-panel"><p>Открытых задач пока нет.</p></section>'}
     ${crmState.taskBefore ? '<button type="button" class="crm-button crm-secondary" data-crm-more-tasks>Загрузить ещё</button>' : ''}`;
 }
 
@@ -214,11 +214,13 @@ function crmRenderLeadDetail(lead) {
         <label>Канал<select name="channel"><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="meeting">Встреча</option><option value="other">Другое</option></select></label>
         <label>Направление<select name="direction"><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label>
         <label>Результат<input name="outcome" maxlength="200" placeholder="Например: договорились о звонке"></label>
-        <label>Заметка<textarea name="notes" rows="3" maxlength="5000"></textarea></label>
-        <label>Следующая задача<input name="taskTitle" required maxlength="200" value="Связаться с клиентом"></label>
-        <label>Срок следующей задачи<input name="dueAt" type="datetime-local" required></label>
-        <label>Приоритет<select name="priority"><option value="normal">Обычный</option><option value="low">Низкий</option><option value="high">Высокий</option><option value="urgent">Срочный</option></select></label>
-        <button class="crm-button" type="submit">Сохранить взаимодействие и задачу</button><p class="crm-inline-error" id="crmInteractionError" role="alert"></p>
+        <label class="crm-wide"><input name="hasNextTask" type="checkbox" checked> Создать следующую задачу</label>
+        <label data-next-task-field>Следующая задача<input name="taskTitle" required maxlength="200" value="Связаться с клиентом"></label>
+        <label data-next-task-field>Срок следующей задачи<input name="dueAt" type="datetime-local" required></label>
+        <label data-next-task-field>Приоритет<select name="priority"><option value="normal">Обычный</option><option value="low">Низкий</option><option value="high">Высокий</option><option value="urgent">Срочный</option></select></label>
+        <label class="crm-wide" data-no-next-action-field hidden>Почему следующий шаг не требуется?<input name="noNextActionReason" maxlength="200" placeholder="Например: клиент самостоятельно вернётся после согласования"></label>
+        <label class="crm-wide">Заметка<textarea name="notes" rows="3" maxlength="5000"></textarea></label>
+        <button class="crm-button" type="submit">Сохранить взаимодействие</button><p class="crm-inline-error" id="crmInteractionError" role="alert"></p>
       </form></section>
       <section class="crm-panel"><h2>История взаимодействий</h2><div id="crmInteractionTimeline" aria-live="polite">Загружаем историю…</div></section>`}
     <p class="crm-footnote">Доступ к контакту и действиям повторно проверяется Event Core при каждом запросе.</p>`;
@@ -248,6 +250,12 @@ function crmRenderLeadDetail(lead) {
         delete interactionForm.dataset.idempotencyKey;
         delete interactionForm.dataset.occurredAt;
       });
+      interactionForm.addEventListener('change', event => {
+        delete interactionForm.dataset.idempotencyKey;
+        delete interactionForm.dataset.occurredAt;
+        if (event.target.name === 'hasNextTask') crmSyncInteractionFollowUp(interactionForm);
+      });
+      crmSyncInteractionFollowUp(interactionForm);
       interactionForm.addEventListener('submit', crmSubmitInteraction);
     }
   }
@@ -493,14 +501,43 @@ async function crmLoadInteractions(leadId, { append = false } = {}) {
   }
 }
 
+function crmSyncInteractionFollowUp(form) {
+  const enabled = form.querySelector('[name="hasNextTask"]').checked;
+  form.querySelectorAll('[data-next-task-field]').forEach(label => {
+    label.hidden = !enabled;
+    const input = label.querySelector('input, select');
+    input.required = enabled && input.name !== 'priority';
+    input.disabled = !enabled;
+  });
+  const reason = form.querySelector('[name="noNextActionReason"]');
+  reason.closest('[data-no-next-action-field]').hidden = enabled;
+  reason.required = !enabled;
+  reason.disabled = enabled;
+  const outcome = form.querySelector('[name="outcome"]');
+  outcome.disabled = !enabled;
+  if (!enabled) outcome.value = '';
+  else reason.value = '';
+}
+
 async function crmSubmitInteraction(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const button = form.querySelector('button[type="submit"]');
   const error = form.querySelector('#crmInteractionError');
+  const values = new FormData(form);
+  const hasNextTask = values.get('hasNextTask') === 'on';
+  const noNextActionReason = String(values.get('noNextActionReason') || '').trim();
+  const dueAt = hasNextTask ? new Date(values.get('dueAt')) : null;
+  if (hasNextTask && Number.isNaN(dueAt?.getTime())) {
+    error.textContent = 'Укажите корректный срок следующей задачи.';
+    return;
+  }
+  if (!hasNextTask && !noNextActionReason) {
+    error.textContent = 'Укажите причину, почему следующий шаг не требуется.';
+    return;
+  }
   error.textContent = '';
   button.disabled = true;
-  const values = new FormData(form);
   const idempotencyKey = form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID());
   const occurredAt = form.dataset.occurredAt || (form.dataset.occurredAt = new Date().toISOString());
   try {
@@ -511,24 +548,29 @@ async function crmSubmitInteraction(event) {
         channel: values.get('channel'),
         direction: values.get('direction'),
         occurredAt,
-        outcome: values.get('outcome') || '',
         notes: values.get('notes') || '',
-        nextTask: {
-          title: values.get('taskTitle'),
-          dueAt: new Date(values.get('dueAt')).toISOString(),
-          priority: values.get('priority')
-        }
+        ...(hasNextTask ? {
+          outcome: values.get('outcome') || '',
+          nextTask: {
+            title: values.get('taskTitle'),
+            dueAt: dueAt.toISOString(),
+            priority: values.get('priority')
+          }
+        } : { noNextActionReason })
       })
     });
     delete form.dataset.idempotencyKey;
     delete form.dataset.occurredAt;
-    error.textContent = 'Взаимодействие и следующая задача сохранены. Задача появится в разделе «Мои задачи».';
+    error.textContent = hasNextTask
+      ? 'Взаимодействие и следующая задача сохранены. Задача появится в разделе «Мои задачи».'
+      : 'Взаимодействие и причина отсутствия следующего шага сохранены.';
     await crmLoadInteractions(crmState.selectedLead.lead_id);
     form.reset();
     form.querySelector('[name="taskTitle"]').value = 'Связаться с клиентом';
     const due = new Date(Date.now() + 24 * 60 * 60 * 1000);
     due.setMinutes(due.getMinutes() - due.getTimezoneOffset());
     form.querySelector('[name="dueAt"]').value = due.toISOString().slice(0, 16);
+    crmSyncInteractionFollowUp(form);
   } catch (failure) {
     error.textContent = failure.message;
   } finally { button.disabled = false; }
@@ -740,15 +782,19 @@ crmRoot?.addEventListener('click', async event => {
     if (event.target.closest('[data-crm-more-tasks]')) return await crmLoadTasks({ append: true });
     if (event.target.closest('[data-crm-assignment-preview]')) return await crmAssignmentPreview();
     if (event.target.closest('[data-crm-assignment-refresh]')) return await crmAssignmentPreview();
-    const complete = event.target.closest('[data-crm-task-complete]');
-    if (complete) {
-      if (complete.disabled) return;
-      complete.disabled = true;
+    const taskStatusAction = event.target.closest('[data-crm-task-status]');
+    if (taskStatusAction) {
+      const status = taskStatusAction.dataset.crmTaskStatus;
+      const taskId = taskStatusAction.dataset.taskId;
+      if (taskStatusAction.disabled || !taskId || !['completed', 'cancelled'].includes(status)) return;
+      taskStatusAction.disabled = true;
       try {
-        await crmRequest('/api/crm/tasks/' + encodeURIComponent(complete.dataset.crmTaskComplete) + '/status', { method: 'PATCH', body: JSON.stringify({ status: 'completed' }) });
+        await crmRequest('/api/crm/tasks/' + encodeURIComponent(taskId) + '/status', {
+          method: 'PATCH', body: JSON.stringify({ status })
+        });
         await crmLoadTasks();
       } catch (error) {
-        if (complete.isConnected) complete.disabled = false;
+        if (taskStatusAction.isConnected) taskStatusAction.disabled = false;
         throw error;
       }
     }
