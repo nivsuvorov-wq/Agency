@@ -332,7 +332,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       'workload totals must match the complete database lead set'
     );
     const workloadByAgent = new Map(managerWorkload.agents.map(item => [item.id, item]));
-    const expectedByAgent = new Map(expectedAgentRows.rows.map(item => [item.id, item]));
+    const expectedByAgent = new Map(expectedAgentRows.rows.map(({ id, ...counts }) => [id, counts]));
     for (const id of [agentId, otherAgentId]) {
       assert.deepEqual(
         {
