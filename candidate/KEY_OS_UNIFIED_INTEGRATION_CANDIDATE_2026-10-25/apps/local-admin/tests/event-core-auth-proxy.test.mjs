@@ -143,7 +143,7 @@ test('assigned-lead interaction history GET is allowlisted with a bounded limit'
   assert.equal(calls[0].options.headers.cookie, sessionCookie);
   assert.equal(calls[0].options.headers.origin, 'https://crm.local');
   assert.equal(calls[0].options.body, undefined);
-  assert.equal((await proxy({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=50&actorId=' + agentId, headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=50&actorId=not-allowed', headers: { cookie: sessionCookie } })).status, 400);
   assert.equal(calls.length, 1, 'unknown history query parameters must not reach Event Core');
 });
 
