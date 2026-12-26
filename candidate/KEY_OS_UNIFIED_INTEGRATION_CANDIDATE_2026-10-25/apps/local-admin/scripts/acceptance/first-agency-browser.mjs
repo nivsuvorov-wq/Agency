@@ -263,7 +263,7 @@ try {
   assert.match(initialWorkload, /Всего лидов\s+2/);
   assert.match(initialWorkload, /Без ответственного\s+2/);
   assert.match(initialWorkload, /Агент Browser/);
-  await managerPage.locator('[data-crm-view="leads"]').click();
+  await managerPage.locator('.crm-nav-item[data-crm-view="leads"]').click();
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor();
