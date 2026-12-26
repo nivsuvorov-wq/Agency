@@ -105,7 +105,7 @@ test('manager workload summary includes bounded task counts without exposing tas
   assert.match(captured.sql, /transaction_timestamp\(\)/);
   assert.match(captured.sql, /date_trunc\('day', transaction_timestamp\(\)\)/);
   assert.match(captured.sql, /openTasksForInactiveOwners/);
-  assert.doesNotMatch(captured.sql, /key_contacts|contact_name|contact_phone|contact_email|t\.title|t\.description|t\.id/);
+  assert.doesNotMatch(captured.sql, /key_contacts|contact_name|contact_phone|contact_email|\bt\.(?:title|description|id)\b/);
 });
 
 test('manager workload summary rejects non-manager and inactive principals before database access', async () => {
