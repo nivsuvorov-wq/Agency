@@ -385,6 +385,22 @@ async function assertIdentityConflictDoesNotMerge() {
             ('Identity B', '+7 999 111-00-02', 'identity-b@example.test')
      RETURNING id, email`
   );
+  await client.query(
+    `INSERT INTO key_contact_points
+       (contact_id,kind,display_value,normalized_value,normalization_version,is_primary)
+     SELECT id,'phone',phone,phone_key,'ru-v1',true FROM key_contacts
+      WHERE id=ANY($1::uuid[])
+     ON CONFLICT (contact_id,kind,normalized_value) DO NOTHING`,
+    [existing.rows.map(row => row.id)]
+  );
+  await client.query(
+    `INSERT INTO key_contact_points
+       (contact_id,kind,display_value,normalized_value,normalization_version,is_primary)
+     SELECT id,'email',email,lower(trim(email)),'email-v1',true FROM key_contacts
+      WHERE id=ANY($1::uuid[])
+     ON CONFLICT (contact_id,kind,normalized_value) DO NOTHING`,
+    [existing.rows.map(row => row.id)]
+  );
   const conflictLead = leadFixture({
     provider: 'provider-identity-conflict',
     submissionId: 'identity-conflict-submission',
