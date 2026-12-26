@@ -20,6 +20,7 @@ const sessions = new Map([
   [agentSession, { role: 'agent', csrf: agentCsrf, id: agentId }]
 ]);
 const interactions = [];
+const interactionWrites = [];
 const assignmentWrites = [];
 const manualLeadWrites = [];
 const qualificationWrites = [];
@@ -154,15 +155,19 @@ const upstream = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/crm/leads/' + leadId + '/interactions' && req.method === 'GET') {
       if (session.role !== 'agent' || lead.responsible_user_id !== session.id) return sendJson(res, 404, { error: 'not_found' });
-      return sendJson(res, 200, { items: interactions.map((item, index) => ({
-        id: 'interaction-' + (index + 1),
-        channel: item.channel,
-        direction: item.direction,
-        occurredAt: item.occurredAt,
-        outcome: item.outcome,
-        notes: item.notes,
-        createdAt: new Date().toISOString()
-      })) });
+      const limit = Number(url.searchParams.get('limit') || 50);
+      const before = url.searchParams.get('before');
+      const ordered = interactions.map((item, index) => {
+        const id = item.id || 'interaction-' + (index + 1);
+        return {
+          id, channel: item.channel, direction: item.direction, occurredAt: item.occurredAt,
+          outcome: item.outcome, notes: item.notes, createdAt: new Date().toISOString(),
+          cursor: item.occurredAt + '|' + id
+        };
+      }).sort((left, right) => right.occurredAt.localeCompare(left.occurredAt) || right.id.localeCompare(left.id));
+      const start = before ? ordered.findIndex(item => item.cursor === before) + 1 : 0;
+      const items = ordered.slice(Math.max(0, start), Math.max(0, start) + limit);
+      return sendJson(res, 200, { items });
     }
     if (url.pathname === '/api/crm/agents' && req.method === 'GET' && session.role === 'manager') {
       return sendJson(res, 200, { items: [agent], nextCursor: null });
@@ -189,7 +194,18 @@ const upstream = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/crm/leads/' + leadId + '/interactions' && req.method === 'POST' && session.role === 'agent') {
       if (lead.responsible_user_id !== session.id) return sendJson(res, 403, { error: 'forbidden' });
+      interactionWrites.push(body);
       interactions.push(body);
+      for (let index = 1; index <= 54; index += 1) {
+        interactions.push({
+          id: 'pagination-fixture-' + index,
+          channel: 'phone',
+          direction: 'outbound',
+          occurredAt: new Date(Date.now() - index * 60_000).toISOString(),
+          outcome: 'fixture',
+          notes: 'pagination-fixture-note-' + index
+        });
+      }
       tasks.push({
         id: '323e4567-e89b-42d3-a456-426614174000',
         title: body.nextTask.title,
@@ -377,15 +393,26 @@ try {
   await agentPage.locator('#crmMain input[name="taskTitle"]').fill('Контрольный повторный звонок');
   await agentPage.locator('#crmMain #crmInteractionForm button[type="submit"]').click();
   await agentPage.locator('#crmMain #crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
-  await agentPage.locator('#crmInteractionTimeline').getByText('Browser acceptance: synthetic interaction').waitFor({ state: 'visible' });
+  const interactionTimeline = agentPage.locator('#crmInteractionTimeline');
+  await interactionTimeline.getByText('Browser acceptance: synthetic interaction').waitFor({ state: 'visible' });
+  await interactionTimeline.locator('.crm-interaction-entry').first().waitFor({ state: 'visible' });
+  assert.equal(await interactionTimeline.locator('.crm-interaction-entry').count(), 50,
+    'first interaction-history page must render exactly 50 entries');
+  await interactionTimeline.locator('[data-crm-more-interactions]').click();
+  await interactionTimeline.getByText('pagination-fixture-note-54').waitFor({ state: 'visible' });
+  assert.equal(await interactionTimeline.locator('.crm-interaction-entry').count(), 55,
+    'continuation must append all five remaining interactions without duplicates');
+  assert.equal(await interactionTimeline.locator('[data-crm-more-interactions]').count(), 0,
+    'continuation control must disappear after the final page');
   await agentPage.locator('[data-crm-view="tasks"]').click();
   await agentPage.locator('.crm-task-row').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
 
-  assert.equal(interactions.length, 1, 'agent interaction must reach Event Core BFF path');
-  assert.match(interactions[0].idempotencyKey, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
-  assert.ok(Number.isFinite(Date.parse(interactions[0].occurredAt)), 'interaction must include occurredAt');
-  assert.equal(interactions[0].nextTask.title, 'Контрольный повторный звонок');
-  assert.ok(Number.isFinite(Date.parse(interactions[0].nextTask.dueAt)), 'follow-up task must include a valid dueAt');
+  assert.equal(interactionWrites.length, 1, 'agent interaction must reach Event Core BFF path exactly once');
+  assert.equal(interactions.length, 55, 'browser fixture must contain one created and 54 older history rows');
+  assert.match(interactionWrites[0].idempotencyKey, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.ok(Number.isFinite(Date.parse(interactionWrites[0].occurredAt)), 'interaction must include occurredAt');
+  assert.equal(interactionWrites[0].nextTask.title, 'Контрольный повторный звонок');
+  assert.ok(Number.isFinite(Date.parse(interactionWrites[0].nextTask.dueAt)), 'follow-up task must include a valid dueAt');
   assert.deepEqual(pageErrors, [], 'browser pages must not raise uncaught JavaScript errors');
 
   await agentContext.close();
