@@ -9126,3 +9126,22 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - **Next action:** execute Pilot 4A test-first: make provider and manual intake share one collision-safe transaction contract. Do not mount the helper alone, expose merge, retire indexes or use real data. Continue through 4B–4D only with their stated gates.
 
 **G395 exit result: CONTACT_IDENTITY_SPLIT_WRITER_CONFIRMED / BOTH_ACTIVE_INGRESS_PATHS_MAPPED / MIGRATION_026_AND_READ_PATH_GAP_MAPPED / ISSUE_33_INVARIANTS_RECONCILED / TWENTY_SOURCE_REVIEWED_NO_CODE_ADOPTED / PILOT_4_SELECTED / IMPLEMENTATION_NOT_STARTED / ISSUE_33_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G396 — contact identity convergence pilots 4A/4B implemented (2026-12-26)
+
+- Implemented shared transaction-capable identity intake in both active writers: provider ingress and manager manual lead creation. Each distinct submission creates its own provisional contact and lead; phone/email matches are retained as review candidates, never silently attached or merged.
+- Provider submission idempotency and manual request idempotency remain independent. Exact retries replay their original result; changed payloads conflict. Opaque deterministic advisory locks serialize identity matching. Contact, points, lead, review case/candidates and manual audit are transactionally consistent; failures roll back.
+- First-slice contact detail and lead list/direct-read projections now use canonical identity-root and point-value views. Existing agent ownership, manager agency scope, field-level response contracts and BFF route restrictions remain unchanged.
+- Legacy unique indexes remain in place. No review route/UI, merge/unmerge, real-data migration, production deployment or index retirement was enabled. Issue #33 remains OPEN; reviewer permissions, privacy/retention and merge/unmerge/cutover policy remain unresolved.
+- Exact code head `ee64e66127ce1739c93c423ab095bb8c67d926b9`:
+  - Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26: **PASS**.
+  - Local Admin PostgreSQL 16 acceptance on Node 22.23.4/24/26: **PASS**.
+  - First-agency Chromium, CRM UI/BFF, employee credential lifecycle, provisioning, opaque sessions, Argon2id and migration runner: **PASS**.
+  - Fast Feedback, Local Admin authentication UI and compatibility audit: **SUCCESS**.
+  - Broad Source Tree CI: **FAILURE** in legacy/deferred Event Core and Local Admin unit/contract matrices. No tests or gates removed, skipped, weakened, filtered or quarantined.
+- Detailed implementation and evidence: `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md`; donor/skills plan §20.
+- **Decision:** accept pilots 4A/4B as focused first-agency candidate capabilities, not release completion. Continue with a read-only synthetic legacy-collision preflight and migration/cutover proof (4D). Keep 4C manager review actions gated on Issue #33's unresolved permission/privacy policy. Do not retire legacy indexes.
+- PR #219 remains Draft/Open/Unmerged; base `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G396 exit result: SHARED_PROVIDER_AND_MANUAL_IDENTITY_INTAKE / DISTINCT_PROVISIONAL_CONTACTS / NO_SILENT_ATTACH_OR_MERGE / IDEMPOTENCY_AND_OPAQUE_LOCKS_PRESERVED / CANONICAL_FIRST_SLICE_READS / PG16_NODE22_24_26_GREEN / FOCUSED_BROWSER_AND_CRM_LANES_GREEN / FAST_FEEDBACK_AUTH_UI_COMPATIBILITY_GREEN / BROAD_SOURCE_TREE_RED / ISSUE_33_OPEN / LEGACY_INDEXES_RETAINED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
