@@ -979,3 +979,114 @@ test('qualification validation failures retain actionable reason without leaking
   assert.equal(response.status, 400);
   assert.deepEqual(response.body, { error: 'disqualification_reason_required' });
 });
+
+test('operational lead status route requires CSRF, named action and trusted server request id', async () => {
+  const calls = [];
+  const agent = harness({
+    authorizeAction: async (p, action, resource) => {
+      calls.push(['authorize', p.role, action, resource]);
+      return action === 'lead.status.start';
+    },
+    crmRepository: {
+      async transitionLeadStatus(command) {
+        calls.push(['repository', command]);
+        return { lead_id: leadId, status: 'in_progress', lifecycle_version: 2, changed: true };
+      }
+    }
+  });
+  const response = await agent.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'server-status-request-1',
+    body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [
+    ['authorize', 'agent', 'lead.status.start', { resourceType: 'lead', resourceId: leadId }],
+    ['repository', {
+      leadId, actorId: agentId, role: 'agent', status: 'in_progress',
+      reason: '', expectedLifecycleVersion: 1, requestId: 'server-status-request-1'
+    }]
+  ]);
+
+  const noCsrf = harness({
+    verifyMutationRequest: async () => false,
+    authorizeAction: async () => true,
+    crmRepository: { async transitionLeadStatus() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await noCsrf.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'csrf-fail', body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  })).status, 403);
+});
+
+test('status route enforces close reason, payload allowlist, version and role-specific named action', async () => {
+  let command;
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (_p, action) => action === 'lead.status.close',
+    crmRepository: {
+      async transitionLeadStatus(value) { command = value; return { lead_id: leadId, status: 'closed', lifecycle_version: 3, changed: true }; }
+    }
+  });
+  const response = await manager.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'server-status-close-1',
+    body: { status: 'closed', reason: 'Работа агентства завершена', expectedLifecycleVersion: 2 }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(command.actorId, otherId);
+  assert.equal(command.role, 'manager');
+  assert.equal(command.reason, 'Работа агентства завершена');
+
+  const denied = harness({
+    authorizeAction: async () => false,
+    crmRepository: { async transitionLeadStatus() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await denied.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'denied', body: { status: 'closed', reason: 'done', expectedLifecycleVersion: 1 }
+  })).status, 403);
+
+  const malformed = harness({
+    authorizeAction: async () => true,
+    crmRepository: { async transitionLeadStatus() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await malformed.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'malformed', body: { status: 'closed', expectedLifecycleVersion: 1 }
+  })).status, 400);
+  assert.equal((await malformed.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'unknown-field', body: { status: 'in_progress', expectedLifecycleVersion: 1, actorId: otherId }
+  })).status, 400);
+  assert.equal((await malformed.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'no-version', body: { status: 'in_progress' }
+  })).status, 400);
+  assert.equal((await malformed.handler({
+    method: 'POST', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'wrong-method', body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  })).status, 405);
+});
+
+test('status route denies admin and refuses missing trusted request id', async () => {
+  let writes = 0;
+  const admin = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'admin', active: true }),
+    authorizeAction: async () => true,
+    crmRepository: { async transitionLeadStatus() { writes++; return {}; } }
+  });
+  assert.equal((await admin.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'admin', body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  })).status, 403);
+  const noRequestId = harness({
+    authorizeAction: async () => true,
+    crmRepository: { async transitionLeadStatus() { writes++; return {}; } }
+  });
+  assert.equal((await noRequestId.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  })).status, 503);
+  assert.equal(writes, 0);
+});
