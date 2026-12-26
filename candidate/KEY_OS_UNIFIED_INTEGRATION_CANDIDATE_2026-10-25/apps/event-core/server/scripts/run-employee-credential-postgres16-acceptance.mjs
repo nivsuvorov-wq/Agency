@@ -310,7 +310,7 @@ try {
     sessionPolicy: { idleTimeoutSeconds: 900, absoluteLifetimeSeconds: 3600 },
     allowedOrigins: ['https://crm.example.test'],
     maxLoginBodyBytes: 4096,
-    resolveTrustedClientKey: async () => 'provisioning-acceptance-client',
+    resolveTrustedClientKey: async request => request.testClientKey || 'provisioning-acceptance-client',
     isCommonOrCompromised: async () => rejectPasswordPolicy
   });
   const loginRequest = {
@@ -326,10 +326,11 @@ try {
       headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
       body,
       bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      testClientKey: 'provisioning-device-' + username,
       requestId: randomUUID()
     });
     if (response.status !== 200 || !/^[A-Za-z0-9_-]{43}$/.test(response.body?.csrfToken || '')) {
-      throw new Error('provisioned_account_login_failed: status=' + response.status + ' error=' + String(response.body?.error || 'none'));
+      throw new Error('provisioned_account_login_failed: username=' + username + ' status=' + response.status + ' error=' + String(response.body?.error || 'none'));
     }
     const cookies = response.headers['set-cookie'];
     const sessionCookie = Array.isArray(cookies)
@@ -364,7 +365,8 @@ try {
     return loginRuntime.handleCredentialCompletion({
       method: 'POST', url: '/api/auth/activate',
       headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
-      body, bodyBytes: Buffer.byteLength(JSON.stringify(body)), requestId: randomUUID()
+      body, bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      testClientKey: 'provisioning-device-' + username, requestId: randomUUID()
     });
   }
   rejectPasswordPolicy = true;
