@@ -10,6 +10,7 @@ const appRoot = fileURLToPath(new URL('../..', import.meta.url));
 const serverPath = fileURLToPath(new URL('../../src/server.mjs', import.meta.url));
 const leadId = '123e4567-e89b-42d3-a456-426614174000';
 const agentId = '223e4567-e89b-42d3-a456-426614174000';
+const createdLeadId = '523e4567-e89b-42d3-a456-426614174000';
 const managerSession = 'M'.repeat(43);
 const agentSession = 'A'.repeat(43);
 const managerCsrf = 'm'.repeat(43);
@@ -20,6 +21,7 @@ const sessions = new Map([
 ]);
 const interactions = [];
 const assignmentWrites = [];
+const manualLeadWrites = [];
 const tasks = [];
 
 const lead = {
@@ -38,6 +40,7 @@ const lead = {
   next_action_at: null,
   version: 1
 };
+const leads = [lead];
 const agent = { id: agentId, display_name: 'Агент Browser', email: 'agent.browser@example.test', status: 'active' };
 
 function sendJson(res, status, body, headers = {}) {
@@ -103,8 +106,22 @@ const upstream = http.createServer(async (req, res) => {
       return sendJson(res, 200, { user: { id: session.id, role: session.role } });
     }
     if (url.pathname === '/api/crm/leads' && req.method === 'GET') {
-      const visible = session.role === 'manager' || lead.responsible_user_id === session.id ? [lead] : [];
+      const visible = leads.filter(item => session.role === 'manager' || item.responsible_user_id === session.id);
       return sendJson(res, 200, { items: visible, nextCursor: null });
+    }
+    if (url.pathname === '/api/crm/leads' && req.method === 'POST' && session.role === 'manager') {
+      if (!body.requestId || body.requestType !== 'purchase' || !body.contact?.name || (!body.contact.phone && !body.contact.email)) {
+        return sendJson(res, 400, { error: 'invalid_lead_payload' });
+      }
+      manualLeadWrites.push(body);
+      leads.push({
+        lead_id: createdLeadId, request_type: 'purchase', status: 'new',
+        source: body.source || 'Manual', channel: body.channel || '',
+        interest: body.interest || '', contact_name: body.contact.name,
+        contact_phone: body.contact.phone || '', contact_email: body.contact.email || '',
+        responsible_user_id: null, received_at: new Date().toISOString(), version: 1
+      });
+      return sendJson(res, 201, { item: { duplicate: false, leadId: createdLeadId, contactId: '623e4567-e89b-42d3-a456-426614174000' } });
     }
     if (url.pathname === '/api/crm/leads/' + leadId && req.method === 'GET') {
       if (session.role !== 'manager' && lead.responsible_user_id !== session.id) return sendJson(res, 404, { error: 'not_found' });
@@ -209,6 +226,25 @@ try {
   await managerPage.waitForFunction(() => { const main = document.querySelector('#crmMain'); return Boolean(main && (main.querySelector('h1') || main.querySelector('.crm-error'))); });
   const managerMain = await managerPage.locator('#crmMain').innerText();
   if (!managerMain.includes('Лиды')) throw new Error('Manager CRM did not render the lead list: ' + managerMain + ' | page errors: ' + pageErrors.join(' | '));
+  await managerPage.locator('[data-crm-create-lead]').click();
+  const createLeadForm = managerPage.locator('#crmFirstSliceCreateLeadForm');
+  await createLeadForm.waitFor({ state: 'visible' });
+  await createLeadForm.locator('[name="name"]').fill('Browser Created Lead');
+  await createLeadForm.locator('[name="phone"]').fill('+7 900 000-00-09');
+  await createLeadForm.locator('[name="email"]').fill('browser-created@example.test');
+  await createLeadForm.locator('[name="interest"]').fill('Новая двухкомнатная квартира');
+  const createLeadResponsePromise = managerPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads') && response.request().method() === 'POST'
+  );
+  await createLeadForm.locator('button[type="submit"]').click();
+  const createLeadResponse = await createLeadResponsePromise;
+  assert.equal(createLeadResponse.status(), 201, 'manager lead creation must return 201');
+  await managerPage.locator('[data-crm-lead="' + createdLeadId + '"]').waitFor({ state: 'visible' });
+  assert.equal(manualLeadWrites.length, 1, 'manager lead creation must reach the Event Core BFF path once');
+  assert.equal(manualLeadWrites[0].requestType, 'purchase');
+  assert.equal(manualLeadWrites[0].contact.name, 'Browser Created Lead');
+  assert.equal(manualLeadWrites[0].contact.phone, '+7 900 000-00-09');
+  assert.equal(manualLeadWrites[0].contact.email, 'browser-created@example.test');
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor();
 
@@ -244,6 +280,7 @@ try {
   await agentPage.locator('#authPassword').fill('agent-test-password');
   await agentPage.locator('#loginSubmit').click();
   await agentPage.getByRole('heading', { name: 'Лиды' }).waitFor();
+  assert.equal(await agentPage.locator('[data-crm-lead="' + createdLeadId + '"]').count(), 0, 'agent must not see an unassigned manager-created lead');
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await agentPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
 
