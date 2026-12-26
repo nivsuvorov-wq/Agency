@@ -7,32 +7,46 @@ const indexHtml = await readFile(new URL('../public/index.html', import.meta.url
 const appJs = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 const authProxy = await readFile(new URL('../src/event-core-auth-proxy.mjs', import.meta.url), 'utf8');
 
-test('first-slice auth UI is password-only and contains no deferred MFA/TOTP flow', () => {
-  assert.doesNotMatch(authUi, /mfa|totp|authenticator|challengeToken/i);
+test('first-slice authentication remains password-only and defers MFA for every role', () => {
+  assert.doesNotMatch(authUi, /mfa|totp|authenticator/i);
   assert.doesNotMatch(indexHtml, /mfa|totp|authenticator|enrollmentPanel|verifyPanel/i);
   assert.match(authUi, /\/api\/auth\/login/);
-  assert.match(authUi, /result\.status !== 200/);
+  assert.match(authUi, /result\.status === 202 && result\.data\?\.firstLoginRequired === true/);
 });
 
-test('employee credential activation/reset remains unexposed while D-03 lifecycle details are open', () => {
-  assert.doesNotMatch(authUi, /location\.hash|credentialToken|\/api\/auth\/activate|\/api\/auth\/password-reset/i);
-  assert.doesNotMatch(indexHtml, /credentialForm|credentialPasswordConfirm/i);
-  assert.doesNotMatch(authProxy, /\/api\/auth\/activate|\/api\/auth\/password-reset|\/api\/auth\/employees/i);
+test('temporary password never creates a normal session and first-login challenge stays in memory', () => {
+  assert.match(authUi, /firstLoginChallengeToken = null/);
+  assert.match(authUi, /\/api\/auth\/first-login\/change/);
+  assert.match(authUi, /challengeToken: firstLoginChallengeToken/);
+  assert.match(indexHtml, /id="firstLoginForm"/);
+  assert.match(indexHtml, /id="firstLoginPasswordConfirm"/);
+  assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
+  assert.doesNotMatch(authUi, /\/api\/auth\/activate|\/api\/auth\/password-reset/);
+  assert.doesNotMatch(authProxy, /\/api\/auth\/activate|\/api\/auth\/password-reset/);
 });
 
-test('manager employee provisioning UI remains unexposed until invitation/bootstrap policy is closed', () => {
-  assert.doesNotMatch(appJs, /renderCrmEmployeeAccessPanel|data-employee-provision|\/api\/auth\/employees/i);
+test('administrator-only provisioning displays the temporary password once and supports explicit reissue', () => {
+  assert.match(authUi, /auth\$\('#employeeProvisionPanel'\)\.hidden = user\.role !== 'admin'/);
+  assert.match(authUi, /\/api\/auth\/employees/);
+  assert.match(authUi, /\/temporary-password/);
+  assert.match(authUi, /temporaryPasswordValue/);
+  assert.match(indexHtml, /id="employeeProvisionPanel"/);
+  assert.match(indexHtml, /id="temporaryPasswordResult"/);
+  assert.match(indexHtml, /id="temporaryPasswordReissueForm"/);
+  assert.match(authProxy, /isAdminAuthMutation/);
+  assert.match(authProxy, /TEMP_PASSWORD_REISSUE_ROUTE/);
+  assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
 });
 
-test('authenticated UI restores CSRF continuity and exposes logout inside the visible CRM workspace', async () => {
-  const appJs = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+test('authenticated Event Core UI restores CSRF continuity but never reveals the demo app shell', async () => {
   assert.match(authUi, /__Host-key_os_csrf/);
   assert.match(authUi, /async function restoreSession\(\)/);
   assert.match(authUi, /fetch\('\/api\/crm\/me'/);
   assert.match(authUi, /authRequest\('\/api\/auth\/logout', \{\}, true\)/);
   assert.match(authUi, /\[data-auth-logout\]/);
+  assert.match(authUi, /document\.querySelector\('\.app-shell'\)\?\.setAttribute\('hidden', ''\)/);
   assert.match(appJs, /data-auth-logout/);
-  assert.doesNotMatch(indexHtml, /logoutBtn/);
+  assert.match(indexHtml, /data-auth-logout/);
   assert.match(authUi, /SameSite=Strict/);
   assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
 });
