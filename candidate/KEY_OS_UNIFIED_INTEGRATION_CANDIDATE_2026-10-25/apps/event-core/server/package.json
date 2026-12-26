@@ -9,6 +9,7 @@
     "start": "node src/server.mjs",
     "test:postgres": "node scripts/run-postgres16-acceptance.mjs",
     "test:postgres:safe": "node scripts/run-postgres16-acceptance.mjs",
+    "test:postgres:credentials": "node scripts/run-employee-credential-postgres16-acceptance.mjs",
     "test:argon2": "node --test tests/argon2-runtime.acceptance.mjs tests/employee-login-runtime.acceptance.mjs",
     "bootstrap:first-manager": "node scripts/bootstrap-first-manager.mjs",
     "migrate": "node src/migration-runner.mjs",
