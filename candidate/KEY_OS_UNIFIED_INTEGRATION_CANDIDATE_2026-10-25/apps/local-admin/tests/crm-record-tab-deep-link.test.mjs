@@ -17,6 +17,7 @@ test('lead record URL writes the selected tab only for a selected record', () =>
   assert.match(writer, /recordTab='details'/);
   assert.match(writer, /if\(recordId&&\['details','actions','timeline','matching','relations'\]\.includes\(recordTab\)\)params\.set\('crmRecordTab',recordTab\)/);
   assert.match(writer, /'crmRecordTab'/);
+  assert.match(writer, /history\.pushState/);
 });
 
 test('lead record URL restores only recognized tab identifiers', () => {
