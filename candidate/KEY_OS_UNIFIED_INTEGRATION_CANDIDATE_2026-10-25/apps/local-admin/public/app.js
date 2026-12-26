@@ -537,7 +537,8 @@ function renderCrmWorkspace() {
     '<div class="crm-layout"><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
     crmState.leads.length + ' загружено</span></div>' + createForm + '<label class="crm-search"><span>Поиск по интересу или источнику</span><input id="crmLeadSearch" type="search" placeholder="Начните вводить…"></label>' +
     '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') +
-    '</div><p class="crm-hint">Доступ к записям ограничивается Event Core на стороне PostgreSQL, а не фильтром интерфейса.</p></section>' +
+    '</div>' + (crmState.hasMoreLeads ? '<button type="button" class="outline-button crm-load-more" data-crm-load-more-leads ' + (crmState.loadingMoreLeads ? 'disabled' : '') + '>Загрузить ещё</button>' : '') +
+    '<p class="crm-hint">Доступ к записям ограничивается Event Core на стороне PostgreSQL, а не фильтром интерфейса.</p></section>' +
     '<div class="crm-side">' + detail + tasks + '</div></div>') +
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
@@ -812,6 +813,7 @@ document.addEventListener('submit', async event => {
 
 
 document.addEventListener('click', async event => {
+  if (event.target.closest('[data-crm-load-more-leads]')) { loadCrmLeads({ append: true }); return; }
   const recordTab = event.target.closest('[data-crm-record-tab]');
   if (recordTab) {
     const tab = recordTab.dataset.crmRecordTab;
