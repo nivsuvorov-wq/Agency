@@ -8683,3 +8683,18 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G366 exit result: ACTIVE_PAGINATION_CONTRACT_IN_FAST_LANES / CURRENT_HEAD_FAST_FEEDBACK_9_OF_9_GREEN / CURRENT_HEAD_FIRST_SLICE_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / FAILURE_ANALYSIS_ARTIFACT_17908635554 / DEFERRED_FAILURES_CLASSIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G367 — verify post-G366 current PR head and preserve first-slice release boundary (2026-12-26)
+
+- Current PR head: `9ff086738b074be1e55777be427c2bbf24253fa8`; source-tree workflow merge commit: `3f905e50aca5f5dfda68becaa65795333b3c9266`; base: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Current-head fast feedback `51938030634`: **9/9 jobs passed**, including CRM fast contracts on Node 22.23.4/24/26, provisioning fast contracts on all three versions, the combined parallel runner, impact classifier, diagnostics analyzer and developer-container validation.
+- Current-head CRM integration compatibility audit `51938030685` and Local Admin authentication UI `51938030686`: **SUCCESS**.
+- Current-head source-tree workflow `51938030729`: all **18 non-baseline first-slice acceptance jobs passed**, including Chromium browser acceptance, CRM UI/BFF contracts, employee credential lifecycle with PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL 16 acceptance, provisioning, opaque sessions and native Argon2id. Failure-analysis job also succeeded.
+- Broad source-integrity/unit/build matrix remains failed on Node 22.23.4, 24 and 26. Each version reports Event Core **880 / 813 pass / 67 fail / 0 skipped** and Local Admin **172 / 123 pass / 47 fail / 2 skipped**. Across versions the analyzer extracts 342 repeated failing-test occurrences and 160 heuristic signatures; these are not unique defect counts.
+- Current diagnostic clusters match G366: legacy Local Admin `app.js` request-sequence assertions (44 occurrences) and deferred Event Core calendar, catalogue/history, nested filter-tree, showing-feedback, widget/capability, workflow-trigger outbox and deal-document/lifecycle contracts. No active first-slice failure was identified by these runs. No deferred feature or legacy surface is to be partially activated to silence broad baseline tests.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next product behavior requiring explicit owner approval remains the lead qualification command: separate `pending / qualified / disqualified` qualification state; agent may change only their own assigned lead; disqualification requires a reason; manager may review/correct; operational lead status remains separate and is not changed by qualification. This is not implemented pending approval; the qualification fields already present in the data model do not by themselves authorize a mutation command.
+
+**G367 exit result: CURRENT_HEAD_FAST_FEEDBACK_9_OF_9_GREEN / CURRENT_HEAD_FIRST_SLICE_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / DEFERRED_FAILURES_RECONFIRMED / QUALIFICATION_WORKFLOW_AWAITS_OWNER_APPROVAL / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
