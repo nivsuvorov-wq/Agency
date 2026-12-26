@@ -14,6 +14,8 @@
 
 ## Карта исходников и состояния
 
+Ссылки ниже — справочная карта, а не обязательный список чтения при старте. Использовать только материалы, относящиеся к текущей задаче; краткий authority map находится в [Project State](docs/PROJECT_STATE.md).
+
 1. [Каталог реализации main](docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) — что присутствует в исходниках, где расположен код и каков уровень wiring.
 2. [Машиночитаемый manifest main](docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — SHA среза, файловая инвентаризация, canonical paths и capability status.
 3. [Карта документации](docs/INDEX.md) — навигация по решениям, security evidence, миграциям и историческим материалам.
