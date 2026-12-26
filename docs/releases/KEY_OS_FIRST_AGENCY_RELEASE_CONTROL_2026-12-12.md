@@ -5,11 +5,11 @@
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file alone controls work order, acceptance gates, blockers and release status. `docs/PROJECT_STATE.md` is a compact navigation summary, not a competing plan.
 - **Current owner-requested process task:** G419 — reduce documentation/context load without losing decisions or evidence. It is documentation-only; no product-code change, merge, main modification or deployment.
-- **Current branch/PR:** `feat/agent-provisioning-clean-main`, PR #219 OPEN / DRAFT / UNMERGED. Refresh live metadata before every operation. At this snapshot, PR head was `bd6815dce3e7645f28c1407903c253eb37ffdb72`, base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- **Current branch/PR (refreshed 2026-12-26):** `feat/agent-provisioning-clean-main`, PR #219 OPEN / DRAFT / UNMERGED; live head `d6193d507d52fb15e75ae15bde55a85f25f4a474`, base `72a5102943efe884ea0528a8b697bed54ad03550`. GitHub mergeability: `true`. Refresh live metadata before every operation.
 - **Documentation model added:** `docs/PROJECT_STATE.md` (quick context/navigation), `docs/development/KEY_OS_ENGINEERING_GUIDE.md` (concise operating standard); AGENTS/README/INDEX now direct progressive reading.
-- **Current verification at PR head above:** Fast Feedback SUCCESS (run 51993324011); Local Admin authentication UI SUCCESS (51993323940); CRM compatibility audit SUCCESS (51993324024). Source Tree CI FAILURE (51993323926): native Argon2id, Event Core and Local Admin PostgreSQL acceptance, migration runner acceptance, credential lifecycle/browser acceptance, and CRM UI/BFF contract jobs passed; source-integrity/unit/build failed on Node 22/24/26. Failure-analysis job completed successfully. These are observed results, not release approval.
+- **Latest completed verification evidence (older PR head `bd6815dce3e7645f28c1407903c253eb37ffdb72`):** Fast Feedback SUCCESS (run 51993324011); Local Admin authentication UI SUCCESS (51993323940); CRM compatibility audit SUCCESS (51993324024). Source Tree CI FAILURE (51993323926): PostgreSQL acceptance, migration runner, native Argon2id, credential lifecycle/browser and CRM UI/BFF jobs passed; source-integrity/unit/build failed on Node 22/24/26. These results are historical evidence for that tested snapshot, not the current PR head or release approval.
 - **Source-tree failure triage:** logs show multiple distinct failing tests/contracts, including deal-document repository/test mismatches and missing SQL migration `066_deal_document_register.sql`, first-slice task transition assertion, and object-capability registry expectations. Do not label these legacy or new without baseline comparison; no source fix is authorized by G419.
-- **Next G419 action:** complete a reference/duplication inventory, then classify documents as canonical, specialist reference, archive candidate or duplicate. Do not delete/merge historical material until exact references and unique evidence are checked.
+- **G419 inventory state:** initial classification is recorded below. Project State, AGENTS, Engineering Guide, README and INDEX have been read back; duplicate INDEX navigation entries for Developer Feedback Loop and Engineering Transformation Plan were removed. The Project State active-task pointer now correctly identifies G419. Remaining work is exact inbound-reference/provenance checking for archive candidates; no historical/source documents were deleted.
 
 ---
 
@@ -9739,3 +9739,13 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 
 **No historical source, skill report, architecture record or test was deleted in this pass.** The lifecycle command contract is a candidate for archival only after checking inbound references and confirming that its unique decisions/evidence are preserved. Do not delete it based on its age alone.
 
+
+
+### G419 live-head reconciliation — 2026-12-26
+
+- Refreshed PR #219 immediately before this update: state `open`, draft `true`, merged `false`, mergeable `true`; head `d6193d507d52fb15e75ae15bde55a85f25f4a474`, base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Project State active-task correction: commit `ecdcc81774adc5027fb017ab354b5c174c63edb9`.
+- INDEX duplicate navigation cleanup: commit `d6193d507d52fb15e75ae15bde55a85f25f4a474`. One canonical entry remains for Developer Feedback Loop and Engineering Transformation Plan; detailed materials remain reference-only.
+- Workflow lookup for exact current head `d6193d507d52fb15e75ae15bde55a85f25f4a474` returned no associated pull_request runs. Therefore no CI result is claimed for this head. Earlier run results remain tied to their own historical SHAs as recorded above.
+- Scope remains documentation-only. `main` unchanged; no merge, deployment, production migration or real-data operation.
+- G419 remains IN_PROGRESS pending broader reference/provenance checks and final workflow/evidence reconciliation.
