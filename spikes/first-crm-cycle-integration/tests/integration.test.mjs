@@ -17,12 +17,21 @@ test('canonical contact schema retains global phone and email uniqueness', async
   assert.match(source, /key_contacts_email_uq/);
 });
 
-test('legacy writer and contact-point writer remain separate identity paths', async () => {
-  const legacy = await readFile(new URL('src/repository.mjs', candidate), 'utf8');
-  const modern = await readFile(new URL('../../contact-identity-review/src/repository.mjs', import.meta.url), 'utf8');
-  assert.match(legacy, /phone_key/);
-  assert.match(modern, /key_contact_points/);
-  assert.doesNotMatch(legacy, /key_contact_points/);
+test('both active intake writers share one collision-safe contact-point command', async () => {
+  const provider = await readFile(new URL('src/repository.mjs', candidate), 'utf8');
+  const manual = await readFile(new URL('src/manual-lead-repository.mjs', candidate), 'utf8');
+  const identity = await readFile(new URL('src/contact-identity-intake.mjs', candidate), 'utf8');
+  for (const writer of [provider, manual]) {
+    assert.match(writer, /from '\.\/contact-identity-intake\.mjs'/);
+    assert.match(writer, /prepareContactIdentityIntake\(client/);
+    assert.match(writer, /createContactIdentityReviewCase\(client/);
+    assert.doesNotMatch(writer, /FROM key_contacts WHERE phone_key/);
+    assert.doesNotMatch(writer, /FROM key_contacts WHERE lower\(email\)/);
+  }
+  assert.match(identity, /key_contact_points/);
+  assert.match(identity, /pg_advisory_xact_lock/);
+  assert.match(identity, /createProvisionalContact/);
+  assert.match(identity, /createContactIdentityReviewCase/);
 });
 
 test('task status writes remain assignee-scoped and task-locked, separate from lead-owner read scope', async () => {
