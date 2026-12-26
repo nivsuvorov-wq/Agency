@@ -153,3 +153,8 @@ test('manager workload stops when its shared lead-page request is superseded', a
   assert.match(workspace, /async function crmLoadLeads\([\s\S]*?if \(requestSequence !== crmState\.leadRequestSequence\) return false;[\s\S]*?return true;[\s\S]*?return false;/);
   assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?if \(!await crmLoadLeads\(\)\) return;[\s\S]*?while \(crmState\.leadBefore && pages < 20\)[\s\S]*?if \(!await crmLoadLeads\(\{ append: true \}\)\) return;/);
 });
+
+
+test('failed task completion request restores the action button for retry', () => {
+  assert.match(workspace, /if \(complete\.disabled\) return;[\s\S]*?complete\.disabled = true;[\s\S]*?try \{[\s\S]*?crmRequest\([\s\S]*?catch \(error\) \{[\s\S]*?if \(complete\.isConnected\) complete\.disabled = false;[\s\S]*?throw error;/);
+});
