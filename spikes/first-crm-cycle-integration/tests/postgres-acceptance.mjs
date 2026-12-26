@@ -194,15 +194,15 @@ try {
   const providerResult = await providerWriter.acceptLead(providerLead);
   assert.equal(providerResult.duplicate, false);
 
-  const managerId = randomUUID();
+  const identityManagerId = randomUUID();
   await client.query(
     "INSERT INTO key_users (id,email,display_name,role) VALUES ($1,$2,'Identity Review Manager','manager')",
-    [managerId, 'identity-review-manager-' + randomUUID() + '@example.test']
+    [identityManagerId, 'identity-review-manager-' + randomUUID() + '@example.test']
   );
   const manualWriter = createManualLeadRepository(scopedPool('key-os-manual-identity-test'));
   const manualResult = await manualWriter.createLead({
     principal: {
-      userId: managerId, role: 'manager', active: true,
+      userId: identityManagerId, role: 'manager', active: true,
       authMethod: 'server-session', sessionIdHash: 'b'.repeat(64)
     },
     requestId: 'manual-shared-identity-1',
