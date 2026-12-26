@@ -152,9 +152,9 @@ try {
   await managerPage.locator('[data-crm-assignment-preview]').click();
   const firstAssignmentForm = managerPage.locator('#crmAssignForm');
   await firstAssignmentForm.waitFor({ state: 'visible' });
+  await firstAssignmentForm.locator('[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 02' });
   const firstAssigneeId = await firstAssignmentForm.locator('[name="targetAgentId"]').inputValue();
   assert.match(firstAssigneeId, /^[0-9a-f-]{36}$/i, 'manager must select a concrete active agent');
-  await firstAssignmentForm.locator('[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 02' });
   const firstAssignmentResponsePromise = managerPage.waitForResponse(response =>
     response.url().endsWith('/api/crm/leads/' + leadId + '/assignment') &&
     response.request().method() === 'POST'
