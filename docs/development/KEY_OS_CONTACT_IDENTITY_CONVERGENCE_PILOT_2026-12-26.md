@@ -233,3 +233,31 @@ The provider writer characterization assertions now match the actual SQL contrac
 At exact head `a700668f46748854ede7b950b81d49d52b7ff1c8`, Fast Feedback, Local Admin auth UI and CRM compatibility audit passed. Event Core PG16 acceptance passed on Node 22.23.4/24/26; migration runner PG16 and Local Admin PG16 passed; first-agency UI/BFF, Chromium, employee credential lifecycle/browser, Argon2id, opaque sessions and provisioning focused lanes passed.
 
 Broad Source Tree remains red on all three Node versions due deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contracts. The exact-head logs reviewed do not show contact identity test failures. Do not weaken the broad gate or bring deferred features into the 10-agent MVP to clear it. No runtime validation policy, dependency, data migration semantics or cutover decision changed. Issue #33 stays open; PR #219 remains Draft; main unchanged.
+
+
+## 16. G405 — active writer and migration contract matrix
+
+This matrix is the source-backed characterization of current behavior. It records what the code does; it does not approve those behaviors as the final identity policy.
+
+| Surface | Phone transform / validation | Email transform / validation | Persistence / consequence |
+|---|---|---|---|
+| SQL 001 | Generated `phone_key` strips every non-digit; unique partial index | Unique partial index on `lower(email)`, no trim | Legacy global uniqueness applies to raw phone digits and lowercased-but-untrimmed email |
+| Migration 007 | Strips non-digits; removes leading 7/8 only for 11-digit values | Unchanged | Russian key normalization; fails closed if the new key collides; not format validation |
+| Shared intake `contact-identity-intake.mjs` | `ru-v1` normalization; no country/format validation | `email-v1` trim + lowercase; no syntax validation | Writes canonical contact points and searches exact normalized keys |
+| Provider writer `repository.mjs` | Uses shared transform; no 5–20 guard | Uses shared transform; no email-shape guard | New provisional contact and points; does not write legacy identity columns |
+| Manual writer `manual-lead-repository.mjs` | Rejects normalized digit counts outside 5–20 | Rejects values not matching its basic email regex | Applies stricter pre-transaction intake guard, then uses shared transform |
+| Migration 026 | Backfills `phone_key` as `ru-v1` | Backfills `lower(trim(email)` as `email-v1` | Creates per-contact identity points; preserves contact rows and relationships; does not merge |
+| Legacy preflight | Reuses the shared phone transform | Reuses the shared email transform | Repeatable-read, read-only snapshot; counts, collision kind and opaque IDs only; `formatValidation: not_performed` |
+
+### Source and test provenance
+
+- Provider writer: `src/repository.mjs` blob `122339c864b6a6d74863073cc9274d85ab42f465`; characterization `tests/repository.test.mjs` blob `fe9e2367eea3b57fcd7ba42bcd04ba2fd560391b`.
+- Manual writer: `src/manual-lead-repository.mjs` blob `863fefc862b0a926919299962454628369f49088`; characterization `tests/manual-lead-repository.test.mjs` blob `a8caf0300cd243ebd3d3e0e9ccca84c20ce19a27`.
+- Shared transforms: `src/contact-identity-intake.mjs` blob `ef7fbadaa10bfe26d3b2ed3e504b7a7f468f7791`; tests `tests/contact-identity-intake.test.mjs` blob `fe3398bdd569815dfdc02824aac01ab45cdd6762`.
+- Preflight: `src/contact-identity-legacy-preflight.mjs` blob `f51ad0cfe755389245376a26d499f2ee89d49b8e`; unit tests blob `1a21727b8b5d1cae06ae4400a9aea96fb608c965`.
+- Schema/migrations: `001_init.sql` blob `6df653ed637988a958fd6bd32c424352bd6d041a`; `007_phone_key_ru_normalization.sql` blob `4e97d0fe500c69740d27df87de8567ea352ad379`; `026_contact_identity_review.sql` blob `ca2b976b647e7e2e0db2ab51f397ba3492c263c5`.
+- Real PostgreSQL acceptance: `tests/postgres-acceptance.mjs` blob `698a08611f490092c57980ce1717eaf143b6a72a`. Exact code head `a700668f46748854ede7b950b81d49d52b7ff1c8`: focused PG16 acceptance passed on Node 22.23.4, 24 and 26; Fast Feedback, auth UI and compatibility audit passed. Broad Source Tree remained red for unrelated deferred/legacy contract families.
+
+### Decision
+
+There is no single canonical validator contract across current writers. Keep the divergence documented and tested. Do not silently impose the manual guard on provider ingress or relax the manual guard to match provider behavior. Do not mark normalized values valid. Owner approval is still required for phone country/default-region, extension and strictness rules, plus email syntax policy. Until then: no validator dependency, no cutover, no legacy-index retirement, no automatic merge. Issue #33 remains OPEN.
