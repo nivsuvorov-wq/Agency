@@ -243,8 +243,8 @@ try {
   );
   assert.equal(reviewRows.rowCount, 3, 'provider preserves the legacy match and manual intake preserves both legacy and provider candidates');
   const providerContactId = writerLeads.rows.find(row => row.provider === 'provider-shared-identity').contact_id;
-  const providerReview = reviewRows.filter(row => row.provider === 'provider-shared-identity');
-  const manualReviews = reviewRows.filter(row => row.provider === 'manual');
+  const providerReview = reviewRows.rows.filter(row => row.provider === 'provider-shared-identity');
+  const manualReviews = reviewRows.rows.filter(row => row.provider === 'manual');
   assert.deepEqual(providerReview.map(row => row.candidate_contact_id), [legacyContact.rows[0].id]);
   assert.deepEqual(manualReviews.map(row => row.candidate_contact_id).sort(), [
     legacyContact.rows[0].id, providerContactId
