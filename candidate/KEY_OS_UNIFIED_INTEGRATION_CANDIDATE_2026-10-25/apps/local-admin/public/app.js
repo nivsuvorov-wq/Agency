@@ -898,7 +898,7 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('submit', async event => {
   const form = event.target;
-  if (form.id !== 'crmInteractionForm') return;
+  if (!form.closest('.app-shell') || form.id !== 'crmInteractionForm') return;
   event.preventDefault();
   const data = new FormData(form), dueAt = new Date(data.get('dueAt'));
   const errorNode = document.getElementById('crmInteractionError'), button = form.querySelector('button[type="submit"]');
