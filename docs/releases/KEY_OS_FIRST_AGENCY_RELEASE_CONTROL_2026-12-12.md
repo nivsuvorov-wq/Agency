@@ -9358,3 +9358,31 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains **OPEN / DRAFT / UNMERGED**. Product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**. Do not merge without explicit owner approval.
 
 **G409 result: GITHUB_WRITE_ACCESS_RESTORED / LEAD_STATUS_FOCUSED_AND_PG16_BROWSER_GATES_PASS / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G410 — first-slice CRM runtime fixture reconciliation and exact-head verification (2026-12-26)
+
+**First-slice failure diagnosis and correction**
+- Source Tree run #3568 exposed a failure in `tests/first-slice-crm-runtime.test.mjs`: its synthetic `fakePool()` recognized the former `FROM key_contacts AS c` query shape but not the current contact-scope query, which starts from `key_contact_identity_roots AS roots` and joins `key_contacts AS c`. The unrecognized synthetic query fell through to `unexpected_pool_query`, so the test observed a generic 503 instead of its expected no-contact 404. The production contact-scope query and authorization boundary were not changed.
+- Added one exact query-shape branch to the test fixture, returning an empty row set for that unseeded identity-root lookup. No assertion, test, gate or production behavior was removed, skipped, weakened, filtered or quarantined.
+- Commit: `ef47114fe5b83525cb53c8b60ad0e836f21559f4`; exact file read-back and PR #219 head were verified.
+
+**Exact code/test-head verification — `ef47114fe5b83525cb53c8b60ad0e836f21559f4`**
+- Fast Feedback run #387: **SUCCESS**. CRM fast contracts and provisioning fast contracts passed on Node 22.23.4, 24 and 26; combined parallel runner on Node 24 and Dev Container configuration also passed.
+- Local Admin authentication UI run #2439: **SUCCESS**.
+- First CRM cycle integration compatibility audit run #2376: **SUCCESS**.
+- Source Tree run #3569:
+  - First-agency CRM UI/BFF contract acceptance: **PASS**.
+  - First-agency Chromium browser acceptance: **PASS**.
+  - Employee credential lifecycle + PostgreSQL 16 browser acceptance: **PASS**, including all ten agents, employee-owned one-time activation, HIBP fail-closed behavior, session revocation, former-assignee denial and no denied-mutation side effects.
+  - Event Core PostgreSQL 16 and Local Admin PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26.
+  - Agent provisioning focused tests, opaque sessions, native Argon2id and migration runner PostgreSQL 16 acceptance: **PASS** across their configured Node matrix.
+  - The previously failing `composed CRM handler reads through scoped repositories and denies manager task access` test is no longer reported as failed in the Event Core broad-suite diagnostics after the fixture correction.
+  - The broad source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4, 24 and 26. Remaining diagnostics are concentrated in deal-document/deal-lifecycle, catalogue/object capability and relation metadata, record-page layout/widget, showing/timeline, Finance, calendar/idempotency and statement-registry contract families. These remain visible and require per-contract scope/provenance classification; no deferred feature is activated to satisfy them.
+
+**Release boundary**
+- PR #219 remains **OPEN / DRAFT / UNMERGED**. Base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` is unchanged. No merge or production deployment occurred.
+- Product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+- Next action: classify each remaining broad-suite failure against the first-agency 10-agent scope and current Release Control. Fix only a demonstrated first-slice regression or stale test fixture; preserve deferred contracts and do not implement their runtime surfaces as a CI workaround.
+
+**G410 result: FIRST_SLICE_CRM_FIXTURE_RECONCILED / FAST_AND_TARGETED_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
