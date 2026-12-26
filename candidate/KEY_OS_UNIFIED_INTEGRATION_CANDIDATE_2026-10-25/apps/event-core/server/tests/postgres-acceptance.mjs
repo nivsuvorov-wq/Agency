@@ -2128,6 +2128,8 @@ try {
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
   await client.query(await sql('../sql/021_background_job_queue.sql'));
   await client.query(await sql('../sql/022_lead_request_type_purchase.sql'));
+  const requestTypeColumn = await client.query(`SELECT current_schema() AS schema_name, EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='key_leads' AND column_name='request_type') AS present`);
+  assert.equal(requestTypeColumn.rows[0].present, true, `022 must add request_type to current schema ${requestTypeColumn.rows[0].schema_name}`);
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
