@@ -457,6 +457,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!['new', 'in_progress', 'closed'].includes(body.status)) {
           return fail(400, 'invalid_operational_lead_status');
         }
+        if (body.status === 'closed' && !body.reason?.trim()) {
+          return fail(400, 'status_reason_required');
+        }
         const scopedLead = principal.role === 'manager'
           ? await leadRepository.getLeadForManager(principal, statusMatch[1])
           : await leadRepository.getAssignedLead(principal, statusMatch[1]);
