@@ -1,6 +1,6 @@
 # KEY OS — актуальный каталог реализации main
 
-**Срез:** 2026-12-25 (source-status refresh; filename retained for provenance)  
+**Inventory snapshot:** 2026-12-25 (counts retained as historical inventory); **feature status reconciled:** 2026-12-27 at main `fe4287751e82ba40a59a7daff91689a179d951a9`.  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872` — original application-source baseline. **G257 current-main snapshot:** `098bed69bac05ae672cb38603c9106837f25790b`. Relative to that baseline, main is 192 commits ahead / 0 behind / 42 changed paths: 12 runtime/BFF/UI source paths, 12 test paths and 18 documentation/control paths. No SQL migration, workflow or runtime configuration path changed. **Test-source baseline:** `098bed69bac05ae672cb38603c9106837f25790b`; focused tests are authored but not executed. **Repository inventory snapshot:** `c151e9a8661bbc8a24cd621efba2b1a18184443f` (918 tracked files / 253 docs); G257 current tree counts are 1,039 entries / 919 blobs / 253 docs.  
 **Статус репозитория:** `PUBLIC`. **Статус продукта:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` — внутренняя система; production acceptance не подтверждён, реальные клиентские данные не разрешены.
@@ -84,11 +84,11 @@
 
 ### 4.1 Employee authentication / sessions
 
-**SOURCE + MOUNTED / NOT VERIFIED**
+**SOURCE + MOUNTED / FOCUSED L0–L2 PASS; BROAD L3 PARTIAL**
 
-Основные модули: `employee-login-runtime.mjs`, `employee-login-service.mjs`, `employee-credential-runtime.mjs`, `auth-session-store.mjs`, `authz.mjs`, `employee-login-http.mjs`, `employee-logout-http.mjs`, `login-rate-limiter.mjs`, password/Argon2id и mutation-integrity modules.
+Основные модули: `employee-login-runtime.mjs`, `employee-login-service.mjs`, `employee-credential-runtime.mjs`, `employee-credential-repository.mjs`, `employee-provision-http.mjs`, `employee-first-login-http.mjs`, `employee-first-login-repository.mjs`, `auth-session-store.mjs`, `authz.mjs`, `employee-login-http.mjs`, `employee-logout-http.mjs`, `login-rate-limiter.mjs`, Argon2id/password policy and mutation-integrity modules.
 
-`server.mjs` создаёт один PostgreSQL pool, поднимает employee login runtime и передаёт login/MFA/logout handlers в HTTP server. `http-server.mjs` dispatches `POST /api/auth/logout`; Local Admin BFF allowlists login/logout; `auth-ui.js` exposes sign-out and restores a live session after reload by reading the host-only `__Host-key_os_csrf` cookie and calling authenticated `GET /api/crm/me`. Login issues and logout clears the CSRF cookie; the opaque session cookie remains HttpOnly. MFA is deferred. Credential provisioning/activation/reset remains unmounted. Tests are authored, NOT_RUN; runtime/browser/security acceptance не выполнен.
+`server.mjs` composes login, employee credential provisioning and first-login runtimes over the canonical PostgreSQL pool; `http-server.mjs` dispatches admin-only provisioning/reissue and employee first-login routes. Local Admin BFF exposes exact auth allowlists and `auth-ui.js` provides employee provisioning, temporary-password reissue and first-login password change. The administrator receives only the temporary secret; the employee alone chooses the permanent password. Temporary credentials create a short-lived first-login challenge, never a normal session. Challenges are hash-only, single-use, expiry- and credential-version-bound. Argon2id, fail-closed Pwned Passwords k-anonymity (five-character SHA-1 prefix only), rate limits, audit and session revocation are wired. Migration 027 is registered in the source manifest and was exercised only on disposable PostgreSQL 16. PR #235 exact-head focused Event Core, PostgreSQL 16, Chromium, Local Admin BFF/UI, lead regressions and CRM compatibility checks passed. Broad legacy Source Tree/Local Admin finance-deal suites remain red; this is not full L3 or production acceptance. MFA remains deferred.
 
 ### 4.2 CRM foundation: leads, contacts, tasks, interactions, assignment
 
@@ -199,12 +199,14 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 5. База данных и миграции
 
-Канонический список Event Core находится в `server/sql/migrations.manifest.json`: 001–025. Важные последние миграции:
+Канонический список Event Core находится в `server/sql/migrations.manifest.json`: 001–027. Важные последние миграции:
 - 021 — durable background job queue;
 - 022 — buyer purchase request discriminator;
 - 023 — developer/project/property catalogue;
 - 024 — buyer requirements и shortlist;
-- 025 — Buyer Matching v2 metadata (`property_type_explicit`, `criterion_importance`).
+- 025 — Buyer Matching v2 metadata (`property_type_explicit`, `criterion_importance`);
+- 026 — lead lifecycle versioning;
+- 027 — employee temporary password and first-login challenge lifecycle.
 
 `migration-runner.mjs`:
 - требует отдельный `DATABASE_MIGRATION_URL`, не использует fallback на runtime `DATABASE_URL`;
@@ -221,7 +223,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 | Capability ID | Рабочий участок | Текущее состояние в main | Gate A checks | PR / provenance | Главный блокер / следующий gate |
 |---|---|---|---|---|---|
-| auth_sessions | Employee login/session | Login/logout/session-restore source wired across Event Core, BFF and browser UI; credential lifecycle incomplete; runtime acceptance absent | A-05–A-13, A-44, A-49 — NOT RUN | G256 source/test linkage; no current auth PR | Credential provisioning/activation/reset and relay; exact-SHA HTTP/browser/PostgreSQL/security acceptance; Actions/tests separately authorized |
+| auth_sessions | Employee login/session | Login/logout, admin-only provisioning/reissue and employee-owned first-login are source-wired; focused L0–L2 PostgreSQL 16 + Chromium acceptance passed on PR #235 exact head; broad L3 and production acceptance remain incomplete | MVP-03 focused evidence: runs 52024975350, 52024975326, 52024975334, 52024975320, 52024975411 — focused PASS; broad legacy suites FAIL | #235 MERGED at fe4287751e82ba40a59a7daff91689a179d951a9 | Broad Source Tree/Local Admin finance-deal regression gaps; no production migration/deployment; MFA remains deferred |
 | crm_leads_tasks_assignment_interactions | CRM leads/tasks/assignment/interactions | D-05 lead-read action and manager reassignment UI source-present; contacts repository composed, but `GET /api/crm/contacts` remains 404 | A-14–A-18, A-23–A-27, A-45, A-47 — NOT RUN | #209 CLOSED/UNMERGED donor; #215 OPEN/DRAFT interaction-history vertical slice; #216 OPEN/DRAFT superseded reassignment donor; #213 OPEN/DRAFT includes redundant D-05 hunk | Exact-SHA HTTP/browser acceptance; D-09 history remains deferred; legacy lead-list test markers are stale; contact workspace/API remains out of scope/404 |
 | buyer_purchase_manual_intake | Buyer purchase manual intake | Source mounted / partial; provider E2E не принят | A-19–A-22, A-28, A-45 — NOT RUN | Отдельный текущий PR не зарегистрирован; source baseline | Provider/webhook ingress и duplicate-delivery E2E не приняты |
 | developer_project_property_catalogue | Developer catalogue | Event Core mounted; Local Admin BFF route wired; acceptance pending | A-29–A-34 — NOT RUN | #175 MERGED — BFF catalogue route; runtime/browser acceptance не следует из merge | Catalogue provenance, staleness и role-scope acceptance |
