@@ -9499,7 +9499,7 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 **Exact-head verification — PR #219, head `601240638192338e245fd7b1686b57b4e7d45451`**
 - CRM integration compatibility audit run `51982113954`: **SUCCESS**.
 - Local Admin authentication UI run `51982113935`: **SUCCESS**.
-- CRM fast contracts on Node 22.23.4, 24 and 26: **SUCCESS**. Provisioning fast contracts on Node 22.23.4 and 24: **SUCCESS**; Node 26 was still running at the time of this checkpoint and must not be reported as passed until its job completes.
+- CRM fast contracts on Node 22.23.4, 24 and 26: **SUCCESS**. Provisioning fast contracts on Node 22.23.4 / 24 / 26: **SUCCESS**; Node 26 job `160722079702` completed successfully.
 - Event Core PostgreSQL 16 acceptance on Node 22.23.4 / 24 / 26: **SUCCESS**. Exact logs include:
   - transactional lead assignment and explicit task handoff, recipient policy, idempotency, concurrency, audit rollback and append-only history;
   - real Node HTTP manager handoff, role/CSRF boundaries, exact task-set validation, audit/idempotency and former-owner revocation;
