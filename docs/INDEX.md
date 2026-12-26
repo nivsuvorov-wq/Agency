@@ -99,5 +99,6 @@ G256/G257 source remediation remains present in main; focused tests are authored
 - [Skills Governance](development/KEY_OS_SKILLS_GOVERNANCE.md) — safe discovery and validation of skills.sh and other external agent skills.
 - [Recursive Engineering Playbook](development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md) — bounded experiments for improving engineering throughput without weakening quality.
 - [Donor & Skills Execution Plan](development/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md) — active sequence for NextCRM/Atomic CRM source reviews, skills evaluation and bounded pilots.
-- [Manager Task Workload Pilot](development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md) — selected third first-agency pilot specification; subordinate to Release Control.
+- [Manager Task Workload Pilot](development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md) — completed third first-agency pilot specification; subordinate to Release Control.
+- [Contact Identity Convergence Pilot](development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md) — selected fourth first-agency pilot; source inventory and staged acceptance plan; subordinate to Release Control.
 
