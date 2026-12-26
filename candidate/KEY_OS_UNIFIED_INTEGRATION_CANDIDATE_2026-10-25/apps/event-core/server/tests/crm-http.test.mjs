@@ -844,7 +844,7 @@ test('lead qualification mutation requires CSRF, named permission and trusted sc
   const response = await agent.handler({
     method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
     requestId: 'qualification-http-001',
-    body: { qualificationStatus: 'disqualified', disqualificationReason: 'Не соответствует запросу', actorId: otherId }
+    body: { qualificationStatus: 'disqualified', disqualificationReason: 'Не соответствует запросу' }
   });
   assert.equal(response.status, 200);
   assert.deepEqual(calls, [{
@@ -884,7 +884,7 @@ test('manager qualification corrections use the manager principal and do not acc
   const manager = harness({
     crmRepository,
     resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
-    authorizeAction: async (_p, action) => action === 'lead.qualification.update'
+    authorizeAction: async (p, action) => action === 'lead.qualification.update' && ['agent', 'manager'].includes(p.role)
   });
   const response = await manager.handler({
     method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
