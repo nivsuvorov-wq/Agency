@@ -8965,3 +8965,18 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G385 exit result: STRATEGY_REALIGNED / DONOR_SKILL_EXECUTION_PLAN_ADDED / NEXTCRM_AND_ATOMIC_PINNED_AS_REVIEW_CANDIDATES / SUPERPOWERS_INSTALL_STATUS_STATED_HONESTLY / NEXT_ACTION_D1_D2_S1_S2_PILOT / NO_CODE_OR_TESTS_CHANGED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G386 — complete first source-to-source donor and workflow-skill inspection (2026-12-26)
+
+- Inspected pinned NextCRM source for record-linked activities, audit history, CRM authorization scopes and PostgreSQL cross-account negative-path fixtures.
+- Inspected pinned Atomic CRM source for activity feed, task list, deal stage column, contact list and browser task-creation journey.
+- Compared donor patterns with current KEY OS source: lead SQL scope, manager/agent PII separation, task read/mutation policy separation and focused query-level tests already exist. No second permission framework is justified for the 10-agent MVP.
+- Donor caution recorded: NextCRM's inspected activity action swallows broad errors into an empty result and uses untyped Prisma model access; these patterns must not be copied. Its Prisma/Next.js stack is incompatible with Event Core. Atomic's React/react-admin/Supabase components cannot be directly imported into the current browser-JavaScript Local Admin; retain UI patterns only.
+- Reviewed Superpowers source skills and MIT root license. Adopt compatible planning/TDD/systematic-debugging/execution/review/verification methods manually. The ChatGPT app remains not confirmed installed; no external skill activation is claimed. External instructions cannot override repository/system policy.
+- Updated the active donor/skills execution plan, donor evaluation register and skills governance with pinned source blobs, findings and explicit no-adoption decisions.
+- **Next action:** compare the complete existing KEY OS authorization tests against the NextCRM multi-actor fixture checklist, add only any evidenced missing negative-path coverage, then select one low-risk pilot. No new authorization framework, React rewrite, donor dependency or backend transplant.
+- Documentation-only change. No tests run. No donor code or external skill files copied; no product code, test, workflow, migration or release gate changed.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G386 exit result: NEXTCRM_SOURCE_REVIEW_PARTIAL / ATOMIC_UI_SOURCE_REVIEW_PARTIAL / SUPERPOWERS_SOURCE_REVIEW_PARTIAL / EXISTING_KOS_AUTHZ_FOUNDATION_CONFIRMED / NO_DONOR_ADOPTION_JUSTIFIED_YET / ACTIVE_NEXT_ACTION_AUTHZ_COVERAGE_CROSSWALK / NO_CODE_OR_TESTS_CHANGED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
