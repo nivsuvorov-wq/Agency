@@ -324,10 +324,11 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       headers: { cookie: agentSession.cookie }
     });
     assert.equal(assignedContactDetail.status, 200);
+    const assignedContactItem = (await assignedContactDetail.json()).item;
     assert.deepEqual({
-      name: (await assignedContactDetail.clone().json()).item.name,
-      phone: (await assignedContactDetail.clone().json()).item.phone,
-      email: (await assignedContactDetail.clone().json()).item.email
+      name: assignedContactItem.name,
+      phone: assignedContactItem.phone,
+      email: assignedContactItem.email
     }, {
       name: 'HTTP Assigned Contact',
       phone: '+7 999 510-00-01',
@@ -847,7 +848,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       contact_name: provisionalLead.contact_name,
       contact_phone: provisionalLead.contact_phone,
       contact_email: provisionalLead.contact_email
-    }, manualReadCommand.contact && {
+    }, {
       contact_name: manualReadCommand.contact.name,
       contact_phone: manualReadCommand.contact.phone,
       contact_email: manualReadCommand.contact.email
