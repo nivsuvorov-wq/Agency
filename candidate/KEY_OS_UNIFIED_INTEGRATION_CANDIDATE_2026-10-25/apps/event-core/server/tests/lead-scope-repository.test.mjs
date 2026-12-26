@@ -12,6 +12,7 @@ test('lead list query is scoped in SQL to the trusted actor and bounded', async 
   const rows = await repo.listAssignedLeads(principal, { limit: 25 });
   assert.equal(rows[0].lead_id, leadId);
   assert.match(captured.sql, /l\.request_type/);
+  assert.match(captured.sql, /l\.qualification_status, l\.disqualification_reason/);
   assert.match(captured.sql, /l\.responsible_user_id = \$1::uuid/);
   assert.match(captured.sql, /JOIN key_contacts AS c ON c\.id = l\.contact_id/);
   assert.match(captured.sql, /c\.name AS contact_name, c\.phone AS contact_phone, c\.email AS contact_email/);
@@ -40,6 +41,7 @@ test('manager lead list reads agency lead fields including unassigned leads but 
   assert.equal(rows[0].lead_id, leadId);
   assert.equal(rows[0].responsible_user_id, null);
   assert.match(captured.sql, /l\.request_type/);
+  assert.match(captured.sql, /l\.qualification_status, l\.disqualification_reason/);
   assert.doesNotMatch(captured.sql, /responsible_user_id\s*=\s*\$/);
   assert.doesNotMatch(captured.sql, /JOIN key_contacts|contact_name|contact_phone|contact_email|l\.contact_id/);
   assert.match(captured.sql, /ORDER BY l\.received_at DESC, l\.lead_id DESC/);
