@@ -479,6 +479,7 @@ try {
   const buyerRequirementResponse = await buyerRequirementResponsePromise;
   assert.equal(buyerRequirementResponse.status(), 200);
   await agentPage.locator('#crmBuyerMatchingContent').getByText('Тестовый ЖК').waitFor({ state: 'visible' });
+  await agentPage.locator('#crmBuyerMatchingContent').getByText('Объяснение подбора').click();
   await agentPage.locator('#crmBuyerMatchingContent').getByText('Город совпадает.').waitFor({ state: 'visible' });
   assert.equal(buyerRequirementWrites.length, 1);
   assert.equal(buyerRequirementWrites[0].role, 'agent');
