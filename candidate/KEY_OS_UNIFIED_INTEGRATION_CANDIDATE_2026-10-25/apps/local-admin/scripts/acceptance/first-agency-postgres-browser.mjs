@@ -197,7 +197,7 @@ try {
   await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
-  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  await agentPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
 
   const agentCsrfToken = await agentPage.evaluate(() => {
     const cookie = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith('__Host-key_os_csrf='));
@@ -227,12 +227,12 @@ try {
   assert.equal(await agentPage.locator('[data-crm-assignment-preview]').count(), 0, 'agent browser must not expose manager assignment controls');
 
   const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
-  await agentPage.locator('input[name="outcome"]').fill('Связались, согласовали следующий контакт');
-  await agentPage.locator('input[name="dueAt"]').fill(dueAt);
-  await agentPage.locator('#crmInteractionForm textarea[name="notes"]').fill('PostgreSQL browser acceptance: synthetic interaction');
-  await agentPage.locator('input[name="taskTitle"]').fill('PostgreSQL browser follow-up');
-  await agentPage.locator('#crmInteractionForm button[type="submit"]').click();
-  await agentPage.locator('#crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
+  await agentPage.locator('#crmMain input[name="outcome"]').fill('Связались, согласовали следующий контакт');
+  await agentPage.locator('#crmMain input[name="dueAt"]').fill(dueAt);
+  await agentPage.locator('#crmMain #crmInteractionForm textarea[name="notes"]').fill('PostgreSQL browser acceptance: synthetic interaction');
+  await agentPage.locator('#crmMain input[name="taskTitle"]').fill('PostgreSQL browser follow-up');
+  await agentPage.locator('#crmMain #crmInteractionForm button[type="submit"]').click();
+  await agentPage.locator('#crmMain #crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
 
   // An open follow-up blocks reassignment until the task has been completed.
   await managerPage.locator('[data-crm-assignment-preview]').click();
@@ -255,7 +255,7 @@ try {
   await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
-  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  await agentPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
   const reloadedAgentDetail = await agentPage.locator('.crm-detail-grid').innerText();
   assert.ok(reloadedAgentDetail.includes('+79990000002'), 'reloaded agent session must retain authorized contact access');
   await agentPage.locator('[data-crm-view="tasks"]').click();
@@ -310,7 +310,7 @@ try {
   await successorPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
   await successorPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await successorPage.locator('[data-crm-lead="' + leadId + '"]').click();
-  await successorPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  await successorPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
   const successorDetail = await successorPage.locator('.crm-detail-grid').innerText();
   assert.ok(successorDetail.includes('Browser Acceptance Buyer'), 'new assignee must see the reassigned customer');
   assert.ok(successorDetail.includes('+79990000002'), 'new assignee must receive authorized customer phone access');
