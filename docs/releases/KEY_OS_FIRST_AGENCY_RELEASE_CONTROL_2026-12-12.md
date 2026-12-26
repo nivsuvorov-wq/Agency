@@ -9187,3 +9187,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Next: inspect the latest exact-head run logs, correct any test/implementation defects, then isolate the PostgreSQL 16 preflight acceptance result. Do not retire legacy indexes or expose merge/review actions.
 
 **G399 exit result: RECONCILIATION_PARTITION_IMPLEMENTED / UNASSESSED_VALUES_EXPLICIT / SYNTHETIC_PG16_ORACLE_EXTENDED / DETERMINISM_AND_PRIVACY_ASSERTIONS_ADDED / CI_PENDING_AT_CHECKPOINT / LEGACY_INDEXES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G400 — Exact-head G399 CI review (2026-12-26)
+
+- Exact head `eff81fbdf36318c76314e31be5a05639076e4ce9`; PR #219 remains Draft/Open; base main SHA unchanged at `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Fast Feedback: **SUCCESS**. Local Admin authentication UI: **SUCCESS**. CRM integration compatibility audit: **SUCCESS**.
+- Source Tree was still running at checkpoint. Its focused jobs already completed successfully: Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance on 22.23.4/24/26; migration runner PG16; Chromium first-agency browser; CRM UI/BFF contracts; opaque-session PG16/unit checks on 22.23.4/24/26; Argon2id runtime on 22.23.4/24/26; provisioning focused tests on 22.23.4/24/26.
+- Source integrity/unit/build matrix failed on Node 22.23.4 and 24. Logs show broad unrelated contract drift in deferred Event Core features (deal-document migration 066 expected in active directory, repository/route/catalogue/relation/page-layout validator contracts) and legacy Local Admin finance/object-view/record-loader/showing assertions. These are not evidence of a contact identity preflight regression; no matching preflight test failure was present in extracted failure lines. Node 26 source matrix and employee credential browser job were still running at checkpoint.
+- No test was removed, skipped, weakened or quarantined. No deferred feature was pulled into MVP to make the gate green. Dedicated preflight PG16 behavior is included within Event Core PG16 acceptance, which passed across all three Node versions; the acceptance fixture asserts reconciled counts, deterministic repeated report, PII non-disclosure and unchanged contact rows/indexes.
+- Next: wait for Node 26 and employee credential browser completion; inspect their conclusions. Keep broad Source Tree red as a separate legacy/deferred-contract blocker and do not misclassify it as a failure of the identity pilot.
+
+**G400 exit result: FAST_FEEDBACK_GREEN / AUTH_UI_GREEN / COMPATIBILITY_GREEN / EVENT_CORE_PG16_22_24_26_GREEN / PREFLIGHT_ACCEPTANCE_ASSERTIONS_IN_EVENT_CORE_PG16_GREEN / BROAD_SOURCE_TREE_NODE22_AND_24_FAILED_UNRELATED_CONTRACT_DRIFT / NODE26_AND_CREDENTIAL_BROWSER_PENDING_AT_CHECKPOINT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
