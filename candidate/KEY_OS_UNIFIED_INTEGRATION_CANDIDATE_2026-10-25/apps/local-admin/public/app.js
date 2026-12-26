@@ -377,6 +377,20 @@ function renderCrmWorkspace() {
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
   }
+  if (selected && (agent || manager) && ['new', 'in_progress', 'closed'].includes(selected.status) && Number.isSafeInteger(Number(selected.lifecycle_version))) {
+    const nextStatus = selected.status === 'new' ? 'in_progress' : selected.status === 'in_progress' ? 'closed' : (manager ? 'in_progress' : '');
+    if (nextStatus) {
+      const actionLabel = nextStatus === 'closed' ? 'Закрыть лид' : selected.status === 'closed' ? 'Повторно открыть лид' : 'Взять в работу';
+      const reasonRequired = nextStatus === 'closed' || selected.status === 'closed';
+      detail += '<form id="crmLeadStatusForm" class="crm-panel crm-status-form" data-lead-id="' + esc(selected.lead_id) + '" data-current-status="' + esc(selected.status) + '" data-lifecycle-version="' + esc(selected.lifecycle_version) + '">' +
+        '<div class="crm-panel-heading"><div><p class="eyebrow">РАБОЧИЙ СТАТУС</p><h3>Операционное состояние лида</h3></div></div>' +
+        '<input type="hidden" name="status" value="' + esc(nextStatus) + '">' +
+        '<label>Причина ' + (reasonRequired ? '*' : '(необязательно)') + '<input name="reason" maxlength="500" ' + (reasonRequired ? 'required' : '') + ' placeholder="' + (selected.status === 'closed' ? 'Почему лид открывается повторно' : 'Причина закрытия') + '"></label>' +
+        '<p class="crm-form-error" id="crmLeadStatusError" role="alert"></p>' +
+        '<button class="primary-button" type="submit">' + actionLabel + '</button>' +
+        '<p class="crm-hint">Квалификация и коммерческий результат не меняются. Закрытие невозможно, пока у лида есть открытые задачи.</p></form>';
+    }
+  }
   if (selected?.request_type === 'purchase') detail += renderBuyerMatchingPanel(selected);
   else if (selected) detail += '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
   if (manager && selected) detail += renderLeadReassignmentPanel(selected);
@@ -862,4 +876,42 @@ document.addEventListener('submit', async event => {
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
   finally { if (button.isConnected) button.disabled = false; }
+});
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'crmLeadStatusForm') return;
+  event.preventDefault();
+  const data = new FormData(form);
+  const status = String(data.get('status') || '');
+  const reason = String(data.get('reason') || '').trim();
+  const currentStatus = form.dataset.currentStatus;
+  const version = Number(form.dataset.lifecycleVersion);
+  const errorNode = document.getElementById('crmLeadStatusError');
+  const button = form.querySelector('button[type="submit"]');
+  if (!Number.isSafeInteger(version) || version < 1 ||
+      !['new', 'in_progress', 'closed'].includes(currentStatus) ||
+      !((currentStatus === 'new' && status === 'in_progress') ||
+        (currentStatus === 'in_progress' && status === 'closed') ||
+        (currentStatus === 'closed' && status === 'in_progress'))) {
+    errorNode.textContent = 'Состояние лида изменилось. Обновите карточку.';
+    return;
+  }
+  if ((status === 'closed' || currentStatus === 'closed') && !reason) {
+    errorNode.textContent = 'Укажите обязательную причину.';
+    return;
+  }
+  button.disabled = true;
+  errorNode.textContent = '';
+  try {
+    await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/status', {
+      method: 'PATCH',
+      body: { status, reason, expectedLifecycleVersion: version }
+    });
+    toast(status === 'closed' ? 'Лид закрыт.' : currentStatus === 'closed' ? 'Лид повторно открыт.' : 'Лид взят в работу.');
+    await loadCrmWorkspace();
+  } catch (error) {
+    errorNode.textContent = error.message;
+    button.disabled = false;
+  }
 });

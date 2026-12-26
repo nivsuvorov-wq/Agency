@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-26. **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27. **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
@@ -46,10 +46,13 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 - Merge any PR that meets the standing readiness criteria in Release Control; no per-PR approval. No deployment, production migration, branch deletion or real-data use by inference.
 
 ## Current repository/release pointers
-- Candidate branch: `feat/agent-provisioning-clean-main` (PR #219 reference). PR state, base/head SHAs, mergeability, and CI are live data: fetch them successfully before any PR action; do not rely on this summary.
-- Buyer Matching work added to browser acceptance without sufficiently verifying production UI/API contracts. Treat its readiness as UNPROVEN; inspect actual implementation and exact current diff before retaining or extending those changes.
-- G419 documentation reconciliation is DONE_SOURCE and integrated through PR #221. The active Release Control item is a read-only source architecture reconciliation on main; compare actual source/wiring with approved decisions and the Implementation Catalog before proposing code changes.
-- PR #221 is merged. This does not authorize merging PR #219, activating deferred release gates, deploying, running production migrations, or using real client data. Follow the active Release Control item and its exact authority.
+
+- **Active item:** MVP-01 — Lead operational status lifecycle, PR #222. Candidate branch `feat/lead-operational-status-main-final` is synchronized to main; current head `f947ece7b4a0f0ce643125533133526b59241ec8`. Exact-head tests are pending; fetch live PR metadata before any merge decision.
+- **Next:** MVP-02 lead record workspace / interaction timeline / pagination (PR #225 and retry fix PR #224); reconcile both after MVP-01 rather than running competing product branches.
+- **Provisioning:** PR #219 is a broad source donor, not a merge target. PR #226 is an incomplete first-login sub-slice stacked on #222. Extract and finish the smallest complete admin-temporary-password → employee-selected-permanent-password flow under MVP-03.
+- **Other candidates:** PR #223 contains source-integrity and Event Core PostgreSQL acceptance fixes but broad inherited Local Admin suites remain red. PR #213/AP-01 is outside first-MVP scope.
+- **Roadmap:** Release Control's MVP fast track supersedes the former Gate 0–5 sequencing for execution. RC-0.4/0.5 are non-blocking unless a concrete active slice requires a decision or migration review.
+- **Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.** No production deployment, production migration, real client data or branch-history rewrite is authorized.
 
 ## Do not load by default
 Historical audits, branch inventories, CI logs, donor research, skill manuals, detailed API/security matrices, full source manifest, and historical decision rationale. Retrieve only the exact item needed for the active task.

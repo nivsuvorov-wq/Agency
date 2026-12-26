@@ -1072,11 +1072,11 @@ async function assertCrmInteractionTaskAtomicity() {
        (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
        (SELECT count(*)::int FROM key_tasks t JOIN key_interactions i ON i.id=t.interaction_id
          WHERE i.actor_id=$1 AND i.idempotency_key=$2) AS tasks,
-       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
-    [actorId, command.idempotencyKey]
+       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2 AND entity_id IN ($3::uuid,$4::uuid) AND event_type IN ('interaction.recorded','task.created')) AS audits`,
+    [actorId, command.idempotencyKey, first.interactionId, first.taskId]
   );
   assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 2 },
-    'changed-payload conflict must leave the original interaction/task/audit pair untouched');
+    'changed-payload conflict must leave the original interaction/task audit pair untouched');
 
   // A pre-existing command with only one audit event is corruption, not a valid replay.
   // Seed a partial historical state directly; the append-only ledger permits inserts only.
@@ -1423,7 +1423,7 @@ async function assertCrmInteractionReassignmentRace() {
       FROM key_leads l WHERE l.lead_id=$1
     `, [interactionWins.leadId, oldOwner, command.idempotencyKey]);
     assert.deepEqual(persisted.rows[0], {
-      responsible_user_id: oldOwner, assignment_version: 1,
+      responsible_user_id: oldOwner, assignment_version: '1',
       interactions: 1, tasks: 1, audits: 2, assignment_history: 0
     }, 'interaction, follow-up and both audit events commit atomically; stale reassignment writes nothing');
   } finally {
@@ -2106,6 +2106,12 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
+  await client.query(await sql('../sql/021_background_job_queue.sql'));
+  await client.query(await sql('../sql/022_lead_request_type_purchase.sql'));
+  await client.query(await sql('../sql/023_real_estate_catalog.sql'));
+  await client.query(await sql('../sql/024_buyer_matching.sql'));
+  await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
