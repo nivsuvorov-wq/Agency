@@ -87,3 +87,10 @@
 - Не удалять, не пропускать, не фильтровать, не ослаблять и не quarantine тесты ради зелёного CI.
 - Собирать фактические метрики времени очереди/выполнения/диагностики/исправления и повторных запусков; целевые времена не считать достигнутыми без измерений.
 - Сохранять продуктовую разработку параллельно с оптимизацией процесса; не превращать улучшение CI в бесконечный отдельный проект.
+
+## 9. Donor-first engineering and recursive improvement
+
+The Engineering Transformation Plan defines how to evaluate mature external components and skills before building equivalent functionality. The Donor Evaluation Register is a research record; Skills Governance defines the trust and approval lifecycle for external skills; the Recursive Engineering Playbook defines bounded experiments for improving the development process. None of these documents creates a parallel backlog or authorizes implementation outside the active Release Control item.
+
+Prefer reuse when it is demonstrably safer and cheaper over the full lifecycle. Require provenance, license, security, architecture, test, migration, operational and exit-cost review. Prototype externally before changing canonical runtime paths. Do not wholesale replace working modules, import unreviewed repositories, install untrusted skills, or permit self-modifying instructions to expand their own permissions. Measure improvements against a baseline and preserve all existing quality and release gates.
+
