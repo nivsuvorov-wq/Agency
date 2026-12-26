@@ -163,8 +163,8 @@ try {
   await managerPage.locator('[data-crm-view="workload"]').click();
   await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
   const initialWorkload = await managerPage.locator('#crmMain').innerText();
-  assert.match(initialWorkload, /Всего лидов\s+\\d+/);
-  assert.match(initialWorkload, /Без ответственного\s+[2-9]\\d*/);
+  assert.match(initialWorkload, /Всего лидов\s+\d+/);
+  assert.match(initialWorkload, /Без ответственного\s+[2-9]\d*/);
   await managerPage.locator('[data-crm-view="leads"]').click();
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
