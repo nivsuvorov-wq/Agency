@@ -68,6 +68,21 @@ test('agent interaction command records an employee-owned follow-up with an idem
   assert.match(workspace, /x-csrf-token/);
 });
 
+test('manager workload view aggregates agency leads without exposing contact data', () => {
+  assert.match(workspace, /data-crm-view="workload"/);
+  assert.match(workspace, /if \(view === 'workload' && crmState\.user\?\.role !== 'manager'\) view = 'leads'/);
+  assert.match(workspace, /async function crmLoadWorkload/);
+  assert.match(workspace, /crmRequest\('\/api\/crm\/agents\?limit=100'/);
+  assert.match(workspace, /lead\.responsible_user_id === agent\.id/);
+  const start = workspace.indexOf('function crmRenderWorkload');
+  const end = workspace.indexOf('function crmRenderLeadDetail', start);
+  assert.ok(start >= 0 && end > start, 'manager workload renderer must exist');
+  const renderer = workspace.slice(start, end);
+  assert.doesNotMatch(renderer, /contact_name|contact_phone|contact_email/);
+  assert.match(renderer, /Без ответственного/);
+  assert.match(renderer, /задачи агентов в эту сводку не входят/);
+});
+
 test('assigned agents receive a scoped interaction timeline while manager detail omits it', () => {
   assert.match(workspace, /crmInteractionTimeline/);
   assert.match(workspace, /crmLoadInteractions\(id\)/);
