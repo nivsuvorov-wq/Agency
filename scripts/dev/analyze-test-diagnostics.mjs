@@ -130,7 +130,34 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   if (!files.length) {
     process.stdout.write('# CI failure analysis\n\nNo diagnostic .log files were downloaded. The original CI failure remains unresolved.\n');
   } else {
-    const results = files.map(file => {\n      const size = statSync(file).size;\n      const maxBytes = 10 * 1024 * 1024;\n      if (size <= maxBytes) {\n        const fd = openSync(file, 'r');\n        try {\n          const buffer = Buffer.alloc(size);\n          readSync(fd, buffer, 0, size, 0);\n          return analyzeDiagnosticText(buffer.toString('utf8'), file, false);\n        } finally { closeSync(fd); }\n      }\n      const headBytes = 8 * 1024 * 1024;\n      const tailBytes = 2 * 1024 * 1024;\n      const fd = openSync(file, 'r');\n      try {\n        const head = Buffer.alloc(headBytes);\n        const tail = Buffer.alloc(tailBytes);\n        readSync(fd, head, 0, headBytes, 0);\n        readSync(fd, tail, 0, tailBytes, size - tailBytes);\n        const bounded = head.toString('utf8') + '\\n[diagnostics middle section omitted to bound analysis]\\n' + tail.toString('utf8');\n        return analyzeDiagnosticText(bounded, file, true);\n      } finally { closeSync(fd); }\n    });
+    const results = files.map(file => {
+      const size = statSync(file).size;
+      const maxBytes = 10 * 1024 * 1024;
+      if (size <= maxBytes) {
+        const fd = openSync(file, 'r');
+        try {
+          const buffer = Buffer.alloc(size);
+          readSync(fd, buffer, 0, size, 0);
+          return analyzeDiagnosticText(buffer.toString('utf8'), file, false);
+        } finally {
+          closeSync(fd);
+        }
+      }
+
+      const headBytes = 8 * 1024 * 1024;
+      const tailBytes = 2 * 1024 * 1024;
+      const fd = openSync(file, 'r');
+      try {
+        const head = Buffer.alloc(headBytes);
+        const tail = Buffer.alloc(tailBytes);
+        readSync(fd, head, 0, headBytes, 0);
+        readSync(fd, tail, 0, tailBytes, size - tailBytes);
+        const bounded = head.toString('utf8') + '\n[diagnostics middle section omitted to bound analysis]\n' + tail.toString('utf8');
+        return analyzeDiagnosticText(bounded, file, true);
+      } finally {
+        closeSync(fd);
+      }
+    });
     process.stdout.write(buildFailureReport(results));
   }
 }
