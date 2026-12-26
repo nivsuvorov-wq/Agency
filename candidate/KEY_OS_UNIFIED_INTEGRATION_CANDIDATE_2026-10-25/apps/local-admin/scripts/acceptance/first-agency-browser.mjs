@@ -22,12 +22,15 @@ const sessions = new Map([
 const interactions = [];
 const assignmentWrites = [];
 const manualLeadWrites = [];
+const qualificationWrites = [];
 const tasks = [];
 
 const lead = {
   lead_id: leadId,
   request_type: 'purchase',
   status: 'new',
+  qualification_status: 'pending',
+  disqualification_reason: '',
   source: 'Browser acceptance fixture',
   channel: 'website',
   interest: 'Квартира, две комнаты',
@@ -126,6 +129,28 @@ const upstream = http.createServer(async (req, res) => {
     if (url.pathname === '/api/crm/leads/' + leadId && req.method === 'GET') {
       if (session.role !== 'manager' && lead.responsible_user_id !== session.id) return sendJson(res, 404, { error: 'not_found' });
       return sendJson(res, 200, { item: lead });
+    }
+    if (url.pathname === '/api/crm/leads/' + leadId + '/qualification' && req.method === 'PATCH') {
+      if (!['agent', 'manager'].includes(session.role) ||
+          (session.role === 'agent' && lead.responsible_user_id !== session.id)) {
+        return sendJson(res, 404, { error: 'not_found' });
+      }
+      if (!['pending', 'qualified', 'disqualified'].includes(body.qualificationStatus) ||
+          typeof body.disqualificationReason !== 'string' ||
+          body.disqualificationReason.length > 500 ||
+          (body.qualificationStatus === 'disqualified' && !body.disqualificationReason.trim()) ||
+          (body.qualificationStatus !== 'disqualified' && body.disqualificationReason.trim())) {
+        return sendJson(res, 400, { error: 'invalid_qualification_payload' });
+      }
+      qualificationWrites.push({ role: session.role, ...body });
+      lead.qualification_status = body.qualificationStatus;
+      lead.disqualification_reason = body.disqualificationReason.trim();
+      return sendJson(res, 200, { item: {
+        lead_id: leadId,
+        qualification_status: lead.qualification_status,
+        disqualification_reason: lead.disqualification_reason,
+        changed: true
+      } });
     }
     if (url.pathname === '/api/crm/leads/' + leadId + '/interactions' && req.method === 'GET') {
       if (session.role !== 'agent' || lead.responsible_user_id !== session.id) return sendJson(res, 404, { error: 'not_found' });
@@ -314,6 +339,36 @@ try {
   assert.ok(agentDetail.includes(lead.contact_phone), 'assigned agent must see the customer phone');
   assert.ok(agentDetail.includes(lead.contact_email), 'assigned agent must see the customer email');
   assert.equal(await agentPage.locator('[data-crm-assign]').count(), 0, 'agent UI must not expose manager assignment controls');
+
+  await agentPage.locator('#crmQualificationForm [name="qualificationStatus"]').selectOption('disqualified');
+  await agentPage.locator('#crmQualificationForm [name="disqualificationReason"]').fill('Не соответствует профилю агентства');
+  const agentQualificationResponsePromise = agentPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads/' + leadId + '/qualification') &&
+    response.request().method() === 'PATCH'
+  );
+  await agentPage.locator('#crmQualificationForm button[type="submit"]').click();
+  const agentQualificationResponse = await agentQualificationResponsePromise;
+  assert.equal(agentQualificationResponse.status(), 200);
+  await agentPage.locator('.crm-detail-grid').getByText('disqualified').waitFor({ state: 'visible' });
+  assert.equal(lead.qualification_status, 'disqualified');
+  assert.equal(lead.disqualification_reason, 'Не соответствует профилю агентства');
+
+  await managerPage.locator('.crm-nav-item[data-crm-view="leads"]').click();
+  await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
+  await managerPage.locator('#crmQualificationForm [name="qualificationStatus"]').selectOption('qualified');
+  assert.equal(await managerPage.locator('#crmQualificationForm [name="disqualificationReason"]').inputValue(), '',
+    'switching away from disqualified must clear the stale reason');
+  const managerQualificationResponsePromise = managerPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads/' + leadId + '/qualification') &&
+    response.request().method() === 'PATCH'
+  );
+  await managerPage.locator('#crmQualificationForm button[type="submit"]').click();
+  const managerQualificationResponse = await managerQualificationResponsePromise;
+  assert.equal(managerQualificationResponse.status(), 200);
+  await managerPage.locator('.crm-detail-grid').getByText('qualified').waitFor({ state: 'visible' });
+  assert.equal(lead.qualification_status, 'qualified');
+  assert.equal(lead.disqualification_reason, '');
+  assert.deepEqual(qualificationWrites.map(item => item.role), ['agent', 'manager']);
 
   const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
   await agentPage.locator('#crmMain input[name="outcome"]').fill('Связались, согласовали следующий контакт');
