@@ -333,7 +333,7 @@ The first bounded product pilot selected after the donor/skills crosswalk is com
 
 **Observed gap:** the manager workload view currently fetches all agency lead rows through the paginated list API and computes counts in browser memory. It stops after 20 additional 50-row pages (1,000 rows) and only then renders an explicit partial-data warning. The summary can therefore be incomplete for a growing agency, and the manager UI downloads lead-level records it does not need to render counts.
 
-**Chosen improvement:** add a manager-only `GET /api/crm/workload` aggregate backed by one PostgreSQL statement/snapshot. Return only aggregate totals and active-agent counts (total, non-closed, qualified, closed), plus unassigned and inactive/unknown-owner totals. Enforce the existing manager `lead.read.agency` action before repository access. Do not return lead IDs, contact fields, notes or task details. Replace the UI's 20-page lead download with this bounded aggregate request while preserving stale-response protection and the existing explicit statement that task counts are not included.
+**Chosen improvement:** extend the manager-only `GET /api/crm/workload` aggregate, backed by one PostgreSQL statement/snapshot, with lead totals and active-agent lead counts (total, non-closed, qualified, closed), plus unassigned and inactive/unknown-owner totals. The completed follow-on pilot also adds per-active-agent open/overdue/due-today task counts and one aggregate for open tasks assigned to inactive/non-agent owners. Enforce the existing manager `lead.read.agency` and `lead.assign` actions before repository access. Do not return lead IDs, contact fields, notes or task records. Replace the UI's 20-page lead download with this bounded aggregate request while preserving stale-response protection.
 
 **TDD acceptance sequence:** repository SQL/manager-principal tests → HTTP role/action/query fail-closed tests → Local Admin contract tests → real PostgreSQL HTTP acceptance with assigned, unassigned and inactive/unknown owner rows → exact-head Fast Feedback and Source Tree focused acceptance. Preserve all broad suite tests and gates. No donor code or new dependency is needed; this is a native extension of the existing scoped lead repository and authorization policy.
 
@@ -383,3 +383,16 @@ The broad Source Tree matrix remains red at the established 66 Event Core / 47 L
 - Broad Event Core server and Local Admin unit/contract matrices remain **FAILED**; the Source Tree workflow is not green and remains a release blocker. Do not suppress or weaken these tests.
 
 **Decision:** accept this bounded capability as focused MVP-complete on PR #219, not release-complete. Continue with the donor/skills execution plan and select the next real first-agency gap from Release Control. Do not merge; do not change `main`.
+
+
+## 18. Third bounded MVP pilot result — manager task workload (2026-12-26)
+
+The G392 task-workload specification is implemented on PR #219. The same manager-only aggregate now reports, per active agent, total/active/qualified/closed leads plus open, overdue and due-today task counts. It also reports open tasks assigned to inactive or non-agent owners. Task counts are based on the explicit task assignee, only include tasks linked to current leads and exclude completed/cancelled tasks. No task record fields or IDs are returned.
+
+The repository uses one SQL statement/snapshot with a task-count CTE. Existing `lead.read.agency` + `lead.assign` authorization and the GET-only, no-query BFF allowlist remain in force. The UI displays only counts; it does not fetch task records. Due-today follows PostgreSQL session timezone and may overlap with overdue for tasks due earlier today.
+
+Real-PostgreSQL acceptance covers open, overdue, due-today, completed, cancelled, inactive-owner and unlinked task cases and compares the aggregate with an independent SQL query. Repository, HTTP, BFF and UI contract tests verify query shape, authorization and data minimization. A false-positive test regex that matched `agent.id` as if it were task `t.id` was narrowed to the task alias; the test remains in place and the two workload repository contract tests now pass.
+
+Exact source head `6ed7d44758d03c1e2b0c978e58bbcfa964497f00`: Fast Feedback, Local Admin auth UI and compatibility audit all succeeded. Event Core and Local Admin PostgreSQL acceptance, Chromium, CRM UI/BFF, credential lifecycle, migration, session, provisioning and Argon2id focused gates all passed on the supported Node matrix. The broad Source Tree matrix remains red at 66 Event Core and 47 Local Admin failures; the workload tests pass, and the Event Core suite gained one passing test without increasing its failure count. Failure analysis remains 339 occurrences / 159 signatures.
+
+Decision: ACCEPT the manager task-count extension as a focused first-agency MVP capability on the draft branch. Keep PR #219 unmerged and main unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.

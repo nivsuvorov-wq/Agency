@@ -100,3 +100,17 @@ Implemented on PR #219 without adding a route, migration, permission, dependency
 - Broad Source Tree remains a release blocker. No tests were removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
 
 **Decision:** ACCEPT the manager task workload as a focused first-agency MVP capability on the draft branch. Do not equate focused acceptance with full release readiness. PR #219 remains Draft/Open/Unmerged; `main` remains unchanged; product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## 8. Implementation and acceptance result
+
+Implemented on PR #219 without a new route, migration, dependency or permission framework.
+
+- The existing `GET /api/crm/workload` aggregate reports per-active-agent open, overdue and due-today task counts and a single open-task total for inactive/non-agent owners.
+- The query counts by `key_tasks.assigned_to`, includes only tasks linked to current leads, excludes completed/cancelled tasks and returns no task-level fields.
+- The Local Admin view renders counts only. Manager role, `lead.read.agency` and `lead.assign` checks and the GET-only/no-query BFF boundary are preserved.
+- Real PostgreSQL acceptance uses open, overdue, due-today, completed, cancelled, inactive-owner and unlinked task fixtures; API counts reconcile with an independent SQL query. Tests also verify no task IDs/titles/descriptions are returned.
+- Exact verified source head: `6ed7d44758d03c1e2b0c978e58bbcfa964497f00`. Fast Feedback, Local Admin auth UI and compatibility audit passed. Event Core and Local Admin PostgreSQL acceptance, browser, migration, session, credential, provisioning and Argon2id focused gates passed.
+- Broad Source Tree remains red at 66 Event Core and 47 Local Admin failures across Node 22.23.4/24/26; the workload tests pass and did not increase failure counts. This pilot is not overall release readiness.
+
+**Decision:** ACCEPT the bounded manager task workload capability for the first-agency MVP on PR #219. Keep the PR Draft/Open/Unmerged and main unchanged.
