@@ -9695,10 +9695,27 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 
 ### G419 verification update — 2026-12-26
 
-- PR #219 live head checked: `bd6815dce3e7645f28c1407903c253eb37ffdb72`; base `72a5102943efe884ea0528a8b697bed54ad03550`.
-- Fast Feedback run `51993324011`: SUCCESS; all nine jobs succeeded, including CRM/provisioning Node 22/24/26 lanes and combined parallel runner.
-- Local Admin authentication UI run `51993323940`: SUCCESS.
-- First CRM cycle compatibility audit run `51993324024`: SUCCESS.
-- Source Tree run `51993323926`: FAILURE. PostgreSQL acceptance, migration runner acceptance, native Argon2id, employee credential/browser acceptance and CRM UI/BFF acceptance jobs succeeded. Source integrity/unit/build failed on Node 22, 24 and 26. Failure grouping job succeeded. Logs include distinct repository/test contract failures and missing migration-file evidence; they require separate product/legacy-baseline triage and are not caused or cleared by documentation edits.
-- Documentation files were read back from the branch. CI was run on the PR head; GitHub Actions used synthetic merge commit `5e1c0c26d225062e858dd8b38aac19c2e420982e` for the PR workflow. These results validate that workflow's tested merge snapshot, not an independent local run.
-- G419 remains `IN_PROGRESS`: compact entry points and progressive-disclosure instructions are present; reference inventory and any archive/deletion decisions remain open.
+**Documentation simplification state:** `IN_PROGRESS / DOCUMENTATION_ONLY`.
+
+**Canonical branch at reconciliation:** `feat/agent-provisioning-clean-main`; PR #219 remains OPEN / DRAFT / UNMERGED. Live PR metadata must be refreshed before future work; do not pin a moving head SHA in Project State.
+
+**Changes now present on the branch**
+- `docs/PROJECT_STATE.md` — compact operational context and authority map; contains no fixed PR head SHA.
+- `docs/development/KEY_OS_ENGINEERING_GUIDE.md` — concise operational engineering rules.
+- `AGENTS.md` — mandatory startup reading reduced to Project State, current Release Control task, and task-relevant evidence.
+- `README.md` and `docs/INDEX.md` — progressive-disclosure entry points.
+- `docs/PROJECT_CONTEXT_PASSPORT.md` — clarified as canonical business/owner context, not the live engineering-state source.
+- `docs/WORKING_AGREEMENT.md` — points to Engineering Guide for concise mandatory engineering practice; detailed feedback-loop commands remain reference material.
+
+**Evidence and scope**
+- All eight canonical links listed in Project State were fetched successfully from the branch.
+- Detailed Developer Feedback Loop (17,863 chars), Engineering Transformation Plan (13,887 chars), Project Context Passport (15,997 chars), Product Guardrails (10,487 chars), Architecture Decision Register (24,181 chars), and Implementation Catalog (87,978 chars) were inspected for authority/duplication. They remain intact as specialist evidence; no bulk deletion or archival was performed.
+- The previous CI snapshot on `bd6815dce3e7645f28c1407903c253eb37ffdb72` had Fast Feedback, Local Admin authentication UI, and CRM compatibility audit SUCCESS; Source Tree FAILURE. This is historical evidence for that SHA, not a pass for later documentation commits.
+- At the time of this reconciliation, live PR head was `1aeebef1dae2ec13b9ccb3d68b8855921d1c4ecb`; four associated workflows were queued/pending. No CI result is claimed for this head or the subsequent Release Control update until observed.
+- No application source, main ref, merge, deployment, production migration, or real-data operation was changed.
+
+**Remaining**
+- G419 is not complete until workflows for the final documentation commit are inspected and the broader documentation inventory is classified. Candidate documents must be retained, consolidated, archived, or deleted only with exact reference/dependency evidence.
+- Do not turn the remaining inventory into a new broad audit: start with obvious duplicated authority and mandatory-read rules; preserve unique technical specifications, source inventories, skills provenance and historical evidence.
+
+**Next action:** inspect CI for the final G419 documentation commit, then classify only the highest-impact documentation overlaps; keep main unchanged and PR #219 Draft.
