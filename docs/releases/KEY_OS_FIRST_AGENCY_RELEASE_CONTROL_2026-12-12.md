@@ -8925,3 +8925,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 
 **G382 exit result: ENGINEERING_STRATEGY_DOCUMENTED / DONOR_RESEARCH_REGISTERED / SKILLS_GOVERNANCE_DOCUMENTED / RECURSIVE_LOOP_DOCUMENTED / NO_EXTERNAL_SKILL_INSTALLED / NO_DONOR_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
 
+### G383 — expanded donor due-diligence reconnaissance (2026-12-26)
+
+- Extended the donor register with source-revision evidence for Authentik (MIT core with separately licensed website/enterprise areas), OpenFGA (Apache-2.0), OPA (Apache-2.0), OpenTelemetry Collector (Apache-2.0), Frappe CRM (license not yet verified), ERPNext (GPLv3) and MinIO.
+- MinIO is explicitly marked no longer maintained in its upstream README and is not approved as a new dependency. Twenty is mostly AGPLv3 with some enterprise-marked commercial files; direct reuse requires legal review. Temporal is MIT; TigerBeetle is Apache-2.0 but is a specialized financial transaction database, not a drop-in accounting module.
+- All findings are preliminary README/LICENSE review. No complete source/dependency/security/operations audit has been performed; no donor is approved for adoption. No code copied or integrated.
+- The skills.sh research register records Trail of Bits skill candidates and their operational constraints. No skill was installed because this ChatGPT runtime has no general skills.sh install/activation interface. Methods can be independently adapted; source text is not copied.
+- No tests run; documentation-only change. Existing focused acceptance evidence and broad Source Tree failures remain unchanged.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: continue the active first-agency MVP/Source Tree failure investigation; donor adoption remains gated on a concrete product need and Release Control authorization.
+
+**G383 exit result: DONOR_SHORTLIST_EXPANDED / LICENSE_AND_MAINTENANCE_RED_FLAGS_RECORDED / MINIO_REJECTED_FOR_NEW_ADOPTION / NO_DONOR_APPROVED / NO_CODE_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
