@@ -121,3 +121,11 @@ test('CRM requests are same-origin, no-store, and escape all API-provided text b
   assert.match(workspace, /crmEscape\(lead\.source/);
   assert.match(workspace, /crmEscape\(task\.title/);
 });
+
+
+test('rapid lead switching ignores stale lead-detail responses and invalidates history on navigation', () => {
+  const workspace = read('../public/crm-ui.js');
+  assert.match(workspace, /selectedLeadRequestSequence: 0/);
+  assert.match(workspace, /async function crmOpenLead\(id\)[\s\S]*?const requestSequence = \+\+crmState\.selectedLeadRequestSequence[\s\S]*?if \(requestSequence !== crmState\.selectedLeadRequestSequence \|\| crmState\.view !== 'leads'\) return;[\s\S]*?crmState\.selectedLead = data\.item/);
+  assert.match(workspace, /async function crmLoadLeads\([\s\S]*?crmState\.selectedLeadRequestSequence \+= 1;[\s\S]*?crmState\.interactionRequestSequence \+= 1;/);
+});
