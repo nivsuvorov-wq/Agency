@@ -221,9 +221,7 @@ export function createObjectFieldMetadataRepository(pool) {
           discardClientError ||= rollbackError;
         }
         throw error;
-      } finally {
-        client.release(discardClientError);
-      }
+      } finally { client.release(discardClientError); }
       return this.getRecordValues(principal,objectKey,recordId);
     }
   });
