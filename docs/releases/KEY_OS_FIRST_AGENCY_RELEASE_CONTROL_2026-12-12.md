@@ -9383,6 +9383,6 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 **Release boundary**
 - PR #219 remains **OPEN / DRAFT / UNMERGED**. Base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` is unchanged. No merge or production deployment occurred.
 - Product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
-- Next action: classify each remaining broad-suite failure against the first-agency 10-agent scope and current Release Control. Fix only a demonstrated first-slice regression or stale test fixture; preserve deferred contracts and do not implement their runtime surfaces as a CI workaround.
+- Next action: do not restart broad Source Tree archaeology across the already inventoried deferred/legacy clusters. Resume the G387/G406 execution order: select one concrete next first-agency MVP gap from the current branch and Release Control, then apply the bounded skill/donor method. Reopen a broad failure only when an exact source trace shows it affects an active first-slice path or a mandatory release gate. Keep the broad gate red and visible; do not suppress tests or implement deferred runtime surfaces as a CI workaround.
 
 **G410 result: FIRST_SLICE_CRM_FIXTURE_RECONCILED / FAST_AND_TARGETED_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
