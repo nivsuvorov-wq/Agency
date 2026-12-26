@@ -996,7 +996,192 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(provisionalContactItem.phone, manualReadCommand.contact.phone);
     assert.equal(provisionalContactItem.email, manualReadCommand.contact.email);
 
-    console.log('PASS: Event Core Node HTTP + PostgreSQL login/session, canonical contact-point reads, role scopes, manual/provisional intake, CSRF/Origin rejection, CRM writes, task transition and audit request IDs');
+    // Full manager reassignment + explicit per-task handoff through the real HTTP,
+    // trusted-session, action-policy and PostgreSQL transaction path.
+    const handoffInteraction = await postJson(
+      baseUrl, `/api/crm/leads/${newLeadId}/interactions`,
+      {
+        idempotencyKey: 'http-handoff-interaction-' + suffix,
+        channel: 'phone', direction: 'outbound',
+        occurredAt: new Date().toISOString(),
+        outcome: 'handoff acceptance fixture',
+        notes: 'private handoff acceptance note',
+        nextTask: {
+          title: 'HTTP handoff acceptance task',
+          description: 'private task description must not enter preview',
+          dueAt: new Date(Date.now() + 3600000).toISOString(),
+          priority: 'normal'
+        }
+      },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(handoffInteraction.response.status, 201);
+    const handoffTaskId = handoffInteraction.payload?.item?.taskId;
+    assert.ok(handoffTaskId);
+    const handoffLeadBefore = await pool.query(
+      'SELECT responsible_user_id, assignment_version, responsible_id FROM key_leads WHERE lead_id=$1',
+      [newLeadId]
+    );
+    const handoffTaskBefore = await pool.query(
+      'SELECT assigned_to, assignment_version, status FROM key_tasks WHERE id=$1',
+      [handoffTaskId]
+    );
+    assert.deepEqual(handoffLeadBefore.rows[0], {
+      responsible_user_id: agentId, assignment_version: 2, responsible_id: ''
+    });
+    assert.deepEqual(handoffTaskBefore.rows[0], {
+      assigned_to: agentId, assignment_version: 1, status: 'open'
+    });
+
+    const handoffPreviewResponse = await fetch(
+      baseUrl + `/api/crm/leads/${newLeadId}/assignment`,
+      { headers: { cookie: managerSession.cookie } }
+    );
+    assert.equal(handoffPreviewResponse.status, 200);
+    const handoffPreview = (await handoffPreviewResponse.json()).item;
+    assert.equal(handoffPreview.currentAssigneeId, agentId);
+    assert.equal(handoffPreview.leadVersion, 2);
+    assert.equal(handoffPreview.tasks.length, 1);
+    assert.deepEqual(Object.keys(handoffPreview.tasks[0]).sort(),
+      ['assignedTo', 'dueAt', 'priority', 'taskId', 'taskVersion']);
+    assert.deepEqual(handoffPreview.tasks[0], {
+      taskId: handoffTaskId,
+      assignedTo: agentId,
+      dueAt: handoffTaskBefore.rows[0].due_at,
+      priority: handoffTaskBefore.rows[0].priority,
+      taskVersion: 1
+    });
+    assert.equal(JSON.stringify(handoffPreview).includes('HTTP handoff acceptance task'), false);
+    assert.equal(JSON.stringify(handoffPreview).includes('private task description'), false);
+    assert.equal(JSON.stringify(handoffPreview).includes(manualReadCommand.contact.phone), false);
+    assert.equal(JSON.stringify(handoffPreview).includes(manualReadCommand.contact.email), false);
+
+    const handoffBase = {
+      targetAgentId: otherAgentId,
+      expectedCurrentAssigneeId: agentId,
+      expectedLeadVersion: 2,
+      reason: 'Manager coverage reassignment',
+      taskHandoffs: [{
+        taskId: handoffTaskId,
+        expectedAssigneeId: agentId,
+        expectedVersion: 1,
+        newAssigneeId: otherAgentId
+      }]
+    };
+    const incompleteHandoff = await postJson(
+      baseUrl, `/api/crm/leads/${newLeadId}/assignment`,
+      { ...handoffBase, requestId: 'http-handoff-incomplete-' + suffix, taskHandoffs: [] },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(incompleteHandoff.response.status, 409);
+    assert.equal(incompleteHandoff.payload?.error, 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
+    const ineligibleHandoff = await postJson(
+      baseUrl, `/api/crm/leads/${newLeadId}/assignment`,
+      {
+        ...handoffBase,
+        requestId: 'http-handoff-ineligible-' + suffix,
+        taskHandoffs: [{ ...handoffBase.taskHandoffs[0], newAssigneeId: inactiveAgentId }]
+      },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(ineligibleHandoff.response.status, 409);
+    assert.equal(ineligibleHandoff.payload?.error, 'KEY_ASSIGNMENT_TASK_RECIPIENT_NOT_ELIGIBLE');
+    const afterRejectedHandoffs = await Promise.all([
+      pool.query('SELECT responsible_user_id, assignment_version, responsible_id FROM key_leads WHERE lead_id=$1', [newLeadId]),
+      pool.query('SELECT assigned_to, assignment_version, status FROM key_tasks WHERE id=$1', [handoffTaskId]),
+      pool.query('SELECT count(*)::int AS n FROM key_lead_assignments WHERE lead_id=$1', [newLeadId]),
+      pool.query('SELECT count(*)::int AS n FROM key_task_assignments WHERE lead_id=$1', [newLeadId])
+    ]);
+    assert.deepEqual(afterRejectedHandoffs[0].rows[0], handoffLeadBefore.rows[0],
+      'incomplete and ineligible handoffs must not change lead owner/version or legacy responsible_id');
+    assert.deepEqual(afterRejectedHandoffs[1].rows[0], handoffTaskBefore.rows[0],
+      'incomplete and ineligible handoffs must not change task assignee/version/status');
+    assert.equal(afterRejectedHandoffs[2].rows[0].n, 1,
+      'rejected handoffs must not append lead assignment history');
+    assert.equal(afterRejectedHandoffs[3].rows[0].n, 0,
+      'rejected handoffs must not append task assignment history');
+
+    const handoffRequestId = 'http-manager-handoff-' + suffix;
+    const handoffPayload = { ...handoffBase, requestId: handoffRequestId };
+    const managerHandoff = await postJson(
+      baseUrl, `/api/crm/leads/${newLeadId}/assignment`, handoffPayload,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(managerHandoff.response.status, 201);
+    assert.equal(managerHandoff.payload?.item?.assigneeId, otherAgentId);
+    assert.equal(managerHandoff.payload?.item?.leadVersion, 3);
+    assert.deepEqual(managerHandoff.payload?.item?.changedTaskIds, [handoffTaskId]);
+    const persistedHandoff = await Promise.all([
+      pool.query('SELECT responsible_user_id, assignment_version, responsible_id FROM key_leads WHERE lead_id=$1', [newLeadId]),
+      pool.query('SELECT assigned_to, assignment_version, status FROM key_tasks WHERE id=$1', [handoffTaskId]),
+      pool.query('SELECT previous_assignee_id, new_assignee_id, reason FROM key_lead_assignments WHERE lead_id=$1 AND request_id=$2', [newLeadId, handoffRequestId]),
+      pool.query('SELECT previous_assignee_id, new_assignee_id FROM key_task_assignments WHERE lead_id=$1 AND request_id=$2', [newLeadId, handoffRequestId]),
+      pool.query('SELECT event_type FROM key_audit_events WHERE request_id=$1 ORDER BY event_type', [handoffRequestId])
+    ]);
+    assert.deepEqual(persistedHandoff[0].rows[0], {
+      responsible_user_id: otherAgentId, assignment_version: 3, responsible_id: ''
+    });
+    assert.deepEqual(persistedHandoff[1].rows[0], {
+      assigned_to: otherAgentId, assignment_version: 2, status: 'open'
+    });
+    assert.deepEqual(persistedHandoff[2].rows[0], {
+      previous_assignee_id: agentId, new_assignee_id: otherAgentId,
+      reason: 'Manager coverage reassignment'
+    });
+    assert.deepEqual(persistedHandoff[3].rows[0], {
+      previous_assignee_id: agentId, new_assignee_id: otherAgentId
+    });
+    assert.deepEqual(persistedHandoff[4].rows.map(row => row.event_type),
+      ['lead.reassigned', 'task.reassigned']);
+
+    const auditCountBeforeReplay = persistedHandoff[4].rowCount;
+    const leadHistoryBeforeReplay = await pool.query(
+      'SELECT count(*)::int AS n FROM key_lead_assignments WHERE lead_id=$1', [newLeadId]
+    );
+    const taskHistoryBeforeReplay = await pool.query(
+      'SELECT count(*)::int AS n FROM key_task_assignments WHERE lead_id=$1', [newLeadId]
+    );
+    const replayHandoff = await postJson(
+      baseUrl, `/api/crm/leads/${newLeadId}/assignment`, handoffPayload,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(replayHandoff.response.status, 200);
+    assert.equal(replayHandoff.payload?.item?.duplicate, true);
+    assert.equal((await pool.query(
+      'SELECT count(*)::int AS n FROM key_audit_events WHERE request_id=$1', [handoffRequestId]
+    )).rows[0].n, auditCountBeforeReplay);
+    assert.equal((await pool.query(
+      'SELECT count(*)::int AS n FROM key_lead_assignments WHERE lead_id=$1', [newLeadId]
+    )).rows[0].n, leadHistoryBeforeReplay.rows[0].n);
+    assert.equal((await pool.query(
+      'SELECT count(*)::int AS n FROM key_task_assignments WHERE lead_id=$1', [newLeadId]
+    )).rows[0].n, taskHistoryBeforeReplay.rows[0].n);
+
+    const formerOwnerLead = await fetch(baseUrl + `/api/crm/leads/${newLeadId}`, {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(formerOwnerLead.status, 404,
+      'former lead owner must lose lead detail access after the reassignment');
+    const formerOwnerContact = await fetch(baseUrl + `/api/crm/contacts/${newContactId}`, {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(formerOwnerContact.status, 404,
+      'former lead owner must lose contact access when no longer assigned to the lead');
+    const formerOwnerLeads = await fetch(baseUrl + '/api/crm/leads?limit=100', {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(formerOwnerLeads.status, 200);
+    assert.equal((await formerOwnerLeads.json()).items.some(item => item.lead_id === newLeadId), false,
+      'former lead owner must no longer receive the reassigned lead in their list');
+    const formerOwnerTasks = await fetch(baseUrl + '/api/crm/tasks', {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(formerOwnerTasks.status, 200);
+    assert.equal((await formerOwnerTasks.json()).items.some(item => item.id === handoffTaskId), false,
+      'former owner/executor must lose task visibility after the explicit task handoff');
+
+    console.log('PASS: Event Core Node HTTP + PostgreSQL login/session, initial assignment, atomic manager task handoff, role/CSRF boundaries, exact task-set validation, audit/idempotency and former-owner revocation');
+
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
