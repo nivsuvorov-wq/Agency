@@ -89,7 +89,7 @@ test('provider intake characterization: current phone normalizer accepts a four-
   const { calls, pool } = providerPool();
   await createLeadRepository(pool).acceptLead(input);
   const phonePoint = calls.find(call =>
-    call.sql.includes('INSERT INTO key_contact_points') && call.values[1] === 'phone'
+    call.sql.includes("VALUES ($1::uuid,'phone',$2,$3,$4,true)")
   );
   assert.ok(phonePoint);
   assert.deepEqual(phonePoint.values.slice(1, 3), ['1234', '1234']);
@@ -102,7 +102,7 @@ test('provider intake characterization: email-v1 accepts malformed non-empty tex
   const { calls, pool } = providerPool();
   await createLeadRepository(pool).acceptLead(input);
   const emailPoint = calls.find(call =>
-    call.sql.includes('INSERT INTO key_contact_points') && call.values[1] === 'email'
+    call.sql.includes("VALUES ($1::uuid,'email',$2,$3,$4,true)")
   );
   assert.ok(emailPoint);
   assert.deepEqual(emailPoint.values.slice(1, 3), ['not-an-email', 'not-an-email']);
