@@ -27,11 +27,12 @@ test('lead record URL restores only recognized tab identifiers', () => {
   assert.match(reader, /recordTab:null/);
 });
 
-test('record-tab restoration preserves manager and agent visibility boundaries', () => {
+test('record-tab restoration permits own-lead timeline for agents and agency timeline for managers', () => {
   const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
-  assert.match(restore, /crmState\.user\?\.role==='agent'/);
-  assert.match(restore, /\['details','actions','timeline','matching','relations'\]/);
-  assert.match(restore, /\['details','actions','matching','relations'\]/);
+  assert.match(restore, /const allowedTabs = \['details','actions','timeline','matching','relations'\]/);
+  assert.doesNotMatch(restore, /recordTab === 'timeline'\) recordTab = null/);
+  const render = sourceBetween('function renderCrmWorkspace()', 'async function loadCrmWorkspace()');
+  assert.match(render, /\(manager \|\| agent\) \? \['details','actions','timeline','matching','relations'\]/);
 });
 
 test('tab navigation creates a browser-history entry and section navigation clears lead tab state', () => {
