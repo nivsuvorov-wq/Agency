@@ -539,7 +539,7 @@ test('lead qualification updates the assigned agent lead and appends an audit ev
   assert.ok(sql.some(entry => entry.includes('INSERT INTO key_audit_events')));
   assert.equal(sql.at(-1), 'COMMIT');
   const audit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
-  assert.match(audit.sql, /'lead\\.qualification_changed', 'lead'/);
+  assert.ok(audit.sql.includes("'lead.qualification_changed', 'lead'"));
   assert.equal(audit.values[1], command.leadId);
   assert.equal(audit.values[2], JSON.stringify({ qualificationStatus: 'pending', disqualificationReason: '' }));
   assert.equal(audit.values[3], JSON.stringify({
