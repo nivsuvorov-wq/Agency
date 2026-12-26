@@ -18,24 +18,31 @@ curl --fail --silent --show-error --location \
   --output "$ARTIFACTS_JSON"
 
 PREFIX="key-os-test-diagnostics-$GITHUB_SHA-node-"
-mapfile -t ARTIFACT_IDS < <(node --input-type=module - "$ARTIFACTS_JSON" "$PREFIX" <<'NODE'
+mapfile -t ARTIFACTS < <(node --input-type=module - "$ARTIFACTS_JSON" "$PREFIX" <<'NODE'
 import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const prefix = process.argv[3];
 for (const artifact of data.artifacts || []) {
-  if (!artifact.expired && artifact.name.startsWith(prefix)) console.log(artifact.id);
+  if (!artifact.expired && artifact.name.startsWith(prefix)) {
+    console.log(artifact.id + '\t' + artifact.name);
+  }
 }
 NODE
 )
 
-if [ "${#ARTIFACT_IDS[@]}" -eq 0 ]; then
+if [ "${#ARTIFACTS[@]}" -eq 0 ]; then
   echo "No matching test-diagnostics artifacts found for this workflow run."
   exit 0
 fi
 
-for artifact_id in "${ARTIFACT_IDS[@]}"; do
-  archive="$OUT_DIR/artifact-$artifact_id.zip"
-  destination="$OUT_DIR/artifact-$artifact_id"
+for artifact in "${ARTIFACTS[@]}"; do
+  IFS=$'\t' read -r artifact_id artifact_name <<< "$artifact"
+  if [[ ! "$artifact_name" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    echo "Refusing unexpected artifact name: $artifact_name" >&2
+    exit 1
+  fi
+  archive="$OUT_DIR/$artifact_name.zip"
+  destination="$OUT_DIR/$artifact_name"
   mkdir -p "$destination"
   curl --fail --silent --show-error --location \
     -H "Authorization: Bearer $GITHUB_TOKEN" \
@@ -51,4 +58,4 @@ for artifact_id in "${ARTIFACT_IDS[@]}"; do
   rm -f "$archive"
 done
 
-echo "Downloaded ${#ARTIFACT_IDS[@]} matching diagnostic artifact(s)."
+echo "Downloaded ${#ARTIFACTS[@]} matching diagnostic artifact(s)."
