@@ -8105,3 +8105,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Current PR head before this Release Control update: `510827f597780fc67f5737e58e86c56027a797c4`; base `72a5102943efe884ea0528a8b697bed54ad03550`; Draft/Open/Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G328 exit result: AUTHENTICATED_FIRST_SLICE_CRM_UI_IMPLEMENTED / CONTRACT_TEST_ADDED_NOT_YET_CI_VERIFIED / FULL_BROAD_MATRIX_NOT_GREEN / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+### G329 — CRM browser acceptance failure triage and first-slice UI correction (2026-12-26)
+
+- Inspected all failed jobs in source-tree workflow run `51920835399` for PR head `7df7f3acdcf1db2a430a36aade1bda839ab7fbe2`. The run completed **FAILURE**; no failures are reclassified as passes.
+- Focused employee provisioning tests passed on Node 22.23.4, 24 and 26. Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, opaque-session resolver checks and native Argon2id checks also passed across the Node matrix.
+- The credential lifecycle/PostgreSQL job completed the CLI and credential lifecycle assertions successfully, including immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding. Its later Chromium browser phase failed while waiting for the old UI heading.
+- The first-agency Chromium job also failed because the browser harness still expected a retired workspace heading and legacy manager assignment controls. The current UI uses a lead list/detail view, an explicit assignment-preview step and a task navigation view.
+- The UI source review found a genuine first-slice defect: lead detail rendering referenced an undeclared `contact` variable. This is corrected to render the scoped lead projection directly. Manager lead labels are also now role-aware and do not use contact identity; agent labels may use the contact name.
+- The BFF integration test was still requesting `/api/crm/contacts/:id`, while the shipped first-slice UI and BFF allowlist use the scoped `GET /api/crm/leads/:id` detail projection. The test now verifies the supported lead-detail route rather than requiring an unsupported endpoint.
+- Updated the Chromium fixture to exercise the actual UI contract: manager opens a lead, previews assignment, selects an agent and submits; agent opens the assigned lead, sees contact fields, records an interaction, then verifies the follow-up in My Tasks. The UI contract test is now included in the focused CRM UI/BFF CI command.
+- Follow-up commits: `19afe7b249e91566b6f1b91b4d1bf43ee8079021` (undefined contact reference), `20878855e5eaf6fe6d5ce96b1e0befd27164d2ed` (browser flow aligned), `691a403bae402f8e88b73d3852660d6ff31add0d` (BFF scoped lead-detail contract), `2841cf2997258ce129f2181f8e71eaf5dbf21780` (manager contact-identity boundary), `2bfa73049e35fb830f9933a19eb093eec6ba7d82` (manager browser assertion), `6043d4333d886f2a4d2ad42a0f269d53ef899f70` (contract guard), and `71bce556a46ec93185c7f8e904b860298df1363b` (focused CI includes CRM UI contract).
+- New workflow run `51921561208` was created for the corrected code. At this checkpoint GitHub reported it pending with no jobs listed. No test result is claimed for these corrections until its jobs and logs are inspected.
+- Broad Event Core and Local Admin source/unit suites remain failed on the previous run. Examples include tests referencing absent active-path migration files (058/074), stale catalogue/calendar contracts and deferred legacy UI surfaces. These remain visible; no tests were removed, skipped, weakened, filtered or quarantined.
+- PR #219 snapshot before this Release Control update: `71bce556a46ec93185c7f8e904b860298df1363b`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G329 exit result: PROVISIONING_AND_POSTGRES_MATRIX_PASS / CRM_UI_RUNTIME_DEFECT_FIXED_IN_SOURCE / BFF_AND_BROWSER_ACCEPTANCE_HARNESS_ALIGNED / REVERIFICATION_PENDING_RUN_51921561208 / BROAD_MATRIX_NOT_GREEN / PR219_DRAFT.**
