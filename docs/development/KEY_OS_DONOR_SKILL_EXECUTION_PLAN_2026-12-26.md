@@ -432,3 +432,10 @@ Before continuing preflight implementation, completed problem-specific research.
 - Research result prevents a scope mistake: identity matching and record merging are separate problems. Mature merge workflows are not justification to enable merge. No probabilistic model is warranted by current first-agency evidence.
 
 **Next execution step:** inspect the preflight implementation already present on branch against §5 gates in the research document, add failing tests for each unmet gate, then implement only the required corrections. No review queue, fuzzy matching, merge/unmerge, or index retirement in this pilot.
+
+
+## 22. Pilot 4D review checkpoint (G398)
+
+Source review confirmed the current preflight's read-only repeatable-read transaction, deterministic ordering, PII-minimized report, separate identity dimensions and partial-overlap conflicts. It also exposed concrete acceptance gaps: format validation is explicitly not performed (notably email-v1 accepts any non-empty string after trim/lowercase); no mutually exclusive clean/unusable/collision row reconciliation is returned; the full synthetic oracle is not covered as one reconciled matrix; and dedicated PG16 preflight execution on migration 026 is not yet evidenced. The server's `tests/*.test.mjs` command does discover the preflight test file.
+
+Next step remains problem → validator/normalization contract research → donor/test-oracle review → failing tests → implementation. Inspect existing validation contracts and migration-007 semantics before choosing any validation rule. If no owner-approved format policy exists, report values as unassessed and block cutover readiness; do not invent validation semantics. Preserve read-only transaction, PII minimization, legacy indexes and Issue #33 decision boundary.
