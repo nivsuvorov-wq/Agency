@@ -21,6 +21,12 @@ test('Event Core authenticated sessions mount the CRM workspace, not the synthet
   assert.match(auth, /keyos:authenticated/);
 });
 
+test('manager-facing lead labels never use contact identity', () => {
+  assert.match(workspace, /const mayViewContact = crmState\.user\?\.role !== 'manager'/);
+  assert.match(workspace, /crmLeadLabel\(lead\)/);
+  assert.doesNotMatch(workspace, /contact\?\.name/);
+});
+
 test('first-slice CRM navigation and reads are role-scoped through Event Core endpoints', () => {
   assert.match(workspace, /\/api\/crm\/me/);
   assert.match(workspace, /\/api\/crm\/leads\?/);
