@@ -7,6 +7,7 @@ const REQUIRED_AUTHORIZATION_POLICIES = Object.freeze([
   'authorizeProvisionEmployee',
   'authorizeIssueActivationToken',
   'authorizeIssuePasswordResetToken',
+  'authorizeIssueTemporaryPassword',
   'authorizeDeactivateEmployee'
 ]);
 
@@ -58,6 +59,7 @@ export function createEmployeeCredentialRuntime({
     authorizeProvisionEmployee: authorizationPolicies.authorizeProvisionEmployee,
     authorizeIssueActivationToken: authorizationPolicies.authorizeIssueActivationToken,
     authorizeIssuePasswordResetToken: authorizationPolicies.authorizeIssuePasswordResetToken,
+    authorizeIssueTemporaryPassword: authorizationPolicies.authorizeIssueTemporaryPassword,
     authorizeDeactivateEmployee: authorizationPolicies.authorizeDeactivateEmployee
   });
 
