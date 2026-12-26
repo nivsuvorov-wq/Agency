@@ -20,4 +20,13 @@ BEGIN
 END
 $$;
 
+CREATE TABLE IF NOT EXISTS key_lead_status_commands (
+  actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
+  request_id text NOT NULL CHECK (length(request_id) BETWEEN 1 AND 200),
+  payload_hash char(64) NOT NULL,
+  result jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (actor_id, request_id)
+);
+
 COMMIT;
