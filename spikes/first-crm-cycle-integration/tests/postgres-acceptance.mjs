@@ -144,7 +144,9 @@ try {
   ]) {
     await client.query(await migration(name));
   }
-  console.log('PASS: canonical Event Core migrations 001–009 applied in order');
+  // The active manager manual-intake command requires the buyer request discriminator.
+  await client.query(await migration('022_lead_request_type_purchase.sql'));
+  console.log('PASS: canonical Event Core migrations 001–009 plus the active 022 intake contract applied');
 
   // Apply the assignment proof on top of the canonical schema.
   const assignmentSql = await readFile(new URL('../../lead-assignment/sql/001_lead_assignment.sql', import.meta.url), 'utf8');
