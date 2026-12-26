@@ -412,3 +412,17 @@ This addendum supersedes earlier statements in this draft that qualification wri
 
 **Implementation and verification boundary:** this approved slice uses existing schema fields and adds no migration or duplicate aggregate. Unit, HTTP, BFF, browser and PostgreSQL acceptance tests are being run on PR #219. The broad legacy source-tree suite remains a separate release gate; this feature is not production-ready until its current-head checks pass and the remaining release gates are addressed.
 
+
+
+## Current candidate-source correction — 2026-12-26 (G406)
+
+The source statements in §§2 and 10 that manual lead creation accepts caller-selected operational statuses are superseded for the current candidate branch:
+
+- `manual-lead-repository.mjs` now hard-codes `status='new'` in the INSERT and does not accept a caller-selected initial status.
+- The active qualification command is implemented under owner-approved addendum D-LC-01. It updates only `qualification_status` and `disqualification_reason`, with audit; it does not mutate operational status.
+- Current `crm-http.mjs` has the qualification route but no operational `/status` transition route. Current `crm-repository.mjs` has the qualification command but no operational status-transition command.
+- Therefore the operational transition graph, close/reopen permissions, operational close reason and open-task disposition remain the actual owner-decision blockers. Do not treat the manual-create status bypass as a current defect or add a generic status PATCH.
+
+Source provenance: candidate `manual-lead-repository.mjs` blob `863fefc862b0a926919299962454628369f49088`; `crm-repository.mjs` blob `428f720ff03a1802c9ffc479b5e30eddc6f7c31f`; `crm-http.mjs` blob `0890a8f81d213a9eabf46e5600395a30a35aa6d6`.
+
+Problem-specific skills/donor review and the candidate decision package are recorded in `docs/development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md`. This is a source reconciliation and research note only: no operational transition policy was approved and no source, schema, API, UI, permission, test or migration was changed.
