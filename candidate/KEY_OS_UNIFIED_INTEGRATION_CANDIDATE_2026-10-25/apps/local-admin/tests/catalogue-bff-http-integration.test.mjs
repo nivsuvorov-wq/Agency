@@ -85,7 +85,7 @@ test('Local Admin BFF forwards only allowlisted developer catalogue GET and POST
   }
   assert.equal(ready, true, 'Local Admin BFF must start in Event Core auth mode');
 
-  const origin = base;
+  const origin = 'https://crm.local';
   const cookie = '__Host-key_os_session=' + 'S'.repeat(43);
   const csrf = 'C'.repeat(43);
   const listed = await fetch(base + '/api/crm/catalog/developers?limit=20', {
