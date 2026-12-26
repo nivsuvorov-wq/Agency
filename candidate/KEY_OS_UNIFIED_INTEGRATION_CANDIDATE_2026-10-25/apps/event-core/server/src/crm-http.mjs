@@ -236,6 +236,21 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
       if (interactionMatch) {
+        if (method === 'GET') {
+          if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
+          if (principal.role !== 'manager' || !await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
+          let timelineAllowed = false;
+          try { timelineAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'interaction.read.agency', { resourceType: 'lead', resourceId: interactionMatch[1] }) === true; }
+          catch { timelineAllowed = false; }
+          if (!timelineAllowed) return fail(403, 'forbidden');
+          if (!crmRepository || typeof crmRepository.listLeadInteractionsForManager !== 'function') return fail(404, 'not_found');
+          const limit = parseLimit(url.searchParams.get('limit'));
+          if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
+          const lead = await leadRepository.getLeadForManager(principal, interactionMatch[1]);
+          if (!lead) return fail(404, 'not_found');
+          const items = await crmRepository.listLeadInteractionsForManager(principal, interactionMatch[1], { limit });
+          return json(200, { items });
+        }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
         if (!crmRepository || typeof crmRepository.recordInteractionAndCreateTask !== 'function') {
@@ -312,6 +327,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: result });
       }
 
+      const relationsMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/relations$/);
+      if (relationsMatch && method === 'GET') {
+        if (!UUID.test(relationsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
+        if (!crmRepository || typeof crmRepository.listLeadRelations !== 'function') return fail(404, 'not_found');
+        const item = await crmRepository.listLeadRelations(principal, relationsMatch[1]);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
       const buyerMatchingMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-matching$', 'i'));
       if (buyerMatchingMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
