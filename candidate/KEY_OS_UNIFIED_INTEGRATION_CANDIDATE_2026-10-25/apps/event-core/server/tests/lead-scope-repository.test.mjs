@@ -54,7 +54,12 @@ test('manager workload summary is a single aggregate without lead or contact row
   const manager = { userId: agentId, role: 'manager', active: true };
   const expected = {
     totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 1,
-    agents: [{ id: otherId, displayName: 'Agent Two', email: 'agent2@example.test', total: 1, active: 1, qualified: 1, closed: 0 }]
+    openTasksForInactiveOwners: 2,
+    agents: [{
+      id: otherId, displayName: 'Agent Two', email: 'agent2@example.test',
+      total: 1, active: 1, qualified: 1, closed: 0,
+      openTasks: 3, overdueTasks: 1, dueTodayTasks: 2
+    }]
   };
   const repo = createLeadScopeRepository({
     async query(sql, values) { captured = { sql, values }; return { rows: [expected] }; }
