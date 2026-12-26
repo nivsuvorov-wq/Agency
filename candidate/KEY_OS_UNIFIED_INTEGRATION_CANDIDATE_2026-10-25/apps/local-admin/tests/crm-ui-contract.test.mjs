@@ -109,6 +109,24 @@ test('manager reassignment requires an explicit recipient for every open task', 
   assert.match(workspace, /requestId,\s*reason,\s*taskHandoffs/);
 });
 
+test('manager assignment preview ignores stale results after lead or view changes', () => {
+  assert.match(workspace, /assignmentRequestSequence: 0/);
+  const start = workspace.indexOf('async function crmAssignmentPreview()');
+  const end = workspace.indexOf('async function crmLoadWorkload()', start);
+  assert.ok(start >= 0 && end > start);
+  const preview = workspace.slice(start, end);
+  assert.match(preview, /const selectionSequence = crmState\.selectedLeadRequestSequence/);
+  assert.match(preview, /const requestSequence = \+\+crmState\.assignmentRequestSequence/);
+  assert.match(preview, /crmState\.selectedLead\?\.lead_id === leadId/);
+  assert.match(preview, /crmState\.view === 'leads' && crmState\.user\?\.role === 'manager'/);
+  assert.ok((preview.match(/if \(!isCurrent\(\)\) return;/g) || []).length >= 3);
+  assert.match(preview, /if \(isCurrent\(\) && target\.isConnected\)/);
+  assert.match(preview, /if \(crmState\.view === 'leads' && crmState\.selectedLead\?\.lead_id === leadId\) await crmOpenLead\(leadId\)/);
+  assert.match(workspace, /async function crmOpenLead\(id\) \{\s*crmState\.assignmentRequestSequence \+= 1;/);
+  assert.match(workspace, /async function crmLoadLeads\([\s\S]*?crmState\.assignmentRequestSequence \+= 1;/);
+  assert.match(workspace, /async function crmSetView\(view\)[\s\S]*?crmState\.assignmentRequestSequence \+= 1;/);
+});
+
 test('task completion uses the named status endpoint and never permits reopening from the UI', () => {
   assert.match(workspace, /\/status/);
   assert.match(workspace, /status: 'completed'/);
