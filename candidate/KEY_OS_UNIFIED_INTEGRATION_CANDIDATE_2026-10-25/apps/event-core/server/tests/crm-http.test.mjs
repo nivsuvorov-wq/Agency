@@ -905,3 +905,25 @@ test('manager qualification corrections use the manager principal and do not acc
     body: { qualificationStatus: 'qualified' }
   })).status, 403);
 });
+
+
+test('qualification validation failures retain actionable reason without leaking repository details', async () => {
+  const agent = harness({
+    authorizeAction: async (_principal, action) => action === 'lead.qualification.update',
+    crmRepository: {
+      async updateLeadQualification() {
+        throw Object.assign(new Error('disqualification_reason_required'), {
+          code: 'KEY_CRM_VALIDATION_ERROR'
+        });
+      }
+    }
+  });
+  const response = await agent.handler({
+    method: 'PATCH',
+    url: '/api/crm/leads/' + leadId + '/qualification',
+    requestId: 'qualification-validation-1',
+    body: { qualificationStatus: 'disqualified', disqualificationReason: '' }
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(response.body, { error: 'disqualification_reason_required' });
+});
