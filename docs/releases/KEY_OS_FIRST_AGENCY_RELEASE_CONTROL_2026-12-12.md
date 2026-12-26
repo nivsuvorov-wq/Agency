@@ -8555,3 +8555,13 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No local test run is claimed. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G356 exit result: EVENT_CORE_TEST_PARSE_FIXED / FIRST_SLICE_CRM_CONTRACT_PASS / POSTGRES_ACCEPTANCE_PASS / LEGACY_BROAD_SUITES_STILL_RED / TWO_CI_JOBS_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G357 — final status of parser-fix workflow (2026-12-26)
+
+- Workflow `51934695420` completed. Employee credential lifecycle and real PostgreSQL browser acceptance completed successfully. Chromium browser acceptance, CRM UI/BFF contract acceptance, Event Core and Local Admin PostgreSQL acceptance (Node 22/24/26), provisioning, opaque-session and native Argon2id focused jobs all completed successfully.
+- All three source integrity/unit/build matrix jobs (Node 22, 24 and 26) completed with failure due to the broader retained Event Core and Local Admin test suites. The Node 24 diagnostics and exact counts are recorded in G356. The test parser repair itself is verified: the Event Core test file executed, with no SyntaxError.
+- The PR is not green and is not production-ready. No tests were removed, skipped, weakened, filtered or quarantined. No local test run is claimed.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G357 exit result: PARSER_FIX_CI_VERIFIED / FIRST_SLICE_BROWSER_AND_POSTGRES_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_MATRIX_RED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
