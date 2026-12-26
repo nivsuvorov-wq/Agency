@@ -9305,3 +9305,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No merge, no main changes, no production deployment. Existing broad Source Tree deferred/legacy failures remain separate release blockers.
 
 **G407 result: OWNER_POLICY_APPROVED / IMPLEMENTATION_AUTHORIZED_ON_PR219_ONLY / TDD_REQUIRED / MAIN_UNCHANGED / PR219_DRAFT / NOT_PRODUCTION_READY.**
+
+### G408 — operational lead status command, HTTP/BFF and agent workspace implementation (2026-12-26)
+
+**Implementation on the candidate branch**
+- Added `createCrmRepository().transitionLeadStatus`: trusted actor reload, role/assignment scope under the lead lock, independent `lifecycle_version`, allowed transition graph, required close/reopen reason, open-task close guard, append-only audit in the same transaction, and command receipt idempotency using the existing `key_lead_status_commands` table.
+- Existing migration 028 and manifest already provide `lifecycle_version` and the command receipt table. No additional migration was added. Migration-runner unit fixtures were corrected to include the already-manifested 028 migration.
+- Added `PATCH /api/crm/leads/:id/status`, strict payload validation, CSRF/Origin enforcement, resource-scoped `lead.status.start`, `.close` and `.reopen` action selection. The route reads the scoped current status to select the correct named action; repository repeats the definitive checks under lock.
+- Added the protected Local Admin BFF route and agent/manager lead-detail controls. The UI sends the expected lifecycle version, requires reason for close/reopen, waits for server confirmation, and handles stale-version/open-task conflicts. Legacy `qualified` remains read-only.
+- Added focused repository tests, HTTP contract tests, BFF allowlist tests, UI contract tests, and mounted PostgreSQL 16 HTTP acceptance for agent start, cross-agent denial, manager start on an unassigned lead, open-task close blocking, task completion, agent close, agent reopen denial, manager reopen, audit count and lifecycle-dimension isolation.
+
+**Verification state**
+- Exact branch head after the implementation commits: CI workflows were queued/pending at the last read. No pass result is claimed yet.
+- No local checkout or local PostgreSQL test was run in this pass. Wait for exact-head Fast Feedback, Local Admin authentication UI, Source Tree, Event Core PG16 and migration-runner results; inspect failures and fix without weakening tests or gates.
+- Existing broad Source Tree deferred/legacy failures remain independent release blockers unless exact-head logs demonstrate otherwise.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged; no production migration/deployment.
+
+**G408 result: STATUS_COMMAND_AND_UI_IMPLEMENTED_ON_CANDIDATE / TESTS_ADDED / EXACT_HEAD_CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
