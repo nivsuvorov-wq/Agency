@@ -166,3 +166,34 @@ Reviewed:
 **Skill disposition:** Atomic's `backend-dev` guidance for Supabase Edge Functions and RLS is stack-specific; adapt only its auth-before-handler and atomic multi-table mutation checks. Its `writing-migrations` skill is a specialized deploy-time Supabase worktree process, not a general PostgreSQL migration skill; reject for KEY OS migration-runner work.
 
 **Decision:** ADAPT transaction boundaries, explicit relationship inventory and narrow relation-array tests; REJECT destructive merge semantics and runtime/code/skill installation. Manual merge remains gated by Issue #33 and is not part of Pilot 4D.
+
+
+## 7. Validation donor review — G402 follow-through
+
+This review is deliberately separate from the exact-match/deduplication decision. The current issue is inconsistent writer validation, not a request to add a new validation policy.
+
+### 7.1 `libphonenumber-js` (MIT) — ADAPT as a future evaluation candidate, not installed
+
+Source: https://github.com/catamphetamine/libphonenumber-js (primary project repository is now GitLab: https://gitlab.com/catamphetamine/libphonenumber-js); documentation reviewed 2026-12-26:
+- `isPossible()` checks parseability and number length, not whether the digit pattern is valid.
+- `isValid()` checks length plus digit-pattern metadata.
+- Default `min` metadata omits precise digit-pattern regexes, so `isValid()` effectively behaves like a length check; `max` metadata adds the more complete patterns.
+- National-format parsing requires a default country/region; international numbers can carry a calling code.
+- The project warns that strict metadata can become stale as number ranges are assigned, potentially rejecting newly valid numbers.
+
+**KEY OS decision:** do not add it until the owner defines supported countries, default region, extensions, and whether the business needs "possible" or stricter "valid" semantics. Its APIs are useful precisely because those two meanings are distinct; a generic 5–20 digit guard is not equivalent to either. No dependency added.
+
+### 7.2 `validator.js` (MIT) — ADAPT validation-only concepts; REJECT its normalizer as an identity canonicalizer
+
+Source: https://github.com/validatorjs/validator.js; documentation reviewed 2026-12-26:
+- `isEmail` has explicit options (including TLD requirement, UTF-8 local part, IP-domain allowance and display-name handling); the accepted grammar is therefore a policy choice.
+- `normalizeEmail` is a sanitizer/normalizer, not a validator.
+- Its default lowercasing of the local part may conflict with the theoretical case-sensitive local-part behavior allowed by SMTP; it must not silently define KEY OS identity equality.
+
+**KEY OS decision:** keep syntax validation separate from canonical identity normalization. If an email policy is approved, evaluate a validation-only adapter with an explicit option set and characterization corpus. Do not replace `email-v1` or change the shared-identifier equality key by adopting a library default. No dependency added.
+
+### 7.3 Current writer contract — characterized, not unified
+
+The existing manual writer tests already assert its current 5–20 normalized-digit phone guard and basic email-shape regex. New provider writer characterization tests assert that the provider path currently accepts a non-empty four-digit normalized phone and malformed non-empty email text, because its versioned transforms are not validators. These tests document behavior; they do not declare it desirable or freeze a future policy.
+
+**Next gate:** owner decision on supported phone regions/default region, extensions, and validation strictness. Until then, no validator dependency, no change to provider/manual acceptance behavior, and no "valid contact" or migration-ready claim. Keep the legacy preflight's `formatValidation: not_performed`.
