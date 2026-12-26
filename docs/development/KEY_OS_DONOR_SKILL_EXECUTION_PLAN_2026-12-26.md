@@ -517,3 +517,20 @@ The owner-approved operational status graph is implemented on PR #219 candidate 
 Exact-head CI was pending at the checkpoint. Next: read all workflow results for the latest branch HEAD; diagnose and fix failures without weakening tests; verify Event Core PG16 and migration-runner acceptance on Node 22/24/26; then update Release Control with exact run IDs and outcomes. Keep PR #219 Draft and `main` unchanged.
 
 **G408 exit result: IMPLEMENTATION_ADDED / EXACT_HEAD_VERIFICATION_PENDING / NO_MAIN_CHANGE / PR219_DRAFT.**
+
+
+## 30. G409 — operational lead status exact-head verification
+
+GitHub write access for the primary `nivsuvorov-wq` connection was restored. The current PR #219 candidate head at this checkpoint was `bd7c0ce489ec7fa74fb3077a449ba642f00c0a51`; `main` remains unchanged and PR #219 remains Draft/Open/Unmerged.
+
+The implementation and acceptance corrections are recorded in Release Control G409. The important test-process correction is that `lead-status-transition.test.mjs` is now part of `scripts/dev/test-fast.sh` CRM lane rather than depending only on the broad source-tree suite.
+
+Exact-head evidence:
+- Fast Feedback run #383: CRM and provisioning fast contracts pass on Node 22.23.4, 24 and 26; combined Node 24 runner passes.
+- Local Admin authentication UI run #2435 and CRM integration compatibility audit run #2372: success.
+- Source Tree run #3565: Event Core and Local Admin PostgreSQL 16 acceptance pass on Node 22.23.4, 24 and 26; CRM UI/BFF, Chromium, employee credential lifecycle/browser, migration runner, provisioning, opaque-session and Argon2id focused lanes pass.
+- Broad source-integrity/unit/build matrix remains failed on all three Node versions because deferred/legacy Event Core and Local Admin contracts remain unresolved. Keep these failures visible; do not weaken, skip or quarantine tests.
+
+Next work remains on the agreed donor/skill roadmap. Do not divert into unrelated legacy failures unless a failure is on an active first-slice path or a mandatory release gate. Preserve the donor/skill method: problem → compatible skill/method → donor evidence → Adopt/Adapt/Reject decision → one vertical implementation → focused and regression verification → Release Control update.
+
+**G409 status: LEAD_STATUS_FOCUSED_PATH_VERIFIED / BROAD_REGRESSION_BLOCKER_OPEN / PR219_DRAFT / MAIN_UNCHANGED.**
