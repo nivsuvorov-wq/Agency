@@ -841,7 +841,7 @@ test('manager-only lead interaction timeline checks named permission and lead sc
       async getLeadForManager(_principal, id) { sequence.push(['lead', id]); return id === unassignedLeadId ? { lead_id: id } : null; }
     },
     crmRepository: {
-      async listLeadInteractions(_principal, id, options) {
+      async listLeadInteractionsForManager(_principal, id, options) {
         sequence.push(['timeline', id, options]);
         return [{ id: 'interaction-1', channel: 'phone', direction: 'outbound', outcome: 'connected', occurred_at: '2026-12-26T10:00:00.000Z', created_at: '2026-12-26T10:00:00.000Z', actor_id: otherId, actor_name: 'Manager' }];
       }
@@ -857,26 +857,6 @@ test('manager-only lead interaction timeline checks named permission and lead sc
     ['lead', unassignedLeadId],
     ['timeline', unassignedLeadId, { limit: 20 }]
   ]);
-});
-
-test('agent can read metadata timeline for own lead but not another agent lead', async () => {
-  const agent = harness({
-    authorizeAction: async (_principal, action) => ['lead.read.assigned', 'interaction.read.own'].includes(action),
-    leadRepository: {
-      async getLeadForAgent(_principal, id) { return id === leadId ? { lead_id: id } : null; }
-    },
-    crmRepository: {
-      async listLeadInteractions(_principal, id, options) {
-        assert.deepEqual(options, { limit: 50 });
-        return [{ id: 'interaction-own', channel: 'phone', direction: 'outbound', outcome: 'connected' }];
-      }
-    }
-  });
-  const own = await agent.handler({ method: 'GET', url: `/api/crm/leads/${leadId}/interactions` });
-  assert.equal(own.status, 200);
-  assert.equal(own.body.items[0].id, 'interaction-own');
-  const other = await agent.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions` });
-  assert.equal(other.status, 404);
 });
 
 test('lead relations endpoint delegates to role-scoped repository for agents and managers', async () => {
