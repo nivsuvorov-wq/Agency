@@ -336,10 +336,6 @@ Do not append another dated essay. Edit the relevant status row or decision entr
 
 Every session-end update keeps one compact checkpoint in this control. Historical checkpoints are preserved in the archive; do not restore an old next action merely because it appears there.
 
-### Required session checkpoint format
-
-Every session-end update keeps one compact checkpoint in this control. Historical checkpoints are preserved in the archive; do not restore an old next action merely because it appears there.
-
 | Field | Current record |
 |---|---|
 | Active gate / item | No item is ACTIVE. 0B — Main-first source architecture reconciliation is DONE_SOURCE. |
