@@ -311,7 +311,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!actionAllowed) return fail(403, 'forbidden');
 
         const body = request?.body;
-        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask'];
+        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask', 'noNextActionReason'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowedBodyKeys.includes(key)) ||
             typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() ||
@@ -323,13 +323,26 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return fail(400, 'invalid_interaction_payload');
         }
         const nextTask = body.nextTask;
+        const noNextActionReason = body.noNextActionReason;
         const allowedTaskKeys = ['title', 'description', 'dueAt', 'priority'];
-        if (!nextTask || typeof nextTask !== 'object' || Array.isArray(nextTask) ||
+        if (nextTask != null && (typeof nextTask !== 'object' || Array.isArray(nextTask) ||
             Object.keys(nextTask).some(key => !allowedTaskKeys.includes(key)) ||
             typeof nextTask.title !== 'string' || typeof nextTask.dueAt !== 'string' ||
             (nextTask.description != null && typeof nextTask.description !== 'string') ||
-            (nextTask.priority != null && typeof nextTask.priority !== 'string')) {
+            (nextTask.priority != null && typeof nextTask.priority !== 'string'))) {
           return fail(400, 'invalid_next_task_payload');
+        }
+        if (nextTask != null && noNextActionReason != null) {
+          return fail(400, 'next_task_and_no_next_action_reason_are_mutually_exclusive');
+        }
+        if (nextTask == null &&
+            (typeof noNextActionReason !== 'string' || !noNextActionReason.trim() || noNextActionReason.length > 200 ||
+             body.outcome != null)) {
+          return fail(400, 'no_next_action_reason_required');
+        }
+        if (noNextActionReason != null &&
+            (typeof noNextActionReason !== 'string' || !noNextActionReason.trim() || noNextActionReason.length > 200)) {
+          return fail(400, 'invalid_no_next_action_reason');
         }
 
         // This read is the record-level scope check. The repository repeats the
@@ -350,13 +363,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           occurredAt: body.occurredAt,
           outcome: body.outcome,
           notes: body.notes,
-          nextTask: {
+          noNextActionReason,
+          ...(nextTask ? { nextTask: {
             title: nextTask.title,
             description: nextTask.description,
             dueAt: nextTask.dueAt,
             priority: nextTask.priority,
             assignedTo: principal.userId
-          }
+          } } : {})
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
