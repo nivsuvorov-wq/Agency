@@ -143,13 +143,11 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.equal(ready, true, 'Local Admin BFF must start in Event Core auth mode');
 
   const origin = base;
-  const activationPayload = { token: 'T'.repeat(43), password: 'a-valid-12-char-password' };
   const activation = await fetch(base + '/api/auth/activate', {
     method: 'POST', headers: { origin, 'content-type': 'application/json' },
-    body: JSON.stringify(activationPayload)
+    body: JSON.stringify({ token: 'T'.repeat(43), password: 'a-valid-12-char-password' })
   });
-  assert.equal(activation.status, 200);
-  assert.deepEqual(await activation.json(), { ok: true });
+  assert.equal(activation.status, 404, 'activation is deferred until the employee provisioning slice is active');
 
   const login = await fetch(base + '/api/auth/login', {
     method: 'POST', headers: { origin, 'content-type': 'application/json' },
@@ -163,26 +161,14 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.match(sessionCookie, /Secure/);
 
   const cookie = sessionCookie.split(';', 1)[0];
-  const employeePayload = {
-    displayName: 'Synthetic Agent', email: 'new-agent@example.test',
-    username: 'new.agent', role: 'agent',
-    idempotencyKey: '123e4567-e89b-42d3-a456-426614174000'
-  };
-  const employeeWithoutCsrf = await fetch(base + '/api/auth/employees', {
-    method: 'POST',
-    headers: { origin, cookie, 'content-type': 'application/json' },
-    body: JSON.stringify(employeePayload)
-  });
-  assert.equal(employeeWithoutCsrf.status, 403);
-  const employee = await fetch(base + '/api/auth/employees', {
+  const employeeProvisioning = await fetch(base + '/api/auth/employees', {
     method: 'POST',
     headers: {
       origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json'
     },
-    body: JSON.stringify(employeePayload)
+    body: JSON.stringify({ displayName: 'Synthetic Agent', email: 'new-agent@example.test', username: 'new.agent', role: 'agent', idempotencyKey: '123e4567-e89b-42d3-a456-426614174000' })
   });
-  assert.equal(employee.status, 202);
-  assert.deepEqual(await employee.json(), { ok: true, invitationSent: true });
+  assert.equal(employeeProvisioning.status, 404, 'employee provisioning remains deferred and must not appear wired before its vertical slice is complete');
 
   const noSession = await fetch(base + '/api/crm/me');
   assert.equal(noSession.status, 401);
@@ -258,7 +244,7 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
 
   assert.deepEqual(upstreamRequests.map(item => item.url), [
-    '/api/auth/activate', '/api/auth/login', '/api/auth/employees', '/api/crm/me',
+    '/api/auth/login', '/api/crm/me',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
     '/api/crm/attachments/upload-intents',
@@ -268,24 +254,22 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   for (const request of upstreamRequests) {
     assert.equal(request.origin, 'https://crm.local');
   }
-  assert.deepEqual(upstreamRequests[0].body, activationPayload);
-  assert.equal(upstreamRequests[2].cookie, cookie);
+  assert.equal(upstreamRequests[0].method, 'POST');
+  assert.deepEqual(upstreamRequests[0].body, { username: 'agent.one', password: 'a-valid-test-password' });
+  assert.equal(upstreamRequests[1].cookie, cookie);
   assert.equal(upstreamRequests[2].csrf, 'C'.repeat(43));
-  assert.deepEqual(upstreamRequests[2].body, employeePayload);
+  assert.equal(upstreamRequests[2].method, 'GET');
+  assert.equal(upstreamRequests[2].cookie, cookie);
+  assert.equal(upstreamRequests[3].method, 'POST');
   assert.equal(upstreamRequests[3].cookie, cookie);
-  assert.equal(upstreamRequests[4].csrf, 'C'.repeat(43));
-  assert.equal(upstreamRequests[4].method, 'GET');
+  assert.equal(upstreamRequests[3].csrf, 'C'.repeat(43));
+  assert.deepEqual(upstreamRequests[3].body, assignmentPayload);
+  assert.equal(upstreamRequests[4].method, 'POST');
   assert.equal(upstreamRequests[4].cookie, cookie);
+  assert.equal(upstreamRequests[4].csrf, 'C'.repeat(43));
+  assert.deepEqual(upstreamRequests[4].body, uploadIntentPayload);
   assert.equal(upstreamRequests[5].method, 'POST');
   assert.equal(upstreamRequests[5].cookie, cookie);
   assert.equal(upstreamRequests[5].csrf, 'C'.repeat(43));
-  assert.deepEqual(upstreamRequests[5].body, assignmentPayload);
-  assert.equal(upstreamRequests[6].method, 'POST');
-  assert.equal(upstreamRequests[6].cookie, cookie);
-  assert.equal(upstreamRequests[6].csrf, 'C'.repeat(43));
-  assert.deepEqual(upstreamRequests[6].body, uploadIntentPayload);
-  assert.equal(upstreamRequests[7].method, 'POST');
-  assert.equal(upstreamRequests[7].cookie, cookie);
-  assert.equal(upstreamRequests[7].csrf, 'C'.repeat(43));
   assert.deepEqual(upstreamRequests[7].body, {});
 });

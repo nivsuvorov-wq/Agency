@@ -391,3 +391,49 @@ test('CRM command rejects malformed resource UUIDs before opening a database con
   }
   assert.equal(pool.calls.length, 0, 'invalid UUIDs must be rejected before database access');
 });
+
+
+test('manager lead timeline read is scoped to one lead and bounded by limit', async () => {
+  const calls = [];
+  const pool = {
+    async query(sql, values) {
+      calls.push({ sql: String(sql), values });
+      return { rows: [{ id: 'interaction-1', channel: 'phone', direction: 'outbound', outcome: 'connected' }] };
+    }
+  };
+  const repository = createCrmRepository(pool);
+  const manager = { userId: 'c8b0d1e2-1234-4234-9234-123456789abc', role: 'manager', active: true };
+  const items = await repository.listLeadInteractionsForManager(manager, 'b8b0d1e2-1234-4234-9234-123456789abc', { limit: 25 });
+  assert.equal(items.length, 1);
+  assert.equal(Object.hasOwn(items[0], 'notes'), false, 'free-text interaction notes remain write-only pending content/retention policy');
+  assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
+  assert.doesNotMatch(calls[0].sql, /i\.notes/);
+  assert.match(calls[0].sql, /WHERE i\.lead_id=\$1::uuid/);
+  assert.match(calls[0].sql, /ORDER BY i\.occurred_at DESC, i\.id DESC/);
+  await assert.rejects(
+    repository.listLeadInteractionsForManager({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
+    error => error.status === 403
+  );
+});
+
+test('lead relation read enforces assignment for agents and hides contact PII from managers', async () => {
+  const calls = [];
+  const pool = {
+    async query(sql, values) {
+      calls.push({ sql: String(sql), values });
+      return { rows: [{ lead_id: values[0], contact_id: 'f8b0d1e2-1234-4234-9234-123456789abc', contact_name: null, contact_phone: null, contact_email: null, tasks: [] }] };
+    }
+  };
+  const repository = createCrmRepository(pool);
+  const manager = { userId: 'c8b0d1e2-1234-4234-9234-123456789abc', role: 'manager', active: true };
+  const item = await repository.listLeadRelations(manager, 'b8b0d1e2-1234-4234-9234-123456789abc');
+  assert.equal(item.contact_name, null);
+  assert.equal(item.contact_phone, null);
+  assert.match(calls[0].sql, /\$3='manager' OR l\.responsible_user_id=\$2::uuid/);
+  assert.match(calls[0].sql, /t\.assigned_to=\$2::uuid/);
+  assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', manager.userId, 'manager']);
+  await assert.rejects(
+    repository.listLeadRelations({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
+    error => error.status === 403
+  );
+});

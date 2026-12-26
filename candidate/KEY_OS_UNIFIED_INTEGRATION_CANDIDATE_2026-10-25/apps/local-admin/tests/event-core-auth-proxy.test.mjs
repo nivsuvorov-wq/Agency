@@ -250,3 +250,21 @@ test('lead operational status mutation is forwarded only through the protected C
   assert.equal((await proxy({ method: 'PATCH', url: url + '?force=true', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 400);
   assert.equal(calls.length, 1, 'unsupported method/query must never reach Event Core');
 });
+
+
+test('lead timeline and relation GET routes are narrowly allowlisted', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }});
+  const timeline = '/api/crm/leads/' + leadId + '/interactions?limit=25';
+  const timelineResult = await proxy({ method: 'GET', url: timeline, headers: { cookie: sessionCookie } });
+  assert.equal(timelineResult.status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + timeline);
+  const relations = '/api/crm/leads/' + leadId + '/relations';
+  assert.equal((await proxy({ method: 'GET', url: relations, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal((await proxy({ method: 'GET', url: relations + '?include=private', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'POST', url: relations, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken } })).status, 405);
+  assert.equal(calls.length, 2);
+});

@@ -401,6 +401,53 @@ export function createCrmRepository(pool) {
       } finally {
         client.release();
       }
+    },
+
+    async listLeadInteractionsForManager(principal, leadId, { limit = 50 } = {}) {
+      if (!principal || principal.active !== true || principal.role !== 'manager' ||
+          !UUID.test(principal.userId || '')) throw forbidden('manager_interaction_read_required');
+      const id = requiredUuid(leadId, 'lead_id');
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw badInput('invalid_limit');
+      const result = await pool.query(
+        `SELECT i.id, i.channel, i.direction, i.outcome,
+                i.occurred_at, i.created_at, i.actor_id,
+                COALESCE(NULLIF(u.display_name, ''), u.email) AS actor_name
+         FROM key_interactions i
+         JOIN key_leads l ON l.lead_id=i.lead_id
+         JOIN key_users u ON u.id=i.actor_id
+         WHERE i.lead_id=$1::uuid
+         ORDER BY i.occurred_at DESC, i.id DESC
+         LIMIT $2`,
+        [id, limit]
+      );
+      return result.rows;
+    },
+
+    async listLeadRelations(principal, leadId) {
+      if (!principal || principal.active !== true ||
+          !['agent', 'manager'].includes(principal.role) ||
+          !UUID.test(principal.userId || '')) throw forbidden('lead_relation_read_required');
+      const id = requiredUuid(leadId, 'lead_id');
+      const result = await pool.query(
+        `SELECT l.lead_id, l.contact_id,
+                CASE WHEN $3='agent' THEN c.name ELSE NULL END AS contact_name,
+                CASE WHEN $3='agent' THEN c.phone ELSE NULL END AS contact_phone,
+                CASE WHEN $3='agent' THEN c.email ELSE NULL END AS contact_email,
+                COALESCE((
+                  SELECT json_agg(json_build_object(
+                    'id', t.id, 'title', t.title, 'status', t.status,
+                    'dueAt', t.due_at, 'priority', t.priority
+                  ) ORDER BY t.due_at DESC, t.id DESC)
+                  FROM key_tasks t WHERE t.lead_id=l.lead_id AND ($3='manager' OR t.assigned_to=$2::uuid)
+                ), '[]'::json) AS tasks
+         FROM key_leads l
+         JOIN key_contacts c ON c.id=l.contact_id
+         WHERE l.lead_id=$1::uuid
+           AND ($3='manager' OR l.responsible_user_id=$2::uuid)
+         LIMIT 1`,
+        [id, principal.userId, principal.role]
+      );
+      return result.rows[0] ?? null;
     }
   };
 }

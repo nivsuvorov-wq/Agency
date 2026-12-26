@@ -427,7 +427,8 @@ test('unapproved write gates stop change events before delegated assignment hand
 
 test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
   const start = appSource.indexOf("if (createForm.id !== 'crmCreateLeadForm') return;");
-  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const nextHandler = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const end = nextHandler > start ? nextHandler : appSource.length;
   const handler = appSource.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(handler, /createForm\.dataset\.requestId \|\| \(createForm\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
@@ -437,7 +438,8 @@ test('manual lead creation retains the same idempotency key across retries and r
 
 test('lead detail update retains its idempotency key across ambiguous retries', () => {
   const start = appSource.indexOf("if (detailsForm.id !== 'crmLeadDetailsForm') return;");
-  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const nextHandler = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const end = nextHandler > start ? nextHandler : appSource.length;
   const handler = appSource.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(handler, /detailsForm\.dataset\.requestId \|\| \(detailsForm\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
@@ -447,7 +449,8 @@ test('lead detail update retains its idempotency key across ambiguous retries', 
 
 test('lead interaction form retains its idempotency key across ambiguous retries', () => {
   const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
-  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const nextHandler = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const end = nextHandler > start ? nextHandler : appSource.length;
   const handler = appSource.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(handler, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
@@ -457,7 +460,8 @@ test('lead interaction form retains its idempotency key across ambiguous retries
 
 test('lead interaction retries preserve the original occurredAt with the idempotency key', () => {
   const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
-  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const nextHandler = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const end = nextHandler > start ? nextHandler : appSource.length;
   const handler = appSource.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(handler, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);

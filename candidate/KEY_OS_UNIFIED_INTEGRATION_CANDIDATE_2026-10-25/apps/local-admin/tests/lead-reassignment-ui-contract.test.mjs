@@ -20,7 +20,8 @@ test('manager lead list exposes reassignment only for already assigned leads', (
   assert.match(renderer, /data-crm-reassign=/);
   assert.match(renderer, /data-crm-assign=/);
   assert.match(renderer, /lead\.responsible_user_id/);
-  assert.match(renderer, /if \(manager && selected\) detail \+= renderLeadReassignmentPanel\(selected\)/);
+  assert.match(renderer, /const actionsPanel = .*manager \? renderLeadReassignmentPanel\(selected\)/);
+  assert.match(renderer, /panel\('actions', actionsPanel\)/);
 });
 
 test('reassignment preview is fetched for one lead and discarded when its panel is replaced', () => {

@@ -137,3 +137,13 @@
 @media(max-width:720px){.crm-bm-grid{grid-template-columns:1fr}.crm-bm-wide{grid-column:auto}.crm-bm-item{grid-template-columns:1fr}.crm-bm-suggestion-head{display:block}}
 
 .crm-bm-importance{border:1px solid var(--line,#e1e5eb);border-radius:9px;padding:10px}.crm-bm-importance summary{cursor:pointer;font-size:12px;font-weight:650}.crm-bm-importance .crm-bm-grid{margin-bottom:2px}
+
+
+.crm-record-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:4px;border:1px solid var(--border,#dfe5ec);border-radius:12px;background:var(--surface-muted,#f6f8fa)}
+.crm-record-tabs button{border:0;border-radius:8px;padding:9px 13px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.crm-record-tabs button.active,.crm-record-tabs button[aria-selected="true"]{background:var(--surface,#fff);box-shadow:0 1px 3px rgba(20,30,45,.12);font-weight:600}
+.crm-timeline-item,.crm-relation-item{padding:12px 0;border-bottom:1px solid var(--border,#e6eaf0)}
+.crm-timeline-item:last-child,.crm-relation-item:last-child{border-bottom:0}
+.crm-timeline-item small,.crm-relation-item small{display:block;color:var(--muted,#667085);margin-top:4px}
+.crm-timeline-item p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.crm-relations h4{margin:16px 0 6px}

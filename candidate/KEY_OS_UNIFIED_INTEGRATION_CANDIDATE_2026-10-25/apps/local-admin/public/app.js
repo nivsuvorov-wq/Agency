@@ -162,7 +162,38 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+function writeCrmUrlState() {
+  const url = new URL(window.location.href), params = url.searchParams;
+  const recordId = crmState.selectedLeadId;
+  let recordTab='details';
+  recordTab=crmState.recordTab||recordTab;
+  
+  if (recordId) params.set('crmRecord', recordId); else params.delete('crmRecord');
+  if(recordId&&['details','actions','timeline','matching','relations'].includes(recordTab))params.set('crmRecordTab',recordTab);
+  else params.delete('crmRecordTab');
+  history.pushState({ crmRecord: recordId, crmRecordTab: recordTab }, '', url);
+}
+function readCrmUrlState() {
+  const params = new URLSearchParams(window.location.search);
+  const recordId = params.get('crmRecord');
+  const tab = params.get('crmRecordTab');
+  if (!['details','actions','timeline','matching','relations'].includes(tab)) return { recordId, recordTab:null };
+  return { recordId, recordTab: tab };
+}
+function restoreCrmWorkspaceUrlState() {
+  const parsed = readCrmUrlState();
+  const allowedTabs = crmState.user?.role==='agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
+  if (crmState.user?.role==='agent' && parsed.recordTab === 'timeline') parsed.recordTab = null;
+  
+  crmState.selectedLeadId = parsed.recordId && crmState.leads.some(item => item.lead_id === parsed.recordId) ? parsed.recordId : (crmState.leads[0]?.lead_id || null);
+  crmState.recordTab = allowedTabs.includes(parsed.recordTab) ? parsed.recordTab : 'details';
+}
+function writeCrmWorkspaceUrlState() {
+  const url = new URL(window.location.href);
+  if (crmState.view !== 'leads') ['crmRecord','crmRecordTab'].forEach(key=>url.searchParams.delete(key));
+  history.pushState({ crmView: crmState.view }, '', url);
+}
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -183,21 +214,53 @@ async function crmRequest(path, options = {}) {
   }
   return body;
 }
+let crmLeadListLoadSequence = 0;
+async function loadCrmLeads({ append = false, render = true } = {}) {
+  if (append && crmState.loadingMoreLeads) return;
+  const loadSequence = ++crmLeadListLoadSequence;
+  const before = append ? crmState.leadCursor : null;
+  if (append) {
+    crmState.loadingMoreLeads = true;
+    renderCrmWorkspace();
+  }
+  const params = new URLSearchParams({ limit: '50' });
+  if (before) params.set('before', before);
+  try {
+    const result = await crmRequest('/api/crm/leads?' + params.toString());
+    if (loadSequence !== crmLeadListLoadSequence) return;
+    const items = Array.isArray(result.items) ? result.items : [];
+    if (append) {
+      const known = new Set(crmState.leads.map(item => item.lead_id));
+      crmState.leads = crmState.leads.concat(items.filter(item => !known.has(item.lead_id)));
+    } else {
+      crmState.leads = items;
+    }
+    crmState.leadCursor = result.nextCursor || null;
+    crmState.hasMoreLeads = Boolean(result.nextCursor);
+  } catch (error) {
+    if (loadSequence === crmLeadListLoadSequence) crmState.error = error.message;
+  } finally {
+    if (loadSequence === crmLeadListLoadSequence) {
+      crmState.loadingMoreLeads = false;
+      if (render) renderCrmWorkspace();
+    }
+  }
+}
 async function loadBuyerMatching(leadId) {
-  if (!leadId) return;
-  const state = crmState.buyerMatching;
+  if (!leadId || crmState.view !== 'leads') return;
+  const state = crmState.buyerMatching, requestSequence = ++state.requestSequence;
   state.leadId = leadId; state.loading = true; state.error = ''; state.requirement = null; state.shortlist = []; state.suggestions = [];
   renderCrmWorkspace();
   try {
     const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/buyer-matching');
-    if (crmState.selectedLeadId !== leadId) return;
+    if (state.requestSequence !== requestSequence || crmState.selectedLeadId !== leadId || crmState.view !== 'leads') return;
     state.requirement = result.requirement || null;
     state.shortlist = Array.isArray(result.shortlist) ? result.shortlist : [];
     state.suggestions = Array.isArray(result.suggestions) ? result.suggestions : [];
   } catch (error) {
-    if (crmState.selectedLeadId === leadId) state.error = error.message;
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId && crmState.view === 'leads') state.error = error.message;
   } finally {
-    if (crmState.selectedLeadId === leadId) { state.loading = false; renderCrmWorkspace(); }
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId && crmState.view === 'leads') { state.loading = false; renderCrmWorkspace(); }
   }
 }
 function renderBuyerMatchingPanel(lead) {
@@ -317,6 +380,85 @@ function renderLeadReassignmentPanel(lead) {
     (state.needsRefresh ? '<button type="button" class="outline-button" data-crm-reassign-refresh>Обновить предпросмотр</button>' : '') +
     '</div></form></section>';
 }
+async function loadCrmLeadTimeline(leadId) {
+  if (!leadId || crmState.user?.role !== 'manager') return;
+  const state = crmState.timeline, requestSequence = ++state.requestSequence;
+  state.leadId = leadId; state.loading = true; state.error = ''; state.items = [];
+  renderCrmWorkspace();
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions?limit=50');
+    if (state.requestSequence !== requestSequence || crmState.selectedLeadId !== leadId) return;
+    state.items = Array.isArray(result.items) ? result.items : [];
+  } catch (error) {
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId) state.error = error.message;
+  } finally {
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId) {
+      state.loading = false;
+      renderCrmWorkspace();
+    }
+  }
+}
+async function loadCrmLeadRelations(leadId) {
+  if (!leadId) return;
+  const state = crmState.relations, requestSequence = ++state.requestSequence;
+  state.leadId = leadId; state.loading = true; state.error = ''; state.item = null;
+  renderCrmWorkspace();
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/relations');
+    if (state.requestSequence !== requestSequence || crmState.selectedLeadId !== leadId) return;
+    state.item = result.item || null;
+  } catch (error) {
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId) state.error = error.message;
+  } finally {
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId) {
+      state.loading = false;
+      renderCrmWorkspace();
+    }
+  }
+}
+function renderLeadTimelinePanel(lead) {
+  const state = crmState.timeline;
+  if (state.leadId !== lead.lead_id || state.loading) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-empty">Загружаем историю…</p></section>';
+  if (state.error) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-error" role="alert">' + esc(state.error) + '</p><button type="button" class="outline-button" data-crm-timeline-refresh>Повторить</button></section>';
+  const items = state.items.map(item => '<article class="crm-timeline-item"><div><strong>' + esc(item.channel) + ' · ' + esc(item.direction) + '</strong><small>' + esc(item.actor_name || 'Сотрудник') + ' · ' + esc(fmtDate(item.occurred_at, true)) + '</small></div>' +
+    (item.outcome ? '<p>' + esc(item.outcome) + '</p>' : '') + '</article>').join('');
+  return '<section class="crm-panel crm-timeline"><div class="crm-panel-heading"><h3>История взаимодействий</h3><button type="button" class="outline-button" data-crm-timeline-refresh>Обновить</button></div>' +
+    (items || '<p class="crm-empty">Взаимодействий пока нет.</p>') + '</section>';
+}
+function renderLeadRelationsPanel(lead) {
+  const state = crmState.relations;
+  if (state.leadId !== lead.lead_id || state.loading) return '<section class="crm-panel"><h3>Связанные записи</h3><p class="crm-empty">Загружаем связи…</p></section>';
+  if (state.error) return '<section class="crm-panel"><h3>Связанные записи</h3><p class="crm-error" role="alert">' + esc(state.error) + '</p><button type="button" class="outline-button" data-crm-relations-refresh>Повторить</button></section>';
+  const item = state.item;
+  if (!item) return '<section class="crm-panel"><h3>Связанные записи</h3><p class="crm-empty">Связанные записи не найдены.</p></section>';
+  const tasks = (Array.isArray(item.tasks) ? item.tasks : []).map(task => '<article class="crm-relation-item"><strong>' + esc(task.title) + '</strong><small>' + esc(task.status) + ' · ' + esc(fmtDate(task.dueAt, true)) + '</small></article>').join('');
+  const contact = item.contact_name
+    ? '<div class="crm-relation-item"><strong>' + esc(item.contact_name) + '</strong><small>' + esc(item.contact_phone || item.contact_email || 'Контакт без телефона и email') + '</small></div>'
+    : '<div class="crm-relation-item"><strong>Контакт связан с лидом</strong><small>Персональные данные доступны ответственному агенту.</small></div>';
+  return '<section class="crm-panel crm-relations"><div class="crm-panel-heading"><h3>Связанные записи</h3><button type="button" class="outline-button" data-crm-relations-refresh>Обновить</button></div>' +
+    '<h4>Контакт</h4>' + contact + '<h4>Задачи · ' + (Array.isArray(item.tasks) ? item.tasks.length : 0) + '</h4>' + (tasks || '<p class="crm-empty">Связанных задач нет.</p>') + '</section>';
+}
+function renderLeadStatusPanel(selected) {
+  const agent = crmState.user?.role === 'agent';
+  const manager = crmState.user?.role === 'manager';
+  let detail = '';
+  if (selected && (agent || manager) && ['new', 'in_progress', 'closed'].includes(selected.status) && Number.isSafeInteger(Number(selected.lifecycle_version))) {
+    const nextStatus = selected.status === 'new' ? 'in_progress' : selected.status === 'in_progress' ? 'closed' : (manager ? 'in_progress' : '');
+    if (nextStatus) {
+      const actionLabel = nextStatus === 'closed' ? 'Закрыть лид' : selected.status === 'closed' ? 'Повторно открыть лид' : 'Взять в работу';
+      const reasonRequired = nextStatus === 'closed' || selected.status === 'closed';
+      detail += '<form id="crmLeadStatusForm" class="crm-panel crm-status-form" data-lead-id="' + esc(selected.lead_id) + '" data-current-status="' + esc(selected.status) + '" data-lifecycle-version="' + esc(selected.lifecycle_version) + '">' +
+        '<div class="crm-panel-heading"><div><p class="eyebrow">РАБОЧИЙ СТАТУС</p><h3>Операционное состояние лида</h3></div></div>' +
+        '<input type="hidden" name="status" value="' + esc(nextStatus) + '">' +
+        '<label>Причина ' + (reasonRequired ? '*' : '(необязательно)') + '<input name="reason" maxlength="500" ' + (reasonRequired ? 'required' : '') + ' placeholder="' + (selected.status === 'closed' ? 'Почему лид открывается повторно' : 'Причина закрытия') + '"></label>' +
+        '<p class="crm-form-error" id="crmLeadStatusError" role="alert"></p>' +
+        '<button class="primary-button" type="submit">' + actionLabel + '</button>' +
+        '<p class="crm-hint">Квалификация и коммерческий результат не меняются. Закрытие невозможно, пока у лида есть открытые задачи.</p></form>';
+    }
+  }
+  return detail;
+}
+
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
@@ -367,7 +509,7 @@ function renderCrmWorkspace() {
       '<p class="crm-form-error" id="crmInteractionError" role="alert"></p><button class="primary-button" type="submit">Сохранить взаимодействие и задачу</button>' +
       '<p class="crm-hint">Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core.</p></form>';
     else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
-    detail = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
+    const detailsPanel = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
       esc((selected.request_type === 'purchase' ? 'Покупка · ' : 'Требует уточнения · ') + (selected.interest || 'Исторический запрос')) + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
       '</span></div><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
       '</dd></div>' + (manager
@@ -375,25 +517,26 @@ function renderCrmWorkspace() {
         : '<div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div>') + '<div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Потребность покупателя</dt><dd>' +
       esc(selected.interest || 'Не указана') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
-      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
+      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></section>';
+    const allowedTabs = manager ? ['details','actions','timeline','matching','relations'] : ['details','actions','matching','relations'];
+    if (!allowedTabs.includes(crmState.recordTab)) crmState.recordTab = 'details';
+    const activeTab = crmState.recordTab;
+    const tabLabels = { details: 'Данные', actions: 'Действия', timeline: 'История', matching: 'Подбор', relations: 'Связи' };
+    const tabs = '<nav class="crm-record-tabs" aria-label="Разделы карточки">' + allowedTabs.map(tab =>
+      '<button type="button" data-crm-record-tab="' + tab + '" aria-selected="' + (activeTab === tab ? 'true' : 'false') + '" class="' + (activeTab === tab ? 'active' : '') + '">' + tabLabels[tab] + '</button>'
+    ).join('') + '</nav>';
+    const panel = (name, html) => '<div data-crm-record-panel="' + name + '"' + (activeTab === name ? '' : ' hidden') + '>' + html + '</div>';
+    const actionsPanel = '<section class="crm-panel crm-actions"><h3>Действия по лиду</h3>' + interaction + renderLeadStatusPanel(selected) + (manager ? renderLeadReassignmentPanel(selected) : '') + '</section>';
+    const matchingPanel = selected.request_type === 'purchase'
+      ? renderBuyerMatchingPanel(selected)
+      : '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
+    detail = tabs +
+      panel('details', detailsPanel) +
+      panel('actions', actionsPanel) +
+      (manager ? panel('timeline', renderLeadTimelinePanel(selected)) : '') +
+      panel('matching', matchingPanel) +
+      panel('relations', renderLeadRelationsPanel(selected));
   }
-  if (selected && (agent || manager) && ['new', 'in_progress', 'closed'].includes(selected.status) && Number.isSafeInteger(Number(selected.lifecycle_version))) {
-    const nextStatus = selected.status === 'new' ? 'in_progress' : selected.status === 'in_progress' ? 'closed' : (manager ? 'in_progress' : '');
-    if (nextStatus) {
-      const actionLabel = nextStatus === 'closed' ? 'Закрыть лид' : selected.status === 'closed' ? 'Повторно открыть лид' : 'Взять в работу';
-      const reasonRequired = nextStatus === 'closed' || selected.status === 'closed';
-      detail += '<form id="crmLeadStatusForm" class="crm-panel crm-status-form" data-lead-id="' + esc(selected.lead_id) + '" data-current-status="' + esc(selected.status) + '" data-lifecycle-version="' + esc(selected.lifecycle_version) + '">' +
-        '<div class="crm-panel-heading"><div><p class="eyebrow">РАБОЧИЙ СТАТУС</p><h3>Операционное состояние лида</h3></div></div>' +
-        '<input type="hidden" name="status" value="' + esc(nextStatus) + '">' +
-        '<label>Причина ' + (reasonRequired ? '*' : '(необязательно)') + '<input name="reason" maxlength="500" ' + (reasonRequired ? 'required' : '') + ' placeholder="' + (selected.status === 'closed' ? 'Почему лид открывается повторно' : 'Причина закрытия') + '"></label>' +
-        '<p class="crm-form-error" id="crmLeadStatusError" role="alert"></p>' +
-        '<button class="primary-button" type="submit">' + actionLabel + '</button>' +
-        '<p class="crm-hint">Квалификация и коммерческий результат не меняются. Закрытие невозможно, пока у лида есть открытые задачи.</p></form>';
-    }
-  }
-  if (selected?.request_type === 'purchase') detail += renderBuyerMatchingPanel(selected);
-  else if (selected) detail += '<section class="crm-panel crm-empty-detail"><strong>Подбор покупателю недоступен</strong><p>Buyer Matching включён только для заявок с подтверждённым типом «покупка».</p></section>';
-  if (manager && selected) detail += renderLeadReassignmentPanel(selected);
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
       const open = task.status === 'open';
@@ -416,7 +559,8 @@ function renderCrmWorkspace() {
     '<div class="crm-layout"><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
     crmState.leads.length + ' загружено</span></div>' + createForm + '<label class="crm-search"><span>Поиск по интересу или источнику</span><input id="crmLeadSearch" type="search" placeholder="Начните вводить…"></label>' +
     '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') +
-    '</div><p class="crm-hint">Доступ к записям ограничивается Event Core на стороне PostgreSQL, а не фильтром интерфейса.</p></section>' +
+    '</div>' + (crmState.hasMoreLeads ? '<button type="button" class="outline-button crm-load-more" data-crm-load-more-leads ' + (crmState.loadingMoreLeads ? 'disabled' : '') + '>Загрузить ещё</button>' : '') +
+    '<p class="crm-hint">Доступ к записям ограничивается Event Core на стороне PostgreSQL, а не фильтром интерфейса.</p></section>' +
     '<div class="crm-side">' + detail + tasks + '</div></div>') +
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
@@ -463,9 +607,17 @@ function catalogFields(kind,item={}){
   return fields.join('');
 }
 function invalidateCrmWorkspaceReadRequests(nextSection) {
+  crmLeadListLoadSequence += 1;
+  crmState.loadingMoreLeads = false;
   const catalog = crmState.catalog;
   catalog.requestSequence += 1;
   catalog.loading = false;
+  crmState.timeline.requestSequence += 1;
+  crmState.timeline.loading = false;
+  crmState.relations.requestSequence += 1;
+  crmState.relations.loading = false;
+  crmState.buyerMatching.requestSequence += 1;
+  crmState.buyerMatching.loading = false;
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
@@ -555,11 +707,10 @@ async function loadCrmWorkspace() {
   try {
     const identity = await crmRequest('/api/crm/me');
     crmState.user = identity.user;
-    if (!['agent', 'manager'].includes(crmState.user?.role)) {
+    if (!crmState.user?.role === 'manager') {
       crmState.leads = []; crmState.tasks = [];
     } else {
-      const leads = await crmRequest('/api/crm/leads?limit=50');
-      crmState.leads = Array.isArray(leads.items) ? leads.items : [];
+      await loadCrmLeads({ append: false, render: false });
       if (crmState.user.role === 'manager') {
         const agents = await crmRequest('/api/crm/agents?limit=100');
         crmState.agents = Array.isArray(agents.items) ? agents.items : [];
@@ -568,7 +719,14 @@ async function loadCrmWorkspace() {
         const tasks = await crmRequest('/api/crm/tasks?limit=50');
         crmState.tasks = Array.isArray(tasks.items) ? tasks.items : [];
       } else crmState.tasks = [];
-      if (!crmState.leads.some(item => item.lead_id === crmState.selectedLeadId)) crmState.selectedLeadId = crmState.leads[0]?.lead_id || null;
+      const urlState = readCrmUrlState();
+      if (urlState.recordId && !crmState.leads.some(item => item.lead_id === urlState.recordId)) {
+        try {
+          const selected = await crmRequest('/api/crm/leads/' + encodeURIComponent(urlState.recordId));
+          if (selected.item) crmState.leads.unshift(selected.item);
+        } catch { /* An inaccessible deep link falls back to the scoped lead list. */ }
+      }
+      restoreCrmWorkspaceUrlState();
     }
   } catch (error) {
     crmState.error = error.message;
@@ -577,14 +735,31 @@ async function loadCrmWorkspace() {
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
-  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); }
+  } finally {
+    crmState.loading = false;
+    renderCrmWorkspace();
+    if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
+    if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
+    if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+  }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
+window.addEventListener('popstate', () => {
+  if (!crmState.user) return;
+  crmState.view = history.state?.crmView === 'catalog' ? 'catalog' : 'leads';
+  if (crmState.view === 'catalog') { renderCrmWorkspace(); loadRealEstateCatalog(); return; }
+  restoreCrmWorkspaceUrlState();
+  renderCrmWorkspace();
+  if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
+  if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
+  if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+});
 document.addEventListener('click', event => {
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
     const nextView=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
     invalidateCrmWorkspaceReadRequests(nextView);
+    if (nextView === 'catalog') writeCrmWorkspaceUrlState(); else writeCrmUrlState();
     if(crmState.view==='catalog')loadRealEstateCatalog();
     else renderCrmWorkspace();
     return;
@@ -660,6 +835,19 @@ document.addEventListener('submit', async event => {
 
 
 document.addEventListener('click', async event => {
+  if (event.target.closest('[data-crm-load-more-leads]')) { loadCrmLeads({ append: true }); return; }
+  const recordTab = event.target.closest('[data-crm-record-tab]');
+  if (recordTab) {
+    const tab = recordTab.dataset.crmRecordTab;
+    const allowed = crmState.user?.role === 'agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
+    if (!allowed.includes(tab)) return;
+    crmState.recordTab = tab;
+    writeCrmUrlState();
+    renderCrmWorkspace();
+    if (tab === 'timeline') loadCrmLeadTimeline(crmState.selectedLeadId);
+    if (tab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+    return;
+  }
   const reassignButton = event.target.closest('[data-crm-reassign]');
   if (reassignButton) {
     const leadId = reassignButton.dataset.crmReassign;
@@ -708,8 +896,17 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); loadBuyerMatching(crmState.selectedLeadId); return; }
+  if (open) {
+    crmState.selectedLeadId = open.dataset.crmOpen;
+    crmState.recordTab = 'details';
+    writeCrmUrlState();
+    renderCrmWorkspace();
+    loadBuyerMatching(crmState.selectedLeadId);
+    return;
+  }
   if (event.target.closest('[data-bm-refresh]')) { loadBuyerMatching(crmState.selectedLeadId); return; }
+  if (event.target.closest('[data-crm-timeline-refresh]')) { loadCrmLeadTimeline(crmState.selectedLeadId); return; }
+  if (event.target.closest('[data-crm-relations-refresh]')) { loadCrmLeadRelations(crmState.selectedLeadId); return; }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
@@ -848,11 +1045,13 @@ document.addEventListener('change', event => {
 document.addEventListener('input', event => {
   if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id)) {
     delete event.target.form.dataset.idempotencyKey;
+    delete event.target.form.dataset.occurredAt;
   }
 });
 document.addEventListener('change', event => {
   if (event.target.form?.id === 'crmInteractionForm') {
     delete event.target.form.dataset.idempotencyKey;
+    delete event.target.form.dataset.occurredAt;
   }
 });
 document.addEventListener('submit', async event => {
@@ -864,19 +1063,22 @@ document.addEventListener('submit', async event => {
   if (Number.isNaN(dueAt.getTime())) { errorNode.textContent = 'Укажите корректный срок следующей задачи.'; return; }
   button.disabled = true; errorNode.textContent = '';
   const idempotencyKey = form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID());
+  const occurredAt = form.dataset.occurredAt || (form.dataset.occurredAt = new Date().toISOString());
   try {
     await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions', {
       method: 'POST',
       body: { idempotencyKey, channel: data.get('channel'), direction: data.get('direction'),
-        occurredAt: new Date().toISOString(), outcome: data.get('outcome'), notes: data.get('notes'),
+        occurredAt, outcome: data.get('outcome'), notes: data.get('notes'),
         nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' } }
     });
     delete form.dataset.idempotencyKey;
+    delete form.dataset.occurredAt;
     toast('Взаимодействие и следующая задача сохранены атомарно.');
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
   finally { if (button.isConnected) button.disabled = false; }
 });
+
 
 document.addEventListener('submit', async event => {
   const form = event.target;

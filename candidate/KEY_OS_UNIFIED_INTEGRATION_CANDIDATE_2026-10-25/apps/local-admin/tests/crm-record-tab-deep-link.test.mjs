@@ -17,6 +17,7 @@ test('lead record URL writes the selected tab only for a selected record', () =>
   assert.match(writer, /recordTab='details'/);
   assert.match(writer, /if\(recordId&&\['details','actions','timeline','matching','relations'\]\.includes\(recordTab\)\)params\.set\('crmRecordTab',recordTab\)/);
   assert.match(writer, /'crmRecordTab'/);
+  assert.match(writer, /history\.pushState/);
 });
 
 test('lead record URL restores only recognized tab identifiers', () => {
@@ -26,7 +27,7 @@ test('lead record URL restores only recognized tab identifiers', () => {
   assert.match(reader, /recordTab:null/);
 });
 
-test('record-tab restoration preserves manager and agent visibility boundaries', () => {
+test('record-tab restoration preserves manager-only timeline visibility', () => {
   const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
   assert.match(restore, /crmState\.user\?\.role==='agent'/);
   assert.match(restore, /\['details','actions','timeline','matching','relations'\]/);
@@ -34,8 +35,29 @@ test('record-tab restoration preserves manager and agent visibility boundaries',
 });
 
 test('tab navigation creates a browser-history entry and section navigation clears lead tab state', () => {
-  const handler = sourceBetween("const recordTab = event.target.closest('[data-crm-record-tab]')", "if (event.target.closest('[data-crm-edit-details]'))");
-  assert.match(handler, /writeCrmWorkspaceUrlState\(\)/);
+  const handler = sourceBetween("const recordTab = event.target.closest('[data-crm-record-tab]')", "const reassignButton = event.target.closest('[data-crm-reassign]')");
+  assert.match(handler, /writeCrmUrlState\(\)/);
   assert.match(handler, /renderCrmWorkspace\(\)/);
   assert.match(app, /'crmRecord','crmRecordTab'\]\.forEach\(key=>url\.searchParams\.delete\(key\)\)/);
+});
+
+
+test('leaving the lead workspace invalidates in-flight timeline, relations and matching reads', () => {
+  const invalidation = sourceBetween('function invalidateCrmWorkspaceReadRequests(nextSection)', 'async function loadRealEstateCatalog');
+  assert.match(invalidation, /crmState\.timeline\.requestSequence\s*\+=\s*1/);
+  assert.match(invalidation, /crmState\.timeline\.loading\s*=\s*false/);
+  assert.match(invalidation, /crmState\.relations\.requestSequence\s*\+=\s*1/);
+  assert.match(invalidation, /crmState\.relations\.loading\s*=\s*false/);
+  assert.match(invalidation, /crmState\.buyerMatching\.requestSequence\s*\+=\s*1/);
+  assert.match(invalidation, /crmState\.buyerMatching\.loading\s*=\s*false/);
+});
+
+test('interaction retries preserve the original idempotency key and occurredAt until payload edits or success', () => {
+  const listeners = sourceBetween("document.addEventListener('input', event => {\n  if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id))", "document.addEventListener('change', event => {\n  if (event.target.form?.id === 'crmInteractionForm')");
+  assert.match(listeners, /delete event\.target\.form\.dataset\.idempotencyKey/);
+  assert.match(listeners, /delete event\.target\.form\.dataset\.occurredAt/);
+  const submit = sourceBetween("document.addEventListener('submit', async event => {\n  const form = event.target;\n  if (form.id !== 'crmInteractionForm') return;", "\n});");
+  assert.match(submit, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
+  assert.match(submit, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
+  assert.match(submit, /body: \{ idempotencyKey,[\s\S]*?occurredAt,/);
 });

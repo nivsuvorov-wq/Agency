@@ -827,3 +827,69 @@ test('closed-lead reopen uses the manager-only reopen action, not the start acti
     body: { status: 'in_progress', reason: 'Попытка агента', expectedLifecycleVersion: 3 }
   })).status, 403);
 });
+
+
+test('manager-only lead interaction timeline checks named permission and lead scope before reading', async () => {
+  const sequence = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => {
+      sequence.push(['authorize', action]);
+      return ['lead.read.agency', 'interaction.read.agency'].includes(action);
+    },
+    leadRepository: {
+      async getLeadForManager(_principal, id) { sequence.push(['lead', id]); return id === unassignedLeadId ? { lead_id: id } : null; }
+    },
+    crmRepository: {
+      async listLeadInteractionsForManager(_principal, id, options) {
+        sequence.push(['timeline', id, options]);
+        return [{ id: 'interaction-1', channel: 'phone', direction: 'outbound', outcome: 'connected', occurred_at: '2026-12-26T10:00:00.000Z', created_at: '2026-12-26T10:00:00.000Z', actor_id: otherId, actor_name: 'Manager' }];
+      }
+    }
+  });
+  const response = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions?limit=20` });
+  assert.equal(response.status, 200);
+  assert.deepEqual(Object.keys(response.body.items[0]).sort(), ['actor_id', 'actor_name', 'channel', 'created_at', 'direction', 'id', 'occurred_at', 'outcome']);
+  assert.equal(Object.hasOwn(response.body.items[0], 'notes'), false);
+  assert.deepEqual(sequence, [
+    ['authorize', 'lead.read.agency'],
+    ['authorize', 'interaction.read.agency'],
+    ['lead', unassignedLeadId],
+    ['timeline', unassignedLeadId, { limit: 20 }]
+  ]);
+});
+
+test('lead relations endpoint delegates to role-scoped repository for agents and managers', async () => {
+  const agent = harness({
+    crmRepository: {
+      async listLeadRelations(p, id) { return { lead_id: id, contact_name: p.role === 'agent' ? 'Client' : null, tasks: [] }; }
+    }
+  });
+  const agentResponse = await agent.handler({ method: 'GET', url: `/api/crm/leads/${leadId}/relations` });
+  assert.equal(agentResponse.status, 200);
+  assert.equal(agentResponse.body.item.contact_name, 'Client');
+
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    crmRepository: {
+      async listLeadRelations(p, id) { return { lead_id: id, contact_name: null, tasks: [] }; }
+    }
+  });
+  const managerResponse = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/relations` });
+  assert.equal(managerResponse.status, 200);
+  assert.equal(managerResponse.body.item.contact_name, null);
+});
+
+test('lead list returns a stable cursor for the next scoped page', async () => {
+  const agent = harness({
+    leadRepository: {
+      async listAssignedLeads(_principal, options) {
+        assert.deepEqual(options, { limit: 1, before: null });
+        return [{ lead_id: leadId, received_at: '2026-12-26T10:00:00.000Z' }];
+      }
+    }
+  });
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads?limit=1' });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.nextCursor, '2026-12-26T10:00:00.000Z|' + leadId);
+});
