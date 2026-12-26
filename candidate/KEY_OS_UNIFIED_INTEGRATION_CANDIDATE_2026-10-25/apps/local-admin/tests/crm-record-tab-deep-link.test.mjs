@@ -34,8 +34,8 @@ test('record-tab restoration preserves manager and agent visibility boundaries',
 });
 
 test('tab navigation creates a browser-history entry and section navigation clears lead tab state', () => {
-  const handler = sourceBetween("const recordTab = event.target.closest('[data-crm-record-tab]')", "if (event.target.closest('[data-crm-edit-details]'))");
-  assert.match(handler, /writeCrmWorkspaceUrlState\(\)/);
+  const handler = sourceBetween("const recordTab = event.target.closest('[data-crm-record-tab]')", "const reassignButton = event.target.closest('[data-crm-reassign]')");
+  assert.match(handler, /writeCrmUrlState\(\)/);
   assert.match(handler, /renderCrmWorkspace\(\)/);
   assert.match(app, /'crmRecord','crmRecordTab'\]\.forEach\(key=>url\.searchParams\.delete\(key\)\)/);
 });
