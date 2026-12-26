@@ -69,6 +69,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
   const managerId = randomUUID();
   const agentId = randomUUID();
   const otherAgentId = randomUUID();
+  const inactiveAgentId = randomUUID();
   const suffix = randomUUID();
   const usernames = {
     manager: 'http.manager.' + suffix.slice(0, 8),
@@ -91,6 +92,10 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
   await pool.query(
     "INSERT INTO key_users (id, email, display_name, role) VALUES ($1, $2, 'HTTP Acceptance Admin', 'admin')",
     [adminId, 'http-admin-' + suffix + '@example.test']
+  );
+  await pool.query(
+    "INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1, $2, 'HTTP Acceptance Inactive Agent', 'agent', false)",
+    [inactiveAgentId, 'http-inactive-agent-' + suffix + '@example.test']
   );
 
   const argon2Parameters = {
@@ -159,15 +164,18 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
   );
   const assignedLeadId = randomUUID();
   const otherLeadId = randomUUID();
+  const inactiveOwnerLeadId = randomUUID();
   await pool.query(
     `INSERT INTO key_leads
        (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
      VALUES
        ($1, $2, 'http-acceptance', $3, now(), $4::text, $4::uuid),
-       ($5, $6, 'http-acceptance', $7, now(), $8::text, $8::uuid)`,
+       ($5, $6, 'http-acceptance', $7, now(), $8::text, $8::uuid),
+       ($9, $10, 'http-acceptance', $11, now(), $12::text, $12::uuid)`,
     [
       assignedLeadId, contactA.rows[0].id, 'assigned-' + suffix, agentId,
-      otherLeadId, contactB.rows[0].id, 'other-' + suffix, otherAgentId
+      otherLeadId, contactB.rows[0].id, 'other-' + suffix, otherAgentId,
+      inactiveOwnerLeadId, contactB.rows[0].id, 'inactive-owner-' + suffix, inactiveAgentId
     ]
   );
   const unassignedLeadId = randomUUID();
@@ -284,6 +292,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.ok(agentLeadIds.includes(assignedLeadId));
     assert.equal(agentLeadIds.includes(unassignedLeadId), false, 'agent must not list the unassigned queue');
     assert.equal(agentLeadIds.includes(otherLeadId), false, 'agent must not list another agent\'s lead');
+    assert.equal(agentLeadIds.includes(inactiveOwnerLeadId), false, 'agent must not list a lead assigned to an inactive agent');
 
     const managerLeads = await fetch(baseUrl + '/api/crm/leads?limit=100', {
       headers: { cookie: managerSession.cookie }
@@ -292,6 +301,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     const managerLeadIds = (await managerLeads.json()).items.map(item => item.lead_id);
     assert.ok(managerLeadIds.includes(assignedLeadId));
     assert.ok(managerLeadIds.includes(otherLeadId), 'manager must see agency-wide lead queue');
+    assert.ok(managerLeadIds.includes(inactiveOwnerLeadId), 'manager must see leads assigned to inactive agents');
 
     const expectedWorkloadRows = await pool.query(
       `SELECT COUNT(*)::int AS "totalLeads",
