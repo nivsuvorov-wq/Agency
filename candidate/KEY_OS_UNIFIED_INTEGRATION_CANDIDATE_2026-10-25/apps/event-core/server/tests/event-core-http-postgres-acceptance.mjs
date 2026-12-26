@@ -341,7 +341,12 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
           qualified: workloadByAgent.get(id).qualified,
           closed: workloadByAgent.get(id).closed
         },
-        expectedByAgent.get(id),
+        {
+          total: expectedByAgent.get(id).total,
+          active: expectedByAgent.get(id).active,
+          qualified: expectedByAgent.get(id).qualified,
+          closed: expectedByAgent.get(id).closed
+        },
         'per-agent workload must match the complete database lead set'
       );
     }
