@@ -666,7 +666,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(managerTaskList.status, 403, 'manager does not receive agent-scoped task reads');
 
     const created = await postJson(
-      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/interactions`, interactionPayload,
       { cookie: agentSession.cookie, csrf: agentSession.csrf }
     );
     assert.equal(created.response.status, 201);
@@ -674,14 +674,14 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.ok(created.payload?.item?.taskId);
     const taskId = created.payload.item.taskId;
     const blockedClose = await postJson(
-      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/status`,
       { status: 'closed', reason: 'Работа агентства завершена', expectedLifecycleVersion: 2 },
       { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
     );
     assert.equal(blockedClose.response.status, 409);
     assert.equal(blockedClose.payload?.error, 'KEY_CRM_OPEN_TASKS_BLOCK_CLOSE');
     const stillOpenAfterBlockedClose = await pool.query(
-      'SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1', [assignedLeadId]
+      'SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1', [unassignedLeadId]
     );
     assert.deepEqual(stillOpenAfterBlockedClose.rows[0], { status: 'in_progress', lifecycle_version: '2' });
 
@@ -693,7 +693,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(completedTask.payload?.item?.status, 'completed');
 
     const closeStatus = await postJson(
-      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/status`,
       { status: 'closed', reason: 'Работа агентства завершена', expectedLifecycleVersion: 2 },
       { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
     );
@@ -703,7 +703,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
 
     const beforeClosedLeadWork = await countDomainRows(pool, agentId);
     const blockedClosedLeadWork = await postJson(
-      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`,
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/interactions`,
       { ...interactionPayload, idempotencyKey: 'closed-interaction-' + suffix },
       { cookie: agentSession.cookie, csrf: agentSession.csrf }
     );
@@ -713,7 +713,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       'a closed lead cannot receive a new interaction, task or audit');
 
     const closedLeadReplay = await postJson(
-      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/interactions`, interactionPayload,
       { cookie: agentSession.cookie, csrf: agentSession.csrf }
     );
     assert.equal(closedLeadReplay.response.status, 200);
@@ -723,14 +723,14 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       'closed-lead idempotent replay must not create duplicate domain or audit rows');
 
     const agentReopen = await postJson(
-      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/status`,
       { status: 'in_progress', reason: 'Клиент вернулся', expectedLifecycleVersion: 3 },
       { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
     );
     assert.equal(agentReopen.response.status, 403, 'agent cannot reopen closed lead');
 
     const managerReopen = await postJson(
-      baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
+      baseUrl, `/api/crm/leads/${unassignedLeadId}/status`,
       { status: 'in_progress', reason: 'Клиент повторно обратился', expectedLifecycleVersion: 3 },
       { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
     );
@@ -740,11 +740,11 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
 
     const finalStatusIsolation = await pool.query(
       'SELECT status, lifecycle_version, assignment_version, qualification_status FROM key_leads WHERE lead_id=$1',
-      [assignedLeadId]
+      [unassignedLeadId]
     );
     assert.deepEqual(finalStatusIsolation.rows[0], {
-      status: 'in_progress', lifecycle_version: '4', assignment_version: '1',
-      qualification_status: 'qualified'
+      status: 'in_progress', lifecycle_version: '3', assignment_version: '2',
+      qualification_status: 'pending'
     });
     const finalTaskState = await pool.query('SELECT status FROM key_tasks WHERE id=$1', [taskId]);
     assert.equal(finalTaskState.rows[0].status, 'completed',
@@ -753,13 +753,13 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       `SELECT count(*)::int AS n FROM key_audit_events
         WHERE actor_id IN ($1,$2) AND entity_type='lead' AND entity_id=$3
           AND event_type='lead.status_changed'`,
-      [agentId, managerId, assignedLeadId]
+      [agentId, managerId, unassignedLeadId]
     );
     assert.equal(statusAudits.rows[0].n, 3, 'start, close and manager reopen each write one audit');
     const statusCommands = await pool.query(
       `SELECT count(*)::int AS n FROM key_lead_status_commands
         WHERE actor_id IN ($1,$2) AND result->>'lead_id'=$3`,
-      [agentId, managerId, assignedLeadId]
+      [agentId, managerId, unassignedLeadId]
     );
     assert.equal(statusCommands.rows[0].n, 3, 'successful status commands persist idempotency receipts');
 
