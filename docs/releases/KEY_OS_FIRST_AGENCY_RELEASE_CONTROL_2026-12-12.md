@@ -8296,3 +8296,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`.
 
 **G339 exit result: FIRST_SLICE_CRM_UI_BFF_CHROMIUM_PASS / PROVISIONING_ARGON2_SESSION_POSTGRES_MATRIX_PASS / BROAD_MATRIX_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES_ON_NODE22_NODE24_NODE26 / LIFECYCLE_MUTATIONS_BLOCKED_PENDING_OWNER_POLICY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G339 — KPI idempotency conflict and attachment promotion contract corrections (2026-12-26)
+
+- Current PR head before this Release Control update: `45be10f59d86499e6bad49685b8cc8d19bc7dbc1`. PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Fixed a real KPI idempotency defect in `agent-kpi-repository.mjs`: reusing the same manager-scoped key for the same agent/period previously replayed the prior plan without comparing target metrics. The repository now canonicalizes and compares the stored target set against the retry payload; changed targets return HTTP-domain conflict `409 idempotency_conflict`, while semantically identical targets replay regardless of input order.
+- Corrected the attachment scan-gate contract assertion to match the actual atomic promotion SQL, including the storage-key move into the verified blob namespace before setting the row to available. This is a test assertion correction, not a weakening: the test now explicitly requires `storage_key=$2` and the available/verified SHA-256/clean scan fields in the same update.
+- The previous CI evidence remains from the earlier head and does not verify these two latest commits. No workflow run is currently associated with the latest head as checked. These changes are therefore **NOT_YET_CI_VERIFIED**.
+- The broad source-tree failure set is still open. In particular, several Local Admin request-sequence tests target legacy finance/object/calendar UI loaders that are not present in the current authenticated first-slice UI. These have not been skipped or removed. Event Core also has independent failing contract tests beyond the two corrections above.
+- No tests were removed, skipped, weakened, filtered or quarantined. No schema or migration changed. `main` remains unchanged.
+
+**G339 exit result: KPI_IDEMPOTENCY_CONFLICT_FIXED_SOURCE / ATTACHMENT_PROMOTION_ASSERTION_ALIGNED / LATEST_COMMITS_NOT_CI_VERIFIED / BROAD_SOURCE_TREE_FAILURES_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
