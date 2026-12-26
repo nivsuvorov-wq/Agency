@@ -22,7 +22,7 @@ test('legacy preflight groups exact application-normalized collisions without re
     totalContacts: 4,
     missingContacts: 1,
     unusableValues: 0,
-    uniqueCandidateContacts: 2,
+    uniqueCandidateContacts: 1,
     collisionCandidateContacts: 2,
     reconciledContacts: 4,
     balanced: true
@@ -31,7 +31,7 @@ test('legacy preflight groups exact application-normalized collisions without re
     totalContacts: 4,
     missingContacts: 1,
     unusableValues: 0,
-    uniqueCandidateContacts: 2,
+    uniqueCandidateContacts: 1,
     collisionCandidateContacts: 2,
     reconciledContacts: 4,
     balanced: true
