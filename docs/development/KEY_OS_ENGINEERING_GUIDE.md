@@ -42,4 +42,14 @@ Parallelize independent work, not shared mutable state. Prefer independent resea
 Track comparable vertical slices using lead time, feedback time, first-pass rate, rework, escaped defects, CI queue/execution time, diagnosis time, and reruns. Establish a baseline before claiming improvement. No promised speed multiplier.
 
 ## Safety and authority
-No merge, main modification, production deployment, migration activation, real-client-data use, or permission expansion without the required explicit authorization. Preserve security, privacy, negative-path, and data-integrity checks. Product remains NOT_PRODUCTION_READY until release evidence and owner decision say otherwise.
+
+### Permanent PR merge delegation
+The owner has permanently delegated merge decisions to the integrator for every PR the integrator independently determines is merge-ready. **Do not request separate approval for an individual PR.** This rule persists across sessions unless the owner explicitly revokes or changes it.
+
+A PR is ready only when its exact current diff/head has been reviewed; its base and dependencies are reconciled; it is within the active Release Control scope; implementation is complete; no blocking correctness, security, privacy or data-integrity issue remains; and all applicable required checks passed on that exact head SHA. For changes where tests/checks are genuinely inapplicable (such as a documentation-only correction), record why and what was reviewed. Missing, stale, skipped or failed required checks are not passes.
+
+Neither the mergeable flag, a green subset of checks, nor a Draft/Ready label proves readiness. A Draft PR that passes the full readiness review may be marked Ready and merged. If it does not pass, fix it when safely in scope or leave it blocked with a precise reason. Use an expected-head guard where supported, then verify GitHub's merged state and resulting commit SHA and update Release Control.
+
+This delegation supersedes generic per-PR approval wording. It does not authorize work outside the active Release Control scope, activate deferred work, waive acceptance/security gates, or permit tests, migrations, deployment, production-data access, branch deletion or history rewriting where those actions remain separately restricted.
+
+No production deployment, migration activation, real-client-data use, or permission expansion without the applicable authorization. Preserve security, privacy, negative-path, and data-integrity checks. Product remains NOT_PRODUCTION_READY until release evidence and owner decision say otherwise.
