@@ -8370,3 +8370,14 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No code or tests changed in this increment. No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G344 exit result: LOCAL_ADMIN_47_FAILURES_TRACED_TO_PREEXISTING_LEGACY_SURFACE_TESTS / ACTIVE_FIRST_SLICE_SEPARATE_AND_PREVIOUSLY_GREEN / PRESERVE_ALL_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G345 — Attachment scan contract assertion corrected and verified (2026-12-26)
+
+- The bounded Node 24 diagnostics artifact from source-tree run #51932570913 showed that the attachment promotion implementation and its scan-gate tests passed, but the static contract assertion itself used over-escaped SQL placeholder patterns. The repository SQL correctly updates `storage_key=$2,state='available',sha256_hex=$3,scan_result='clean'` and records the scan provider reference.
+- Corrected only the test regex to match the literal SQL placeholders. No production code, SQL, expected behavior, test scope or security assertions were changed.
+- On the resulting commit `a6136fb14c707e6ffb23fae2c0eba4ea1ce6f70a`, the complete attachment-scanning test group passed (6 tests). The same CI run passed CRM UI/BFF contract acceptance, Chromium browser acceptance, employee credential lifecycle/PostgreSQL browser acceptance, provisioning focused tests across Node 22/24/26, native Argon2id, opaque session resolver and Event Core/Local Admin PostgreSQL acceptance across Node 22/24/26.
+- Broad source-tree tests remain failing: Event Core 64 failures / 877 tests on Node 24; Local Admin 47 failures / 164 tests. These are separate remaining test groups. No tests were removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. The broad suite is not green and the product is not production-ready.
+
+**G345 exit result: ATTACHMENT_SCAN_ASSERTION_FIXED / 6_ATTACHMENT_SCAN_TESTS_PASS / MVP_FOCUSED_CI_GREEN / BROAD_SOURCE_TREE_CI_RED_64_EVENT_CORE_47_LOCAL_ADMIN / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
