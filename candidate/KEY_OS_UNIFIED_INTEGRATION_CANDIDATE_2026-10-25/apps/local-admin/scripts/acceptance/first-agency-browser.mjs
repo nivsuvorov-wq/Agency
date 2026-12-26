@@ -158,7 +158,7 @@ const upstream = http.createServer(async (req, res) => {
       const limit = Number(url.searchParams.get('limit') || 50);
       const before = url.searchParams.get('before');
       const ordered = interactions.map((item, index) => {
-        const id = item.id || 'interaction-' + (index + 1);
+        const id = item.id || '00000000-0000-4000-8000-' + String(index + 1).padStart(12, '0');
         return {
           id, channel: item.channel, direction: item.direction, occurredAt: item.occurredAt,
           outcome: item.outcome, notes: item.notes, createdAt: new Date().toISOString(),
@@ -198,7 +198,7 @@ const upstream = http.createServer(async (req, res) => {
       interactions.push(body);
       for (let index = 1; index <= 54; index += 1) {
         interactions.push({
-          id: 'pagination-fixture-' + index,
+          id: '00000000-0000-4000-8000-' + String(index + 1).padStart(12, '0'),
           channel: 'phone',
           direction: 'outbound',
           occurredAt: new Date(Date.now() - index * 60_000).toISOString(),
