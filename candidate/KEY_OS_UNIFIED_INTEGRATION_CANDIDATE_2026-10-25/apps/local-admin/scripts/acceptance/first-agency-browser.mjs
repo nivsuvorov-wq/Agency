@@ -157,6 +157,7 @@ let browser;
 let localChild;
 let localStdout = '';
 let localStderr = '';
+const browserPages = [];
 const upstreamPort = await listen(upstream);
 const localPort = await freePort();
 try {
@@ -193,7 +194,10 @@ try {
 
   const managerContext = await browser.newContext();
   const managerPage = await managerContext.newPage();
+  browserPages.push(managerPage);
   const pageErrors = [];
+  managerPage.on('response', response => { if (response.url().includes('/api/crm/')) console.log('Manager API', response.status(), response.url()); });
+  managerPage.on('console', message => { if (message.type() === 'error') pageErrors.push('console: ' + message.text()); });
   managerPage.on('pageerror', error => pageErrors.push(error.message));
   await managerPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await managerPage.locator('#loginForm').waitFor({ state: 'visible' });
@@ -201,11 +205,15 @@ try {
   await managerPage.locator('#authPassword').fill('manager-test-password');
   await managerPage.locator('#loginSubmit').click();
   await managerPage.locator('.crm-workspace').waitFor({ state: 'visible' });
-  await managerPage.getByRole('heading', { name: 'Лиды' }).waitFor();
+  await managerPage.locator('#crmMain').waitFor({ state: 'visible' });
+  await managerPage.waitForFunction(() => { const main = document.querySelector('#crmMain'); return Boolean(main && (main.querySelector('h1') || main.querySelector('.crm-error'))); });
+  const managerMain = await managerPage.locator('#crmMain').innerText();
+  if (!managerMain.includes('Лиды')) throw new Error('Manager CRM did not render the lead list: ' + managerMain + ' | page errors: ' + pageErrors.join(' | '));
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor();
 
   const managerLeadText = await managerPage.locator('.crm-workspace').innerText();
+  assert.equal(managerLeadText.includes(lead.contact_name), false, 'manager UI must not expose customer identity');
   assert.equal(managerLeadText.includes(lead.contact_phone), false, 'manager UI must not expose the customer phone');
   assert.equal(managerLeadText.includes(lead.contact_email), false, 'manager UI must not expose the customer email');
 
@@ -214,11 +222,14 @@ try {
   await assignmentForm.waitFor({ state: 'visible' });
   await assignmentForm.locator('[name="targetAgentId"]').selectOption(agentId);
   await assignmentForm.locator('button[type="submit"]').click();
-  await managerPage.getByRole('heading', { name: 'Тестовый клиент' }).waitFor({ state: 'visible' });
+  await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor({ state: 'visible' });
   assert.equal(assignmentWrites.length, 1, 'manager assignment must reach the Event Core BFF path');
 
   const agentContext = await browser.newContext();
   const agentPage = await agentContext.newPage();
+  browserPages.push(agentPage);
+  agentPage.on('response', response => { if (response.url().includes('/api/crm/')) console.log('Agent API', response.status(), response.url()); });
+  agentPage.on('console', message => { if (message.type() === 'error') pageErrors.push('console: ' + message.text()); });
   agentPage.on('pageerror', error => pageErrors.push(error.message));
   await agentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await agentPage.locator('#loginForm').waitFor({ state: 'visible' });
@@ -257,6 +268,10 @@ try {
   console.log('PASS: Chromium manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task.');
 } catch (error) {
   console.error('First-agency browser acceptance failed:', error);
+  for (const [index, page] of browserPages.entries()) {
+    try { console.error('Browser page ' + index + ' URL:', page.url(), 'workspace:', await page.locator('#crmWorkspace').innerText()); } catch {}
+  }
+  if (pageErrors.length) console.error('Browser errors:', pageErrors);
   if (localStdout) console.error('Local Admin stdout:', localStdout);
   if (localStderr) console.error('Local Admin stderr:', localStderr);
   throw error;
