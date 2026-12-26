@@ -566,7 +566,8 @@ Next work remains on the agreed donor/skill roadmap. Do not divert into unrelate
 - UI tests and assertion correction: `13d668396b72289646ae113484f63ffc02165f8e`, `b523b759aa2d44640de7b5b81d878dba7f369c8b`, `c0149e10624fa69641994da7c8678203f8f15527`, `beb6dc3a333ffca064cb65f3c16510b865668d36`.
 - Research note: `874fb3a60bbb9cdb9008c499888fdcc4e4d71ede`.
 
-**Exact-head verification — PR #219 head `beb6dc3a333ffca064cb65f3c16510b865668d36`**
+**Exact-head verification — tested code head `beb6dc3a333ffca064cb65f3c16510b865668d36`**
+- Subsequent commits `24bee50c932bbde04c580e347d37422be67dc6eb`, `1273474ed52d5f97ff1d7a79af12d92c83379531` and `d078abec2772adc93b3e918894c548b95b0397b9` update only Release Control / execution-plan documentation; no application or test source changed after the verified code head.
 - Fast Feedback run #401 (`51978121093`): **SUCCESS**. CRM and provisioning fast contracts PASS on Node 22.23.4 / 24 / 26; combined Node 24 runner and developer-container configuration PASS.
 - Local Admin authentication UI run #2453 (`51978121112`): **SUCCESS**.
 - First CRM cycle compatibility audit run #2390 (`51978121097`): **SUCCESS**.
