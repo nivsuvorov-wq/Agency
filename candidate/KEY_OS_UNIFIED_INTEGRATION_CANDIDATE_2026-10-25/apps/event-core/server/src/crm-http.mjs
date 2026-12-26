@@ -243,20 +243,17 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (method === 'GET') {
           if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
           if ([...url.searchParams.keys()].some(key => key !== 'limit')) return fail(400, 'invalid_query');
-          const readAction = principal.role === 'manager' ? 'interaction.read.agency' : principal.role === 'agent' ? 'interaction.read.own' : null;
-          if (!readAction || !await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
+          if (principal.role !== 'manager' || !await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
           let timelineAllowed = false;
-          try { timelineAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, readAction, { resourceType: 'lead', resourceId: interactionMatch[1] }) === true; }
+          try { timelineAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'interaction.read.agency', { resourceType: 'lead', resourceId: interactionMatch[1] }) === true; }
           catch { timelineAllowed = false; }
           if (!timelineAllowed) return fail(403, 'forbidden');
-          if (!crmRepository || typeof crmRepository.listLeadInteractions !== 'function') return fail(404, 'not_found');
+          if (!crmRepository || typeof crmRepository.listLeadInteractionsForManager !== 'function') return fail(404, 'not_found');
           const limit = parseLimit(url.searchParams.get('limit'));
           if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
-          const lead = principal.role === 'manager'
-            ? await leadRepository.getLeadForManager(principal, interactionMatch[1])
-            : await leadRepository.getLeadForAgent(principal, interactionMatch[1]);
+          const lead = await leadRepository.getLeadForManager(principal, interactionMatch[1]);
           if (!lead) return fail(404, 'not_found');
-          const items = await crmRepository.listLeadInteractions(principal, interactionMatch[1], { limit });
+          const items = await crmRepository.listLeadInteractionsForManager(principal, interactionMatch[1], { limit });
           return json(200, { items });
         }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
