@@ -1023,6 +1023,7 @@ test('status route enforces close reason, payload allowlist, version and role-sp
   let command;
   const manager = harness({
     resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    leadRepository: { async getLeadForManager(_p, id) { return { lead_id: id, status: 'in_progress' }; } },
     authorizeAction: async (_p, action) => action === 'lead.status.close',
     crmRepository: {
       async transitionLeadStatus(value) { command = value; return { lead_id: leadId, status: 'closed', lifecycle_version: 3, changed: true }; }
@@ -1089,4 +1090,34 @@ test('status route denies admin and refuses missing trusted request id', async (
     body: { status: 'in_progress', expectedLifecycleVersion: 1 }
   })).status, 503);
   assert.equal(writes, 0);
+});
+
+test('closed-lead reopen uses the manager-only reopen action, not the start action', async () => {
+  const calls = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    leadRepository: { async getLeadForManager(_p, id) { return { lead_id: id, status: 'closed' }; } },
+    authorizeAction: async (_p, action) => { calls.push(action); return action === 'lead.status.reopen'; },
+    crmRepository: { async transitionLeadStatus(command) {
+      return { lead_id: command.leadId, status: 'in_progress', lifecycle_version: 4, changed: true };
+    }}
+  });
+  const response = await manager.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'manager-reopen-route',
+    body: { status: 'in_progress', reason: 'Повторное обращение', expectedLifecycleVersion: 3 }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, ['lead.status.reopen']);
+
+  const agent = harness({
+    leadRepository: { async getAssignedLead(_p, id) { return { lead_id: id, status: 'closed' }; } },
+    authorizeAction: async (_p, action) => action === 'lead.status.start',
+    crmRepository: { async transitionLeadStatus() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await agent.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'agent-reopen-route',
+    body: { status: 'in_progress', reason: 'Попытка агента', expectedLifecycleVersion: 3 }
+  })).status, 403);
 });
