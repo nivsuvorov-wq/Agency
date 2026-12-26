@@ -91,8 +91,8 @@ test('assigned agent starts own new lead and writes one audit in the same transa
 
 test('agent cannot start another agent lead', async () => {
   const pool = harness({ assignee: otherId });
-  await assert.rejects(createCrmRepository(pool).transitionLeadStatus(input()),
-    error => error?.status === 403);
+  const result = await createCrmRepository(pool).transitionLeadStatus(input());
+  assert.equal(result, null, 'out-of-scope agent lead is concealed as not found');
   assert.equal(pool.calls.some(x => x.sql.includes('UPDATE key_leads')), false);
   assert.ok(pool.calls.some(x => x.sql === 'ROLLBACK'));
 });
