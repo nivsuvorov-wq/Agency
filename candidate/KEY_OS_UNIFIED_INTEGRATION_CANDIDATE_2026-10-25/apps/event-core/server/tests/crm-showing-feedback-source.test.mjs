@@ -7,7 +7,7 @@ const read=path=>readFile(new URL(path,root),'utf8');
 
 test('per-property feedback is wired through migration, runtime, HTTP and Local Admin',async()=>{
  const [migration,outboxMigration,repository,http,runtime,ui,workflow,calendarEvents,postgres,bff]=await Promise.all([
-  read('sql/063_calendar_event_property_feedback.sql'),
+  read('sql/deferred/pr154/063_calendar_event_property_feedback.sql'),
   read('sql/064_workflow_outbox_property_feedback_events.sql'),
   read('src/crm-showing-feedback-repository.mjs'),
   read('src/crm-http.mjs'),
