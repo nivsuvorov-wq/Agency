@@ -158,6 +158,7 @@ let localChild;
 let localStdout = '';
 let localStderr = '';
 const browserPages = [];
+const pageErrors = [];
 const upstreamPort = await listen(upstream);
 const localPort = await freePort();
 try {
@@ -195,7 +196,6 @@ try {
   const managerContext = await browser.newContext();
   const managerPage = await managerContext.newPage();
   browserPages.push(managerPage);
-  const pageErrors = [];
   managerPage.on('response', response => { if (response.url().includes('/api/crm/')) console.log('Manager API', response.status(), response.url()); });
   managerPage.on('console', message => { if (message.type() === 'error') pageErrors.push('console: ' + message.text()); });
   managerPage.on('pageerror', error => pageErrors.push(error.message));
