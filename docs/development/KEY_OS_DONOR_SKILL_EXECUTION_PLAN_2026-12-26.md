@@ -470,3 +470,12 @@ Engineering method: systematic debugging, characterization tests, differential w
 Added focused test-only characterization for provider adapter, shared email normalization and manual intake. Current provider adapter boundary accepts non-empty malformed phone/email strings after trim/lowercase; shared email-v1 is not a syntax validator; manual intake separately applies 5–20 phone digits and a basic email regex. These assertions expose the current divergence and must not be interpreted as policy approval.
 
 No runtime implementation, migration, package dependency or normalization policy changed. CI for exact head `8cea1bd8048a218fe2d69e05023c796d9613f3f5` was queued/pending at checkpoint. Next: inspect focused test results, then characterize migration 026's backfill and per-contact uniqueness against the legacy global indexes. Preserve all existing gates and no cutover.
+
+
+## 28. G404 — exact-head test correction and verification
+
+Fixed test-only issues: SQL kind literals are matched in the query text rather than incorrectly read from bind parameters; migration 026's collision-point query remains scoped to the two colliding contacts while its preservation assertion queries all four fixture contacts; duplicate `beforeMigration` declaration removed.
+
+At exact head `a700668f46748854ede7b950b81d49d52b7ff1c8`, Fast Feedback, auth UI and compatibility audit passed. Event Core PG16 acceptance passed on Node 22.23.4/24/26; migration runner PG16 and Local Admin PG16 passed. CRM UI/BFF, Chromium, employee credential browser, Argon2id, opaque sessions and provisioning lanes passed.
+
+Broad Source Tree remains failed on all three Node versions due deferred deal-document/CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contracts. No contact identity characterization or preflight failure appears in the exact-head logs reviewed. Keep all gates intact; do not broaden MVP or mark release ready. No runtime policy, dependency, migration behavior, auto-merge or cutover change. Main unchanged; PR #219 remains Draft; Issue #33 remains open.
