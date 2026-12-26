@@ -4,6 +4,8 @@
 **Date:** 2026-11-01  
 **Purpose:** define the one canonical CRM transaction entity that Finance references; prevent CFO from creating a parallel deal register.
 
+**Reading boundary:** sections 1–10 preserve the original 2026-11-01 model-design baseline and may contain then-current source assumptions. The later developer-inventory and current-main supplements at the end supersede those assumptions. For present schema, migration activation and runtime wiring, use the current [Implementation Catalog](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) and Release Control; this contract is a domain-model decision, not an implementation or acceptance report.
+
 ## 1. Why this contract is required
 
 The current Event Core schema has contacts, leads, interactions, tasks and audit, but no canonical CRM deal/booking entity. CFO's existing data contract has `deal_id`, yet it is only a proposed finance-register identifier and has no FK to CRM. Creating Finance tables before defining this entity would reproduce the split-app problem at the database layer.

@@ -629,6 +629,36 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 - The direct commits above are already reachable from main and have no PR association; they must be classified by their own purpose, not forced into a PR number.
 - Combined with the later merged-PR intersections and earlier PR associations, the 86 shared-path changes have a provenance family assigned. Exact per-line commit blame for paths touched by several PRs remains a finer-grained follow-up; no PR #151 version should be restored over the current main version.
 
+## 12A. Candidate-branch documentation delta — 2026-12-26 (not part of main snapshot)
+
+**Boundary:** §12 remains the per-file register for its recorded `main` snapshot (250 documentation files). The candidate branch `feat/agent-provisioning-clean-main` at comparison head `d15d77676ac767d5849732870333d29a23799cf0` contains 272 documentation files; 22 paths are not present in the §12 main snapshot. The table below classifies those candidate-only additions without claiming they are in `main`. Reconcile this overlay again only when the candidate branch changes materially or is integrated.
+
+| Candidate-only file | Purpose | Disposition / authority boundary |
+|---|---|---|
+| `docs/PROJECT_STATE.md` | Operational session summary and authority map | NAVIGATION / SUMMARY ONLY; Release Control remains work authority. |
+| `docs/architecture/KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md` | Contact identity candidate policy | DESIGN REFERENCE / NOT AUTHORITY; only Issue #33 invariants are owner-approved; normalization and review/merge rules remain proposals. |
+| `docs/audits/BRANCH_SYNC_G215_WORKFLOW_AND_HANDOFF_2026-12-25.md` | Workflow/developer-handoff branch comparison | AUDIT EVIDENCE / PROVENANCE ONLY; not a current work queue. |
+| `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md` | Contact identity convergence pilot evidence | CANDIDATE IMPLEMENTATION / FOCUSED ACCEPTANCE EVIDENCE; review policy and cutover gates remain open. |
+| `docs/development/KEY_OS_CONTACT_IDENTITY_SKILLS_DONOR_RESEARCH_2026-12-26.md` | Contact identity donor/skill research | RESEARCH REFERENCE ONLY; no donor code/dependency adoption or production approval. |
+| `docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md` | Detailed local feedback/CI procedures | SPECIALIST ENGINEERING REFERENCE; concise Engineering Guide is default. |
+| `docs/development/KEY_OS_DONOR_EVALUATION_REGISTER.md` | External donor evaluation evidence | RESEARCH REGISTER ONLY; no task-order authority. |
+| `docs/development/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md` | Donor/skill candidate execution record | REFERENCE ONLY; subordinate to Release Control; no active workstream by its own label. |
+| `docs/development/KEY_OS_EMPLOYEE_PASSWORD_RESET_CLI_SKILLS_DONOR_RESEARCH_2026-12-26.md` | Password-reset CLI donor/skill research | CANDIDATE RESEARCH / IMPLEMENTATION REFERENCE; no production route or policy expansion. |
+| `docs/development/KEY_OS_ENGINEERING_GUIDE.md` | Concise engineering delivery standard | CANONICAL PROCESS GUIDE; subordinate to Release Control. |
+| `docs/development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md` | Engineering transformation strategy | HISTORICAL STRATEGY REFERENCE; not an active backlog or process authority. |
+| `docs/development/KEY_OS_INTERACTION_NO_NEXT_ACTION_SKILLS_DONOR_RESEARCH_2026-12-26.md` | Interaction/no-next-action donor research | CANDIDATE IMPLEMENTATION RESEARCH; not a separate work order. |
+| `docs/development/KEY_OS_LEAD_ASSIGNMENT_HANDOFF_SKILLS_DONOR_RESEARCH_2026-12-26.md` | Manager lead assignment/task handoff research | CANDIDATE PILOT REFERENCE; acceptance gap evidence, no policy change. |
+| `docs/development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md` | Operational lead-status transition research and implementation evidence | OWNER POLICY APPROVED; candidate implementation/focused acceptance evidence; old pre-decision sections explicitly superseded by §8 and RC G407–G409. |
+| `docs/development/KEY_OS_LOCAL_ADMIN_TEST_CONTRACT_RECONCILIATION_2026-12-26.md` | Local Admin full-suite baseline reconciliation | AUDIT / TEST EVIDENCE; broad suite remains red; not a product roadmap. |
+| `docs/development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md` | Manager workload MVP pilot | FOCUSED ACCEPTANCE EVIDENCE; broad release gate remains independent. |
+| `docs/development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md` | Bounded engineering improvement loop | PROCESS REFERENCE; not a backlog or permission source. |
+| `docs/development/KEY_OS_SKILLS_GOVERNANCE.md` | External skills discovery and validation rules | CANONICAL SKILLS-GOVERNANCE STANDARD; subordinate to repository rules and Release Control. |
+| `docs/development/KEY_OS_TASK_STATUS_LIFECYCLE_SKILLS_DONOR_RESEARCH_2026-12-26.md` | Task terminal-status policy and donor research | OWNER-APPROVED POLICY / CANDIDATE ACCEPTANCE EVIDENCE; not an active work order. |
+| `docs/releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_2026-12-26.md` | Archived Release Control checkpoints | HISTORICAL EVIDENCE ONLY; never select current work from this archive. |
+| `docs/research/KEY_OS_LEAD_CLOSURE_AND_WORK_STATE_PROPOSAL_2026-12-12.md` | Lead closure/qualification/work-state proposal | HISTORICAL / PARTIALLY APPROVED RESEARCH; later owner decisions and RC G407–G409 govern current operational status. |
+| `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md` | Earlier lead-lifecycle decision reconciliation | HISTORICAL DESIGN EVIDENCE; later owner decision and implementation addendum supersede its pre-decision status. |
+
+These additions do not create a second backlog. Release Control remains the sole active work order; candidate policy/research files do not become owner-approved decisions merely by existing in the branch.
 ## 13. Live commit and branch reconciliation — 2026-12-14
 
 **Live checkpoint:** 9710b3177aeaef07c1f98cb6344b7126ec12b45c (docs: map PR151 changed paths to later PR and direct commits). This section supersedes earlier live-count and open-PR comparison snapshots where they conflict.
