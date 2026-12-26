@@ -71,8 +71,8 @@ test('HTTP, BFF and manager UI expose reassignment without exposing booking-agen
   assert.match(route, /verifyMutationRequest/);
   assert.match(route, /allowedKeys = \['targetAgentId', 'expectedCurrentAssigneeId', 'expectedLeadVersion', 'requestId', 'reason', 'taskHandoffs'\]/);
   assert.doesNotMatch(route, /bookingAgentId|booking_agent_id/);
-  assert.match(proxy, /\\/assignment/);
-  assert.match(proxy, /methods:\\s*new Set\\(\\['GET',\\s*'POST'\\]\\)/);
+  assert.match(proxy, /\/assignment/);
+  assert.match(proxy, /methods:\s*new Set\(\['GET',\s*'POST'\]\)/);
 
   const uiStart = ui.indexOf("const reassignSelect = event.target.closest('[data-crm-reassign]')");
   const uiEnd = ui.indexOf("const select = event.target.closest('[data-crm-assign]')", uiStart);
