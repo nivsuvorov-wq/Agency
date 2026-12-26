@@ -77,7 +77,7 @@ test('manager workload view aggregates agency leads without exposing contact dat
   assert.match(workspace, /data-crm-view="workload"/);
   assert.match(workspace, /if \(view === 'workload' && crmState\.user\?\.role !== 'manager'\) view = 'leads'/);
   assert.match(workspace, /async function crmLoadWorkload/);
-  assert.match(workspace, /crmRequest\('\/api\/crm\/agents\?limit=100'/);
+  assert.match(workspace, /crmRequest\('\/api\/crm\/agents\?limit=50'/);
   assert.match(workspace, /lead\.responsible_user_id === agent\.id/);
   const start = workspace.indexOf('function crmRenderWorkload');
   const end = workspace.indexOf('function crmRenderLeadDetail', start);
@@ -93,7 +93,12 @@ test('manager workload view aggregates agency leads without exposing contact dat
 test('assigned agents receive a scoped interaction timeline while manager detail omits it', () => {
   assert.match(workspace, /crmInteractionTimeline/);
   assert.match(workspace, /crmLoadInteractions\(id\)/);
-  assert.match(workspace, /\/interactions\?limit=100/);
+  assert.match(workspace, /interactionItems: \\[\\]/);
+  assert.match(workspace, /interactionBefore: null/);
+  assert.match(workspace, /data-crm-more-interactions/);
+  assert.match(workspace, /crmLoadInteractions\\(crmState\\.selectedLead\\.lead_id, \\{ append: true \\}\\)/);
+  assert.match(workspace, /limit: '50'/);
+  assert.match(workspace, /\/interactions\?/);
   assert.match(workspace, /crmState\.user\?\.role !== 'agent'/);
   assert.match(workspace, /crmEscape\(item\.notes\)/);
   assert.match(workspace, /crmEscape\(item\.outcome/);
