@@ -514,10 +514,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --detach --name keyos-migration-postgres --network host \\
-            -e POSTGRES_DB=keyos_test \\
-            -e POSTGRES_USER=keyos_test \\
-            -e POSTGRES_PASSWORD=keyos_test_only \\
+          docker run --detach --name keyos-migration-postgres --network host \
+            -e POSTGRES_DB=keyos_test \
+            -e POSTGRES_USER=keyos_test \
+            -e POSTGRES_PASSWORD=keyos_test_only \
             postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
           for attempt in $(seq 1 30); do
             if docker exec keyos-migration-postgres pg_isready -U keyos_test -d keyos_test; then
