@@ -31,7 +31,8 @@ export function createEmployeeLoginCredentialReader({ pool } = {}) {
         passwordHash: row.password_hash,
         credentialVersion: Number(row.version),
         mustChangePassword: row.must_change_password === true,
-        temporaryPasswordExpiresAt: row.temporary_password_expires_at ?? null,\n        temporaryPasswordValid: row.temporary_password_valid === true,
+        temporaryPasswordExpiresAt: row.temporary_password_expires_at ?? null,
+        temporaryPasswordValid: row.temporary_password_valid === true,
         role: row.role,
         active: row.active === true && ROLES.has(row.role),
         mfaState: row.mfa_state ?? null
