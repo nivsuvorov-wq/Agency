@@ -9473,3 +9473,45 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G412 result: TASK_STATUS_OWNER_POLICY_APPLIED / RUNTIME_GRAPH_INJECTION_EXPLICIT / CANCEL_TERMINAL_NOOP_AND_PG16_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / ISSUE47_OPEN_PENDING_PR219_MERGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G413 — manager reassignment with explicit task handoff (2026-12-26)
+
+**Problem and approved contract**
+- The existing first-agency assignment implementation already supported manager assignment/reassignment and exact per-task handoff. The missing proof was the complete manager HTTP → trusted session/action policy → PostgreSQL transaction → authenticated browser journey.
+- No new owner policy was introduced. Preserve Issue #34/#48: mandatory reason for reassignment; explicit recipient for every currently open task; lead owner and task executor are independent; recipients must be active agents; exact locked task set and versions are revalidated; lead/task updates, assignment histories, audits and idempotency receipt are atomic; completed/cancelled tasks are untouched; preserve legacy `responsible_id`; former owner loses lead/task scope.
+- Donor/skill research: `docs/development/KEY_OS_LEAD_ASSIGNMENT_HANDOFF_SKILLS_DONOR_RESEARCH_2026-12-26.md`. NextCRM patterns adapted only; Atomic CRM UI journey used as a coverage reference but no code imported; Twenty pattern-only; no dependency or alternate backend adopted.
+
+**Changes**
+- Added `lead-assignment-repository.test.mjs` to the CRM fast-feedback lane.
+- Extended real Node HTTP + PostgreSQL 16 acceptance for a manager reassignment with an explicitly transferred open task. It verifies allowlisted preview fields, no PII/task free-text leakage, rejection of incomplete task maps and inactive recipients without mutation, atomic lead/task assignment versions, assignment history, two audit events, idempotent replay and former-owner lead/contact/task access revocation.
+- Extended Chromium acceptance to use two active agents and a real open follow-up task; manager previews and selects the task recipient, submits reassignment, and browser checks old/new agent lead and task visibility.
+- A first HTTP acceptance attempt exposed PostgreSQL bigint values as strings in task assignment-version assertions; fixture expectations were corrected to match the driver representation. No runtime contract changed.
+- No tests removed, skipped, filtered, weakened or quarantined.
+
+**Commits**
+- Research note: created on PR #219 candidate branch; see file above.
+- CRM fast lane: `scripts/dev/test-fast.sh`.
+- HTTP/PostgreSQL acceptance: `apps/event-core/server/tests/event-core-http-postgres-acceptance.mjs`.
+- Browser acceptance: `apps/local-admin/scripts/acceptance/first-agency-browser.mjs`.
+- Final code head verified: `601240638192338e245fd7b1686b57b4e7d45451`.
+
+**Exact-head verification — PR #219, head `601240638192338e245fd7b1686b57b4e7d45451`**
+- CRM integration compatibility audit run `51982113954`: **SUCCESS**.
+- Local Admin authentication UI run `51982113935`: **SUCCESS**.
+- CRM fast contracts on Node 22.23.4, 24 and 26: **SUCCESS**. Provisioning fast contracts on Node 22.23.4 and 24: **SUCCESS**; Node 26 was still running at the time of this checkpoint and must not be reported as passed until its job completes.
+- Event Core PostgreSQL 16 acceptance on Node 22.23.4 / 24 / 26: **SUCCESS**. Exact logs include:
+  - transactional lead assignment and explicit task handoff, recipient policy, idempotency, concurrency, audit rollback and append-only history;
+  - real Node HTTP manager handoff, role/CSRF boundaries, exact task-set validation, audit/idempotency and former-owner revocation;
+  - migration runner and contact-identity preflight acceptance.
+- Chromium browser acceptance job `160720874662`: **SUCCESS**. Log: `PASS: Chromium manager login, lead initial assignment and reassignment, explicit open-task handoff, old/new agent scopes, interaction and follow-up task.`
+- Local Admin PostgreSQL 16 acceptance on Node 22.23.4 / 24 / 26, CRM UI/BFF contract acceptance, employee credential lifecycle browser acceptance, opaque sessions, provisioning focused jobs and native Argon2id: **SUCCESS**.
+- Broad Source Tree unit/source-integrity/build remains **FAILED** on Node 22.23.4 / 24 / 26. The exact-head diagnostic artifact reports 345 extracted failures across 163 signatures in 18 diagnostic files. This is broad existing/deferred contract drift, not a clean global gate. Notable families include stale Local Admin request-sequence/UI contracts, CRM calendar idempotency and catalogue navigation, filter-tree/workspace snapshots, property feedback/workflow outbox, deal-document/lifecycle migration and finance contracts, record-page/widget/relation metadata, and showing/timeline contracts. This diagnostic is a grouping aid, not proof of one shared root cause; inspect source logs before changing any family. The assignment-focused acceptance is green and has no reported failure in its targeted jobs.
+- No broad Source Tree failures were suppressed or changed as part of this pilot.
+
+**Release boundary**
+- PR #219 remains OPEN / DRAFT / UNMERGED; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+- No production migration, deployment or real-data operation.
+- Focused manager handoff is verified; broad Source Tree remains an independent release blocker. Product remains NOT_PRODUCTION_READY.
+
+**G413 result: MANAGER_REASSIGNMENT_AND_EXPLICIT_TASK_HANDOFF_IMPLEMENTED / HTTP_PG16_AND_CHROMIUM_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
