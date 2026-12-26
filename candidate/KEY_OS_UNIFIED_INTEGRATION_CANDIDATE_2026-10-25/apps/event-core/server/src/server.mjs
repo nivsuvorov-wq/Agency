@@ -40,7 +40,7 @@ const employeeProvisionHandler = createEmployeeProvisionHttpHandler({
   authorizeAction: authRuntime.authorizeAction,
   verifyMutationRequest: authRuntime.verifyMutationRequest,
   consumeRateLimit: async (request, principal, purpose) => {
-    const clientKey = resolveSocketClientKey(request);
+    const clientKey = await resolveSocketClientKey(request);
     return authRuntime.rateLimiter.consume({
       username: employeeProvisionRateLimitSubject(purpose, principal.userId),
       clientKey
