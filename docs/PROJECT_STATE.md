@@ -7,8 +7,7 @@
 ## Product and architecture invariants
 - End-to-end agency workflow: inquiry → qualification → buyer requirements/matching → shortlist → showing/feedback → developer-confirmed booking → deal/contract → management/finance.
 - KEY OS records agency work and evidence; it does not own developer inventory or independently reserve apartments.
-- Event Core is the sole CRM API, domain/business-logic, authorization, repository, and PostgreSQL write owner.
-- Local Admin is UI/BFF, not an independent business-logic or persistence authority.
+- Treat the Implementation Catalog, current source, and active Release Control evidence as authoritative for runtime ownership; verify wiring and contracts before making architecture claims. This summary does not duplicate detailed ownership assertions.
 - Server-side authorization and data-integrity rules are mandatory. Never use real client data or production migrations/deployment without separate authorization.
 - Employee credentials: admin issues temporary password; employee sets a private permanent password at first login.
 
@@ -37,9 +36,9 @@
 - Keep main unchanged and PRs unmerged unless separately authorized. No deployment, production migration, or real-data use by inference.
 
 ## Current repository/release pointers
-- PR #219 is OPEN / DRAFT / UNMERGED on `feat/agent-provisioning-clean-main`. Its head changes as documentation and implementation commits land; always refresh live PR metadata and exact head/base SHAs before work.
+- Candidate branch: `feat/agent-provisioning-clean-main` (PR #219 reference). PR state, base/head SHAs, mergeability, and CI are live data: fetch them successfully before any PR action; do not rely on this summary.
 - Buyer Matching work added to browser acceptance without sufficiently verifying production UI/API contracts. Treat its readiness as UNPROVEN; inspect actual implementation and exact current diff before retaining or extending those changes.
-- Main-first development is a product workstream, not authorization to bypass the current process gate. G419 documentation reconciliation is the active owner-requested task; resume product work only when Release Control explicitly names the next product item and its gate.
+- G419 documentation reconciliation is the active owner-requested process task while Release Control says ACTIVE. Product work resumes only when Release Control explicitly names the next item and its gate.
 - Current documentation simplification is a process-maintenance task requested by the owner; it does not authorize product-code changes, merge, or deployment.
 
 ## Do not load by default
