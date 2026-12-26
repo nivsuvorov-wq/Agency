@@ -113,3 +113,37 @@ test('database preflight rolls back on query failure and always releases the cli
   ]);
   assert.equal(released, true);
 });
+
+
+test('legacy preflight identifies partial phone/email overlap as a cross-contact conflict', () => {
+  const report = summarizeLegacyContactIdentity([
+    { id: 'contact-a', phone: '+7 900 111-22-33', email: 'a@example.test' },
+    { id: 'contact-b', phone: '+7 901 222-33-44', email: 'b@example.test' },
+    { id: 'contact-c', phone: '8 900 111-22-33', email: 'B@EXAMPLE.TEST' }
+  ]);
+
+  assert.equal(report.crossContactConflictGroupCount, 1);
+  assert.deepEqual(report.crossContactConflictGroups, [{
+    phoneCandidateContactIds: ['contact-a', 'contact-c'],
+    emailCandidateContactIds: ['contact-b', 'contact-c'],
+    affectedContactIds: ['contact-a', 'contact-b', 'contact-c']
+  }]);
+  assert.equal(report.crossContactConflictContactCount, 3);
+});
+
+test('legacy preflight distinguishes unnormalizable values from unvalidated format', () => {
+  const report = summarizeLegacyContactIdentity([
+    { id: 'contact-a', phone: 'letters-only', email: 'not-an-email' },
+    { id: 'contact-b', phone: '', email: '' }
+  ]);
+
+  assert.equal(report.phone.unusableValues, 1);
+  assert.equal(report.email.unusableValues, 0,
+    'email-v1 lowercases and trims; it does not validate email syntax');
+  assert.deepEqual(report.formatValidation, {
+    phone: 'not_performed',
+    email: 'not_performed'
+  });
+  assert.equal(report.phone.contactsWithoutValue, 1);
+  assert.equal(report.email.contactsWithoutValue, 1);
+});
