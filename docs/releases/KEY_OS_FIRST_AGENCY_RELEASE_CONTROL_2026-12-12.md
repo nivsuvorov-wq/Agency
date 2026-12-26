@@ -8668,3 +8668,18 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No application behavior changed. No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G365 exit result: ACTIVE_FIRST_SLICE_PAGINATION_ADDED_TO_FAST_CI / FULL_CRM_ACCEPTANCE_ALIGNED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G366 — verify fast-lane coverage expansion and current-head regression (2026-12-26)
+
+- Current PR head tested: `dc2f1d4a21840c5eec30325c4b92ddce8f2653ce`; workflow merge commit: `698c57d7a18548f482b1e6895f13ffee1ae4c004`; base: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- The G365 change adds the exact active first-slice pagination test name to the CRM fast-feedback filtered selection and to the full CRM UI/BFF acceptance selection. Current-head fast-feedback workflow `51937834267` completed **9/9 jobs successfully**, including CRM contracts on Node 22.23.4/24/26, provisioning contracts on all three versions, combined parallel runner, classifier/analyzer tests and developer-container validation. The active first-slice pagination contract is now included in the fast lane and passed across the Node matrix.
+- Current-head CRM integration compatibility audit `51937834266` and Local Admin authentication UI workflow `51937834298` both completed successfully.
+- Current-head full source-tree workflow `51937834272`: **18 non-baseline acceptance jobs passed**, and the failure-analysis job completed successfully. First-agency Chromium, CRM UI/BFF, employee credential lifecycle with PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL 16 acceptance, provisioning, opaque sessions and native Argon2id checks passed.
+- The broad source-integrity/unit/build matrix remains failed on Node 22.23.4, 24 and 26. Per version, Event Core: **880 tests / 813 passed / 67 failed / 0 skipped**; Local Admin: **172 tests / 123 passed / 47 failed / 2 skipped**. The report contains **342 failing-test occurrences** and **160 heuristic error signatures** across all three versions; do not interpret these as unique defects.
+- Failure analysis confirms the dominant Local Admin group is 44 legacy `app.js` request-sequence assertions for analytics, finance, calendar, documents, attachments and object workspace, none of which are mounted in the active first-agency `crm-ui.js` workspace. Event Core groups remain deferred calendar, catalogue/history, nested object filters, property feedback, widget aggregation/capabilities, workflow-trigger outbox, deal-document/lifecycle and record-page-layout features. These are not safe to activate piecemeal. No active first-slice failure was identified in this run.
+- Failure-analysis artifact: `17908635554` (`key-os-failure-analysis-698c57d7a18548f482b1e6895f13ffee1ae4c004`).
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G366 exit result: ACTIVE_PAGINATION_CONTRACT_IN_FAST_LANES / CURRENT_HEAD_FAST_FEEDBACK_9_OF_9_GREEN / CURRENT_HEAD_FIRST_SLICE_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / FAILURE_ANALYSIS_ARTIFACT_17908635554 / DEFERRED_FAILURES_CLASSIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
