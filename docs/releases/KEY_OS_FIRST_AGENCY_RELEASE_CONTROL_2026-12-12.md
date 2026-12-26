@@ -9008,3 +9008,21 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 
 **G388 exit result: STALE_REASSIGNMENT_TEST_TARGET_CORRECTED / TEST_PASS_NODE22_24_26 / EVENT_CORE_BROAD_FAILURES_67_TO_66 / LOCAL_ADMIN_BROAD_FAILURES_UNCHANGED_47 / FOCUSED_ACCEPTANCE_GREEN / FAST_FEEDBACK_GREEN / COMPATIBILITY_AUDIT_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / SOURCE_TREE_BROAD_MATRIX_RED / NO_TEST_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
 
+
+
+### G389 — implement bounded keyset pagination for assigned-agent interaction history (2026-12-26)
+
+- Selected a real first-agency MVP usability/scale gap: the interaction timeline was fetched as a single bounded page (up to 100), with no continuation path. This could silently hide older history as an agent's activity grows.
+- Implemented keyset pagination in Event Core using the stable compound order `(occurred_at DESC, id DESC)`, a strict timestamp+UUID cursor, bounded page size 50, and a matching PostgreSQL index in migration `027_interaction_history_cursor_index.sql`; added the migration to the active manifest.
+- Cursor timestamps are emitted from PostgreSQL with microsecond precision and parsed without converting through JavaScript Date, avoiding cursor precision loss at the database boundary.
+- HTTP accepts only the `limit` and `before` query parameters, rejects duplicates and malformed cursors, and preserves the existing agent-only authorization and assigned-lead scope.
+- Local Admin now renders the first 50 interactions and exposes an explicit “Загрузить ещё” continuation action; append requests preserve already loaded entries, maintain request-sequence protection, and retain visible history on continuation failure.
+- Added repository tests for stable compound ordering and invalid cursor rejection before database connection; HTTP tests for cursor forwarding and malformed cursor rejection; Local Admin UI contract assertions; and real-PostgreSQL HTTP acceptance for 50+5 rows, no duplicates, complete retrieval, manager denial and malformed-cursor rejection.
+- Exact-head companion workflows for commit `a2b1cbd064f7a91bf37a70e1a27dc07e884f1229`: Fast Feedback run `51952838285` SUCCESS (CRM contracts on Node 22.23.4/24/26, provisioning on Node 22.23.4/24/26, combined parallel runner, developer-container validation); Local Admin authentication UI run `51952838315` SUCCESS; CRM integration compatibility audit run `51952838287` SUCCESS.
+- The first exact-head Fast Feedback attempt `51952697768` exposed two UI contract-test defects: the test expected a stale manager agent-directory limit (50 rather than the active 100) and over-escaped the regular expressions for interaction state/handler. Corrected the assertions to match the active source; did not weaken or remove coverage. The corrected exact-head run is green.
+- Source Tree CI run `51952838256` for this exact head remains QUEUED (no jobs allocated at the last check). It is not counted as passed. Broad Source Tree release status remains unresolved until this required workflow executes and its result is inspected.
+- During the repair, an intermediate commit accidentally omitted part of the pagination snapshot from its tree. The subsequent commit `ca571b3` restored the complete feature snapshot; current head `a2b1cbd` contains the migration, manifest entry, repository/API/UI implementation and all intended tests. Main was not modified.
+- PR #219 remains Draft/Open/Unmerged; base main SHA remains `72a5102943efe884ea0528a8b697bed54ad03550`; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: wait for Source Tree CI run `51952838256`, inspect every broad and focused job, then update the donor/skills execution plan with the next actual MVP gap. Do not mark the pagination pilot fully released while Source Tree remains queued.
+
+**G389 exit result: INTERACTION_HISTORY_KEYSET_PAGINATION_IMPLEMENTED / POSTGRES_MICROSECOND_CURSOR / PAGE_SIZE_50 / MIGRATION_027_REGISTERED / AGENT_SCOPE_PRESERVED / HTTP_UI_REPOSITORY_AND_PG_ACCEPTANCE_ADDED / FAST_FEEDBACK_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / COMPATIBILITY_AUDIT_GREEN / SOURCE_TREE_QUEUED_NOT_PASSED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
