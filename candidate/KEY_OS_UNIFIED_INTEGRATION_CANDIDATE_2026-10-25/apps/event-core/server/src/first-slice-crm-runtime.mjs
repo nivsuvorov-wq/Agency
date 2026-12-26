@@ -2,7 +2,7 @@ import { createCrmHttpHandler } from './crm-http.mjs';
 import { createCrmRepository } from './crm-repository.mjs';
 import { createLeadAssignmentRuntime } from './lead-assignment-repository.mjs';
 import { createLeadScopeRepository } from './lead-scope-repository.mjs';
-import { createTaskScopeRepository } from './task-scope-repository.mjs';
+import { createTaskScopeRepository, isFirstSliceTaskStatusTransitionAllowed } from './task-scope-repository.mjs';
 import { createContactScopeRepository } from './contact-scope-repository.mjs';
 import { createManualLeadRepository } from './manual-lead-repository.mjs';
 import { createEmployeeDirectoryRepository } from './employee-directory-repository.mjs';
@@ -39,9 +39,9 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   });
   const taskRepository = createTaskScopeRepository(pool, {
     statusMutationPolicy: 'task_assignee',
-    // The repository applies the immutable open -> completed/cancelled graph
-    // under row lock. This remains a separate required integration seam.
-    statusTransitionPolicy: async () => true
+    // Inject the same owner-approved graph explicitly. The repository independently
+    // enforces it again against the locked row before any update or audit write.
+    statusTransitionPolicy: isFirstSliceTaskStatusTransitionAllowed
   });
   const contactRepository = createContactScopeRepository(pool);
   const manualLeadRepository = createManualLeadRepository(pool);
