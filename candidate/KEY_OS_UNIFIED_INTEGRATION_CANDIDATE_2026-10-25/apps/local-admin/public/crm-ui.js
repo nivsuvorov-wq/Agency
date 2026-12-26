@@ -531,9 +531,15 @@ crmRoot?.addEventListener('click', async event => {
     if (event.target.closest('[data-crm-assignment-refresh]')) return await crmAssignmentPreview();
     const complete = event.target.closest('[data-crm-task-complete]');
     if (complete) {
+      if (complete.disabled) return;
       complete.disabled = true;
-      await crmRequest('/api/crm/tasks/' + encodeURIComponent(complete.dataset.crmTaskComplete) + '/status', { method: 'PATCH', body: JSON.stringify({ status: 'completed' }) });
-      await crmLoadTasks();
+      try {
+        await crmRequest('/api/crm/tasks/' + encodeURIComponent(complete.dataset.crmTaskComplete) + '/status', { method: 'PATCH', body: JSON.stringify({ status: 'completed' }) });
+        await crmLoadTasks();
+      } catch (error) {
+        if (complete.isConnected) complete.disabled = false;
+        throw error;
+      }
     }
   } catch (error) { crmError(error.message); }
 });
