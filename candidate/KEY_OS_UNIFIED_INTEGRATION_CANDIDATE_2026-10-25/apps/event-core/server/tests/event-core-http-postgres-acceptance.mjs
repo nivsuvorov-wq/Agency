@@ -341,9 +341,17 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       expectedWorkloadRows.rows[0],
       'workload totals must match the complete database lead set'
     );
-    assert.equal(managerWorkload.totalLeads, 4, 'aggregate includes assigned, unassigned and inactive-owner leads');
-    assert.equal(managerWorkload.unassignedLeads, 1);
-    assert.equal(managerWorkload.inactiveOwnerLeads, 1, 'inactive owner must not be counted as an active agent');
+    const workloadFixtureRows = await pool.query(
+      `SELECT COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE responsible_user_id=$2::uuid)::int AS "inactiveOwner"
+         FROM key_leads
+        WHERE lead_id = ANY($1::uuid[])`,
+      [[assignedLeadId, otherLeadId, unassignedLeadId, inactiveOwnerLeadId], inactiveAgentId]
+    );
+    assert.deepEqual(workloadFixtureRows.rows[0], { total: 4, inactiveOwner: 1 },
+      'fixture must contain one inactive-owner lead alongside two assigned and one unassigned lead');
+    assert.equal(managerWorkload.inactiveOwnerLeads, expectedWorkloadRows.rows[0].inactiveOwnerLeads,
+      'aggregate must count inactive and unknown owners across the full database');
     const workloadByAgent = new Map(managerWorkload.agents.map(item => [item.id, item]));
     const expectedByAgent = new Map(expectedAgentRows.rows.map(({ id, ...counts }) => [id, counts]));
     for (const id of [agentId, otherAgentId]) {
