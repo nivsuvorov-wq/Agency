@@ -6,10 +6,11 @@ import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = relative => readFile(resolve(here, relative), 'utf8');
-const [index, auth, workspace] = await Promise.all([
+const [index, auth, workspace, demo] = await Promise.all([
   read('../public/index.html'),
   read('../public/auth-ui.js'),
-  read('../public/crm-ui.js')
+  read('../public/crm-ui.js'),
+  read('../public/app.js')
 ]);
 
 test('Event Core authenticated sessions mount the CRM workspace, not the synthetic demo shell', () => {
@@ -24,6 +25,10 @@ test('Event Core authenticated sessions mount the CRM workspace, not the synthet
 test('authenticated workspace script has an isolated scope and cannot redeclare demo globals', () => {
   assert.match(workspace, /^\(\(\) => \{/);
   assert.match(workspace, /\}\)\(\);\\?\s*$/);
+});
+
+test('legacy demo interaction handler is scoped to the hidden demo shell', () => {
+  assert.match(demo, /if \(!form\.closest\('\.app-shell'\) \|\| form\.id !== 'crmInteractionForm'\) return;/);
 });
 
 test('manager-facing lead labels never use contact identity', () => {
