@@ -2132,6 +2132,7 @@ try {
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
+  await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
