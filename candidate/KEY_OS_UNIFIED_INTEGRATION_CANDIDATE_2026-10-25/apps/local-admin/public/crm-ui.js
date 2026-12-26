@@ -264,7 +264,7 @@ async function crmLoadBuyerMatching(leadId) {
 }
 async function crmSubmitBuyerRequirement(event) {
   event.preventDefault();
-  const form = event.currentTarget;
+  const form = event.target;
   const leadId = form.dataset.leadId;
   const error = form.querySelector('#crmBuyerRequirementError');
   const button = form.querySelector('button[type="submit"]');
