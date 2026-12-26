@@ -223,7 +223,8 @@ test('actual Node HTTP boundary denies terminal task transition and keeps same-s
     assert.equal(writes.some(x => x.sql.includes('UPDATE key_tasks AS t')), false);
     assert.equal(writes.some(x => x.sql.includes('INSERT INTO key_audit_events')), false);
     assert.equal(writes.filter(x => x.sql === 'BEGIN').length, 2);
-    assert.equal(writes.filter(x => x.sql === 'COMMIT').length, 2);
+    assert.equal(writes.filter(x => x.sql === 'COMMIT').length, 1, 'same-state no-op commits; denied terminal transition must not commit');
+    assert.equal(writes.filter(x => x.sql === 'ROLLBACK').length, 1, 'denied terminal transition rolls back its transaction');
   });
 });
 
