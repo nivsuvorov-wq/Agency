@@ -20,6 +20,7 @@
 | Machine-readable source inventory | [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) |
 | Owner decisions and open decisions | [Architecture Decision Register](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) |
 | Product principles and boundaries | [Product Guardrails](product/KEY_OS_PRODUCT_GUARDRAILS.md) |
+| Owner delegation and approval boundaries | [Working Agreement](WORKING_AGREEMENT.md) |
 | Engineering workflow | [Engineering Guide](development/KEY_OS_ENGINEERING_GUIDE.md) |
 | Business/owner background | [Project Context Passport](PROJECT_CONTEXT_PASSPORT.md) |
 | Navigation | [Documentation Index](INDEX.md) |
