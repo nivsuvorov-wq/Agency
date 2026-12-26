@@ -164,7 +164,7 @@ export async function assertEmployeeFirstLoginLifecycle(client, pool) {
   assert.equal(await activeSessionCount(client, created.userId), 0);
 
   const audit = await client.query(
-    'SELECT event_type, to_jsonb(e)::text AS payload FROM key_audit_events AS e WHERE entity_id=$1',
+    'SELECT event_type, to_jsonb(e)::text AS payload FROM key_audit_events AS e WHERE entity_id=$1 OR actor_id=$1',
     [created.userId]
   );
   const eventTypes = new Set(audit.rows.map(row => row.event_type));
