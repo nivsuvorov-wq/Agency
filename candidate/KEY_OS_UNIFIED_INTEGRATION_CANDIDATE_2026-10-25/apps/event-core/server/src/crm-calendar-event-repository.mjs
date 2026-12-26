@@ -91,6 +91,12 @@ export function createCrmCalendarEventRepository(pool){
     const ids=[...new Set([...users,principal.userId,...(responsibleAgentId?[responsibleAgentId]:[])])];
     const validAttendees=await client.query(`SELECT id FROM key_users WHERE id=ANY($1::uuid[]) AND active=true`,[ids]);
     if(validAttendees.rowCount!==ids.length)throw invalid('inactive_or_unknown_attendee');
+    // Resolve every selected property before creating the calendar event. A stale
+    // or foreign property reference must fail before any event/attendee rows exist.
+    if(selectedPropertyIds.length){
+     const validProperties=await client.query('SELECT id FROM key_properties WHERE id=ANY($1::uuid[])',[selectedPropertyIds]);
+     if(validProperties.rowCount!==selectedPropertyIds.length)throw invalid('unknown_property');
+    }
     const created=await client.query(`INSERT INTO key_calendar_events(lead_id,contact_id,title,description,starts_at,ends_at,location,created_by,updated_by,event_purpose,responsible_agent_id)
       VALUES($1::uuid,$2::uuid,$3,$4,$5::timestamptz,$6::timestamptz,$7,$8::uuid,$8::uuid,$9,$10::uuid)
       RETURNING id,lead_id,contact_id,title,description,starts_at,ends_at,status,location,event_purpose,responsible_agent_id,attendance_result,created_by,version`,
