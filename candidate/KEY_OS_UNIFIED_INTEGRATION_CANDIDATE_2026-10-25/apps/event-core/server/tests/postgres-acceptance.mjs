@@ -671,9 +671,13 @@ async function assertTaskStatusAuditAtomicity() {
 }
 
 async function assertLeadQualificationAtomicity() {
+  const phoneSuffix = [...randomUUID().replaceAll('-', '').slice(0, 7)]
+    .map(value => String(parseInt(value, 16) % 10)).join('');
   const contact = await client.query(
     `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('Qualification Test Contact', '+7 999 555-66-77', 'qualification-contact@example.test') RETURNING id`
+     VALUES ('Qualification Test Contact', $1, $2) RETURNING id`,
+    ['+7 999 ' + phoneSuffix.slice(0, 3) + '-' + phoneSuffix.slice(3, 5) + '-' + phoneSuffix.slice(5, 7),
+      'qualification-contact-' + randomUUID() + '@example.test']
   );
   const actors = await client.query(
     `INSERT INTO key_users (email, display_name, role)
