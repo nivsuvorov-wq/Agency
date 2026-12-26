@@ -166,7 +166,8 @@ const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId:
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
-  let recordTab = crmState.recordTab || 'details';
+  let recordTab='details';
+  recordTab=crmState.recordTab||recordTab;
   if (crmState.user?.role === 'agent' && recordTab === 'timeline') recordTab = 'details';
   if (recordId) params.set('crmRecord', recordId); else params.delete('crmRecord');
   if(recordId&&['details','actions','timeline','matching','relations'].includes(recordTab))params.set('crmRecordTab',recordTab);
