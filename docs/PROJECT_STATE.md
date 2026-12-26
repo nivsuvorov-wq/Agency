@@ -39,7 +39,7 @@
 ## Current repository/release pointers
 - PR #219 is OPEN / DRAFT / UNMERGED on `feat/agent-provisioning-clean-main`. Its head changes as documentation and implementation commits land; always refresh live PR metadata and exact head/base SHAs before work.
 - Buyer Matching work added to browser acceptance without sufficiently verifying production UI/API contracts. Treat its readiness as UNPROVEN; inspect actual implementation and exact current diff before retaining or extending those changes.
-- The Release Control's recorded active product workstream is Main-first development (Owner amendment 2026-12-25); its exact next action and current status must be refreshed from the live Release Control before product implementation.
+- Main-first development is a product workstream, not authorization to bypass the current process gate. G419 documentation reconciliation is the active owner-requested task; resume product work only when Release Control explicitly names the next product item and its gate.
 - Current documentation simplification is a process-maintenance task requested by the owner; it does not authorize product-code changes, merge, or deployment.
 
 ## Do not load by default
