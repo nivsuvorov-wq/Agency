@@ -8417,3 +8417,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G348 exit result: STALE_LEAD_DETAIL_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_PENDING_RUN_51933291318 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G349 — task-list navigation race guarded (2026-12-26)
+
+- Found a second first-slice UI race: `crmLoadTasks` previously applied its response and rendered unconditionally. Navigating away while the request was in flight could replace the currently selected CRM view with a stale task list; overlapping task refreshes could also apply out of order.
+- Added a monotonic `taskRequestSequence`. Every task load captures its sequence and applies results only when it remains the latest request and `crmState.view === 'tasks'`. Errors from obsolete requests are suppressed rather than shown over the current view. Every workspace view transition invalidates prior task requests.
+- Added a focused CRM UI contract test for the stale-response guard and invalidation on navigation. No API, authorization, schema, or task ownership behavior changed.
+- Code commit: `e9869b6044bfcf1433cb50cbb1bf4d767146f7cc`; test commit: `6c1fe9312646a7ee02c44fa23504876bfba5ddf5`.
+- Workflow run `51933404573` observed as pending with no jobs returned at inspection time; G349 is not yet CI-verified. G348 workflow `51933291318` likewise remained pending with no jobs at last check.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G349 exit result: STALE_TASK_LIST_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_PENDING_RUN_51933404573 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
