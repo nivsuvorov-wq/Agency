@@ -471,3 +471,18 @@ Acceptance requirements:
 - PostgreSQL 16 HTTP acceptance exercises the actual mounted runtime, not only mocked repository calls.
 
 **Disposition:** operational status transition graph and task-close policy APPROVED; implementation authorized on the candidate branch. Legacy data rewrite, qualification policy, commercial loss policy, archive/restore and production deployment remain out of scope.
+
+## 14. G408 — candidate implementation checkpoint (2026-12-26)
+
+Section 13 remains the controlling owner-approved policy. The candidate branch now contains the first implementation slice:
+
+- Repository command: `transitionLeadStatus`, using the existing `lifecycle_version` column and `key_lead_status_commands` receipt table from migration 028. `assignment_version` remains untouched.
+- Transaction order: acquire actor/request advisory lock; reload and verify active actor/role; lock lead; recheck agent assignment or manager agency scope; check request receipt; verify expected lifecycle version and transition; block close on open linked tasks; update only operational status and lifecycle version; insert before/after audit and idempotency receipt; commit.
+- Exact request replay returns its stored result after current actor/scope checks. Reuse of the same request ID with a different payload conflicts. Same-state requests with the current version are recorded as no-op receipts without status update or audit.
+- HTTP: `PATCH /api/crm/leads/:id/status`; closed payload allowlist is `status`, optional `reason`, and `expectedLifecycleVersion`. The trusted server boundary supplies `requestId`. Resource-scoped action selection distinguishes start, close and manager-only reopen.
+- UI: status controls are available only for supported current states and a valid lifecycle version. The UI does not optimistically change status; stale version and open-task conflicts are surfaced to the user.
+- No historical `qualified` status rewrite; no change to qualification, deal outcome, assignment, next action or task state. No new dependency or workflow engine.
+
+Added tests: focused repository transition/idempotency/rollback cases; HTTP payload, CSRF, named-action and role cases; BFF allowlist; UI contract; mounted PostgreSQL 16 HTTP acceptance for allowed/denied transitions, task guard, audit count and dimension isolation.
+
+**Verification boundary:** exact-head CI is pending at this checkpoint. The tests have been added but are not yet claimed as passing. Do not mark the command complete until Fast Feedback, Local Admin UI, Event Core PG16 and migration-runner acceptance are green on the same head. Broad Source Tree remains an independent release gate. PR #219 stays Draft; `main` and production remain untouched.
