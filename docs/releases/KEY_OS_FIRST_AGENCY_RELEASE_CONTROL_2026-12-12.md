@@ -8949,3 +8949,19 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 
 **G384 exit result: RISK_FIRST_REVIEW_STANDARD_ADDED / HIGH_RISK_PATCH_PROOF_ADDED / SUPPLY_CHAIN_REVIEW_ADDED / SKILL_GOVERNANCE_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
 
+
+
+### G385 — restore donor-first and skills execution as the active engineering workstream (2026-12-26)
+
+- User reconfirmed the approved senior-engineering strategy: discover and validate engineering skills, research donor implementations, create an actionable implementation plan and execute it in bounded phases. Recent work had drifted toward CI failure classification as the dominant activity; that was a process deviation.
+- Added `docs/development/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md` as the active execution sequence, linked it from `docs/INDEX.md`, and retained the Engineering Transformation Plan / Skills Governance / Donor Evaluation Register as subordinate standards and evidence registers.
+- Added pinned upstream reconnaissance for NextCRM (`pdovhomilja/nextcrm-app`, main snapshot `b3526aa76e131fe8fef21591b62799d55483f79f`, MIT root LICENSE) and Atomic CRM (`marmelab/atomic-crm`, main snapshot `7ebab3fdc99f6af907fe228bc5b0f28471747b18`, MIT root LICENSE) to the Donor Evaluation Register. These are candidates for source review, not approved code adoption.
+- NextCRM is a priority behavior/contract donor (PostgreSQL CRM, record-linked activities, audit, permission helpers, documents, plugin/MCP contracts); its Next.js/Prisma/Better Auth/Inngest stack is not a drop-in for Event Core + Local Admin.
+- Atomic CRM is a priority UI donor (React/shadcn CRM interactions, tasks, activity, deal boards); its Supabase/react-admin assumptions are not to be imported into KEY OS.
+- Existing Twenty and Topnlab audits remain authoritative historical evidence; do not repeat broad donor audits. Twenty's AGPL constraints and Topnlab's proprietary-source evidence limits remain in force.
+- Superpowers workflow skills and selected Trail of Bits skills are listed in the execution plan. The Superpowers ChatGPT app was suggested earlier but is not confirmed installed; no skills.sh CLI installation is claimed or possible from the current GitHub-connector-only environment. Apply compatible methods manually until an actual supported activation path is available.
+- **Active next sequence is D1 NextCRM file-level source review → D2 Atomic CRM UI source review → S1 Superpowers skill-source review → S2 Trail of Bits skill-source review → choose one bounded pilot → isolated proof with tests/review/rollback.** Continue product CI/release verification as a parallel gate, but do not let broad CI archaeology replace this workstream.
+- No donor code copied, no new dependency, no runtime, schema, test, workflow or release gate changed. Documentation-only change; no tests run.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G385 exit result: STRATEGY_REALIGNED / DONOR_SKILL_EXECUTION_PLAN_ADDED / NEXTCRM_AND_ATOMIC_PINNED_AS_REVIEW_CANDIDATES / SUPERPOWERS_INSTALL_STATUS_STATED_HONESTLY / NEXT_ACTION_D1_D2_S1_S2_PILOT / NO_CODE_OR_TESTS_CHANGED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
