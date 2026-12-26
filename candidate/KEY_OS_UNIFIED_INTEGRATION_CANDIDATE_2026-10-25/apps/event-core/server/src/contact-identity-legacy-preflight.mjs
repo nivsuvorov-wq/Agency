@@ -162,7 +162,7 @@ export function summarizeLegacyContactIdentity(rows) {
           totalContacts: stats.totalContacts,
           missingContacts: dimension.contactsWithoutValue,
           unusableValues: dimension.unusableValues,
-          uniqueCandidateContacts: dimension.uniqueCandidateContacts,
+          unassessedNonCollisionContacts: dimension.uniqueCandidateContacts,
           collisionCandidateContacts,
           reconciledContacts,
           balanced: reconciledContacts === stats.totalContacts
