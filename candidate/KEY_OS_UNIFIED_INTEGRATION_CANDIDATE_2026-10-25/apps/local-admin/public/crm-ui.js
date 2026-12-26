@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -255,14 +255,20 @@ async function crmSubmitLead(event) {
 }
 
 async function crmLoadTasks({ append = false } = {}) {
+  const requestSequence = ++crmState.taskRequestSequence;
   const before = append ? crmState.taskBefore : null;
   const query = new URLSearchParams({ limit: '50' });
   if (before) query.set('before', before);
-  const data = await crmRequest('/api/crm/tasks?' + query.toString());
-  const rows = Array.isArray(data.items) ? data.items : [];
-  crmState.tasks = append ? [...crmState.tasks, ...rows] : rows;
-  crmState.taskBefore = rows.length === 50 ? rows[rows.length - 1].created_at + '|' + rows[rows.length - 1].id : null;
-  crmRenderTasks();
+  try {
+    const data = await crmRequest('/api/crm/tasks?' + query.toString());
+    if (requestSequence !== crmState.taskRequestSequence || crmState.view !== 'tasks') return;
+    const rows = Array.isArray(data.items) ? data.items : [];
+    crmState.tasks = append ? [...crmState.tasks, ...rows] : rows;
+    crmState.taskBefore = rows.length === 50 ? rows[rows.length - 1].created_at + '|' + rows[rows.length - 1].id : null;
+    crmRenderTasks();
+  } catch (error) {
+    if (requestSequence === crmState.taskRequestSequence && crmState.view === 'tasks') throw error;
+  }
 }
 
 async function crmOpenLead(id) {
@@ -469,6 +475,7 @@ async function crmLoadWorkload() {
 
 async function crmSetView(view) {
   if (view === 'workload' && crmState.user?.role !== 'manager') view = 'leads';
+  crmState.taskRequestSequence += 1;
   crmState.view = view;
   crmShell();
   if (view === 'tasks') await crmLoadTasks();
