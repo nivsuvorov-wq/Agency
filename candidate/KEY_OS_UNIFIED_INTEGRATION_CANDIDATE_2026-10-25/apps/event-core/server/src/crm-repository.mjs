@@ -394,16 +394,26 @@ export function createCrmRepository(pool) {
       if (!allowedDirections.has(direction)) throw badInput('invalid_direction');
 
       const occurredAt = validDate(command.occurredAt, 'occurred_at');
-      const taskTitle = requiredText(command.nextTask?.title, 'next_task_title', 200);
-      const dueAt = validDate(command.nextTask?.dueAt, 'next_task_due_at');
-      const assignedTo = requiredUuid(command.nextTask?.assignedTo || actorId, 'assigned_to');
-      if (assignedTo !== actorId) throw badInput('cross_user_task_assignment_not_approved');
-      const priority = command.nextTask?.priority || 'normal';
-      if (!allowedPriorities.has(priority)) throw badInput('invalid_priority');
+      const hasNextTask = command.nextTask !== undefined && command.nextTask !== null;
+      const noNextActionReason = optionalText(command.noNextActionReason, 'no_next_action_reason', 200);
+      if (hasNextTask && noNextActionReason) throw badInput('next_task_and_no_next_action_reason_are_mutually_exclusive');
+      if (!hasNextTask && !noNextActionReason) throw badInput('next_task_or_no_next_action_reason_required');
+      const taskTitle = hasNextTask ? requiredText(command.nextTask.title, 'next_task_title', 200) : null;
+      const dueAt = hasNextTask ? validDate(command.nextTask.dueAt, 'next_task_due_at') : null;
+      const assignedTo = hasNextTask ? requiredUuid(command.nextTask.assignedTo || actorId, 'assigned_to') : null;
+      if (hasNextTask && assignedTo !== actorId) throw badInput('cross_user_task_assignment_not_approved');
+      const priority = hasNextTask ? (command.nextTask.priority || 'normal') : null;
+      if (hasNextTask && !allowedPriorities.has(priority)) throw badInput('invalid_priority');
 
-      const outcome = optionalText(command.outcome, 'outcome', 200);
+      // When no follow-up is required, persist the explicit reason in the existing
+      // interaction outcome field; no schema/migration is needed for this first-slice contract.
+      const outcome = hasNextTask
+        ? optionalText(command.outcome, 'outcome', 200)
+        : noNextActionReason;
       const notes = optionalText(command.notes, 'notes', 5000);
-      const taskDescription = optionalText(command.nextTask?.description, 'task_description', 2000);
+      const taskDescription = hasNextTask
+        ? optionalText(command.nextTask.description, 'task_description', 2000)
+        : null;
       const leadId = requiredUuid(command.leadId, 'lead_id');
 
       const client = await pool.connect();
@@ -456,11 +466,12 @@ export function createCrmRepository(pool) {
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
-          if (!prior.rows[0].task_id) throw new Error('idempotent_command_incomplete');
-          if (prior.rows[0].interaction_audit_count !== 1 || prior.rows[0].task_audit_count !== 1) {
+          const existing = prior.rows[0];
+          if (existing.interaction_audit_count !== 1 ||
+              (hasNextTask ? existing.task_id == null || existing.task_audit_count !== 1
+                : existing.task_id != null || existing.task_audit_count !== 0)) {
             throw new Error('idempotent_command_audit_incomplete');
           }
-          const existing = prior.rows[0];
           const sameTimestamp = (value, expected) =>
             value instanceof Date ? value.toISOString() === expected : new Date(value).toISOString() === expected;
           const samePayload =
@@ -471,14 +482,17 @@ export function createCrmRepository(pool) {
             existing.outcome === outcome &&
             existing.notes === notes &&
             sameTimestamp(existing.occurred_at, occurredAt) &&
-            existing.task_contact_id === contactId &&
-            (existing.task_lead_id ?? null) === leadId &&
-            existing.task_created_by === actorId &&
-            existing.task_title === taskTitle &&
-            existing.task_description === taskDescription &&
-            existing.assigned_to === assignedTo &&
-            sameTimestamp(existing.due_at, dueAt) &&
-            existing.priority === priority;
+            (hasNextTask
+              ? existing.task_id != null &&
+                existing.task_contact_id === contactId &&
+                (existing.task_lead_id ?? null) === leadId &&
+                existing.task_created_by === actorId &&
+                existing.task_title === taskTitle &&
+                existing.task_description === taskDescription &&
+                existing.assigned_to === assignedTo &&
+                sameTimestamp(existing.due_at, dueAt) &&
+                existing.priority === priority
+              : existing.task_id == null);
           if (!samePayload) {
             const conflict = new Error('idempotency_key_reused_with_different_payload');
             conflict.code = 'KEY_CRM_IDEMPOTENCY_CONFLICT';
@@ -520,7 +534,7 @@ export function createCrmRepository(pool) {
            RETURNING id`,
           [contactId, leadId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
         );
-        const task = await client.query(
+        const task = hasNextTask ? await client.query(
           `INSERT INTO key_tasks
              (contact_id, lead_id, interaction_id, title, description,
               assigned_to, created_by, due_at, priority)
@@ -528,35 +542,37 @@ export function createCrmRepository(pool) {
            RETURNING id`,
           [contactId, leadId, interaction.rows[0].id, taskTitle, taskDescription,
             assignedTo, actorId, dueAt, priority]
-        );
+        ) : null;
 
-        // Keep the interaction, next task, and both audit events in one transaction.
+        // Keep the interaction and its optional next task/audit events in one transaction.
         // Audit payloads contain identifiers and workflow metadata only, never notes,
-        // contact PII, task title, or task description.
+        // contact PII, task title, task description or free-text outcome.
         await client.query(
           `INSERT INTO key_audit_events
              (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
            VALUES ($1::uuid, 'interaction.recorded', 'interaction', $2::uuid,
                    '{}'::jsonb, $3::jsonb, $4)`,
           [actorId, interaction.rows[0].id, JSON.stringify({
-            contactId, leadId, channel, direction, taskId: task.rows[0].id
+            contactId, leadId, channel, direction, taskId: task?.rows[0]?.id ?? null
           }), idempotencyKey]
         );
-        await client.query(
-          `INSERT INTO key_audit_events
-             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
-           VALUES ($1::uuid, 'task.created', 'task', $2::uuid,
-                   '{}'::jsonb, $3::jsonb, $4)`,
-          [actorId, task.rows[0].id, JSON.stringify({
-            contactId, leadId, interactionId: interaction.rows[0].id,
-            assignedTo, dueAt, priority, status: 'open'
-          }), idempotencyKey]
-        );
+        if (task) {
+          await client.query(
+            `INSERT INTO key_audit_events
+               (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
+             VALUES ($1::uuid, 'task.created', 'task', $2::uuid,
+                     '{}'::jsonb, $3::jsonb, $4)`,
+            [actorId, task.rows[0].id, JSON.stringify({
+              contactId, leadId, interactionId: interaction.rows[0].id,
+              assignedTo, dueAt, priority, status: 'open'
+            }), idempotencyKey]
+          );
+        }
         await client.query('COMMIT');
         return {
           duplicate: false,
           interactionId: interaction.rows[0].id,
-          taskId: task.rows[0].id
+          taskId: task?.rows[0]?.id ?? null
         };
       } catch (error) {
         await client.query('ROLLBACK').catch(() => {});
