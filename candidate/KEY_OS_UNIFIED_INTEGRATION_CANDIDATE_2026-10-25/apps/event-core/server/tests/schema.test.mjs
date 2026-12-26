@@ -24,13 +24,22 @@ test('provider identity is derived from the verified route, not payload fields',
 });
 
 
-test('repository serializes submissions and contact identity keys, refusing cross-contact auto-merge', async () => {
-  const source = await readFile(new URL('../src/repository.mjs', import.meta.url), 'utf8');
-  assert.match(source, /pg_advisory_xact_lock\(hashtextextended\(\$1, 0\)\)/);
-  assert.match(source, /identityLocks\.sort\(\)/);
-  assert.match(source, /KEY_CONTACT_IDENTITY_CONFLICT/);
-  assert.match(source, /phoneContact\.id !== emailContact\.id/);
-  assert.match(source, /ON CONFLICT \(provider, submission_id\) DO NOTHING/);
+test('provider and manual intake serialize identity keys through the shared review-safe command', async () => {
+  const provider = await readFile(new URL('../src/repository.mjs', import.meta.url), 'utf8');
+  const manual = await readFile(new URL('../src/manual-lead-repository.mjs', import.meta.url), 'utf8');
+  const identity = await readFile(new URL('../src/contact-identity-intake.mjs', import.meta.url), 'utf8');
+  assert.match(provider, /prepareContactIdentityIntake\(client/);
+  assert.match(manual, /prepareContactIdentityIntake\(client/);
+  assert.match(provider, /createContactIdentityReviewCase\(client/);
+  assert.match(manual, /createContactIdentityReviewCase\(client/);
+  assert.match(identity, /pg_advisory_xact_lock\(hashtextextended\(\$1, 0\)\)/);
+  assert.match(identity, /keys\.sort\(\)/);
+  assert.match(identity, /key_contact_points/);
+  assert.match(identity, /createProvisionalContact/);
+  assert.match(provider, /ON CONFLICT \(provider, submission_id\) DO NOTHING/);
+  assert.match(provider, /providerSubmissionPayloadHash/);
+  assert.match(manual, /requestHash/);
+  assert.doesNotMatch(provider, /phoneContact\.id !== emailContact\.id/);
 });
 
 test('task status mutations require an audit ledger migration', async () => {
