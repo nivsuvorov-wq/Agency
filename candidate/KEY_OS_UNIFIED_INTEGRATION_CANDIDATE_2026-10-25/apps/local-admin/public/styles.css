@@ -137,3 +137,27 @@
 @media(max-width:720px){.crm-bm-grid{grid-template-columns:1fr}.crm-bm-wide{grid-column:auto}.crm-bm-item{grid-template-columns:1fr}.crm-bm-suggestion-head{display:block}}
 
 .crm-bm-importance{border:1px solid var(--line,#e1e5eb);border-radius:9px;padding:10px}.crm-bm-importance summary{cursor:pointer;font-size:12px;font-weight:650}.crm-bm-importance .crm-bm-grid{margin-bottom:2px}
+
+/* Authenticated first-agency buyer requirements and explainable matching */
+.crm-buyer-matching{padding-bottom:18px}
+.crm-buyer-matching>#crmBuyerMatchingContent{padding:16px 20px}
+.crm-bm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.crm-bm-field{display:grid;gap:6px;min-width:0;font-size:11px;color:#687386}
+.crm-bm-field input,.crm-bm-field select,.crm-bm-field textarea{width:100%;min-width:0;border:1px solid #dfe3eb;border-radius:7px;background:#fff;padding:9px 10px;font:inherit;color:#30394b}
+.crm-bm-field small,.crm-bm-item small,.crm-bm-suggestion small{font-size:10px;line-height:1.45;color:#8a93a4}
+.crm-bm-wide{grid-column:1/-1}
+.crm-bm-check span{display:flex;align-items:center;gap:8px}
+.crm-bm-check input{width:auto}
+.crm-bm-section{display:grid;gap:10px;margin-top:20px}
+.crm-bm-section h3{margin:0;font-size:13px;color:#30394b}
+.crm-bm-item,.crm-bm-suggestion{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px;border:1px solid #edf0f5;border-radius:8px}
+.crm-bm-item>div,.crm-bm-suggestion>div{display:grid;gap:5px;min-width:0}
+.crm-bm-item strong,.crm-bm-suggestion strong{font-size:11px;color:#30394b;overflow-wrap:anywhere}
+.crm-bm-status{display:grid;gap:5px;min-width:125px;font-size:10px;color:#7e8798}
+.crm-bm-status select{max-width:145px;border:1px solid #dfe3eb;border-radius:6px;padding:7px;background:#fff}
+.crm-bm-suggestion{display:grid}
+.crm-bm-suggestion details{font-size:11px;color:#596477}
+.crm-bm-suggestion ul{display:grid;gap:8px;padding-left:18px}
+.crm-bm-suggestion li{display:grid;gap:3px}
+.crm-bm-suggestion li strong{font-size:10px}
+@media(max-width:600px){.crm-bm-grid{grid-template-columns:1fr}.crm-bm-wide{grid-column:auto}.crm-bm-item{display:grid}.crm-bm-status{min-width:0}}
