@@ -20,11 +20,11 @@ function fixture({ propertyExists = true, stopAfterInventoryResolution = false }
       if (query.includes("SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true")) {
         return { rows: [{ id: agentId }], rowCount: 1 };
       }
-      if (query.includes('SELECT p.id') && query.includes('FROM key_properties p')) {
+      if (query.includes('SELECT id FROM key_properties WHERE id=ANY($1::uuid[])')) {
+        if (stopAfterInventoryResolution) throw new Error('test_stop_after_inventory_resolution');
         return { rows: propertyExists ? [{ id: propertyId }] : [], rowCount: propertyExists ? 1 : 0 };
       }
       if (query.includes('SELECT id FROM key_users WHERE id=ANY($1::uuid[])')) {
-        if (stopAfterInventoryResolution) throw new Error('test_stop_after_inventory_resolution');
         return { rows: [{ id: managerId }, { id: agentId }], rowCount: 2 };
       }
       throw new Error('unexpected_query: ' + query);
@@ -52,7 +52,7 @@ test('showing creation resolves property identity without reading status or enfo
     repository.create(principal, command),
     error => error.message === 'test_stop_after_inventory_resolution'
   );
-  const inventoryLookup = f.calls.find(call => call.sql.includes('FROM key_properties p'));
+  const inventoryLookup = f.calls.find(call => call.sql.includes('SELECT id FROM key_properties WHERE id=ANY($1::uuid[])'));
   assert.ok(inventoryLookup, 'property identity is resolved');
   assert.equal(/status|FOR UPDATE/i.test(inventoryLookup.sql), false);
   assert.equal(f.calls.some(call => call.sql.includes('key_calendar_event_properties') && /SELECT e\\.id/.test(call.sql)), false);
