@@ -303,7 +303,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     const agentLeadIds = agentLeadItems.map(item => item.lead_id);
     assert.ok(agentLeadIds.includes(assignedLeadId));
     const legacyAssignedLead = agentLeadItems.find(item => item.lead_id === assignedLeadId);
-    assert.equal(legacyAssignedLead.lifecycle_version, 1, 'lead list exposes independent lifecycle version');
+    assert.equal(legacyAssignedLead.lifecycle_version, '1', 'PostgreSQL bigint lifecycle version is exposed without lossy numeric coercion');
     assert.deepEqual({
       contact_name: legacyAssignedLead.contact_name,
       contact_phone: legacyAssignedLead.contact_phone,
