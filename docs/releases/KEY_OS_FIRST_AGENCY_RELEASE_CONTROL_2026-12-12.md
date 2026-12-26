@@ -24,6 +24,23 @@
 
 > If another document, PR description, issue, chat message or historical note conflicts with this file, stop and reconcile the evidence here before acting. Supporting documents may contain detailed contracts and evidence; they do not create a competing task order.
 
+## Standing owner delegation — PR merge authority
+
+**Permanent owner decision, effective 2026-12-27:** the owner delegates merge decisions to the integrator for every PR the integrator independently determines is ready. Do not ask for per-PR merge approval. This standing authorization remains in force across sessions unless the owner explicitly revokes or changes it.
+
+A PR is merge-ready only after all applicable conditions are satisfied:
+1. Its exact current diff and head SHA have been reviewed; its base is current enough that no unreviewed main-only changes or unresolved conflicts are being hidden.
+2. It is within the scope of an authorized Release Control item and does not activate deferred work, migrations, deployment, production access or other separately gated activity.
+3. Its implementation is complete for the PR's stated scope; dependencies and overlapping PRs are reconciled; no known blocking review, security, privacy, data-integrity or correctness issue remains.
+4. Required checks have passed on the exact head SHA. If checks are not applicable (for example, a documentation-only correction), the reason and the review evidence are recorded. Missing, stale, skipped or failed required checks are not passes.
+5. The final diff contains no accidental scope, generated secrets, unsafe migration activation, weakened tests or unverified production behavior.
+
+The mergeable flag, a green subset of checks, or a Draft/Ready label alone never establishes readiness. A Draft PR may be marked Ready only after the same review proves it complete; then merge it without asking the owner. If it is not ready, fix it when safely within scope or leave it blocked with the exact reason and next action.
+
+Use the repository's permitted merge method, pass the reviewed head SHA as an expected-head guard where supported, and verify the resulting merge state and commit SHA. Update this Release Control after each merge. Never claim a merge before GitHub confirms it.
+
+This delegation supersedes prior generic wording that required separate owner approval for each merge. It does not override task scope, explicit deferrals, acceptance gates, security constraints, or any separate restriction on tests, migrations, deployment, data access, branch deletion or history rewriting.
+
 ## 1. Product objective
 
 Deliver one operational system for a single real-estate agency covering the complete buyer journey:
@@ -260,7 +277,7 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 | Process deviation | No new process deviation during this RC-0.3 source review. The earlier PR #228 check-run metadata-query deviation remains recorded in its historical checkpoint; do not repeat it. |
 | Blockers / decisions | The source map is reconciled, but the listed implementation gaps remain. FIELD-04/05 and free-text/retention questions require owner policy in RC-0.4. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
 | Next action | None for RC-0.3. All unresolved implementation and owner-policy items remain explicitly carried to RC-0.4 or later gates; no downstream gate is activated. |
-| Explicitly not authorized | No application-code change, test execution, GitHub Actions, migration execution/activation, product PR merge, deployment, real-client data access, branch deletion or history rewriting. |
+| Explicitly not authorized | No application-code change, test execution, GitHub Actions, migration execution/activation, deployment, real-client data access, branch deletion or history rewriting. PR merging is covered by the standing owner delegation and remains subject to Release Control scope and readiness gates. |
 
 
 ## 5. Product boundaries and decisions
@@ -282,7 +299,7 @@ Open decisions must be reconciled against existing owner comments and canonical 
 1. **One control, one active item.** Every session starts by reading this file from `main` and naming the exact active item and bounded output.
 2. **No duplicate work.** Before acting, compare the proposed task with this backlog, current `main`, the relevant evidence artifact and all related open PRs. Reuse existing work.
 3. **No activity for activity's sake.** No speculative feature, adjacent refactor, repeated audit, new PR or new tracker unless a concrete gap in the active item requires it.
-4. **Draft is not done.** An open or Draft PR is parked candidate work, not a shipped capability. Do not merge, close, delete branches or activate migrations without explicit owner authorization.
+4. **Draft is not done.** An open or Draft PR is parked candidate work, not a shipped capability. Review it against the standing merge-delegation criteria. If fully ready, mark it Ready and merge without per-PR approval; otherwise preserve its Draft/blocked state and record the exact blocker. Branch deletion and migration activation remain separately gated.
 5. **Truthful verification.** Record exactly what was run, on which SHA, and its result. Otherwise state `NOT_RUN` or `AUTHORED_NOT_RUN`.
 6. **Actions and tests are owner-locked.** Do not dispatch, trigger, rerun or check GitHub Actions; do not run local tests or acceptance commands. This prohibition remains in force even if quota availability changes. Only a separate explicit owner instruction may change it. Documentation commits are not permission to execute or inspect CI.
 7. **No unsafe environments.** No production/shared database, real client data, unapproved migration, deployment or runtime operation.
@@ -324,7 +341,7 @@ A completed item is not repeated because a new session starts, context is missin
 Before ending a bounded work session, update this same Release Control in the same workstream. Record the last completed action, files/PRs/SHAs examined or changed, exact findings, what was deliberately not done, active item status, blockers and one next action. If work is interrupted before a result is established, leave the item ACTIVE or BLOCKED and record the precise stopping point; never mark it complete by implication.
 
 **Owner-facing continuation rule**
-When the owner says “continue”, “go ahead” or equivalent, resume the one recorded next action. Do not reinterpret the request as permission to redesign, re-audit, broaden scope, run tests, merge PRs, delete branches or change architecture. If a necessary action is outside the recorded authority, stop and request only that specific authorization.
+When the owner says “continue”, “go ahead” or equivalent, resume the one recorded next action. Do not reinterpret the request as permission to redesign, re-audit, broaden scope, run tests, activate deferred work, delete branches or change architecture. PR merging is governed by the permanent standing owner delegation above: merge every PR that passes its readiness criteria without asking for per-PR approval. If a necessary action is outside the recorded task scope or a separate gate, stop and record the precise blocker.
 
 **Drift recovery rule**
 If the assistant notices that it has started work outside the active item, it must stop immediately, not defend or extend the detour. Re-read this control, identify the exact point of drift, record any useful finding under the correct existing item, and resume the last valid checkpoint. The owner should not have to diagnose and correct the drift.
