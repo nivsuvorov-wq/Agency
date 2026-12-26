@@ -124,7 +124,7 @@ test('CRM requests are same-origin, no-store, and escape all API-provided text b
 
 
 test('rapid lead switching ignores stale lead-detail responses and invalidates history on navigation', async () => {
-  const workspace = await read('../public/crm-ui.js');
+
   assert.match(workspace, /selectedLeadRequestSequence: 0/);
   assert.match(workspace, /async function crmOpenLead\(id\)[\s\S]*?const requestSequence = \+\+crmState\.selectedLeadRequestSequence[\s\S]*?if \(requestSequence !== crmState\.selectedLeadRequestSequence \|\| crmState\.view !== 'leads'\) return;[\s\S]*?crmState\.selectedLead = data\.item/);
   assert.match(workspace, /async function crmLoadLeads\([\s\S]*?crmState\.selectedLeadRequestSequence \+= 1;[\s\S]*?crmState\.interactionRequestSequence \+= 1;/);
@@ -132,7 +132,7 @@ test('rapid lead switching ignores stale lead-detail responses and invalidates h
 
 
 test('task list ignores stale responses after navigation to another workspace view', async () => {
-  const workspace = await read('../public/crm-ui.js');
+
   assert.match(workspace, /taskRequestSequence: 0/);
   assert.match(workspace, /async function crmLoadTasks\([\s\S]*?const requestSequence = \+\+crmState\.taskRequestSequence[\s\S]*?if \(requestSequence !== crmState\.taskRequestSequence \|\| crmState\.view !== 'tasks'\) return;[\s\S]*?crmState\.tasks = append \?/);
   assert.match(workspace, /async function crmSetView\(view\)[\s\S]*?crmState\.taskRequestSequence \+= 1;[\s\S]*?crmState\.view = view/);
@@ -140,7 +140,7 @@ test('task list ignores stale responses after navigation to another workspace vi
 
 
 test('manager workload ignores stale responses after navigation to another view', async () => {
-  const workspace = await read('../public/crm-ui.js');
+
   assert.match(workspace, /workloadRequestSequence: 0/);
   assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?const requestSequence = \+\+crmState\.workloadRequestSequence[\s\S]*?const isCurrent = \(\) => requestSequence === crmState\.workloadRequestSequence && crmState\.view === 'workload'[\s\S]*?if \(!await crmLoadLeads\(\)\) return;[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?await crmRequest\('\/api\/crm\/agents\?limit=100'\);[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?crmRenderWorkload\(\)/);
   assert.match(workspace, /async function crmSetView\(view\)[\s\S]*?crmState\.workloadRequestSequence \+= 1;[\s\S]*?crmState\.view = view/);
@@ -149,7 +149,7 @@ test('manager workload ignores stale responses after navigation to another view'
 
 
 test('manager workload stops when its shared lead-page request is superseded', async () => {
-  const workspace = await read('../public/crm-ui.js');
+
   assert.match(workspace, /async function crmLoadLeads\([\s\S]*?if \(requestSequence !== crmState\.leadRequestSequence\) return false;[\s\S]*?return true;[\s\S]*?return false;/);
   assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?if \(!await crmLoadLeads\(\)\) return;[\s\S]*?while \(crmState\.leadBefore && pages < 20\)[\s\S]*?if \(!await crmLoadLeads\(\{ append: true \}\)\) return;/);
 });
