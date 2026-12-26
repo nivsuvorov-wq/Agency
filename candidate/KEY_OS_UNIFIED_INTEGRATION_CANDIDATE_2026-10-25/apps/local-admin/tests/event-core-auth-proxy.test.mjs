@@ -268,3 +268,28 @@ test('buyer matching routes are narrowly allowlisted with CSRF on every mutation
   assert.equal((await proxy({ method: 'DELETE', url: base + '/buyer-requirement', headers: { cookie: sessionCookie } })).status, 405);
   assert.equal(calls.length, 4);
 });
+
+
+test('lead qualification mutation is forwarded only through the protected CRM BFF allowlist', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify({ item: { qualification_status: 'qualified' } }), { status: 200 });
+    }
+  });
+  const url = '/api/crm/leads/' + leadId + '/qualification';
+  const body = { qualificationStatus: 'qualified', disqualificationReason: '' };
+  assert.equal((await proxy({ method: 'PATCH', url, headers: { cookie: sessionCookie }, body })).status, 403);
+  assert.equal((await proxy({ method: 'PATCH', url, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + url);
+  assert.equal(calls[0].options.method, 'PATCH');
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
+  assert.deepEqual(JSON.parse(calls[0].options.body), body);
+  assert.equal((await proxy({ method: 'POST', url, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 405);
+  assert.equal((await proxy({ method: 'PATCH', url: url + '?force=true', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 400);
+  assert.equal(calls.length, 1, 'unsupported method/query must never reach Event Core');
+});
