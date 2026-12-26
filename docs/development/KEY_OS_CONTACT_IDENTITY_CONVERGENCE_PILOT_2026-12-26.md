@@ -224,3 +224,12 @@ No new validation rule is implemented. G399 preflight continues to report format
 Added test-only cases to characterize current behavior across provider adapter, shared identity normalizer and manual intake. Provider adapter trims and lowercases email but does not validate syntax; the new test captures that `letters-only` phone and `not-an-email` pass its current string/presence boundary. The shared email-v1 transform is trim/lowercase only. Manual intake retains a distinct 5–20 digit phone-length guard and basic email-shape regex; new cases assert rejection before DB access. These tests describe current behavior, not approved identity policy.
 
 No runtime code, validator, migration, dependency or business policy changed. Exact-head CI for `8cea1bd8048a218fe2d69e05023c796d9613f3f5` was queued/pending at checkpoint; tests have not been claimed as passed. Next: inspect Fast Feedback logs, fix only test defects, then expand the characterization matrix to DB migration 026 backfill/index semantics and all active readers/writers. Keep cutover blocked.
+
+
+## 15. G404 — corrected characterization and exact-head verification
+
+The provider writer characterization assertions now match the actual SQL contract: `kind` is a SQL literal, not a bind parameter. The migration 026 test now queries all four fixture IDs for source-row preservation while separately asserting that only the two colliding normalized-email points are returned. A duplicate pre-migration diagnostic declaration was removed.
+
+At exact head `a700668f46748854ede7b950b81d49d52b7ff1c8`, Fast Feedback, Local Admin auth UI and CRM compatibility audit passed. Event Core PG16 acceptance passed on Node 22.23.4/24/26; migration runner PG16 and Local Admin PG16 passed; first-agency UI/BFF, Chromium, employee credential lifecycle/browser, Argon2id, opaque sessions and provisioning focused lanes passed.
+
+Broad Source Tree remains red on all three Node versions due deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contracts. The exact-head logs reviewed do not show contact identity test failures. Do not weaken the broad gate or bring deferred features into the 10-agent MVP to clear it. No runtime validation policy, dependency, data migration semantics or cutover decision changed. Issue #33 stays open; PR #219 remains Draft; main unchanged.
