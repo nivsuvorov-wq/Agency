@@ -383,3 +383,26 @@ The broad Source Tree matrix remains red at the established 66 Event Core / 47 L
 - Broad Event Core server and Local Admin unit/contract matrices remain **FAILED**; the Source Tree workflow is not green and remains a release blocker. Do not suppress or weaken these tests.
 
 **Decision:** accept this bounded capability as focused MVP-complete on PR #219, not release-complete. Continue with the donor/skills execution plan and select the next real first-agency gap from Release Control. Do not merge; do not change `main`.
+
+## 19. Fourth bounded first-agency pilot — contact identity convergence (2026-12-26)
+
+The third pilot (manager task workload) is implemented and focused acceptance is green. The next selected gap is more fundamental: the provider ingress writer and manual lead writer independently use legacy `key_contacts.phone_key/email` matching, while the collision-safe contact-point helper is not composed into either runtime path.
+
+Source inspection confirmed:
+- `server.mjs` composes provider ingress through `createLeadRepository` / `repository.mjs::acceptLead`.
+- `first-slice-crm-runtime.mjs` composes `createManualLeadRepository` for manager-created leads.
+- Both writers still query and write legacy contact columns.
+- `contact-identity-intake.mjs` is not imported by either runtime composition.
+- Candidate migration manifest includes 026, which creates/backfills contact points and review/merge tables but retains legacy unique indexes.
+- First-slice contact/lead repositories still read directly from `key_contacts`; enabling the helper alone would split both writers and readers.
+- Issue #33 is still OPEN. Its no-silent-attach/no-auto-merge/shared-identifier invariants are owner-approved; normalization versioning, reviewer permissions, retention/privacy and merge/unmerge/cutover acceptance remain policy gates.
+
+Donor update: Twenty CRM merge service and integration tests reviewed at pinned upstream commit `1c5b8aebc25416f5490cfecfd816f5ef48e8a400`. Adopt only preview-before-commit, explicit conflict choice and linked-record/negative-permission test patterns. Reject destructive merge/deletion semantics and source reuse; server code is AGPLv3. No code/dependency adopted.
+
+Execution is staged in `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md`:
+1. Pilot 4A: one authoritative collision-safe transaction used by provider and manual intake; preserve separate submission idempotency, provisional contacts, all candidates, privacy and concurrency.
+2. Pilot 4B: move first-slice reads to the canonical identity view without widening agent access.
+3. Pilot 4C: manager-only review queue under explicit action authorization; do not expose merge until its non-destructive survivor, relationship, audit, concurrency and compensation semantics pass.
+4. Pilot 4D: synthetic legacy collision preflight, migration-026 PostgreSQL 16 acceptance, writer/read parity and separately gated index retirement.
+
+The branch policy document is explicitly a candidate proposal, not owner approval. Candidate-only; no real client PII, production DB, index retirement, deployment or merge to main. Issue #33 stays open. Next action is Pilot 4A TDD; do not wire the helper alone.
