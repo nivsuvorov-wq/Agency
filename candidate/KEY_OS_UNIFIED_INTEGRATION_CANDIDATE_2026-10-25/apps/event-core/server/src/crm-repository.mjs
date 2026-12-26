@@ -257,7 +257,7 @@ export function createCrmRepository(pool) {
                     'id', t.id, 'title', t.title, 'status', t.status,
                     'dueAt', t.due_at, 'priority', t.priority
                   ) ORDER BY t.due_at DESC, t.id DESC)
-                  FROM key_tasks t WHERE t.lead_id=l.lead_id
+                  FROM key_tasks t WHERE t.lead_id=l.lead_id AND ($3='manager' OR t.assigned_to=$2::uuid)
                 ), '[]'::json) AS tasks
          FROM key_leads l
          JOIN key_contacts c ON c.id=l.contact_id
