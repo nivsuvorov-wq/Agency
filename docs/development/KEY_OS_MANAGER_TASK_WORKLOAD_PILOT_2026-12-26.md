@@ -1,7 +1,7 @@
 # KEY OS — manager task workload pilot
 
 **Date:** 2026-12-26  
-**Status:** SELECTED / SPECIFICATION — implementation not yet started  
+**Status:** IMPLEMENTED / FOCUSED ACCEPTANCE VERIFIED — broad Source Tree regression gate remains red  
 **Branch:** `feat/agent-provisioning-clean-main` / PR #219  
 **Scope:** first agency, 10 agents
 
@@ -71,3 +71,32 @@ Accept only if:
 - all focused and required exact-head checks are reported accurately.
 
 PR #219 stays Draft/Open/Unmerged. `main` remains unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## 8. Implementation and verification result
+
+Implemented on PR #219 without adding a route, migration, permission, dependency or task-level read capability.
+
+- `lead-scope-repository.mjs`: the existing manager summary now uses one SQL statement with a `task_counts` CTE joined to current leads. It groups by `key_tasks.assigned_to`, counts only open tasks, and calculates overdue and current-day counts against PostgreSQL transaction time. Active-agent rows receive `openTasks`, `overdueTasks` and `dueTodayTasks`; a separate `openTasksForInactiveOwners` total captures open linked tasks whose assignee is not an active agent.
+- The task aggregate does not select task IDs, titles, descriptions, interaction notes, contact fields or lead IDs. The existing lead summary fields and manager authorization remain intact.
+- Schema correction: `key_tasks.assigned_to` is a non-null foreign key to `key_users`; an unknown user cannot be represented while referential integrity is enforced. The aggregate therefore includes inactive agents and other non-active-agent owners, not orphaned assignee IDs.
+- `crm-ui.js`: the manager workload view renders the three per-agent task counts and a separate inactive/other-owner total. It does not request or render task records. Existing stale-response protection is unchanged.
+- Repository SQL contract, HTTP authorization/response, Local Admin UI, and real PostgreSQL HTTP acceptance fixtures were extended. The PostgreSQL fixture covers linked overdue and due-now tasks, an inactive assignee, an unlinked task, and completed/cancelled tasks; an independent SQL aggregate is compared with the HTTP response. The response is checked for absence of task IDs, titles and descriptions.
+- A first PostgreSQL attempt placed task fixture interactions before the existing interaction-history pagination assertions, increasing the expected second page from five to ten. The fixtures were moved after those assertions; this was test-fixture interference, not a product defect.
+- The SQL no-detail test initially used a substring pattern that matched the suffix of `agent.id`; it was tightened to word-boundary task-column checks.
+
+**Exact final code head:** `6ed7d44758d03c1e2b0c978e58bbcfa964497f00`.
+
+- Fast Feedback `51957670436`: **SUCCESS**.
+- Local Admin authentication UI `51957670377`: **SUCCESS**.
+- CRM integration compatibility audit `51957670397`: **SUCCESS**.
+- Source Tree `51957670696`: **FAILURE** only in the broad Event Core server and Local Admin unit/contract regression matrices. Focused first-agency and platform acceptance lanes passed:
+  - Event Core PostgreSQL 16 acceptance: Node 22.23.4, 24 and 26 — **PASS**.
+  - Local Admin PostgreSQL 16 acceptance: Node 22.23.4, 24 and 26 — **PASS**.
+  - First-agency Chromium browser and CRM UI/BFF contract acceptance — **PASS**.
+  - Employee credential lifecycle + PostgreSQL browser acceptance — **PASS**.
+  - Provisioning, opaque-session and native Argon2id checks on Node 22.23.4, 24 and 26 — **PASS**.
+  - Migration runner PostgreSQL 16 acceptance — **PASS**.
+- Broad Source Tree remains a release blocker. No tests were removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
+
+**Decision:** ACCEPT the manager task workload as a focused first-agency MVP capability on the draft branch. Do not equate focused acceptance with full release readiness. PR #219 remains Draft/Open/Unmerged; `main` remains unchanged; product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
