@@ -429,6 +429,7 @@ try {
 
   await managerPage.locator('[data-crm-view="workload"]').click();
   await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
+  await managerPage.locator('#crmMain').getByText(/Открытые задачи:\\s*1/).waitFor({ state: 'visible' });
   const taskWorkload = await managerPage.locator('#crmMain').innerText();
   assert.match(taskWorkload, /Открытые задачи:\\s+1/,
     'manager workload must show the linked follow-up task assigned to the active agent');
