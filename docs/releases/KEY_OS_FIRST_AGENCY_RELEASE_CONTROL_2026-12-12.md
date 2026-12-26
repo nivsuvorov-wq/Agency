@@ -8505,3 +8505,17 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G353 exit result: TASK_COMPLETION_RETRY_PATH_RESTORED / DUPLICATE_CLICK_GUARD_ADDED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G354 — bounded CI diagnostics after test-harness corrections (2026-12-26)
+
+- Run `51934233628` completed. The focused `First-agency CRM UI and BFF contract acceptance` job passed; Chromium browser acceptance passed; employee credential lifecycle/PostgreSQL browser acceptance passed; Event Core and Local Admin PostgreSQL acceptance passed on Node 22/24/26; provisioning, opaque session and Argon2id focused jobs passed.
+- The three source integrity/unit/build matrix jobs (Node 22, 24, 26) failed. The Node 24 diagnostics artifact was inspected in bounded form:
+  * Event Core server: 871 tests, 812 pass, 59 fail.
+  * Local Admin: 168 tests, 119 pass, 47 fail, 2 skipped.
+- The corrected CRM UI contract suite passed, including the manager workload pagination supersession test. The Event Core suite now executes the deal-assignment finance contract file rather than failing to parse it; remaining failures in that group concern deferred document/deal read surfaces, not the current first-slice task/lead workflow.
+- Remaining broad failures cluster in legacy calendar idempotency/multi-property, catalogue deep-link/history, marketing expense allocation, nested object filters, per-property feedback, automation queue, deal/document lifecycle, widgets and old full-CRM Local Admin UI/finance surfaces. These remain preserved and out of first-slice scope; no test was removed, skipped, weakened, filtered or quarantined by this work.
+- The new G353 task-completion retry fix/test commit `ef62bf11288401c3b8e1612cf2f0efa5e0a30079` has workflow run `51934391686`, currently `queued`; no job results yet. Therefore G353 remains not CI-verified.
+- No local test run is claimed. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G354 exit result: CRM_UI_BFF_AND_BROWSER_ACCEPTANCE_GREEN / POSTGRES_ACCEPTANCE_GREEN / LEGACY_BROAD_SUITES_STILL_RED / G353_CI_QUEUED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
