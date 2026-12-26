@@ -200,3 +200,14 @@ test('agent and manager can submit the audited lead qualification workflow', () 
   assert.match(workspace, /Причину нужно очистить, если лид не дисквалифицирован/);
   assert.match(workspace, /Причина дисквалификации/);
 });
+
+
+test('stale qualification responses cannot overwrite a newly selected lead', () => {
+  const start = workspace.indexOf('async function crmSubmitQualification');
+  const end = workspace.indexOf('async function crmLoadLeads', start);
+  assert.ok(start >= 0 && end > start);
+  const submit = workspace.slice(start, end);
+  assert.match(submit, /const requestSequence = crmState\.selectedLeadRequestSequence/);
+  assert.match(submit, /requestSequence !== crmState\.selectedLeadRequestSequence \|\|[\s\S]*?crmState\.selectedLead\?\.lead_id !== leadId/);
+  assert.match(submit, /catch \(failure\)[\s\S]*?requestSequence === crmState\.selectedLeadRequestSequence/);
+});
