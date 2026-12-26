@@ -8308,3 +8308,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests were removed, skipped, weakened, filtered or quarantined. No schema or migration changed. `main` remains unchanged.
 
 **G339 exit result: KPI_IDEMPOTENCY_CONFLICT_FIXED_SOURCE / ATTACHMENT_PROMOTION_ASSERTION_ALIGNED / LATEST_COMMITS_NOT_CI_VERIFIED / BROAD_SOURCE_TREE_FAILURES_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G340 — bounded CI diagnostics and baseline-failure provenance (2026-12-26)
+
+- Replaced repeated full-log inspection with GitHub job-step summaries plus the workflow's small `key-os-test-diagnostics` artifact. The artifact was 105,842 bytes and contained separate Event Core and Local Admin test output files; this avoids injecting multi-megabyte raw logs into the analysis context.
+- Confirmed the current broad job failure is in the Event Core server unit/contract and Local Admin unit/contract steps. The same job's source integrity/archive verification, Event Core root regression tests and Event Core build steps pass. The independent first-agency CRM UI/BFF contract, Chromium, provisioning, native Argon2id, opaque-session and PostgreSQL acceptance jobs pass on the observed run.
+- Local Admin baseline mismatch is directly evidenced on base `72a5102943efe884ea0528a8b697bed54ad03550`: `apps/local-admin/public/app.js` is 76,367 bytes and does not contain `data-finance-account-form`, `openShowingEditModal`, or the legacy finance/showing loaders. Yet the base-branch `crm-ui-request-sequence.test.mjs` already contains assertions requiring those absent finance/showing implementations. This proves at least this family of Local Admin failures predates PR #219; it is not a regression from the first-agency UI slice.
+- The Event Core failures span separate incomplete/legacy contracts: calendar retry/idempotency and property targeting, catalogue history, marketing spend/campaigns, object filter groups, per-property showing feedback, workflow dispatch/outbox, booking-agent commission snapshots, deal document lifecycle, record-page widget layouts and related UI. These are not a single Node/runtime fault and must be handled as separate feature work, not hidden by suppressing tests.
+- The active first-agency tests explicitly pass for the current MVP interaction retry path: `lead interaction form retains its idempotency key across ambiguous retries` and `lead interaction retries preserve the original occurredAt with the idempotency key`. A separate legacy lead-detail update retry test still fails; it targets the old `app.js` path and is distinct from the new first-slice interaction command.
+- No tests were removed, skipped, weakened, filtered or quarantined. No production code was changed in this diagnostic increment. No changes to `main`.
+- PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`. This entry records baseline provenance, not a green full-suite claim.
+
+**G340 exit result: CI_DIAGNOSTICS_ARTIFACT_FLOW_VERIFIED / FIRST_SLICE_MVP_CHECKS_GREEN_ON_OBSERVED_RUN / LOCAL_ADMIN_LEGACY_TEST_SOURCE_MISMATCH_PROVEN_ON_BASE / EVENT_CORE_FAILURES_SPLIT_BY_UNIMPLEMENTED_FEATURE_FAMILY / NO_TESTS_SUPPRESSED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
