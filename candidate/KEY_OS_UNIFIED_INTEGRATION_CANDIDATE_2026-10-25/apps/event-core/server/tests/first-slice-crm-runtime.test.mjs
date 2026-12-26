@@ -19,6 +19,7 @@ function fakePool() {
         return { rows: [{ lead_id: leadId, contact_id: agentId, responsible_user_id: agentId }] };
       }
       if (sql.includes('FROM key_leads AS l') && sql.includes('WHERE l.responsible_user_id')) return { rows: [] };
+      if (sql.includes('FROM key_contact_identity_roots AS roots') && sql.includes('JOIN key_contacts AS c')) return { rows: [] };
       if (sql.includes('FROM key_contacts AS c')) return { rows: [] };
       if (sql.includes('FROM key_users') && sql.includes("role='agent'")) return { rows: [{ id: 'd8b0d1e2-1234-4234-9234-123456789abc', display_name: 'Agent One', email: 'agent@example.test' }] };
       if (sql.includes('FROM key_tasks AS t') && sql.includes('JOIN key_leads')) return { rows: [] };
