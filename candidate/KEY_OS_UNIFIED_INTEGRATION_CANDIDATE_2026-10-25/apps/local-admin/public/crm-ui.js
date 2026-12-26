@@ -130,7 +130,7 @@ function crmRenderLeadDetail(lead) {
       ${manager ? '' : `<div><span>Контакт</span><strong>${crmEscape(lead.contact_name || '—')}</strong></div><div><span>Телефон</span><strong>${crmEscape(lead.contact_phone || '—')}</strong></div><div><span>Email</span><strong>${crmEscape(lead.contact_email || '—')}</strong></div>`}
       
     </section>
-    ${manager ? '<section class="crm-panel"><h2>Назначение</h2><p>Назначение лида доступно через защищённый серверный процесс. Управление передачей открытых задач будет добавлено отдельным шагом; текущий экран не меняет ответственного автоматически.</p><button class="crm-button" data-crm-assignment-preview>Проверить возможность назначения</button><div id="crmAssignment"></div></section>' : `
+    ${manager ? '<section class="crm-panel"><h2>Назначение</h2><p>Назначение лида доступно через защищённый серверный процесс. При переназначении можно передать открытые задачи новому ответственному. Для каждой задачи требуется явно выбрать исполнителя.</p><button class="crm-button" data-crm-assignment-preview>Проверить назначение и задачи</button><div id="crmAssignment"></div></section>' : `
       <section class="crm-panel"><h2>Зафиксировать взаимодействие</h2><form id="crmInteractionForm" class="crm-form">
         <label>Канал<select name="channel"><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="meeting">Встреча</option><option value="other">Другое</option></select></label>
         <label>Направление<select name="direction"><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label>
@@ -140,7 +140,8 @@ function crmRenderLeadDetail(lead) {
         <label>Срок следующей задачи<input name="dueAt" type="datetime-local" required></label>
         <label>Приоритет<select name="priority"><option value="normal">Обычный</option><option value="low">Низкий</option><option value="high">Высокий</option><option value="urgent">Срочный</option></select></label>
         <button class="crm-button" type="submit">Сохранить взаимодействие и задачу</button><p class="crm-inline-error" id="crmInteractionError" role="alert"></p>
-      </form></section>`}
+      </form></section>
+      <section class="crm-panel"><h2>История взаимодействий</h2><div id="crmInteractionTimeline" aria-live="polite">Загружаем историю…</div></section>`}
     <p class="crm-footnote">Доступ к контакту и действиям повторно проверяется Event Core при каждом запросе.</p>`;
   if (!manager) {
     const due = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -224,6 +225,33 @@ async function crmOpenLead(id) {
   const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(id));
   crmState.selectedLead = data.item;
   crmRenderLeadDetail(data.item);
+  if (crmState.user?.role === 'agent') await crmLoadInteractions(id);
+}
+
+async function crmLoadInteractions(leadId) {
+  const target = document.querySelector('#crmInteractionTimeline');
+  if (!target || crmState.user?.role !== 'agent') return;
+  target.textContent = 'Загружаем историю…';
+  try {
+    const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions?limit=100');
+    const items = Array.isArray(data.items) ? data.items : [];
+    if (!items.length) {
+      target.innerHTML = '<p class="crm-footnote">Взаимодействий пока нет.</p>';
+      return;
+    }
+    const channels = { phone: 'Телефон', messenger: 'Мессенджер', email: 'Email', meeting: 'Встреча', other: 'Другое' };
+    const directions = { inbound: 'Входящее', outbound: 'Исходящее', internal: 'Внутреннее' };
+    target.innerHTML = items.map(item =>
+      '<article class="crm-interaction-entry"><div class="crm-interaction-meta"><strong>' +
+      crmEscape(channels[item.channel] || item.channel) + ' · ' + crmEscape(directions[item.direction] || item.direction) +
+      '</strong><time>' + crmEscape(crmDate(item.occurredAt)) + '</time></div>' +
+      '<p class="crm-interaction-outcome">' + crmEscape(item.outcome || 'Без указанного результата') + '</p>' +
+      (item.notes ? '<p class="crm-interaction-notes">' + crmEscape(item.notes) + '</p>' : '') +
+      '</article>'
+    ).join('');
+  } catch (failure) {
+    target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>';
+  }
 }
 
 async function crmSubmitInteraction(event) {
@@ -252,6 +280,7 @@ async function crmSubmitInteraction(event) {
       })
     });
     error.textContent = 'Взаимодействие и следующая задача сохранены. Задача появится в разделе «Мои задачи».';
+    await crmLoadInteractions(crmState.selectedLead.lead_id);
     form.reset();
     form.querySelector('[name="taskTitle"]').value = 'Связаться с клиентом';
     const due = new Date(Date.now() + 24 * 60 * 60 * 1000);
