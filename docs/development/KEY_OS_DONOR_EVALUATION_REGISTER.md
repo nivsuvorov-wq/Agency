@@ -136,3 +136,27 @@ This pass adds two concrete CRM donors to the existing register. Upstream revisi
 - No donor source code has been copied, no dependency added and no adoption approved in this pass.
 - Next action is file-level comparison against current Local Admin and Event Core, as specified in `KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md`.
 
+
+
+### Source-to-source review — NextCRM and Atomic CRM (2026-12-26)
+
+Pinned revisions are the same as the third-pass reconnaissance above. This is a targeted source review, not an exhaustive audit.
+
+**NextCRM**
+- Activity query: `actions/crm/activities/get-activities-by-entity.ts`, blob `cf8233fdd46d97ba17b89701b0be1c97f94347ee`.
+- Audit query: `actions/crm/audit-log/get-audit-log-by-entity.ts`, blob `9c192ad6d2e9de257feba10ae5a0441f7c0e7362`.
+- CRM scope policy: `lib/authz/scopes/crm.ts`, blob `f077d6fac649eeb5a2e7b9b3f37affa6e7f4d5d6`.
+- PostgreSQL cross-account authorization test: `__tests__/authz/partner-read-scope.test.ts`, blob `59e9b383866791fce985fa725850c76a31346459`.
+
+Useful: explicit actor/entity scope checks, read/write policy separation, role-specific field scopes, multi-actor real-PostgreSQL fixtures and literal expected row sets. Caution: the inspected activity action catches broad errors and returns an empty list, and uses untyped Prisma model access; do not copy this error-handling pattern. The Prisma/server-action stack is not compatible with KEY OS's Event Core repository boundary.
+
+**Atomic CRM**
+- Activity feed: `src/components/atomic-crm/activity/ActivityLog.tsx`, blob `71a5a5639dc1d537c46652eadb5f6eeb14b14ca3`.
+- Task list: `src/components/atomic-crm/tasks/TasksListFilter.tsx`, blob `0b34a83b6aac73388e2958c5e4fc4d0af260e411`.
+- Deal stage column: `src/components/atomic-crm/deals/DealColumn.tsx`, blob `4bcbc886cf18b777288841ca0cc102fb60f46ac6`.
+- Contact list: `src/components/atomic-crm/contacts/ContactList.tsx`, blob `23010e29c54eb89b5cb8229949e366e177c8256e`.
+- Browser task journey: `e2e/userAddingATask.spec.ts`, blob `45e040d9b937fa1940e421f973a889eee2d93dc0`.
+
+Useful: context-aware activity feed, progressive loading, responsive empty/loading states, task creation and browser-level journey assertions. Compatibility limitation: the current KEY OS Local Admin is browser JavaScript (`app.js` + `crm-ui.js`), not React/react-admin. No direct component import is justified; treat as UI interaction reference unless a separately approved modernization decision changes the UI boundary.
+
+**Cross-donor decision:** no donor code, dependency or runtime is approved for adoption. Current KEY OS already has explicit SQL lead scope, manager/agent field separation, task read/mutation policy separation and focused tests. Use the NextCRM fixture style as a coverage checklist, then compare against existing tests before adding any new coverage. Do not build a second permission framework.
