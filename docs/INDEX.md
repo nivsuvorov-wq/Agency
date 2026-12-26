@@ -91,3 +91,11 @@ The G258 Source Manifest records repository HEAD `c6ef58d57b23cad9da498759f5e6de
 G256/G257 source remediation remains present in main; focused tests are authored but not run. G258 changes only repository/control documentation. Gate A A-01–A-49 remains NOT RUN. Release Control remains the sole task-order authority.
 
 - [Developer feedback loop and engineering delivery standard](development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md) — canonical L0–L3 verification, Test Impact Analysis, safe parallel CI, failure diagnosis and delivery metrics.
+
+## Engineering transformation and reusable capabilities
+
+- [Engineering Transformation Plan](development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md) — donor-first engineering strategy, phase gates, architecture principles and measured recursive improvement. Subordinate to Release Control.
+- [Donor Evaluation Register](development/KEY_OS_DONOR_EVALUATION_REGISTER.md) — candidate provenance, license/security due diligence, scoring and adoption decisions.
+- [Skills Governance](development/KEY_OS_SKILLS_GOVERNANCE.md) — safe discovery and validation of skills.sh and other external agent skills.
+- [Recursive Engineering Playbook](development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md) — bounded experiments for improving engineering throughput without weakening quality.
+
