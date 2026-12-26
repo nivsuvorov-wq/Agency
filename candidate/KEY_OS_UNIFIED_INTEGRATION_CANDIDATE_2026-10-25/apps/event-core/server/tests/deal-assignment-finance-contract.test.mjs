@@ -100,7 +100,7 @@ test('document register and lifecycle reads follow the current lead assignee for
 });
 
 test('reassignment cannot rewrite signed lifecycle, document event or financial evidence history', () => {
-  const lifecycleSchema = read('../sql/026_deal_lifecycle.sql');
+  const lifecycleSchema = read('../sql/deferred/pr151/026_deal_lifecycle.sql');
   const documentSchema = read('../sql/066_deal_document_register.sql');
   const signedRetention = read('../sql/072_signed_contract_evidence_attachment_retention.sql');
   const signedValidation = read('../sql/073_signed_contract_evidence_database_validation.sql');
