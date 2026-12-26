@@ -33,7 +33,7 @@ test('first-slice CRM navigation and reads are role-scoped through Event Core en
 test('agent interaction command records an employee-owned follow-up with an idempotency key', () => {
   assert.match(workspace, /\/interactions/);
   assert.match(workspace, /idempotencyKey: crypto\.randomUUID\(\)/);
-  assert.match(workspace, /assignedTo: crmState\.user\.id/);
+  assert.doesNotMatch(workspace, /assignedTo:/, 'server derives task assignee from the authenticated principal');
   assert.match(workspace, /nextTask:/);
   assert.match(workspace, /x-csrf-token/);
 });
