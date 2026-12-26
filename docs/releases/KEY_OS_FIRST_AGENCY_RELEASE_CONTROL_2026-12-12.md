@@ -9420,10 +9420,25 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Research: `874fb3a60bbb9cdb9008c499888fdcc4e4d71ede`.
 - Execution plan checkpoint: `9d0f0b6c3834377d0e0f60517e723641cb569270`.
 
-**Verification state**
-- Exact PR head at G411 documentation checkpoint is pending final read-back.
-- CI for the exact code/documentation head is pending; no PASS claim is made. Read Fast Feedback, Local Admin auth UI, CRM compatibility audit and Source Tree, including Event Core PostgreSQL 16 and browser acceptance for both command variants.
-- Do not merge or deploy. PR #219 remains Draft; `main` unchanged.
-- Broad Source Tree deferred/legacy failures remain an independent release blocker and must remain visible.
+**Exact-head verification — PR #219 head `beb6dc3a333ffca064cb65f3c16510b865668d36`**
+- Fast Feedback run #401 (`51978121093`): **SUCCESS**. CRM fast contracts PASS on Node 22.23.4 / 24 / 26; provisioning fast contracts PASS on all three; combined parallel Node 24 runner and developer-container configuration PASS.
+- Local Admin authentication UI run #2453 (`51978121112`): **SUCCESS**.
+- First CRM cycle compatibility audit run #2390 (`51978121097`): **SUCCESS**.
+- Source Tree run #3583 (`51978121126`): targeted first-agency gates **PASS**:
+  - CRM UI/BFF contract acceptance job `160708103096`: PASS.
+  - Chromium browser acceptance job `160708103134`: PASS.
+  - Employee credential lifecycle + PostgreSQL browser job `160708103194`: PASS.
+  - Event Core PostgreSQL 16 acceptance jobs `160708103249` (Node 22.23.4), `160708103154` (Node 24), `160708103042` (Node 26): PASS.
+  - Local Admin PostgreSQL 16 acceptance jobs `160708103002` (Node 22.23.4), `160708103039` (Node 24), `160708103262` (Node 26): PASS.
+  - Migration runner PostgreSQL 16 job `160708103108`: PASS.
+  - Agent provisioning, opaque sessions and native Argon2id focused jobs: PASS across configured Node versions.
+- Interaction-specific acceptance: Event Core test set **90/90 PASS**, including no-task reason, no-task replay, mutual-exclusion validation, trusted-scope checks and rollback behavior. UI/BFF interaction contract tests **55/55 PASS**; focused UI request-sequence selection **5/5 PASS**.
+- Broad source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4, 24 and 26 due to the already inventoried deferred/legacy deal-document/lifecycle, object-capability/registry, record-page/widget, relation-metadata, showing/timeline and statement-registry contract families. The new interaction path is not among the reported failures. These failures remain visible; no test was deleted, skipped, weakened, filtered or quarantined.
+- An earlier exact-head CRM lane caught one stale UI copy assertion after the form text changed; the assertion was updated to the new contract. Final exact-head fast and targeted acceptance runs pass.
 
-**G411 result: NEXT_FIRST_AGENCY_GAP_SELECTED / SKILL_DONOR_RESEARCH_RECORDED / INTERACTION_NO_TASK_VARIANT_IMPLEMENTED / TESTS_ADDED / EXACT_HEAD_CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+**Release boundary**
+- PR #219 remains OPEN / DRAFT / UNMERGED; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+- No merge, production migration, deployment or real-data access occurred.
+- Broad Source Tree remains an independent release blocker. This pilot is focused-path verified, not a production-readiness declaration.
+
+**G411 result: INTERACTION_NO_TASK_VARIANT_IMPLEMENTED / EXACT_HEAD_FAST_AND_TARGETED_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
