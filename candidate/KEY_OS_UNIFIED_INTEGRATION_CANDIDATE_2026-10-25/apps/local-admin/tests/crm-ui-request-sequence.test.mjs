@@ -443,7 +443,7 @@ test('lead detail update retains its idempotency key across ambiguous retries', 
 });
 
 test('lead interaction form retains its idempotency key across ambiguous retries', () => {
-  const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
+  const start = appSource.indexOf("if (!form.closest('.app-shell') || form.id !== 'crmInteractionForm') return;");
   const handler = appSource.slice(start);
   assert.ok(start >= 0);
   assert.match(handler, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
@@ -452,7 +452,7 @@ test('lead interaction form retains its idempotency key across ambiguous retries
 });
 
 test('lead interaction retries preserve the original occurredAt with the idempotency key', () => {
-  const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
+  const start = appSource.indexOf("if (!form.closest('.app-shell') || form.id !== 'crmInteractionForm') return;");
   const handler = appSource.slice(start);
   assert.ok(start >= 0);
   assert.match(handler, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
