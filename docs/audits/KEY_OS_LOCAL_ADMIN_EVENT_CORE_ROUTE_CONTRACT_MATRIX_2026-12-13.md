@@ -264,7 +264,7 @@ These are authored PostgreSQL acceptance specifications. They have not been exec
 
 ### Current authenticated-workspace callers
 
-A static scan of current `app.js` found 17 direct `crmRequest()` call sites (helper declaration excluded). Their resolved route families are:
+At the 2026-12-14 source snapshot, a static scan of `app.js` found 17 direct `crmRequest()` call sites (helper declaration excluded). The 2026-12-27 current-main revalidation below supersedes that count with 19 direct call expressions. Their resolved route families are:
 
 | UI caller / operation | Method + route | BFF | Event Core / policy boundary |
 |---|---|---|---|
