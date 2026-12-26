@@ -293,23 +293,58 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.ok(managerLeadIds.includes(assignedLeadId));
     assert.ok(managerLeadIds.includes(otherLeadId), 'manager must see agency-wide lead queue');
 
+    const expectedWorkloadRows = await pool.query(
+      `SELECT COUNT(*)::int AS "totalLeads",
+              COUNT(*) FILTER (WHERE responsible_user_id IS NULL)::int AS "unassignedLeads",
+              COUNT(*) FILTER (
+                WHERE responsible_user_id IS NOT NULL
+                  AND NOT EXISTS (
+                    SELECT 1 FROM key_users AS active_agent
+                     WHERE active_agent.id=key_leads.responsible_user_id
+                       AND active_agent.role='agent' AND active_agent.active=true
+                  )
+              )::int AS "inactiveOwnerLeads"
+         FROM key_leads`
+    );
+    const expectedAgentRows = await pool.query(
+      `SELECT responsible_user_id AS id,
+              COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE status <> 'closed')::int AS active,
+              COUNT(*) FILTER (WHERE qualification_status='qualified')::int AS qualified,
+              COUNT(*) FILTER (WHERE status='closed')::int AS closed
+         FROM key_leads
+        WHERE responsible_user_id = ANY($1::uuid[])
+        GROUP BY responsible_user_id`,
+      [[agentId, otherAgentId]]
+    );
     const managerWorkloadResponse = await fetch(baseUrl + '/api/crm/workload', {
       headers: { cookie: managerSession.cookie }
     });
     assert.equal(managerWorkloadResponse.status, 200);
     const managerWorkload = (await managerWorkloadResponse.json()).item;
-    assert.equal(managerWorkload.totalLeads, 3);
-    assert.equal(managerWorkload.unassignedLeads, 1);
-    assert.equal(managerWorkload.inactiveOwnerLeads, 0);
+    assert.deepEqual(
+      {
+        totalLeads: managerWorkload.totalLeads,
+        unassignedLeads: managerWorkload.unassignedLeads,
+        inactiveOwnerLeads: managerWorkload.inactiveOwnerLeads
+      },
+      expectedWorkloadRows.rows[0],
+      'workload totals must match the complete database lead set'
+    );
     const workloadByAgent = new Map(managerWorkload.agents.map(item => [item.id, item]));
-    assert.deepEqual(
-      { total: workloadByAgent.get(agentId).total, active: workloadByAgent.get(agentId).active, qualified: workloadByAgent.get(agentId).qualified, closed: workloadByAgent.get(agentId).closed },
-      { total: 1, active: 1, qualified: 0, closed: 0 }
-    );
-    assert.deepEqual(
-      { total: workloadByAgent.get(otherAgentId).total, active: workloadByAgent.get(otherAgentId).active, qualified: workloadByAgent.get(otherAgentId).qualified, closed: workloadByAgent.get(otherAgentId).closed },
-      { total: 1, active: 1, qualified: 0, closed: 0 }
-    );
+    const expectedByAgent = new Map(expectedAgentRows.rows.map(item => [item.id, item]));
+    for (const id of [agentId, otherAgentId]) {
+      assert.deepEqual(
+        {
+          total: workloadByAgent.get(id).total,
+          active: workloadByAgent.get(id).active,
+          qualified: workloadByAgent.get(id).qualified,
+          closed: workloadByAgent.get(id).closed
+        },
+        expectedByAgent.get(id),
+        'per-agent workload must match the complete database lead set'
+      );
+    }
     assert.equal(JSON.stringify(managerWorkload).includes(assignedLeadId), false, 'workload must not expose lead identifiers');
     assert.equal(JSON.stringify(managerWorkload).includes('HTTP Assigned Contact'), false, 'workload must not expose contact data');
     const agentWorkloadResponse = await fetch(baseUrl + '/api/crm/workload', {
