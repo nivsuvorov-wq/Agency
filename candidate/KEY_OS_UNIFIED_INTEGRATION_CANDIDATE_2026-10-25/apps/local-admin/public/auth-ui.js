@@ -1,5 +1,7 @@
 const auth$ = (selector) => document.querySelector(selector);
 let csrfToken = null;
+// The first-login challenge exists only in this page's memory. It is never persisted.
+let firstLoginChallengeToken = null;
 
 async function authRequest(path, body, includeCsrf = false) {
   const headers = { 'content-type': 'application/json' };
@@ -20,33 +22,78 @@ async function authRequest(path, body, includeCsrf = false) {
   try { data = await response.json(); } catch { data = {}; }
   if (!response.ok) {
     const messages = {
-      invalid_credentials: 'Логин или пароль неверны.',
-      too_many_attempts: 'Слишком много попыток. Подождите перед повторным входом.',
+      invalid_credentials: 'Логин или временный пароль неверны.',
+      invalid_or_expired_challenge: 'Срок первого входа истёк. Введите временный пароль ещё раз.',
+      password_policy_rejected: 'Пароль не прошёл проверку. Выберите другой пароль.',
+      employee_already_provisioned: 'Учётная запись уже существует. Используйте повторную выдачу временного пароля.',
+      too_many_attempts: 'Слишком много попыток. Подождите перед повтором.',
+      too_many_requests: 'Слишком много запросов. Подождите перед повтором.',
       authentication_temporarily_unavailable: 'Сервис авторизации временно недоступен.',
-      request_integrity_rejected: 'Запрос не прошёл проверку безопасности. Обновите страницу и войдите снова.'
+      employee_provisioning_unavailable: 'Не удалось создать учётную запись. Проверьте соединение и повторите запрос.',
+      temporary_password_reissue_unavailable: 'Не удалось выдать новый временный пароль.',
+      request_integrity_rejected: 'Запрос не прошёл проверку безопасности. Обновите страницу и войдите снова.',
+      forbidden: 'Операция доступна только администратору.'
     };
     throw new Error(messages[data.error] || 'Не удалось выполнить запрос. Попробуйте ещё раз.');
   }
   return { status: response.status, data };
 }
 
+function hideTemporaryPassword() {
+  const result = auth$('#temporaryPasswordResult');
+  if (result) result.hidden = true;
+  const output = auth$('#temporaryPasswordValue');
+  if (output) output.textContent = '';
+  const expiry = auth$('#temporaryPasswordExpiry');
+  if (expiry) expiry.textContent = '';
+}
+
 function showLogin(title = 'Вход в систему', description = 'Войдите под своей учётной записью.') {
+  firstLoginChallengeToken = null;
   auth$('#loginForm').hidden = false;
+  auth$('#firstLoginForm').hidden = true;
   auth$('#authenticatedPanel').hidden = true;
   auth$('#authTitle').textContent = title;
   auth$('#authDescription').textContent = description;
   auth$('#authError').textContent = '';
+  hideTemporaryPassword();
 }
 
-function showAuthenticated(data) {
+function showFirstLogin(challenge) {
+  if (!challenge || typeof challenge.challengeToken !== 'string' ||
+      !/^[A-Za-z0-9_-]{43}$/.test(challenge.challengeToken) ||
+      !Number.isFinite(new Date(challenge.expiresAt).getTime())) {
+    throw new Error('Сервис авторизации не выдал корректный одноразовый challenge.');
+  }
+  firstLoginChallengeToken = challenge.challengeToken;
+  auth$('#loginForm').hidden = true;
+  auth$('#authenticatedPanel').hidden = true;
+  auth$('#firstLoginForm').hidden = false;
+  auth$('#authTitle').textContent = 'Первый вход';
+  auth$('#authDescription').textContent = 'Временный пароль принят. Создайте постоянный пароль, который знаете только вы.';
+  auth$('#firstLoginPassword').value = '';
+  auth$('#firstLoginPasswordConfirm').value = '';
+  auth$('#authError').textContent = '';
+}
+
+async function showAuthenticated(data, user) {
   if (typeof data?.csrfToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(data.csrfToken)) {
     throw new Error('Сервис авторизации не выдал корректный CSRF-токен.');
   }
+  if (!user || !['agent', 'manager', 'admin', 'operations'].includes(user.role)) {
+    throw new Error('Не удалось определить роль сотрудника.');
+  }
   csrfToken = data.csrfToken;
+  firstLoginChallengeToken = null;
   auth$('#loginForm').reset();
-  auth$('#authScreen').hidden = true;
-  document.querySelector('.app-shell')?.removeAttribute('hidden');
-  window.dispatchEvent(new CustomEvent('keyos:authenticated'));
+  auth$('#loginForm').hidden = true;
+  auth$('#firstLoginForm').hidden = true;
+  auth$('#authenticatedPanel').hidden = false;
+  auth$('#authScreen').hidden = false;
+  auth$('#authenticatedUser').textContent = user.displayName || user.username || 'Сотрудник';
+  auth$('#employeeProvisionPanel').hidden = user.role !== 'admin';
+  document.querySelector('.app-shell')?.setAttribute('hidden', '');
+  hideTemporaryPassword();
 }
 
 function readCsrfCookie() {
@@ -55,19 +102,24 @@ function readCsrfCookie() {
   return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
 }
 
+async function readCurrentUser() {
+  const response = await fetch('/api/crm/me', {
+    method: 'GET',
+    cache: 'no-store',
+    credentials: 'same-origin'
+  });
+  if (!response.ok) throw new Error('Не удалось проверить сессию Event Core.');
+  const data = await response.json();
+  if (!data?.user) throw new Error('Сервис авторизации не вернул пользователя.');
+  return data.user;
+}
+
 async function restoreSession() {
   const token = readCsrfCookie();
   if (!token) return false;
   try {
-    const response = await fetch('/api/crm/me', {
-      method: 'GET',
-      cache: 'no-store',
-      credentials: 'same-origin'
-    });
-    if (!response.ok) return false;
-    const data = await response.json();
-    if (!data?.user || !['agent', 'manager', 'admin', 'operations'].includes(data.user.role)) return false;
-    showAuthenticated({ csrfToken: token });
+    const user = await readCurrentUser();
+    await showAuthenticated({ csrfToken: token }, user);
     return true;
   } catch {
     return false;
@@ -78,6 +130,7 @@ window.KEYOS_AUTH = Object.freeze({
   getCsrfToken: () => csrfToken,
   clear: () => {
     csrfToken = null;
+    firstLoginChallengeToken = null;
     document.cookie = '__Host-key_os_csrf=; Path=/; Max-Age=0; Secure; SameSite=Strict';
     auth$('#authScreen').hidden = false;
     document.querySelector('.app-shell')?.setAttribute('hidden', '');
@@ -90,6 +143,7 @@ async function logout(button) {
   try {
     await authRequest('/api/auth/logout', {}, true);
     csrfToken = null;
+    firstLoginChallengeToken = null;
     auth$('#authScreen').hidden = false;
     document.querySelector('.app-shell')?.setAttribute('hidden', '');
     showLogin('Вход в систему', 'Вы вышли из KEY OS. Для продолжения войдите снова.');
@@ -110,10 +164,16 @@ async function submitLogin(event) {
   try {
     const result = await authRequest('/api/auth/login', { username, password });
     auth$('#authPassword').value = '';
-    if (result.status !== 200) {
-      throw new Error('Сервис авторизации вернул неподдерживаемый этап входа.');
+    if (result.status === 202 && result.data?.firstLoginRequired === true) {
+      showFirstLogin({
+        challengeToken: result.data.challengeToken,
+        expiresAt: result.data.expiresAt
+      });
+      return;
     }
-    showAuthenticated(result.data);
+    if (result.status !== 200) throw new Error('Сервис авторизации вернул неподдерживаемый этап входа.');
+    const user = await readCurrentUser();
+    await showAuthenticated(result.data, user);
   } catch (error) {
     auth$('#authError').textContent = error.message;
   } finally {
@@ -121,13 +181,128 @@ async function submitLogin(event) {
   }
 }
 
-document.addEventListener('click', event => {
-  const button = event.target.closest('[data-auth-logout]');
-  if (!button) return;
+async function submitFirstLoginChange(event) {
   event.preventDefault();
-  logout(button);
+  const button = auth$('#firstLoginSubmit');
+  const password = auth$('#firstLoginPassword').value;
+  const confirmation = auth$('#firstLoginPasswordConfirm').value;
+  if (!firstLoginChallengeToken) {
+    showLogin('Вход в систему', 'Временный пароль нужно ввести ещё раз.');
+    return;
+  }
+  if (password !== confirmation) {
+    auth$('#authError').textContent = 'Пароли не совпадают.';
+    return;
+  }
+  button.disabled = true;
+  auth$('#authError').textContent = '';
+  try {
+    await authRequest('/api/auth/first-login/change', {
+      challengeToken: firstLoginChallengeToken,
+      password
+    });
+    firstLoginChallengeToken = null;
+    auth$('#firstLoginForm').reset();
+    showLogin('Постоянный пароль сохранён', 'Теперь войдите с логином и новым паролем. Временный пароль больше не действует.');
+  } catch (error) {
+    auth$('#authError').textContent = error.message;
+  } finally {
+    button.disabled = false;
+    auth$('#firstLoginPassword').value = '';
+    auth$('#firstLoginPasswordConfirm').value = '';
+  }
+}
+
+async function submitEmployeeProvision(event) {
+  event.preventDefault();
+  const button = auth$('#employeeProvisionSubmit');
+  button.disabled = true;
+  auth$('#authError').textContent = '';
+  hideTemporaryPassword();
+  try {
+    const result = await authRequest('/api/auth/employees', {
+      username: auth$('#newEmployeeUsername').value.trim(),
+      displayName: auth$('#newEmployeeDisplayName').value.trim(),
+      email: auth$('#newEmployeeEmail').value.trim() || null,
+      role: 'agent',
+      idempotencyKey: crypto.randomUUID()
+    }, true);
+    if (result.status !== 201 || typeof result.data?.temporaryPassword !== 'string') {
+      throw new Error('Сервис не подтвердил выдачу временного пароля.');
+    }
+    auth$('#temporaryPasswordValue').textContent = result.data.temporaryPassword;
+    auth$('#temporaryPasswordExpiry').textContent = 'Действует до ' + new Date(result.data.expiresAt).toLocaleString();
+    auth$('#temporaryPasswordResult').hidden = false;
+    auth$('#employeeProvisionForm').reset();
+  } catch (error) {
+    auth$('#authError').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function submitTemporaryPasswordReissue(event) {
+  event.preventDefault();
+  const button = auth$('#temporaryPasswordReissueSubmit');
+  const username = auth$('#reissueEmployeeUsername').value.trim();
+  button.disabled = true;
+  auth$('#authError').textContent = '';
+  hideTemporaryPassword();
+  try {
+    const result = await authRequest('/api/auth/employees/' + encodeURIComponent(username) + '/temporary-password', {}, true);
+    if (result.status !== 200 || typeof result.data?.temporaryPassword !== 'string') {
+      throw new Error('Сервис не подтвердил повторную выдачу временного пароля.');
+    }
+    auth$('#temporaryPasswordValue').textContent = result.data.temporaryPassword;
+    auth$('#temporaryPasswordExpiry').textContent = 'Действует до ' + new Date(result.data.expiresAt).toLocaleString();
+    auth$('#temporaryPasswordResult').hidden = false;
+  } catch (error) {
+    auth$('#authError').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function copyTemporaryPassword() {
+  const value = auth$('#temporaryPasswordValue').textContent;
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    auth$('#authError').textContent = 'Временный пароль скопирован. Передайте его сотруднику безопасным способом.';
+  } catch {
+    auth$('#authError').textContent = 'Не удалось скопировать пароль. Выделите его вручную.';
+  }
+}
+
+document.addEventListener('click', event => {
+  const logoutButton = event.target.closest('[data-auth-logout]');
+  if (logoutButton) {
+    event.preventDefault();
+    logout(logoutButton);
+    return;
+  }
+  if (event.target.closest('#cancelFirstLogin')) {
+    event.preventDefault();
+    firstLoginChallengeToken = null;
+    showLogin('Вход в систему', 'Введите временный пароль, чтобы продолжить первый вход.');
+    return;
+  }
+  if (event.target.closest('#copyTemporaryPassword')) {
+    event.preventDefault();
+    copyTemporaryPassword();
+    return;
+  }
+  if (event.target.closest('#clearTemporaryPassword')) {
+    event.preventDefault();
+    hideTemporaryPassword();
+    auth$('#authError').textContent = 'Одноразовый показ очищен. Для повторной выдачи используйте форму ниже.';
+  }
 });
+
 auth$('#loginForm').addEventListener('submit', submitLogin);
+auth$('#firstLoginForm').addEventListener('submit', submitFirstLoginChange);
+auth$('#employeeProvisionForm').addEventListener('submit', submitEmployeeProvision);
+auth$('#temporaryPasswordReissueForm').addEventListener('submit', submitTemporaryPasswordReissue);
 
 fetch('/api/runtime', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
