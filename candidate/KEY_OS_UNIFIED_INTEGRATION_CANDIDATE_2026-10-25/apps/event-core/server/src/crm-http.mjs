@@ -24,7 +24,7 @@ function parseInteractionCursor(value) {
   if (separator <= 0) return undefined;
   const occurredAt = value.slice(0, separator);
   const interactionId = value.slice(separator + 1);
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$/.test(occurredAt) ||
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(occurredAt) ||
       !Number.isFinite(Date.parse(occurredAt)) || !UUID.test(interactionId)) return undefined;
   return { occurredAt, interactionId };
 }

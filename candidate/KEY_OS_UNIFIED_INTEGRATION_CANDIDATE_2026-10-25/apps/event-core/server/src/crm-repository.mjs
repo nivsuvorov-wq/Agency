@@ -39,7 +39,7 @@ function interactionCursor(value) {
   const occurredAt = value.occurredAt;
   const interactionId = value.interactionId;
   if (typeof occurredAt !== 'string' ||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$/.test(occurredAt) ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(occurredAt) ||
       !Number.isFinite(Date.parse(occurredAt)) || typeof interactionId !== 'string' || !UUID.test(interactionId)) {
     throw badInput('invalid_interaction_cursor');
   }
