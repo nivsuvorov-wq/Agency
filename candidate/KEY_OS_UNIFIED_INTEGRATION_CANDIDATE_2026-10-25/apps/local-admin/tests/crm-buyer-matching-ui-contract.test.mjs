@@ -44,3 +44,15 @@ test('shortlist writes remain explicit commands and matching does not reserve in
   assert.match(ui, /method: 'PATCH', body: JSON\.stringify\(\{ status: select\.value, requestId: crypto\.randomUUID\(\) \}\)/);
   assert.match(ui, /Подбор не резервирует объект/);
 });
+
+test('shortlist mutations cannot replace the matching state after navigation to another lead', () => {
+  for (const name of ['crmAddBuyerProperty', 'crmUpdateBuyerShortlistStatus']) {
+    const start = ui.indexOf('async function ' + name + '(');
+    const end = ui.indexOf('\n}\n', start);
+    assert.ok(start >= 0 && end > start, name + ' must exist');
+    const body = ui.slice(start, end);
+    assert.match(body, /const selectionSequence = crmState\.selectedLeadRequestSequence/);
+    assert.match(body, /if \(!isCurrent\(\)\) return/);
+    assert.match(body, /if \(isCurrent\(\)\)/);
+  }
+});
