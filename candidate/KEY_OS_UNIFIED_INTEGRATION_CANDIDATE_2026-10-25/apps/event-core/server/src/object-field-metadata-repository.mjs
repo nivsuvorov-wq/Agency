@@ -28,9 +28,13 @@ function filterVisibleFields(row, role) {
   };
 }
 function mapObject(row) {
+  const fields = Array.isArray(row.fields) ? row.fields.map(field => {
+    const { settings, ...publicField } = mapField(field);
+    return publicField;
+  }) : [];
   return { id: row.id, key: row.object_key, tableName: row.table_name, labelSingular: row.label_singular,
     labelPlural: row.label_plural, description: row.description, icon: row.icon, system: row.is_system,
-    active: row.is_active, searchable: row.is_searchable, fields: Array.isArray(row.fields) ? row.fields.map(mapField) : [] };
+    active: row.is_active, searchable: row.is_searchable, fields };
 }
 function validateFieldValue(field, value) {
   if (value === null) { if (!field.is_nullable) throw invalid('field_value_required'); return null; }
