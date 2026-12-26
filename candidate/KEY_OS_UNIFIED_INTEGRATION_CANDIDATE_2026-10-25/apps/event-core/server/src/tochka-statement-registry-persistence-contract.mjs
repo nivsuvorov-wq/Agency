@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256 = /^[a-f0-9]{64}$/;
-const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
-const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,6})?$/;
-const SIGNED_MONEY = /^-?(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,6})?$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
+const SIGNED_MONEY = /^-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 
 function invalid(code) {
   return Object.assign(new TypeError(code), { code });
@@ -90,8 +90,8 @@ export function buildTochkaStatementRegistryPersistencePlan({
         line.lineIdentity !== batch.batchIdentity + ':' + line.providerTransactionFingerprint ||
         !validDate(line.bookingDate) || !validDate(line.valueDate) ||
         line.bookingDate < batch.periodFrom || line.bookingDate > batch.periodTo ||
-        typeof line.amount !== 'string' || !MONEY.test(line.amount) || /^0(?:\\.0{1,6})?$/.test(line.amount) ||
-        (line.amountNat != null && (typeof line.amountNat !== 'string' || !MONEY.test(line.amountNat) || /^0(?:\\.0{1,6})?$/.test(line.amountNat))) ||
+        typeof line.amount !== 'string' || !MONEY.test(line.amount) || /^0(?:\.0{1,6})?$/.test(line.amount) ||
+        (line.amountNat != null && (typeof line.amountNat !== 'string' || !MONEY.test(line.amountNat) || /^0(?:\.0{1,6})?$/.test(line.amountNat))) ||
         line.currency !== batch.currency || !['inflow', 'outflow'].includes(line.direction) ||
         typeof line.reviewStatus !== 'string' || !line.reviewStatus.trim() ||
         !SHA256.test(line.lineSha256) || expectedLineDigest(line) !== line.lineSha256 ||
