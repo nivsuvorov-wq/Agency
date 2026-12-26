@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, bootstrapRequestSequence: 0, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, bootstrapRequestSequence: 0, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, assignmentRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -270,6 +270,7 @@ async function crmSubmitQualification(event) {
 }
 
 async function crmLoadLeads({ append = false } = {}) {
+  crmState.assignmentRequestSequence += 1;
   crmState.selectedLeadRequestSequence += 1;
   crmState.interactionRequestSequence += 1;
   const requestSequence = ++crmState.leadRequestSequence;
@@ -347,6 +348,7 @@ async function crmLoadTasks({ append = false } = {}) {
 }
 
 async function crmOpenLead(id) {
+  crmState.assignmentRequestSequence += 1;
   const requestSequence = ++crmState.selectedLeadRequestSequence;
   crmState.interactionRequestSequence += 1;
   const main = document.querySelector('#crmMain');
@@ -435,14 +437,23 @@ async function crmSubmitInteraction(event) {
 }
 
 async function crmAssignmentPreview() {
-  const target = document.querySelector('#crmAssignment');
   const leadId = crmState.selectedLead?.lead_id;
   if (!leadId) return;
+  const selectionSequence = crmState.selectedLeadRequestSequence;
+  const requestSequence = ++crmState.assignmentRequestSequence;
+  const isCurrent = () => requestSequence === crmState.assignmentRequestSequence &&
+    selectionSequence === crmState.selectedLeadRequestSequence &&
+    crmState.selectedLead?.lead_id === leadId &&
+    crmState.view === 'leads' && crmState.user?.role === 'manager';
+  const target = document.querySelector('#crmAssignment');
+  if (!target || !isCurrent()) return;
   target.textContent = 'Проверяем назначение и открытые задачи…';
   try {
     const preview = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment');
+    if (!isCurrent()) return;
     const tasks = Array.isArray(preview.item?.tasks) ? preview.item.tasks : [];
     const agents = await crmRequest('/api/crm/agents?limit=100');
+    if (!isCurrent()) return;
     crmState.agents = Array.isArray(agents.items) ? agents.items : [];
     const currentAssigneeId = preview.item.currentAssigneeId || null;
     const currentAgent = crmState.agents.find(agent => agent.id === currentAssigneeId);
@@ -521,18 +532,19 @@ async function crmAssignmentPreview() {
             taskHandoffs
           })
         });
+        if (!isCurrent()) return;
         delete form.dataset.requestId;
         await crmLoadLeads();
-        await crmOpenLead(leadId);
+        if (crmState.view === 'leads' && crmState.selectedLead?.lead_id === leadId) await crmOpenLead(leadId);
       } catch (failure) {
-        error.textContent = failure.message;
+        if (isCurrent()) error.textContent = failure.message;
         if (/KEY_ASSIGNMENT_/.test(failure.message)) delete form.dataset.requestId;
       } finally {
         if (button.isConnected) button.disabled = false;
       }
     });
   } catch (failure) {
-    target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>';
+    if (isCurrent() && target.isConnected) target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>';
   }
 }
 
@@ -560,6 +572,7 @@ async function crmLoadWorkload() {
 
 async function crmSetView(view) {
   if (view === 'workload' && crmState.user?.role !== 'manager') view = 'leads';
+  crmState.assignmentRequestSequence += 1;
   crmState.taskRequestSequence += 1;
   crmState.workloadRequestSequence += 1;
   crmState.view = view;
@@ -596,6 +609,7 @@ function crmResetAfterLogout() {
   crmState.interactionRequestSequence += 1;
   crmState.taskRequestSequence += 1;
   crmState.workloadRequestSequence += 1;
+  crmState.assignmentRequestSequence += 1;
   crmState.user = null;
   crmState.view = 'leads';
   crmState.leads = [];
