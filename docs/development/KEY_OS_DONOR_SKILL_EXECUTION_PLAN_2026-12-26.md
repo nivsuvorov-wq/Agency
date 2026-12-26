@@ -582,3 +582,41 @@ Next work remains on the agreed donor/skill roadmap. Do not divert into unrelate
 - This pilot is focused-path verified, not a production-readiness declaration.
 
 **G411 result: INTERACTION_NO_TASK_VARIANT_IMPLEMENTED / EXACT_HEAD_FAST_AND_TARGETED_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+## 32. G412 — task status lifecycle acceptance hardening (2026-12-26)
+
+**Owner policy**
+- Issue #47's 2026-12-12 owner decision is final: only current task assignee may perform `open → completed` via `task.status.complete` or `open → cancelled` via `task.status.cancel`.
+- Completed/cancelled are terminal in the ordinary command. Same-state is a no-op with no audit/version increment. No manager override. Corrections require a separate named action, mandatory reason and new owner decision. No completion evidence/cancellation reason fields are inferred.
+- This is not a new business-policy decision. G412 closes an implementation/test-evidence gap.
+
+**Source finding**
+- The current route, UI controls, row-locked repository guard, shared assignment-version increment and atomic audit are already present.
+- The runtime's extra `statusTransitionPolicy` callback was a permissive placeholder; the repository also independently enforced the immutable graph. Replaced the placeholder with explicit `isFirstSliceTaskStatusTransitionAllowed` injection, preserving the repository's independent guard.
+- Research: `docs/development/KEY_OS_TASK_STATUS_LIFECYCLE_SKILLS_DONOR_RESEARCH_2026-12-26.md`. Donor decision: NextCRM/Twenty and Atomic CRM rejected as behavioral/backend sources; no code or dependencies copied. Apply test-first, authorization-trace and PostgreSQL concurrency methods.
+
+**Changes**
+- Runtime composition now explicitly injects the owner-approved transition function.
+- Actual Node HTTP tests cover open-to-cancelled, terminal transition denial and same-state no-op.
+- HTTP unit tests cover the distinct `task.status.cancel` named action.
+- PostgreSQL 16 acceptance covers cancellation audit actor/before/after/request ID, assignment-version increment, same-state no-op, terminal cross-transition rejection and absence of extra audit/version writes. Existing audit rollback and status-vs-handoff concurrency tests remain.
+- UI contract now asserts completion and cancellation controls and forbids reopen.
+
+**Commits**
+- Explicit runtime policy injection: `14187c385e71be04eae829b20cdcfdb68f9083f8`.
+- Actual Node HTTP cancellation/terminal/no-op tests: `a6ae985c426b476f86b79269208ef759d5c253f2`.
+- PostgreSQL 16 cancellation/terminal acceptance: `acd8adacb6f00b93703b213053527c3cb2fbf32c`.
+- HTTP named cancellation test: `e7458a27386327f74d61b79077d08e444ad8cc3f`.
+- UI cancellation contract test: `4aa7c161e242ad6de37949cc5bc93f6f98a19037`.
+- Skills/donor research: `282495761a0cd607c9e65d10d06b814c99743afa`.
+
+**Verification**
+- Exact-head CI is pending retrieval. No new test PASS is claimed until Fast Feedback, Local Admin UI, compatibility audit and Source Tree finish on the exact code head.
+- Source Tree must confirm Event Core PostgreSQL 16, Local Admin PostgreSQL 16, actual Node HTTP task-status acceptance and existing status-vs-handoff concurrency acceptance.
+- Broad deferred/legacy Source Tree failures remain separate; do not suppress or alter unrelated contracts.
+
+**Release boundary**
+- PR #219 remains Draft/unmerged; `main` unchanged. No production deployment or real-data operation.
+- Issue #47 remains open until exact-head evidence is recorded.
+
+**G412 result: OWNER_POLICY_RECONCILED / EXPLICIT_RUNTIME_GRAPH_INJECTED / CANCELLATION_TERMINAL_AND_NOOP_TESTS_ADDED / EXACT_HEAD_CI_PENDING / ISSUE47_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
