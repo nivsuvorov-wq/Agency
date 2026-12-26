@@ -9087,3 +9087,30 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G392 exit result: INACTIVE_OWNER_REAL_POSTGRES_FIXTURE_ADDED / AGENT_AND_MANAGER_SCOPE_ASSERTED / FULL_DATABASE_AGGREGATE_RECONCILED / POSTGRES_ACCEPTANCE_GREEN_NODE22_24_26 / FAST_FEEDBACK_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / COMPATIBILITY_AUDIT_GREEN / BROAD_SOURCE_TREE_MATRIX_STILL_RED_66_EVENT_CORE_47_LOCAL_ADMIN / FAILURE_BASELINE_UNCHANGED_339_OCCURRENCES_159_SIGNATURES / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G393 — implement and verify manager task workload aggregate (2026-12-26)
+
+- Implemented the selected G392 pilot on the active PR #219 branch. The existing manager workload repository query now adds one `task_counts` CTE, joins tasks to current leads and groups by the explicit `key_tasks.assigned_to`. Per-active-agent output includes `openTasks`, `overdueTasks` and `dueTodayTasks`; `openTasksForInactiveOwners` aggregates open linked tasks assigned to anyone who is not an active agent.
+- The aggregate remains one PostgreSQL statement/snapshot. It selects and returns no task IDs, titles, descriptions, interaction notes, contact fields or lead IDs. Completed/cancelled tasks and tasks without a current lead are excluded. Existing manager-role, `lead.read.agency`, `lead.assign` and BFF route/query restrictions are unchanged; no migration, endpoint, permission, dependency or new task-read capability was introduced.
+- Local Admin's manager workload view now displays the three task counts per active agent and a separate inactive/other-owner aggregate. It still loads counts only and preserves existing stale-response protections.
+- Schema correction: `key_tasks.assigned_to` is a non-null foreign key to `key_users`; an unknown assignee ID cannot be represented while referential integrity is enforced. The aggregate covers inactive agents and other non-active-agent owners rather than orphaned assignee IDs. Due-today uses PostgreSQL session-date boundaries and may overlap with overdue for tasks whose due time earlier today has passed.
+- Added repository SQL/data-minimization tests, HTTP workload response assertions, UI contract assertions and real PostgreSQL HTTP acceptance fixtures. The PG fixture independently reconciles open/overdue/due-today/inactive-owner counts and covers linked overdue/due-now tasks, inactive assignee, unlinked task, completed/cancelled exclusion and task-detail non-disclosure.
+- TDD/verification corrections: the UI contract test failed before implementation because task-count projections were absent. The first PG attempt then exposed fixture interference: task fixture interactions were inserted before existing interaction-history pagination checks, changing the expected second page from five to ten. The fixture block was moved after pagination assertions. A separate SQL data-minimization assertion was tightened after a substring regex falsely matched the `agent.id` alias. No production behavior was changed to satisfy these test corrections.
+- **Final exact code head:** `6ed7d44758d03c1e2b0c978e58bbcfa964497f00`.
+  - Fast Feedback `51957670436`: **SUCCESS**.
+  - Local Admin authentication UI `51957670377`: **SUCCESS**.
+  - First CRM cycle integration compatibility audit `51957670397`: **SUCCESS**.
+  - Source Tree `51957670696`: **FAILURE** in broad Event Core server and Local Admin unit/contract regression matrices. Focused acceptance lanes passed:
+    - Event Core PostgreSQL 16 acceptance on Node 22.23.4, 24 and 26: **PASS**.
+    - Local Admin PostgreSQL 16 acceptance on Node 22.23.4, 24 and 26: **PASS**.
+    - First-agency Chromium browser and CRM UI/BFF contract acceptance: **PASS**.
+    - Employee credential lifecycle + PostgreSQL browser acceptance: **PASS**.
+    - Provisioning, opaque-session and native Argon2id checks on Node 22.23.4, 24 and 26: **PASS**.
+    - Migration runner PostgreSQL 16 acceptance: **PASS**.
+  - The broad Source Tree gate remains a release blocker. No tests were removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
+- Detailed implementation and verification are recorded in `docs/development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md`; the donor/skills execution plan now records the third pilot outcome.
+- **Decision:** ACCEPT the manager task workload as a focused first-agency MVP capability on the draft branch, not as full release completion. PR #219 remains Draft/Open/Unmerged; base `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`; main unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- **Next action:** continue the donor/skills execution plan. Select the next bounded, evidence-backed first-agency MVP gap from the current branch and Release Control. Do not divert into deferred platform features solely to clear legacy broad-suite failures.
+
+**G393 exit result: MANAGER_TASK_WORKLOAD_AGGREGATE_IMPLEMENTED / SINGLE_SQL_SNAPSHOT / TASK_COUNTS_ONLY / EXISTING_AUTHZ_AND_BFF_BOUNDARIES_PRESERVED / POSTGRES_ACCEPTANCE_GREEN_NODE22_24_26 / CRM_UI_BFF_AND_CHROMIUM_GREEN / PROVISIONING_SESSION_ARGON2ID_AND_MIGRATION_GATES_GREEN / FAST_FEEDBACK_GREEN / AUTH_UI_GREEN / COMPATIBILITY_AUDIT_GREEN / BROAD_SOURCE_TREE_MATRIX_STILL_RED / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
