@@ -137,3 +137,30 @@
 @media(max-width:720px){.crm-bm-grid{grid-template-columns:1fr}.crm-bm-wide{grid-column:auto}.crm-bm-item{grid-template-columns:1fr}.crm-bm-suggestion-head{display:block}}
 
 .crm-bm-importance{border:1px solid var(--line,#e1e5eb);border-radius:9px;padding:10px}.crm-bm-importance summary{cursor:pointer;font-size:12px;font-weight:650}.crm-bm-importance .crm-bm-grid{margin-bottom:2px}
+
+
+/* First-login and administrator credential controls */
+.auth-card {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.temporary-password-output {
+  display: block;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #d5d9e5;
+  border-radius: 8px;
+  background: #f5f7fb;
+  color: #17213a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+#employeeProvisionPanel .section-title-row {
+  margin-top: 24px;
+}
+#employeeProvisionPanel .auth-form {
+  margin-top: 12px;
+}
