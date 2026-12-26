@@ -700,6 +700,68 @@ async function assertContactScope() {
   assert.ok(managerLeads.some(row => row.lead_id === leadAId));
   assert.ok(managerLeads.some(row => row.lead_id === leadBId));
 
+  // End-to-end proof: both active writers persist contact points, and the active
+  // first-slice lead/contact readers project those values without legacy dual-write.
+  const projectionAgent = { userId: actorA, role: 'agent', active: true };
+  const providerPhone = '+7 (900) 555-12-34';
+  const providerEmail = 'provider-projection@example.test';
+  const providerProjection = await createLeadRepository(scopedPool(freshSchema)).acceptLead(leadFixture({
+    provider: 'contact-point-projection-provider',
+    submissionId: 'contact-point-projection-provider-' + randomUUID(),
+    contact: { name: 'Provider Point Projection', phone: providerPhone, email: providerEmail }
+  }));
+  await client.query(
+    'UPDATE key_leads SET responsible_user_id=$2::uuid,responsible_id=$2::text WHERE lead_id=$1::uuid',
+    [providerProjection.leadId, actorA]
+  );
+  const providerContactRow = await client.query(
+    'SELECT contact_id FROM key_leads WHERE lead_id=$1::uuid', [providerProjection.leadId]
+  );
+  const providerLeadView = await leadRepository.getAssignedLead(projectionAgent, providerProjection.leadId);
+  const providerContactView = await contactRepository.getContactForAssignedLead(
+    projectionAgent, providerContactRow.rows[0].contact_id
+  );
+  assert.equal(providerLeadView.contact_phone, providerPhone);
+  assert.equal(providerLeadView.contact_email, providerEmail);
+  assert.equal(providerContactView.phone, providerPhone);
+  assert.equal(providerContactView.email, providerEmail);
+  const providerLegacyColumns = await client.query(
+    'SELECT phone,email FROM key_contacts WHERE id=$1::uuid', [providerContactRow.rows[0].contact_id]
+  );
+  assert.deepEqual(providerLegacyColumns.rows[0], { phone: '', email: '' },
+    'provider writer must not rely on legacy contact identity columns');
+
+  const projectionManager = await client.query(
+    "INSERT INTO key_users (email,display_name,role,active) VALUES ('contact-point-projection-manager@example.test','Projection Manager','manager',true) RETURNING id"
+  );
+  const manualPhone = '+7 (900) 555-56-78';
+  const manualEmail = 'manual-projection@example.test';
+  const manualProjection = await createManualLeadRepository(scopedPool(freshSchema)).createLead({
+    principal: {
+      userId: projectionManager.rows[0].id, role: 'manager', active: true,
+      authMethod: 'server-session', sessionIdHash: 'a'.repeat(64)
+    },
+    requestId: 'contact-point-projection-manual-' + randomUUID(),
+    requestType: 'purchase',
+    contact: { name: 'Manual Point Projection', phone: manualPhone, email: manualEmail },
+    source: 'Manual projection acceptance', channel: 'phone', interest: 'Projection read proof'
+  });
+  await client.query(
+    'UPDATE key_leads SET responsible_user_id=$2::uuid,responsible_id=$2::text WHERE lead_id=$1::uuid',
+    [manualProjection.leadId, actorA]
+  );
+  const manualLeadView = await leadRepository.getAssignedLead(projectionAgent, manualProjection.leadId);
+  const manualContactView = await contactRepository.getContactForAssignedLead(projectionAgent, manualProjection.contactId);
+  assert.equal(manualLeadView.contact_phone, manualPhone);
+  assert.equal(manualLeadView.contact_email, manualEmail);
+  assert.equal(manualContactView.phone, manualPhone);
+  assert.equal(manualContactView.email, manualEmail);
+  const manualLegacyColumns = await client.query(
+    'SELECT phone,email FROM key_contacts WHERE id=$1::uuid', [manualProjection.contactId]
+  );
+  assert.deepEqual(manualLegacyColumns.rows[0], { phone: '', email: '' },
+    'manual writer must not rely on legacy contact identity columns');
+
   const interaction = await client.query(
     `INSERT INTO key_interactions
        (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
