@@ -112,6 +112,57 @@ export function createLeadScopeRepository(pool) {
       return result.rows;
     },
 
+    async getManagerWorkloadSummary(principal) {
+      validateManagerPrincipal(principal);
+      const result = await pool.query(
+        `WITH manager AS (
+           SELECT id FROM key_users
+            WHERE id=$1::uuid AND role='manager' AND active=true
+         ),
+         active_agents AS (
+           SELECT agent.id, agent.display_name, agent.email
+             FROM key_users AS agent
+             JOIN manager ON true
+            WHERE agent.role='agent' AND agent.active=true
+         ),
+         agent_counts AS (
+           SELECT a.id, a.display_name, a.email,
+                  COUNT(l.lead_id)::int AS total,
+                  COUNT(l.lead_id) FILTER (WHERE l.status <> 'closed')::int AS active,
+                  COUNT(l.lead_id) FILTER (WHERE l.qualification_status='qualified')::int AS qualified,
+                  COUNT(l.lead_id) FILTER (WHERE l.status='closed')::int AS closed
+             FROM active_agents AS a
+             LEFT JOIN key_leads AS l ON l.responsible_user_id=a.id
+            GROUP BY a.id, a.display_name, a.email
+         )
+         SELECT
+           (SELECT COUNT(*)::int FROM key_leads) AS "totalLeads",
+           (SELECT COUNT(*) FILTER (WHERE responsible_user_id IS NULL)::int FROM key_leads) AS "unassignedLeads",
+           (SELECT COUNT(*) FILTER (
+              WHERE l.responsible_user_id IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM active_agents AS a WHERE a.id=l.responsible_user_id)
+            )::int FROM key_leads AS l) AS "inactiveOwnerLeads",
+           COALESCE((
+             SELECT jsonb_agg(jsonb_build_object(
+               'id', id, 'displayName', display_name, 'email', email,
+               'total', total, 'active', active, 'qualified', qualified, 'closed', closed
+             ) ORDER BY lower(display_name), lower(email), id)
+             FROM agent_counts
+           ), '[]'::jsonb) AS agents
+         FROM manager`,
+        [principal.userId]
+      );
+      if (!result.rows[0]) throw denied();
+      const summary = result.rows[0];
+      return {
+        totalLeads: Number(summary.totalLeads),
+        unassignedLeads: Number(summary.unassignedLeads),
+        inactiveOwnerLeads: Number(summary.inactiveOwnerLeads),
+        agents: Array.isArray(summary.agents) ? summary.agents : []
+      };
+    },
+
+
     async getLeadForManager(principal, leadId) {
       validateManagerPrincipal(principal);
       if (!UUID.test(leadId || '')) throw denied();

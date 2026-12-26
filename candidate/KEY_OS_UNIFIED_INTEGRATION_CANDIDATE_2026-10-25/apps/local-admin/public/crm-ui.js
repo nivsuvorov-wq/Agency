@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, bootstrapRequestSequence: 0, view: 'leads', leads: [], tasks: [], selectedLead: null, interactionItems: [], interactionBefore: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, assignmentRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, bootstrapRequestSequence: 0, view: 'leads', leads: [], tasks: [], selectedLead: null, interactionItems: [], interactionBefore: null, agents: [], workloadSummary: null, leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, assignmentRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -119,39 +119,26 @@ function crmRenderTasks() {
 function crmRenderWorkload() {
   const main = document.querySelector('#crmMain');
   if (crmState.user?.role !== 'manager') return crmError('Сводка нагрузки доступна только менеджеру.');
-  const agents = Array.isArray(crmState.agents) ? crmState.agents : [];
-  const leads = Array.isArray(crmState.leads) ? crmState.leads : [];
-  const counts = agents.map(agent => {
-    const assigned = leads.filter(lead => lead.responsible_user_id === agent.id);
-    return {
-      agent,
-      total: assigned.length,
-      active: assigned.filter(lead => lead.status !== 'closed').length,
-      qualified: assigned.filter(lead => lead.qualification_status === 'qualified').length,
-      closed: assigned.filter(lead => lead.status === 'closed').length
-    };
-  });
-  const unassigned = leads.filter(lead => !lead.responsible_user_id).length;
-  const known = new Set(agents.map(agent => agent.id));
-  const inactiveOwners = leads.filter(lead => lead.responsible_user_id && !known.has(lead.responsible_user_id)).length;
-  const maxLeads = Math.max(1, ...counts.map(item => item.total));
-  const rows = counts.map(item => {
-    const name = item.agent.display_name || item.agent.displayName || item.agent.email || crmShortId(item.agent.id);
-    const width = Math.max(0, Math.min(100, Math.round(item.total / maxLeads * 10) * 10));
+  const summary = crmState.workloadSummary || { totalLeads: 0, unassignedLeads: 0, inactiveOwnerLeads: 0, agents: [] };
+  const agents = Array.isArray(summary.agents) ? summary.agents : [];
+  const maxLeads = Math.max(1, ...agents.map(item => Number(item.total) || 0));
+  const rows = agents.map(item => {
+    const name = item.displayName || item.email || crmShortId(item.id);
+    const total = Number(item.total) || 0;
+    const width = Math.max(0, Math.min(100, Math.round(total / maxLeads * 10) * 10));
     return '<article class="crm-workload-card"><div class="crm-workload-card-head"><strong>' + crmEscape(name) +
-      '</strong><span>' + item.total + ' лид.</span></div><div class="crm-workload-track"><progress max="100" value="' + width + '" aria-label="Относительная нагрузка агента"></progress></div>' +
-      '<div class="crm-workload-breakdown"><span>Активные: ' + item.active + '</span><span>Квалифицированы: ' + item.qualified +
-      '</span><span>Закрыты: ' + item.closed + '</span></div></article>';
+      '</strong><span>' + total + ' лид.</span></div><div class="crm-workload-track"><progress max="100" value="' + width + '" aria-label="Относительная нагрузка агента"></progress></div>' +
+      '<div class="crm-workload-breakdown"><span>Активные: ' + (Number(item.active) || 0) + '</span><span>Квалифицированы: ' + (Number(item.qualified) || 0) +
+      '</span><span>Закрыты: ' + (Number(item.closed) || 0) + '</span></div></article>';
   }).join('');
   main.innerHTML = '<div class="crm-heading"><div><p class="crm-eyebrow">АГЕНТСТВО</p><h1>Нагрузка по лидам</h1><p>Распределение лидов между активными агентами.</p></div><div class="crm-heading-actions"><button class="crm-button crm-secondary" data-crm-reload>Обновить</button><button class="crm-button" data-crm-view="leads">К лидам</button></div></div>' +
-    '<div class="crm-workload-summary"><article><span>Всего лидов</span><strong>' + leads.length + '</strong></article>' +
-    '<article><span>Без ответственного</span><strong>' + unassigned + '</strong></article>' +
-    '<article><span>У неактивных / неизвестных ответственных</span><strong>' + inactiveOwners + '</strong></article></div>' +
+    '<div class="crm-workload-summary"><article><span>Всего лидов</span><strong>' + (Number(summary.totalLeads) || 0) + '</strong></article>' +
+    '<article><span>Без ответственного</span><strong>' + (Number(summary.unassignedLeads) || 0) + '</strong></article>' +
+    '<article><span>У неактивных / неизвестных ответственных</span><strong>' + (Number(summary.inactiveOwnerLeads) || 0) + '</strong></article></div>' +
     '<section class="crm-panel"><h2>По агентам</h2>' +
     (rows || '<p class="crm-footnote">Активные агенты не найдены.</p>') +
     '</section>' +
-    (crmState.leadBefore ? '<p class="crm-footnote">Показана первая часть списка лидов; загрузите список лидов полностью для точной сводки.</p>' : '') +
-    '<p class="crm-footnote">Сводка построена по лидам. Содержимое контактов и личные заметки не раскрываются; задачи агентов в эту сводку не входят.</p>';
+    '<p class="crm-footnote">Сводка построена по агрегированным данным лидов. Содержимое контактов и личные заметки не загружаются; задачи агентов в эту сводку не входят.</p>';
 }
 
 function crmRenderLeadDetail(lead) {
@@ -580,17 +567,9 @@ async function crmLoadWorkload() {
   const requestSequence = ++crmState.workloadRequestSequence;
   const isCurrent = () => requestSequence === crmState.workloadRequestSequence && crmState.view === 'workload';
   try {
-    if (!await crmLoadLeads()) return;
+    const data = await crmRequest('/api/crm/workload');
     if (!isCurrent()) return;
-    let pages = 0;
-    while (crmState.leadBefore && pages < 20) {
-      if (!await crmLoadLeads({ append: true })) return;
-      if (!isCurrent()) return;
-      pages += 1;
-    }
-    const data = await crmRequest('/api/crm/agents?limit=100');
-    if (!isCurrent()) return;
-    crmState.agents = Array.isArray(data.items) ? data.items : [];
+    crmState.workloadSummary = data.item;
     crmRenderWorkload();
   } catch (error) {
     if (isCurrent()) crmError(error.message);
@@ -602,6 +581,7 @@ async function crmSetView(view) {
   crmState.assignmentRequestSequence += 1;
   crmState.taskRequestSequence += 1;
   crmState.workloadRequestSequence += 1;
+  crmState.leadRequestSequence += 1;
   crmState.view = view;
   crmShell();
   if (view === 'tasks') await crmLoadTasks();
@@ -640,6 +620,7 @@ function crmResetAfterLogout() {
   crmState.user = null;
   crmState.view = 'leads';
   crmState.leads = [];
+  crmState.workloadSummary = null;
   crmState.tasks = [];
   crmState.interactionItems = [];
   crmState.interactionBefore = null;

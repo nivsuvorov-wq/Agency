@@ -57,7 +57,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     try { url = new URL(request?.url || '/', 'http://key-os.local'); }
     catch { return fail(400, 'invalid_request'); }
     const path = url.pathname;
-    const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
+    const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/workload' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
       path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/');
     if (!isCrmPath) return fail(404, 'not_found');
@@ -76,6 +76,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (url.search) return fail(400, 'invalid_query');
         return json(200, { user: { id: principal.userId, role: principal.role } });
       }
+      if (path === '/api/crm/workload') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
+        if (typeof leadRepository.getManagerWorkloadSummary !== 'function') return fail(404, 'not_found');
+        const item = await leadRepository.getManagerWorkloadSummary(principal);
+        return json(200, { item });
+      }
+
       if (path === '/api/crm/agents') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
