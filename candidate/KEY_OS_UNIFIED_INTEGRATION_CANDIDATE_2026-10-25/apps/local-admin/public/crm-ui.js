@@ -563,7 +563,7 @@ async function crmAssignmentPreview() {
 }
 
 async function crmLoadWorkload() {
-  if (crmState.user?.role !== 'manager') return crmLoadLeads();
+  if (crmState.user?.role !== 'manager') return;
   const requestSequence = ++crmState.workloadRequestSequence;
   const isCurrent = () => requestSequence === crmState.workloadRequestSequence && crmState.view === 'workload';
   try {
