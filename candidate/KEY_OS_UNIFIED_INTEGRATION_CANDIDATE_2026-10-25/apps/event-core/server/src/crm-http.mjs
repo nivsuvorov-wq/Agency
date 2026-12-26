@@ -236,8 +236,32 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
       if (interactionMatch) {
-        if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
+        if (method === 'GET') {
+          for (const key of url.searchParams.keys()) {
+            if (key !== 'limit') return fail(400, 'invalid_query');
+          }
+          const limit = parseLimit(url.searchParams.get('limit'));
+          if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_limit');
+          if (principal.role !== 'agent') return fail(403, 'forbidden');
+          let readAllowed = false;
+          try {
+            readAllowed = typeof authorizeAction === 'function' &&
+              await authorizeAction(principal, 'lead.read.assigned', {
+                resourceType: 'lead', resourceId: interactionMatch[1]
+              }) === true;
+          } catch { readAllowed = false; }
+          if (!readAllowed) return fail(403, 'forbidden');
+          if (!crmRepository || typeof crmRepository.listInteractionsForAssignedLead !== 'function') {
+            return fail(404, 'not_found');
+          }
+          const items = await crmRepository.listInteractionsForAssignedLead({
+            leadId: interactionMatch[1], actorId: principal.userId, limit
+          });
+          if (items === null) return fail(404, 'not_found');
+          return json(200, { items });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (!crmRepository || typeof crmRepository.recordInteractionAndCreateTask !== 'function') {
           return fail(404, 'not_found');
         }
