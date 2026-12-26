@@ -25,7 +25,8 @@ test('only a clean scan with a server-computed SHA-256 can promote a quarantined
   assert.match(repository, /state='rejected',scan_result='infected'/);
   assert.match(repository, /scan\.result!=='clean'/);
   assert.match(repository, /scan\.sha256Hex/);
-  assert.match(repository, /storage\.promoteObject\(\{sourceKey:claimed\.storageKey,destinationKey\}\)/);
+  assert.match(repository, /storage\.promoteObject\(\{sourceKey:claimed\.storageKey,destinationKey,sourceETag:claimed\.sourceETag\}\)/);
+  assert.match(storage, /CopySourceIfMatch: sourceETag/);
   assert.match(repository, /storage_key=\\$2,state='available',sha256_hex=\\$3,scan_result='clean'/);
   assert.match(repository, /scan_provider_ref=\$4,scanned_at=now\(\)/);
 });
