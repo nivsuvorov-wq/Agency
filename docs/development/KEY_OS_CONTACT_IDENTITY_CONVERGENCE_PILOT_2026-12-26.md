@@ -198,3 +198,22 @@ The broad Source Tree matrix failed on Node 22.23.4 and 24 due deferred/legacy c
 Source Tree run `51967644373` completed failed on Node 22.23.4, 24 and 26. The three broad matrices report the same unrelated deferred/legacy contract families: deferred deal-document migration path, Event Core repository/route/catalogue/relation/page-layout contracts, and Local Admin finance/object-view/record-loader/showing assertions. Employee credential lifecycle + PostgreSQL browser acceptance passed. Focused Event Core PG16 preflight acceptance passed on all three Node versions; Local Admin PG16, migration runner, Chromium first-agency, CRM UI/BFF, opaque sessions, Argon2id, provisioning, Fast Feedback, auth UI and compatibility audit also passed.
 
 No contact-identity preflight failure appears in the extracted failure lines. The reconciliation acceptance is therefore green in the focused PG16 lane, but the overall Source Tree gate remains red and release readiness is not established. Do not weaken unrelated tests or bring deferred features into MVP merely to clear the matrix. Continue with validator/normalization contract research and retain unassessed status where no approved policy exists. Legacy indexes remain intact; no automatic contact merge.
+
+
+## 13. G402 — validation and normalization contract trace
+
+Pinned source review confirms no shared validator/normalizer exists across the current writers:
+
+| Surface | Phone behavior | Email behavior | Validation status |
+|---|---|---|---|
+| Schema 001 | digits-only generated key; global unique partial index | global unique index on lower(email), no trim | storage/index semantics only |
+| Migration 007 | digits-only; remove leading 7/8 only for 11-digit key | unchanged | Russian key normalization, not format validation |
+| Provider writer | same 7/8 rule | trim + lowercase | no phone-format or email-syntax check |
+| Manual writer | 5–20 normalized digits | simple regex ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$ | basic intake guard, divergent from provider |
+| Candidate intake | ru-v1 digits-only + 7/8; email-v1 trim/lowercase | trim + lowercase | normalization only; no syntax/country validator |
+
+Email lookup trims/lowercases but the database uniqueness index lowercases the raw stored value without trimming. Thus current application lookup and database uniqueness do not define the same canonical equivalence relation for whitespace-padded legacy values. Phone migration 007 is explicitly Russian 10/11-digit behavior, not an international validator. Candidate normalizer version labels do not turn those transforms into approved validation policy.
+
+Donor decision: adapt Twenty's composite phone model (number + country/calling code) and explicit field-specific validation; reject copying its global email uniqueness because KEY OS allows shared family/contact points. Twenty issue #28764 shows why donor behavior needs regression testing: its API reportedly accepted too-short/overlong phone values and silently stripped letters. Keep libphonenumber-js as a candidate only: it distinguishes possible length from numbering-plan validity, and metadata freshness affects strict validation. No dependency was added because supported countries/default-country policy, extension rules, strictness and metadata update policy are not approved.
+
+No new validation rule is implemented. G399 preflight continues to report formatValidation: not_performed; nonempty normalized values remain unassessed, not clean. Legacy indexes remain intact; no backfill, writer cutover or auto-merge. Next: add a source-backed writer behavior matrix and differential characterization tests that document present behavior without blessing it as policy. Owner decision is required before selecting country coverage and validation semantics.
