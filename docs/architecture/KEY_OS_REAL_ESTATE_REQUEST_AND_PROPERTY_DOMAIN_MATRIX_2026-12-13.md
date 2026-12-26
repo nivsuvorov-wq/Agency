@@ -5,6 +5,8 @@
 **Product:** KEY OS for a real-estate agency working with developers.  
 **First operating scale:** up to 10 people.
 
+**Reading boundary:** §§1–8 define the owner-confirmed business/domain scope and target acceptance criteria. The initial disposition in §9 is a dated snapshot; the later Current-main implementation boundary below supersedes its old INTERNAL_ONLY / production-status wording. Current runtime wiring and acceptance are governed by the Implementation Catalog and Release Control, not by this target-flow diagram.
+
 ## 1. Owner-confirmed business boundary
 
 The agency works with **buyers and developer inventory**. It is not a seller-side agency and does not accept owner property-sale mandates in this product scope.

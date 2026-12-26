@@ -1,0 +1,55 @@
+# KEY OS — Project State
+
+**Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
+**Last reconciled:** 2026-12-26. **Repository:** `nivsuvorov-wq/Agency`.
+**Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
+
+## Product and architecture invariants
+- End-to-end agency workflow: inquiry → qualification → buyer requirements/matching → shortlist → showing/feedback → developer-confirmed booking → deal/contract → management/finance.
+- KEY OS records agency work and evidence; it does not own developer inventory or independently reserve apartments.
+- Treat the Implementation Catalog, current source, and active Release Control evidence as authoritative for runtime ownership; verify wiring and contracts before making architecture claims. This summary does not duplicate detailed ownership assertions.
+- Server-side authorization and data-integrity rules are mandatory. Never use real client data or production migrations/deployment without separate authorization.
+- Employee credentials: admin issues temporary password; employee sets a private permanent password at first login.
+
+## Authority map — one source per concern
+| Concern | Canonical source |
+|---|---|
+| Work order, current task, gates, blockers, release status | [Release Control](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) |
+| Current source paths and wiring | [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) |
+| Machine-readable source inventory | [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) |
+| Owner-approved architecture decisions and unresolved decisions | [Architecture Decision Register](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md), plus the canonical domain decisions listed in [Documentation Index](INDEX.md) |
+| Product principles and release boundaries | [Product Guardrails](product/KEY_OS_PRODUCT_GUARDRAILS.md) and [Project Context Passport](PROJECT_CONTEXT_PASSPORT.md) |
+| Owner delegation and approval boundaries | [Working Agreement](WORKING_AGREEMENT.md) |
+| Engineering workflow | [Engineering Guide](development/KEY_OS_ENGINEERING_GUIDE.md) |
+| Business/owner background | [Project Context Passport](PROJECT_CONTEXT_PASSPORT.md) |
+| Navigation and document classification | [Documentation Index](INDEX.md) and the per-file register in [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) |
+
+## Architecture authority and design documents
+
+Architecture is governed in three separate layers; do not merge them into one oversized specification:
+
+1. **Approved decisions / product boundaries:** the Architecture Decision Register and its linked canonical domain decisions. D-01 explicitly assigns canonical CRM API, domain writes and persistence to Event Core; Local Admin is the client/UI+BFF. D-02 fixes the single-agency / single-legal-entity boundary. These are approved design decisions, not proof that every capability is wired or accepted.
+2. **Current implementation reality:** the [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) is the human-readable source/wiring map; the [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) mirrors it. Use exact current source and acceptance evidence before claiming runtime behavior.
+3. **Specialist designs and audits:** domain contracts, proposals and audits are supporting references. Their authority is determined per document and decision status; a draft, audit or PR description does not override an approved decision or the current catalog. The [Documentation Index](INDEX.md) is the curated entry point; the [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) carries the per-file disposition.
+
+Canonical domain decisions currently include the single-agency boundary, CRM deal/transaction model, first-release real-estate request/property scope and finance-domain direction. Read only the domain relevant to the active task.
+
+## Mandatory development rules
+- Read this file, then the current Release Control operational summary/task and only relevant specialist evidence. Do not read the entire historical Release Control or every architecture document by default.
+- Release Control is the only backlog. One authorized workstream at a time; no speculative features or duplicate plans.
+- Contract-first; implement real vertical slices. Tests must reflect production contracts, never invented mock-only behavior.
+- One integrator; up to five independent workstreams; isolated branches/worktrees and file ownership.
+- Up to ten isolated test lanes; run relevant tests in parallel only when state/resources are isolated.
+- L0–L2 local/focused checks as available; L3 full CI/regression/security gates at control points. Never weaken or misreport checks.
+- Review complete diff; diagnose root causes; after two failed diagnostic attempts stop speculative edits.
+- Record exact SHA, observed test results, NOT_RUN items, blockers, and one next action in Release Control.
+- Keep main unchanged and PRs unmerged unless separately authorized. No deployment, production migration, or real-data use by inference.
+
+## Current repository/release pointers
+- Candidate branch: `feat/agent-provisioning-clean-main` (PR #219 reference). PR state, base/head SHAs, mergeability, and CI are live data: fetch them successfully before any PR action; do not rely on this summary.
+- Buyer Matching work added to browser acceptance without sufficiently verifying production UI/API contracts. Treat its readiness as UNPROVEN; inspect actual implementation and exact current diff before retaining or extending those changes.
+- G419 documentation reconciliation is the active owner-requested process task while Release Control says ACTIVE. Product work resumes only when Release Control explicitly names the next item and its gate.
+- Current documentation simplification is a process-maintenance task requested by the owner; it does not authorize product-code changes, merge, or deployment.
+
+## Do not load by default
+Historical audits, branch inventories, CI logs, donor research, skill manuals, detailed API/security matrices, full source manifest, and historical decision rationale. Retrieve only the exact item needed for the active task.

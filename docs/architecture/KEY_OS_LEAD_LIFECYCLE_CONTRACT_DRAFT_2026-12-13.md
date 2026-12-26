@@ -395,3 +395,94 @@ This contract preserves the owner-approved four-dimension lifecycle model, but i
 The detailed request-data proposal in §17 is design-only and its purchase/sale vocabulary is superseded by §18. Do not implement sale request types, infer historical request types, backfill from free text or alter the existing interest fields on the strength of the older paragraph. Any future request-type field/UI/API requires a fresh, explicit owner-approved contract consistent with buyer-only scope.
 
 Current-main status: the four lifecycle dimensions and proposed transition semantics remain a business contract, not a mounted lifecycle workflow. Current implementation catalog and current-main source wiring do not establish lead qualification/loss/archive mutation routes or an accepted lifecycle transition graph. Operational status, qualification, commercial outcome and archive must remain distinct; no automatic archive, inferred lost/won state or lifecycle side effect is authorized by this document. Static documentation reconciliation only; no source, schema, API, UI, permission, test, database or deployment change was made.
+
+
+## Owner decision addendum D-LC-01 — minimal qualification command (APPROVED 2026-12-26)
+
+This addendum supersedes earlier statements in this draft that qualification writes and permissions were awaiting owner approval. Approval is limited to the following command contract; it does not approve the operational-status transition graph, archive lifecycle, commercial outcome, financial-readiness scoring, or a fixed disqualification-reason taxonomy.
+
+- Qualification is independent of operational work status and commercial/deal outcome.
+- The only qualification values are `pending`, `qualified`, and `disqualified`.
+- `pending` means no qualification decision has been recorded. `qualified` records that the agent considers the enquiry suitable under the agency's current service scope. `disqualified` records that it is unsuitable and requires a non-empty written reason.
+- An active assigned agent may update only their currently assigned lead. A manager may review and correct qualification for any lead in the agency. No admin/operations permission is added.
+- The disqualification reason is cleared when qualification changes to `pending` or `qualified`. No enumerated reason keys are approved; the command accepts bounded free text.
+- The command must not change `key_leads.status`, assignee, tasks, next action, or deal state.
+- The write locks the lead row, rechecks active actor and current assignment/role, updates the existing `qualification_status` and `disqualification_reason` columns, and inserts before/after `lead.qualification_changed` audit state in the same transaction. Repeating an already-current state is a no-op and does not create another audit event.
+- The browser form is available to agents and managers. The Event Core route is `PATCH /api/crm/leads/:leadId/qualification`; the Local Admin BFF allowlist forwards only that exact route with the normal session and CSRF protections.
+
+**Implementation and verification boundary:** this approved slice uses existing schema fields and adds no migration or duplicate aggregate. Unit, HTTP, BFF, browser and PostgreSQL acceptance tests are being run on PR #219. The broad legacy source-tree suite remains a separate release gate; this feature is not production-ready until its current-head checks pass and the remaining release gates are addressed.
+
+
+
+## Current candidate-source correction — 2026-12-26 (G406)
+
+The source statements in §§2 and 10 that manual lead creation accepts caller-selected operational statuses are superseded for the current candidate branch:
+
+- `manual-lead-repository.mjs` now hard-codes `status='new'` in the INSERT and does not accept a caller-selected initial status.
+- The active qualification command is implemented under owner-approved addendum D-LC-01. It updates only `qualification_status` and `disqualification_reason`, with audit; it does not mutate operational status.
+- Current `crm-http.mjs` has the qualification route but no operational `/status` transition route. Current `crm-repository.mjs` has the qualification command but no operational status-transition command.
+- Therefore the operational transition graph, close/reopen permissions, operational close reason and open-task disposition remain the actual owner-decision blockers. Do not treat the manual-create status bypass as a current defect or add a generic status PATCH.
+
+Source provenance: candidate `manual-lead-repository.mjs` blob `863fefc862b0a926919299962454628369f49088`; `crm-repository.mjs` blob `428f720ff03a1802c9ffc479b5e30eddc6f7c31f`; `crm-http.mjs` blob `0890a8f81d213a9eabf46e5600395a30a35aa6d6`.
+
+Problem-specific skills/donor review and the candidate decision package are recorded in `docs/development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md`. This is a source reconciliation and research note only: no operational transition policy was approved and no source, schema, API, UI, permission, test or migration was changed.
+
+
+## 13. Owner approval — operational lead work-status transitions (2026-12-26)
+
+**APPROVED FOR FIRST-AGENCY IMPLEMENTATION.** The owner explicitly approved the transition package in the project conversation on 2026-12-26. This approval supersedes the earlier "DESIGN ONLY", "NOT OWNER-APPROVED" and implementation-gated wording in §§9, 11 and 12 for the operational work-status command only. It does not approve qualification changes, archive/restore, commercial outcomes or any unrelated lifecycle behavior.
+
+Approved graph:
+
+```text
+new -> in_progress -> closed
+          ^             |
+          +-------------+
+          manager-only reopen
+```
+
+Approved rules:
+- `new -> in_progress`: assigned active agent for own lead; manager within agency scope, including an unassigned lead.
+- `in_progress -> closed`: assigned active agent for own lead or manager within agency scope. A non-empty operational close reason is mandatory. The API stores this as required free text (trimmed, bounded); no controlled taxonomy is invented in this implementation.
+- `closed -> in_progress`: manager only, with a non-empty mandatory reopen reason.
+- Agent cannot reopen a closed lead. Direct `new -> closed`, other backward/sideways transitions, and unknown states are rejected.
+- Closing is blocked while any linked task remains `open`. The command does not cancel, reassign, hide or otherwise mutate tasks.
+- Operational status remains independent from `qualification_status` and deal commercial outcome (`won/lost`). No qualification, deal, assignment, next-action or task mutation is an implicit side effect.
+- Existing `status='qualified'` rows are preserved as legacy read-compatible values. No bulk rewrite or inference into `qualification_status`; the new transition command does not create new `qualified` status values.
+- Agent scope is rechecked against current assignment under the lead row lock; manager scope and active principal are revalidated server-side. Admin/operations have no implied permission.
+- Each successful change writes before/after audit in the same PostgreSQL transaction. Audit failure rolls back the status update. Identical state requests are no-ops; stale expected lifecycle versions conflict.
+
+Implementation decisions:
+- Use a dedicated monotonic `lifecycle_version`; do not reuse `assignment_version`.
+- Use a dedicated status-transition command and named actions; do not overload lead-details PATCH or task status.
+- Use one atomic PostgreSQL command. No workflow engine, Temporal, XState or new dependency.
+- Route: `PATCH /api/crm/leads/:leadId/status`; closed payload allowlist: `status`, `reason`, `expectedLifecycleVersion`. A `requestId` is generated by the trusted server boundary and is not caller-controlled.
+- Action grants: `lead.status.start`, `lead.status.close`, `lead.status.reopen`, each resource-scoped to the lead. Repository repeats the definitive scope check under lock.
+- No migration rewrites historical lead statuses. Migration only adds the lifecycle version column with a safe default for existing rows.
+
+Acceptance requirements:
+- Allowed and denied transition matrix; own-lead vs other-agent vs manager agency scope; inactive actor denial; admin denial.
+- Missing/oversized reason, malformed body, unknown status, direct close, agent reopen and invalid expected version fail closed.
+- Open linked task blocks close; completed/cancelled tasks do not; task rows remain unchanged.
+- Exact no-op does not add audit or increment version.
+- Successful transition increments only lifecycle_version and writes exactly one audit event.
+- Stale version conflicts; audit failure rolls back both status and version.
+- Qualification, commercial deal state, assignment/version, next action and tasks remain byte-for-byte unchanged.
+- PostgreSQL 16 HTTP acceptance exercises the actual mounted runtime, not only mocked repository calls.
+
+**Disposition:** operational status transition graph and task-close policy APPROVED; implementation authorized on the candidate branch. Legacy data rewrite, qualification policy, commercial loss policy, archive/restore and production deployment remain out of scope.
+
+## 14. G408 — candidate implementation checkpoint (2026-12-26)
+
+Section 13 remains the controlling owner-approved policy. The candidate branch now contains the first implementation slice:
+
+- Repository command: `transitionLeadStatus`, using the existing `lifecycle_version` column and `key_lead_status_commands` receipt table from migration 028. `assignment_version` remains untouched.
+- Transaction order: acquire actor/request advisory lock; reload and verify active actor/role; lock lead; recheck agent assignment or manager agency scope; check request receipt; verify expected lifecycle version and transition; block close on open linked tasks; update only operational status and lifecycle version; insert before/after audit and idempotency receipt; commit.
+- Exact request replay returns its stored result after current actor/scope checks. Reuse of the same request ID with a different payload conflicts. Same-state requests with the current version are recorded as no-op receipts without status update or audit.
+- HTTP: `PATCH /api/crm/leads/:id/status`; closed payload allowlist is `status`, optional `reason`, and `expectedLifecycleVersion`. The trusted server boundary supplies `requestId`. Resource-scoped action selection distinguishes start, close and manager-only reopen.
+- UI: status controls are available only for supported current states and a valid lifecycle version. The UI does not optimistically change status; stale version and open-task conflicts are surfaced to the user.
+- No historical `qualified` status rewrite; no change to qualification, deal outcome, assignment, next action or task state. No new dependency or workflow engine.
+
+Added tests: focused repository transition/idempotency/rollback cases; HTTP payload, CSRF, named-action and role cases; BFF allowlist; UI contract; mounted PostgreSQL 16 HTTP acceptance for allowed/denied transitions, task guard, audit count and dimension isolation.
+
+**Verification boundary:** exact-head CI is pending at this checkpoint. The tests have been added but are not yet claimed as passing. Do not mark the command complete until Fast Feedback, Local Admin UI, Event Core PG16 and migration-runner acceptance are green on the same head. Broad Source Tree remains an independent release gate. PR #219 stays Draft; `main` and production remain untouched.

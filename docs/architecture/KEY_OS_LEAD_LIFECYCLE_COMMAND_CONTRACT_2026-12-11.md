@@ -1,5 +1,8 @@
 # KEY OS — Lead Lifecycle Command Contract v0.1
 
+> **HISTORICAL DRAFT — SUPERSEDED (2026-12-26).** This 2026-12-11 proposal was based on an earlier branch and contains unapproved transition edges/reason rules. Do not use it as the current business contract or implementation instruction. The later owner-approved lifecycle semantics are recorded in [Lead Lifecycle Contract Draft, 2026-12-13](KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md); the subsequent owner approval and candidate implementation/acceptance evidence are recorded in G407 in the [Release Control History Archive](../releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_2026-12-26.md). Refresh the live Release Control and PR state before implementation. This file is retained because historical audit/baseline documents link to it; it is provenance, not an active spec.
+
+
 **Date:** 2026-12-11  
 **Status:** implementation contract draft / static source grounded  
 **Target:** one own agency; Event Core is the only CRM write owner  
@@ -222,3 +225,14 @@ Sections 12–13 contain historical schema/route statements that are superseded 
 
 This does not mean lead lifecycle status transitions are implemented. Current crm-http has no POST /api/crm/leads/:id/status-transitions route; lead-details command updates descriptive fields only; manual lead creation still accepts its initial legacy status allowlist. No status-transition command, named action, BFF route or UI control is mounted. The owner-approved four-dimension lifecycle model remains a business contract; exact transition graph, lost reason/evidence, reopen/correction policy and acceptance remain gated. Migration 017 resolves the shared version schema prerequisite, not the product lifecycle policy. No source, schema, route, permission or business behavior changed.
 
+
+
+## Current candidate-branch status-transition correction — 2026-12-26 (G406)
+
+- The current manual lead writer creates every new lead with operational `status='new'`; earlier statements that the writer accepts caller-selected initial statuses are stale for the current candidate branch.
+- The owner-approved qualification command D-LC-01 is implemented separately and does not change operational status.
+- There is still no operational lead-status transition command, named action, HTTP route, BFF allowlist entry or UI control.
+- The candidate transition graph in the lifecycle draft remains DESIGN ONLY. The meaning of `closed` is approved; the legal transition edges, close reason, reopen permission and open-task disposition are not.
+- No status mutation should be implemented until the owner approves those remaining rules. Do not conflate `closed` with `disqualified`, `lost`, `won` or archived.
+
+Detailed source evidence and the skill/donor comparison are in `docs/development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md`. This is a documentation reconciliation only; no source or behavior changed.
