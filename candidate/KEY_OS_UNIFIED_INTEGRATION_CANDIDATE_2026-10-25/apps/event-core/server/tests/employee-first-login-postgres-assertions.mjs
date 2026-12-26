@@ -153,7 +153,7 @@ export async function assertEmployeeFirstLoginLifecycle(client, pool) {
   assert.notEqual(afterChange.rows[0].password_hash, initialCredential.rows[0].password_hash);
   const consumedChallenge = await client.query(
     'SELECT consumed_at FROM key_user_auth_challenges WHERE token_hash=$1',
-    [challengeHash]
+    [Buffer.from(challengeHash, 'hex')]
   );
   assert.ok(consumedChallenge.rows[0].consumed_at);
 
