@@ -8608,19 +8608,6 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 **G360 exit result: TEST_IMPACT_CLASSIFIER_ADDED / FAIL_SAFE_UNKNOWN_PATHS / CI_9_OF_9_GREEN / FULL_REGRESSION_PRESERVED / DEVCONTAINER_IMAGE_NOT_BUILT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
 
 
-### G361 — Node spec/TAP diagnostics parser and latest first-slice CI verification (2026-12-26)
-
-- The bounded CI diagnostic analyzer now parses both Node.js spec reporter output (`✔`, `✖`, `ℹ`) and TAP output (`not ok`, `# tests/pass/fail/skipped`). It extracts Node spec summary totals, failure names, typed error details and source locations. The artifact collector preserves Node-version labels so repeated failures can be compared across matrix lanes.
-- Added parser tests for Node spec totals/failure details and TAP compatibility. The developer-container validation job runs the analyzer syntax check and its test suite.
-- Latest fast-feedback workflow `51936800769` completed successfully: **9/9 jobs passed**, including impact detection, CRM fast contracts on Node 22.23.4/24/26, provisioning fast contracts on Node 22.23.4/24/26, the combined parallel runner, and developer-container/analyzer validation.
-- Latest full source-tree workflow `51936801285` completed. First-slice CRM UI/BFF contracts, Chromium browser acceptance, employee credential lifecycle/PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL acceptance on Node 22/24/26, provisioning, opaque-session and native Argon2id focused jobs passed. The canonical Event Core/contact/assignment proof job also passed; Local Admin auth proxy/UI tests passed.
-- The three full source integrity/unit/build matrix jobs remain failed. The grouped report artifact `17908170644` parsed 18 bounded diagnostic files and reported 342 failure occurrences across the three Node matrices (the same suite failures are repeated per matrix), representing 160 grouped signatures. Per Node version: Event Core server `880` tests / `813` pass / `67` fail / `0` skipped; Local Admin `171` tests / `122` pass / `47` fail / `2` skipped.
-- Failure groups remain outside the first-slice acceptance surface: legacy full-CRM Local Admin loaders/finance/calendar/document/object workspace contracts; Event Core calendar idempotency/multi-property, catalogue navigation, nested filter trees, property feedback, workflow outbox, deal/document lifecycle, widgets and registry contracts. Some deal/document tests also reference absent active-chain migrations such as `066_deal_document_register.sql` and `064_workflow_outbox_property_feedback_events.sql`. These are deferred features/schema work, not permission to remove or weaken the tests. No tests were removed, skipped, weakened, filtered or quarantined by this work.
-- G358 stale lead-detail error suppression is included in the passing CRM UI/BFF and three-version CRM fast-contract evidence. No local full-suite test run is claimed.
-- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
-
-**G361 exit result: NODE_SPEC_AND_TAP_DIAGNOSTICS_SUPPORTED / FAST_FEEDBACK_9_OF_9_GREEN / FIRST_SLICE_BROWSER_AND_POSTGRES_GATES_GREEN / LEGACY_FULL_SUITES_STILL_RED / TESTS_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
-
 ### G361 — automated CI failure analysis and duplicate-run reduction (2026-12-26)
 
 - Added `scripts/dev/analyze-test-diagnostics.mjs`, its focused test suite, and `scripts/dev/collect-ci-diagnostics.sh`. The source-tree workflow now starts a separate failure-analysis job only when the full baseline matrix fails. It retrieves only diagnostic artifacts from the same run, validates ZIP entry paths before extraction, analyzes logs with bounded memory, and uploads a compact report.
@@ -8632,3 +8619,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No application behavior changed in G361. No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; main unchanged.
 
 **G361 exit result: FAILURE_ANALYZER_INTEGRATED / TAP_AND_SPEC_REPORTERS_SUPPORTED / FAST_FEEDBACK_9_OF_9_GREEN / FULL_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / REPORT_ARTIFACT_17908170644 / DUPLICATE_FEATURE_PUSH_RUNS_REMOVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
+
+
+
+### G362 — suppress stale lead-list errors after workspace navigation (2026-12-26)
+
+- Inspection of the active first-slice CRM request lifecycle after G358 found a related race in `crmLoadLeads()`: if a lead-list request rejected after the user navigated from Leads to Tasks, the request sequence was still current, so the catch re-threw the stale error. The delegated click handler then called `crmError()` and replaced the newly selected Tasks workspace with an obsolete lead-list error.
+- The lead loader now suppresses an error when its request was superseded or the active view is no longer `leads` or `workload`. Errors from the currently active Leads view and from an active manager Workload load still propagate to their existing handlers.
+- UI fix commit: `58e711731b67aee84730f9313841a7aa651891f9`; focused contract test commit: `daa1aeab19c0116ce3b543853f9b87a433114439`.
+- Pull-request workflow runs for the test commit are queued/pending at this entry; G362 is **not CI-verified** yet. No local test run is claimed.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G362 exit result: STALE_LEAD_LIST_ERROR_GUARDED / ACTIVE_VIEW_ERRORS_PRESERVED / FOCUSED_CONTRACT_ADDED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
