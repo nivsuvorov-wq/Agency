@@ -22,6 +22,16 @@ test('Event Core authenticated sessions mount the CRM workspace, not the synthet
   assert.match(auth, /keyos:authenticated/);
 });
 
+test('legacy app bundle is not mounted beside the canonical authenticated CRM workspace', () => {
+  assert.match(index, /src="\\/crm-ui\\.js"/);
+  assert.doesNotMatch(index, /src="\\/app\\.js"/,
+    'app.js contains a second authenticated CRM implementation with global handlers and must remain unmounted');
+});
+
+test('delegated buyer requirement submit reads the submitted form element', () => {
+  assert.match(workspace, /async function crmSubmitBuyerRequirement\\(event\\)\\s*\\{\\s*event\\.preventDefault\\(\\);\\s*const form = event\\.target;/);
+});
+
 test('authenticated workspace script has an isolated scope and cannot redeclare demo globals', () => {
   assert.match(workspace, /^\(\(\) => \{/);
   assert.match(workspace, /\}\)\(\);\\?\s*$/);
