@@ -13,6 +13,7 @@ const principal = { userId: agentId, role: 'agent', active: true };
 function harness(overrides = {}) {
   const calls = [];
   const crmCalls = [];
+  const historyCalls = [];
   const leadRepository = {
     async listAssignedLeads(p, opts) { calls.push(['lead-list', p.userId, opts]); return [{ lead_id: leadId }]; },
     async getAssignedLead(p, id) { calls.push(['lead-get', p.userId, id]); return id === leadId ? { lead_id: id } : null; },
@@ -32,9 +33,10 @@ function harness(overrides = {}) {
   };
   const crmRepository = {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
+    async listInteractionsForAssignedLead(command) { historyCalls.push(command); return [{ id: 'interaction-history-1', channel: 'phone', direction: 'outbound', occurredAt: '2026-12-09T12:00:00.000Z', outcome: 'connected', notes: 'Scoped history note' }]; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, historyCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -62,6 +64,42 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
     assert.equal(calls.at(-1)[0], expected);
     assert.equal(calls.at(-1)[1], agentId);
   }
+});
+
+test('interaction history is an assigned-agent lead-read subresource and denies managers/former agents', async () => {
+  const actionCalls = [];
+  const agent = harness({
+    authorizeAction: async (p, action, resource) => {
+      actionCalls.push({ role: p.role, action, resource });
+      return action === 'lead.read.assigned';
+    }
+  });
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=20' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.items, [{
+    id: 'interaction-history-1', channel: 'phone', direction: 'outbound',
+    occurredAt: '2026-12-09T12:00:00.000Z', outcome: 'connected', notes: 'Scoped history note'
+  }]);
+  assert.deepEqual(agent.historyCalls, [{ leadId, actorId: agentId, limit: 20 }]);
+  assert.deepEqual(actionCalls, [{
+    role: 'agent', action: 'lead.read.assigned',
+    resource: { resourceType: 'lead', resourceId: leadId }
+  }]);
+
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true })
+  });
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions' })).status, 403);
+  assert.equal(manager.historyCalls.length, 0, 'manager must not receive agent interaction notes');
+
+  const denied = harness({ authorizeAction: async () => false });
+  assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions' })).status, 403);
+  assert.equal(denied.historyCalls.length, 0, 'denied lead-read action must fail before history repository access');
+
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=0' })).status, 400);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?actorId=' + agentId })).status, 400);
+  assert.equal((await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions?limit=10' })).status, 400,
+    'POST interaction mutations must not accept history query parameters');
 });
 
 test('lead list and detail require role-specific D-05 actions before repository access', async () => {
