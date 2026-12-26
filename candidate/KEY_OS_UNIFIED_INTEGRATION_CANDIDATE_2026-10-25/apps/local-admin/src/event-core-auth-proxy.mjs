@@ -13,7 +13,7 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment$'), methods: new Set(['GET', 'POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/qualification$'), methods: new Set(['PATCH']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions, methods: new Set(['GET']), query: new Set(['limit', 'before']) },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() },
   { pattern: /^\/api\/crm\/catalog\/(developers|projects|properties)$/, methods: new Set(['GET', 'POST']), query: new Set(['limit', 'offset', 'q', 'projectId', 'developerId', 'status', 'externalAvailability']) },
