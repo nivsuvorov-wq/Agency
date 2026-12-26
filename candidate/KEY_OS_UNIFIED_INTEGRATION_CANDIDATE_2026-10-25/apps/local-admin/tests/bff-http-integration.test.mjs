@@ -56,6 +56,14 @@ test('Local Admin BFF carries first-login activation, login cookie, CRM session 
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ user: { id: 'agent-id', role: 'agent' } }));
     }
+    if (req.url === '/api/crm/contacts/' + leadId && req.method === 'GET') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + sessionValue) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'unauthorized' }));
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ item: { id: 'contact-id', name: 'Assigned client' } }));
+    }
     if (req.url === '/api/crm/leads/' + leadId + '/assignment' && req.method === 'GET') {
       if (req.headers.cookie !== '__Host-key_os_session=' + sessionValue) {
         res.writeHead(401, { 'content-type': 'application/json' });
@@ -148,6 +156,10 @@ test('Local Admin BFF carries first-login activation, login cookie, CRM session 
   assert.equal(me.status, 200);
   assert.deepEqual(await me.json(), { user: { id: 'agent-id', role: 'agent' } });
 
+  const contact = await fetch(base + '/api/crm/contacts/' + leadId, { headers: { cookie } });
+  assert.equal(contact.status, 200, 'assigned agent contact detail is proxied through Local Admin');
+  assert.deepEqual(await contact.json(), { item: { id: 'contact-id', name: 'Assigned client' } });
+
   const assignmentUrl = base + '/api/crm/leads/' + leadId + '/assignment';
   const assignmentPreview = await fetch(assignmentUrl, { headers: { cookie } });
   assert.equal(assignmentPreview.status, 200);
@@ -178,7 +190,7 @@ test('Local Admin BFF carries first-login activation, login cookie, CRM session 
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
 
   assert.deepEqual(upstreamRequests.map(item => item.url), [
-    '/api/auth/activate', '/api/auth/login', '/api/crm/me',
+    '/api/auth/activate', '/api/auth/login', '/api/crm/me', '/api/crm/contacts/' + leadId,
     '/api/crm/leads/' + leadId + '/assignment',
     '/api/crm/leads/' + leadId + '/assignment',
     '/api/auth/logout'
