@@ -1,4 +1,19 @@
-| Updated inventory | §13.1G102; commit c0145fedc01d13246c61754a2da2ddef33d67f45; blob 507dfdf35016fd369e19ec26ae6a09599a6c5bae. |# KEY OS — Release Control
+# Current operational snapshot — 2026-12-26
+
+> Read this snapshot and the single active Release Control item only. Historical sections below are evidence, not a startup reading assignment.
+
+- **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- **Authority:** this file alone controls work order, acceptance gates, blockers and release status. `docs/PROJECT_STATE.md` is a compact navigation summary, not a competing plan.
+- **Current owner-requested process task:** G419 — reduce documentation/context load without losing decisions or evidence. It is documentation-only; no product-code change, merge, main modification or deployment.
+- **Current branch/PR:** `feat/agent-provisioning-clean-main`, PR #219 OPEN / DRAFT / UNMERGED. Refresh live metadata before every operation. At this snapshot, PR head was `bd6815dce3e7645f28c1407903c253eb37ffdb72`, base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- **Documentation model added:** `docs/PROJECT_STATE.md` (quick context/navigation), `docs/development/KEY_OS_ENGINEERING_GUIDE.md` (concise operating standard); AGENTS/README/INDEX now direct progressive reading.
+- **Current verification at PR head above:** Fast Feedback SUCCESS (run 51993324011); Local Admin authentication UI SUCCESS (51993323940); CRM compatibility audit SUCCESS (51993324024). Source Tree CI FAILURE (51993323926): native Argon2id, Event Core and Local Admin PostgreSQL acceptance, migration runner acceptance, credential lifecycle/browser acceptance, and CRM UI/BFF contract jobs passed; source-integrity/unit/build failed on Node 22/24/26. Failure-analysis job completed successfully. These are observed results, not release approval.
+- **Source-tree failure triage:** logs show multiple distinct failing tests/contracts, including deal-document repository/test mismatches and missing SQL migration `066_deal_document_register.sql`, first-slice task transition assertion, and object-capability registry expectations. Do not label these legacy or new without baseline comparison; no source fix is authorized by G419.
+- **Next G419 action:** complete a reference/duplication inventory, then classify documents as canonical, specialist reference, archive candidate or duplicate. Do not delete/merge historical material until exact references and unique evidence are checked.
+
+---
+
+# KEY OS — Release Control
 
 **Control version:** 2026-12-25  
 **Repository:** `nivsuvorov-wq/Agency`  
@@ -9676,3 +9691,14 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Next: finish documentation reference/duplication inventory; classify candidate files as retain, consolidate, archive, or delete with exact evidence before changing/removing any legacy document.
 
 **G419 result:** `COMPACT_CONTEXT_LAYER_ADDED / PROGRESSIVE_DISCLOSURE_DOCUMENTED / HISTORICAL_EVIDENCE_PRESERVED / CI_NOT_YET_VERIFIED`.
+
+
+### G419 verification update — 2026-12-26
+
+- PR #219 live head checked: `bd6815dce3e7645f28c1407903c253eb37ffdb72`; base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Fast Feedback run `51993324011`: SUCCESS; all nine jobs succeeded, including CRM/provisioning Node 22/24/26 lanes and combined parallel runner.
+- Local Admin authentication UI run `51993323940`: SUCCESS.
+- First CRM cycle compatibility audit run `51993324024`: SUCCESS.
+- Source Tree run `51993323926`: FAILURE. PostgreSQL acceptance, migration runner acceptance, native Argon2id, employee credential/browser acceptance and CRM UI/BFF acceptance jobs succeeded. Source integrity/unit/build failed on Node 22, 24 and 26. Failure grouping job succeeded. Logs include distinct repository/test contract failures and missing migration-file evidence; they require separate product/legacy-baseline triage and are not caused or cleared by documentation edits.
+- Documentation files were read back from the branch. CI was run on the PR head; GitHub Actions used synthetic merge commit `5e1c0c26d225062e858dd8b38aac19c2e420982e` for the PR workflow. These results validate that workflow's tested merge snapshot, not an independent local run.
+- G419 remains `IN_PROGRESS`: compact entry points and progressive-disclosure instructions are present; reference inventory and any archive/deletion decisions remain open.
