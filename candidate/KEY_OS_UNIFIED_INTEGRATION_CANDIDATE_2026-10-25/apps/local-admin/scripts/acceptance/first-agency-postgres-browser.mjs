@@ -162,6 +162,12 @@ try {
   assert.equal('contact_phone' in (persistedManualLead || {}), false, 'manager list projection must not expose contact phone');
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
+  assert.equal(await managerPage.locator('#crmInteractionTimeline').count(), 0, 'manager detail must not render agent interaction notes');
+  const managerHistoryStatus = await managerPage.evaluate(async id =>
+    (await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/interactions', {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin'
+    })).status, leadId);
+  assert.equal(managerHistoryStatus, 403, 'manager must not read agent interaction notes');
 
   const managerDetail = await managerPage.locator('#crmMain').innerText();
   assert.equal(managerDetail.includes('Browser Acceptance Buyer'), false, 'manager detail must not render customer identity');
@@ -226,6 +232,7 @@ try {
   assert.equal(await agentPage.locator('[data-crm-lead="' + manualLeadId + '"]').count(), 0, 'agent must not see an unassigned manager-created lead');
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await agentPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
+  await agentPage.locator('#crmInteractionTimeline').getByText('Взаимодействий пока нет.').waitFor({ state: 'visible' });
 
   const agentCsrfToken = await agentPage.evaluate(() => {
     const cookie = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith('__Host-key_os_csrf='));
@@ -261,6 +268,7 @@ try {
   await agentPage.locator('#crmMain input[name="taskTitle"]').fill('PostgreSQL browser follow-up');
   await agentPage.locator('#crmMain #crmInteractionForm button[type="submit"]').click();
   await agentPage.locator('#crmMain #crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
+  await agentPage.locator('#crmInteractionTimeline').getByText('PostgreSQL browser acceptance: synthetic interaction').waitFor({ state: 'visible' });
 
   // Manager explicitly hands the open follow-up task to the new lead assignee in the same assignment transaction.
   await managerPage.locator('[data-crm-assignment-preview]').click();
@@ -308,6 +316,11 @@ try {
     method: 'GET', cache: 'no-store', credentials: 'same-origin'
   })).status, leadId);
   assert.equal(formerLeadStatus, 404, 'former assignee must be denied direct lead-detail access after reassignment');
+  const formerHistoryStatus = await agentPage.evaluate(async id =>
+    (await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/interactions', {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin'
+    })).status, leadId);
+  assert.equal(formerHistoryStatus, 404, 'former assignee must not read interaction history after reassignment');
   const formerInteractionStatus = await agentPage.evaluate(async ({ id, token }) => (await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/interactions', {
     method: 'POST',
     credentials: 'same-origin',
@@ -340,6 +353,7 @@ try {
   await successorPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await successorPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await successorPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
+  await successorPage.locator('#crmInteractionTimeline').getByText('PostgreSQL browser acceptance: synthetic interaction').waitFor({ state: 'visible' });
   const successorDetail = await successorPage.locator('.crm-detail-grid').innerText();
   assert.ok(successorDetail.includes('Browser Acceptance Buyer'), 'new assignee must see the reassigned customer');
   assert.ok(successorDetail.includes('+79990000002'), 'new assignee must receive authorized customer phone access');
