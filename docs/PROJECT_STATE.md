@@ -36,7 +36,7 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 
 ## Mandatory development rules
 - Read this file, then the current Release Control operational summary/task and only relevant specialist evidence. Do not read the entire historical Release Control or every architecture document by default.
-- Release Control is the only backlog. One authorized workstream at a time; no speculative features or duplicate plans.
+- Release Control is the only backlog and permits one active item. Up to five independent sub-workstreams may execute under one integrator when boundaries are isolated; no speculative features or duplicate plans.
 - Contract-first; implement real vertical slices. Tests must reflect production contracts, never invented mock-only behavior.
 - One integrator; up to five genuinely independent workstreams; isolated branches/worktrees, explicit contracts and file ownership. Parallel tool calls alone are not multi-agent development; disclose when an agent runtime is unavailable.
 - Up to ten isolated test lanes; run relevant tests in parallel only when state/resources are isolated.
