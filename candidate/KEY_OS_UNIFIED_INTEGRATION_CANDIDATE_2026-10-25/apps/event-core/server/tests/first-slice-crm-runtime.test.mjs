@@ -9,7 +9,7 @@ const taskId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 const origin = 'https://crm.example.test';
 
-function fakePool() {
+function fakePool({ taskStatus = 'open', taskVersion = 4 } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -50,13 +50,13 @@ function fakePool() {
           if (sql.includes('SELECT t.id, t.contact_id, t.lead_id')) {
             return { rowCount: 1, rows: [{
               id: taskId, contact_id: leadId, lead_id: leadId, title: 'Follow up',
-              status: 'open', assignment_version: 4, updated_at: '2026-11-01T00:00:00.000Z'
+              status: taskStatus, assignment_version: taskVersion, updated_at: '2026-11-01T00:00:00.000Z'
             }] };
           }
           if (sql.includes('UPDATE key_tasks AS t')) {
             return { rowCount: 1, rows: [{
               id: taskId, contact_id: leadId, lead_id: leadId, title: 'Follow up',
-              status: values[2], assignment_version: 5, updated_at: '2026-11-01T00:01:00.000Z'
+              status: values[2], assignment_version: taskVersion + 1, updated_at: '2026-11-01T00:01:00.000Z'
             }] };
           }
           if (sql.includes('FROM key_leads') && sql.includes('FOR UPDATE')) {
@@ -179,6 +179,51 @@ test('actual Node HTTP boundary authorizes task completion and writes audit tran
     assert.ok(sql.some(x => x.includes('UPDATE key_tasks AS t')));
     assert.ok(sql.some(x => x.includes('INSERT INTO key_audit_events')));
     assert.ok(sql.indexOf('INSERT INTO key_audit_events') < sql.indexOf('COMMIT'));
+  });
+});
+
+test('actual Node HTTP boundary cancels an open task through the owner-approved action and audit path', async () => {
+  const pool = fakePool();
+  const crm = createFirstSliceCrmRuntime({ pool, authRuntime: authRuntime('agent') });
+  await withServer({ crmHandler: crm.handleCrmRequest }, async baseUrl => {
+    const response = await fetch(baseUrl + '/api/crm/tasks/' + taskId + '/status', {
+      method: 'PATCH',
+      headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+      body: JSON.stringify({ status: 'cancelled' })
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).item.status, 'cancelled');
+    const writes = pool.calls.filter(x => x.kind === 'client');
+    const update = writes.find(x => x.sql.includes('UPDATE key_tasks AS t'));
+    const audit = writes.find(x => x.sql.includes('INSERT INTO key_audit_events'));
+    assert.equal(update.values[2], 'cancelled');
+    assert.equal(audit.values[3], JSON.stringify({ status: 'cancelled', assignmentVersion: 5 }));
+    assert.ok(writes.findIndex(x => x.sql.includes('INSERT INTO key_audit_events')) < writes.findIndex(x => x.sql === 'COMMIT'));
+  });
+});
+
+test('actual Node HTTP boundary denies terminal task transition and keeps same-state request a no-op', async () => {
+  const terminalPool = fakePool({ taskStatus: 'completed', taskVersion: 5 });
+  const terminalCrm = createFirstSliceCrmRuntime({ pool: terminalPool, authRuntime: authRuntime('agent') });
+  await withServer({ crmHandler: terminalCrm.handleCrmRequest }, async baseUrl => {
+    const denied = await fetch(baseUrl + '/api/crm/tasks/' + taskId + '/status', {
+      method: 'PATCH',
+      headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+      body: JSON.stringify({ status: 'cancelled' })
+    });
+    assert.equal(denied.status, 403);
+    const same = await fetch(baseUrl + '/api/crm/tasks/' + taskId + '/status', {
+      method: 'PATCH',
+      headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+      body: JSON.stringify({ status: 'completed' })
+    });
+    assert.equal(same.status, 200);
+    assert.equal((await same.json()).item.status, 'completed');
+    const writes = terminalPool.calls.filter(x => x.kind === 'client');
+    assert.equal(writes.some(x => x.sql.includes('UPDATE key_tasks AS t')), false);
+    assert.equal(writes.some(x => x.sql.includes('INSERT INTO key_audit_events')), false);
+    assert.equal(writes.filter(x => x.sql === 'BEGIN').length, 2);
+    assert.equal(writes.filter(x => x.sql === 'COMMIT').length, 2);
   });
 });
 
