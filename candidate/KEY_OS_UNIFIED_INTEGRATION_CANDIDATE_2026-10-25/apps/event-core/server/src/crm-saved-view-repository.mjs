@@ -1,4 +1,4 @@
-import { normalizeFilterGroup } from './crm-filter-group.mjs';
+import { FILTER_GROUP_FILTER_OPERATORS, FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, normalizeFilterGroup } from './crm-filter-group.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const VIEW_TYPES = new Set(['table','kanban','calendar']);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
@@ -26,11 +26,70 @@ const COLUMNS = new Set(['contact','phone','email','source','owner','status','re
 const GROUPS = new Set(['none','status','source','owner']);
 const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(value || '');
 const OBJECT_VIEW_CONFIG = Object.freeze({
-  contacts: { columns: ['name','phone','email','created_at'], sorts: ['name','phone','email','created_at'], filters: ['name','phone','email'] },
-  tasks: { columns: ['title','description','status','priority','due_at','created_at'], sorts: ['title','status','priority','due_at','created_at'], filters: ['title','description','status','priority'] },
-  deals: { columns: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], sorts: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], filters: ['project_ref','property_ref','booking_agent_id'] }
+  contacts: { views: ['table'], columns: ['name','phone','email','created_at'], sorts: ['name','phone','email','created_at'], filters: ['name','phone','email'] },
+  tasks: { views: ['table','kanban','calendar'], columns: ['title','description','status','priority','due_at','created_at'], sorts: ['title','description','status','priority','due_at','created_at'], filters: ['title','description','status','priority'] },
+  deals: { views: ['table'], columns: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], sorts: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], filters: ['project_ref','property_ref','booking_agent_id'] }
 });
-const SAVED_OBJECTS = new Set(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
+
+export const CRM_SAVED_VIEW_LIMITS = Object.freeze({
+  maxFilters: 8,
+  maxSorts: 3,
+  maxPinnedColumns: 3,
+  maxCustomColumns: 30,
+  maxRelatedColumns: 30,
+  maxExtraColumns: 60,
+  maxFilterValueLength: 120,
+  maxNameLength: 60,
+  maxListResults: 100,
+  maxCalendarEventTypes: 4
+});
+
+const SAVED_VIEW_EXTENSIONS = Object.freeze({
+  customFields: Object.freeze({ columns: true, filters: true }),
+  relatedFields: Object.freeze({ columns: true, filters: 'nested_only', sorts: true, groupBy: true })
+});
+
+const genericSavedViewCapabilities = {};
+for (const [objectKey, config] of Object.entries(OBJECT_VIEW_CONFIG)) {
+  genericSavedViewCapabilities[objectKey] = Object.freeze({
+    fields: Object.freeze({
+      columns: Object.freeze([...config.columns]),
+      filters: Object.freeze([...config.filters]),
+      sorts: Object.freeze([...config.sorts]),
+      groupBy: Object.freeze([...config.columns])
+    }),
+    views: Object.freeze([...config.views]),
+    filterModes: Object.freeze(['flat', 'nested']),
+    nestedFilterGroups: Object.freeze({
+      logicalOperators: FILTER_GROUP_LOGICAL_OPERATORS,
+      filterOperators: FILTER_GROUP_FILTER_OPERATORS,
+      limits: FILTER_GROUP_LIMITS
+    }),
+    extensions: SAVED_VIEW_EXTENSIONS,
+    limits: CRM_SAVED_VIEW_LIMITS
+  });
+}
+export const OBJECT_SAVED_VIEW_CAPABILITIES = Object.freeze(genericSavedViewCapabilities);
+
+export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({
+  views: Object.freeze([...VIEW_TYPES]),
+  columns: Object.freeze([...COLUMNS]),
+  filters: Object.freeze([...FILTER_FIELDS]),
+  sorts: Object.freeze([...SORT_FIELDS]),
+  groupBy: Object.freeze([...GROUPS]),
+  filterModes: Object.freeze(['flat']),
+  extensions: Object.freeze({
+    customFields: Object.freeze({ columns: true, filters: true }),
+    relatedFields: Object.freeze({ columns: false, filters: false, sorts: false, groupBy: false })
+  }),
+  limits: Object.freeze({
+    ...CRM_SAVED_VIEW_LIMITS,
+    maxColumns: COLUMNS.size + 50
+  })
+});
+
+export const SAVED_OBJECTS = Object.freeze(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
+const SAVED_OBJECT_SET = new Set(SAVED_OBJECTS);
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = code => Object.assign(new Error(code || 'invalid_saved_view'), { status: 422 });
 
@@ -51,7 +110,7 @@ function normalizeDefinition(input, objectKey = 'leads') {
     const pinnedColumns = input.pinnedColumns == null ? [] : input.pinnedColumns;
     const groupBy = input.groupBy == null ? 'none' : input.groupBy;
     const view = input.view || 'table';
-    if (!['table','kanban','calendar'].includes(view) || (view !== 'table' && objectKey !== 'tasks')) throw invalid('invalid_saved_view_type');
+    if (!config.views.includes(view)) throw invalid('invalid_saved_view_type');
     if (!Array.isArray(columns) || !columns.length || columns.length > config.columns.length + 60 || columns.some(key => !(config.columns.includes(key) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || '') || isRelatedSort(key))) || columns.filter(key => /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || '')).length > 30 || columns.filter(key => RELATED_SORT_FIELD.test(key || '')).length > 30 || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
     if (!Array.isArray(filters) || filters.length > 8 || filters.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','op','value'].includes(key)) || !(config.filters.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) || (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) || (item.op === 'eq' && !item.value.trim()))) throw invalid('invalid_saved_view_filters');
     if (!FILTER_LOGICS.has(filterLogic)) throw invalid('invalid_saved_view_filter_logic');
@@ -107,7 +166,7 @@ export function createCrmSavedViewRepository(pool) {
   return Object.freeze({
     async list(principal, objectKey = null) {
       validatePrincipal(principal);
-      if (objectKey != null && !SAVED_OBJECTS.has(objectKey)) throw invalid('invalid_saved_view_object');
+      if (objectKey != null && !SAVED_OBJECT_SET.has(objectKey)) throw invalid('invalid_saved_view_object');
       const result = await pool.query(`SELECT id,name,visibility,object_key,definition,owner_user_id,created_at,updated_at
         FROM key_crm_saved_views
         WHERE (owner_user_id=$1::uuid OR visibility='shared') AND ($2::text IS NULL OR object_key=$2)
