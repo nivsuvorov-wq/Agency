@@ -198,5 +198,5 @@ test('agent and manager can submit the audited lead qualification workflow', () 
   assert.match(workspace, /method: 'PATCH'/);
   assert.match(workspace, /crmSubmitQualification/);
   assert.match(workspace, /Причину нужно очистить, если лид не дисквалифицирован/);
-  assert.match(workspace, /Причину дисквалификации/);
+  assert.match(workspace, /Причина дисквалификации/);
 });
