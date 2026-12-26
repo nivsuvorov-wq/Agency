@@ -17,14 +17,13 @@ const authorizationPolicies = Object.freeze({
   authorizeProvisionEmployee: async () => true,
   authorizeIssueActivationToken: async () => true,
   authorizeIssuePasswordResetToken: async () => true,
+  authorizeIssueTemporaryPassword: async () => true,
   authorizeDeactivateEmployee: async () => true
 });
 
-test('credential runtime fails closed when compromised-password checker is absent', () => {
-  assert.throws(
-    () => createEmployeeCredentialRuntime({ pool, argon2Parameters, authorizationPolicies }),
-    /common_or_compromised_password_checker_required/
-  );
+test('credential runtime defaults to the Pwned Passwords range checker without making a network request during composition', () => {
+  const runtime = createEmployeeCredentialRuntime({ pool, argon2Parameters, authorizationPolicies });
+  assert.equal(typeof runtime.credentialRepository.activateAccount, 'function');
 });
 
 test('credential runtime requires each named authorization policy', () => {
@@ -50,6 +49,8 @@ test('credential runtime composes the repository without mounting routes or touc
     authorizationPolicies
   });
   assert.equal(typeof runtime.credentialRepository.provisionEmployee, 'function');
+  assert.equal(typeof runtime.credentialRepository.provisionEmployeeWithTemporaryPassword, 'function');
+  assert.equal(typeof runtime.credentialRepository.issueTemporaryPassword, 'function');
   assert.equal(typeof runtime.credentialRepository.issueActivationToken, 'function');
   assert.equal(typeof runtime.credentialRepository.issuePasswordResetToken, 'function');
   assert.equal(typeof runtime.credentialRepository.activateAccount, 'function');

@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createEmployeeProvisionHttpHandler } from '../src/employee-provision-http.mjs';
+import { createEmployeeProvisionHttpHandler, employeeProvisionRateLimitSubject } from '../src/employee-provision-http.mjs';
 
 const actorId = randomUUID();
 const employeeId = randomUUID();
 const idempotencyKey = randomUUID();
 const requestId = randomUUID();
-const token = 'A'.repeat(43);
-const expiresAt = new Date(Date.now() + 3600000);
+const temporaryPassword = 'T'.repeat(43);
+const expiresAt = new Date(Date.now() + 86400000);
 const body = {
   displayName: 'Новый агент',
   email: 'agent@example.test',
@@ -16,21 +16,31 @@ const body = {
   role: 'agent',
   idempotencyKey
 };
+
 function dependencies(overrides = {}) {
   const calls = [];
   const credentialRepository = {
-    provisionEmployee: async command => { calls.push(['provision', command]); return { duplicate: false, userId: employeeId }; },
-    issueActivationToken: async command => { calls.push(['issue', command]); return { token, purpose: 'activation', userId: employeeId, recipientEmail: body.email, expiresAt }; },
-    revokeIssuedOneTimeToken: async command => { calls.push(['revoke', command]); return { revoked: true }; }
+    provisionEmployeeWithTemporaryPassword: async command => {
+      calls.push(['provision', command]);
+      return { duplicate: false, userId: employeeId, username: body.username, temporaryPassword, expiresAt };
+    },
+    issueTemporaryPassword: async command => {
+      calls.push(['reissue', command]);
+      return { duplicate: false, userId: employeeId, username: body.username, temporaryPassword, expiresAt };
+    }
   };
   const handler = createEmployeeProvisionHttpHandler({
     credentialRepository,
     resolvePrincipal: async () => ({ userId: actorId, role: 'admin', active: true }),
-    authorizeAction: async (_principal, action) => action === 'auth.employee.provision',
+    authorizeAction: async (_principal, action) => {
+      calls.push(['authorize', action]);
+      return action === 'auth.employee.provision' || action === 'auth.employee.temporary_password.issue';
+    },
     verifyMutationRequest: async () => true,
-    consumeRateLimit: async () => true,
-    deliverCredentialLink: async message => { calls.push(['deliver', message]); },
-    tokenTtlSeconds: 3600,
+    consumeRateLimit: async (_request, _principal, purpose) => {
+      calls.push(['rate', purpose]);
+      return true;
+    },
     ...overrides
   });
   return { handler, calls, credentialRepository };
@@ -39,6 +49,7 @@ function request(overrides = {}) {
   return {
     method: 'POST',
     url: '/api/auth/employees',
+    headers: { origin: 'https://crm.local', cookie: '__Host-key_os_session=opaque', 'x-csrf-token': 'C'.repeat(43) },
     body,
     bodyBytes: Buffer.byteLength(JSON.stringify(body)),
     requestId,
@@ -47,69 +58,88 @@ function request(overrides = {}) {
   };
 }
 
-test('creates an agent and sends a one-time activation invitation without returning the token', async () => {
+test('builds bounded rate-limit subjects accepted by the shared login limiter', () => {
+  const provision = employeeProvisionRateLimitSubject('provision', actorId);
+  const reissue = employeeProvisionRateLimitSubject('temporary_password_reissue', actorId);
+  assert.match(provision, /^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/);
+  assert.match(reissue, /^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/);
+  assert.ok(provision.length <= 64);
+  assert.ok(reissue.length <= 64);
+  assert.notEqual(provision, reissue);
+  assert.throws(() => employeeProvisionRateLimitSubject('unknown', actorId), /invalid_employee_provision_rate_limit_subject/);
+});
+
+test('creates an agent and returns a one-time temporary password with no-store headers', async () => {
   const { handler, calls } = dependencies();
   const result = await handler(request());
-  assert.equal(result.status, 202);
-  assert.deepEqual(result.body, { ok: true, employeeId, invitationSent: true });
-  assert.equal(calls[0][0], 'provision');
-  assert.equal(calls[1][0], 'issue');
-  assert.equal(calls[2][0], 'deliver');
-  assert.equal(calls[2][1].token, token);
-  assert.equal(JSON.stringify(result).includes(token), false);
+  assert.equal(result.status, 201);
+  assert.deepEqual(result.body, {
+    ok: true, employeeId, username: body.username, temporaryPassword, expiresAt: expiresAt.toISOString()
+  });
+  assert.equal(result.headers['cache-control'], 'no-store');
+  assert.equal(result.headers['referrer-policy'], 'no-referrer');
+  assert.equal(calls.find(call => call[0] === 'provision')[1].actorId, actorId);
+  assert.equal(calls.some(call => call[0] === 'authorize' && call[1] === 'auth.employee.provision'), true);
+  assert.equal(JSON.stringify(result).includes('permanentPassword'), false);
 });
 
-test('rejects manager requests with a non-agent role before provisioning', async () => {
-  const { handler, calls } = dependencies();
-  const invalidBody = { ...body, role: 'admin' };
-  const result = await handler(request({ body: invalidBody, bodyBytes: Buffer.byteLength(JSON.stringify(invalidBody)) }));
-  assert.equal(result.status, 400);
-  assert.equal(calls.length, 0);
-});
-
-test('allows an active manager to provision an agent and issue its activation invitation', async () => {
-  const { handler, calls } = dependencies({ resolvePrincipal: async () => ({ userId: actorId, role: 'manager', active: true }) });
-  const result = await handler(request());
-  assert.equal(result.status, 202);
-  assert.equal(result.body.invitationSent, true);
-  assert.equal(calls[0][0], 'provision');
-  assert.equal(calls[2][0], 'deliver');
-});
-
-test('retries invitation delivery for an idempotently provisioned employee without creating a second account', async () => {
-  const calls = [];
-  const { handler } = dependencies({
-    credentialRepository: {
-      provisionEmployee: async command => {
-        calls.push(['provision', command]);
-        return { duplicate: true, userId: employeeId };
-      },
-      issueActivationToken: async command => {
-        calls.push(['issue', command]);
-        return { token, purpose: 'activation', userId: employeeId, recipientEmail: body.email, expiresAt };
-      },
-      revokeIssuedOneTimeToken: async command => {
-        calls.push(['revoke', command]);
-        return { revoked: true };
-      }
-    },
-    deliverCredentialLink: async message => { calls.push(['deliver', message]); }
+test('rejects manager provisioning before repository access', async () => {
+  const { handler, calls } = dependencies({
+    resolvePrincipal: async () => ({ userId: actorId, role: 'manager', active: true })
   });
   const result = await handler(request());
-  assert.equal(result.status, 202);
-  assert.equal(result.body.employeeId, employeeId);
-  assert.equal(calls.filter(call => call[0] === 'provision').length, 1);
-  assert.equal(calls.filter(call => call[0] === 'issue').length, 1);
-  assert.equal(calls.filter(call => call[0] === 'deliver').length, 1);
+  assert.equal(result.status, 403);
+  assert.equal(calls.some(call => call[0] === 'provision'), false);
 });
 
-test('revokes an issued activation token when email delivery fails', async () => {
-  const { handler, calls } = dependencies({ deliverCredentialLink: async () => { throw new Error('relay unavailable'); } });
+test('rejects non-agent role and extra fields before provisioning', async () => {
+  const { handler, calls } = dependencies();
+  const invalidBody = { ...body, role: 'admin', extra: true };
+  const result = await handler(request({ body: invalidBody, bodyBytes: Buffer.byteLength(JSON.stringify(invalidBody)) }));
+  assert.equal(result.status, 400);
+  assert.equal(calls.some(call => call[0] === 'provision'), false);
+});
+
+test('does not disclose a temporary password on idempotent duplicate provisioning', async () => {
+  const { handler } = dependencies({
+    credentialRepository: {
+      provisionEmployeeWithTemporaryPassword: async () => ({ duplicate: true, userId: employeeId, username: body.username }),
+      issueTemporaryPassword: async () => { throw new Error('must not reissue automatically'); }
+    }
+  });
   const result = await handler(request());
-  assert.equal(result.status, 503);
-  assert.equal(result.body.error, 'employee_invitation_unavailable');
-  assert.equal(calls.at(-1)[0], 'revoke');
-  assert.equal(calls.at(-1)[1].token, token);
+  assert.equal(result.status, 409);
+  assert.deepEqual(result.body, { error: 'employee_already_provisioned', employeeId });
+  assert.equal(JSON.stringify(result).includes(temporaryPassword), false);
+});
+
+test('reissues a temporary password only through the separate admin action', async () => {
+  const { handler, calls } = dependencies();
+  const reissue = request({
+    url: '/api/auth/employees/new.agent/temporary-password',
+    body: {},
+    bodyBytes: 2
+  });
+  const result = await handler(reissue);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, {
+    ok: true, employeeId, username: body.username, temporaryPassword, expiresAt: expiresAt.toISOString()
+  });
+  assert.equal(calls.some(call => call[0] === 'authorize' && call[1] === 'auth.employee.temporary_password.issue'), true);
+  assert.equal(calls.some(call => call[0] === 'reissue'), true);
+});
+
+test('rejects reissue for non-admin principals and rate-limits administrator issuance', async () => {
+  const nonAdmin = dependencies({
+    resolvePrincipal: async () => ({ userId: actorId, role: 'manager', active: true })
+  });
+  const reissue = request({ url: '/api/auth/employees/new.agent/temporary-password', body: {}, bodyBytes: 2 });
+  assert.equal((await nonAdmin.handler(reissue)).status, 403);
+  assert.equal(nonAdmin.calls.some(call => call[0] === 'reissue'), false);
+
+  const limited = dependencies({ consumeRateLimit: async () => false });
+  assert.equal((await limited.handler(request())).status, 429);
+  assert.equal(limited.calls.some(call => call[0] === 'provision'), false);
 });
 
 test('requires a valid idempotency key and exact request shape', async () => {
@@ -117,5 +147,5 @@ test('requires a valid idempotency key and exact request shape', async () => {
   const invalidBody = { ...body, idempotencyKey: 'not-a-uuid', extra: true };
   const result = await handler(request({ body: invalidBody, bodyBytes: Buffer.byteLength(JSON.stringify(invalidBody)) }));
   assert.equal(result.status, 400);
-  assert.equal(calls.length, 0);
+  assert.equal(calls.some(call => call[0] === 'provision'), false);
 });

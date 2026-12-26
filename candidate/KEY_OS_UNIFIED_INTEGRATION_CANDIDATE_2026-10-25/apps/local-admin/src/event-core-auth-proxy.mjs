@@ -1,7 +1,10 @@
 const AUTH_ROUTES = new Map([
   ['/api/auth/login', new Set(['POST'])],
-  ['/api/auth/logout', new Set(['POST'])]
+  ['/api/auth/logout', new Set(['POST'])],
+  ['/api/auth/first-login/change', new Set(['POST'])],
+  ['/api/auth/employees', new Set(['POST'])]
 ]);
+const TEMP_PASSWORD_REISSUE_ROUTE = /^\/api\/auth\/employees\/[A-Za-z0-9][A-Za-z0-9._-]{2,63}\/temporary-password$/;
 const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/me$/, methods: new Set(['GET']), query: new Set() },
@@ -87,7 +90,9 @@ export function createEventCoreAuthProxy({
     }
 
     const method = String(request.method || 'GET').toUpperCase();
-    const authMethods = AUTH_ROUTES.get(target.pathname);
+    const isTemporaryPasswordReissue = TEMP_PASSWORD_REISSUE_ROUTE.test(target.pathname);
+    const authMethods = AUTH_ROUTES.get(target.pathname) || (isTemporaryPasswordReissue ? new Set(['POST']) : null);
+    const isAdminAuthMutation = target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue;
     const crmMatch = resolveCrmRoute(target.pathname, method);
     if (authMethods && target.search) {
       return { status: 400, body: { error: 'invalid_query' }, headers: {} };
@@ -115,12 +120,12 @@ export function createEventCoreAuthProxy({
     }
 
     const cookie = request.headers?.cookie;
-    if (isCrm && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
+    if ((isCrm || isAdminAuthMutation) && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
       return { status: 401, body: { error: 'unauthorized' }, headers: {} };
     }
     const mutating = method !== 'GET';
     const csrf = request.headers?.['x-csrf-token'];
-    if ((isCrm || target.pathname === '/api/auth/logout') && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
+    if ((isCrm || isAdminAuthMutation || target.pathname === '/api/auth/logout') && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
       return { status: 403, body: { error: 'mutation_request_rejected' }, headers: {} };
     }
     if (mutating && (!request.body || typeof request.body !== 'object' || Array.isArray(request.body))) {

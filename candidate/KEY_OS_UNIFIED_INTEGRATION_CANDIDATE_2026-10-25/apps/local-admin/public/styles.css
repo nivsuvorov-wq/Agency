@@ -147,3 +147,30 @@
 .crm-timeline-item small,.crm-relation-item small{display:block;color:var(--muted,#667085);margin-top:4px}
 .crm-timeline-item p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .crm-relations h4{margin:16px 0 6px}
+
+
+/* First-login and administrator credential controls */
+.auth-card {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.temporary-password-output {
+  display: block;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #d5d9e5;
+  border-radius: 8px;
+  background: #f5f7fb;
+  color: #17213a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+#employeeProvisionPanel .section-title-row {
+  margin-top: 24px;
+}
+#employeeProvisionPanel .auth-form {
+  margin-top: 12px;
+}

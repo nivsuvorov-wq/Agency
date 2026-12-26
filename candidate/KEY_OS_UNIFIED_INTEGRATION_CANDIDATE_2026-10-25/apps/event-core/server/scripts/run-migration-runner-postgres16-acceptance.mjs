@@ -87,14 +87,20 @@ try {
   const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const migrationsDir = path.resolve(serverRoot, 'sql');
   const manifestPath = path.resolve(serverRoot, 'sql/migrations.manifest.json');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  const migrationNames = manifest.migrations;
+  const finalMigration = migrationNames.at(-1);
+  const finalVersion = Number(finalMigration?.slice(0, 3));
+  if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
+  const priorMigrationCount = finalVersion - 1;
 
-  // Prove PostgreSQL transaction rollback using the real runner: run 001–022,
-  // then force a syntax failure in 023. Its DDL and ledger row must both roll back.
+  // Prove PostgreSQL transaction rollback on the current final migration.
+  // Its DDL and ledger row must both roll back before the real migration is applied.
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
   let rollbackRefused = false;
   try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
-    const finalMigrationPath = path.join(rollbackFixtureDir, '023_real_estate_catalog.sql');
+    const finalMigrationPath = path.join(rollbackFixtureDir, finalMigration);
     const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
     await writeFile(finalMigrationPath, `${finalMigrationSql}\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n`, 'utf8');
     try {
@@ -108,16 +114,17 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      rollbackRefused = /023_real_estate_catalog\.sql failed; transaction rolled back/.test(error.message);
+      rollbackRefused = error.message.includes(`${finalMigration} failed; transaction rolled back`);
     }
     if (!rollbackRefused) throw new Error('Runner did not report the deliberately failing final migration.');
     const rollbackState = await migrationClient.query(`
       SELECT
         (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
-        to_regclass('public.key_developers') IS NULL AS catalogue_ddl_rolled_back
+        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_credentials' AND column_name='must_change_password') AS credential_ddl_rolled_back,
+        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_auth_challenges' AND column_name='credential_version') AS challenge_ddl_rolled_back
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== 22 || !rollbackState.rows[0].catalogue_ddl_rolled_back) {
-      throw new Error('PostgreSQL rollback failed: expected exactly 22 ledger rows and no catalogue table from migration 023.');
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].credential_ddl_rolled_back || !rollbackState.rows[0].challenge_ddl_rolled_back) {
+      throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
     await rm(rollbackFixtureDir, { recursive: true, force: true });
@@ -132,7 +139,7 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 1 || first.alreadyApplied !== 22 || first.applied[0] !== '023_real_estate_catalog.sql') {
+  if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
     throw new Error(`Rollback recovery expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
@@ -145,7 +152,7 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (second.applied.length !== 0 || second.alreadyApplied !== 23) {
+  if (second.applied.length !== 0 || second.alreadyApplied !== finalVersion) {
     throw new Error('Idempotent second-run expectation failed.');
   }
 
@@ -183,8 +190,8 @@ try {
   }
 
   await migrationClient.query(
-    "INSERT INTO public.key_schema_migrations(version, filename, checksum_sha256) VALUES (24, '099_unknown.sql', $1)",
-    ['0'.repeat(64)]
+    "INSERT INTO public.key_schema_migrations(version, filename, checksum_sha256) VALUES ($2, '099_unknown.sql', $1)",
+    ['0'.repeat(64), finalVersion + 1]
   );
   try {
     let historyRefused = false;
@@ -203,24 +210,26 @@ try {
     }
     if (!historyRefused) throw new Error('Runner did not refuse an unknown migration-history entry.');
   } finally {
-    await migrationClient.query('DELETE FROM public.key_schema_migrations WHERE version = 24');
+    await migrationClient.query('DELETE FROM public.key_schema_migrations WHERE version = $1', [finalVersion + 1]);
   }
 
   const ledger = await migrationClient.query(
     'SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations ORDER BY version'
   );
-  if (ledger.rows.length !== 23 || Number(ledger.rows[0].version) !== 1 || Number(ledger.rows[22].version) !== 23) {
-    throw new Error('Migration ledger does not contain the complete ordered 001–023 sequence.');
+  if (ledger.rows.length !== finalVersion || Number(ledger.rows[0].version) !== 1 || Number(ledger.rows.at(-1).version) !== finalVersion) {
+    throw new Error('Migration ledger does not contain the complete ordered manifest sequence.');
   }
   const required = await migrationClient.query(`
     SELECT
       to_regclass('public.key_background_jobs') IS NOT NULL AS queue_ready,
       to_regclass('public.key_leads') IS NOT NULL AS crm_ready,
       to_regclass('public.key_developers') IS NOT NULL AS catalogue_ready,
-      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_leads' AND column_name='request_type') AS buyer_request_type_ready
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_leads' AND column_name='request_type') AS buyer_request_type_ready,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_credentials' AND column_name='must_change_password') AS first_login_ready,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_auth_challenges' AND column_name='credential_version') AS first_login_challenge_ready
   `);
   const readiness = required.rows[0];
-  if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready) {
+  if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready || !readiness.first_login_ready || !readiness.first_login_challenge_ready) {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
 
@@ -229,7 +238,7 @@ try {
     database: 'keyos_test',
     migrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     rollbackFailureObserved: rollbackRefused,
-    rollbackRetainedLedgerRows: 22,
+    rollbackRetainedLedgerRows: priorMigrationCount,
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
     ledgerRows: ledger.rows.length,

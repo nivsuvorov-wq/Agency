@@ -21,6 +21,7 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     authorizeProvisionEmployee: allow,
     authorizeIssueActivationToken: allow,
     authorizeIssuePasswordResetToken: allow,
+    authorizeIssueTemporaryPassword: allow,
     authorizeDeactivateEmployee: allow
   });
 

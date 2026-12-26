@@ -5,6 +5,8 @@ import { assertCanonicalDealEntity } from './deal-postgres-assertions.mjs';
 import { assertFinanceCore } from './finance-postgres-assertions.mjs';
 import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
 import { assertEmployeeCredentialLifecycle } from './employee-credential-postgres-assertions.mjs';
+import { assertEmployeeFirstLoginLifecycle } from './employee-first-login-postgres-assertions.mjs';
+import { assertEmployeeFirstLoginChromiumAcceptance } from './employee-first-login-chromium-acceptance.mjs';
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
@@ -2132,6 +2134,7 @@ try {
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
+  await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
@@ -2150,11 +2153,15 @@ try {
   await assertFinanceCore(client, dealFixture);
   await assertAuthSessionStore(client, scopedPool(freshSchema));
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
+  await assertEmployeeFirstLoginLifecycle(client, scopedPool(freshSchema));
+  if (process.env.RUN_CHROMIUM_ACCEPTANCE === '1') {
+    await assertEmployeeFirstLoginChromiumAcceptance(client, scopedPool(freshSchema), freshSchema);
+  }
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
   await assertEventCoreHttpPostgresAcceptance({ pool: scopedPool(freshSchema) });
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle, employee first-login provisioning lifecycle and shared login rate limiting');
 
   await createSchema(bootstrapSchema);
   await client.query(await sql('../sql/001_init.sql'));

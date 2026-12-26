@@ -81,6 +81,8 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.match(html, /id="loginForm"/);
     assert.match(html, /id="authenticatedPanel"/);
     assert.doesNotMatch(html, /id="enrollmentPanel"/, 'MFA enrollment remains deferred and must not be presented as an available flow');
+    assert.match(html, /id="firstLoginForm"/);
+    assert.match(html, /id="employeeProvisionPanel"/);
     const browserScript = await fetch(base + '/auth-ui.js');
     const browserCode = await browserScript.text();
     assert.equal(browserScript.status, 200);
@@ -98,9 +100,18 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.equal(missingOrigin.status, 403);
     assert.deepEqual(upstreamRequests, []);
 
+    const wrongOrigin = await fetch(base + '/api/auth/login', {
+      method: 'POST',
+      headers: { origin: 'https://untrusted.example', 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'owner.manager', password: 'test-password' })
+    });
+    assert.equal(wrongOrigin.status, 403);
+    assert.deepEqual(await wrongOrigin.json(), { error: 'origin_not_allowed' });
+    assert.deepEqual(upstreamRequests, [], 'an unconfigured browser origin must not reach Event Core');
+
     const login = await fetch(base + '/api/auth/login', {
       method: 'POST',
-      headers: { origin: base, 'content-type': 'application/json' },
+      headers: { origin: 'https://crm.local', 'content-type': 'application/json' },
       body: JSON.stringify({ username: 'owner.manager', password: 'test-password' })
     });
     assert.equal(login.status, 200);
@@ -114,7 +125,7 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     const csrf = 'C'.repeat(43);
     const logout = await fetch(base + '/api/auth/logout', {
       method: 'POST',
-      headers: { origin: base, cookie: '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf, 'x-csrf-token': csrf, 'content-type': 'application/json' },
+      headers: { origin: 'https://crm.local', cookie: '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf, 'x-csrf-token': csrf, 'content-type': 'application/json' },
       body: '{}'
     });
     assert.equal(logout.status, 200);

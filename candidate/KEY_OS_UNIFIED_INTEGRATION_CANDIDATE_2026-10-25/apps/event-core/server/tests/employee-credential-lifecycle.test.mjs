@@ -14,6 +14,7 @@ const options = {
   authorizeProvisionEmployee: allow,
   authorizeIssueActivationToken: allow,
   authorizeIssuePasswordResetToken: allow,
+  authorizeIssueTemporaryPassword: allow,
   authorizeDeactivateEmployee: allow
 };
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -40,9 +41,9 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
     if (sql.includes('FROM key_user_activation_tokens') && sql.includes('SELECT id')) {
       assert.deepEqual(values.slice(-2), [tokenHash, 'activation']);
-      return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation' }], rowCount: 1 };
+      return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation', role: 'agent' }], rowCount: 1 };
     }
-    if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
     if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: null }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_credentials')) {
       storedHash = values[1];
@@ -51,6 +52,7 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
       return { rows: [{ user_id: userId }], rowCount: 1 };
     }
     if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };
+    if (sql.includes('UPDATE key_user_auth_challenges')) return empty();
     if (sql.includes('WITH changed AS')) return empty();
     throw new Error('unexpected_query');
   });
@@ -72,7 +74,7 @@ test('password reset uses its own token purpose and revokes every active session
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
     if (sql.includes('FROM key_user_activation_tokens') && sql.includes('SELECT id')) {
       assert.deepEqual(values.slice(-2), [tokenHash, 'password_reset']);
-      return { rows: [{ id: tokenId, user_id: userId, purpose: 'password_reset' }], rowCount: 1 };
+      return { rows: [{ id: tokenId, user_id: userId, purpose: 'password_reset', role: 'agent' }], rowCount: 1 };
     }
     if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
     if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: new Date('2026-10-30T10:00:00Z') }], rowCount: 1 };
@@ -103,6 +105,6 @@ test('employee offboarding revokes sessions and outstanding activation/reset tok
   });
   const repo = createEmployeeCredentialRepository({ pool, ...options });
   const result = await repo.deactivateEmployee({ actorId: adminId, userId, requestId: 'offboard-1' });
-  assert.deepEqual(result, { deactivated: true, revokedSessions: 1, revokedTokens: 1 });
+  assert.deepEqual(result, { deactivated: true, revokedSessions: 1, revokedTokens: 1, revokedFirstLoginChallenges: 0 });
   assert.equal(pool.calls.at(-1).sql, 'COMMIT');
 });
