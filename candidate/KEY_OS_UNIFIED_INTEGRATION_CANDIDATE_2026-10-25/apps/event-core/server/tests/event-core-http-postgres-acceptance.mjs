@@ -996,6 +996,15 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(provisionalContactItem.phone, manualReadCommand.contact.phone);
     assert.equal(provisionalContactItem.email, manualReadCommand.contact.email);
 
+    // Put the newly assigned lead into active work before recording its follow-up.
+    const handoffLeadStart = await postJson(
+      baseUrl, `/api/crm/leads/${newLeadId}/status`,
+      { status: 'in_progress', expectedLifecycleVersion: 1 },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(handoffLeadStart.response.status, 200);
+    assert.equal(handoffLeadStart.payload?.item?.status, 'in_progress');
+
     // Full manager reassignment + explicit per-task handoff through the real HTTP,
     // trusted-session, action-policy and PostgreSQL transaction path.
     const handoffInteraction = await postJson(
