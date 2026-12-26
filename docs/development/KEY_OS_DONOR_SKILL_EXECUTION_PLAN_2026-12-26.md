@@ -666,3 +666,41 @@ Next work remains on the agreed donor/skill roadmap. Do not divert into unrelate
 4. Continue separately classifying broad Source Tree failures into deferred product scope vs genuine regressions, with evidence and ownership; no mass rewrites or blanket test changes.
 
 **G413 status:** HANDOFF_FOCUSED_PATH_VERIFIED / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
+
+
+## 34. G414 — Issue #217 exact baseline and Local Admin test classification
+
+**Baseline**
+- Opened temporary draft PR #220 against a temporary base branch pinned to exact Issue #217 base SHA `f70a8094ca0e18c2755ce65b504c9c53c90cd872`.
+- Ran the unchanged Local Admin `npm test` command from the baseline source. Job `160722548251`, run `51982672884`: **140 tests / 74 pass / 64 fail / 2 skipped**. Browser/proxy syntax passed.
+- This confirms the 64 failures were already present at the requested base SHA. Temporary PR #220 is closed unmerged; temporary trigger files were removed.
+
+**Current comparison**
+- Full Local Admin `npm test` on code head `601240638192338e245fd7b1686b57b4e7d45451`, Source Tree run `51982113927`, job `160720874658`: **181 tests / 132 pass / 47 fail / 2 skipped**.
+- Test inventory changed by 41 cases, so failure counts are not a one-to-one delta.
+- Current 47 failures: 45 cases in `crm-ui-request-sequence.test.mjs`, one Finance overview suite and one Finance payment boundary suite.
+- Dedicated auth/BFF workflow on docs-only head `3c8b317001b83399f276aa11874497c79c1f3b8a` passes 22/22, but only runs two focused files. It does not replace the full-suite result.
+
+**Root-cause classification**
+- The current request-sequence tests contain static source-string helpers that read legacy `public/app.js`; the authenticated first-slice UI is `public/crm-ui.js`, with its own request sequencing. These tests are not reliable evidence of current browser behavior when they require obsolete function names.
+- Finance tests require Finance loader/panel code that is not part of the approved first-agency first slice. No Finance UI, transfer or payment route should be mounted to satisfy them.
+- Baseline auth/BFF failures were confirmed at f70. The current focused auth/BFF contracts now exercise the password-only first-slice activation and pass; do not reintroduce the old manager invitation or MFA expectations.
+- Full suite remains red. No broad gate was relaxed.
+
+**Skills and donors**
+- Pinned `wshobson/agents` `e2e-testing-patterns` at commit `6bd882757248cbe78282d8625b61fec169bf3045`: adopt behavior-first assertions, deterministic waits, isolated browser contexts and stable accessible selectors; no dependency added.
+- Adapt existing KEY OS `first-agency-browser.mjs` as primary test harness.
+- NextCRM method-only; Atomic CRM and Twenty code not adopted.
+
+**Research record**
+- `docs/development/KEY_OS_LOCAL_ADMIN_TEST_CONTRACT_RECONCILIATION_2026-12-26.md`.
+- Issue #217 comment records exact baseline and current counts; Issue #217 remains OPEN.
+
+**Next execution**
+1. Build a test inventory mapping each remaining failure to active first-slice, legacy shell, or deferred product scope, with exact test names and source/runtime evidence.
+2. For active first-slice tests, replace brittle legacy source markers with behavior tests against the authenticated workspace and real BFF; keep repository/HTTP tests for internal transaction and authorization guarantees.
+3. Preserve deferred test intent and source; do not mount deferred runtime features or mark the broad suite green by exclusion.
+4. Only after the inventory is reviewed, propose an explicit first-slice-vs-full-product CI gate structure. Do not silently change npm scripts or suppress failures.
+5. Re-run the exact full Local Admin `npm test` and record PASS / FAIL / SKIP / NOT_RUN after every bounded change.
+
+**G414 status:** BASELINE_CONFIRMED / CURRENT_FULL_LOCAL_ADMIN_RED / FOCUSED_FIRST_SLICE_GATES_GREEN / NO_RUNTIME_CHANGE / ISSUE217_OPEN.
