@@ -1025,6 +1025,7 @@ async function assertCrmInteractionTaskAtomicity() {
   const timeline = await repository.listLeadInteractionsForManager(managerPrincipal, leadId, { limit: 10 });
   assert.equal(timeline.length, 1, 'manager timeline read returns the interaction for the scoped lead');
   assert.equal(timeline[0].actor_name, 'CRM Agent');
+  assert.equal(Object.hasOwn(timeline[0], 'notes'), false, 'manager timeline must not expose free-text notes pending content/retention policy');
   const managerRelations = await repository.listLeadRelations(managerPrincipal, leadId);
   assert.equal(managerRelations.contact_id, contactId);
   assert.equal(managerRelations.contact_name, null, 'manager relation view must not expose contact PII');
