@@ -200,7 +200,7 @@ export function createCrmSavedViewRepository(pool) {
           (input.id != null && !UUID.test(input.id)) ||
           typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 60 ||
           (input.visibility != null && !['personal','shared'].includes(input.visibility)) ||
-          (input.objectKey != null && !SAVED_OBJECTS.has(input.objectKey))) throw invalid();
+          (input.objectKey != null && !SAVED_OBJECT_SET.has(input.objectKey))) throw invalid();
       const visibility = input.visibility || 'personal';
       if (visibility === 'shared' && principal.role !== 'manager') throw denied();
       const objectKey = input.objectKey || 'leads';
@@ -238,7 +238,7 @@ export function createCrmSavedViewRepository(pool) {
     },
     async getDefaults(principal, objectKey) {
       validatePrincipal(principal);
-      if (!SAVED_OBJECTS.has(objectKey)) throw invalid('invalid_saved_view_object');
+      if (!SAVED_OBJECT_SET.has(objectKey)) throw invalid('invalid_saved_view_object');
       const [personal, team] = await Promise.all([
         pool.query(`SELECT d.saved_view_id FROM key_crm_user_view_defaults d
           JOIN key_crm_saved_views v ON v.id=d.saved_view_id
@@ -257,7 +257,7 @@ export function createCrmSavedViewRepository(pool) {
     },
     async setDefault(principal, objectKey, scope, viewId) {
       validatePrincipal(principal);
-      if (!SAVED_OBJECTS.has(objectKey) || !['personal','team'].includes(scope)) throw invalid('invalid_saved_view_default');
+      if (!SAVED_OBJECT_SET.has(objectKey) || !['personal','team'].includes(scope)) throw invalid('invalid_saved_view_default');
       if (scope === 'team' && principal.role !== 'manager') throw denied();
       if (viewId !== null && !UUID.test(viewId || '')) throw invalid('invalid_saved_view_id');
       if (viewId === null) {
