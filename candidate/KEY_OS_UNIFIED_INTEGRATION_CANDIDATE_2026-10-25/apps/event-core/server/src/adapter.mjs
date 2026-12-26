@@ -99,6 +99,9 @@ export function createIngressHandler({ repository, providerSecrets = {}, clock =
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') {
         return { status: 409, body: { error: 'contact_identity_conflict', retryable: false } };
       }
+      if (error?.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT') {
+        return { status: 409, body: { error: 'submission_idempotency_conflict', retryable: false } };
+      }
       // Do not return PII or raw provider payload in error responses.
       return { status: 503, body: { error: 'persistence_unavailable', retryable: true } };
     }
