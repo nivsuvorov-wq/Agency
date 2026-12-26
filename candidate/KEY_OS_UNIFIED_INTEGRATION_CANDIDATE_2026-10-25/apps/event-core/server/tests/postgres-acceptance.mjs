@@ -2642,6 +2642,8 @@ try {
   const legacyIdentityFixture = await assertLegacyIdentityPreflightBeforeMigration026();
   await client.query(await sql('../sql/026_contact_identity_review.sql'));
   await assertLegacyIdentityBackfillPreservesCollisionCandidates(legacyIdentityFixture);
+  await client.query(await sql('../sql/027_interaction_history_cursor_index.sql'));
+  await client.query(await sql('../sql/028_lead_lifecycle_version.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
