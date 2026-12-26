@@ -4,7 +4,8 @@ import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
 function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
-  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true } = {}) {
+  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true,
+  leadStatus = 'in_progress' } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -26,7 +27,7 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
       if (String(sql).includes('FROM key_leads') && String(sql).includes('FOR UPDATE')) {
         return {
           rowCount: leadExists ? 1 : 0,
-          rows: leadExists ? [{ lead_id: values[0], responsible_user_id: leadOwnerId }] : []
+          rows: leadExists ? [{ lead_id: values[0], responsible_user_id: leadOwnerId, status: leadStatus }] : []
         };
       }
       if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
@@ -128,6 +129,25 @@ test('CRM command rejects a missing lead before contact access or writes', async
   assert.equal(sql.some(entry => entry.includes('FROM key_contacts')), false);
   assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
   assert.ok(sql.includes('ROLLBACK'));
+});
+
+test('CRM command refuses interaction and new task creation for a closed lead until manager reopens it', async () => {
+  const pool = mockPool({ leadStatus: 'closed' });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_LEAD_CLOSED' && error.status === 409
+  );
+  const sql = pool.calls.map(call => call.sql);
+  assert.ok(sql.some(entry => entry.includes('FROM key_leads') && entry.includes('FOR UPDATE')),
+    'closed state must be read while holding the same lead-row lock used by status transitions');
+  assert.equal(sql.some(entry => entry.includes('FROM key_contacts')), false,
+    'closed lead must be rejected before contact access');
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_audit_events')), false);
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(sql.includes('COMMIT'), false);
 });
 
 test('CRM command creates interaction and next task inside one transaction', async () => {
