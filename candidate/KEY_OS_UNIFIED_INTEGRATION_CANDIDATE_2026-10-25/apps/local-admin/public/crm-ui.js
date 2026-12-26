@@ -28,7 +28,11 @@ async function crmRequest(path, options = {}) {
       invalid_interaction_payload: 'Проверьте заполнение взаимодействия и следующей задачи.',
       invalid_lead_payload: 'Проверьте имя контакта и укажите телефон или email.',
       contact_identity_conflict: 'Контакт с таким телефоном или email уже существует. Проверьте существующие лиды; автоматическое объединение запрещено.',
-      idempotency_conflict: 'Этот ключ запроса уже использован с другими данными. Проверьте список лидов и обновите форму.'
+      idempotency_conflict: 'Этот ключ запроса уже использован с другими данными. Проверьте список лидов и обновите форму.',
+      KEY_CRM_STALE_LIFECYCLE_VERSION: 'Статус лида уже изменился. Обновите карточку и повторите действие.',
+      KEY_CRM_OPEN_TASKS_BLOCK_CLOSE: 'Нельзя закрыть лид: сначала завершите или отмените все открытые задачи.',
+      KEY_CRM_INVALID_STATUS_TRANSITION: 'Этот переход статуса недоступен. Обновите карточку лида.',
+      KEY_CRM_IDEMPOTENCY_CONFLICT: 'Запрос статуса уже использован с другими данными. Обновите карточку лида.'
     };
     throw new Error(messages[body.error] || 'Не удалось выполнить запрос (' + response.status + ').');
   }
@@ -153,6 +157,24 @@ function crmRenderWorkload() {
 function crmRenderLeadDetail(lead) {
   const main = document.querySelector('#crmMain');
   const manager = crmState.user?.role === 'manager';
+  const status = String(lead.status || '');
+  const lifecycleVersion = Number(lead.lifecycle_version);
+  const canChangeStatus = ['agent', 'manager'].includes(crmState.user?.role) &&
+    Number.isSafeInteger(lifecycleVersion) && lifecycleVersion > 0;
+  let statusControls = '<p class="crm-footnote">Операционное изменение статуса недоступно для этой записи.</p>';
+  if (canChangeStatus && status === 'new') {
+    statusControls = '<form id="crmLeadStatusForm" class="crm-form" data-target-status="in_progress"><p>Начните работу с лидом. Квалификация и коммерческий результат не меняются.</p><button class="crm-button" type="submit">Начать работу</button><p class="crm-inline-error" id="crmLeadStatusError" role="alert"></p></form>';
+  } else if (canChangeStatus && status === 'in_progress') {
+    statusControls = '<form id="crmLeadStatusForm" class="crm-form" data-target-status="closed"><label>Причина завершения работы агентства<textarea name="reason" rows="3" maxlength="500" required></textarea></label><button class="crm-button" type="submit">Закрыть работу по лиду</button><p class="crm-inline-error" id="crmLeadStatusError" role="alert"></p><p class="crm-footnote">Закрытие заблокировано, пока у лида есть открытые задачи.</p></form>';
+  } else if (canChangeStatus && status === 'closed' && manager) {
+    statusControls = '<form id="crmLeadStatusForm" class="crm-form" data-target-status="in_progress"><label>Причина повторного открытия<textarea name="reason" rows="3" maxlength="500" required></textarea></label><button class="crm-button" type="submit">Вернуть в работу</button><p class="crm-inline-error" id="crmLeadStatusError" role="alert"></p></form>';
+  } else if (status === 'closed' && !manager) {
+    statusControls = '<p class="crm-footnote">Закрытый лид может повторно открыть только менеджер.</p>';
+  } else if (status === 'qualified') {
+    statusControls = '<p class="crm-footnote">Это сохранённый исторический статус. Новые переходы выполняются через отдельную операционную модель.</p>';
+  } else if (!canChangeStatus) {
+    statusControls = '<p class="crm-footnote">Версия статуса недоступна. Обновите карточку после проверки схемы.</p>';
+  }
   crmState.interactionItems = [];
   crmState.interactionBefore = null;
   main.innerHTML = `
@@ -167,6 +189,11 @@ function crmRenderLeadDetail(lead) {
       <div><span>Ответственный</span><strong>${crmEscape(lead.responsible_user_id || 'Не назначен')}</strong></div>
       ${manager ? '' : `<div><span>Контакт</span><strong>${crmEscape(lead.contact_name || '—')}</strong></div><div><span>Телефон</span><strong>${crmEscape(lead.contact_phone || '—')}</strong></div><div><span>Email</span><strong>${crmEscape(lead.contact_email || '—')}</strong></div>`}
       
+    </section>
+    <section class="crm-panel">
+      <h2>Операционный статус</h2>
+      <p>Текущий статус: <strong>${crmEscape(status || '—')}</strong></p>
+      ${statusControls}
     </section>
     <section class="crm-panel">
       <h2>Квалификация обращения</h2>
@@ -209,6 +236,8 @@ function crmRenderLeadDetail(lead) {
   });
   syncQualificationReason();
   qualificationForm.addEventListener('submit', crmSubmitQualification);
+  const leadStatusForm = main.querySelector('#crmLeadStatusForm');
+  if (leadStatusForm) leadStatusForm.addEventListener('submit', crmSubmitLeadStatus);
   if (!manager) {
     const due = new Date(Date.now() + 24 * 60 * 60 * 1000);
     due.setMinutes(due.getMinutes() - due.getTimezoneOffset());
@@ -223,6 +252,51 @@ function crmRenderLeadDetail(lead) {
   }
 }
 
+
+async function crmSubmitLeadStatus(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const error = form.querySelector('#crmLeadStatusError');
+  const leadId = crmState.selectedLead?.lead_id;
+  const requestSequence = crmState.selectedLeadRequestSequence;
+  const targetStatus = form.dataset.targetStatus;
+  const reason = String(new FormData(form).get('reason') || '').trim();
+  if (!leadId || !['in_progress', 'closed'].includes(targetStatus)) {
+    error.textContent = 'Карточка лида больше не выбрана.';
+    return;
+  }
+  if ((targetStatus === 'closed' || crmState.selectedLead?.status === 'closed') && !reason) {
+    error.textContent = 'Укажите причину этого действия.';
+    return;
+  }
+  const expectedLifecycleVersion = Number(crmState.selectedLead?.lifecycle_version);
+  if (!Number.isSafeInteger(expectedLifecycleVersion) || expectedLifecycleVersion < 1) {
+    error.textContent = 'Не удалось определить версию статуса. Обновите карточку.';
+    return;
+  }
+  error.textContent = '';
+  button.disabled = true;
+  try {
+    await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/status', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: targetStatus,
+        ...(reason ? { reason } : {}),
+        expectedLifecycleVersion
+      })
+    });
+    if (requestSequence !== crmState.selectedLeadRequestSequence ||
+        crmState.view !== 'leads' || crmState.selectedLead?.lead_id !== leadId) return;
+    await crmOpenLead(leadId);
+  } catch (failure) {
+    if (requestSequence === crmState.selectedLeadRequestSequence &&
+        crmState.view === 'leads' && crmState.selectedLead?.lead_id === leadId &&
+        error.isConnected) error.textContent = failure.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+}
 
 async function crmSubmitQualification(event) {
   event.preventDefault();
