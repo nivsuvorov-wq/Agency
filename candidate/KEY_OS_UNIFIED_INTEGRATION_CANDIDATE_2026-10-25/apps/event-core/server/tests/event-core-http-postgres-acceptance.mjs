@@ -701,6 +701,27 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(closeStatus.payload?.item?.status, 'closed');
     assert.equal(closeStatus.payload?.item?.lifecycle_version, 3);
 
+    const beforeClosedLeadWork = await countDomainRows(pool, agentId);
+    const blockedClosedLeadWork = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`,
+      { ...interactionPayload, idempotencyKey: 'closed-interaction-' + suffix },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(blockedClosedLeadWork.response.status, 409);
+    assert.equal(blockedClosedLeadWork.payload?.error, 'KEY_CRM_LEAD_CLOSED');
+    assert.deepEqual(await countDomainRows(pool, agentId), beforeClosedLeadWork,
+      'a closed lead cannot receive a new interaction, task or audit');
+
+    const closedLeadReplay = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(closedLeadReplay.response.status, 200);
+    assert.equal(closedLeadReplay.payload?.item?.duplicate, true,
+      'a committed idempotent retry remains replayable after the lead is closed');
+    assert.deepEqual(await countDomainRows(pool, agentId), beforeClosedLeadWork,
+      'closed-lead idempotent replay must not create duplicate domain or audit rows');
+
     const agentReopen = await postJson(
       baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
       { status: 'in_progress', reason: 'Клиент вернулся', expectedLifecycleVersion: 3 },
