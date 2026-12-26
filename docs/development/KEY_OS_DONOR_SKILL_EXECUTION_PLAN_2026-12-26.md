@@ -704,3 +704,33 @@ Next work remains on the agreed donor/skill roadmap. Do not divert into unrelate
 5. Re-run the exact full Local Admin `npm test` and record PASS / FAIL / SKIP / NOT_RUN after every bounded change.
 
 **G414 status:** BASELINE_CONFIRMED / CURRENT_FULL_LOCAL_ADMIN_RED / FOCUSED_FIRST_SLICE_GATES_GREEN / NO_RUNTIME_CHANGE / ISSUE217_OPEN.
+
+
+## 35. G415 — employee provisioning and credential lifecycle acceptance
+
+**Owner-approved model**
+- Individual native employee accounts, immutable assigned username, administrator-only account provisioning, one-time activation/reset credential, employee-created permanent password, no administrator visibility of final password.
+- Argon2id, compromised-password rejection, shared login rate limiting and opaque server-side sessions. MFA deferred for all first-slice roles.
+
+**Exact evidence at code head `601240638192338e245fd7b1686b57b4e7d45451`**
+- Employee credential lifecycle + PostgreSQL 16 browser acceptance job `160720874774`: SUCCESS.
+  - 10 agents provisioned and activated through the manager CLI.
+  - Employee authenticated through real Event Core HTTP login/session/principal/CSRF path.
+  - One-time activation/reset, immutable username, hash-only tokens, session revocation and offboarding.
+  - Admin-only CLI provisioning, employee-owned activation, HIBP fail-closed retry and secret non-disclosure.
+- Agent provisioning focused tests Node 22.23.4 / 24 / 26: SUCCESS (jobs `160720874634`, `160720874753`, `160720874757`).
+- Opaque session resolver unit + PostgreSQL 16 Node 22.23.4 / 24 / 26: SUCCESS (jobs `160720874765`, `160720874645`, `160720874854`).
+- Local Admin PostgreSQL 16 Node 22.23.4 / 24 / 26: SUCCESS (jobs `160720874638`, `160720874694`, `160720874786`).
+- Native Argon2id Node 22.23.4 / 24 / 26: SUCCESS (jobs `160720874719`, `160720874627`, `160720874672`).
+- CRM UI/BFF contracts `160720874796`: 56/56 UI, 5/5 focused request-sequence, 91/91 Event Core command/HTTP tests.
+- Chromium first-agency acceptance `160720874662`: SUCCESS.
+- Focused password-only auth/BFF workflow `160721991388`: 22/22 PASS.
+
+**Remaining gates**
+- CLI one-time credential handoff is tested; no email/SMS relay is part of the current approved path. Automated delivery, if later wanted, is a separate integration.
+- Numeric idle/absolute session expiry and deployment-specific HTTPS/TLS, Origin allowlist, proxy-hop/header stripping, listener reachability and network exposure remain NOT_RUN.
+- No production credentials, customer PII, production migration, deployment or external route probe.
+- Issue #46 updated with evidence but remains OPEN. Product remains INTERNAL_ONLY / NOT_PRODUCTION_APPROVED.
+- Broad Source Tree and full Local Admin suite remain red; focused first-slice acceptance does not override them or imply production readiness.
+
+**G415 status:** TEN_AGENT_PROVISIONING_AND_ACTIVATION_VERIFIED_ON_PG16 / AUTH_SESSION_ARGON2ID_FOCUSED_GATES_GREEN / DEPLOYMENT_GATES_OPEN / ISSUE46_OPEN.
