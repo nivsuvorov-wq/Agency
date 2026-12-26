@@ -121,7 +121,7 @@ test('buyer shortlist exposes a scoped cross-showing reaction history without fr
 
 
 test('buyer feedback history migration adds a property-leading lookup index',async()=>{
- const migration=await read('sql/065_buyer_feedback_history_lookup_index.sql');
+ const migration=await read('sql/deferred/pr154/065_buyer_feedback_history_lookup_index.sql');
  assert.match(migration,/CREATE INDEX IF NOT EXISTS key_calendar_event_property_feedback_buyer_history_idx/);
  assert.match(migration,/ON key_calendar_event_property_feedback\s*\(property_id,event_id,created_at DESC,version DESC,id DESC\)/);
 });
