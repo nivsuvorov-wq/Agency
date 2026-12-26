@@ -29,7 +29,7 @@ const lead = {
   source: 'Browser acceptance fixture',
   channel: 'website',
   interest: 'Квартира, две комнаты',
-  contact_name: 'Квартира, две комнаты',
+  contact_name: 'Browser Acceptance Buyer',
   contact_phone: '+7 900 000-00-01',
   contact_email: 'client.browser@example.test',
   responsible_user_id: null,
