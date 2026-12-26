@@ -212,8 +212,8 @@ async function crmLoadLeads({ append = false } = {}) {
     if (crmState.view === 'leads') crmRenderLeads();
     return true;
   } catch (error) {
-    if (requestSequence === crmState.leadRequestSequence) throw error;
-    return false;
+    if (requestSequence !== crmState.leadRequestSequence || !['leads', 'workload'].includes(crmState.view)) return false;
+    throw error;
   }
 }
 
