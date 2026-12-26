@@ -104,3 +104,42 @@ A. Baseline workflow/job timings and duplicate test execution. B. Improve analyz
 ### Current repository capability boundary
 
 Already present at this review: scripts/dev/test-fast.sh, scripts/dev/detect-test-impact.mjs, scripts/dev/test-impact.test.mjs, scripts/dev/analyze-test-diagnostics.mjs, scripts/dev/analyze-test-diagnostics.test.mjs, scripts/dev/collect-ci-diagnostics.sh, .github/workflows/key-os-fast-feedback.yml, source-tree CI and its failure-analysis lane. These provide focused CRM/provisioning lanes, changed-path classification, a combined parallel fast runner and bounded artifact analysis. Their presence does not prove complete dependency coverage, isolated parallel PostgreSQL capacity, queue optimization, metrics collection or automatic Release Control updates. Validate each gap before adding a replacement; do not duplicate existing scripts/workflows.
+
+## Risk-first differential review (donor skill methodology adapted)
+
+Before reviewing a change, classify risk by behavior and data sensitivity, not diff size. Treat authentication, session lifecycle, authorization, cryptography, secrets, financial/value movement, external calls, file access, migrations, data export and validation removal as HIGH risk until evidence supports a lower classification.
+
+For HIGH-risk changes, the review must:
+1. Pin base and head SHAs and inspect the exact diff plus relevant history/blame.
+2. Identify changed invariants, entry points, callers, trust boundaries and transitive blast radius.
+3. Trace attacker-controlled data and sensitive data through the changed paths.
+4. Map changed behavior to positive, negative, boundary and regression tests; record missing coverage.
+5. Consider concrete abuse paths and failure modes, not only style or intended behavior.
+6. Have an independent review pass where the runtime supports it; otherwise perform a separate adversarial pass and clearly state that it is not an independent reviewer.
+7. Record findings with path/line, evidence, severity, confidence, exploit/precondition and remediation.
+
+A clean diff review is not proof of correctness. A review without access to required files, history or runtime evidence must state its coverage limits.
+
+## Post-patch proof for security and integrity fixes
+
+For high-risk fixes, pin an immutable baseline and patched revision. Where feasible, preserve a reproducible baseline failure, verify the patched behavior, and confirm the same regression is detected again on a fully reverted patch. Also test root-cause variants and behavior that must remain unchanged. Keep raw logs, exact commands, test IDs, SHAs and artifact manifests outside the tracked target tree when required.
+
+Do not execute untrusted repository code, PoCs or test commands without authorization and isolation. This protocol supplements, not replaces, L0–L3 and the required CI gates. A three-arm proof is not mandatory for every comment/UI-only change; apply it proportionately to security, auth, finance, migration and data-integrity risks.
+
+## Dependency and donor supply-chain review
+
+Before adding or upgrading a third-party dependency or donor component:
+- inventory direct and transitive versions from the actual supported lockfiles;
+- check version-matched advisories and upstream maintenance/archive status;
+- inspect license, publisher/provenance signals and install-time scripts;
+- identify unsupported lockfile/ecosystem coverage explicitly;
+- distinguish measured-clean, measured-flagged and unassessable results;
+- never treat missing data as a clean result;
+- record the exact revision and evidence in the Donor Evaluation Register.
+
+Do not infer dependency health from stars, download counts, search snippets or memory. If the selected audit method cannot parse a lockfile used by this repository, report the gap and use a compatible scanner rather than silently skipping it.
+
+## External skill use
+
+Use the repository's Skills Governance before importing or installing external skills. Skills may contribute review methods and checklists, but their tool requirements, license, source provenance and runtime compatibility must be verified. Claude-specific dynamic workflows are not assumed to run in this ChatGPT/GitHub connector environment. Port useful concepts into first-party procedures rather than claiming unsupported installation or activation.
+
