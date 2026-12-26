@@ -26,6 +26,7 @@ function fixture(priorTargets){
    };
   }
  };
+ pool.query=async(sql,values=[])=>{statements.push({sql,values});return {rowCount:0,rows:[]};};
  return {repository:createAgentKpiRepository(pool),statements};
 }
 
