@@ -36,7 +36,7 @@ test('lead reassignment changes current responsibility and audit history, not bo
 
 test('commission allocation and payout remain bound to the booking agent after reassignment', () => {
   const finance = read('../src/finance-repository.mjs');
-  const allocationSchema = read('../sql/028_agent_commission_allocations.sql');
+  const allocationSchema = read('../sql/deferred/pr151/028_agent_commission_allocations.sql');
   const dealScope = read('../src/deal-scope-repository.mjs');
   const readModel = read('../src/finance-read-model.mjs');
 
