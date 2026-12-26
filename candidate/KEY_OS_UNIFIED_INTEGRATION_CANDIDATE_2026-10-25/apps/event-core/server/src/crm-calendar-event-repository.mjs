@@ -77,6 +77,7 @@ export function createCrmCalendarEventRepository(pool){
    if(principal.role==='agent'&&input.responsibleAgentId!=null&&input.responsibleAgentId!==principal.userId)throw denied();
    const title=text(input.title,'title',200,true),description=text(input.description??'','description',4000),location=text(input.location??'','location',500),users=attendees(input.attendeeIds),selectedPropertyIds=propertyIds(input.propertyIds);
    if(purpose!=='showing'&&selectedPropertyIds.length)throw invalid('properties_only_for_showings');
+   if(purpose==='showing'&&selectedPropertyIds.length===0)throw invalid('showing_requires_property');
    const client=await pool.connect();try{await client.query('BEGIN');
     const lead=await client.query(`SELECT lead_id,contact_id,responsible_user_id FROM key_leads WHERE lead_id=$1::uuid FOR UPDATE`,[leadId]);
     if(!lead.rowCount||(principal.role==='agent'&&lead.rows[0].responsible_user_id!==principal.userId))throw notFound();
@@ -117,6 +118,7 @@ export function createCrmCalendarEventRepository(pool){
     const showing=old.event_purpose==='showing';
     const selectedPropertyIds='propertyIds'in input?propertyIds(input.propertyIds):null;
     if(selectedPropertyIds?.length&&!showing)throw invalid('properties_only_for_showings');
+    if(showing&&selectedPropertyIds?.length===0)throw invalid('showing_requires_property');
     const now=await client.query('SELECT clock_timestamp() AS now');const dbNow=now.rows[0].now;
     if(showing&&principal.role==='agent'&&(old.responsible_agent_id!==principal.userId||old.status!=='scheduled'))throw denied();
     if(showing&&old.status!=='scheduled'&&('title'in input||'description'in input||'startsAt'in input||'endsAt'in input||'location'in input||'attendeeIds'in input||'responsibleAgentId'in input))throw Object.assign(new Error('showing_event_is_terminal'),{status:409});
