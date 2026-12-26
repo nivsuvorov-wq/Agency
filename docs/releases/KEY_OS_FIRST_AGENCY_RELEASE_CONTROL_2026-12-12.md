@@ -9577,3 +9577,28 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Broad Source Tree and full Local Admin suite remain red for the separately inventoried deferred/legacy contract families. Focused first-slice acceptance is not production readiness.
 
 **G415 result: TEN_AGENT_PROVISIONING_AND_EMPLOYEE_ACTIVATION_PG16_ACCEPTANCE_GREEN / AUTH_SESSION_AND_ARGON2ID_FOCUSED_GATES_GREEN / DEPLOYMENT_BOUNDARY_NOT_VERIFIED / ISSUE46_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G416 — buyer requirements, explainable matching and shortlist acceptance expansion (2026-12-26)
+
+**Implementation and control boundary**
+- Authenticated first-agency CRM now exposes buyer requirements and matching only for purchase leads; requirements retain explicit unknowns (including mortgage preference) and distinguish buyer-stated budget/preference from financial approval or probability of purchase.
+- Matching output explains criterion-level match/mismatch/unknown states and data coverage; it does not reserve inventory or assert availability.
+- Shortlist add/update remains an explicit, separately authorized command. The Event Core repository enforces assigned-lead scope for agents, agency scope for managers, active requirement checks, inventory revalidation, transactional writes and audit evidence.
+- Local Admin BFF allowlists only the bounded GET/POST/PATCH routes. No parallel data store or browser-side persistence was introduced.
+- Browser acceptance harness was extended with buyer requirement submission, matching display and shortlist add/status-change assertions. Its success marker now names these covered flows.
+
+**Exact CI evidence at code head a21594c3fa56247b417111e17d72c1fd70078014**
+- KEY OS fast feedback run 51984265865: **SUCCESS**. Impact detection, provisioning fast contracts Node 22.23.4 / 24 / 26, CRM fast contracts Node 22.23.4 / 24 / 26, combined parallel runner and developer-container configuration all completed successfully.
+- Local Admin authentication UI run 51984265834: **SUCCESS**.
+- First CRM cycle integration compatibility audit run 51984265772: **SUCCESS**; its canonical Event Core/contact/assignment proof job completed successfully.
+- CRM buyer-matching UI contract is included in the CRM fast lane; Event Core buyer-matching repository tests and HTTP authorization/command contracts are included in the focused CRM contracts.
+- The standalone Chromium browser acceptance script was modified, but **NOT_RUN** by the above workflows. Its Playwright import is not declared in the Local Admin package lock; do not treat the script edits as executed browser evidence.
+- KEY OS committed source tree CI run 51984265847 was still **PENDING with no jobs created** at the last status read. No full source-tree result is claimed.
+
+**Release boundary**
+- Full Local Admin suite remains red at the previously inventoried baseline (47 failures / 2 skips); this bounded buyer-matching work does not close Issue #217 or justify restoring deferred Finance, documents, calendar or legacy shell runtime.
+- Broad Source Tree remains unverified for this head while its workflow is pending. Previously documented legacy/contract failures remain open until fresh run evidence says otherwise.
+- PR #219 remains OPEN / DRAFT / UNMERGED; main unchanged. No production migration or deployment.
+
+**G416 result: BUYER_MATCHING_AND_SHORTLIST_IMPLEMENTED / FOCUSED_CRM_FAST_FEEDBACK_GREEN / CHROMIUM_BUYER_MATCHING_NOT_RUN / SOURCE_TREE_CI_PENDING / ISSUE217_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
