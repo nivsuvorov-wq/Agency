@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 const badInput = (message) => {
   const error = new Error(message);
   error.code = 'KEY_CRM_VALIDATION_ERROR';
@@ -47,6 +48,186 @@ function validDate(value, name) {
  */
 export function createCrmRepository(pool) {
   return {
+    async transitionLeadStatus({
+      leadId: leadIdValue, actorId: actorIdValue, role,
+      status: targetStatus, reason: reasonValue = '',
+      expectedLifecycleVersion, requestId: requestIdValue
+    }) {
+      const leadId = requiredUuid(leadIdValue, 'lead_id');
+      const actorId = requiredUuid(actorIdValue, 'actor_id');
+      const requestId = requiredText(requestIdValue, 'request_id', 200);
+      if (!['agent', 'manager'].includes(role)) throw forbidden('status_transition_role_not_allowed');
+      if (!['new', 'in_progress', 'closed'].includes(targetStatus)) {
+        throw badInput('invalid_operational_lead_status');
+      }
+      if (!Number.isSafeInteger(expectedLifecycleVersion) || expectedLifecycleVersion < 1) {
+        throw badInput('invalid_expected_lifecycle_version');
+      }
+      const reason = optionalText(reasonValue, 'status_transition_reason', 500);
+      if (targetStatus === 'closed' && !reason) throw badInput('status_close_reason_required');
+
+      const payloadHash = createHash('sha256').update(JSON.stringify({
+        leadId, status: targetStatus, reason, expectedLifecycleVersion
+      }), 'utf8').digest('hex');
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+          [`lead-status:${actorId}:${requestId}`]
+        );
+        const actorResult = await client.query(
+          'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
+          [actorId]
+        );
+        const actor = actorResult.rows[0];
+        if (!actorResult.rowCount || actor.active !== true || actor.role !== role) {
+          throw forbidden('status_transition_actor_inactive_or_role_changed');
+        }
+
+        const leadResult = await client.query(
+          `SELECT lead_id, status, lifecycle_version, responsible_user_id
+             FROM key_leads
+            WHERE lead_id=$1
+            FOR UPDATE`,
+          [leadId]
+        );
+        if (!leadResult.rowCount) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const lead = leadResult.rows[0];
+        if (role === 'agent' &&
+            String(lead.responsible_user_id || '').toLowerCase() !== actorId) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+
+        const prior = await client.query(
+          `SELECT payload_hash, result
+             FROM key_lead_status_commands
+            WHERE actor_id=$1 AND request_id=$2
+            FOR UPDATE`,
+          [actorId, requestId]
+        );
+        if (prior.rowCount) {
+          if (String(prior.rows[0].payload_hash).trim() !== payloadHash) {
+            const conflict = new Error('status_request_id_reused_with_different_payload');
+            conflict.code = 'KEY_CRM_IDEMPOTENCY_CONFLICT';
+            conflict.status = 409;
+            throw conflict;
+          }
+          await client.query('COMMIT');
+          return { ...prior.rows[0].result, duplicate: true };
+        }
+
+        const currentStatus = lead.status;
+        const currentVersion = Number(lead.lifecycle_version);
+        if (!Number.isSafeInteger(currentVersion) || currentVersion < 1) {
+          throw new Error('lead_lifecycle_version_schema_invalid');
+        }
+        if (expectedLifecycleVersion !== currentVersion) {
+          const stale = new Error('stale_lifecycle_version');
+          stale.code = 'KEY_CRM_STALE_LIFECYCLE_VERSION';
+          stale.status = 409;
+          throw stale;
+        }
+        if (currentStatus === targetStatus) {
+          const result = {
+            lead_id: leadId, status: currentStatus,
+            lifecycle_version: currentVersion, changed: false
+          };
+          await client.query(
+            `INSERT INTO key_lead_status_commands
+               (actor_id, request_id, payload_hash, result)
+             VALUES ($1::uuid, $2, $3, $4::jsonb)`,
+            [actorId, requestId, payloadHash, JSON.stringify(result)]
+          );
+          await client.query('COMMIT');
+          return result;
+        }
+
+        if (currentStatus === 'closed' && targetStatus === 'in_progress' && role !== 'manager') {
+          throw forbidden('status_reopen_manager_only');
+        }
+        const allowed =
+          (currentStatus === 'new' && targetStatus === 'in_progress') ||
+          (currentStatus === 'in_progress' && targetStatus === 'closed') ||
+          (currentStatus === 'closed' && targetStatus === 'in_progress' && role === 'manager');
+        if (!allowed) {
+          const invalid = new Error('invalid_status_transition');
+          invalid.code = 'KEY_CRM_INVALID_STATUS_TRANSITION';
+          invalid.status = 409;
+          throw invalid;
+        }
+        if (currentStatus === 'closed' && targetStatus === 'in_progress' && !reason) {
+          throw badInput('status_reopen_reason_required');
+        }
+        if (currentStatus !== 'closed' && targetStatus === 'in_progress' && reason) {
+          throw badInput('status_transition_reason_not_allowed');
+        }
+
+        if (targetStatus === 'closed') {
+          const openTasks = await client.query(
+            `SELECT id FROM key_tasks
+              WHERE lead_id=$1 AND status='open'
+              LIMIT 1
+              FOR SHARE`,
+            [leadId]
+          );
+          if (openTasks.rowCount) {
+            const blocked = new Error('lead_has_open_tasks');
+            blocked.code = 'KEY_CRM_OPEN_TASKS_BLOCK_CLOSE';
+            blocked.status = 409;
+            throw blocked;
+          }
+        }
+
+        const updated = await client.query(
+          `UPDATE key_leads
+              SET status=$2,
+                  lifecycle_version=lifecycle_version+1,
+                  updated_at=now()
+            WHERE lead_id=$1 AND lifecycle_version=$3
+            RETURNING lead_id, status, lifecycle_version`,
+          [leadId, targetStatus, expectedLifecycleVersion]
+        );
+        if (!updated.rowCount) {
+          const stale = new Error('stale_lifecycle_version');
+          stale.code = 'KEY_CRM_STALE_LIFECYCLE_VERSION';
+          stale.status = 409;
+          throw stale;
+        }
+        await client.query(
+          `INSERT INTO key_audit_events
+             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
+           VALUES ($1::uuid, 'lead.status_changed', 'lead', $2::uuid,
+                   $3::jsonb, $4::jsonb, $5)`,
+          [actorId, leadId, JSON.stringify({
+            status: currentStatus, lifecycleVersion: currentVersion
+          }), JSON.stringify({
+            status: targetStatus, lifecycleVersion: currentVersion + 1,
+            reason: reason || null
+          }), requestId]
+        );
+        const result = {
+          ...updated.rows[0], changed: true
+        };
+        await client.query(
+          `INSERT INTO key_lead_status_commands
+             (actor_id, request_id, payload_hash, result)
+           VALUES ($1::uuid, $2, $3, $4::jsonb)`,
+          [actorId, requestId, payloadHash, JSON.stringify(result)]
+        );
+        await client.query('COMMIT');
+        return result;
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
     async recordInteractionAndCreateTask(command) {
       const contactId = requiredUuid(command.contactId, 'contact_id');
       const actorId = requiredUuid(command.actorId, 'actor_id');
