@@ -127,7 +127,7 @@ function crmRenderWorkload() {
       agent,
       total: assigned.length,
       active: assigned.filter(lead => lead.status !== 'closed').length,
-      qualified: assigned.filter(lead => lead.qualification_status === 'qualified' || lead.status === 'qualified').length,
+      qualified: assigned.filter(lead => lead.qualification_status === 'qualified').length,
       closed: assigned.filter(lead => lead.status === 'closed').length
     };
   });
