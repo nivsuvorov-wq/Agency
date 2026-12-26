@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -209,7 +209,7 @@ async function crmLoadLeads({ append = false } = {}) {
     const rows = Array.isArray(data.items) ? data.items : [];
     crmState.leads = append ? [...crmState.leads, ...rows] : rows;
     crmState.leadBefore = rows.length === 50 ? rows[rows.length - 1].received_at + '|' + rows[rows.length - 1].lead_id : null;
-    crmRenderLeads();
+    if (crmState.view === 'leads') crmRenderLeads();
   } catch (error) {
     if (requestSequence === crmState.leadRequestSequence) throw error;
   }
@@ -458,24 +458,30 @@ async function crmAssignmentPreview() {
 
 async function crmLoadWorkload() {
   if (crmState.user?.role !== 'manager') return crmLoadLeads();
+  const requestSequence = ++crmState.workloadRequestSequence;
+  const isCurrent = () => requestSequence === crmState.workloadRequestSequence && crmState.view === 'workload';
   try {
     await crmLoadLeads();
+    if (!isCurrent()) return;
     let pages = 0;
     while (crmState.leadBefore && pages < 20) {
       await crmLoadLeads({ append: true });
+      if (!isCurrent()) return;
       pages += 1;
     }
     const data = await crmRequest('/api/crm/agents?limit=100');
+    if (!isCurrent()) return;
     crmState.agents = Array.isArray(data.items) ? data.items : [];
     crmRenderWorkload();
   } catch (error) {
-    crmError(error.message);
+    if (isCurrent()) crmError(error.message);
   }
 }
 
 async function crmSetView(view) {
   if (view === 'workload' && crmState.user?.role !== 'manager') view = 'leads';
   crmState.taskRequestSequence += 1;
+  crmState.workloadRequestSequence += 1;
   crmState.view = view;
   crmShell();
   if (view === 'tasks') await crmLoadTasks();
