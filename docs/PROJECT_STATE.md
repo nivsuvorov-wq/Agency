@@ -48,8 +48,8 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 ## Current repository/release pointers
 - Candidate branch: `feat/agent-provisioning-clean-main` (PR #219 reference). PR state, base/head SHAs, mergeability, and CI are live data: fetch them successfully before any PR action; do not rely on this summary.
 - Buyer Matching work added to browser acceptance without sufficiently verifying production UI/API contracts. Treat its readiness as UNPROVEN; inspect actual implementation and exact current diff before retaining or extending those changes.
-- G419 documentation reconciliation is the active owner-requested process task while Release Control says ACTIVE. Product work resumes only when Release Control explicitly names the next item and its gate.
-- Current documentation simplification is a process-maintenance task requested by the owner; it does not authorize product-code changes, merge, or deployment.
+- G419 documentation reconciliation is DONE_SOURCE and integrated through PR #221. The active Release Control item is a read-only source architecture reconciliation on main; compare actual source/wiring with approved decisions and the Implementation Catalog before proposing code changes.
+- PR #221 is merged. This does not authorize merging PR #219, activating deferred release gates, deploying, running production migrations, or using real client data. Follow the active Release Control item and its exact authority.
 
 ## Do not load by default
 Historical audits, branch inventories, CI logs, donor research, skill manuals, detailed API/security matrices, full source manifest, and historical decision rationale. Retrieve only the exact item needed for the active task.
