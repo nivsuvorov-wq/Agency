@@ -40,3 +40,24 @@ test('tab navigation creates a browser-history entry and section navigation clea
   assert.match(handler, /renderCrmWorkspace\(\)/);
   assert.match(app, /'crmRecord','crmRecordTab'\]\.forEach\(key=>url\.searchParams\.delete\(key\)\)/);
 });
+
+
+test('leaving the lead workspace invalidates in-flight timeline, relations and matching reads', () => {
+  const invalidation = sourceBetween('function invalidateCrmWorkspaceReadRequests(nextSection)', 'async function loadRealEstateCatalog');
+  assert.match(invalidation, /crmState\.timeline\.requestSequence\s*\+=\s*1/);
+  assert.match(invalidation, /crmState\.timeline\.loading\s*=\s*false/);
+  assert.match(invalidation, /crmState\.relations\.requestSequence\s*\+=\s*1/);
+  assert.match(invalidation, /crmState\.relations\.loading\s*=\s*false/);
+  assert.match(invalidation, /crmState\.buyerMatching\.requestSequence\s*\+=\s*1/);
+  assert.match(invalidation, /crmState\.buyerMatching\.loading\s*=\s*false/);
+});
+
+test('interaction retries preserve the original idempotency key and occurredAt until payload edits or success', () => {
+  const listeners = sourceBetween("document.addEventListener('input', event => {", "document.addEventListener('submit', async event => {");
+  assert.match(listeners, /delete event\.target\.form\.dataset\.idempotencyKey/);
+  assert.match(listeners, /delete event\.target\.form\.dataset\.occurredAt/);
+  const submit = sourceBetween("document.addEventListener('submit', async event => {", "document.addEventListener('submit', async event => {\n  const form = event.target;\n  if (form.id !== 'crmCreateLeadForm')");
+  assert.match(submit, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
+  assert.match(submit, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
+  assert.match(submit, /body: \{ idempotencyKey,[\s\S]*?occurredAt,/);
+});
