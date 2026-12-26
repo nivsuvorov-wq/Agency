@@ -238,6 +238,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (interactionMatch) {
         if (method === 'GET') {
           if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
+          if ([...url.searchParams.keys()].some(key => key !== 'limit')) return fail(400, 'invalid_query');
           if (principal.role !== 'manager' || !await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
           let timelineAllowed = false;
           try { timelineAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'interaction.read.agency', { resourceType: 'lead', resourceId: interactionMatch[1] }) === true; }
@@ -330,6 +331,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const relationsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/relations$/);
       if (relationsMatch && method === 'GET') {
         if (!UUID.test(relationsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
         if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
         if (!crmRepository || typeof crmRepository.listLeadRelations !== 'function') return fail(404, 'not_found');
         const item = await crmRepository.listLeadRelations(principal, relationsMatch[1]);
