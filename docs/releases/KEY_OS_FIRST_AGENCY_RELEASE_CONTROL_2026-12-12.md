@@ -322,7 +322,7 @@ This protocol is binding for every development, audit, planning and continuation
 - Before each action, verify that it advances the active item's exit criteria. If not, do not perform it; record a newly discovered issue under the appropriate existing backlog item or blocker.
 - No scope expansion, duplicate implementation, new roadmap, tracker or audit document without a concrete gap. Up to five bounded workstreams and ten isolated test lanes are permitted by the Engineering Guide when they directly advance the active item's exit criteria.
 - A finding does not automatically authorize a code change. Record evidence, impact and proposed disposition; continue only within the active item's authority.
-- Preserve the existing no-tests/no-Actions constraint until the owner explicitly changes it and the CI limitation is resolved. No test, workflow, runtime, browser, database, migration or deployment execution is implied by static inspection.
+- Run relevant isolated local tests for an ACTIVE item under rule 6. Do not manually dispatch/rerun GitHub Actions or query prohibited check-run metadata; respect CI quota/outage limits. Runtime, browser, database, migration or deployment operations remain subject to the item's explicit gates.
 
 **Task closure is evidence-based**
 A task may leave ACTIVE only when its exit criteria are individually accounted for and the control records:
