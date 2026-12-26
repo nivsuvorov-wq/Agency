@@ -249,7 +249,7 @@ try {
   assert.deepEqual(manualReviews.map(row => row.candidate_contact_id).sort(), [
     legacyContact.rows[0].id, providerContactId
   ].sort());
-  assert.ok(reviewRows.every(row => row.matched_kinds.join(',') === 'email,phone'));
+  assert.ok(reviewRows.rows.every(row => row.matched_kinds.join(',') === 'email,phone'));
   assert.ok(providerReview.every(row =>
     row.match_summary.phoneMatches === 1 &&
     row.match_summary.emailMatches === 1 &&
