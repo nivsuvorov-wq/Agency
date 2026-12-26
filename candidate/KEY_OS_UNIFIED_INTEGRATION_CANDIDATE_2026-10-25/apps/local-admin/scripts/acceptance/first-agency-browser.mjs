@@ -392,7 +392,7 @@ try {
   const assignmentResponse = await assignmentResponsePromise;
   assert.equal(assignmentResponse.status(), 201, 'manager assignment must return the created assignment status');
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor({ state: 'visible' });
-  assert.equal(assignmentWrites.length, 1, 'manager assignment must reach the Event Core BFF path');
+  assert.equal(assignmentWrites.length, 1, 'manager initial assignment must reach the Event Core BFF path');
   await managerPage.locator('[data-crm-view="workload"]').click();
   await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
   const assignedWorkload = await managerPage.locator('#crmMain').innerText();
@@ -488,6 +488,70 @@ try {
   assert.equal(await agentPage.locator('.crm-task-row').filter({ hasText: 'PRIVATE INACTIVE TASK' }).count(), 0,
     'agent task list must not expose another owner task');
 
+  // Reassign the already-owned lead and explicitly transfer its open follow-up task.
+  await managerPage.locator('.crm-nav-item[data-crm-view="leads"]').click();
+  await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
+  await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor();
+  await managerPage.locator('[data-crm-assignment-preview]').click();
+  const handoffForm = managerPage.locator('#crmAssignForm');
+  await handoffForm.waitFor({ state: 'visible' });
+  await handoffForm.locator('[name="targetAgentId"]').selectOption(agentTwoId);
+  await handoffForm.locator('[name="reason"]').fill('Browser acceptance explicit task handoff');
+  const handoffTaskId = '323e4567-e89b-42d3-a456-426614174000';
+  await handoffForm.locator('[name="taskRecipient_' + handoffTaskId + '"]').selectOption(agentTwoId);
+  const handoffResponsePromise = managerPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads/' + leadId + '/assignment') &&
+    response.request().method() === 'POST'
+  );
+  await handoffForm.locator('button[type="submit"]').click();
+  const handoffResponse = await handoffResponsePromise;
+  assert.equal(handoffResponse.status(), 201, 'manager task handoff must return 201');
+  assert.equal(assignmentWrites.length, 2, 'initial assignment and reassignment must both reach the BFF');
+  assert.equal(assignmentWrites[1].targetAgentId, agentTwoId);
+  assert.equal(assignmentWrites[1].expectedCurrentAssigneeId, agentId);
+  assert.equal(assignmentWrites[1].reason, 'Browser acceptance explicit task handoff');
+  assert.deepEqual(assignmentWrites[1].taskHandoffs, [{
+    taskId: handoffTaskId,
+    expectedAssigneeId: agentId,
+    expectedVersion: 1,
+    newAssigneeId: agentTwoId
+  }]);
+  assert.equal(lead.responsible_user_id, agentTwoId);
+  assert.equal(tasks.find(item => item.id === handoffTaskId).assigned_to, agentTwoId);
+  assert.equal(tasks.find(item => item.id === handoffTaskId).assignment_version, 2);
+
+  // The former agent loses lead and task visibility; the new owner receives both.
+  await agentPage.locator('.crm-nav-item[data-crm-view="leads"]').click();
+  await agentPage.locator('#crmMain').getByRole('heading', { name: 'Лиды' }).waitFor();
+  assert.equal(await agentPage.locator('[data-crm-lead="' + leadId + '"]').count(), 0,
+    'former lead owner must no longer see the reassigned lead');
+  await agentPage.locator('[data-crm-view="tasks"]').click();
+  assert.equal(await agentPage.locator('.crm-task-row').filter({ hasText: 'Контрольный повторный звонок' }).count(), 0,
+    'former task executor must no longer see the explicitly transferred task');
+
+  const agentTwoContext = await browser.newContext();
+  const agentTwoPage = await agentTwoContext.newPage();
+  browserPages.push(agentTwoPage);
+  agentTwoPage.on('response', response => { if (response.status() >= 400) pageErrors.push('response: ' + response.status() + ' ' + response.url()); if (response.url().includes('/api/crm/')) console.log('Agent Two API', response.status(), response.url()); });
+  agentTwoPage.on('console', message => { if (message.type() === 'error') pageErrors.push('console: ' + message.text() + ' [' + (message.location().url || 'unknown URL') + ']'); });
+  agentTwoPage.on('pageerror', error => pageErrors.push(error.message));
+  await agentTwoPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await agentTwoPage.locator('#loginForm').waitFor({ state: 'visible' });
+  await agentTwoPage.locator('#authUsername').fill('agent.two');
+  await agentTwoPage.locator('#authPassword').fill('agent-two-test-password');
+  await agentTwoPage.locator('#loginSubmit').click();
+  await agentTwoPage.getByRole('heading', { name: 'Лиды' }).waitFor();
+  await agentTwoPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
+  await agentTwoPage.locator('[data-crm-lead="' + leadId + '"]').click();
+  await agentTwoPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
+  const agentTwoDetail = await agentTwoPage.locator('.crm-detail-grid').innerText();
+  assert.ok(agentTwoDetail.includes(lead.contact_name));
+  assert.ok(agentTwoDetail.includes(lead.contact_phone));
+  await agentTwoPage.locator('[data-crm-view="tasks"]').click();
+  await agentTwoPage.locator('.crm-task-row').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
+  assert.equal(await agentTwoPage.locator('.crm-task-row').filter({ hasText: 'PRIVATE INACTIVE TASK' }).count(), 0);
+
+
   assert.equal(interactionWrites.length, 1, 'agent interaction must reach Event Core BFF path exactly once');
   assert.equal(interactions.length, 55, 'browser fixture must contain one created and 54 older history rows');
   assert.match(interactionWrites[0].idempotencyKey, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
@@ -496,9 +560,10 @@ try {
   assert.ok(Number.isFinite(Date.parse(interactionWrites[0].nextTask.dueAt)), 'follow-up task must include a valid dueAt');
   assert.deepEqual(pageErrors, [], 'browser pages must not raise uncaught JavaScript errors');
 
+  await agentTwoContext.close();
   await agentContext.close();
   await managerContext.close();
-  console.log('PASS: Chromium manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task.');
+  console.log('PASS: Chromium manager login, lead initial assignment and reassignment, explicit open-task handoff, old/new agent scopes, interaction and follow-up task.');
 } catch (error) {
   console.error('First-agency browser acceptance failed:', error);
   for (const [index, page] of browserPages.entries()) {
