@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -231,9 +231,11 @@ async function crmOpenLead(id) {
 async function crmLoadInteractions(leadId) {
   const target = document.querySelector('#crmInteractionTimeline');
   if (!target || crmState.user?.role !== 'agent') return;
+  const requestSequence = ++crmState.interactionRequestSequence;
   target.textContent = 'Загружаем историю…';
   try {
     const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions?limit=100');
+    if (requestSequence !== crmState.interactionRequestSequence || crmState.selectedLead?.lead_id !== leadId) return;
     const items = Array.isArray(data.items) ? data.items : [];
     if (!items.length) {
       target.innerHTML = '<p class="crm-footnote">Взаимодействий пока нет.</p>';
@@ -250,7 +252,9 @@ async function crmLoadInteractions(leadId) {
       '</article>'
     ).join('');
   } catch (failure) {
-    target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>';
+    if (requestSequence === crmState.interactionRequestSequence && crmState.selectedLead?.lead_id === leadId) {
+      target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>';
+    }
   }
 }
 
