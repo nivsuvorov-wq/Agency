@@ -158,9 +158,21 @@ test('task completion and cancellation use the named status endpoint and never p
   assert.match(workspace, /\/api\/crm\/tasks\/.*\/status/);
   assert.match(workspace, /body: JSON\.stringify\(\{ status \}\)/);
   assert.match(workspace, /'completed', 'cancelled'/);
+  assert.match(workspace, /data-crm-task-status="completed"/);
+  assert.match(workspace, /data-crm-task-status="cancelled"/);
   assert.match(workspace, /status === 'completed' \? 'Задача отмечена выполненной\.' : 'Задача отменена\.'/);
   assert.match(workspace, /task\.status === 'open'/);
   assert.doesNotMatch(workspace, /status: 'open'\s*\}\)/);
+});
+
+test('interaction form supports an optional follow-up with a mandatory reason when omitted', () => {
+  assert.match(workspace, /name="hasNextTask" type="checkbox" checked/);
+  assert.match(workspace, /name="noNextActionReason" maxlength="200"/);
+  assert.match(workspace, /Почему следующий шаг не требуется/);
+  assert.match(workspace, /crmSyncInteractionFollowUp\(interactionForm\)/);
+  assert.match(workspace, /if \(!hasNextTask && !noNextActionReason\)/);
+  assert.match(workspace, /noNextActionReason/);
+  assert.match(workspace, /причина отсутствия следующего шага сохранены/);
 });
 
 test('CRM requests are same-origin, no-store, and escape all API-provided text before HTML rendering', () => {
