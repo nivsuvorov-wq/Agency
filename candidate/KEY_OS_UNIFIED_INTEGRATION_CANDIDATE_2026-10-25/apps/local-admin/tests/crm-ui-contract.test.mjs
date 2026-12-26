@@ -84,6 +84,8 @@ test('manager workload view aggregates agency leads without exposing contact dat
   assert.ok(start >= 0 && end > start, 'manager workload renderer must exist');
   const renderer = workspace.slice(start, end);
   assert.doesNotMatch(renderer, /contact_name|contact_phone|contact_email/);
+  assert.match(renderer, /qualified: assigned\.filter\(lead => lead\.qualification_status === 'qualified'\)\.length/);
+  assert.doesNotMatch(renderer, /lead\.qualification_status === 'qualified' \|\| lead\.status === 'qualified'/);
   assert.match(renderer, /Без ответственного/);
   assert.match(renderer, /задачи агентов в эту сводку не входят/);
 });
