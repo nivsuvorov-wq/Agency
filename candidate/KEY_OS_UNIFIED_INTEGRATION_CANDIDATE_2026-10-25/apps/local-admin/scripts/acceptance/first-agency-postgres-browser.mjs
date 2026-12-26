@@ -268,12 +268,29 @@ try {
   const secondAssignmentForm = managerPage.locator('#crmAssignForm');
   await secondAssignmentForm.waitFor({ state: 'visible' });
   await secondAssignmentForm.locator('[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 03' });
+  const secondAssigneeId = await secondAssignmentForm.locator('[name="targetAgentId"]').inputValue();
+  await secondAssignmentForm.locator('[name="reason"]').fill('PostgreSQL browser acceptance: completed task handoff');
+  const secondAssignmentResponsePromise = managerPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads/' + leadId + '/assignment') &&
+    response.request().method() === 'POST'
+  );
   await secondAssignmentForm.locator('button[type="submit"]').click();
-  await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
+  const secondAssignmentResponse = await secondAssignmentResponsePromise;
+  const secondAssignmentBody = await secondAssignmentResponse.text();
+  assert.equal(secondAssignmentResponse.status(), 201,
+    'manager reassignment must succeed after completing open tasks; response=' + secondAssignmentBody);
+  const secondPersistedAssignee = await managerPage.evaluate(async id => {
+    const response = await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/assignment', {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin'
+    });
+    const body = await response.json();
+    return response.ok ? body.item?.currentAssigneeId : null;
+  }, leadId);
+  assert.equal(secondPersistedAssignee, secondAssigneeId, 'second manager assignment must persist for the selected agent');
 
   await agentPage.reload({ waitUntil: 'domcontentloaded' });
   await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
-  await agentPage.locator('#crmMain .crm-panel').waitFor({ state: 'visible' });
+  await agentPage.locator('#crmMain').getByText('Доступных лидов пока нет.').waitFor({ state: 'visible' });
   assert.equal(await agentPage.locator('[data-crm-lead="' + leadId + '"]').count(), 0, 'former assignee must no longer see the reassigned lead');
   const formerLeadStatus = await agentPage.evaluate(async id => (await fetch('/api/crm/leads/' + encodeURIComponent(id), {
     method: 'GET', cache: 'no-store', credentials: 'same-origin'
