@@ -81,6 +81,8 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.match(html, /id="loginForm"/);
     assert.match(html, /id="authenticatedPanel"/);
     assert.doesNotMatch(html, /id="enrollmentPanel"/, 'MFA enrollment remains deferred and must not be presented as an available flow');
+    assert.match(html, /id="firstLoginForm"/);
+    assert.match(html, /id="employeeProvisionPanel"/);
     const browserScript = await fetch(base + '/auth-ui.js');
     const browserCode = await browserScript.text();
     assert.equal(browserScript.status, 200);
