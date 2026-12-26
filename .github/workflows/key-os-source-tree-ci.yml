@@ -78,7 +78,7 @@ jobs:
           grep -q '"pg": "8.16.3"' "$CANDIDATE_ROOT/apps/event-core/server/package.json"
           grep -q '"pg": "8.16.3"' "$CANDIDATE_ROOT/apps/local-admin/package.json"
           # Versioned archives above are immutable historical snapshots; current source is packaged below.
-          grep -q "host(inet_server_addr()) AS server_address" "$CANDIDATE_ROOT/apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
+          grep -q "host(inet_server_addr()) AS server_address" "$CANDIDATE_ROOT/apps/event-core/server/src/postgres-test-safety.mjs"
           grep -q "async query(text, values)" "$CANDIDATE_ROOT/apps/event-core/server/tests/postgres-acceptance.mjs"
       - name: Local Admin unit and contract tests
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
