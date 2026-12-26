@@ -151,7 +151,7 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
   }
   assert.equal(ready, true, 'Local Admin BFF must start in Event Core auth mode');
 
-  const origin = base;
+  const origin = 'https://crm.local';
   const firstLoginPayload = { challengeToken: 'T'.repeat(43), password: 'a-valid-permanent-password' };
   const firstLogin = await fetch(base + '/api/auth/first-login/change', {
     method: 'POST', headers: { origin, 'content-type': 'application/json' },
