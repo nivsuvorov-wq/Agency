@@ -403,10 +403,15 @@ test('manager lead timeline read is scoped to one lead and bounded by limit', as
   };
   const repository = createCrmRepository(pool);
   const manager = { userId: 'c8b0d1e2-1234-4234-9234-123456789abc', role: 'manager', active: true };
-  const items = await repository.listLeadInteractionsForManager(manager, 'b8b0d1e2-1234-4234-9234-123456789abc', { limit: 25 });
+  const items = await repository.listLeadInteractions(manager, 'b8b0d1e2-1234-4234-9234-123456789abc', { limit: 25 });
   assert.equal(items.length, 1);
   assert.equal(Object.hasOwn(items[0], 'notes'), false, 'free-text interaction notes remain write-only pending content/retention policy');
-  assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
+  assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', manager.userId, 'manager', 25]);
+  assert.match(calls[0].sql, /\$3='manager' OR l\.responsible_user_id=\$2::uuid/);
+  const agent = { userId: 'a8b0d1e2-1234-4234-9234-123456789abc', role: 'agent', active: true };
+  await repository.listLeadInteractions(agent, 'b8b0d1e2-1234-4234-9234-123456789abc', { limit: 10 });
+  assert.deepEqual(calls[1].values, ['b8b0d1e2-1234-4234-9234-123456789abc', agent.userId, 'agent', 10]);
+  assert.match(calls[1].sql, /l\.responsible_user_id=\$2::uuid/);
   assert.doesNotMatch(calls[0].sql, /i\.notes/);
   assert.match(calls[0].sql, /WHERE i\.lead_id=\$1::uuid/);
   assert.match(calls[0].sql, /ORDER BY i\.occurred_at DESC, i\.id DESC/);
