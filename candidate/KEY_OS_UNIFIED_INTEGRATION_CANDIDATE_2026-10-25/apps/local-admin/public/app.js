@@ -346,6 +346,64 @@ function renderLeadReassignmentPanel(lead) {
     (state.needsRefresh ? '<button type="button" class="outline-button" data-crm-reassign-refresh>Обновить предпросмотр</button>' : '') +
     '</div></form></section>';
 }
+async function loadCrmLeadTimeline(leadId) {
+  if (!leadId || crmState.user?.role !== 'manager') return;
+  const state = crmState.timeline, requestSequence = ++state.requestSequence;
+  state.leadId = leadId; state.loading = true; state.error = ''; state.items = [];
+  renderCrmWorkspace();
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions?limit=50');
+    if (state.requestSequence !== requestSequence || crmState.selectedLeadId !== leadId) return;
+    state.items = Array.isArray(result.items) ? result.items : [];
+  } catch (error) {
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId) state.error = error.message;
+  } finally {
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId) {
+      state.loading = false;
+      renderCrmWorkspace();
+    }
+  }
+}
+async function loadCrmLeadRelations(leadId) {
+  if (!leadId) return;
+  const state = crmState.relations, requestSequence = ++state.requestSequence;
+  state.leadId = leadId; state.loading = true; state.error = ''; state.item = null;
+  renderCrmWorkspace();
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/relations');
+    if (state.requestSequence !== requestSequence || crmState.selectedLeadId !== leadId) return;
+    state.item = result.item || null;
+  } catch (error) {
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId) state.error = error.message;
+  } finally {
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId) {
+      state.loading = false;
+      renderCrmWorkspace();
+    }
+  }
+}
+function renderLeadTimelinePanel(lead) {
+  const state = crmState.timeline;
+  if (state.leadId !== lead.lead_id || state.loading) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-empty">Загружаем историю…</p></section>';
+  if (state.error) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-error" role="alert">' + esc(state.error) + '</p><button type="button" class="outline-button" data-crm-timeline-refresh>Повторить</button></section>';
+  const items = state.items.map(item => '<article class="crm-timeline-item"><div><strong>' + esc(item.channel) + ' · ' + esc(item.direction) + '</strong><small>' + esc(item.actor_name || 'Сотрудник') + ' · ' + esc(fmtDate(item.occurred_at, true)) + '</small></div>' +
+    (item.outcome ? '<p>' + esc(item.outcome) + '</p>' : '') + (item.notes ? '<p>' + esc(item.notes) + '</p>' : '') + '</article>').join('');
+  return '<section class="crm-panel crm-timeline"><div class="crm-panel-heading"><h3>История взаимодействий</h3><button type="button" class="outline-button" data-crm-timeline-refresh>Обновить</button></div>' +
+    (items || '<p class="crm-empty">Взаимодействий пока нет.</p>') + '</section>';
+}
+function renderLeadRelationsPanel(lead) {
+  const state = crmState.relations;
+  if (state.leadId !== lead.lead_id || state.loading) return '<section class="crm-panel"><h3>Связанные записи</h3><p class="crm-empty">Загружаем связи…</p></section>';
+  if (state.error) return '<section class="crm-panel"><h3>Связанные записи</h3><p class="crm-error" role="alert">' + esc(state.error) + '</p><button type="button" class="outline-button" data-crm-relations-refresh>Повторить</button></section>';
+  const item = state.item;
+  if (!item) return '<section class="crm-panel"><h3>Связанные записи</h3><p class="crm-empty">Связанные записи не найдены.</p></section>';
+  const tasks = (Array.isArray(item.tasks) ? item.tasks : []).map(task => '<article class="crm-relation-item"><strong>' + esc(task.title) + '</strong><small>' + esc(task.status) + ' · ' + esc(fmtDate(task.dueAt, true)) + '</small></article>').join('');
+  const contact = item.contact_name
+    ? '<div class="crm-relation-item"><strong>' + esc(item.contact_name) + '</strong><small>' + esc(item.contact_phone || item.contact_email || 'Контакт без телефона и email') + '</small></div>'
+    : '<div class="crm-relation-item"><strong>Контакт связан с лидом</strong><small>Персональные данные доступны ответственному агенту.</small></div>';
+  return '<section class="crm-panel crm-relations"><div class="crm-panel-heading"><h3>Связанные записи</h3><button type="button" class="outline-button" data-crm-relations-refresh>Обновить</button></div>' +
+    '<h4>Контакт</h4>' + contact + '<h4>Задачи · ' + (Array.isArray(item.tasks) ? item.tasks.length : 0) + '</h4>' + (tasks || '<p class="crm-empty">Связанных задач нет.</p>') + '</section>';
+}
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
