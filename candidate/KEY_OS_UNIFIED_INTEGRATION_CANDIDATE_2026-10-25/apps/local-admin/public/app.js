@@ -686,6 +686,7 @@ window.addEventListener('popstate', () => {
   if (!crmState.user || crmState.view !== 'leads') return;
   restoreCrmWorkspaceUrlState();
   renderCrmWorkspace();
+  if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
   if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
   if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
 });
