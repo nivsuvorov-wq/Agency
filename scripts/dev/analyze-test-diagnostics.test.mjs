@@ -86,10 +86,10 @@ test('reports when extracted failures do not match the test runner failure total
     '# pass 2',
     '# fail 3',
     '# skipped 0'
-  ].join('\\n'), 'incomplete.log');
+  ].join('\n'), 'incomplete.log');
   const report = buildFailureReport([incomplete]);
   assert.match(report, /Diagnostic extraction warnings/);
-  assert.match(report, /reporter says 3 failed test\\(s\\), but the analyzer extracted 1/);
+  assert.match(report, /reporter says 3 failed test\(s\), but the analyzer extracted 1/);
   assert.match(report, /this report is incomplete/);
 });
 
@@ -101,7 +101,7 @@ test('does not warn when extracted failures match the test runner failure total'
     '# pass 0',
     '# fail 1',
     '# skipped 0'
-  ].join('\\n'), 'complete.log');
+  ].join('\n'), 'complete.log');
   const report = buildFailureReport([complete]);
   assert.doesNotMatch(report, /Diagnostic extraction warnings/);
   assert.match(report, /Extraction check/);
