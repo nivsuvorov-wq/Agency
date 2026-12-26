@@ -174,12 +174,12 @@ function crmRenderLeadDetail(lead) {
       <h2>Квалификация обращения</h2>
       <form id="crmQualificationForm" class="crm-form">
         <label>Результат квалификации<select name="qualificationStatus">
-          <option value="pending" \${(lead.qualification_status || 'pending') === 'pending' ? 'selected' : ''}>Ожидает оценки</option>
-          <option value="qualified" \${lead.qualification_status === 'qualified' ? 'selected' : ''}>Квалифицирован</option>
-          <option value="disqualified" \${lead.qualification_status === 'disqualified' ? 'selected' : ''}>Дисквалифицирован</option>
+          <option value="pending" ${(lead.qualification_status || 'pending') === 'pending' ? 'selected' : ''}>Ожидает оценки</option>
+          <option value="qualified" ${lead.qualification_status === 'qualified' ? 'selected' : ''}>Квалифицирован</option>
+          <option value="disqualified" ${lead.qualification_status === 'disqualified' ? 'selected' : ''}>Дисквалифицирован</option>
         </select></label>
         <label>Причина дисквалификации (обязательна для статуса «Дисквалифицирован»)
-          <textarea name="disqualificationReason" rows="3" maxlength="500">\${crmEscape(lead.disqualification_reason || '')}</textarea>
+          <textarea name="disqualificationReason" rows="3" maxlength="500">${crmEscape(lead.disqualification_reason || '')}</textarea>
         </label>
         <button class="crm-button" type="submit">Сохранить квалификацию</button>
         <p class="crm-inline-error" id="crmQualificationError" role="alert"></p>
