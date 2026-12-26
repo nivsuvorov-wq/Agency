@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmployeeCredentialAuthorizationPolicies } from '../src/employee-credential-authorization.mjs';
 
-const actor = { id: '00000000-0000-4000-8000-000000000001', role: 'manager' };
+const admin = { id: '00000000-0000-4000-8000-000000000001', role: 'admin' };
+const manager = { id: '00000000-0000-4000-8000-000000000002', role: 'manager' };
 
 test('credential repository policies map to canonical named actions with a trusted server principal', async () => {
   const calls = [];
@@ -14,15 +15,31 @@ test('credential repository policies map to canonical named actions with a trust
   });
   for (const [name, action] of [
     ['authorizeProvisionEmployee', 'auth.employee.provision'],
+    ['authorizeIssueTemporaryPassword', 'auth.employee.temporary_password.issue']
+  ]) {
+    assert.equal(await policies[name]({ actor: admin }), true);
+    assert.equal(calls.at(-1).action, action);
+    assert.equal(calls.at(-1).principal.userId, admin.id);
+    assert.equal(calls.at(-1).principal.authMethod, 'server-session');
+  }
+  for (const [name, action] of [
     ['authorizeIssueActivationToken', 'auth.employee.activation.issue'],
     ['authorizeIssuePasswordResetToken', 'auth.employee.password_reset.issue'],
     ['authorizeDeactivateEmployee', 'auth.employee.deactivate']
   ]) {
-    assert.equal(await policies[name]({ actor }), true);
+    assert.equal(await policies[name]({ actor: admin }), true);
     assert.equal(calls.at(-1).action, action);
-    assert.equal(calls.at(-1).principal.userId, actor.id);
-    assert.equal(calls.at(-1).principal.authMethod, 'server-session');
   }
+});
+
+test('temporary password provisioning and reissue are denied to managers before host authorization', async () => {
+  const calls = [];
+  const policies = createEmployeeCredentialAuthorizationPolicies({
+    authorizeAction: async (_principal, action) => { calls.push(action); return true; }
+  });
+  assert.equal(await policies.authorizeProvisionEmployee({ actor: manager }), false);
+  assert.equal(await policies.authorizeIssueTemporaryPassword({ actor: manager }), false);
+  assert.deepEqual(calls, []);
 });
 
 test('missing or malformed actor is denied without calling the host authorizer', async () => {
