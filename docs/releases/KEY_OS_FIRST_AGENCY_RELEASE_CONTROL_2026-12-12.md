@@ -9648,3 +9648,31 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains OPEN / DRAFT / UNMERGED; exact current PR head and CI must be checked before further product changes. Existing buyer-matching uncertainty is not resolved by this process decision.
 
 **G418 result: ENGINEERING_OPERATING_MODEL_APPROVED_AND_DOCUMENTED / L0_L3_GATES_PRESERVED / FIVE_WORKSTREAM_CEILING / TEN_ISOLATED_TEST_LANE_CEILING / SINGLE_INTEGRATOR / CONTRACT_FIRST / MAIN_UNCHANGED / PR219_DRAFT / NOT_PRODUCTION_READY.**
+
+
+---
+
+## G419 — Documentation context-load reduction (2026-12-26)
+
+**Status:** `IN_PROGRESS / DOCUMENTATION_ONLY`.
+
+**Owner-approved objective:** reduce mandatory context loading and duplicated maintenance without losing decisions, source evidence, or historical provenance.
+
+**Changes on the canonical candidate branch**
+- Added `docs/PROJECT_STATE.md` as a compact operational context and navigation layer. It does not supersede this Release Control.
+- Added `docs/development/KEY_OS_ENGINEERING_GUIDE.md` as the concise operational engineering standard.
+- Updated `AGENTS.md` so sessions load Project State, the current Release Control task, and only task-relevant evidence rather than the entire supporting document set.
+- Updated README and `docs/INDEX.md` to make progressive disclosure the default.
+- Detailed plans, audit snapshots, donor research, skills governance, and historical evidence remain available as specialist/reference material; no historical evidence or source files were deleted in this pass.
+
+**Validation required**
+- Read back all changed files and verify links, authority boundaries, and consistency with the live PR head.
+- Inspect documentation references before any later archive/delete action.
+- Do not claim CI or documentation-link checks unless executed on the exact final SHA.
+
+**Scope and safety**
+- Documentation/process only. No product source, main ref, merge, deployment, production migration, or real-data operation is changed or authorized.
+- The compact Project State is a navigation summary; Release Control remains the sole authority for task order, gates, blockers, and release status.
+- Next: finish documentation reference/duplication inventory; classify candidate files as retain, consolidate, archive, or delete with exact evidence before changing/removing any legacy document.
+
+**G419 result:** `COMPACT_CONTEXT_LAYER_ADDED / PROGRESSIVE_DISCLOSURE_DOCUMENTED / HISTORICAL_EVIDENCE_PRESERVED / CI_NOT_YET_VERIFIED`.
