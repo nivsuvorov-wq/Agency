@@ -158,3 +158,11 @@ test('manager workload stops when its shared lead-page request is superseded', a
 test('failed task completion request restores the action button for retry', () => {
   assert.match(workspace, /if \(complete\.disabled\) return;[\s\S]*?complete\.disabled = true;[\s\S]*?try \{[\s\S]*?crmRequest\([\s\S]*?catch \(error\) \{[\s\S]*?if \(complete\.isConnected\) complete\.disabled = false;[\s\S]*?throw error;/);
 });
+
+
+test('logout invalidates pending CRM bootstrap and clears prior employee workspace data', () => {
+  assert.match(workspace, /bootstrapRequestSequence: 0/);
+  assert.match(workspace, /if \(requestSequence !== crmState\.bootstrapRequestSequence\) return;/);
+  assert.match(workspace, /function crmResetAfterLogout\(\) \{[\s\S]*?bootstrapRequestSequence \+= 1;[\s\S]*?leadRequestSequence \+= 1;[\s\S]*?selectedLeadRequestSequence \+= 1;[\s\S]*?interactionRequestSequence \+= 1;[\s\S]*?taskRequestSequence \+= 1;[\s\S]*?workloadRequestSequence \+= 1;[\s\S]*?crmState\.user = null;[\s\S]*?crmState\.leads = \[\];[\s\S]*?crmState\.tasks = \[\];[\s\S]*?crmRoot\.replaceChildren\(\);/);
+  assert.match(workspace, /addEventListener\('keyos:logout', crmResetAfterLogout\)/);
+});
