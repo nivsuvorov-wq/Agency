@@ -8175,3 +8175,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G332 exit result: KPI_TEST_FIXTURE_ALIGNED / DEFERRED_MIGRATION_SOURCE_PATHS_ALIGNED / SHOWING_PROPERTY_INVARIANT_ENFORCED / FEEDBACK_TRIGGER_TYPES_REGISTERED / CI_REVERIFICATION_PENDING / BROAD_MATRIX_NOT_GREEN / PR219_DRAFT.**
+
+
+### G333 — active lead-list pagination race guard and broad-suite re-verification (2026-12-26)
+
+- Fixed a real first-slice UI race in crmLoadLeads: each request now receives a monotonically increasing sequence. A stale response cannot overwrite a newer lead list or keyset cursor, and a stale rejection cannot surface as the current view's error. The existing limit-50 keyset cursor and append semantics remain unchanged.
+- Replaced the legacy pagination source assertion that inspected the old app.js grouping/saved-view loader with a contract against the active crm-ui.js loader. Coverage checks request sequencing, keyset cursor capture, append behavior, stale-response rejection and stale-error suppression. This preserves a regression test for the live MVP implementation rather than asserting an inactive UI.
+- GitHub Actions run 51926745560 verified the pagination contract on Node 22.23.4, 24 and 26. The Node 22 log explicitly reports the test as passing; Node 24 and 26 logs also report it passing.
+- Subsequent broad-suite re-verification run 51927323598 on the current PR branch:
+  - First-agency CRM UI/BFF contract acceptance: **SUCCESS**.
+  - First-agency Chromium browser acceptance: **SUCCESS**.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **SUCCESS**.
+  - All focused provisioning, PostgreSQL acceptance, opaque-session and native Argon2id jobs: **SUCCESS**.
+  - Broad Event Core suite improved from 74/837 failures to 70/850 (780 passed); broad Local Admin suite remains 47/161 failures (112 passed). Remaining failures are in deferred calendar/attachment scanning, catalogue navigation, marketing/finance, object-capability/workspace, workflow/outbox, booking/document and legacy UI subsystems. They are not active first-slice lead/task/agent acceptance failures.
+- G332 changes were re-verified in run 51927323598; migration files referenced by deferred source tests remain in their canonical deferred directories and are not promoted into the active migration runner. No test was removed, skipped, weakened, filtered or quarantined.
+- PR #219 current head at this entry: c95afb988d4956e65a48c8484db0bf5a3108be86; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G333 exit result: ACTIVE_LEAD_PAGINATION_RACE_FIXED / CURRENT_CRM_UI_CONTRACT_PASS / CHROMIUM_AND_POSTGRESQL_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_MATRIX_70_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
