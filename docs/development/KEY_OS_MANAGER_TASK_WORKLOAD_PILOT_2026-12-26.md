@@ -27,9 +27,9 @@ Extend the existing manager workload aggregate with task counts per active agent
 
 - `openTasks`: count of `key_tasks.status = 'open'` assigned to the agent.
 - `overdueTasks`: subset of open tasks with `due_at < transaction_timestamp()`.
-- `dueTodayTasks`: subset of open tasks due on the database's current date.
-- `openTasksForInactiveOwners`: open tasks assigned to an inactive or unknown user, reported as one aggregate.
-- Include only tasks linked to a current lead (`key_tasks.lead_id` joined to `key_leads.lead_id`), matching the existing first-slice task visibility boundary. Standalone/unlinked tasks are not included.
+- `dueTodayTasks`: subset of open tasks due on the database's current date in the PostgreSQL session timezone. This count can overlap with `overdueTasks` for tasks whose due time earlier today has passed.
+- `openTasksForInactiveOwners`: open tasks assigned to a user who is not an active agent, reported as one aggregate. The active schema's `key_tasks.assigned_to` foreign key prevents an unknown user ID; inactive agents and non-agent owners remain countable, while an orphaned assignee is a referential-integrity violation, not a supported fixture state.
+- Include only tasks linked to a current lead (`key_tasks.lead_id` joined to `key_leads.lead_id`), matching the existing first-slice task visibility boundary. Standalone/unlinked tasks are not included. `assigned_to` is a non-null foreign key to `key_users`, so an unknown assignee cannot be represented under the active schema.
 - Count by `key_tasks.assigned_to`, not by lead owner. This matches the explicit task assignee and the task handoff behavior; after a manager reassigns a lead, open tasks are handed off in the same transaction.
 - Completed and cancelled tasks are excluded from open/overdue/due-today counts.
 
