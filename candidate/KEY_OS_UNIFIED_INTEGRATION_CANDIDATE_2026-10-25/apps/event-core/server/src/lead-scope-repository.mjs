@@ -59,9 +59,16 @@ export function createLeadScopeRepository(pool) {
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.disqualification_reason, l.next_action, l.next_action_at,
                 l.responsible_user_id,
-                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
+                c.name AS contact_name,
+                COALESCE(phone_points.display_values[1], '') AS contact_phone,
+                COALESCE(email_points.display_values[1], '') AS contact_email
          FROM key_leads AS l
-         JOIN key_contacts AS c ON c.id = l.contact_id
+         JOIN key_contact_identity_roots AS roots ON roots.id = l.contact_id
+         JOIN key_contacts AS c ON c.id = roots.root_id
+         LEFT JOIN key_contact_identity_point_values AS phone_points
+           ON phone_points.contact_id = roots.root_id AND phone_points.kind='phone'
+         LEFT JOIN key_contact_identity_point_values AS email_points
+           ON email_points.contact_id = roots.root_id AND email_points.kind='email'
          WHERE l.responsible_user_id = $1::uuid ${cursorClause}
          ORDER BY l.received_at DESC, l.lead_id DESC
          LIMIT $2`,
@@ -78,9 +85,16 @@ export function createLeadScopeRepository(pool) {
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.disqualification_reason, l.next_action, l.next_action_at,
                 l.responsible_user_id,
-                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
+                c.name AS contact_name,
+                COALESCE(phone_points.display_values[1], '') AS contact_phone,
+                COALESCE(email_points.display_values[1], '') AS contact_email
          FROM key_leads AS l
-         JOIN key_contacts AS c ON c.id = l.contact_id
+         JOIN key_contact_identity_roots AS roots ON roots.id = l.contact_id
+         JOIN key_contacts AS c ON c.id = roots.root_id
+         LEFT JOIN key_contact_identity_point_values AS phone_points
+           ON phone_points.contact_id = roots.root_id AND phone_points.kind='phone'
+         LEFT JOIN key_contact_identity_point_values AS email_points
+           ON email_points.contact_id = roots.root_id AND email_points.kind='email'
          WHERE l.lead_id = $1::uuid AND l.responsible_user_id = $2::uuid
          LIMIT 1`,
         [leadId, principal.userId]
