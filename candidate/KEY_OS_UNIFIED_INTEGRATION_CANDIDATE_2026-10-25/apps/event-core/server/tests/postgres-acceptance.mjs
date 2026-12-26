@@ -1191,7 +1191,7 @@ async function assertLeadQualificationAtomicity() {
 
 async function assertAuditLedgerAppendOnly() {
   const existing = await client.query(
-    `SELECT id FROM key_audit_events ORDER BY id DESC LIMIT 1`
+    `SELECT id FROM key_audit_events WHERE request_id='acceptance-audit-1' ORDER BY id DESC LIMIT 1`
   );
   assert.equal(existing.rowCount, 1, 'audit fixture must exist before append-only assertions');
   const auditId = existing.rows[0].id;
