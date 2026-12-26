@@ -475,3 +475,139 @@ test('interaction history rejects invalid limits before acquiring a database con
   }), error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /invalid_interaction_limit/.test(error.message));
   assert.equal(connections, 0);
 });
+
+
+function qualificationPool({ ownerId = command.actorId, status = 'pending', reason = '', leadExists = true, failAudit = false } = {}) {
+  const calls = [];
+  const state = { status, reason, auditCount: 0 };
+  const client = {
+    async query(sql, values = []) {
+      const statement = String(sql);
+      calls.push({ sql: statement, values });
+      if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(statement)) return { rowCount: null, rows: [] };
+      if (statement.includes('FROM key_leads') && statement.includes('FOR UPDATE')) {
+        return leadExists ? { rowCount: 1, rows: [{
+          lead_id: values[0], responsible_user_id: ownerId,
+          qualification_status: state.status, disqualification_reason: state.reason
+        }] } : { rowCount: 0, rows: [] };
+      }
+      if (statement.includes('FROM key_users WHERE id=$1 AND active=true')) {
+        return { rowCount: 1, rows: [{ id: values[0] }] };
+      }
+      if (statement.includes('UPDATE key_leads')) {
+        state.status = values[1];
+        state.reason = values[2];
+        return { rowCount: 1, rows: [{
+          lead_id: values[0], qualification_status: state.status,
+          disqualification_reason: state.reason
+        }] };
+      }
+      if (statement.includes('INSERT INTO key_audit_events')) {
+        state.auditCount += 1;
+        if (failAudit) throw new Error('simulated_qualification_audit_failure');
+        return { rowCount: 1, rows: [] };
+      }
+      throw new Error('unexpected_qualification_sql: ' + statement);
+    },
+    release() {}
+  };
+  return { calls, state, connect: async () => client };
+}
+
+const qualificationCommand = {
+  leadId: command.leadId,
+  actorId: command.actorId,
+  role: 'agent',
+  qualificationStatus: 'disqualified',
+  disqualificationReason: 'Запрос не соответствует профилю агентства',
+  requestId: 'qualification-request-001'
+};
+
+test('lead qualification updates the assigned agent lead and appends an audit event atomically', async () => {
+  const pool = qualificationPool();
+  const result = await createCrmRepository(pool).updateLeadQualification(qualificationCommand);
+  assert.deepEqual(result, {
+    lead_id: command.leadId,
+    qualification_status: 'disqualified',
+    disqualification_reason: qualificationCommand.disqualificationReason,
+    changed: true
+  });
+  const sql = pool.calls.map(call => call.sql);
+  assert.equal(sql[0], 'BEGIN');
+  assert.ok(sql.some(entry => entry.includes('FROM key_leads') && entry.includes('FOR UPDATE')));
+  assert.ok(sql.some(entry => entry.includes('UPDATE key_leads')));
+  assert.ok(sql.some(entry => entry.includes('INSERT INTO key_audit_events')));
+  assert.equal(sql.at(-1), 'COMMIT');
+  const audit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
+  assert.equal(audit.values[1], 'lead');
+  assert.equal(audit.values[2], command.leadId);
+  assert.equal(audit.values[3], JSON.stringify({ qualificationStatus: 'pending', disqualificationReason: '' }));
+  assert.equal(audit.values[4], JSON.stringify({
+    qualificationStatus: 'disqualified',
+    disqualificationReason: qualificationCommand.disqualificationReason
+  }));
+});
+
+test('lead qualification denies a former assignee before update or audit', async () => {
+  const pool = qualificationPool({ ownerId: 'c8b0d1e2-1234-4234-9234-123456789abc' });
+  const result = await createCrmRepository(pool).updateLeadQualification(qualificationCommand);
+  assert.equal(result, null);
+  const sql = pool.calls.map(call => call.sql);
+  assert.ok(sql.some(entry => entry.includes('FOR UPDATE')));
+  assert.equal(sql.some(entry => entry.includes('UPDATE key_leads')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_audit_events')), false);
+  assert.equal(sql.at(-1), 'ROLLBACK');
+});
+
+test('manager can correct qualification for an agency lead without changing operational status', async () => {
+  const pool = qualificationPool({ ownerId: 'c8b0d1e2-1234-4234-9234-123456789abc', status: 'disqualified', reason: 'Wrong initial assessment' });
+  const result = await createCrmRepository(pool).updateLeadQualification({
+    ...qualificationCommand,
+    role: 'manager',
+    qualificationStatus: 'qualified',
+    disqualificationReason: ''
+  });
+  assert.equal(result.qualification_status, 'qualified');
+  assert.equal(result.disqualification_reason, '');
+  assert.equal(result.changed, true);
+  assert.ok(pool.calls.some(call => call.sql.includes('UPDATE key_leads') && call.sql.includes('qualification_status')));
+  assert.equal(pool.calls.some(call => call.sql.includes('status=$')), false,
+    'qualification command must not mutate operational lead status');
+});
+
+test('lead qualification validates state and reason before acquiring a database connection', async () => {
+  let connections = 0;
+  const repo = createCrmRepository({ connect: async () => { connections += 1; throw new Error('must_not_connect'); } });
+  for (const invalid of [
+    { qualificationStatus: 'unknown', disqualificationReason: '' },
+    { qualificationStatus: 'disqualified', disqualificationReason: '' },
+    { qualificationStatus: 'qualified', disqualificationReason: 'stale reason' },
+    { qualificationStatus: 'disqualified', disqualificationReason: 'x'.repeat(501) }
+  ]) {
+    await assert.rejects(repo.updateLeadQualification({ ...qualificationCommand, ...invalid }),
+      error => error?.code === 'KEY_CRM_VALIDATION_ERROR');
+  }
+  assert.equal(connections, 0);
+});
+
+test('qualification audit failure rolls back the state change', async () => {
+  const pool = qualificationPool({ failAudit: true });
+  await assert.rejects(
+    createCrmRepository(pool).updateLeadQualification(qualificationCommand),
+    /simulated_qualification_audit_failure/
+  );
+  const sql = pool.calls.map(call => call.sql);
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(sql.includes('COMMIT'), false);
+});
+
+test('repeating the current qualification is a no-op and does not append another audit event', async () => {
+  const pool = qualificationPool({
+    status: 'disqualified',
+    reason: qualificationCommand.disqualificationReason
+  });
+  const result = await createCrmRepository(pool).updateLeadQualification(qualificationCommand);
+  assert.equal(result.changed, false);
+  assert.equal(pool.state.auditCount, 0);
+  assert.equal(pool.calls.some(call => call.sql.includes('UPDATE key_leads')), false);
+});
