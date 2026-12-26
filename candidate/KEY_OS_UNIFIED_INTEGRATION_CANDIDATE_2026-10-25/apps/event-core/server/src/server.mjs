@@ -6,7 +6,7 @@ import { createLeadRepository } from './repository.mjs';
 import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
 import { createEmployeeCredentialRuntime } from './employee-credential-runtime.mjs';
 import { createEmployeeCredentialAuthorizationPolicies } from './employee-credential-authorization.mjs';
-import { createEmployeeProvisionHttpHandler } from './employee-provision-http.mjs';
+import { createEmployeeProvisionHttpHandler, employeeProvisionRateLimitSubject } from './employee-provision-http.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { readFirstSliceRuntimeConfig, resolveSocketClientKey } from './first-slice-runtime-config.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
@@ -42,7 +42,7 @@ const employeeProvisionHandler = createEmployeeProvisionHttpHandler({
   consumeRateLimit: async (request, principal, purpose) => {
     const clientKey = resolveSocketClientKey(request);
     return authRuntime.rateLimiter.consume({
-      username: 'employee-' + (purpose === 'temporary_password_reissue' ? 'reissue' : 'provision') + '-' + principal.userId.replaceAll('-', ''),
+      username: employeeProvisionRateLimitSubject(purpose, principal.userId),
       clientKey
     });
   }
