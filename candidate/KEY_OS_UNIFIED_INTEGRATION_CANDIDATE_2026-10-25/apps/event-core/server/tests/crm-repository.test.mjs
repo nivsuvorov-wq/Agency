@@ -272,6 +272,7 @@ test('CRM replay rejects persisted task/contact/lead/creator relationship drift'
 
 test('CRM replay audit verification is scoped to the exact interaction and task entities', async () => {
   const pool = mockPool({
+    leadStatus: 'closed',
     priorInteraction: {
       interaction_id: 'interaction-existing',
       task_id: 'task-existing',
