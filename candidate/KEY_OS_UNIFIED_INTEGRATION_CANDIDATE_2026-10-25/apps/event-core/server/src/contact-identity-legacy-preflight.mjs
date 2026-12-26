@@ -149,6 +149,26 @@ export function summarizeLegacyContactIdentity(rows) {
     totalContacts: stats.totalContacts,
     phone: Object.freeze(stats.phone),
     email: Object.freeze(stats.email),
+    reconciliation: Object.freeze(Object.fromEntries(
+      ['phone', 'email'].map(kind => {
+        const dimension = stats[kind];
+        const collisionCandidateContacts = dimension.collisionCandidateCount;
+        const reconciledContacts =
+          dimension.contactsWithoutValue +
+          dimension.unusableValues +
+          dimension.uniqueCandidateContacts +
+          collisionCandidateContacts;
+        return [kind, Object.freeze({
+          totalContacts: stats.totalContacts,
+          missingContacts: dimension.contactsWithoutValue,
+          unusableValues: dimension.unusableValues,
+          uniqueCandidateContacts: dimension.uniqueCandidateContacts,
+          collisionCandidateContacts,
+          reconciledContacts,
+          balanced: reconciledContacts === stats.totalContacts
+        })];
+      })
+    )),
     formatValidation: Object.freeze({
       phone: 'not_performed',
       email: 'not_performed'
