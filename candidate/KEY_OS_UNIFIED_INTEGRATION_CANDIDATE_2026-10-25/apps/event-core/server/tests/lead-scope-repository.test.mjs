@@ -71,6 +71,38 @@ test('manager workload summary is a single aggregate without lead or contact row
   assert.doesNotMatch(captured.sql, /key_contacts|contact_name|contact_phone|contact_email|SELECT l\.lead_id/);
 });
 
+
+test('manager workload summary includes bounded task counts without exposing task records', async () => {
+  let captured;
+  const manager = { userId: agentId, role: 'manager', active: true };
+  const expected = {
+    totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 1,
+    openTasksForInactiveOwners: 2,
+    agents: [{
+      id: otherId, displayName: 'Agent Two', email: 'agent2@example.test',
+      total: 1, active: 1, qualified: 1, closed: 0,
+      openTasks: 3, overdueTasks: 1, dueTodayTasks: 2
+    }]
+  };
+  const repo = createLeadScopeRepository({
+    async query(sql, values) { captured = { sql, values }; return { rows: [{
+      totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 1,
+      openTasksForInactiveOwners: 2,
+      agents: expected.agents
+    }] }; }
+  });
+  assert.deepEqual(await repo.getManagerWorkloadSummary(manager), expected);
+  assert.deepEqual(captured.values, [agentId]);
+  assert.match(captured.sql, /task_counts AS/);
+  assert.match(captured.sql, /JOIN key_leads AS l ON l\.lead_id\s*=\s*t\.lead_id/);
+  assert.match(captured.sql, /t\.assigned_to/);
+  assert.match(captured.sql, /t\.status\s*=\s*'open'/);
+  assert.match(captured.sql, /transaction_timestamp\(\)/);
+  assert.match(captured.sql, /date_trunc\('day', transaction_timestamp\(\)\)/);
+  assert.match(captured.sql, /openTasksForInactiveOwners/);
+  assert.doesNotMatch(captured.sql, /key_contacts|contact_name|contact_phone|contact_email|t\.title|t\.description|t\.id/);
+});
+
 test('manager workload summary rejects non-manager and inactive principals before database access', async () => {
   let calls = 0;
   const repo = createLeadScopeRepository({ async query() { calls++; return { rows: [] }; } });
