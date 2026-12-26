@@ -139,16 +139,6 @@ test('document and lifecycle read routes are wired through the scoped repositori
   assert.match(proxy, /document-items/);
   assert.match(proxy, /lifecycle/);
 });
-\), methods: new Set\(\['GET',\s*'POST'\]\)/);
-
-  const uiStart = ui.indexOf("const reassignSelect = event.target.closest('[data-crm-reassign]')");
-  const uiEnd = ui.indexOf("const select = event.target.closest('[data-crm-assign]')", uiStart);
-  const reassignmentUi = ui.slice(uiStart, uiEnd);
-  assert.match(reassignmentUi, /expectedCurrentAssigneeId: currentAgentId/);
-  assert.match(reassignmentUi, /taskHandoffs:/);
-  assert.doesNotMatch(reassignmentUi, /bookingAgentId|booking_agent_id/);
-});
-
 test('document register and lifecycle reads follow the current lead assignee for lists and details', () => {
   const documents = read('../src/deal-document-register-repository.mjs');
   const lifecycle = read('../src/deal-lifecycle-repository.mjs');
