@@ -27,7 +27,7 @@ test('first-slice CRM navigation and reads are role-scoped through Event Core en
   assert.match(workspace, /\/api\/crm\/tasks\?/);
   assert.match(workspace, /crmState\.user\.role === 'manager'/);
   assert.match(workspace, /Агент видит только назначенные ему лиды/);
-  assert.match(workspace, /\/api\/crm\/contacts\//);
+  assert.doesNotMatch(workspace, /\\/api\\/crm\\/contacts\\//, 'lead detail uses only the supported scoped lead endpoint');
 });
 
 test('agent interaction command records an employee-owned follow-up with an idempotency key', () => {
