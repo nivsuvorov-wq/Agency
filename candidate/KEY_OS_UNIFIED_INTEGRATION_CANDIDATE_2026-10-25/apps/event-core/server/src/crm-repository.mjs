@@ -161,6 +161,9 @@ export function createCrmRepository(pool) {
           return result;
         }
 
+        if (currentStatus === 'closed' && targetStatus === 'in_progress' && role !== 'manager') {
+          throw forbidden('status_reopen_manager_only');
+        }
         const allowed =
           (currentStatus === 'new' && targetStatus === 'in_progress') ||
           (currentStatus === 'in_progress' && targetStatus === 'closed') ||
