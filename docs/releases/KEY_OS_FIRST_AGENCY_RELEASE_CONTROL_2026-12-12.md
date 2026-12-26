@@ -9268,3 +9268,26 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Decision: first-slice provider/manual writer-to-lead/contact reader path is proven in PG16. Do not claim a complete contacts module or global reader cutover. Keep dormant readers explicitly out of the active path; no runtime reader changes, no legacy-index removal, no auto-merge, no policy/cutover approval. PR #219 remains Draft; main unchanged; Issue #33 remains open.
 
 **G405 result: ACTIVE_FIRST_SLICE_WRITER_TO_READER_PROJECTION_PG16_GREEN_22_24_26 / FAST_FEEDBACK_GREEN / DORMANT_LEGACY_READERS_INVENTORIED_NOT_ENABLED / BROAD_SOURCE_TREE_RED_UNRELATED_DEFERRED_CONTRACTS / NO_LEGACY_INDEX_RETIREMENT / CUTOVER_BLOCKED.**
+
+
+### G405 — contact identity writer matrix and validation policy boundary (2026-12-26)
+
+- Added the source-backed provider/manual/shared-normalizer/schema/migration/preflight matrix to `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md` §16.
+- Provider ingress and manual intake currently differ: provider uses transform-only identity normalization; manual intake applies a 5–20 normalized-digit guard and basic email-shape regex before DB access. Tests characterize both paths; no behavior is declared normative.
+- SQL 001 uses digit-only phone key and lower(email) without trim; migration 007 applies RU-specific 7/8 normalization and fails on collisions; migration 026 backfills `ru-v1` phone and `email-v1` lower(trim(email)) points without merging contacts.
+- Validation donor review: libphonenumber-js (MIT) distinguishes possible length from metadata-backed validity and requires country/metadata policy; validator.js (MIT) has configurable email syntax rules, while `normalizeEmail` is not validation and can change local-part case. Neither dependency adopted.
+- Keep `formatValidation: not_performed`; owner must decide phone country/default region, extensions, possible-vs-valid strictness and email syntax policy. No runtime policy change, no validator dependency, no cutover.
+
+**G405 exit result: WRITER_MATRIX_SOURCE_BACKED / PROVIDER_MANUAL_DIVERGENCE_CHARACTERIZED / VALIDATION_POLICY_UNAPPROVED / NO_DEPENDENCY / NO_RUNTIME_CHANGE / CUTOVER_BLOCKED.**
+
+### G406 — select next gap: operational lead status transitions (2026-12-26)
+
+- Selected the next evidence-backed first-agency gap: operational lead status cannot be changed after creation. This is separate from the implemented qualification command.
+- Corrected stale source claims: current manual lead creation hard-codes `status='new'`; the active qualification command changes only qualification fields. There is no operational status command, route, BFF entry or UI control.
+- Skills reviewed: adapt API design principles for a closed PATCH contract and explicit errors; reject Temporal/workflow engine for a single transactional state change; use Superpowers-derived planning/TDD/systematic-debugging/verification.
+- Donors: NextCRM MIT source review provides role-scoped write guards and negative-path test patterns, but its generic status-ID update does not enforce a legal transition graph. Twenty has no native operational lead state machine in the reviewed tree and license metadata is NOASSERTION. Frappe CRM is AGPL-3.0 and not source-reviewed; NOIR is not sufficiently mature/independently verified. No code/dependency adopted.
+- Full research: `docs/development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md`. The existing `new → in_progress → closed` graph and manager-only reopen remain design-only. Owner-approved meaning of `closed` does not approve transition edges, close reason, reopen rules or open-task disposition.
+- **Next action:** obtain owner approval/correction of the operational status transition package before any implementation. No route, migration, test or UI should be added until that decision exists. Contact identity remains cutover-blocked by Issue #33; broad Source Tree remains red.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G406 exit result: NEXT_MVP_GAP_EVIDENCED / SOURCE_GAP_CONFIRMED / SKILLS_REVIEWED / DONORS_SCREENED / NO_CODE_ADOPTED / OWNER_DECISION_REQUIRED / NO_IMPLEMENTATION / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
