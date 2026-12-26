@@ -29,7 +29,7 @@ const lead = {
   source: 'Browser acceptance fixture',
   channel: 'website',
   interest: 'Квартира, две комнаты',
-  contact_name: 'Тестовый клиент',
+  contact_name: 'Квартира, две комнаты',
   contact_phone: '+7 900 000-00-01',
   contact_email: 'client.browser@example.test',
   responsible_user_id: null,
@@ -203,7 +203,7 @@ try {
   await managerPage.locator('.crm-workspace').waitFor({ state: 'visible' });
   await managerPage.getByRole('heading', { name: 'Лиды' }).waitFor();
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
-  await managerPage.getByRole('heading', { name: 'Тестовый клиент' }).waitFor();
+  await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor();
 
   const managerLeadText = await managerPage.locator('.crm-workspace').innerText();
   assert.equal(managerLeadText.includes(lead.contact_phone), false, 'manager UI must not expose the customer phone');
