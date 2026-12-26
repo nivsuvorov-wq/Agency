@@ -29,6 +29,7 @@ run_crm() {
     tests/authz.test.mjs \
     tests/crm-http.test.mjs \
     tests/crm-repository.test.mjs \
+    tests/lead-status-transition.test.mjs \
     tests/first-crm-lifecycle-http-contract.test.mjs
   cd "$LOCAL_ADMIN"
 }
