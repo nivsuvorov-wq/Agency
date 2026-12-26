@@ -873,6 +873,11 @@ test('lead qualification mutation requires CSRF, named permission and trusted sc
     method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
     body: { qualificationStatus: 'disqualified', disqualificationReason: '' }
   })).status, 400);
+  const spoofedActor = harness({ crmRepository, authorizeAction });
+  assert.equal((await spoofedActor.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified', actorId: otherId }
+  })).status, 400, 'client-supplied actor identity is rejected');
   assert.equal(calls.length, 1, 'rejected requests must not reach the repository');
 });
 
