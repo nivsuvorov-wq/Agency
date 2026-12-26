@@ -112,3 +112,9 @@ test('review case stores aggregate counts and candidate IDs, never contact PII',
   assert.ok(!JSON.stringify(client.calls).includes('buyer@example.test'));
   assert.deepEqual(await findContactIdentityReviewForLead(client, leadId), { id: reviewCaseId, status: 'open' });
 });
+
+
+test('email-v1 is a normalization transform, not an email syntax validator', () => {
+  assert.equal(normalizeContactEmail('  NOT-AN-EMAIL  '), 'not-an-email');
+  assert.equal(normalizeContactEmail('buyer@example.test'), 'buyer@example.test');
+});
