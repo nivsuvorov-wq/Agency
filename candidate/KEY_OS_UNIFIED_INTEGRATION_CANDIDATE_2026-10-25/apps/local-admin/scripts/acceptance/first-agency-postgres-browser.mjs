@@ -152,8 +152,24 @@ try {
   await managerPage.locator('[data-crm-assignment-preview]').click();
   const firstAssignmentForm = managerPage.locator('#crmAssignForm');
   await firstAssignmentForm.waitFor({ state: 'visible' });
+  const firstAssigneeId = await firstAssignmentForm.locator('[name="targetAgentId"]').inputValue();
+  assert.match(firstAssigneeId, /^[0-9a-f-]{36}$/i, 'manager must select a concrete active agent');
   await firstAssignmentForm.locator('[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 02' });
+  const firstAssignmentResponsePromise = managerPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads/' + leadId + '/assignment') &&
+    response.request().method() === 'POST'
+  );
   await firstAssignmentForm.locator('button[type="submit"]').click();
+  const firstAssignmentResponse = await firstAssignmentResponsePromise;
+  assert.equal(firstAssignmentResponse.status(), 201, 'Event Core must accept the manager assignment');
+  const persistedAssignment = await managerPage.evaluate(async id => {
+    const response = await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/assignment', {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin'
+    });
+    const body = await response.json();
+    return response.ok ? body.item?.currentAssigneeId : null;
+  }, leadId);
+  assert.equal(persistedAssignment, firstAssigneeId, 'manager assignment must persist for the selected agent');
   await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
 
   const agentContext = await browser.newContext();
