@@ -15,6 +15,8 @@ on:
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-record-tab-deep-link.test.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-list-request-sequence.test.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-reassignment-ui-contract.test.mjs'
       - '.github/workflows/key-os-lead-record-workspace.yml'
   workflow_dispatch:
 
@@ -53,4 +55,4 @@ jobs:
         run: node --check public/app.js && node --check src/event-core-auth-proxy.mjs
       - name: Run BFF and record tab contracts
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: node --test tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs
+        run: node --test tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs tests/lead-list-request-sequence.test.mjs tests/lead-reassignment-ui-contract.test.mjs
