@@ -142,7 +142,7 @@ test('task list ignores stale responses after navigation to another workspace vi
 test('manager workload ignores stale responses after navigation to another view', async () => {
   const workspace = await read('../public/crm-ui.js');
   assert.match(workspace, /workloadRequestSequence: 0/);
-  assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?const requestSequence = \+\+crmState\.workloadRequestSequence[\s\S]*?const isCurrent = \(\) => requestSequence === crmState\.workloadRequestSequence && crmState\.view === 'workload'[\s\S]*?await crmLoadLeads\(\);[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?await crmRequest\('\/api\/crm\/agents\?limit=100'\);[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?crmRenderWorkload\(\)/);
+  assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?const requestSequence = \+\+crmState\.workloadRequestSequence[\s\S]*?const isCurrent = \(\) => requestSequence === crmState\.workloadRequestSequence && crmState\.view === 'workload'[\s\S]*?if \(!await crmLoadLeads\(\)\) return;[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?await crmRequest\('\/api\/crm\/agents\?limit=100'\);[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?crmRenderWorkload\(\)/);
   assert.match(workspace, /async function crmSetView\(view\)[\s\S]*?crmState\.workloadRequestSequence \+= 1;[\s\S]*?crmState\.view = view/);
   assert.match(workspace, /if \(crmState\.view === 'leads'\) crmRenderLeads\(\)/);
 });
