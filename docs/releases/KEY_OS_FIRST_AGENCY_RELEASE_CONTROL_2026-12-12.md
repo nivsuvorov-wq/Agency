@@ -8429,3 +8429,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G349 exit result: STALE_TASK_LIST_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_PENDING_RUN_51933404573 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G350 — manager workload navigation race guarded (2026-12-26)
+
+- Found a first-slice manager UI race in `crmLoadWorkload`: the multi-step lead-pagination and agent-directory request chain could finish after navigation to another view and render the workload over that newer view. The lead fetch could also render the lead list transiently while the workload view was selected.
+- Added a dedicated `workloadRequestSequence`; each manager workload load checks that its sequence is current and the selected view remains `workload` after every awaited stage. View transitions invalidate outstanding workload requests. Errors from stale workload requests no longer replace the current screen.
+- Lead-list loading now renders the lead list only when the selected view is actually `leads`; it can still populate shared lead data for the manager workload without replacing that screen.
+- Added a focused CRM UI contract test covering workload sequence checks, navigation invalidation, and conditional lead-list rendering.
+- Code commit: `5cb88d76e29756789a5fec39a5f97e2c9759c84e`; test commit: `fd47adf232cb2a711ac02bfb368836ab99d75fe6`. Both files were fetched again at the latest PR head and the expected guards/test are present.
+- No workflow run was returned for the test commit at inspection time; G350 is **not CI-verified**. Earlier G349 run `51933404573` remained pending at last recorded check; G348 run `51933291318` was cancelled. No claim of CI success.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G350 exit result: STALE_MANAGER_WORKLOAD_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_STARTED_OR_NOT_RETURNED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
