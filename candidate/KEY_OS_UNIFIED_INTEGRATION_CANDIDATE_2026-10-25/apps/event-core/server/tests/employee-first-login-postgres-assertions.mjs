@@ -130,8 +130,10 @@ export async function assertEmployeeFirstLoginLifecycle(client, pool) {
     [created.userId]
   );
   assert.equal(challenge.rowCount, 1);
-  assert.equal(challenge.rows[0].token_hash, challengeHash, 'only a SHA-256 challenge hash is stored');
-  assert.notEqual(challenge.rows[0].token_hash, firstLogin.body.challengeToken);
+  assert.ok(Buffer.isBuffer(challenge.rows[0].token_hash));
+  assert.equal(challenge.rows[0].token_hash.length, 32);
+  assert.equal(challenge.rows[0].token_hash.toString('hex'), challengeHash, 'only the 32-byte SHA-256 challenge hash is stored');
+  assert.notEqual(challenge.rows[0].token_hash.toString('utf8'), firstLogin.body.challengeToken);
   assert.equal(Number(challenge.rows[0].credential_version), Number(initialCredential.rows[0].version));
   assert.ok(new Date(challenge.rows[0].expires_at).getTime() > Date.now());
   assert.ok(new Date(challenge.rows[0].expires_at).getTime() <= Date.now() + 11 * 60 * 1000);
