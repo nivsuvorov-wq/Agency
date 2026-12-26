@@ -1,5 +1,8 @@
 # KEY OS — Lead Lifecycle Command Contract v0.1
 
+> **HISTORICAL DRAFT — SUPERSEDED (2026-12-26).** This 2026-12-11 proposal was based on an earlier branch and contains unapproved transition edges/reason rules. Do not use it as the current business contract or implementation instruction. The later owner-approved lifecycle semantics are recorded in [Lead Lifecycle Contract Draft, 2026-12-13](KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md); the subsequent owner approval and candidate implementation/acceptance evidence are recorded in G407 in the [Release Control History Archive](../releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_2026-12-26.md). Refresh the live Release Control and PR state before implementation. This file is retained because historical audit/baseline documents link to it; it is provenance, not an active spec.
+
+
 **Date:** 2026-12-11  
 **Status:** implementation contract draft / static source grounded  
 **Target:** one own agency; Event Core is the only CRM write owner  
