@@ -46,6 +46,7 @@ function crmShell() {
       <aside class="crm-sidebar">
         <p class="crm-nav-caption">РАБОТА</p>
         <button type="button" class="crm-nav-item ${crmState.view === 'leads' ? 'active' : ''}" data-crm-view="leads">Лиды</button>
+        ${manager ? `<button type="button" class="crm-nav-item ${crmState.view === 'workload' ? 'active' : ''}" data-crm-view="workload">Нагрузка по лидам</button>` : ''}
         ${manager ? '' : `<button type="button" class="crm-nav-item ${crmState.view === 'tasks' ? 'active' : ''}" data-crm-view="tasks">Мои задачи</button>`}
         <div class="crm-sidebar-note">Данные загружаются из Event Core. Доступ к записям ограничен ролью и назначением.</div>
       </aside>
@@ -113,6 +114,44 @@ function crmRenderTasks() {
       <article class="crm-task-row"><div><strong>${crmEscape(task.title)}</strong><small>${crmEscape(task.description || 'Без описания')} · срок: ${crmEscape(crmDate(task.due_at))}</small></div>
       <div class="crm-task-actions"><span class="crm-status">${crmEscape(task.status)}</span>${task.status === 'open' && task.assigned_to === crmState.user.id ? `<button class="crm-button crm-small" data-crm-task-complete="${crmEscape(task.id)}">Завершить</button>` : ''}</div></article>`).join('')}</div>` : '<section class="crm-panel"><p>Открытых задач пока нет.</p></section>'}
     ${crmState.taskBefore ? '<button type="button" class="crm-button crm-secondary" data-crm-more-tasks>Загрузить ещё</button>' : ''}`;
+}
+
+function crmRenderWorkload() {
+  const main = document.querySelector('#crmMain');
+  if (crmState.user?.role !== 'manager') return crmError('Сводка нагрузки доступна только менеджеру.');
+  const agents = Array.isArray(crmState.agents) ? crmState.agents : [];
+  const leads = Array.isArray(crmState.leads) ? crmState.leads : [];
+  const counts = agents.map(agent => {
+    const assigned = leads.filter(lead => lead.responsible_user_id === agent.id);
+    return {
+      agent,
+      total: assigned.length,
+      active: assigned.filter(lead => lead.status !== 'closed').length,
+      qualified: assigned.filter(lead => lead.qualification_status === 'qualified' || lead.status === 'qualified').length,
+      closed: assigned.filter(lead => lead.status === 'closed').length
+    };
+  });
+  const unassigned = leads.filter(lead => !lead.responsible_user_id).length;
+  const known = new Set(agents.map(agent => agent.id));
+  const inactiveOwners = leads.filter(lead => lead.responsible_user_id && !known.has(lead.responsible_user_id)).length;
+  const maxLeads = Math.max(1, ...counts.map(item => item.total));
+  const rows = counts.map(item => {
+    const name = item.agent.display_name || item.agent.displayName || item.agent.email || crmShortId(item.agent.id);
+    const width = Math.round(item.total / maxLeads * 100);
+    return '<article class="crm-workload-card"><div class="crm-workload-card-head"><strong>' + crmEscape(name) +
+      '</strong><span>' + item.total + ' лид.</span></div><div class="crm-workload-track"><span style="width:' + width + '%"></span></div>' +
+      '<div class="crm-workload-breakdown"><span>Активные: ' + item.active + '</span><span>Квалифицированы: ' + item.qualified +
+      '</span><span>Закрыты: ' + item.closed + '</span></div></article>';
+  }).join('');
+  main.innerHTML = '<div class="crm-heading"><div><p class="crm-eyebrow">АГЕНТСТВО</p><h1>Нагрузка по лидам</h1><p>Распределение лидов между активными агентами.</p></div><div class="crm-heading-actions"><button class="crm-button crm-secondary" data-crm-reload>Обновить</button><button class="crm-button" data-crm-view="leads">К лидам</button></div></div>' +
+    '<div class="crm-workload-summary"><article><span>Всего лидов</span><strong>' + leads.length + '</strong></article>' +
+    '<article><span>Без ответственного</span><strong>' + unassigned + '</strong></article>' +
+    '<article><span>У неактивных / неизвестных ответственных</span><strong>' + inactiveOwners + '</strong></article></div>' +
+    '<section class="crm-panel"><h2>По агентам</h2>' +
+    (rows || '<p class="crm-footnote">Активные агенты не найдены.</p>') +
+    '</section>' +
+    (crmState.leadBefore ? '<p class="crm-footnote">Показана первая часть списка лидов; загрузите список лидов полностью для точной сводки.</p>' : '') +
+    '<p class="crm-footnote">Сводка построена по лидам. Содержимое контактов и личные заметки не раскрываются; задачи агентов в эту сводку не входят.</p>';
 }
 
 function crmRenderLeadDetail(lead) {
@@ -397,10 +436,29 @@ async function crmAssignmentPreview() {
   }
 }
 
+async function crmLoadWorkload() {
+  if (crmState.user?.role !== 'manager') return crmLoadLeads();
+  try {
+    await crmLoadLeads();
+    let pages = 0;
+    while (crmState.leadBefore && pages < 20) {
+      await crmLoadLeads({ append: true });
+      pages += 1;
+    }
+    const data = await crmRequest('/api/crm/agents?limit=100');
+    crmState.agents = Array.isArray(data.items) ? data.items : [];
+    crmRenderWorkload();
+  } catch (error) {
+    crmError(error.message);
+  }
+}
+
 async function crmSetView(view) {
+  if (view === 'workload' && crmState.user?.role !== 'manager') view = 'leads';
   crmState.view = view;
   crmShell();
   if (view === 'tasks') await crmLoadTasks();
+  else if (view === 'workload') await crmLoadWorkload();
   else await crmLoadLeads();
 }
 
@@ -428,7 +486,7 @@ crmRoot?.addEventListener('click', async event => {
     if (view) return await crmSetView(view.dataset.crmView);
     if (lead) return await crmOpenLead(lead.dataset.crmLead);
     if (event.target.closest('[data-crm-back]')) return await crmLoadLeads();
-    if (event.target.closest('[data-crm-reload]') || event.target.closest('[data-crm-retry]')) return await (crmState.view === 'tasks' ? crmLoadTasks() : crmLoadLeads());
+    if (event.target.closest('[data-crm-reload]') || event.target.closest('[data-crm-retry]')) return await (crmState.view === 'tasks' ? crmLoadTasks() : crmState.view === 'workload' ? crmLoadWorkload() : crmLoadLeads());
     if (event.target.closest('[data-crm-create-lead]')) {
       crmState.createLeadOpen = !crmState.createLeadOpen;
       crmState.createLeadNotice = '';
