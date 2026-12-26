@@ -8349,3 +8349,13 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G342 exit result: CALENDAR_IDEMPOTENCY_FAILURE_ROOT_CAUSE_IDENTIFIED / DEFERRED_MIGRATION_AND_INCOMPLETE_HTTP_UI_CONTRACT / PRESERVE_TESTS / NO_UNSAFE_PARTIAL_IMPLEMENTATION / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G343 — marketing spend allocation failure classified as deferred finance feature (2026-12-26)
+
+- Compared the two failing allocation contracts in `crm-marketing-spend-repository.test.mjs` with the current repository at `8460b921abd42baa4134247ba1891c228776e3c9`. The active repository exposes only `list` and `create`; it has no `allocateToExpense` method. The tests expect a manager-scoped allocation command with canonical expense validation, stable idempotency and a write to `key_marketing_spend_expense_allocations`.
+- The allocation table migration 077 exists only under `sql/deferred/pr154/`; it is not in the active canonical migration chain. The design documents distinguish marketing-spend-to-expense allocation from payment evidence and from the payable/settlement ledger. This is an incomplete finance feature, not a defect in the decimal amount validator fixed in G341.
+- Safe disposition for the current first-slice CRM MVP: leave marketing expense allocation deferred. Do not add a repository method that references an inactive table, and do not activate migration 077 without completing finance route, authorization, audit, idempotency, reconciliation semantics and PostgreSQL acceptance as one vertical feature.
+- The two allocation tests remain intact and failing in the broad suite; no tests were removed, skipped, weakened, filtered or quarantined. No production code changed in this increment; `main` remains unchanged. PR #219 remains Draft/Open/Unmerged.
+
+**G343 exit result: MARKETING_EXPENSE_ALLOCATION_ROOT_CAUSE_IDENTIFIED / DEFERRED_FINANCE_MIGRATION_077 / DECIMAL_VALIDATION_FIX_UNAFFECTED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
