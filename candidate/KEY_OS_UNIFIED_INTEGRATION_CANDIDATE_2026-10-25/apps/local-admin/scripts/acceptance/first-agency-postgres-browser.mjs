@@ -351,11 +351,6 @@ try {
   await successorContext.close();
   await agentContext.close();
   await managerContext.close();
-
-  await intakeAgentContext.close();
-  await successorContext.close();
-  await agentContext.close();
-  await managerContext.close();
   console.log('PASS: Chromium manager-to-agent journey against the real Event Core HTTP server and isolated PostgreSQL 16 schema.');
 } catch (error) {
   console.error('First-agency PostgreSQL browser acceptance failed:', error);
