@@ -133,6 +133,33 @@ try {
   await managerPage.locator('#loginSubmit').click();
   await managerPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
   await managerPage.locator('#crmMain .crm-lead-row').first().waitFor({ state: 'visible' });
+
+  // Manager creates a new purchase lead through the authenticated CRM form and real PostgreSQL-backed Event Core route.
+  await managerPage.locator('[data-crm-create-lead]').click();
+  const manualLeadForm = managerPage.locator('#crmFirstSliceCreateLeadForm');
+  await manualLeadForm.waitFor({ state: 'visible' });
+  await manualLeadForm.locator('[name="name"]').fill('PostgreSQL Manual Lead');
+  await manualLeadForm.locator('[name="phone"]').fill('+7 999 900-00-06');
+  await manualLeadForm.locator('[name="email"]').fill('manual-' + leadId + '@example.test');
+  await manualLeadForm.locator('[name="source"]').fill('PostgreSQL browser acceptance');
+  await manualLeadForm.locator('[name="interest"]').fill('PostgreSQL manual lead acceptance');
+  const manualLeadResponsePromise = managerPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads') && response.request().method() === 'POST'
+  );
+  await manualLeadForm.locator('button[type="submit"]').click();
+  const manualLeadResponse = await manualLeadResponsePromise;
+  const manualLeadBody = await manualLeadResponse.json();
+  assert.equal(manualLeadResponse.status(), 201, 'manager manual lead creation must persist through Event Core');
+  const manualLeadId = manualLeadBody.item?.leadId;
+  assert.match(manualLeadId || '', /^[0-9a-f-]{36}$/i, 'manual lead creation must return a persisted lead ID');
+  await managerPage.locator('[data-crm-lead="' + manualLeadId + '"]').waitFor({ state: 'visible' });
+  const persistedManualLead = await managerPage.evaluate(async id => {
+    const response = await fetch('/api/crm/leads?limit=50', { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+    const body = await response.json();
+    return response.ok ? body.items?.find(item => item.lead_id === id) || null : null;
+  }, manualLeadId);
+  assert.equal(persistedManualLead?.interest, 'PostgreSQL manual lead acceptance');
+  assert.equal('contact_phone' in (persistedManualLead || {}), false, 'manager list projection must not expose contact phone');
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
 
@@ -196,6 +223,7 @@ try {
   await agentPage.locator('#loginSubmit').click();
   await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
+  assert.equal(await agentPage.locator('[data-crm-lead="' + manualLeadId + '"]').count(), 0, 'agent must not see an unassigned manager-created lead');
   await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await agentPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
 
