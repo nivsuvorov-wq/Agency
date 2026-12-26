@@ -4,6 +4,10 @@
 
 **Статус репозитория и продукта:** `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Код в `main` — интегрированный внутренний кандидат, а не подтверждённая production-система. Не использовать реальные данные клиентов и не выполнять production migrations без отдельного допуска.
 
+## Быстрый старт для нового рабочего сеанса
+
+Прочитать [оперативное состояние проекта](docs/PROJECT_STATE.md), затем открыть только актуальный пункт [Release Control](docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Не читать всю историческую документацию при каждом старте.
+
 ## Единственная точка управления
 
 [**KEY OS Release Control**](docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) — единственный актуальный документ очередности разработки, состояния задач, блокировок и критериев закрытия. Перед любой работой сначала читать его. Другие документы, PR descriptions, ветки и исторические аудиты не создают параллельный backlog.
@@ -52,7 +56,7 @@ The Source Manifest was refreshed at G258. Its top-level `audited_commit` is `c6
 
 - [Инженерный цикл разработки и тестирования](docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md) — уровни проверок, параллельный CI, диагностика ошибок и метрики.
 
-## Engineering transformation
+## Engineering workflow
 
-The [Engineering Transformation Plan](docs/development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md) governs donor research, component reuse and measured recursive improvement. Supporting documents: [Donor Evaluation Register](docs/development/KEY_OS_DONOR_EVALUATION_REGISTER.md), [Skills Governance](docs/development/KEY_OS_SKILLS_GOVERNANCE.md) and [Recursive Engineering Playbook](docs/development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md). These are engineering standards and research records, not a second backlog; Release Control remains the only task-order authority.
+The concise [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) is the operational standard for contract-first delivery, parallel work, testing and measurement. Detailed feedback-loop instructions, transformation plans, donor registers and skills governance are specialist references loaded only when relevant.
 
