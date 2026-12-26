@@ -8213,3 +8213,19 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 head at this entry: b14ba95c06c4095efa508cc8bdeea2610df25771; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G334 exit result: ATOMIC_OPEN_TASK_HANDOFF_IMPLEMENTED / ASSIGNED_AGENT_INTERACTION_HISTORY_IMPLEMENTED / MANAGER_AND_FORMER_AGENT_HISTORY_DENIED / POSTGRESQL_AND_CHROMIUM_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_STILL_FAILED_70_EVENT_CORE_PLUS_47_LOCAL_ADMIN_ON_NODE22 / PR219_DRAFT.**
+
+
+## G335 — 2026-12-26 — first-agency browser acceptance restored; broad suites remain red
+
+**Verified PR head:** `97bea08d70fcf6bf705af3cbaf21ffeabea1ce39` (base `72a5102943efe884ea0528a8b697bed54ad03550`). This entry records GitHub Actions run #51929690528 and integration audit #51929690577.
+
+- First-agency Chromium browser acceptance: **PASS** (job 160555650629). The manager-to-agent journey completed after narrowing the workload-to-leads navigation locator to `.crm-nav-item[data-crm-view="leads"]`; the previous selector matched three controls and failed Playwright strict mode.
+- Employee credential lifecycle + real PostgreSQL 16 browser acceptance: **PASS** (job 160555650565). Logs explicitly confirm 10-agent provisioning and activation, immutable username, one-time activation/reset, hash-only tokens, session revocation/offboarding, manager assignment, assigned-agent lead visibility, interaction and follow-up persistence, HIBP fail-closed retry, secret non-disclosure, and denial of former-assignee interaction without interaction/task/audit side effects.
+- First-agency CRM UI/BFF contract acceptance: **PASS** (job 160555650702).
+- Canonical Event Core/contact/assignment integration proof: **PASS** (run #51929690577, job 160555650589).
+- Event Core PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26 (jobs 160555650602, 160555650712, 160555650814). Local Admin PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26 (jobs 160555650794, 160555650730, 160555650690).
+- Agent provisioning focused tests: **PASS** on Node 22.23.4, 24 and 26 (jobs 160555650726, 160555650736, 160555650661). Native Argon2id and opaque-session checks also passed on the completed matrix jobs.
+- Full source-integrity/unit/build jobs: **FAILED** on Node 22.23.4, 24 and 26. The source-tree jobs completed archive integrity, reproducible archive and Event Core root regression/build steps successfully, but the Event Core server unit/contract suite and Local Admin unit/contract suite both failed. The observed failures span existing KPI/idempotency, attachment, calendar/catalogue, marketing, object-filter, workflow/outbox, booking/document lifecycle, page-layout and finance/request-sequence contracts. Local Admin failures include legacy finance/object-workspace/showing-editor loader expectations that are not mounted in the first-agency workspace. These are not treated as passing or waived; no tests were removed, skipped, weakened, filtered or quarantined.
+- The first-agency acceptance slice is verified, but the broad regression matrix remains a release blocker. Do not mark the product production-ready or merge this PR. Continue reconciling failures by active runtime scope and preserve all security and first-agency acceptance tests.
+
+**G335 exit result: FIRST_AGENCY_CHROMIUM_PASS / CREDENTIAL_AND_POSTGRES_BROWSER_ACCEPTANCE_PASS / UI_BFF_AND_INTEGRATION_AUDIT_PASS / POSTGRES16_NODE22_24_26_PASS / BROAD_EVENT_CORE_AND_LOCAL_ADMIN_SUITES_FAILED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
