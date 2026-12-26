@@ -2272,8 +2272,8 @@ try {
   await assertCrmRelationalIntegrity();
   await assertContactScope();
   await assertLeadScopeIsolation();
-  await assertTaskStatusAuditAtomicity();
   await assertLeadQualificationAtomicity();
+  await assertTaskStatusAuditAtomicity();
   await assertAuditLedgerAppendOnly();
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
