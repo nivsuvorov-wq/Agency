@@ -9719,3 +9719,23 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Do not turn the remaining inventory into a new broad audit: start with obvious duplicated authority and mandatory-read rules; preserve unique technical specifications, source inventories, skills provenance and historical evidence.
 
 **Next action:** inspect CI for the final G419 documentation commit, then classify only the highest-impact documentation overlaps; keep main unchanged and PR #219 Draft.
+
+
+### G419 initial documentation inventory — 2026-12-26
+
+| Document group | Disposition | Reason |
+|---|---|---|
+| `docs/PROJECT_STATE.md` | CANONICAL STARTUP SUMMARY | Compact navigation and invariants; no independent backlog. |
+| This Release Control | CANONICAL WORK ORDER | Sole source for task order, gates, blockers and release state. Historical evidence remains in place. |
+| `AGENTS.md` | CANONICAL REPOSITORY INSTRUCTIONS | Reads Project State and only task-relevant evidence. |
+| `KEY_OS_ENGINEERING_GUIDE.md` | CANONICAL ENGINEERING PROCESS | Condensed operating rules; default process reference. |
+| `KEY_OS_DEVELOPER_FEEDBACK_LOOP.md` | SPECIALIST REFERENCE | Detailed commands, CI topology and diagnostic implementation; not routine startup reading. |
+| `KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md` | STRATEGY REFERENCE | Donor/skills strategy and recursive-improvement rationale; not a backlog or routine startup reading. |
+| `KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md` | SUPERSEDED HISTORICAL REFERENCE | File explicitly marks itself superseded on 2026-12-14; retain provenance, do not use as control. |
+| `KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md` | HISTORICAL DRAFT / RECONCILIATION CANDIDATE | Old branch and stale pre-approval state appear in its body; compare with the later owner-approved lifecycle draft and live implementation before deciding archive/retention. |
+| `KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md` | SPECIALIST BUSINESS-CONTRACT REFERENCE | Contains owner-approved semantics plus implementation gates; load only for lifecycle work. |
+| Dated donor/skills research and pilot reports | SPECIALIST EVIDENCE | Retain exact provenance and findings; load only when Release Control selects that domain. |
+| `KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md` | SPECIALIST EXECUTION REFERENCE | Detailed current research sequence; Release Control remains the sole authority for whether/when it is active. |
+
+**No historical source, skill report, architecture record or test was deleted in this pass.** The lifecycle command contract is a candidate for archival only after checking inbound references and confirming that its unique decisions/evidence are preserved. Do not delete it based on its age alone.
+
