@@ -52,7 +52,8 @@ try {
     '017_lead_assignment.sql',
     '018_employee_mfa_state.sql',
     '022_lead_request_type_purchase.sql',
-    '026_contact_identity_review.sql'
+    '026_contact_identity_review.sql',
+    '028_lead_lifecycle_version.sql'
   ];
   for (const migration of migrations) {
     const source = await readFile(new URL('../sql/' + migration, import.meta.url), 'utf8');
