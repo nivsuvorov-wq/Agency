@@ -1,7 +1,25 @@
+import { createHash } from 'node:crypto';
 import {
   prepareContactIdentityIntake,
   createContactIdentityReviewCase
 } from './contact-identity-intake.mjs';
+
+function providerSubmissionPayloadHash(lead) {
+  return createHash('sha256').update(JSON.stringify({
+    provider: lead.provider,
+    submissionId: lead.submissionId,
+    externalLeadId: lead.externalLeadId,
+    contact: lead.contact,
+    source: lead.source,
+    channel: lead.channel,
+    utm: lead.utm,
+    hasPaidAttribution: lead.hasPaidAttribution,
+    property: lead.property,
+    interestType: lead.interestType,
+    interest: lead.interest,
+    status: lead.status
+  })).digest('hex');
+}
 
 function touchFromLead(lead) {
   return {
@@ -38,10 +56,16 @@ export function createLeadRepository(pool) {
           [submissionLock]
         );
         const priorLead = await client.query(
-          'SELECT lead_id FROM key_leads WHERE provider=$1 AND submission_id=$2',
+          'SELECT lead_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider=$1 AND submission_id=$2',
           [lead.provider, lead.submissionId]
         );
+        const requestHash = providerSubmissionPayloadHash(lead);
         if (priorLead.rowCount) {
+          if (priorLead.rows[0].request_hash && priorLead.rows[0].request_hash !== requestHash) {
+            const error = new Error('provider_submission_idempotency_conflict');
+            error.code = 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT';
+            throw error;
+          }
           await client.query('COMMIT');
           return { duplicate: true, leadId: priorLead.rows[0].lead_id };
         }
@@ -68,7 +92,7 @@ export function createLeadRepository(pool) {
             lead.receivedAt, lead.source, lead.channel, lead.utm.source, lead.utm.medium,
             lead.utm.campaign, lead.utm.content, lead.utm.term, lead.utm.yclid,
             lead.utm.landingPage, lead.property, lead.interestType, lead.interest,
-            lead.status, JSON.stringify({ hasPaidAttribution: lead.hasPaidAttribution })
+            lead.status, JSON.stringify({ hasPaidAttribution: lead.hasPaidAttribution, requestHash })
           ]
         );
 
