@@ -691,7 +691,7 @@ async function assertLeadQualificationAtomicity() {
     `INSERT INTO key_leads
        (lead_id, contact_id, provider, submission_id, received_at, status, qualification_status,
         disqualification_reason, responsible_id, responsible_user_id)
-     VALUES ($1,$2,'qualification-test',$3,now(),'in_progress','pending','',$4::text,$4::uuid)`,
+     VALUES ($1,$2,'qualification-test',$3,now(),'new','pending','',$4::text,$4::uuid)`,
     [leadId, contactId, `qualification-${randomUUID()}`, agentId]
   );
 
@@ -711,7 +711,7 @@ async function assertLeadQualificationAtomicity() {
        FROM key_leads WHERE lead_id=$1`,
     [leadId]
   );
-  assert.equal(persisted.rows[0].status, 'in_progress',
+  assert.equal(persisted.rows[0].status, 'new',
     'qualification mutation must not change the operational lead status');
   assert.equal(persisted.rows[0].qualification_status, 'disqualified');
   assert.equal(persisted.rows[0].disqualification_reason, disqualificationReason);
