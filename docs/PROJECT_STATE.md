@@ -36,7 +36,7 @@
 - Keep main unchanged and PRs unmerged unless separately authorized. No deployment, production migration, or real-data use by inference.
 
 ## Current repository/release pointers
-- PR #219 is OPEN / DRAFT / UNMERGED on `feat/agent-provisioning-clean-main`; last verified head recorded in this context: `4de64ea16429b21db71533e22a8453182577bdba`; base: `main`. Always refresh live PR metadata before work.
+- PR #219 is OPEN / DRAFT / UNMERGED on `feat/agent-provisioning-clean-main`. Its head changes as documentation and implementation commits land; always refresh live PR metadata and exact head/base SHAs before work.
 - Buyer Matching work added to browser acceptance without sufficiently verifying production UI/API contracts. Treat its readiness as UNPROVEN; inspect actual implementation and exact current diff before retaining or extending those changes.
 - The Release Control's recorded active product workstream is Main-first development (Owner amendment 2026-12-25); its exact next action and current status must be refreshed from the live Release Control before product implementation.
 - Current documentation simplification is a process-maintenance task requested by the owner; it does not authorize product-code changes, merge, or deployment.
