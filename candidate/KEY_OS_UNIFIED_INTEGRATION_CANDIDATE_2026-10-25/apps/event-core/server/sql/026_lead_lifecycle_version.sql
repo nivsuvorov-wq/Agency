@@ -1,6 +1,5 @@
 -- KEY OS Event Core migration 026: independent optimistic concurrency for lead work status.
 -- Existing assignment_version remains owned by assignment/handoff commands.
-BEGIN;
 
 ALTER TABLE key_leads
   ADD COLUMN IF NOT EXISTS lifecycle_version bigint NOT NULL DEFAULT 1;
@@ -29,4 +28,3 @@ CREATE TABLE IF NOT EXISTS key_lead_status_commands (
   PRIMARY KEY (actor_id, request_id)
 );
 
-COMMIT;
