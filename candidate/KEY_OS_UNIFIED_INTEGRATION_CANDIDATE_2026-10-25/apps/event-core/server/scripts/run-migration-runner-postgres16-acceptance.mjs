@@ -92,6 +92,7 @@ try {
   // then force a syntax failure in 026. Its DDL and ledger row must both roll back.
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
   let rollbackRefused = false;
+  let rollbackError = null;
   try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
     const finalMigrationPath = path.join(rollbackFixtureDir, '026_contact_identity_review.sql');
@@ -108,9 +109,12 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
+      rollbackError = error.message;
       rollbackRefused = /026_contact_identity_review\.sql failed; transaction rolled back/.test(error.message);
     }
-    if (!rollbackRefused) throw new Error('Runner did not report the deliberately failing final migration.');
+    if (!rollbackRefused) {
+      throw new Error('Runner did not report the deliberately failing final migration; observed: ' + (rollbackError || 'no error was thrown'));
+    }
     const rollbackState = await migrationClient.query(`
       SELECT
         (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
