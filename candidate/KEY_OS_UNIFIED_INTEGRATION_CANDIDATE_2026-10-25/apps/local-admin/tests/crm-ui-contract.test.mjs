@@ -68,6 +68,15 @@ test('agent interaction command records an employee-owned follow-up with an idem
   assert.match(workspace, /x-csrf-token/);
 });
 
+test('assigned agents receive a scoped interaction timeline while manager detail omits it', () => {
+  assert.match(workspace, /crmInteractionTimeline/);
+  assert.match(workspace, /crmLoadInteractions\(id\)/);
+  assert.match(workspace, /\/interactions\?limit=100/);
+  assert.match(workspace, /crmState\.user\?\.role !== 'agent'/);
+  assert.match(workspace, /crmEscape\(item\.notes\)/);
+  assert.match(workspace, /crmEscape\(item\.outcome/);
+});
+
 test('manager reassignment requires an explicit recipient for every open task', () => {
   assert.match(workspace, /\/assignment/);
   assert.match(workspace, /taskHandoffs = tasks\.map/);
