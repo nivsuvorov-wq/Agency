@@ -205,13 +205,15 @@ async function crmLoadLeads({ append = false } = {}) {
   if (before) query.set('before', before);
   try {
     const data = await crmRequest('/api/crm/leads?' + query.toString());
-    if (requestSequence !== crmState.leadRequestSequence) return;
+    if (requestSequence !== crmState.leadRequestSequence) return false;
     const rows = Array.isArray(data.items) ? data.items : [];
     crmState.leads = append ? [...crmState.leads, ...rows] : rows;
     crmState.leadBefore = rows.length === 50 ? rows[rows.length - 1].received_at + '|' + rows[rows.length - 1].lead_id : null;
     if (crmState.view === 'leads') crmRenderLeads();
+    return true;
   } catch (error) {
     if (requestSequence === crmState.leadRequestSequence) throw error;
+    return false;
   }
 }
 
@@ -461,11 +463,11 @@ async function crmLoadWorkload() {
   const requestSequence = ++crmState.workloadRequestSequence;
   const isCurrent = () => requestSequence === crmState.workloadRequestSequence && crmState.view === 'workload';
   try {
-    await crmLoadLeads();
+    if (!await crmLoadLeads()) return;
     if (!isCurrent()) return;
     let pages = 0;
     while (crmState.leadBefore && pages < 20) {
-      await crmLoadLeads({ append: true });
+      if (!await crmLoadLeads({ append: true })) return;
       if (!isCurrent()) return;
       pages += 1;
     }
