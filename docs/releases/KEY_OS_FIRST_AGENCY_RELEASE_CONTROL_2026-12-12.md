@@ -8627,7 +8627,20 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Inspection of the active first-slice CRM request lifecycle after G358 found a related race in `crmLoadLeads()`: if a lead-list request rejected after the user navigated from Leads to Tasks, the request sequence was still current, so the catch re-threw the stale error. The delegated click handler then called `crmError()` and replaced the newly selected Tasks workspace with an obsolete lead-list error.
 - The lead loader now suppresses an error when its request was superseded or the active view is no longer `leads` or `workload`. Errors from the currently active Leads view and from an active manager Workload load still propagate to their existing handlers.
 - UI fix commit: `58e711731b67aee84730f9313841a7aa651891f9`; focused contract test commit: `daa1aeab19c0116ce3b543853f9b87a433114439`.
-- Pull-request workflow runs for the test commit are queued/pending at this entry; G362 is **not CI-verified** yet. No local test run is claimed.
+- G362 focused CRM fast contracts passed on Node 22.23.4/24/26 in workflow `51937174028` (all 9 jobs passed). In full workflow `51937174023`, CRM UI/BFF contract acceptance, Chromium, employee credential lifecycle/PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL acceptance on Node 22/24/26, provisioning, opaque-session and Argon2id focused jobs passed. The broad Local Admin suite exposed one stale source-contract assertion in `crm-ui-request-sequence.test.mjs` that still expected the pre-G362 catch condition; the G362 behavior test itself passed. That assertion was updated in G363. No local test run is claimed.
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G362 exit result: STALE_LEAD_LIST_ERROR_GUARDED / ACTIVE_VIEW_ERRORS_PRESERVED / FOCUSED_CONTRACT_ADDED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G363 — align lead-pagination contract with the new stale-view error guard (2026-12-26)
+
+- The G362 full source-tree run confirmed the new `crmLoadLeads()` guard and its dedicated contract test passed. It also exposed one additional assertion in the existing `crm-ui-request-sequence.test.mjs` that still required the old catch condition (`requestSequence === leadRequestSequence`) and therefore failed after the correct view-aware guard was introduced.
+- Updated that existing contract to require both behaviors: stale/superseded requests or requests outside Leads/Workload return without surfacing an error; failures in the active Leads/Workload views still propagate to their existing handlers. Cursor, keyset pagination, append behavior and stale-success checks remain asserted.
+- Test-only correction commit: `3e3523df2a564e5fa31cd19c57451e663f77fe5f`. No production behavior changed in G363.
+- New workflows for the correction are in progress/queued: source-tree CI `51937493690`, CRM integration proof `51937493682`, fast feedback `51937493839`, Local Admin auth/UI `51937493705`. G363 is not yet CI-verified.
+- G362 full run `51937174023` had all first-slice/browser/PostgreSQL/provisioning/security-focused jobs pass; only the three broad source-tree unit/build matrix jobs failed. Node 24 diagnostics show Event Core `880` tests / `813` pass / `67` fail; Local Admin `172` tests / `122` pass / `48` fail / `2` skipped. The additional Local Admin failure was this stale contract assertion; it is now corrected in G363. Remaining broad failures stay in the previously identified deferred legacy modules and are not removed or weakened.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G363 exit result: LEAD_PAGINATION_CONTRACT_ALIGNED / G362_FAST_FEEDBACK_9_OF_9_GREEN / G362_FIRST_SLICE_BROWSER_AND_POSTGRES_GATES_GREEN / STALE_ASSERTION_CORRECTED / G363_CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
