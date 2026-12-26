@@ -656,7 +656,14 @@ async function loadCrmWorkspace() {
         const tasks = await crmRequest('/api/crm/tasks?limit=50');
         crmState.tasks = Array.isArray(tasks.items) ? tasks.items : [];
       } else crmState.tasks = [];
-      if (!crmState.leads.some(item => item.lead_id === crmState.selectedLeadId)) crmState.selectedLeadId = crmState.leads[0]?.lead_id || null;
+      const urlState = readCrmUrlState();
+      if (urlState.recordId && !crmState.leads.some(item => item.lead_id === urlState.recordId)) {
+        try {
+          const selected = await crmRequest('/api/crm/leads/' + encodeURIComponent(urlState.recordId));
+          if (selected.item) crmState.leads.unshift(selected.item);
+        } catch { /* An inaccessible deep link falls back to the scoped lead list. */ }
+      }
+      restoreCrmWorkspaceUrlState();
     }
   } catch (error) {
     crmState.error = error.message;
@@ -665,14 +672,28 @@ async function loadCrmWorkspace() {
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
-  } finally { crmState.loading = false; renderCrmWorkspace(); if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId); }
+  } finally {
+    crmState.loading = false;
+    renderCrmWorkspace();
+    if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
+    if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
+    if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+  }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
+window.addEventListener('popstate', () => {
+  if (!crmState.user || crmState.view !== 'leads') return;
+  restoreCrmWorkspaceUrlState();
+  renderCrmWorkspace();
+  if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
+  if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+});
 document.addEventListener('click', event => {
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
     const nextView=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
     invalidateCrmWorkspaceReadRequests(nextView);
+    writeCrmWorkspaceUrlState();
     if(crmState.view==='catalog')loadRealEstateCatalog();
     else renderCrmWorkspace();
     return;
@@ -748,6 +769,18 @@ document.addEventListener('submit', async event => {
 
 
 document.addEventListener('click', async event => {
+  const recordTab = event.target.closest('[data-crm-record-tab]');
+  if (recordTab) {
+    const tab = recordTab.dataset.crmRecordTab;
+    const allowed = crmState.user?.role === 'agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
+    if (!allowed.includes(tab)) return;
+    crmState.recordTab = tab;
+    writeCrmUrlState();
+    renderCrmWorkspace();
+    if (tab === 'timeline') loadCrmLeadTimeline(crmState.selectedLeadId);
+    if (tab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+    return;
+  }
   const reassignButton = event.target.closest('[data-crm-reassign]');
   if (reassignButton) {
     const leadId = reassignButton.dataset.crmReassign;
@@ -796,8 +829,17 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); loadBuyerMatching(crmState.selectedLeadId); return; }
+  if (open) {
+    crmState.selectedLeadId = open.dataset.crmOpen;
+    crmState.recordTab = 'details';
+    writeCrmUrlState();
+    renderCrmWorkspace();
+    loadBuyerMatching(crmState.selectedLeadId);
+    return;
+  }
   if (event.target.closest('[data-bm-refresh]')) { loadBuyerMatching(crmState.selectedLeadId); return; }
+  if (event.target.closest('[data-crm-timeline-refresh]')) { loadCrmLeadTimeline(crmState.selectedLeadId); return; }
+  if (event.target.closest('[data-crm-relations-refresh]')) { loadCrmLeadRelations(crmState.selectedLeadId); return; }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
