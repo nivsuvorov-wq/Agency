@@ -1,5 +1,7 @@
 # Карта документации KEY / Agency
 
+> Начало рабочего сеанса: [Project State](PROJECT_STATE.md) → текущий пункт [Release Control](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Остальные материалы читать по необходимости, а не все подряд.
+
 **Тип документа:** curated navigation, не полный список всех файлов в `docs/`. Состав репозитория и snapshot counts см. в [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md). Статус функций — в Implementation Catalog; порядок работы — только в Release Control.
 
 ## Единая модель источников истины
@@ -28,6 +30,12 @@
 - [Architecture Decision Register](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) — решения и открытые архитектурные вопросы.
 - [Манифест продукта](../Манифест.md) — стратегическое видение, не реестр готовности функций.
 - [Рабочее соглашение](WORKING_AGREEMENT.md) — общие принципы взаимодействия; не задаёт отдельную очередь задач.
+
+## Инженерный процесс
+
+- [Engineering Guide](development/KEY_OS_ENGINEERING_GUIDE.md) — краткий обязательный стандарт разработки и тестирования.
+- [Developer Feedback Loop](development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md) — подробные команды и технические инструкции; reference, читать по необходимости.
+- [Engineering Transformation Plan](development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md) — стратегия и историческое обоснование; reference, не обязательное стартовое чтение.
 
 ## Текущие технические evidence-материалы
 
