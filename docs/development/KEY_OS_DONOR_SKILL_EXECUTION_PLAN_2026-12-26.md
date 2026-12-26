@@ -449,3 +449,8 @@ Test-first changes now return a per-dimension reconciliation partition: missing 
 ## 24. G400 — exact-head verification checkpoint
 
 The G399 exact-head workflows report Fast Feedback, Local Admin auth UI and integration compatibility audit successful. Event Core PG16 acceptance is green on Node 22.23.4/24/26 and contains the preflight reconciliation, deterministic-report, privacy and source/index immutability assertions; Local Admin PG16, migration runner, Chromium, CRM UI/BFF, opaque sessions, Argon2id and provisioning focused lanes also passed. Broad Source Tree failed on Node 22 and 24 with unrelated deferred Event Core and legacy Local Admin contract drift; extracted failure lines did not show a preflight-specific failure. Node 26 source matrix and credential lifecycle browser acceptance remained pending. Next: capture their final statuses without weakening the broad gate or diverting into unrelated legacy repair.
+
+
+## 25. G401 — final exact-head CI result
+
+The Source Tree run on code head `eff81fbdf36318c76314e31be5a05639076e4ce9` completed failed on Node 22.23.4, 24 and 26 with the same unrelated deferred Event Core and legacy Local Admin contract failures. Focused Event Core PG16 preflight acceptance passed on all three versions; employee credential browser acceptance passed; as did Local Admin PG16, migration runner, Chromium, CRM UI/BFF, opaque sessions, Argon2id, provisioning, Fast Feedback, auth UI and compatibility audit. No preflight-specific failure appeared in extracted logs. Overall Source Tree remains a release blocker. Keep tests/gates intact, do not implement deferred features without approval, and continue the validation-contract research before any migration-readiness decision.
