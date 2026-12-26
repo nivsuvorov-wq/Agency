@@ -179,16 +179,28 @@ async function assertRussianPhoneNormalization() {
       contact: { name: `Russian Phone ${index}`, phone: form.phone, email: form.email }
     }));
   }
-  const contacts = await client.query(
-    `SELECT count(*)::int AS n FROM key_contacts WHERE phone_key='9001234567'`
+  const points = await client.query(
+    `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
+     FROM key_contact_points WHERE kind='phone' AND normalized_value='9001234567'`
   );
-  assert.equal(contacts.rows[0].n, 1, 'three Russian phone formats must resolve to one contact');
+  assert.equal(points.rows[0].n, 3, 'all distinct enquiries preserve their own phone point');
+  assert.equal(points.rows[0].contacts, 3, 'shared phone identifiers remain representable across provisional contacts');
   const leads = await client.query(
     `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
      FROM key_leads WHERE provider='provider-ru-phone-normalization'`
   );
   assert.equal(leads.rows[0].n, 3, 'all distinct submissions must be retained');
-  assert.equal(leads.rows[0].contacts, 1, 'all three submissions must reference the same contact');
+  assert.equal(leads.rows[0].contacts, 3, 'distinct submissions must never be silently attached');
+  const reviews = await client.query(
+    `SELECT count(*)::int AS cases,
+            (SELECT count(*)::int FROM key_contact_identity_review_candidates c
+              JOIN key_contact_identity_review_cases r ON r.id=c.review_case_id
+             WHERE r.lead_id IN (SELECT lead_id FROM key_leads WHERE provider='provider-ru-phone-normalization')) AS candidates
+     FROM key_contact_identity_review_cases
+     WHERE lead_id IN (SELECT lead_id FROM key_leads WHERE provider='provider-ru-phone-normalization')`
+  );
+  assert.equal(reviews.rows[0].cases, 2, 'the second and third enquiries require human review');
+  assert.equal(reviews.rows[0].candidates, 3, 'all matched candidates are retained across both review cases');
 }
 
 async function assertRussianPhoneMigrationCollisionRollback() {
@@ -318,16 +330,30 @@ async function assertConcurrentContactCreation() {
   assert.equal(results.length, 2);
   assert.equal(results.filter((result) => !result.duplicate).length, 2);
   const contactCount = await client.query(
-    `SELECT count(*)::int AS n FROM key_contacts WHERE phone_key='9997776655'`
+    `SELECT count(DISTINCT contact_id)::int AS n FROM key_contact_points
+     WHERE kind='phone' AND normalized_value='9997776655'`
   );
-  assert.equal(contactCount.rows[0].n, 1, 'parallel submissions for one identity must create one contact');
+  assert.equal(contactCount.rows[0].n, 2, 'parallel distinct submissions each retain a provisional contact');
   const leadRows = await client.query(
     `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
      FROM key_leads WHERE provider='provider-concurrency'
        AND submission_id IN ('concurrent-submission-a','concurrent-submission-b')`
   );
   assert.equal(leadRows.rows[0].n, 2, 'both distinct submissions must be retained');
-  assert.equal(leadRows.rows[0].contacts, 1, 'both submissions must link to the same contact');
+  assert.equal(leadRows.rows[0].contacts, 2, 'distinct submissions must not silently share a contact');
+  const review = await client.query(
+    `SELECT count(*)::int AS cases, sum(candidate_count)::int AS candidates
+     FROM (
+       SELECT r.id, count(c.candidate_contact_id)::int AS candidate_count
+       FROM key_contact_identity_review_cases r
+       JOIN key_leads l ON l.lead_id=r.lead_id
+       LEFT JOIN key_contact_identity_review_candidates c ON c.review_case_id=r.id
+       WHERE l.provider='provider-concurrency'
+       GROUP BY r.id
+     ) scoped`
+  );
+  assert.equal(review.rows[0].cases, 1, 'the later concurrent submission receives a review case');
+  assert.equal(review.rows[0].candidates, 1, 'the matching first contact is retained as a review candidate');
 }
 
 async function assertConcurrentIdempotency() {
@@ -353,37 +379,42 @@ async function assertConcurrentIdempotency() {
 
 async function assertIdentityConflictDoesNotMerge() {
   const repository = createLeadRepository(scopedPool(freshSchema));
-  await client.query(
+  const existing = await client.query(
     `INSERT INTO key_contacts (name, phone, email)
      VALUES ('Identity A', '+7 999 111-00-01', 'identity-a@example.test'),
-            ('Identity B', '+7 999 111-00-02', 'identity-b@example.test')`
+            ('Identity B', '+7 999 111-00-02', 'identity-b@example.test')
+     RETURNING id, email`
   );
   const conflictLead = leadFixture({
     provider: 'provider-identity-conflict',
     submissionId: 'identity-conflict-submission',
     contact: { name: 'Do Not Merge', phone: '+7 999 111-00-01', email: 'identity-b@example.test' }
   });
-  await assert.rejects(
-    repository.acceptLead(conflictLead),
-    (error) => error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT'
-  );
+  const accepted = await repository.acceptLead(conflictLead);
+  assert.equal(accepted.duplicate, false, 'a conflicting identity submission remains a durable lead');
   const count = await client.query(
-    `SELECT count(*)::int AS n FROM key_leads
-     WHERE provider=$1 AND submission_id=$2`,
+    `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
+     FROM key_leads WHERE provider=$1 AND submission_id=$2`,
     [conflictLead.provider, conflictLead.submissionId]
   );
-  assert.equal(count.rows[0].n, 0, 'conflicting identity must not create a lead');
+  assert.equal(count.rows[0].n, 1, 'the new submission is retained');
+  assert.equal(count.rows[0].contacts, 1, 'the lead belongs to its own provisional contact');
+  const candidates = await client.query(
+    `SELECT candidate_contact_id, matched_kinds
+     FROM key_contact_identity_review_candidates c
+     JOIN key_contact_identity_review_cases r ON r.id=c.review_case_id
+     WHERE r.lead_id=$1 ORDER BY candidate_contact_id`,
+    [accepted.leadId]
+  );
+  assert.equal(candidates.rowCount, 2, 'phone-to-A and email-to-B matches are both preserved');
+  assert.deepEqual(candidates.rows.map(row => row.candidate_contact_id).sort(), existing.rows.map(row => row.id).sort());
+  assert.deepEqual(candidates.rows.map(row => row.matched_kinds).sort((a,b) => a[0].localeCompare(b[0])), [['email'], ['phone']]);
   const contacts = await client.query(
-    `SELECT name, phone, email FROM key_contacts
-     WHERE email IN ('identity-a@example.test','identity-b@example.test')
-     ORDER BY email`
+    `SELECT name, phone, email FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY email`,
+    [existing.rows.map(row => row.id)]
   );
   assert.equal(contacts.rowCount, 2, 'both source contacts must remain intact');
-  assert.deepEqual(
-    contacts.rows.map((row) => row.name).sort(),
-    ['Identity A', 'Identity B'],
-    'conflicting contacts must not be merged or overwritten'
-  );
+  assert.deepEqual(contacts.rows.map(row => row.name).sort(), ['Identity A', 'Identity B']);
 }
 
 
