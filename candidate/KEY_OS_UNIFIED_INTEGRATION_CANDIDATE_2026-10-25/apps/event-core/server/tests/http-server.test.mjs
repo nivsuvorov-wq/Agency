@@ -119,6 +119,78 @@ test('employee login uses a streaming byte limit and passes only the socket peer
   assert.equal(received.body.username, 'agent.one');
 });
 
+test('actual HTTP server dispatches bounded first-login password changes without creating a cookie', async (t) => {
+  let received = null;
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    employeeFirstLoginHandler: async request => {
+      received = request;
+      return { status: 200, body: { ok: true }, headers: { 'cache-control': 'no-store' } };
+    },
+    firstLoginMaxBodyBytes: 256
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const body = { challengeToken: 'T'.repeat(43), password: 'a-permanent-password-12' };
+  const response = await fetch(base + '/api/auth/first-login/change', {
+    method: 'POST',
+    headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal(response.headers.get('set-cookie'), null);
+  assert.deepEqual(received.body, body);
+  assert.equal(received.method, 'POST');
+  assert.match(received.requestId, /^[0-9a-f-]{36}$/i);
+  assert.equal(received.remoteAddress, '127.0.0.1');
+});
+
+test('actual HTTP server dispatches admin employee provisioning and dynamic temporary-password reissue paths', async (t) => {
+  const received = [];
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    employeeProvisionHandler: async request => {
+      received.push(request);
+      return { status: 201, body: { ok: true }, headers: { 'cache-control': 'no-store' } };
+    },
+    employeeProvisionMaxBodyBytes: 256
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const body = { username: 'new.agent', displayName: 'New Agent', email: null, role: 'agent', idempotencyKey: '123e4567-e89b-42d3-a456-426614174000' };
+  const created = await fetch(base + '/api/auth/employees', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  assert.equal(created.status, 201);
+  assert.deepEqual(received[0].body, body);
+  const reissued = await fetch(base + '/api/auth/employees/new.agent/temporary-password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(reissued.status, 201);
+  assert.deepEqual(received[1].body, {});
+  assert.match(received[1].url, /new\.agent\/temporary-password$/);
+  const oversized = await fetch(base + '/api/auth/employees', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'x', data: 'z'.repeat(300) })
+  });
+  assert.equal(oversized.status, 413);
+  assert.equal(received.length, 2);
+});
+
 test('actual HTTP server dispatches bounded JSON logout and preserves both clearing cookies', async (t) => {
   let received = null;
   const server = createKeyHttpServer({
