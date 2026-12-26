@@ -9322,3 +9322,39 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged; no production migration/deployment.
 
 **G408 result: STATUS_COMMAND_AND_UI_IMPLEMENTED_ON_CANDIDATE / TESTS_ADDED / EXACT_HEAD_CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G409 — GitHub write access restored; operational lead status verified (2026-12-26)
+
+**Access recovery**
+- GitHub write access for the primary `nivsuvorov-wq` connection was restored. Writes were verified by sequential commits to `feat/agent-provisioning-clean-main`; PR #219 head is `bd7c0ce489ec7fa74fb3077a449ba642f00c0a51`.
+- `main` remains at the PR base `72a5102943efe884ea0528a8b697bed54ad03550`; no merge, rebase or production deployment was performed.
+
+**G408 implementation verification and corrections**
+- Fixed the lead-status test harness SQL matcher so it actually recognizes `status='open'`; the close guard test can no longer pass because of a malformed regex.
+- Added HTTP-boundary validation for a non-empty operational close reason.
+- Updated PostgreSQL acceptance setup to apply the already-manifested migrations 027 and 028. Updated the employee-credential PostgreSQL browser acceptance setup to apply migration 028 as well; this prevents scoped lead reads from querying `lifecycle_version` before it exists.
+- Corrected acceptance expectations to preserve PostgreSQL `bigint` JSON string representation and to scope command-receipt counts to the lead under test.
+- Isolated the status close/reopen proof on its own assigned lead so the existing assigned-lead history and workload fixtures remain intact. Added the transition test file to the CRM fast-feedback lane.
+- These were test/contract corrections; no transition policy, authorization boundary, migration semantics or production runtime validation was relaxed.
+
+**Exact-head verification — PR #219 head `bd7c0ce489ec7fa74fb3077a449ba642f00c0a51`**
+- Fast Feedback run #383: CRM fast contracts **PASS** on Node 22.23.4, 24 and 26; provisioning fast contracts **PASS** on all three; combined parallel fast runner **PASS** on Node 24. The separate developer-container configuration job was still in progress at the last poll.
+- Local Admin authentication UI run #2435: **SUCCESS**.
+- First CRM cycle integration compatibility audit run #2372: **SUCCESS**.
+- Source Tree run #3565:
+  - Event Core PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26.
+  - Local Admin PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26.
+  - First-agency CRM UI/BFF contract acceptance: **PASS**.
+  - First-agency Chromium browser acceptance: **PASS**.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **PASS**.
+  - Migration runner PostgreSQL 16 acceptance: **PASS**.
+  - Agent provisioning focused tests, opaque-session tests and native Argon2id runtime checks: **PASS** across the Node 22.23.4 / 24 / 26 matrix.
+  - The broad source-integrity/unit/build matrix remains **FAILED** on all three Node versions because deferred/legacy Event Core and Local Admin contract families remain unresolved. These failures remain visible; no tests were deleted, skipped, weakened, filtered or quarantined to obtain the focused passes.
+
+**Release decision**
+- Operational lead status is implemented and verified for the first-agency path: agent/manager start, agent close with reason, manager-only reopen with reason, open-task close guard, independent lifecycle version, audit and idempotency receipts, UI/BFF/API and PostgreSQL/browser acceptance.
+- This does not certify deferred CRM subsystems or clear the broad source-integrity release blocker.
+- PR #219 remains **OPEN / DRAFT / UNMERGED**. Product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**. Do not merge without explicit owner approval.
+
+**G409 result: GITHUB_WRITE_ACCESS_RESTORED / LEAD_STATUS_FOCUSED_AND_PG16_BROWSER_GATES_PASS / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
