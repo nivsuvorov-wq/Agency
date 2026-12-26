@@ -684,3 +684,60 @@ test('buyer matching returns not found for a lead outside the repository scope',
   assert.equal(response.status, 404);
   assert.equal(response.body.error, 'not_found');
 });
+
+
+test('manager-only lead interaction timeline checks named permission and lead scope before reading', async () => {
+  const sequence = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => {
+      sequence.push(['authorize', action]);
+      return ['lead.read.agency', 'interaction.read.agency'].includes(action);
+    },
+    leadRepository: {
+      async getLeadForManager(_principal, id) { sequence.push(['lead', id]); return id === unassignedLeadId ? { lead_id: id } : null; }
+    },
+    crmRepository: {
+      async listLeadInteractionsForManager(_principal, id, options) {
+        sequence.push(['timeline', id, options]);
+        return [{ id: 'interaction-1' }];
+      }
+    }
+  });
+  const response = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions?limit=20` });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.items, [{ id: 'interaction-1' }]);
+  assert.deepEqual(sequence, [
+    ['authorize', 'lead.read.agency'],
+    ['authorize', 'interaction.read.agency'],
+    ['lead', unassignedLeadId],
+    ['timeline', unassignedLeadId, { limit: 20 }]
+  ]);
+});
+
+test('agents cannot read manager-only lead interaction timeline', async () => {
+  const agent = harness();
+  const response = await agent.handler({ method: 'GET', url: `/api/crm/leads/${leadId}/interactions` });
+  assert.equal(response.status, 403);
+});
+
+test('lead relations endpoint delegates to role-scoped repository for agents and managers', async () => {
+  const agent = harness({
+    crmRepository: {
+      async listLeadRelations(p, id) { return { lead_id: id, contact_name: p.role === 'agent' ? 'Client' : null, tasks: [] }; }
+    }
+  });
+  const agentResponse = await agent.handler({ method: 'GET', url: `/api/crm/leads/${leadId}/relations` });
+  assert.equal(agentResponse.status, 200);
+  assert.equal(agentResponse.body.item.contact_name, 'Client');
+
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    crmRepository: {
+      async listLeadRelations(p, id) { return { lead_id: id, contact_name: null, tasks: [] }; }
+    }
+  });
+  const managerResponse = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/relations` });
+  assert.equal(managerResponse.status, 200);
+  assert.equal(managerResponse.body.item.contact_name, null);
+});
