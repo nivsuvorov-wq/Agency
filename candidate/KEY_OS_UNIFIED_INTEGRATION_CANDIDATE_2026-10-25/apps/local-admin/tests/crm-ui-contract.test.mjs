@@ -31,7 +31,7 @@ test('first-slice CRM navigation and reads are role-scoped through Event Core en
   assert.match(workspace, /\/api\/crm\/me/);
   assert.match(workspace, /\/api\/crm\/leads\?/);
   assert.match(workspace, /\/api\/crm\/tasks\?/);
-  assert.match(workspace, /crmState\.user\.role === 'manager'/);
+  assert.match(workspace, /crmState\.user\?\.role === 'manager'/);
   assert.match(workspace, /lead\.contact_phone/);
   assert.match(workspace, /lead\.contact_email/);
   assert.match(workspace, /Агент видит только назначенные ему лиды/);
