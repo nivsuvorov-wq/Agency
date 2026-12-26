@@ -5,6 +5,7 @@
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file alone controls work order, acceptance gates, blockers and release status. `docs/PROJECT_STATE.md` is a compact navigation summary, not a competing plan.
 - **Current workstream:** No product item is ACTIVE. RC-0.3 is DONE_SOURCE. RC-0.4 and RC-0.5 remain DEFERRED; this policy update does not silently activate either gate. The next product task must be selected in this Release Control and produce a bounded MVP vertical slice, not another broad audit.
+- **Engineering execution reset — PR #232:** merged to `main` at `781563be6a6a84e726624f4e0a473fc3d0c78a22`. Updated Engineering Guide, Release Control, AGENTS, Project State, Working Agreement and README to enforce vertical MVP delivery, contract-first work, task-bounded donor/skills research, up to five independent workstreams under one integrator, up to ten isolated local test lanes, and evidence-based progress. Documentation-only; no application code or runtime behavior changed; no tests or Actions were run. The next product task remains to be explicitly selected/activated in this Release Control; no deferred gate was silently activated.
 - **Latest RC-0.3 checkpoint:** PR #229 is CLOSED / MERGED. Squash merge commit: `e288af7af908e0fd4dd1fd26ba0ed88ee9348df7`. Exactly 3 documentation files changed; no product source, tests, SQL, migrations, workflows, runtime configuration or deployment changed. Product PR #219 remains separate and untouched.
 - **Documentation model added:** `docs/PROJECT_STATE.md` (quick context/navigation), `docs/development/KEY_OS_ENGINEERING_GUIDE.md` (concise operating standard); AGENTS/README/INDEX now direct progressive reading.
 - **Latest completed verification evidence (older PR head `bd6815dce3e7645f28c1407903c253eb37ffdb72`):** Fast Feedback SUCCESS (run 51993324011); Local Admin authentication UI SUCCESS (51993323940); CRM compatibility audit SUCCESS (51993324024). Source Tree CI FAILURE (51993323926): PostgreSQL acceptance, migration runner, native Argon2id, credential lifecycle/browser and CRM UI/BFF jobs passed; source-integrity/unit/build failed on Node 22/24/26. These results are historical evidence for that tested snapshot, not the current PR head or release approval.
@@ -15,7 +16,7 @@
 
 # KEY OS — Release Control
 
-**Control version:** 2026-12-25  
+**Control version:** 2026-12-27  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Repository visibility:** `PUBLIC`  
 **Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`  
