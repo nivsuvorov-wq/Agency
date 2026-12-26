@@ -7,6 +7,10 @@ import { createPostgresAuthSessionStore } from './auth-session-store.mjs';
 import { createPrincipalResolver, createFirstSliceActionAuthorizer } from './authz.mjs';
 import { createSessionMutationVerifier } from './session-mutation-integrity.mjs';
 import { createEmployeeLogoutHttpHandler } from './employee-logout-http.mjs';
+import { createEmployeePasswordPolicy } from './employee-password-policy.mjs';
+import { createPwnedPasswordRangeChecker } from './pwned-password-range-checker.mjs';
+import { createEmployeeFirstLoginRepository } from './employee-first-login-repository.mjs';
+import { createEmployeeFirstLoginHttpHandler } from './employee-first-login-http.mjs';
 
 /**
  * Compose the first-slice Event Core employee-auth services over one canonical
@@ -22,6 +26,10 @@ export async function createEmployeeLoginRuntime({
   sessionPolicy,
   allowedOrigins,
   maxLoginBodyBytes,
+  firstLoginMaxBodyBytes,
+  isCommonOrCompromised,
+  passwordRangeFetch,
+  passwordRangeTimeoutMs,
   resolveTrustedClientKey
 } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
@@ -44,8 +52,21 @@ export async function createEmployeeLoginRuntime({
   }
 
   // All stores below share this exact pool: no second persistence owner is created.
+  if (isCommonOrCompromised !== undefined && typeof isCommonOrCompromised !== 'function') {
+    throw new TypeError('common_or_compromised_password_checker_must_be_function');
+  }
   const password = createArgon2idAdapter(argon2Parameters);
   const dummyPasswordHash = await password.createDummyPasswordHash();
+  const compromisedPasswordChecker = isCommonOrCompromised || createPwnedPasswordRangeChecker({
+    ...(passwordRangeFetch ? { fetchImpl: passwordRangeFetch } : {}),
+    ...(passwordRangeTimeoutMs !== undefined ? { timeoutMs: passwordRangeTimeoutMs } : {})
+  });
+  const passwordPolicy = createEmployeePasswordPolicy({ isCommonOrCompromised: compromisedPasswordChecker });
+  const firstLoginRepository = createEmployeeFirstLoginRepository({
+    pool,
+    hashPassword: password.hashPassword,
+    passwordPolicy
+  });
   const credentialReader = createEmployeeLoginCredentialReader({ pool });
   const rateLimiter = createPostgresLoginRateLimiter({ ...rateLimitPolicy, pool });
   const sessionStore = createPostgresAuthSessionStore({ ...sessionPolicy, pool });
@@ -62,7 +83,15 @@ export async function createEmployeeLoginRuntime({
     verifyPassword: password.verifyPassword,
     dummyPasswordHash,
     rateLimiter,
-    sessionStore
+    sessionStore,
+    firstLoginChallengeIssuer: firstLoginRepository.issueChallenge
+  });
+  const handleFirstLoginPasswordChange = createEmployeeFirstLoginHttpHandler({
+    firstLoginRepository,
+    resolveTrustedClientKey,
+    consumeRateLimit: ({ username, clientKey }) => rateLimiter.consume({ username, clientKey }),
+    allowedOrigins,
+    maxBodyBytes: firstLoginMaxBodyBytes ?? maxLoginBodyBytes
   });
   const handleLoginRequest = createEmployeeLoginHttpHandler({
     loginService,
@@ -95,6 +124,7 @@ export async function createEmployeeLoginRuntime({
   return Object.freeze({
     handleLoginRequest,
     handleLogoutRequest,
+    handleFirstLoginPasswordChange,
     handleMfaRequest,
     sessionStore,
     rateLimiter,
