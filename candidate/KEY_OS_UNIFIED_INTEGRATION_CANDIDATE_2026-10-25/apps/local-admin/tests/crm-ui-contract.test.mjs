@@ -183,3 +183,19 @@ test('lead-list errors are suppressed after leaving leads and workload views', (
   const loader = workspace.slice(start, end);
   assert.match(loader, /catch \(error\) \{[\s\S]*?if \(requestSequence !== crmState\.leadRequestSequence \|\| !\['leads', 'workload'\]\.includes\(crmState\.view\)\) return false;[\s\S]*?throw error;/);
 });
+
+
+test('agents and managers can change qualification separately from operational lead status', () => {
+  assert.match(workspace, /id="crmQualificationForm"/);
+  assert.match(workspace, /name="qualificationStatus"/);
+  assert.match(workspace, /value="pending"/);
+  assert.match(workspace, /value="qualified"/);
+  assert.match(workspace, /value="disqualified"/);
+  assert.match(workspace, /name="disqualificationReason"/);
+  assert.match(workspace, /disqualificationReason\\.required = qualificationStatus\\.value === 'disqualified'/);
+  assert.match(workspace, /crmRequest\\('\\/api\\/crm\\/leads\\/' \\+ encodeURIComponent\\(leadId\\) \\+ '\\/qualification'/);
+  assert.match(workspace, /method: 'PATCH'/);
+  assert.match(workspace, /qualificationStatus, disqualificationReason/);
+  assert.match(workspace, /crmState\\.selectedLead = \\{ \\.\\.\\.crmState\\.selectedLead, \\.\\.\\.data\\.item \\}/);
+  assert.match(workspace, /crmSubmitQualification/);
+});
