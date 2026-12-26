@@ -78,7 +78,7 @@ test('does not expose caller-controlled queue type or idempotency key', () => {
 });
 
 test('PostgreSQL Outbox event allowlist mirrors the canonical trigger registry', async () => {
-  const migration = await readFile(new URL('../sql/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../sql/deferred/pr151/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
   const allowlist = migration.match(/event_type IN \(([\s\S]*?)\)\)/s)?.[1];
   assert.ok(allowlist, 'migration must declare a database-level event type allowlist');
   const databaseTypes = [...allowlist.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
