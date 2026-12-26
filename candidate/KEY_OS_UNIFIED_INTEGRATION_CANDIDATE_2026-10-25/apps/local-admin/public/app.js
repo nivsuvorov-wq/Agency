@@ -420,7 +420,7 @@ function renderLeadTimelinePanel(lead) {
   if (state.leadId !== lead.lead_id || state.loading) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-empty">Загружаем историю…</p></section>';
   if (state.error) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-error" role="alert">' + esc(state.error) + '</p><button type="button" class="outline-button" data-crm-timeline-refresh>Повторить</button></section>';
   const items = state.items.map(item => '<article class="crm-timeline-item"><div><strong>' + esc(item.channel) + ' · ' + esc(item.direction) + '</strong><small>' + esc(item.actor_name || 'Сотрудник') + ' · ' + esc(fmtDate(item.occurred_at, true)) + '</small></div>' +
-    (item.outcome ? '<p>' + esc(item.outcome) + '</p>' : '') + (item.notes ? '<p>' + esc(item.notes) + '</p>' : '') + '</article>').join('');
+    (item.outcome ? '<p>' + esc(item.outcome) + '</p>' : '') + '</article>').join('');
   return '<section class="crm-panel crm-timeline"><div class="crm-panel-heading"><h3>История взаимодействий</h3><button type="button" class="outline-button" data-crm-timeline-refresh>Обновить</button></div>' +
     (items || '<p class="crm-empty">Взаимодействий пока нет.</p>') + '</section>';
 }
