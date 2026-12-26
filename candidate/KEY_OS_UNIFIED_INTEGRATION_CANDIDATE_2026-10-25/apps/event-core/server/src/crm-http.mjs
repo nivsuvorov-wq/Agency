@@ -413,6 +413,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!UUID.test(qualificationMatch[1])) return fail(400, 'invalid_resource_id');
         if (method !== 'PATCH') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
+        if (!['agent', 'manager'].includes(principal.role)) return fail(403, 'forbidden');
         if (!crmRepository || typeof crmRepository.updateLeadQualification !== 'function') return fail(404, 'not_found');
         if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
         let mutationAllowed = false;
