@@ -19,6 +19,7 @@ on:
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/server.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/auth-ui-contract.test.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/auth-proxy-mode.integration.test.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/bff-http-integration.test.mjs'
   workflow_dispatch:
@@ -89,4 +90,4 @@ jobs:
 
       - name: Run focused Local Admin activation and BFF contracts
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: node --test tests/auth-ui-contract.test.mjs tests/event-core-auth-proxy.test.mjs tests/bff-http-integration.test.mjs
+        run: node --test tests/auth-ui-contract.test.mjs tests/auth-proxy-mode.integration.test.mjs tests/event-core-auth-proxy.test.mjs tests/bff-http-integration.test.mjs
