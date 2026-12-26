@@ -1,0 +1,47 @@
+# KEY OS — developer feedback loop
+
+**Scope:** local fast feedback for the canonical Event Core server and Local Admin source tree. This guide documents developer tooling; it does not create a second backlog or alter product acceptance.
+
+## Reproducible workspace
+
+Open the repository in GitHub Codespaces or VS Code Dev Containers. The root `.devcontainer/` definition selects Node.js 24 and installs the native build prerequisites used by the locked Event Core dependencies.
+
+The post-create step runs `npm ci` independently in these three projects:
+
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin`
+
+Each project retains its own lockfile and dependency boundary. There is intentionally no synthetic root package.json or shared dependency tree.
+
+## Fast feedback commands
+
+Run from the repository root after workspace dependencies have been installed:
+
+```bash
+bash scripts/dev/test-fast.sh crm
+bash scripts/dev/test-fast.sh provisioning
+bash scripts/dev/test-fast.sh all
+```
+
+The `all` scope runs CRM UI/BFF contracts and employee provisioning contracts concurrently. Each lane reports its own output and exit status. A failing lane makes the combined command fail.
+
+The CRM lane mirrors the focused test commands in the CI workflow. The provisioning lane mirrors the focused credential lifecycle, repository, schema, runtime and password-policy tests.
+
+## What fast feedback does not prove
+
+The fast runner does not replace:
+
+- PostgreSQL 16 acceptance against a fresh disposable `keyos_test` database;
+- Chromium browser journeys;
+- the full Event Core and Local Admin test suites;
+- Node-version compatibility outside the version used locally;
+- security review or product/user acceptance.
+
+Those remain separate CI/release gates. Never point destructive acceptance tests at a shared, production or real-data database. The Event Core safety guard requires the exact disposable database/user and verifies the live PostgreSQL server before running.
+
+## CI topology
+
+`.github/workflows/key-os-fast-feedback.yml` runs the CRM and provisioning lanes independently across Node 22, 24 and 26, with fail-fast disabled. This provides an early result while the broader source-tree workflow continues its full regression matrix. The developer-container job validates the JSON and shell setup files; it does not claim that a Codespaces image was actually built.
+
+A green fast lane is a focused signal, not a release approval. The full workflow and exact Release Control acceptance criteria remain authoritative.
