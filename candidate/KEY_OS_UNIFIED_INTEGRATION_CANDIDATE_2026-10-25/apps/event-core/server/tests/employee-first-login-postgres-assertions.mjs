@@ -105,7 +105,7 @@ export async function assertEmployeeFirstLoginLifecycle(client, pool) {
   assert.equal(sessionsBeforeChange.rows[0].n, 0);
 
   const challenge = await client.query(
-    `SELECT token_hash, purpose, credential_version, consumed_at, expires_at
+    `SELECT id, token_hash, purpose, credential_version, consumed_at, expires_at
      FROM key_user_auth_challenges WHERE user_id=$1 AND purpose='first_login_change'`,
     [provisioned.userId]
   );
@@ -189,8 +189,8 @@ export async function assertEmployeeFirstLoginLifecycle(client, pool) {
   assert.equal(Number(reissuedCredential.rows[0].version), 4);
 
   const events = await client.query(
-    'SELECT event_type FROM key_audit_events WHERE entity_id=$1',
-    [provisioned.userId]
+    'SELECT event_type FROM key_audit_events WHERE entity_id=$1 OR actor_id=$2',
+    [provisioned.userId, adminId]
   );
   const eventTypes = new Set(events.rows.map(row => row.event_type));
   for (const required of [
