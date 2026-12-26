@@ -27,7 +27,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect-impact:
+    name: Detect affected fast test lanes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      crm: ${{ steps.impact.outputs.crm }}
+      provisioning: ${{ steps.impact.outputs.provisioning }}
+      devcontainer: ${{ steps.impact.outputs.devcontainer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Test impact classifier unit tests
+        run: node --test scripts/dev/test-impact.test.mjs
+      - name: Classify changed files (fail-safe on unknown paths)
+        id: impact
+        env:
+          KEY_OS_DIFF_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          KEY_OS_DIFF_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/dev/detect-test-impact.mjs "$KEY_OS_DIFF_BASE" "$KEY_OS_DIFF_HEAD"
+
   crm-contracts:
+    needs: detect-impact
+    if: needs.detect-impact.outputs.crm == 'true'
     name: CRM fast contracts (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -49,6 +75,8 @@ jobs:
         run: bash scripts/dev/test-fast.sh crm
 
   provisioning-contracts:
+    needs: detect-impact
+    if: needs.detect-impact.outputs.provisioning == 'true'
     name: Provisioning fast contracts (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -70,6 +98,8 @@ jobs:
         run: bash scripts/dev/test-fast.sh provisioning
 
   devcontainer-config:
+    needs: detect-impact
+    if: needs.detect-impact.outputs.devcontainer == 'true'
     name: Developer container configuration
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -82,8 +112,12 @@ jobs:
         run: |
           node -e "JSON.parse(require('node:fs').readFileSync('.devcontainer/devcontainer.json', 'utf8'))"
           bash -n .devcontainer/post-create.sh scripts/dev/test-fast.sh
+          node --check scripts/dev/detect-test-impact.mjs
+          node --test scripts/dev/test-impact.test.mjs
 
   parallel-fast-runner:
+    needs: detect-impact
+    if: needs.detect-impact.outputs.crm == 'true' && needs.detect-impact.outputs.provisioning == 'true'
     name: Combined parallel fast runner (Node 24)
     runs-on: ubuntu-latest
     timeout-minutes: 18
