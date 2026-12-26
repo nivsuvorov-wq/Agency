@@ -116,9 +116,9 @@ export function createCrmRepository(pool) {
         await client.query(
           `INSERT INTO key_audit_events
              (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
-           VALUES ($1::uuid, 'lead.qualification_changed', 'lead', $2::uuid,
-                   $3::jsonb, $4::jsonb, $5)`,
-          [actorId, leadId, JSON.stringify(before), JSON.stringify({
+           VALUES ($1::uuid, 'lead.qualification_changed', $2, $3::uuid,
+                   $4::jsonb, $5::jsonb, $6)`,
+          [actorId, 'lead', leadId, JSON.stringify(before), JSON.stringify({
             qualificationStatus, disqualificationReason: reason
           }), requestId]
         );
