@@ -1016,6 +1016,26 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.equal(rows.rows[0].interactions, 1, 'one command must create one interaction');
   assert.equal(rows.rows[0].tasks, 1, 'one command must create one next task');
 
+  const manager = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ($1, 'CRM Manager', 'manager') RETURNING id`,
+    ['crm-manager-' + randomUUID() + '@example.test']
+  );
+  const managerPrincipal = { userId: manager.rows[0].id, role: 'manager', active: true };
+  const timeline = await repository.listLeadInteractionsForManager(managerPrincipal, leadId, { limit: 10 });
+  assert.equal(timeline.length, 1, 'manager timeline read returns the interaction for the scoped lead');
+  assert.equal(timeline[0].actor_name, 'CRM Agent');
+  const managerRelations = await repository.listLeadRelations(managerPrincipal, leadId);
+  assert.equal(managerRelations.contact_id, contactId);
+  assert.equal(managerRelations.contact_name, null, 'manager relation view must not expose contact PII');
+  assert.equal(managerRelations.tasks.length, 1);
+  const agentRelations = await repository.listLeadRelations({ userId: actorId, role: 'agent', active: true }, leadId);
+  assert.equal(agentRelations.contact_name, 'CRM Slice Contact');
+  assert.equal(agentRelations.tasks.length, 1, 'agent sees tasks assigned to that agent');
+  const unrelatedAgentRelations = await repository.listLeadRelations({ userId: otherActorId, role: 'agent', active: true }, leadId);
+  assert.equal(unrelatedAgentRelations, null, 'another agent cannot read lead relations');
+
+
   // Simulate a lost HTTP response: the first command has committed, but the
   // caller retries with the same stable key and unchanged payload.
   const afterLostResponseRetry = await repository.recordInteractionAndCreateTask(command);
