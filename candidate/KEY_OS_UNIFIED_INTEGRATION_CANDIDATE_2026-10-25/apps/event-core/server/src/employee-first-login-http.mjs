@@ -86,11 +86,11 @@ export function createEmployeeFirstLoginHttpHandler({
       return fail(503, 'authentication_temporarily_unavailable');
     }
 
-    const challengeKey = createHash('sha256').update(body.challengeToken, 'utf8').digest('hex');
+    const challengeKey = createHash('sha256').update(body.challengeToken, 'utf8').digest('base64url');
     let permitted;
     try {
       permitted = await consumeRateLimit(Object.freeze({
-        username: 'first-login:' + challengeKey,
+        username: 'first-login-' + challengeKey,
         clientKey
       }));
     } catch {
