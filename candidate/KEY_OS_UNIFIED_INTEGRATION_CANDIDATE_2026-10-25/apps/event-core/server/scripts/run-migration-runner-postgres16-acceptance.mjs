@@ -98,7 +98,7 @@ try {
     const finalMigrationPath = path.join(rollbackFixtureDir, '027_interaction_history_cursor_index.sql');
     const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
     const rollbackSql = finalMigrationSql.replace(/\s*COMMIT;\s*$/i, '\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\nCOMMIT;\n');
-    if (rollbackSql === finalMigrationSql) throw new Error('Could not insert rollback failure inside the final migration transaction.');
+    if (rollbackSql === finalMigrationSql) throw new Error('Could not insert rollback failure inside migration 027 transaction.');
     await writeFile(finalMigrationPath, rollbackSql, 'utf8');
     try {
       await runMigrations({
@@ -115,7 +115,7 @@ try {
       rollbackRefused = /027_interaction_history_cursor_index\.sql failed; transaction rolled back/.test(error.message);
     }
     if (!rollbackRefused) {
-      throw new Error('Runner did not report the deliberately failing final migration; observed: ' + (rollbackError || 'no error was thrown'));
+      throw new Error('Runner did not report the deliberately failing migration 027; observed: ' + (rollbackError || 'no error was thrown'));
     }
     const rollbackState = await migrationClient.query(`
       SELECT
@@ -138,8 +138,13 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 1 || first.alreadyApplied !== 26 || first.applied[0] !== '027_interaction_history_cursor_index.sql') {
-    throw new Error(`Rollback recovery expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  const expectedRecoveryMigrations = [
+    '027_interaction_history_cursor_index.sql',
+    '028_lead_lifecycle_version.sql'
+  ];
+  if (first.alreadyApplied !== 26 ||
+      JSON.stringify(first.applied) !== JSON.stringify(expectedRecoveryMigrations)) {
+    throw new Error(`Rollback recovery expectation failed: applied=${first.applied.join(',')}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
   const second = await runMigrations({
@@ -151,7 +156,7 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (second.applied.length !== 0 || second.alreadyApplied !== 27) {
+  if (second.applied.length !== 0 || second.alreadyApplied !== 28) {
     throw new Error('Idempotent second-run expectation failed.');
   }
 
@@ -189,7 +194,7 @@ try {
   }
 
   await migrationClient.query(
-    "INSERT INTO public.key_schema_migrations(version, filename, checksum_sha256) VALUES (28, '099_unknown.sql', $1)",
+    "INSERT INTO public.key_schema_migrations(version, filename, checksum_sha256) VALUES (29, '099_unknown.sql', $1)",
     ['0'.repeat(64)]
   );
   try {
@@ -209,14 +214,14 @@ try {
     }
     if (!historyRefused) throw new Error('Runner did not refuse an unknown migration-history entry.');
   } finally {
-    await migrationClient.query('DELETE FROM public.key_schema_migrations WHERE version = 28');
+    await migrationClient.query('DELETE FROM public.key_schema_migrations WHERE version = 29');
   }
 
   const ledger = await migrationClient.query(
     'SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations ORDER BY version'
   );
-  if (ledger.rows.length !== 27 || Number(ledger.rows[0].version) !== 1 || Number(ledger.rows[26].version) !== 27) {
-    throw new Error('Migration ledger does not contain the complete ordered 001–027 sequence.');
+  if (ledger.rows.length !== 28 || Number(ledger.rows[0].version) !== 1 || Number(ledger.rows[27].version) !== 28) {
+    throw new Error('Migration ledger does not contain the complete ordered 001–028 sequence.');
   }
   const required = await migrationClient.query(`
     SELECT
@@ -224,10 +229,12 @@ try {
       to_regclass('public.key_leads') IS NOT NULL AS crm_ready,
       to_regclass('public.key_developers') IS NOT NULL AS catalogue_ready,
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_leads' AND column_name='request_type') AS buyer_request_type_ready,
-      to_regclass('public.key_interactions_lead_occurred_cursor_idx') IS NOT NULL AS interaction_history_cursor_ready
+      to_regclass('public.key_interactions_lead_occurred_cursor_idx') IS NOT NULL AS interaction_history_cursor_ready,
+      to_regclass('public.key_lead_status_commands') IS NOT NULL AS lead_status_commands_ready,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_leads' AND column_name='lifecycle_version') AS lead_lifecycle_version_ready
   `);
   const readiness = required.rows[0];
-  if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready || !readiness.interaction_history_cursor_ready) {
+  if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready || !readiness.interaction_history_cursor_ready || !readiness.lead_status_commands_ready || !readiness.lead_lifecycle_version_ready) {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
 
