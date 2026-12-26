@@ -6,7 +6,6 @@ import { assertFinanceCore } from './finance-postgres-assertions.mjs';
 import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
 import { assertEmployeeCredentialLifecycle } from './employee-credential-postgres-assertions.mjs';
 import { assertEmployeeFirstLoginLifecycle } from './employee-first-login-postgres-assertions.mjs';
-import { assertEmployeeFirstLoginLifecycle } from './employee-first-login-postgres-assertions.mjs';
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
@@ -2153,7 +2152,6 @@ try {
   await assertFinanceCore(client, dealFixture);
   await assertAuthSessionStore(client, scopedPool(freshSchema));
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
-  await assertEmployeeFirstLoginLifecycle(client, scopedPool(freshSchema));
   await assertEmployeeFirstLoginLifecycle(client, scopedPool(freshSchema));
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
