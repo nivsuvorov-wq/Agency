@@ -454,3 +454,12 @@ The G399 exact-head workflows report Fast Feedback, Local Admin auth UI and inte
 ## 25. G401 — final exact-head CI result
 
 The Source Tree run on code head `eff81fbdf36318c76314e31be5a05639076e4ce9` completed failed on Node 22.23.4, 24 and 26 with the same unrelated deferred Event Core and legacy Local Admin contract failures. Focused Event Core PG16 preflight acceptance passed on all three versions; employee credential browser acceptance passed; as did Local Admin PG16, migration runner, Chromium, CRM UI/BFF, opaque sessions, Argon2id, provisioning, Fast Feedback, auth UI and compatibility audit. No preflight-specific failure appeared in extracted logs. Overall Source Tree remains a release blocker. Keep tests/gates intact, do not implement deferred features without approval, and continue the validation-contract research before any migration-readiness decision.
+
+
+## 26. G402 — contract trace and donor/skill decision
+
+The active code has divergent behavior: provider ingress normalizes phone digits and email trim/lowercase but performs no format validation; manual intake applies a 5–20 digit phone-length guard and a basic email regex; SQL 001 uses a digits-only phone generated key and a lower(email) unique index without trimming; migration 007 changes phone keys to Russian 10/11-digit leading 7/8 normalization. Candidate intake's ru-v1 and email-v1 names version transforms, not validators. The database email uniqueness and app lookup whitespace semantics are asymmetric.
+
+Twenty donor: adapt composite phone fields with country/calling code and explicit field validators; reject global email uniqueness for KEY OS shared contact points. Treat donor validation issues as a reason for characterization tests, not blind copying. libphonenumber-js remains a candidate only; possible-vs-valid semantics and metadata freshness require country-scope policy. No package/dependency or policy change.
+
+Engineering method: systematic debugging, characterization tests, differential writer matrix, migration/data-quality review, privacy-safe preflight. Keep G399 format validation not_performed; do not mark normalized values valid; preserve legacy indexes. Next: document and test current writer differences without locking in business policy. Owner must decide supported phone countries/default country, extensions and strictness before canonical validator implementation or cutover.
