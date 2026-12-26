@@ -1,0 +1,139 @@
+# KEY OS — contact identity convergence pilot
+
+**Status:** SELECTED / SOURCE INVENTORY COMPLETE / IMPLEMENTATION NOT STARTED  
+**Date:** 2026-12-26  
+**Scope:** first-agency CRM candidate, synthetic data and disposable PostgreSQL only.  
+**Authority:** Issue #33's owner-approved invariants govern; this pilot does not approve unresolved production policy, real-data migration, deployment or PR merge.
+
+## 1. Why this is the next pilot
+
+The manager task workload pilot is implemented and its focused PostgreSQL/browser/CRM acceptance passed. The next higher-severity first-agency data-integrity gap is the split contact-intake model: the provider ingress and manager's manual lead form use separate legacy writers, while a collision-safe contact-point intake helper exists but is not composed into the runtime.
+
+This is not a cosmetic duplicate warning. Depending on intake channel, the same normalized phone/email can be silently attached, rejected by a global unique index, or represented by a separate contact-point proof. That inconsistency can corrupt the relationship between enquiries and people.
+
+## 2. Source inventory — verified on `feat/agent-provisioning-clean-main`
+
+### Active ingress paths
+
+1. **Provider/form ingress**
+   - `server/src/server.mjs` composes `createLeadRepository(pool)` from `server/src/repository.mjs`.
+   - The ingress adapter receives this repository; `repository.mjs::acceptLead` reads `key_contacts.phone_key` and `lower(email)`, then updates/reuses a matching contact or inserts a contact into the legacy columns.
+   - It records identity field conflicts in `key_leads.raw_metadata` and translates collisions with the legacy unique indexes to `contact_identity_conflict`.
+
+2. **Manual lead creation**
+   - `server/src/first-slice-crm-runtime.mjs` composes `createManualLeadRepository(pool)`.
+   - `manual-lead-repository.mjs` independently reads `key_contacts.phone_key` / `lower(email)`, inserts phone/email into the legacy columns and maps unique-index conflicts to the same error.
+   - This is the active manager-created lead path in the first-slice CRM.
+
+3. **Collision-safe helper**
+   - `server/src/contact-identity-intake.mjs` contains normalization, opaque identity locks, contact-point matching, provisional-contact creation and review-case insertion helpers.
+   - It is not imported by `server.mjs`, `first-slice-crm-runtime.mjs`, `repository.mjs` or `manual-lead-repository.mjs`. No active ingress writer calls it.
+   - The isolated `spikes/contact-identity-review` repository proof is provenance and is not the active runtime writer.
+
+### Schema and readers
+
+- `server/sql/migrations.manifest.json` includes `026_contact_identity_review.sql` in the candidate's contiguous migration manifest.
+- Migration 026 adds `key_contact_points`, review-case/candidate and merge-history tables, backfills existing contact identifiers, and creates canonical identity-root/value views.
+- It deliberately retains the legacy global phone/email unique indexes and legacy columns. It does not by itself cut over any writer or reader.
+- `contact-scope-repository.mjs`, `lead-scope-repository.mjs` and `crm-repository.mjs` still join/read `key_contacts` directly. They must be reviewed as a coherent read model before new writers leave legacy phone/email columns empty.
+- No active review-queue HTTP route, BFF allowlist entry or manager review UI is composed by the first-slice runtime at this point.
+- Existing legacy identity data must not be re-keyed, merged or deleted as part of this candidate pilot.
+
+### Consequence
+
+Migration 026 plus an unmounted helper is not a completed identity workflow. Enabling only the helper would create a split-writer/split-reader system. The first implementation gate must prove all active ingress paths and first-slice read projections move together.
+
+## 3. Binding invariants and unresolved decisions
+
+### Already owner-approved in Issue #33
+
+- A phone/email match is evidence for manual review, not proof of identity.
+- Never silently attach a new enquiry to a matched contact.
+- Never automatically merge contacts or delete either record based only on an identifier.
+- Phone matching contact A while email matches contact B must preserve all candidates and require review.
+- Shared family identifiers must be representable.
+- Concurrent intake and retries must not lose enquiries or bypass review.
+- No PII in audit metadata/logs; acceptance uses synthetic data.
+- Do not retire legacy uniqueness until replacement behavior and migration have been tested.
+
+### Candidate defaults, not production approval
+
+The branch's `KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md` proposes `ru-v1` phone normalization aligned with the existing canonical phone-key contract and `email-v1` trim/lowercase. It also proposes manager-only review and non-destructive alias merge/unmerge. Treat these as candidate implementation defaults only; keep the owner decision boundary explicit.
+
+Open Issue #33 still records unresolved policy/acceptance: normalization and versioning, reviewer permissions, contact-point privacy/retention, merge/unmerge and compensation semantics, all-ingress cutover, legacy collision preflight and rollback. Do not silently promote a candidate default to owner approval.
+
+## 4. Donor and skill disposition
+
+### Twenty CRM — source-level reference only
+
+- Upstream: `twentyhq/twenty`, inspected `main` commit `1c5b8aebc25416f5490cfecfd816f5ef48e8a400`.
+- The server merge service supports a dry-run preview and explicit conflict-priority selection; integration tests cover linked-record movement and field conflict handling.
+- The generic merge action is guarded by update **and destroy** permissions; the UI excludes already deleted records. Its merge service delegates to the common merge runner and is not a non-destructive alias model.
+- The repository is predominantly AGPLv3 (some separately identified packages are MIT). No Twenty server code is copied or adopted.
+- **Adapt:** preview-before-commit, explicit survivor/conflict choice, linked-record integration tests, and permission-negative tests.
+- **Reject:** destructive merge/deletion semantics, broad generic object merge framework, and direct code reuse/licensing burden.
+
+### Existing KEY OS spike
+
+The collision-safe spike already demonstrates transactional provisional-contact creation, candidate collection, shared identifiers, idempotency, concurrent submission serialization and rollback on a disposable PostgreSQL schema. Reuse its test scenarios as evidence, but do not assume the spike's fresh schema proves migration 026 compatibility or runtime composition.
+
+### Skills
+
+Continue applying the already reviewed Superpowers-derived plan-first, RED/GREEN/REFACTOR, systematic debugging, independent review and verification-before-completion methods. No new external skill is installed by this pilot.
+
+## 5. Bounded execution sequence
+
+### Pilot 4A — one authoritative intake contract
+
+- Add failing contract tests proving both active ingress paths obey the same identity rules.
+- Build one transaction-capable identity intake command behind the existing repository interfaces.
+- Preserve provider submission idempotency and manual request idempotency separately; never collapse two distinct submissions merely because their phone/email match.
+- Create a provisional contact + lead for each distinct submission and persist every matched candidate in a durable review case.
+- Use deterministic, sorted advisory locks over opaque hashes; never place raw identifiers in lock keys/logs/audit.
+- Keep old global indexes until the read-only preflight, writer parity and compatibility gates are complete. New candidate writes must not populate legacy unique columns if/when the contact-point writer is activated.
+
+### Pilot 4B — compatible first-slice read model
+
+- Migrate the first-slice lead/contact projections to the canonical identity views without widening agent record scope.
+- Prove legacy contacts and newly created provisional contacts render the same authorized fields.
+- Test merged-root traversal only after the merge semantics are approved and implemented; do not infer merge behavior from the presence of the SQL view.
+
+### Pilot 4C — manager review queue, no implicit resolution
+
+- Add a bounded manager-only review list/detail command and route with explicit action authorization before repository access.
+- Agents cannot enumerate candidate contacts or review cases.
+- Expose only the minimum fields needed for human review; no raw identifiers in summaries/audit metadata.
+- Permit an explicit “different people / shared identifier” resolution if its reason codes and audit semantics pass the owner-approved contract.
+- Do not expose a merge action until survivor choice, relationship preservation, concurrency/version checks, idempotency, audit and compensating unmerge have passed their own acceptance.
+
+### Pilot 4D — migration and cutover proof
+
+- Test the actual canonical migration chain through 026 on disposable PostgreSQL 16, starting from the legacy schema with synthetic collision variants.
+- Build a read-only, identifier-only collision preflight; output opaque contact IDs/counts only.
+- Verify backfill parity and all active ingress/readers before separately gating any retirement of legacy global uniqueness.
+- A rollback plan must account for shared identifiers already accepted; blindly restoring global unique indexes is not a valid rollback after that point.
+
+## 6. Required acceptance
+
+- Phone-only, email-only, same-contact dual match, and phone-to-A/email-to-B collision cases all create durable review candidates and never silently attach.
+- Shared family identifiers across distinct contacts are representable after the separately gated uniqueness cutover.
+- Both provider and manual intake obey the same rule.
+- Exact retries replay their original result; changed payload under the same idempotency key conflicts.
+- Concurrent distinct submissions preserve both leads and review cases; concurrent exact retries create one result.
+- Forced review-case failure rolls back contact, contact points and lead together.
+- Legacy contact rows remain readable with unchanged IDs and lead/task/interaction relationships.
+- Agent cannot see another agent's lead/contact or the manager review queue; manager access is explicitly authorized.
+- Raw PII is absent from raw metadata, review summaries, audit metadata and logs.
+- PostgreSQL 16 acceptance covers the canonical migrated schema, not only the isolated spike schema.
+- Focused browser/BFF tests and the unchanged required Source Tree gates run on the exact final commit.
+
+## 7. Safety and exit
+
+- Candidate branch only; synthetic data and disposable PostgreSQL only.
+- No production database, real client PII, index retirement, deployment, merge to `main`, or PR merge.
+- Keep Issue #33 open until the integrated writer, read model, review workflow and migration acceptance pass and the owner confirms the remaining policy for real-data use.
+- Do not claim production readiness from a focused pilot result.
+
+**Next action:** execute Pilot 4A test-first, beginning with both active ingress paths and preserving the Issue #33 invariants. Stop only at an actual owner decision boundary; do not wire the helper alone or run a mixed-writer cutover.
+
+**Exit status:** `CONTACT_IDENTITY_SPLIT_WRITER_CONFIRMED / BOTH_ACTIVE_INGRESS_PATHS_MAPPED / MIGRATION_026_AND_READ_PATH_GAP_MAPPED / TWENTY_SOURCE_REVIEWED_NO_CODE_ADOPTED / PILOT_4_SELECTED / IMPLEMENTATION_NOT_STARTED / ISSUE_33_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY`.
