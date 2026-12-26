@@ -258,48 +258,104 @@ async function crmSubmitInteraction(event) {
 
 async function crmAssignmentPreview() {
   const target = document.querySelector('#crmAssignment');
-  target.textContent = 'Проверяем назначение…';
+  const leadId = crmState.selectedLead?.lead_id;
+  if (!leadId) return;
+  target.textContent = 'Проверяем назначение и открытые задачи…';
   try {
-    const preview = await crmRequest('/api/crm/leads/' + encodeURIComponent(crmState.selectedLead.lead_id) + '/assignment');
-    const tasks = preview.item?.tasks || [];
-    if (tasks.length) {
-      target.innerHTML = '<p class="crm-inline-error">У лида есть открытые задачи. Передача задач должна быть согласована отдельно; назначение заблокировано, чтобы не оставить их у прежнего ответственного.</p>';
-      return;
-    }
+    const preview = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment');
+    const tasks = Array.isArray(preview.item?.tasks) ? preview.item.tasks : [];
     const agents = await crmRequest('/api/crm/agents?limit=100');
-    crmState.agents = agents.items || [];
-    target.innerHTML = `
-      <form id="crmAssignForm" class="crm-form">
-        <label>Новый ответственный<select name="targetAgentId" required>${crmState.agents.map(agent => `<option value="${crmEscape(agent.id)}" ${agent.id === preview.item.currentAssigneeId ? 'selected' : ''}>${crmEscape(agent.display_name || agent.displayName || agent.email || crmShortId(agent.id))}</option>`).join('')}</select></label>
-        <label>Причина переназначения<input name="reason" maxlength="500" placeholder="Обязательно при смене ответственного"></label>
-        <button class="crm-button" type="submit">Сохранить назначение</button><p class="crm-inline-error" id="crmAssignError" role="alert"></p>
-      </form>`;
-    target.querySelector('#crmAssignForm').addEventListener('submit', async event => {
+    crmState.agents = Array.isArray(agents.items) ? agents.items : [];
+    const currentAssigneeId = preview.item.currentAssigneeId || null;
+    const currentAgent = crmState.agents.find(agent => agent.id === currentAssigneeId);
+    const targetAgents = crmState.agents.filter(agent => agent.id !== currentAssigneeId);
+    const isReassignment = currentAssigneeId !== null;
+    const targetOptions = targetAgents.map(agent =>
+      '<option value="' + crmEscape(agent.id) + '">' +
+      crmEscape(agent.display_name || agent.displayName || agent.email || crmShortId(agent.id)) + '</option>'
+    ).join('');
+    const taskRows = tasks.map(task => {
+      const currentRecipient = crmState.agents.find(agent => agent.id === task.assignedTo);
+      const recipientOptions = crmState.agents.map(agent =>
+        '<option value="' + crmEscape(agent.id) + '">' +
+        crmEscape(agent.display_name || agent.displayName || agent.email || crmShortId(agent.id)) + '</option>'
+      ).join('');
+      return '<label class="crm-wide crm-task-handoff">Открытая задача · ' + crmEscape(crmShortId(task.taskId)) +
+        '<small>Текущий исполнитель: ' + crmEscape(currentRecipient?.display_name || currentRecipient?.displayName || currentRecipient?.email || 'Не найден') +
+        ' · Срок: ' + crmEscape(crmDate(task.dueAt)) + ' · Приоритет: ' + crmEscape(task.priority || 'обычный') + '</small>' +
+        '<select name="taskRecipient_' + crmEscape(task.taskId) + '" required><option value="">Выберите активного исполнителя…</option>' +
+        recipientOptions + '</select></label>';
+    }).join('');
+    target.innerHTML = '<form id="crmAssignForm" class="crm-form">' +
+      '<p class="crm-footnote crm-wide">Текущий ответственный: ' +
+      crmEscape(currentAgent?.display_name || currentAgent?.displayName || currentAgent?.email || 'Лид ещё не назначен') +
+      '. Версия лида: ' + crmEscape(preview.item.leadVersion) + '.</p>' +
+      '<label>Новый ответственный<select name="targetAgentId" required><option value="">Выберите активного агента…</option>' +
+      targetOptions + '</select></label>' +
+      '<label>Причина переназначения<input name="reason" ' + (isReassignment ? 'required' : '') +
+      ' maxlength="1000" placeholder="' + (isReassignment ? 'Обязательно при смене ответственного' : 'Необязательно для первичного назначения') + '"></label>' +
+      (tasks.length ? '<div class="crm-task-handoff-list">' + taskRows + '</div>' :
+        '<p class="crm-footnote crm-wide">Открытых задач нет. Назначение не требует передачи задач.</p>') +
+      (targetAgents.length ? '' : '<p class="crm-inline-error crm-wide" role="alert">Нет другого активного агента, которому можно назначить лид.</p>') +
+      '<p class="crm-inline-error crm-wide" id="crmAssignError" role="alert"></p>' +
+      '<div class="crm-form-actions"><button class="crm-button" type="submit" ' + (targetAgents.length ? '' : 'disabled') + '>Сохранить назначение и передачу задач</button>' +
+      '<button class="crm-button crm-secondary" type="button" data-crm-assignment-refresh>Обновить предпросмотр</button></div>' +
+      '</form>';
+    const form = target.querySelector('#crmAssignForm');
+    form.addEventListener('input', () => { delete form.dataset.requestId; });
+    form.addEventListener('submit', async event => {
       event.preventDefault();
-      const form = event.currentTarget;
-      const button = form.querySelector('button');
+      const button = form.querySelector('button[type="submit"]');
       const error = form.querySelector('#crmAssignError');
-      const targetAgentId = new FormData(form).get('targetAgentId');
-      const reason = new FormData(form).get('reason') || '';
+      const values = new FormData(form);
+      const targetAgentId = String(values.get('targetAgentId') || '');
+      const reason = String(values.get('reason') || '').trim();
+      const taskHandoffs = tasks.map(task => ({
+        taskId: task.taskId,
+        expectedAssigneeId: task.assignedTo,
+        expectedVersion: task.taskVersion,
+        newAssigneeId: String(values.get('taskRecipient_' + task.taskId) || '')
+      }));
+      error.textContent = '';
+      if (!targetAgentId || targetAgentId === currentAssigneeId) {
+        error.textContent = 'Выберите другого активного агента.';
+        return;
+      }
+      if (isReassignment && !reason) {
+        error.textContent = 'Укажите причину переназначения.';
+        return;
+      }
+      if (taskHandoffs.some(item => !item.expectedAssigneeId || !item.newAssigneeId)) {
+        error.textContent = 'Выберите активного исполнителя для каждой открытой задачи.';
+        return;
+      }
+      const requestId = form.dataset.requestId || (form.dataset.requestId = crypto.randomUUID());
       button.disabled = true;
       try {
-        await crmRequest('/api/crm/leads/' + encodeURIComponent(crmState.selectedLead.lead_id) + '/assignment', {
+        await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment', {
           method: 'POST',
           body: JSON.stringify({
             targetAgentId,
-            expectedCurrentAssigneeId: preview.item.currentAssigneeId,
+            expectedCurrentAssigneeId: currentAssigneeId,
             expectedLeadVersion: preview.item.leadVersion,
-            requestId: crypto.randomUUID(),
+            requestId,
             reason,
-            taskHandoffs: []
+            taskHandoffs
           })
         });
+        delete form.dataset.requestId;
         await crmLoadLeads();
-        await crmOpenLead(crmState.selectedLead.lead_id);
-      } catch (failure) { error.textContent = failure.message; }
-      finally { button.disabled = false; }
+        await crmOpenLead(leadId);
+      } catch (failure) {
+        error.textContent = failure.message;
+        if (/KEY_ASSIGNMENT_/.test(failure.message)) delete form.dataset.requestId;
+      } finally {
+        if (button.isConnected) button.disabled = false;
+      }
     });
-  } catch (failure) { target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>'; }
+  } catch (failure) {
+    target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>';
+  }
 }
 
 async function crmSetView(view) {
@@ -346,6 +402,7 @@ crmRoot?.addEventListener('click', async event => {
     if (event.target.closest('[data-crm-more-leads]')) return await crmLoadLeads({ append: true });
     if (event.target.closest('[data-crm-more-tasks]')) return await crmLoadTasks({ append: true });
     if (event.target.closest('[data-crm-assignment-preview]')) return await crmAssignmentPreview();
+    if (event.target.closest('[data-crm-assignment-refresh]')) return await crmAssignmentPreview();
     const complete = event.target.closest('[data-crm-task-complete]');
     if (complete) {
       complete.disabled = true;
