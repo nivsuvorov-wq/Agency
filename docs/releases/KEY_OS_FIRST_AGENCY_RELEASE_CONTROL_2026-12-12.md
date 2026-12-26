@@ -8531,3 +8531,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G354 exit result: LOGOUT_BOOTSTRAP_RACE_GUARDED / PRIOR_SESSION_STATE_CLEARED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G355 — remove orphaned assignment-test fragment that broke Event Core test parsing (2026-12-26)
+
+- Bounded Node 24 diagnostics from workflow `51934233628` showed `deal-assignment-finance-contract.test.mjs` still failed to parse at line 142. The source contained an orphaned tail from a prior assertion block (`), methods: new Set(...)` plus references to `ui` outside a test), left after the valid assignment route contract test. This was the direct SyntaxError; it prevented that entire test file from running.
+- Removed only the orphaned fragment. The valid assignment route test and the distinct document/lifecycle read-contract tests remain intact. No production code or test assertions were weakened or deleted.
+- Fix commit: `2f26ec1400c15fdfa609fe56a80bbae646c62033`.
+- Prior run `51934391686` confirms the first-slice CRM UI/BFF contract job and Chromium browser acceptance passed; employee credential lifecycle/PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL acceptance, provisioning, opaque-session and Argon2id focused jobs passed. The three broad source integrity/unit/build matrix jobs failed on the retained broader test suites.
+- New workflow run `51934695420` for the syntax correction is queued; no jobs have completed yet. The syntax correction is therefore **not yet CI-verified**.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G355 exit result: EVENT_CORE_TEST_PARSE_ERROR_REMOVED / ORIGINAL_CONTRACT_TESTS_PRESERVED / CRM_UI_BFF_AND_BROWSER_ACCEPTANCE_GREEN_ON_PRIOR_RUN / BROAD_UNIT_SUITES_STILL_RED / FIX_CI_QUEUED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
