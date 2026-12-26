@@ -271,6 +271,29 @@ async function assertLegacyContactIdentityPreflight() {
   assert.equal(report.collisionContactCount, 3);
   assert.equal(report.crossContactConflictGroupCount, 1);
   assert.equal(report.crossContactConflictContactCount, 3);
+  assert.deepEqual(report.reconciliation.phone, {
+    totalContacts: 5,
+    missingContacts: 0,
+    unusableValues: 1,
+    unassessedNonCollisionContacts: 2,
+    collisionCandidateContacts: 2,
+    reconciledContacts: 5,
+    balanced: true
+  });
+  assert.deepEqual(report.reconciliation.email, {
+    totalContacts: 5,
+    missingContacts: 0,
+    unusableValues: 0,
+    unassessedNonCollisionContacts: 3,
+    collisionCandidateContacts: 2,
+    reconciledContacts: 5,
+    balanced: true
+  });
+  assert.equal(report.formatValidation.phone, 'not_performed');
+  assert.equal(report.formatValidation.email, 'not_performed');
+  const repeatedReport = await runLegacyContactIdentityPreflight(scopedPool(legacyIdentityPreflightSchema));
+  assert.equal(JSON.stringify(repeatedReport), JSON.stringify(report),
+    'preflight report must be byte-equivalent for an unchanged database snapshot');
   assert.deepEqual(report.collisionContactIds, [...report.collisionContactIds].sort());
   assert.deepEqual(
     report.collisionGroups.find((group) => group.kind === 'phone').candidateContactIds,
