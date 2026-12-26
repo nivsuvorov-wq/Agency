@@ -1755,7 +1755,7 @@ async function assertManualLeadCreation() {
   await client.query("CREATE FUNCTION key_test_fail_contact_review_candidate() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN RAISE EXCEPTION 'synthetic_contact_review_failure'; END $function$");
   await client.query('CREATE TRIGGER key_test_fail_contact_review_candidate BEFORE INSERT ON key_contact_identity_review_candidates FOR EACH ROW EXECUTE FUNCTION key_test_fail_contact_review_candidate()');
   const failedReviewRequest = 'manual-review-rollback-' + randomUUID();
-  const failedReviewPhone = '8 ' + phoneDigits;
+  const failedReviewPhone = '7' + phoneDigits;
   const failedReviewEmail = 'failed-review-' + randomUUID() + '@example.test';
   await assert.rejects(repository.createLead({
     ...command,
