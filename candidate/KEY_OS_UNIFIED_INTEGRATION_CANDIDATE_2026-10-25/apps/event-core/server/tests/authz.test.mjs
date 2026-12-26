@@ -132,6 +132,12 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   assert.equal(hasPermission(manager, 'lead.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.reassign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'lead.status.start', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'lead.status.start', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'lead.status.close', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'lead.status.close', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'lead.status.reopen', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'lead.status.reopen', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(agent, 'catalog.read', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'catalog.read', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'catalog.manage', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
@@ -160,6 +166,12 @@ test('runtime action authorizer binds named D-05 capability to authoritative rol
   assert.equal(await authorize(manager, 'catalog.manage'), true);
   assert.equal(await authorize(agent, 'catalog.manage'), false);
   assert.equal(await authorize(manager, 'lead.reassign'), true);
+  assert.equal(await authorize(agent, 'lead.status.start'), true);
+  assert.equal(await authorize(manager, 'lead.status.start'), true);
+  assert.equal(await authorize(agent, 'lead.status.close'), true);
+  assert.equal(await authorize(manager, 'lead.status.close'), true);
+  assert.equal(await authorize(manager, 'lead.status.reopen'), true);
+  assert.equal(await authorize(agent, 'lead.status.reopen'), false);
   assert.equal(await authorize(manager, 'task.status.complete'), false);
   assert.equal(await authorize(admin, 'interaction.record_and_followup'), false);
   assert.equal(await authorize(agent, 'crm.admin.export'), false);
