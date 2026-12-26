@@ -28,6 +28,12 @@ const interactionWrites = [];
 const assignmentWrites = [];
 const manualLeadWrites = [];
 const qualificationWrites = [];
+const buyerRequirementWrites = [];
+const shortlistWrites = [];
+const buyerPropertyId = '823e4567-e89b-42d3-a456-426614174000';
+const buyerShortlistItemId = '923e4567-e89b-42d3-a456-426614174000';
+let buyerRequirement = null;
+const buyerShortlist = [];
 const tasks = [{ id: '723e4567-e89b-42d3-a456-426614174000', title: 'PRIVATE INACTIVE TASK', status: 'open', priority: 'normal', due_at: '2026-12-27T12:00:00.000Z', assigned_to: 'manager-id', created_at: '2026-12-25T10:00:00.000Z', lead_id: null, assignment_version: 1 }];
 
 const lead = {
