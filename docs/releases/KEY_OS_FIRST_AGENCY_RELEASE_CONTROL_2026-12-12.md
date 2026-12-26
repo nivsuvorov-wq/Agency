@@ -9544,3 +9544,36 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production migration or deployment.
 
 **G414 result: ISSUE217_BASELINE_CONFIRMED / CURRENT_FULL_LOCAL_ADMIN_47_FAIL_2_SKIP / ACTIVE_FIRST_SLICE_FOCUSED_GATES_GREEN / NO_RUNTIME_CHANGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G415 — first-agency employee provisioning and credential lifecycle acceptance (2026-12-26)
+
+**Owner-approved credential contract**
+- Native individual KEY OS employee accounts; immutable assigned username; administrator-only provisioning; one-time activation/reset credential; employee creates and owns the permanent password; administrator never sees the final password.
+- Argon2id password hashing; common/compromised-password rejection; shared login rate limiting; opaque server-side sessions; MFA deferred for all roles in the first slice.
+- No external SSO, public self-registration, shared/default passwords or administrator-visible permanent passwords.
+
+**Exact candidate evidence — tested code head `601240638192338e245fd7b1686b57b4e7d45451`**
+- Employee credential lifecycle + PostgreSQL 16 browser acceptance job `160720874774`: **SUCCESS**.
+  - Employee provisioning, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding.
+  - Real Event Core HTTP server + isolated PostgreSQL 16 browser journey.
+  - **10 agents provisioned and activated through the manager CLI.**
+  - Provisioned agent authenticated through real Event Core HTTP login, session, principal and CSRF path.
+  - Admin-only CLI provisioning, employee-owned activation, HIBP fail-closed retry and secret non-disclosure.
+- Agent provisioning focused tests Node 22.23.4 / 24 / 26: **SUCCESS** (jobs `160720874634`, `160720874753`, `160720874757`).
+- Opaque session resolver unit + PostgreSQL 16 Node 22.23.4 / 24 / 26: **SUCCESS** (jobs `160720874765`, `160720874645`, `160720874854`).
+- Local Admin PostgreSQL 16 Node 22.23.4 / 24 / 26: **SUCCESS** (jobs `160720874638`, `160720874694`, `160720874786`).
+- Native Argon2id runtime Node 22.23.4 / 24 / 26: **SUCCESS** (jobs `160720874719`, `160720874627`, `160720874672`).
+- CRM UI/BFF contract job `160720874796`: **SUCCESS** (56/56 UI contract tests, 5/5 focused request-sequence tests, 91/91 Event Core command/HTTP tests).
+- First-agency Chromium job `160720874662`: **SUCCESS**.
+- Password-only auth/BFF workflow on later docs-only head: job `160721991388`, **22/22 PASS**.
+
+**Operational boundary**
+- Tested provisioning uses administrator CLI and employee-owned one-time activation. No email/SMS relay was exercised or required by this approved CLI handoff; automated delivery is a separate integration if later requested.
+- Numeric idle/absolute session expiry values remain unset.
+- HTTPS/TLS termination, exact Origin allowlist, proxy hops/header stripping, direct listener reachability and network exposure remain NOT_RUN.
+- No production credentials, customer PII, production migration, deployment or external route probe was used.
+- Issue #46 updated with these exact results and remains OPEN because deployment/session-operational gates remain.
+- Broad Source Tree and full Local Admin suite remain red for the separately inventoried deferred/legacy contract families. Focused first-slice acceptance is not production readiness.
+
+**G415 result: TEN_AGENT_PROVISIONING_AND_EMPLOYEE_ACTIVATION_PG16_ACCEPTANCE_GREEN / AUTH_SESSION_AND_ARGON2ID_FOCUSED_GATES_GREEN / DEPLOYMENT_BOUNDARY_NOT_VERIFIED / ISSUE46_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
