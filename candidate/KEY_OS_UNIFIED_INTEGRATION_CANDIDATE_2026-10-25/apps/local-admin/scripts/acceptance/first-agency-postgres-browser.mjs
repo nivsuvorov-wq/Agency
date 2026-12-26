@@ -335,7 +335,7 @@ try {
   assert.equal(await successorPage.locator('[data-crm-assignment-preview]').count(), 0, 'agent browser must not expose manager assignment controls');
 
   // Logout must revoke the real server session, clear the CSRF cookie and hide the workspace.
-  await successorPage.locator('[data-auth-logout]').click();
+  await successorPage.locator('#crmWorkspace [data-auth-logout]').click();
   await successorPage.locator('#loginForm').waitFor({ state: 'visible' });
   const meAfterLogout = await successorPage.evaluate(async () =>
     (await fetch('/api/crm/me', { method: 'GET', cache: 'no-store', credentials: 'same-origin' })).status);
