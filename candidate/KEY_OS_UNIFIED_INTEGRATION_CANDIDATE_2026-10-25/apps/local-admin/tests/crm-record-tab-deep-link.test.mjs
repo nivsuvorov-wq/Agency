@@ -56,7 +56,7 @@ test('interaction retries preserve the original idempotency key and occurredAt u
   const listeners = sourceBetween("document.addEventListener('input', event => {", "document.addEventListener('submit', async event => {");
   assert.match(listeners, /delete event\.target\.form\.dataset\.idempotencyKey/);
   assert.match(listeners, /delete event\.target\.form\.dataset\.occurredAt/);
-  const submit = sourceBetween("document.addEventListener('submit', async event => {", "document.addEventListener('submit', async event => {\n  const form = event.target;\n  if (form.id !== 'crmCreateLeadForm')");
+  const submit = sourceBetween("document.addEventListener('submit', async event => {\n  const form = event.target;\n  if (form.id !== 'crmInteractionForm') return;", "\n});");
   assert.match(submit, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
   assert.match(submit, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
   assert.match(submit, /body: \{ idempotencyKey,[\s\S]*?occurredAt,/);
