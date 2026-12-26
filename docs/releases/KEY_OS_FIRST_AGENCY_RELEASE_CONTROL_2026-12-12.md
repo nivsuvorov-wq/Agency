@@ -8229,3 +8229,35 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The first-agency acceptance slice is verified, but the broad regression matrix remains a release blocker. Do not mark the product production-ready or merge this PR. Continue reconciling failures by active runtime scope and preserve all security and first-agency acceptance tests.
 
 **G335 exit result: FIRST_AGENCY_CHROMIUM_PASS / CREDENTIAL_AND_POSTGRES_BROWSER_ACCEPTANCE_PASS / UI_BFF_AND_INTEGRATION_AUDIT_PASS / POSTGRES16_NODE22_24_26_PASS / BROAD_EVENT_CORE_AND_LOCAL_ADMIN_SUITES_FAILED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G335 — manager lead-workload view and browser acceptance corrections (2026-12-26)
+
+- Added a manager-only **Нагрузка по лидам** workspace to the authenticated CRM UI. It uses the existing manager-scoped lead list and active-agent directory; no new API route, table or migration was introduced.
+- The view reports loaded lead count, unassigned leads, leads attached to inactive/unknown owners, and per-active-agent assigned/active/qualified/closed counts. It does not expose contact PII, interaction notes or agent task descriptions. The lead list is cursor-paginated; the view reads up to 20 pages (1,000 leads) and displays an explicit partial-data warning if a cursor remains. The summary is descriptive only and does not calculate capacity scores or trigger automatic distribution.
+- Added/extended the browser journey to verify the manager's workload before and after a lead assignment. Fixed test assumptions to match the fixture's Russian display name and real whitespace in rendered text; both manager navigation selectors now target the unique CRM navigation element rather than matching the sidebar and content actions together.
+- Replaced a CSP-blocked inline workload-bar width with an accessible native progress element and stylesheet rules. No inline style is required.
+- GitHub Actions run 51929690528 on PR head 97bea08d70fcf6bf705af3cbaf21ffeabea1ce39:
+  - First-agency CRM UI/BFF contract acceptance: **SUCCESS**.
+  - First-agency Chromium browser acceptance: **SUCCESS**.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **SUCCESS**.
+  - Local Admin auth proxy/UI and CRM integration compatibility audit: **SUCCESS**.
+  - All focused provisioning, native Argon2id, opaque-session and PostgreSQL acceptance jobs: **SUCCESS**.
+  - 18 of 21 source-tree jobs succeeded. The three broad source-integrity/unit/build jobs failed on Node 22.23.4, 24 and 26. The Node 22.23.4 run reports Event Core 67 failures / 810 passes out of 877 tests and Local Admin 47 failures / 115 passes out of 164 tests. Remaining failures are concentrated in deferred workflow/outbox, catalogue/object workspace, relation metadata, finance, calendar, attachment and document subsystems; the active first-slice CRM/BFF, Chromium and PostgreSQL browser acceptance checks passed. No tests were removed, skipped, weakened, filtered or quarantined.
+- This supersedes G334's statement that manager workload view remains first-slice UI work. Lead qualification/status editing remains outstanding. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G335 exit result: MANAGER_WORKLOAD_VIEW_IMPLEMENTED / MANAGER_PII_AND_NOTES_NOT_EXPOSED / CSP_SAFE_PROGRESS_RENDERING / CHROMIUM_AND_POSTGRESQL_BROWSER_ACCEPTANCE_PASS / FOCUSED_MATRIX_PASS / BROAD_MATRIX_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES_ON_NODE22 / PR219_DRAFT.**
+
+
+### G336 — object-field visibility and transactional write-scope hardening (2026-12-26)
+
+- Hardened the candidate object-field metadata repository:
+  - `listObjects` and manager `getObject` filter fields by the requesting role's `agentVisible` / `managerVisible` setting before projection.
+  - Public object-field projections omit raw `settings`; manager-only metadata mutation/read methods retain their separate configuration contract.
+  - Custom-field value writes now require a transaction-capable pool, begin a transaction, acquire `FOR SHARE` on the target record (including the current `responsible_user_id` predicate for agents), and hold that lock through value writes and commit. This prevents a former assignee from racing a lead reassignment and writing values after losing ownership.
+  - Active field metadata rows are also held with `FOR SHARE` while the write validates and persists. Rollback failures mark the client for discard on release.
+- Added/updated repository contract tests for role-filtered fields, omission of settings, and lock ordering through commit. These tests passed in the Node 24 and Node 26 broad-suite logs for run 51929690528; the same source test appears in the Node 22 log as passing.
+- Scope qualification: the object-field metadata repository remains candidate code and is not mounted by the active first-slice CRM runtime according to the existing runtime-wiring audit. This is source hardening, not a claim that custom-field routes are available in the MVP.
+- No migration, endpoint or schema was added by this increment. PR #219 remains Draft/Open/Unmerged; `main` is unchanged.
+
+**G336 exit result: ROLE_FIELD_VISIBILITY_ENFORCED_IN_CANDIDATE_REPOSITORY / PUBLIC_METADATA_SETTINGS_OMITTED / ASSIGNED_RECORD_LOCK_HELD_THROUGH_CUSTOM_FIELD_COMMIT / CONTRACT_TESTS_PASS / CANDIDATE_ONLY_NOT_ACTIVE_RUNTIME / PR219_DRAFT.**
