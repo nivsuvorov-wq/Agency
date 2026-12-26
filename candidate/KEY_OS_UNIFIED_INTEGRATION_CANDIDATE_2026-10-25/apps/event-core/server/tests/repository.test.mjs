@@ -41,7 +41,7 @@ function providerPool({ matches = [], prior = null } = {}) {
       calls.push({ sql: text, values });
       if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(text)) return { rowCount: null, rows: [] };
       if (text.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
-      if (text.includes('SELECT lead_id FROM key_leads WHERE provider=$1 AND submission_id=$2')) {
+      if (text.includes('SELECT lead_id, raw_metadata->>\'requestHash\' AS request_hash FROM key_leads WHERE provider=$1 AND submission_id=$2')) {
         return prior ? { rowCount: 1, rows: [prior] } : { rowCount: 0, rows: [] };
       }
       if (text.includes('SELECT roots.root_id AS contact_id')) return { rowCount: matches.length, rows: matches };
