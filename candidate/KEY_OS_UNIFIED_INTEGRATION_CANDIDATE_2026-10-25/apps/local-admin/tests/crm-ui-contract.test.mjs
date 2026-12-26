@@ -73,20 +73,26 @@ test('agent interaction command records an employee-owned follow-up with an idem
   assert.match(workspace, /x-csrf-token/);
 });
 
-test('manager workload view aggregates agency leads without exposing contact data', () => {
+test('manager workload uses a server-side aggregate and never downloads lead/contact rows', () => {
   assert.match(workspace, /data-crm-view="workload"/);
   assert.match(workspace, /if \(view === 'workload' && crmState\.user\?\.role !== 'manager'\) view = 'leads'/);
-  assert.match(workspace, /async function crmLoadWorkload/);
-  assert.match(workspace, /crmRequest\('\/api\/crm\/agents\?limit=100'/);
-  assert.match(workspace, /lead\.responsible_user_id === agent\.id/);
+  const loaderStart = workspace.indexOf('async function crmLoadWorkload()');
+  const loaderEnd = workspace.indexOf('async function crmSetView', loaderStart);
+  assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
+  const loader = workspace.slice(loaderStart, loaderEnd);
+  assert.match(loader, /crmRequest\('\/api\/crm\/workload'/);
+  assert.match(loader, /crmState\.workloadSummary = data\.item/);
+  assert.doesNotMatch(loader, /crmLoadLeads|leadBefore|pages < 20|\/api\/crm\/agents/);
   const start = workspace.indexOf('function crmRenderWorkload');
   const end = workspace.indexOf('function crmRenderLeadDetail', start);
   assert.ok(start >= 0 && end > start, 'manager workload renderer must exist');
   const renderer = workspace.slice(start, end);
-  assert.doesNotMatch(renderer, /contact_name|contact_phone|contact_email/);
-  assert.match(renderer, /qualified: assigned\.filter\(lead => lead\.qualification_status === 'qualified'\)\.length/);
-  assert.doesNotMatch(renderer, /lead\.qualification_status === 'qualified' \|\| lead\.status === 'qualified'/);
-  assert.match(renderer, /Без ответственного/);
+  assert.doesNotMatch(renderer, /contact_name|contact_phone|contact_email|crmState\.leads/);
+  assert.match(renderer, /summary\.totalLeads/);
+  assert.match(renderer, /summary\.unassignedLeads/);
+  assert.match(renderer, /summary\.inactiveOwnerLeads/);
+  assert.match(renderer, /summary\.agents/);
+  assert.match(renderer, /item\.qualified/);
   assert.match(renderer, /задачи агентов в эту сводку не входят/);
 });
 
@@ -164,19 +170,19 @@ test('task list ignores stale responses after navigation to another workspace vi
 });
 
 
-test('manager workload ignores stale responses after navigation to another view', async () => {
-
+test('manager workload ignores stale aggregate responses after navigation to another view', () => {
   assert.match(workspace, /workloadRequestSequence: 0/);
-  assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?const requestSequence = \+\+crmState\.workloadRequestSequence[\s\S]*?const isCurrent = \(\) => requestSequence === crmState\.workloadRequestSequence && crmState\.view === 'workload'[\s\S]*?if \(!await crmLoadLeads\(\)\) return;[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?await crmRequest\('\/api\/crm\/agents\?limit=100'\);[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?crmRenderWorkload\(\)/);
+  assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?const requestSequence = \+\+crmState\.workloadRequestSequence[\s\S]*?const isCurrent = \(\) => requestSequence === crmState\.workloadRequestSequence && crmState\.view === 'workload'[\s\S]*?await crmRequest\('\/api\/crm\/workload'\)[\s\S]*?if \(!isCurrent\(\)\) return;[\s\S]*?crmState\.workloadSummary = data\.item[\s\S]*?crmRenderWorkload\(\)/);
   assert.match(workspace, /async function crmSetView\(view\)[\s\S]*?crmState\.workloadRequestSequence \+= 1;[\s\S]*?crmState\.view = view/);
-  assert.match(workspace, /if \(crmState\.view === 'leads'\) crmRenderLeads\(\)/);
 });
 
 
-test('manager workload stops when its shared lead-page request is superseded', async () => {
-
-  assert.match(workspace, /async function crmLoadLeads\([\s\S]*?if \(requestSequence !== crmState\.leadRequestSequence\) return false;[\s\S]*?return true;[\s\S]*?return false;/);
-  assert.match(workspace, /async function crmLoadWorkload\(\)[\s\S]*?if \(!await crmLoadLeads\(\)\) return;[\s\S]*?while \(crmState\.leadBefore && pages < 20\)[\s\S]*?if \(!await crmLoadLeads\(\{ append: true \}\)\) return;/);
+test('manager workload is independent of lead-list pagination and its 1,000-row cap', () => {
+  const start = workspace.indexOf('async function crmLoadWorkload()');
+  const end = workspace.indexOf('async function crmSetView', start);
+  const loader = workspace.slice(start, end);
+  assert.doesNotMatch(loader, /crmLoadLeads|leadBefore|pages < 20/);
+  assert.match(loader, /crmRequest\('\/api\/crm\/workload'/);
 });
 
 
@@ -188,7 +194,7 @@ test('failed task completion request restores the action button for retry', () =
 test('logout invalidates pending CRM bootstrap and clears prior employee workspace data', () => {
   assert.match(workspace, /bootstrapRequestSequence: 0/);
   assert.match(workspace, /if \(requestSequence !== crmState\.bootstrapRequestSequence\) return;/);
-  assert.match(workspace, /function crmResetAfterLogout\(\) \{[\s\S]*?bootstrapRequestSequence \+= 1;[\s\S]*?leadRequestSequence \+= 1;[\s\S]*?selectedLeadRequestSequence \+= 1;[\s\S]*?interactionRequestSequence \+= 1;[\s\S]*?taskRequestSequence \+= 1;[\s\S]*?workloadRequestSequence \+= 1;[\s\S]*?crmState\.user = null;[\s\S]*?crmState\.leads = \[\];[\s\S]*?crmState\.tasks = \[\];[\s\S]*?crmRoot\.replaceChildren\(\);/);
+  assert.match(workspace, /function crmResetAfterLogout\(\) \{[\s\S]*?bootstrapRequestSequence \+= 1;[\s\S]*?leadRequestSequence \+= 1;[\s\S]*?selectedLeadRequestSequence \+= 1;[\s\S]*?interactionRequestSequence \+= 1;[\s\S]*?taskRequestSequence \+= 1;[\s\S]*?workloadRequestSequence \+= 1;[\s\S]*?crmState\.user = null;[\s\S]*?crmState\.leads = \[\];[\s\S]*?crmState\.workloadSummary = null;[\s\S]*?crmState\.tasks = \[\];[\s\S]*?crmRoot\.replaceChildren\(\);/);
   assert.match(workspace, /addEventListener\('keyos:logout', crmResetAfterLogout\)/);
 });
 

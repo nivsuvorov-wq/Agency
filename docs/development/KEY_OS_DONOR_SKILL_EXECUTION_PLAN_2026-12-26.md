@@ -327,3 +327,14 @@ The first bounded product pilot selected after the donor/skills crosswalk is com
 - **Pilot decision:** ACCEPT the bounded pagination implementation as source/contract/PG-acceptance complete on this draft branch; do not describe the overall product or PR as release-ready while broad Source Tree remains red. No React rewrite or donor code adoption was needed.
 - **Next step:** select one more real first-agency acceptance gap from the current branch and Release Control. Do not select deferred CRM platform features merely because their legacy tests are red; do not alter tests/gates without proven source ownership and product scope.
 
+
+
+## 15. Next bounded MVP pilot — exact manager workload aggregation (2026-12-26)
+
+**Observed gap:** the manager workload view currently fetches all agency lead rows through the paginated list API and computes counts in browser memory. It stops after 20 additional 50-row pages (1,000 rows) and only then renders an explicit partial-data warning. The summary can therefore be incomplete for a growing agency, and the manager UI downloads lead-level records it does not need to render counts.
+
+**Chosen improvement:** add a manager-only `GET /api/crm/workload` aggregate backed by one PostgreSQL statement/snapshot. Return only aggregate totals and active-agent counts (total, non-closed, qualified, closed), plus unassigned and inactive/unknown-owner totals. Enforce the existing manager `lead.read.agency` action before repository access. Do not return lead IDs, contact fields, notes or task details. Replace the UI's 20-page lead download with this bounded aggregate request while preserving stale-response protection and the existing explicit statement that task counts are not included.
+
+**TDD acceptance sequence:** repository SQL/manager-principal tests → HTTP role/action/query fail-closed tests → Local Admin contract tests → real PostgreSQL HTTP acceptance with assigned, unassigned and inactive/unknown owner rows → exact-head Fast Feedback and Source Tree focused acceptance. Preserve all broad suite tests and gates. No donor code or new dependency is needed; this is a native extension of the existing scoped lead repository and authorization policy.
+
+**Exit criteria:** aggregate totals reconcile to the fixture's literal expected counts; agent request is denied before repository access; denied manager action is denied before repository access; response contains no lead/contact row data; UI does not fetch lead pages and cannot publish a stale aggregate after navigation. Keep PR #219 Draft and main unchanged.

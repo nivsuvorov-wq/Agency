@@ -48,6 +48,42 @@ test('manager lead list reads agency lead fields including unassigned leads but 
   assert.deepEqual(captured.values, [25]);
 });
 
+test('manager workload summary is a single aggregate without lead or contact rows', async () => {
+  let captured;
+  const manager = { userId: agentId, role: 'manager', active: true };
+  const expected = {
+    totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 1,
+    agents: [{ id: otherId, displayName: 'Agent Two', email: 'agent2@example.test', total: 1, active: 1, qualified: 1, closed: 0 }]
+  };
+  const repo = createLeadScopeRepository({
+    async query(sql, values) { captured = { sql, values }; return { rows: [expected] }; }
+  });
+  assert.deepEqual(await repo.getManagerWorkloadSummary(manager), expected);
+  assert.deepEqual(captured.values, [agentId]);
+  assert.match(captured.sql, /FROM key_users/);
+  assert.match(captured.sql, /role='manager'/);
+  assert.match(captured.sql, /role='agent'/);
+  assert.match(captured.sql, /COUNT\(l\.lead_id\)/);
+  assert.match(captured.sql, /qualification_status='qualified'/);
+  assert.match(captured.sql, /responsible_user_id IS NULL/);
+  assert.match(captured.sql, /NOT EXISTS/);
+  assert.doesNotMatch(captured.sql, /key_contacts|contact_name|contact_phone|contact_email|SELECT l\.lead_id/);
+});
+
+test('manager workload summary rejects non-manager and inactive principals before database access', async () => {
+  let calls = 0;
+  const repo = createLeadScopeRepository({ async query() { calls++; return { rows: [] }; } });
+  for (const candidate of [
+    principal, { ...principal, role: 'admin' },
+    { ...principal, role: 'manager', active: false },
+    { ...principal, role: 'manager', userId: 'not-a-uuid' }
+  ]) {
+    await assert.rejects(repo.getManagerWorkloadSummary(candidate), error => error.status === 403);
+  }
+  assert.equal(calls, 0);
+});
+
+
 test('manager can read a lead by ID regardless of assignment, with bounded identifier validation', async () => {
   let captured;
   const manager = { userId: agentId, role: 'manager', active: true };
