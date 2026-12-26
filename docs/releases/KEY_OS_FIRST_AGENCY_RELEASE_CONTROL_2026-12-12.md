@@ -8141,3 +8141,22 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 head at this entry: 06d3e97cdf96c2fa12905c0dd28af165de80bb31; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G330 exit result: INITIAL_ASSIGNMENT_EMPTY_REASON_FIXED / FIRST_SLICE_BROWSER_AND_POSTGRES_ACCEPTANCE_PASS / LEGACY_DEMO_HANDLER_ISOLATED / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_74_EVENT_CORE_PLUS_48_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
+
+
+### G331 — manager manual lead creation in the first-slice CRM (2026-12-26)
+
+- Added a manager-only “Добавить лид” form to the authenticated CRM lead list. The form collects contact name, phone or email, source, channel and interest/request. Agents do not receive the create control or form.
+- The form posts to the existing POST /api/crm/leads Event Core route through the already allowlisted same-origin BFF. It sends a purchase request with a per-submission requestId, CSRF protection, no-store/same-origin fetch semantics and browser-memory-only state. The request ID is retained across an ambiguous retry and reset when the user edits the payload.
+- The backend remains authoritative: manager role and lead.create authorization, mutation verification, payload validation, contact phone/email validation, identity-conflict rejection, and idempotent submission are enforced server-side. The UI explains that an existing contact must be reviewed and is never silently merged.
+- After successful creation, the lead list reloads and shows the new record. The manager list projection still excludes contact phone/email; unassigned manually created leads remain invisible to agents until assigned.
+- Added CRM UI contract coverage for manager-only visibility, payload shape, phone/email requirement, idempotency key and identity-conflict messaging. Extended the mock Chromium journey to create a lead and verify it is not visible to an agent. Extended the real PostgreSQL 16 browser journey to create a lead through the UI and verify its persisted manager-list projection.
+- GitHub Actions run 51926106867 on PR head c6d1c3bb81c0eb5c7ac5e658190c27f7ab226b3c:
+  - First-agency CRM UI/BFF contract acceptance: **SUCCESS** (160544537713).
+  - First-agency Chromium browser acceptance: **SUCCESS** (160544538036), including manager lead creation, manager contact-data restriction, lead assignment, agent login, interaction and follow-up task.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **SUCCESS** (160544538108), including the manager-created lead persisted in PostgreSQL 16, 10-agent provisioning/activation, manager assignment, assigned-agent visibility, interaction/task persistence, former-assignee denial without side-effect rows, logout/session revocation and secret non-disclosure.
+  - Focused provisioning, Event Core/Local Admin PostgreSQL 16 acceptance, opaque-session and native Argon2id checks: **SUCCESS** across Node 22.23.4, 24 and 26.
+  - All 18 non-broad-suite jobs succeeded. The three full source-integrity/unit/build jobs remain **FAILED**; the current run retains the known 74 Event Core / 48 Local Admin broad-suite failures described in G330. No tests were removed, skipped, weakened, filtered or quarantined.
+- First-slice UI limitations still outstanding: safe task handoff for reassignment with open tasks, interaction timeline/history, lead qualification/status editing and manager workload views. Deferred finance/calendar/object-workspace/marketing/attachments remain out of first-slice scope.
+- PR #219 head at this entry: c6d1c3bb81c0eb5c7ac5e658190c27f7ab226b3c; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G331 exit result: MANAGER_MANUAL_LEAD_CREATE_IMPLEMENTED / POSTGRESQL_AND_CHROMIUM_ACCEPTANCE_PASS / AGENT_SCOPE_AND_CONTACT_PRIVACY_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_74_EVENT_CORE_PLUS_48_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
