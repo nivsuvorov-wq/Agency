@@ -423,6 +423,21 @@ try {
   await agentPage.locator('[data-crm-view="tasks"]').click();
   await agentPage.locator('.crm-task-row').filter({ hasText: 'Контрольный повторный звонок' }).waitFor({ state: 'visible' });
 
+  await managerPage.locator('[data-crm-view="workload"]').click();
+  await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
+  const taskWorkload = await managerPage.locator('#crmMain').innerText();
+  assert.match(taskWorkload, /Открытые задачи:\\s+1/,
+    'manager workload must show the linked follow-up task assigned to the active agent');
+  assert.match(taskWorkload, /Просрочены:\\s+0/);
+  assert.match(taskWorkload, /На сегодня:\\s+0/);
+  assert.match(taskWorkload, /Открытые задачи у неактивных \\/ иных исполнителей\\s+1/,
+    'manager workload must aggregate open tasks assigned to a non-active-agent owner');
+  assert.equal(taskWorkload.includes('PRIVATE INACTIVE TASK'), false,
+    'manager workload must not expose task titles');
+  await agentPage.locator('[data-crm-view="tasks"]').click();
+  assert.equal(await agentPage.locator('.crm-task-row').filter({ hasText: 'PRIVATE INACTIVE TASK' }).count(), 0,
+    'agent task list must not expose another owner task');
+
   assert.equal(interactionWrites.length, 1, 'agent interaction must reach Event Core BFF path exactly once');
   assert.equal(interactions.length, 55, 'browser fixture must contain one created and 54 older history rows');
   assert.match(interactionWrites[0].idempotencyKey, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
