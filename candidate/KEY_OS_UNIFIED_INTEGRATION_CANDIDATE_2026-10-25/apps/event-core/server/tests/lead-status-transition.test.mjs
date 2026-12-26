@@ -36,7 +36,7 @@ function harness({
           id: values[0], role: actorRole, active: actorActive
         }] : [] };
       }
-      if (sql.includes('FROM key_tasks') && sql.includes("status = 'open'")) {
+      if (sql.includes('FROM key_tasks') && /status\\s*=\\s*'open'/i.test(sql)) {
         return { rowCount: openTask ? 1 : 0, rows: openTask ? [{ id: otherId }] : [] };
       }
       if (sql.includes('UPDATE key_leads') && sql.includes('lifecycle_version')) {
