@@ -54,3 +54,14 @@ After each bounded work session, update the same Release Control. Do not append 
 ## Engineering delivery policy
 
 Follow the canonical Developer Feedback Loop at docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md for L0–L3 test tiers, Test Impact Analysis, safe parallel execution, CI queue discipline, failure classification, diagnostic iteration limits, metrics and evidence capture. Reuse existing scripts/workflows before adding tools. Never trade away tests or release gates for speed. Parallelize only isolated lanes; unknown impact fails safe. Keep main unchanged and PRs unmerged without explicit authorization. Record exact-SHA evidence and the next action in the existing Release Control; do not create a competing process tracker.
+
+## Donor research and recursive engineering strategy
+
+Use the following engineering standards when the active Release Control item or its authorized research scope calls for them:
+- `docs/development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md` — strategy, workstreams, donor adoption gates and measurable outcomes.
+- `docs/development/KEY_OS_DONOR_EVALUATION_REGISTER.md` — evidence register for external components; research only, not a backlog.
+- `docs/development/KEY_OS_SKILLS_GOVERNANCE.md` — provenance, security review, sandbox validation and lifecycle for external skills.
+- `docs/development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md` — bounded experiments for improving the engineering system.
+
+These documents do not create a second task queue. Release Control remains the sole active work order. Donor/skill discovery does not authorize runtime integration, permission expansion, production use or changes to release gates. Preserve current working implementations unless an evidence-backed, reversible migration is explicitly authorized.
+
