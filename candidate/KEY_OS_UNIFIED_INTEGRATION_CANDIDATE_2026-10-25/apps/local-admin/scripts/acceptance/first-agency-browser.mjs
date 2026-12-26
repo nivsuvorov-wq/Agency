@@ -431,11 +431,11 @@ try {
   await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
   await managerPage.locator('#crmMain').getByText(/Открытые задачи:\s*1/).waitFor({ state: 'visible' });
   const taskWorkload = await managerPage.locator('#crmMain').innerText();
-  assert.match(taskWorkload, /Открытые задачи:\\s+1/,
+  assert.match(taskWorkload, /Открытые задачи:\s+1/,
     'manager workload must show the linked follow-up task assigned to the active agent');
-  assert.match(taskWorkload, /Просрочены:\\s+0/);
-  assert.match(taskWorkload, /На сегодня:\\s+0/);
-  assert.match(taskWorkload, /Открытые задачи у неактивных . иных исполнителей\\s+1/,
+  assert.match(taskWorkload, /Просрочены:\s+0/);
+  assert.match(taskWorkload, /На сегодня:\s+0/);
+  assert.match(taskWorkload, /Открытые задачи у неактивных . иных исполнителей\s+1/,
     'manager workload must aggregate open tasks assigned to a non-active-agent owner');
   assert.equal(taskWorkload.includes('PRIVATE INACTIVE TASK'), false,
     'manager workload must not expose task titles');
