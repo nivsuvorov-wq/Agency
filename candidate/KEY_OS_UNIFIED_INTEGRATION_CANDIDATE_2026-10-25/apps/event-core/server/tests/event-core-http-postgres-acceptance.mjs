@@ -594,6 +594,48 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.ok(created.payload?.item?.taskId);
     const taskId = created.payload.item.taskId;
 
+    const seededHistory = await pool.query(
+      `INSERT INTO key_interactions
+         (contact_id, lead_id, actor_id, idempotency_key, channel, direction, outcome, notes, occurred_at)
+       SELECT $1::uuid, $2::uuid, $3::uuid, 'history-pagination-' || n::text,
+              'phone', 'outbound', 'cursor fixture', 'cursor-history-' || n::text,
+              now() - make_interval(mins => n + 10)
+       FROM generate_series(1, 54) AS n`,
+      [contactA.rows[0].id, assignedLeadId, agentId]
+    );
+    assert.equal(seededHistory.rowCount, 54);
+
+    const firstHistoryResponse = await fetch(
+      baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?limit=50`,
+      { headers: { cookie: agentSession.cookie } }
+    );
+    assert.equal(firstHistoryResponse.status, 200);
+    const firstHistory = await firstHistoryResponse.json();
+    assert.equal(firstHistory.items.length, 50, 'first interaction-history page is bounded to 50 rows');
+    const lastFirstPage = firstHistory.items.at(-1);
+    assert.match(lastFirstPage.cursor, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z\|[0-9a-f-]{36}$/i);
+    const cursor = encodeURIComponent(lastFirstPage.cursor);
+    const secondHistoryResponse = await fetch(
+      baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?limit=50&before=${cursor}`,
+      { headers: { cookie: agentSession.cookie } }
+    );
+    assert.equal(secondHistoryResponse.status, 200);
+    const secondHistory = await secondHistoryResponse.json();
+    assert.equal(secondHistory.items.length, 5, 'second page returns the five remaining older interactions');
+    const pageIds = [...firstHistory.items, ...secondHistory.items].map(item => item.id);
+    assert.equal(new Set(pageIds).size, 55, 'compound cursor pages contain no duplicates');
+    assert.equal(pageIds.length, 55, 'compound cursor pages contain all 55 interactions');
+    const managerHistory = await fetch(
+      baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?limit=50`,
+      { headers: { cookie: managerSession.cookie } }
+    );
+    assert.equal(managerHistory.status, 403, 'manager remains denied interaction history');
+    const malformedHistoryCursor = await fetch(
+      baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?before=malformed`,
+      { headers: { cookie: agentSession.cookie } }
+    );
+    assert.equal(malformedHistoryCursor.status, 400, 'malformed history cursors fail closed');
+
     const workloadTaskFixtures = await pool.query(
       `WITH fixture(n) AS (SELECT generate_series(1, 6)),
        inserted_interactions AS (
@@ -676,47 +718,6 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(JSON.stringify(workloadAfterTasks).includes('private task description'), false,
       'manager workload must not expose task descriptions');
 
-    const seededHistory = await pool.query(
-      `INSERT INTO key_interactions
-         (contact_id, lead_id, actor_id, idempotency_key, channel, direction, outcome, notes, occurred_at)
-       SELECT $1::uuid, $2::uuid, $3::uuid, 'history-pagination-' || n::text,
-              'phone', 'outbound', 'cursor fixture', 'cursor-history-' || n::text,
-              now() - make_interval(mins => n + 10)
-       FROM generate_series(1, 54) AS n`,
-      [contactA.rows[0].id, assignedLeadId, agentId]
-    );
-    assert.equal(seededHistory.rowCount, 54);
-
-    const firstHistoryResponse = await fetch(
-      baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?limit=50`,
-      { headers: { cookie: agentSession.cookie } }
-    );
-    assert.equal(firstHistoryResponse.status, 200);
-    const firstHistory = await firstHistoryResponse.json();
-    assert.equal(firstHistory.items.length, 50, 'first interaction-history page is bounded to 50 rows');
-    const lastFirstPage = firstHistory.items.at(-1);
-    assert.match(lastFirstPage.cursor, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z\|[0-9a-f-]{36}$/i);
-    const cursor = encodeURIComponent(lastFirstPage.cursor);
-    const secondHistoryResponse = await fetch(
-      baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?limit=50&before=${cursor}`,
-      { headers: { cookie: agentSession.cookie } }
-    );
-    assert.equal(secondHistoryResponse.status, 200);
-    const secondHistory = await secondHistoryResponse.json();
-    assert.equal(secondHistory.items.length, 5, 'second page returns the five remaining older interactions');
-    const pageIds = [...firstHistory.items, ...secondHistory.items].map(item => item.id);
-    assert.equal(new Set(pageIds).size, 55, 'compound cursor pages contain no duplicates');
-    assert.equal(pageIds.length, 55, 'compound cursor pages contain all 55 interactions');
-    const managerHistory = await fetch(
-      baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?limit=50`,
-      { headers: { cookie: managerSession.cookie } }
-    );
-    assert.equal(managerHistory.status, 403, 'manager remains denied interaction history');
-    const malformedHistoryCursor = await fetch(
-      baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?before=malformed`,
-      { headers: { cookie: agentSession.cookie } }
-    );
-    assert.equal(malformedHistoryCursor.status, 400, 'malformed history cursors fail closed');
 
     const beforeTaskDenied = await countDomainRows(pool, agentId);
     const taskMissingCsrf = await postJson(
