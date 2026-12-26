@@ -488,3 +488,18 @@ Active first-slice composition uses `createLeadScopeRepository` and `createConta
 At code head `30660fc6554e5386af1ca7949f67f18dbfa693a4`, Event Core PG16 and migration runner passed on Node 22.23.4/24/26; Fast Feedback passed. Broad Source Tree remains red on deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contract failures. No identity projection failure appears in the logs reviewed.
 
 Dormant/unmounted readers `lead-relations-scope-repository`, `crm-record-scope-repository`/`crm-filter-group-sql` and `crm-global-search-repository` plus source-only `crm-record-command-repository::updateContactDetails` still use legacy columns. Keep them out of runtime until adapted and tested. This is first-slice convergence only, not a global contact-module cutover. No auto-merge, no legacy-index removal, no runtime policy change. Main unchanged; PR #219 Draft; Issue #33 open.
+
+
+## 28. G406 — next gap selected: operational lead status transition (2026-12-26)
+
+After contact identity preflight and writer-contract characterization, the next evidence-backed first-agency gap is the missing operational lead work-status command. This is separate from the already implemented qualification command.
+
+- Source confirms manual lead creation now hard-codes `new`; earlier caller-selected initial status concern is stale.
+- Qualification `pending / qualified / disqualified` is implemented, role-scoped, audited and separate from `key_leads.status`.
+- Current HTTP/runtime/UI has no operational lead-status transition command.
+- Skills: adapt `api-design-principles` (closed PATCH payload, explicit errors and validation); reject Temporal/workflow engine for this synchronous single-transaction command; continue Superpowers-derived plan/TDD/root-cause/verification method.
+- Donors: NextCRM MIT source review shows object-level write guards and negative-path tests, but its generic status-ID update does not enforce a transition graph; adapt only auth boundary/test patterns. Twenty has no native lead operational state machine in the reviewed tree and NOASSERTION license. Frappe CRM is AGPL-3.0 and was not source-reviewed in this pass; NOIR is too low-maturity/independently unverified. No code or dependency adopted.
+- The existing lifecycle draft's candidate graph `new → in_progress → closed`, with manager-only reopen, remains design-only. Owner-approved meaning of `closed` does not approve transition edges, close reason, reopen policy or open-task disposition.
+- Research and decision package: `docs/development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
+
+**Next step:** obtain owner approval or correction of the operational status transition package before any implementation. No status route, migration, test or UI should be added until this decision is made. Contact identity remains cutover-blocked by Issue #33 policy; broad Source Tree remains an explicit release blocker.
