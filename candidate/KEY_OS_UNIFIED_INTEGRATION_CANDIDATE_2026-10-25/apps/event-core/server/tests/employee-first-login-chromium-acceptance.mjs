@@ -198,10 +198,13 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     ]);
     const adminPage = await adminContext.newPage();
     let employeeProvisionResponseStatus = null;
-    adminPage.on('response', response => {
+    let employeeProvisionResponseError = null;
+    adminPage.on('response', async response => {
       try {
         if (new URL(response.url()).pathname === '/api/auth/employees') {
           employeeProvisionResponseStatus = response.status();
+          const responseBody = await response.json();
+          employeeProvisionResponseError = typeof responseBody?.error === 'string' ? responseBody.error : null;
         }
       } catch {}
     });
@@ -220,7 +223,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     }, null, { timeout: 20000 });
     const provisioningUiError = (await adminPage.locator('#authError').textContent()).trim();
     assert.equal(provisioningUiError, '',
-      'employee provisioning UI failed (HTTP ' + employeeProvisionResponseStatus + '): ' + provisioningUiError);
+      'employee provisioning UI failed (HTTP ' + employeeProvisionResponseStatus +
+      ', code=' + String(employeeProvisionResponseError || 'none') + '): ' + provisioningUiError);
     await adminPage.locator('#temporaryPasswordResult').waitFor({ state: 'visible', timeout: 1000 });
     const temporaryPassword = (await adminPage.locator('#temporaryPasswordValue').textContent()).trim();
     assert.match(temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
