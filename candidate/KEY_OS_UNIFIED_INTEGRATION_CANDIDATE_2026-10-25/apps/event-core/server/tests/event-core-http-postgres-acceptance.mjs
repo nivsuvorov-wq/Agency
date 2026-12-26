@@ -162,6 +162,17 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
      VALUES ('HTTP Other Contact', '+7 999 510-00-02', 'http-other-${suffix}@example.test')
      RETURNING id`
   );
+  for (const [contactId, phone, phoneKey, email] of [
+    [contactA.rows[0].id, '+7 999 510-00-01', '9995100001', 'http-assigned-' + suffix + '@example.test'],
+    [contactB.rows[0].id, '+7 999 510-00-02', '9995100002', 'http-other-' + suffix + '@example.test']
+  ]) {
+    await pool.query(
+      `INSERT INTO key_contact_points
+         (contact_id,kind,display_value,normalized_value,normalization_version,is_primary)
+       VALUES ($1,'phone',$2,$3,'ru-v1',true),($1,'email',$4,$5,'email-v1',true)`,
+      [contactId, phone, phoneKey, email, email.toLowerCase()]
+    );
+  }
   const assignedLeadId = randomUUID();
   const otherLeadId = randomUUID();
   const inactiveOwnerLeadId = randomUUID();
@@ -288,11 +299,44 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       headers: { cookie: agentSession.cookie }
     });
     assert.equal(agentLeads.status, 200);
-    const agentLeadIds = (await agentLeads.json()).items.map(item => item.lead_id);
+    const agentLeadItems = (await agentLeads.json()).items;
+    const agentLeadIds = agentLeadItems.map(item => item.lead_id);
     assert.ok(agentLeadIds.includes(assignedLeadId));
+    const legacyAssignedLead = agentLeadItems.find(item => item.lead_id === assignedLeadId);
+    assert.deepEqual({
+      contact_name: legacyAssignedLead.contact_name,
+      contact_phone: legacyAssignedLead.contact_phone,
+      contact_email: legacyAssignedLead.contact_email
+    }, {
+      contact_name: 'HTTP Assigned Contact',
+      contact_phone: '+7 999 510-00-01',
+      contact_email: 'http-assigned-' + suffix + '@example.test'
+    }, 'legacy contact fields are projected from the canonical contact-point view');
     assert.equal(agentLeadIds.includes(unassignedLeadId), false, 'agent must not list the unassigned queue');
     assert.equal(agentLeadIds.includes(otherLeadId), false, 'agent must not list another agent\'s lead');
     assert.equal(agentLeadIds.includes(inactiveOwnerLeadId), false, 'agent must not list a lead assigned to an inactive agent');
+    const assignedLeadDetail = await fetch(baseUrl + '/api/crm/leads/' + assignedLeadId, {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(assignedLeadDetail.status, 200);
+    assert.equal((await assignedLeadDetail.json()).item.contact_phone, '+7 999 510-00-01');
+    const assignedContactDetail = await fetch(baseUrl + '/api/crm/contacts/' + contactA.rows[0].id, {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(assignedContactDetail.status, 200);
+    assert.deepEqual({
+      name: (await assignedContactDetail.clone().json()).item.name,
+      phone: (await assignedContactDetail.clone().json()).item.phone,
+      email: (await assignedContactDetail.clone().json()).item.email
+    }, {
+      name: 'HTTP Assigned Contact',
+      phone: '+7 999 510-00-01',
+      email: 'http-assigned-' + suffix + '@example.test'
+    });
+    const otherContactDenied = await fetch(baseUrl + '/api/crm/contacts/' + contactB.rows[0].id, {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(otherContactDenied.status, 404, 'canonical identity projection must not widen assigned-agent contact scope');
 
     const managerLeads = await fetch(baseUrl + '/api/crm/leads?limit=100', {
       headers: { cookie: managerSession.cookie }
@@ -752,7 +796,71 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     const listedTask = (await agentTaskList.json()).items.find(item => item.id === taskId);
     assert.equal(listedTask.status, 'completed');
 
-    console.log('PASS: Event Core Node HTTP + PostgreSQL login/session, cookie, MFA deferral, role scopes, CSRF/Origin rejection, CRM writes, task transition and audit request IDs');
+    const manualReadCommand = {
+      requestId: 'http-canonical-contact-' + suffix,
+      requestType: 'purchase',
+      contact: {
+        name: 'HTTP New Provisional Contact',
+        phone: '+7 999 510-00-09',
+        email: 'http-new-contact-' + suffix + '@example.test'
+      },
+      source: 'HTTP acceptance',
+      channel: 'web',
+      interest: 'Canonical identity read projection'
+    };
+    const manualCreated = await postJson(
+      baseUrl, '/api/crm/leads', manualReadCommand,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(manualCreated.response.status, 201);
+    const newLeadId = manualCreated.payload.item.leadId;
+    const newContactId = manualCreated.payload.item.contactId;
+    const newContactLegacyColumns = await pool.query(
+      'SELECT phone,email FROM key_contacts WHERE id=$1::uuid',
+      [newContactId]
+    );
+    assert.deepEqual(newContactLegacyColumns.rows[0], { phone: '', email: '' },
+      'new provisional contacts do not repopulate legacy globally unique identity columns');
+    const newContactPoints = await pool.query(
+      'SELECT kind,display_value,normalized_value FROM key_contact_points WHERE contact_id=$1::uuid ORDER BY kind',
+      [newContactId]
+    );
+    assert.equal(newContactPoints.rowCount, 2);
+    const manualAssignment = await postJson(
+      baseUrl, `/api/crm/leads/${newLeadId}/assignment`,
+      {
+        targetAgentId: agentId,
+        expectedCurrentAssigneeId: null,
+        expectedLeadVersion: 1,
+        requestId: 'http-manual-contact-assignment-' + suffix
+      },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(manualAssignment.response.status, 201);
+    const refreshedAgentLeads = await fetch(baseUrl + '/api/crm/leads?limit=100', {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(refreshedAgentLeads.status, 200);
+    const provisionalLead = (await refreshedAgentLeads.json()).items.find(item => item.lead_id === newLeadId);
+    assert.ok(provisionalLead, 'assigned provisional lead is visible to its agent');
+    assert.deepEqual({
+      contact_name: provisionalLead.contact_name,
+      contact_phone: provisionalLead.contact_phone,
+      contact_email: provisionalLead.contact_email
+    }, manualReadCommand.contact && {
+      contact_name: manualReadCommand.contact.name,
+      contact_phone: manualReadCommand.contact.phone,
+      contact_email: manualReadCommand.contact.email
+    });
+    const provisionalContact = await fetch(baseUrl + '/api/crm/contacts/' + newContactId, {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(provisionalContact.status, 200);
+    const provisionalContactItem = (await provisionalContact.json()).item;
+    assert.equal(provisionalContactItem.phone, manualReadCommand.contact.phone);
+    assert.equal(provisionalContactItem.email, manualReadCommand.contact.email);
+
+    console.log('PASS: Event Core Node HTTP + PostgreSQL login/session, canonical contact-point reads, role scopes, manual/provisional intake, CSRF/Origin rejection, CRM writes, task transition and audit request IDs');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
