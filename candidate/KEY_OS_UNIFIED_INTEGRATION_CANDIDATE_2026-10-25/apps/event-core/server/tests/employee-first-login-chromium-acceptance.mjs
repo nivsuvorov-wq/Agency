@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import http from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPostgresAuthSessionStore } from '../src/auth-session-store.mjs';
@@ -49,7 +53,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
   const { chromium } = await import('playwright');
   const eventCorePort = 43000 + (process.pid % 1000);
   const localAdminPort = 44000 + (process.pid % 1000);
-  const origin = 'https://crm.local';
+  const httpsPort = 45000 + (process.pid % 1000);
+  const origin = 'https://localhost:' + httpsPort;
   const databaseUrl = new URL(process.env.KEY_OS_TEST_DATABASE_URL);
   databaseUrl.searchParams.set('options', '-c search_path=' + schemaName + ',public');
 
@@ -81,7 +86,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
   const authConfig = readFirstSliceRuntimeConfig(serverEnv);
   const localAdminEnv = {
     ...process.env,
-    HOST: 'localhost',
+    HOST: '127.0.0.1',
     PORT: String(localAdminPort),
     KEY_EVENT_CORE_URL: 'http://127.0.0.1:' + eventCorePort,
     KEY_EVENT_CORE_ORIGIN: origin
@@ -108,6 +113,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
   let eventCore;
   let localAdmin;
   let browser;
+  let reverseProxy;
+  let tlsDirectory;
   try {
     eventCore = spawn(process.execPath, [eventCoreEntry], {
       cwd: eventCoreRoot,
@@ -125,15 +132,52 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     });
     localAdmin.stdout.on('data', chunk => localAdminLogs.push(chunk.toString()));
     localAdmin.stderr.on('data', chunk => localAdminLogs.push(chunk.toString()));
-    const baseUrl = 'http://localhost:' + localAdminPort;
-    await waitForHttp(baseUrl + '/', localAdmin, 'Local Admin', localAdminLogs);
+    const localAdminHttpUrl = 'http://127.0.0.1:' + localAdminPort;
+    await waitForHttp(localAdminHttpUrl + '/', localAdmin, 'Local Admin', localAdminLogs);
+
+    tlsDirectory = mkdtempSync(path.join(tmpdir(), 'mvp03-chromium-tls-'));
+    const keyPath = path.join(tlsDirectory, 'localhost-key.pem');
+    const certPath = path.join(tlsDirectory, 'localhost-cert.pem');
+    execFileSync('openssl', [
+      'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
+      '-keyout', keyPath, '-out', certPath,
+      '-subj', '/CN=localhost', '-days', '1',
+      '-addext', 'subjectAltName=DNS:localhost'
+    ], { stdio: 'ignore' });
+    reverseProxy = https.createServer({ key: readFileSync(keyPath), cert: readFileSync(certPath) }, (request, response) => {
+      const upstream = http.request({
+        hostname: '127.0.0.1',
+        port: localAdminPort,
+        path: request.url,
+        method: request.method,
+        headers: {
+          ...request.headers,
+          host: 'localhost:' + httpsPort,
+          'x-forwarded-proto': 'https',
+          'x-forwarded-host': 'localhost:' + httpsPort
+        }
+      }, upstreamResponse => {
+        response.writeHead(upstreamResponse.statusCode || 502, upstreamResponse.headers);
+        upstreamResponse.pipe(response);
+      });
+      upstream.on('error', error => {
+        response.statusCode = 502;
+        response.end('Local Admin HTTPS test proxy failed: ' + error.message);
+      });
+      request.pipe(upstream);
+    });
+    await new Promise((resolve, reject) => {
+      reverseProxy.once('error', reject);
+      reverseProxy.listen(httpsPort, 'localhost', resolve);
+    });
+    const baseUrl = 'https://localhost:' + httpsPort;
 
     browser = await chromium.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-dev-shm-usage']
     });
 
-    const adminContext = await browser.newContext();
+    const adminContext = await browser.newContext({ ignoreHTTPSErrors: true });
     await adminContext.addCookies([
       {
         name: '__Host-key_os_session',
@@ -165,7 +209,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     const temporaryPassword = (await adminPage.locator('#temporaryPasswordValue').textContent()).trim();
     assert.match(temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
 
-    const employeeContext = await browser.newContext();
+    const employeeContext = await browser.newContext({ ignoreHTTPSErrors: true });
     const employeePage = await employeeContext.newPage();
     await employeePage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await employeePage.locator('#loginForm').waitFor({ state: 'visible', timeout: 15000 });
@@ -238,7 +282,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     );
     assert.equal(activeAfterReissue.rows[0].count, 0, 'admin reissue must revoke the employee session');
 
-    const oldPasswordContext = await browser.newContext();
+    const oldPasswordContext = await browser.newContext({ ignoreHTTPSErrors: true });
     const oldPasswordPage = await oldPasswordContext.newPage();
     await oldPasswordPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await oldPasswordPage.locator('#authUsername').fill(username);
@@ -248,7 +292,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
       (document.querySelector('#authError')?.textContent || '').trim().length > 0,
     null, { timeout: 15000 });
 
-    const reissuedContext = await browser.newContext();
+    const reissuedContext = await browser.newContext({ ignoreHTTPSErrors: true });
     const reissuedPage = await reissuedContext.newPage();
     await reissuedPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await reissuedPage.locator('#authUsername').fill(username);
@@ -278,6 +322,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await reissuedContext.close();
   } finally {
     await browser?.close().catch(() => {});
+    if (reverseProxy?.listening) await new Promise(resolve => reverseProxy.close(resolve));
+    if (tlsDirectory) rmSync(tlsDirectory, { recursive: true, force: true });
     await stopChild(localAdmin);
     await stopChild(eventCore);
     if (eventCoreLogs.length || localAdminLogs.length) {
