@@ -8578,3 +8578,17 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged.
 
 **G358 exit result: STALE_LEAD_DETAIL_ERROR_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
+
+
+### G359 — reproducible developer workspace and parallel fast-feedback lanes (2026-12-26)
+
+- Owner-authorized engineering-process improvement implemented as one bounded tooling change set; product behavior, access policy, schemas and production configuration were not changed.
+- Added a root Dev Container definition for Node 24, Python, PostgreSQL client tools and native build prerequisites. Post-create installs dependencies independently from the three canonical lockfiles (Event Core root, Event Core server, Local Admin); no synthetic root package.json or shared dependency tree was introduced.
+- Added scripts/dev/test-fast.sh with explicit crm, provisioning and all scopes. The all scope executes the CRM UI/BFF contract lane and employee-provisioning contract lane concurrently, preserves both logs, and returns a failing exit status if either lane fails.
+- Added .github/workflows/key-os-fast-feedback.yml. It runs the CRM and provisioning fast lanes independently across Node 22.23.4, 24 and 26 with fail-fast disabled, alongside a Dev Container JSON/shell configuration check. It is an early-feedback layer; the existing full source-tree, PostgreSQL, Chromium and security/release gates remain in force.
+- Added docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md and linked it from docs/INDEX.md. The guide explicitly distinguishes fast tests from PostgreSQL, browser, full-suite and product acceptance.
+- Workflow run 51935396284 completed successfully: all 7 jobs passed (CRM fast contracts on Node 22.23.4/24/26; provisioning fast contracts on Node 22.23.4/24/26; developer-container JSON/shell validation). The run was triggered by tooling commit d5a3802432d320a00ab73001c9bdb56a5d0927ed. Subsequent commits 79f77071d08a170e21a692e251028ee6f3e19530 and 82c95fb1e539a3846e714793efd5d52191707064 changed only the developer guide and docs index respectively; they did not alter tested scripts, workflow or application code.
+- Validation boundary: CI validated the Dev Container JSON and shell syntax, but did not build the container image or run post-create npm installation inside Codespaces. No local test run is claimed. PostgreSQL acceptance and Chromium remain separate; this tooling change does not declare the product ready.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged.
+
+**G359 exit result: DEV_WORKSPACE_DEFINED / FAST_FEEDBACK_LANES_GREEN_3_NODE_VERSIONS / CONFIG_SYNTAX_VALIDATED / DEVCONTAINER_IMAGE_NOT_BUILT / FULL_ACCEPTANCE_GATES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
