@@ -128,3 +128,23 @@ test('requires explicit purchase type, usable contact identity and trusted manag
   assert.equal(inactivePool.calls.at(-1).sql, 'ROLLBACK');
   assert.equal(pool.calls.length, 0);
 });
+
+
+test('manual intake characterization: retains its stricter phone-length and email-shape guards', async () => {
+  const pool = poolHarness();
+  await assert.rejects(
+    createManualLeadRepository(pool).createLead({
+      ...command,
+      contact: { ...command.contact, email: 'not-an-email' }
+    }),
+    /invalid_contact_email/
+  );
+  await assert.rejects(
+    createManualLeadRepository(pool).createLead({
+      ...command,
+      contact: { name: command.contact.name, phone: '1234', email: '' }
+    }),
+    /invalid_contact_phone/
+  );
+  assert.equal(pool.calls.length, 0, 'manual intake rejects these values before opening a database connection');
+});
