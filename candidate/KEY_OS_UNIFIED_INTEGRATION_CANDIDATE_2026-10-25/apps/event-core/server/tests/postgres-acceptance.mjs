@@ -367,14 +367,19 @@ async function assertLegacyIdentityPreflightBeforeMigration026() {
 
 async function assertLegacyIdentityBackfillPreservesCollisionCandidates(fixture) {
   const result = await client.query(
-    `SELECT contact_id::text AS contact_id, normalized_value
-       FROM key_contact_points
-      WHERE kind='email' AND normalized_value=$1
-      ORDER BY contact_id`,
+    `SELECT points.contact_id::text AS contact_id, contacts.name, points.normalized_value
+       FROM key_contact_points points
+       JOIN key_contacts contacts ON contacts.id=points.contact_id
+      WHERE points.kind='email' AND points.normalized_value=$1
+      ORDER BY points.contact_id`,
     [fixture.email]
   );
-  assert.deepEqual(result.rows.map((row) => row.contact_id), fixture.ids.slice(0, 2).sort(),
-    'migration 026 must backfill both colliding contacts without merging or dropping either');
+  assert.deepEqual(
+    result.rows.map((row) => row.contact_id),
+    fixture.ids.slice(0, 2).sort(),
+    'migration 026 must backfill only both colliding contacts without merging or dropping either: ' +
+      JSON.stringify({ requested: fixture.email, actual: result.rows })
+  );
   assert.ok(result.rows.every((row) => row.normalized_value === fixture.email));
   const contacts = await client.query(
     'SELECT id::text AS id, merged_into_contact_id FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY id',
