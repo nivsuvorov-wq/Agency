@@ -246,3 +246,20 @@ test('stale qualification responses cannot overwrite a newly selected lead', () 
   assert.match(submit, /requestSequence !== crmState\.selectedLeadRequestSequence \|\|[\s\S]*?crmState\.selectedLead\?\.lead_id !== leadId/);
   assert.match(submit, /catch \(failure\)[\s\S]*?requestSequence === crmState\.selectedLeadRequestSequence/);
 });
+
+test('operational lead status controls preserve lifecycle separation and require explicit reasons', () => {
+  assert.match(workspace, /Операционный статус/);
+  assert.match(workspace, /data-target-status="in_progress"/);
+  assert.match(workspace, /data-target-status="closed"/);
+  assert.match(workspace, /name="reason"[^>]*required/);
+  assert.match(workspace, /lifecycle_version/);
+  assert.match(workspace, /expectedLifecycleVersion/);
+  assert.match(workspace, /\/api\/crm\/leads\/' \+ encodeURIComponent\(leadId\) \+ '\/status/);
+  assert.match(workspace, /KEY_CRM_OPEN_TASKS_BLOCK_CLOSE/);
+  assert.match(workspace, /KEY_CRM_STALE_LIFECYCLE_VERSION/);
+  assert.match(workspace, /Закрытый лид может повторно открыть только менеджер/);
+  assert.match(workspace, /manager\) \{\s*statusControls = '<form id="crmLeadStatusForm"/);
+  assert.match(workspace, /crmOpenLead\(leadId\)/);
+  assert.doesNotMatch(workspace, /crmState\.selectedLead\.status = targetStatus/,
+    'status is never optimistically changed before Event Core confirms the command');
+});
