@@ -54,3 +54,25 @@ test('report makes no passing claim when diagnostic files are absent', () => {
   assert.match(report, /No TAP/);
   assert.match(report, /Interpretation guardrails/);
 });
+
+test('parses Node spec reporter summaries and detailed failure locations', () => {
+  const spec = [
+    '✖ fails with a typed error (1.234ms)',
+    'ℹ tests 3',
+    'ℹ pass 2',
+    'ℹ fail 1',
+    'ℹ skipped 0',
+    'test at /home/runner/work/Agency/candidate/apps/event-core/server/tests/domain.test.mjs:42:1',
+    '✖ fails with a typed error (1.234ms)',
+    '  AssertionError [ERR_ASSERTION]: expected domain error',
+    '  code: ERR_ASSERTION',
+    '      at TestContext.<anonymous> (file:///home/runner/work/Agency/candidate/apps/event-core/server/tests/domain.test.mjs:42:8)'
+  ].join('\n');
+  const result = analyzeDiagnosticText(spec, 'artifact-node-24/event-core-server-tests.log');
+  assert.deepEqual(result.totals, { tests: 3, pass: 2, fail: 1, skipped: 0 });
+  assert.equal(result.failures.length, 1);
+  assert.equal(result.failures[0].category, 'assertion');
+  assert.equal(result.failures[0].location, 'candidate/apps/event-core/server/tests/domain.test.mjs:42');
+  assert.match(result.failures[0].error, /AssertionError/);
+  assert.equal(result.source, 'artifact-node-24/event-core-server-tests.log');
+});
