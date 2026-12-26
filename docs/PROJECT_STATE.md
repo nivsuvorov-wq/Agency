@@ -47,11 +47,12 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 
 ## Current repository/release pointers
 
-- **Active item:** MVP-01 — Lead operational status lifecycle, PR #222. Candidate branch `feat/lead-operational-status-main-final` is synchronized to main; current head `f947ece7b4a0f0ce643125533133526b59241ec8`. Exact-head tests are pending; fetch live PR metadata before any merge decision.
-- **Next:** MVP-02 lead record workspace / interaction timeline / pagination (PR #225 and retry fix PR #224); reconcile both after MVP-01 rather than running competing product branches.
-- **Provisioning:** PR #219 is a broad source donor, not a merge target. PR #226 is an incomplete first-login sub-slice stacked on #222. Extract and finish the smallest complete admin-temporary-password → employee-selected-permanent-password flow under MVP-03.
-- **Other candidates:** PR #223 contains source-integrity and Event Core PostgreSQL acceptance fixes but broad inherited Local Admin suites remain red. PR #213/AP-01 is outside first-MVP scope.
-- **Roadmap:** Release Control's MVP fast track supersedes the former Gate 0–5 sequencing for execution. RC-0.4/0.5 are non-blocking unless a concrete active slice requires a decision or migration review.
+- **Active item:** MVP-02 — Lead record workspace, interaction timeline and pagination, PR #225. Branch `feat/lead-record-workspace-main` includes current main as first parent; integration commit `dd3cabb6fa3fdbbb2910201d6261002e49b2ba74`. Exact-head checks pending.
+- **Merged:** PR #222 — lead operational status lifecycle, merge `caeececc2a11770aaa2b580cdce455e84279f85c`; focused exact-head workflow and CRM compatibility audit passed. Broad L3 regressions remain open.
+- **Integrated candidate:** PR #224's stable occurredAt retry behavior, test and workflow are absorbed into PR #225. Treat #224 as superseded once integration is verified.
+- **Next:** MVP-03 employee provisioning / first-login. PR #219 is a broad donor, not a merge target; PR #226 is an incomplete first-login sub-slice. Complete admin-issued temporary password → employee-selected permanent password before accepting ten-agent operations.
+- **QA support:** PR #223 addresses source integrity and Event Core PostgreSQL acceptance, but broad inherited Local Admin suites remain red. Do not hide or weaken those failures.
+- **Roadmap:** Release Control's MVP fast track supersedes former Gate 0–5 sequencing for execution. RC-0.4/0.5 are non-blocking unless a concrete active slice requires a decision or migration review.
 - **Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.** No production deployment, production migration, real client data or branch-history rewrite is authorized.
 
 ## Do not load by default
