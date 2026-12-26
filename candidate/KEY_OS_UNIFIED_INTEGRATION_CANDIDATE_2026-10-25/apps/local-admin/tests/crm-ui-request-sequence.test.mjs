@@ -139,13 +139,13 @@ test('switching record clears previous deal documents and attachments before the
 
 test('active first-slice lead pagination ignores stale responses and preserves keyset cursor semantics', () => {
   const loader = crmUiFunction('crmLoadLeads', 'crmSubmitLead');
-  assert.match(loader, /requestSequence = \\+\\+crmState\\.leadRequestSequence/);
-  assert.match(loader, /const before = append \\? crmState\\.leadBefore : null/);
+  assert.match(loader, /requestSequence = \+\+crmState\.leadRequestSequence/);
+  assert.match(loader, /const before = append \? crmState\.leadBefore : null/);
   assert.match(loader, /limit: '50'/);
-  assert.match(loader, /if \\(requestSequence !== crmState\\.leadRequestSequence\\) return/);
-  assert.match(loader, /crmState\\.leads = append \\? \\[\\.\\.\\.crmState\\.leads, \\.\\.\\.rows\\] : rows/);
-  assert.match(loader, /crmState\\.leadBefore = rows\\.length === 50/);
-  assert.match(loader, /if \\(requestSequence === crmState\\.leadRequestSequence\\) throw error/);
+  assert.match(loader, /if \(requestSequence !== crmState\.leadRequestSequence\) return/);
+  assert.match(loader, /crmState\.leads = append \? \[\.\.\.crmState\.leads, \.\.\.rows\] : rows/);
+  assert.match(loader, /crmState\.leadBefore = rows\.length === 50/);
+  assert.match(loader, /if \(requestSequence === crmState\.leadRequestSequence\) throw error/);
 });
 
 test('object metadata fallback does not overwrite the next object after a stale metadata failure', () => {
