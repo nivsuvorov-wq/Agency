@@ -739,7 +739,7 @@ async function loadCrmWorkspace() {
     crmState.loading = false;
     renderCrmWorkspace();
     if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
-    if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && ['agent', 'manager'].includes(crmState.user?.role)) loadCrmLeadTimeline(crmState.selectedLeadId);
+    if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
   }
 }
@@ -751,7 +751,7 @@ window.addEventListener('popstate', () => {
   restoreCrmWorkspaceUrlState();
   renderCrmWorkspace();
   if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
-  if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && ['agent', 'manager'].includes(crmState.user?.role)) loadCrmLeadTimeline(crmState.selectedLeadId);
+  if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
   if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
 });
 document.addEventListener('click', event => {
