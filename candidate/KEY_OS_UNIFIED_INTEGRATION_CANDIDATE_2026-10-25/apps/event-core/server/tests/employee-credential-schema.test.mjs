@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../sql/014_employee_credentials.sql', import.meta.url), 'utf8');
 const phcCompatibilityMigration = await readFile(new URL('../sql/015_argon2_phc_parameter_order.sql', import.meta.url), 'utf8');
+const firstLoginMigration = await readFile(new URL('../sql/027_employee_temporary_password_first_login.sql', import.meta.url), 'utf8');
 
 test('employee identity uses an immutable assigned username and optional work email', () => {
   assert.match(migration, /ALTER TABLE key_users ALTER COLUMN email DROP NOT NULL/i);
@@ -38,4 +39,23 @@ test('credential and token lifecycle changes append to the shared audit ledger',
   assert.match(migration, /auth\.employee\.provisioned/i);
   assert.match(migration, /auth\.employee\.activation_token_issued/i);
   assert.match(migration, /auth\.employee\.password_reset_token_issued/i);
+});
+
+
+test('temporary passwords require a forced first-login change and expire', () => {
+  assert.match(firstLoginMigration, /ADD COLUMN must_change_password boolean NOT NULL DEFAULT false/i);
+  assert.match(firstLoginMigration, /ADD COLUMN temporary_password_expires_at timestamptz/i);
+  assert.match(firstLoginMigration, /must_change_password = true[\\s\\S]*temporary_password_expires_at IS NOT NULL/i);
+  assert.match(firstLoginMigration, /auth\\.employee\\.temporary_password_issued/i);
+  assert.match(firstLoginMigration, /auth\\.employee\\.first_login_password_changed/i);
+});
+
+test('first-login challenges are hash-only, short-lived, version-bound and single-live', () => {
+  assert.match(firstLoginMigration, /purpose IN \\('mfa_enrollment', 'mfa_login', 'first_login_change'\\)/i);
+  assert.match(firstLoginMigration, /ADD COLUMN credential_version bigint/i);
+  assert.match(firstLoginMigration, /credential_version IS NOT NULL AND credential_version > 0/i);
+  assert.match(firstLoginMigration, /one_live_first_login_uq/i);
+  assert.match(firstLoginMigration, /first_login_challenge_issued/i);
+  assert.match(firstLoginMigration, /first_login_challenge_consumed/i);
+  assert.doesNotMatch(firstLoginMigration, /temporary_password text|challenge_token text/i);
 });
