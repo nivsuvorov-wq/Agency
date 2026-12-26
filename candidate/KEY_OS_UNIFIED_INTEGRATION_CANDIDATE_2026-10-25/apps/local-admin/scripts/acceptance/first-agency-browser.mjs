@@ -196,8 +196,8 @@ try {
   const managerContext = await browser.newContext();
   const managerPage = await managerContext.newPage();
   browserPages.push(managerPage);
-  managerPage.on('response', response => { if (response.url().includes('/api/crm/')) console.log('Manager API', response.status(), response.url()); });
-  managerPage.on('console', message => { if (message.type() === 'error') pageErrors.push('console: ' + message.text()); });
+  managerPage.on('response', response => { if (response.status() >= 400) pageErrors.push('response: ' + response.status() + ' ' + response.url()); if (response.url().includes('/api/crm/')) console.log('Manager API', response.status(), response.url()); });
+  managerPage.on('console', message => { if (message.type() === 'error') pageErrors.push('console: ' + message.text() + ' [' + (message.location().url || 'unknown URL') + ']'); });
   managerPage.on('pageerror', error => pageErrors.push(error.message));
   await managerPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await managerPage.locator('#loginForm').waitFor({ state: 'visible' });
@@ -235,8 +235,8 @@ try {
   const agentContext = await browser.newContext();
   const agentPage = await agentContext.newPage();
   browserPages.push(agentPage);
-  agentPage.on('response', response => { if (response.url().includes('/api/crm/')) console.log('Agent API', response.status(), response.url()); });
-  agentPage.on('console', message => { if (message.type() === 'error') pageErrors.push('console: ' + message.text()); });
+  agentPage.on('response', response => { if (response.status() >= 400) pageErrors.push('response: ' + response.status() + ' ' + response.url()); if (response.url().includes('/api/crm/')) console.log('Agent API', response.status(), response.url()); });
+  agentPage.on('console', message => { if (message.type() === 'error') pageErrors.push('console: ' + message.text() + ' [' + (message.location().url || 'unknown URL') + ']'); });
   agentPage.on('pageerror', error => pageErrors.push(error.message));
   await agentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await agentPage.locator('#loginForm').waitFor({ state: 'visible' });
