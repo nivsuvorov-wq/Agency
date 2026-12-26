@@ -187,7 +187,12 @@ function crmRenderLeadDetail(lead) {
     due.setMinutes(due.getMinutes() - due.getTimezoneOffset());
     const input = main.querySelector('[name="dueAt"]');
     input.value = due.toISOString().slice(0, 16);
-    main.querySelector('#crmInteractionForm').addEventListener('submit', crmSubmitInteraction);
+    const interactionForm = main.querySelector('#crmInteractionForm');
+    interactionForm.addEventListener('input', () => {
+      delete interactionForm.dataset.idempotencyKey;
+      delete interactionForm.dataset.occurredAt;
+    });
+    interactionForm.addEventListener('submit', crmSubmitInteraction);
   }
 }
 
@@ -305,14 +310,16 @@ async function crmSubmitInteraction(event) {
   error.textContent = '';
   button.disabled = true;
   const values = new FormData(form);
+  const idempotencyKey = form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID());
+  const occurredAt = form.dataset.occurredAt || (form.dataset.occurredAt = new Date().toISOString());
   try {
     await crmRequest('/api/crm/leads/' + encodeURIComponent(crmState.selectedLead.lead_id) + '/interactions', {
       method: 'POST',
       body: JSON.stringify({
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey,
         channel: values.get('channel'),
         direction: values.get('direction'),
-        occurredAt: new Date().toISOString(),
+        occurredAt,
         outcome: values.get('outcome') || '',
         notes: values.get('notes') || '',
         nextTask: {
@@ -322,6 +329,8 @@ async function crmSubmitInteraction(event) {
         }
       })
     });
+    delete form.dataset.idempotencyKey;
+    delete form.dataset.occurredAt;
     error.textContent = 'Взаимодействие и следующая задача сохранены. Задача появится в разделе «Мои задачи».';
     await crmLoadInteractions(crmState.selectedLead.lead_id);
     form.reset();
