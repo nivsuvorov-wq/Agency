@@ -14,7 +14,7 @@ const { createLeadRepository } = await import('../../../candidate/KEY_OS_UNIFIED
 const { createCrmRepository } = await import('../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs');
 const { createTaskScopeRepository } = await import('../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/task-scope-repository.mjs');
 const { createLeadAssignmentRepository } = await import('../../lead-assignment/src/repository.mjs');
-const { createContactIdentityReviewRepository } = await import('../../contact-identity-review/src/repository.mjs');
+const { createManualLeadRepository } = await import('../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/manual-lead-repository.mjs');
 
 const root = 'keyos_cycle_' + randomUUID().replaceAll('-', '').slice(0, 14);
 const client = new Client({
@@ -151,10 +151,14 @@ try {
   await client.query(assignmentSql);
   console.log('PASS: assignment proof schema applies after canonical migrations 001–009');
 
-  // Apply the contact proof DDL over the real canonical tables. CREATE TABLE IF NOT EXISTS
-  // does not backfill old identifiers or replace the legacy identity indexes.
-  const contactSql = await readFile(new URL('../../contact-identity-review/sql/001_contact_identity_review.sql', import.meta.url), 'utf8');
-  await client.query(contactSql);
+  // Seed a legacy contact before migration 026 so its canonical identity points
+  // are backfilled exactly as on an upgraded first-agency database.
+  const legacyContact = await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('Legacy Identity', '+7 (900) 111-22-33', 'shared@example.test')
+     RETURNING id`
+  );
+  await client.query(await migration('026_contact_identity_review.sql'));
   const indexes = await client.query(
     `SELECT indexname FROM pg_indexes
      WHERE schemaname = current_schema()
@@ -164,47 +168,107 @@ try {
   assert.deepEqual(indexes.rows.map((row) => row.indexname), [
     'key_contacts_email_uq',
     'key_contacts_phone_key_uq'
-  ]);
-  const points = await client.query('SELECT count(*)::int AS n FROM key_contact_points');
-  assert.equal(points.rows[0].n, 0, 'the additive proof DDL must not pretend to backfill legacy contacts');
-  console.log('PASS: contact proof DDL is additive; legacy unique indexes remain and no backfill occurs');
-
-  // Seed one legacy contact, then submit the same identity through the new contact-point
-  // writer and the canonical legacy ingress writer. The two writers currently do not share
-  // an identity index or backfill contract, so they can resolve one identity to two contacts.
-  const legacyContact = await client.query(
-    `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('Legacy Identity', '+7 (900) 111-22-33', 'shared@example.test')
-     RETURNING id`
+  ], 'migration 026 retains the legacy global uniqueness boundary during staged cutover');
+  const backfilled = await client.query(
+    `SELECT kind, normalized_value FROM key_contact_points
+     WHERE contact_id=$1 ORDER BY kind`,
+    [legacyContact.rows[0].id]
   );
-  const normalizePhone = (value) => {
-    const digits = String(value).replace(/[^0-9]/g, '');
-    return digits.length === 11 && (digits[0] === '7' || digits[0] === '8') ? digits.slice(1) : digits;
-  };
-  const normalizeEmail = (value) => String(value).trim().toLowerCase();
-  const contactReview = createContactIdentityReviewRepository(scopedPool('key-os-contact-review-test'), {
-    normalizePhone,
-    normalizeEmail
+  assert.deepEqual(backfilled.rows, [
+    { kind: 'email', normalized_value: 'shared@example.test' },
+    { kind: 'phone', normalized_value: '9001112233' }
+  ], 'migration 026 backfills legacy contact identifiers into the canonical identity model');
+  console.log('PASS: migration 026 preserves legacy indexes and backfills the canonical identity points');
+
+  // Both active writers must now use the same transaction-scoped identity command.
+  // Distinct provider/manual submissions with the same phone and email each retain
+  // a provisional contact and a review case referencing the original legacy contact.
+  const providerWriter = createLeadRepository(scopedPool('key-os-provider-identity-test'));
+  const providerLead = leadInput(
+    'provider-shared-identity',
+    'provider-shared-identity-1',
+    '+7 900 111-22-33',
+    'shared@example.test',
+    'Provider Shared Identity'
+  );
+  const providerResult = await providerWriter.acceptLead(providerLead);
+  assert.equal(providerResult.duplicate, false);
+
+  const managerId = randomUUID();
+  await client.query(
+    "INSERT INTO key_users (id,email,display_name,role) VALUES ($1,$2,'Identity Review Manager','manager')",
+    [managerId, 'identity-review-manager-' + randomUUID() + '@example.test']
+  );
+  const manualWriter = createManualLeadRepository(scopedPool('key-os-manual-identity-test'));
+  const manualResult = await manualWriter.createLead({
+    principal: {
+      userId: managerId, role: 'manager', active: true,
+      authMethod: 'server-session', sessionIdHash: 'b'.repeat(64)
+    },
+    requestId: 'manual-shared-identity-1',
+    requestType: 'purchase',
+    contact: {
+      name: 'Manual Shared Identity',
+      phone: '8 900 111-22-33',
+      email: 'shared@example.test'
+    },
+    source: 'Manual integration test',
+    channel: 'phone',
+    interest: 'Synthetic shared identifier acceptance'
   });
-  const newWriterLead = leadInput('contact-review-writer', 'contact-review-1', '+7 900 111-22-33', 'shared@example.test');
-  const newWriterResult = await contactReview.acceptLead(newWriterLead);
-  assert.equal(newWriterResult.reviewRequired, false,
-    'new contact-point writer cannot see a legacy contact whose identifiers were not backfilled');
+  assert.equal(manualResult.duplicate, false);
 
-  const legacyWriter = createLeadRepository(scopedPool('key-os-legacy-ingress-test'));
-  const oldWriterLead = leadInput('legacy-ingress-writer', 'legacy-ingress-1', '+7 900 111-22-33', 'shared@example.test');
-  await legacyWriter.acceptLead(oldWriterLead);
-  const resolved = await client.query(
+  const writerLeads = await client.query(
     `SELECT provider, contact_id FROM key_leads
-     WHERE (provider='contact-review-writer' AND submission_id='contact-review-1')
-        OR (provider='legacy-ingress-writer' AND submission_id='legacy-ingress-1')
-     ORDER BY provider`
+     WHERE lead_id=ANY($1::uuid[]) ORDER BY provider`,
+    [[providerResult.leadId, manualResult.leadId]]
   );
-  assert.equal(resolved.rowCount, 2);
-  assert.notEqual(resolved.rows[0].contact_id, resolved.rows[1].contact_id,
-    'known compatibility gap: parallel identity models resolved the same identity to different contacts');
-  assert.notEqual(resolved.rows.find((row) => row.provider === 'contact-review-writer').contact_id, legacyContact.rows[0].id);
-  console.log('CONFIRMED GAP: same phone/email resolves to different contacts across the contact-point and legacy ingress writers');
+  assert.equal(writerLeads.rowCount, 2);
+  assert.equal(new Set(writerLeads.rows.map(row => row.contact_id)).size, 2,
+    'provider and manual submissions remain separate provisional contacts');
+  assert.ok(writerLeads.rows.every(row => row.contact_id !== legacyContact.rows[0].id),
+    'neither writer silently attaches to the legacy contact');
+
+  const reviewRows = await client.query(
+    `SELECT l.provider, r.provisional_contact_id, r.match_summary,
+            c.candidate_contact_id, c.matched_kinds
+     FROM key_contact_identity_review_cases r
+     JOIN key_leads l ON l.lead_id=r.lead_id
+     JOIN key_contact_identity_review_candidates c ON c.review_case_id=r.id
+     WHERE r.lead_id=ANY($1::uuid[])
+     ORDER BY l.provider`,
+    [[providerResult.leadId, manualResult.leadId]]
+  );
+  assert.equal(reviewRows.rowCount, 2, 'both active ingress paths persist their review candidates');
+  assert.ok(reviewRows.rows.every(row => row.candidate_contact_id === legacyContact.rows[0].id));
+  assert.ok(reviewRows.rows.every(row => row.matched_kinds.join(',') === 'email,phone'));
+  assert.ok(reviewRows.rows.every(row =>
+    row.match_summary.phoneMatches === 1 &&
+    row.match_summary.emailMatches === 1 &&
+    row.match_summary.candidateCount === 1
+  ), 'review summaries contain aggregate match counts only');
+
+  const pointCounts = await client.query(
+    `SELECT kind, count(DISTINCT contact_id)::int AS contacts
+     FROM key_contact_points
+     WHERE normalized_value IN ('9001112233','shared@example.test')
+     GROUP BY kind ORDER BY kind`
+  );
+  assert.deepEqual(pointCounts.rows, [
+    { kind: 'email', contacts: 3 },
+    { kind: 'phone', contacts: 3 }
+  ], 'shared identifiers are representable across the legacy and both provisional contacts');
+
+  const manualAudit = await client.query(
+    `SELECT after_state::text AS state FROM key_audit_events
+     WHERE entity_id=$1 AND event_type='lead.created.manual'`,
+    [manualResult.leadId]
+  );
+  assert.equal(manualAudit.rowCount, 1);
+  assert.ok(!manualAudit.rows[0].state.includes('9001112233'));
+  assert.ok(!manualAudit.rows[0].state.includes('shared@example.test'),
+    'manual audit metadata contains no raw contact identifiers');
+  console.log('PASS: provider and manual intake share the canonical identity transaction; both preserve all matched candidates without auto-attachment or PII in audit metadata');
 
   // Seed the first CRM cycle's user/lead records for the assignment-vs-interaction race.
   const users = await client.query(
