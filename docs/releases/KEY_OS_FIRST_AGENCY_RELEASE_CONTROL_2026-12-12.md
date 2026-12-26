@@ -8284,3 +8284,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 **G338 exit result: FIRST_SLICE_INTERACTION_IDEMPOTENCY_CI_VERIFIED / CRM_UI_BFF_AND_CHROMIUM_PASS / PROVISIONING_AND_POSTGRES_MATRIX_PASS / BROAD_MATRIX_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES_ON_NODE22 / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G339 — repeat CI confirms first-slice and provisioning acceptance; broad suite remains red (2026-12-26)
+
+- Rechecked PR #219 at head `a5256dbb682022e5fc090a738c44423dd4aff567`; GitHub Actions run #51930898163 completed on this head.
+- Passed on this run: CRM UI/BFF contract acceptance (job 160559434896); Chromium first-agency browser acceptance (160559434936); employee credential lifecycle + PostgreSQL browser acceptance (160559434644); opaque-session tests on Node 22/24/26; native Argon2id runtime on Node 22/24/26; focused agent-provisioning tests on Node 22/24/26; Event Core PostgreSQL 16 acceptance on Node 22/24/26; Local Admin PostgreSQL 16 acceptance on Node 22/24/26.
+- Broad source-tree suites failed identically on Node 22.23.4, 24 and 26: Event Core 67 failures / 810 passes / 0 skipped of 877; Local Admin 47 failures / 115 passes / 2 skipped of 164. The two Local Admin skips are emitted by the existing suite. Failure families include legacy CRM calendar/event idempotency contracts, object workspace/filter-tree, marketing spend/campaign, workflow trigger/execution, showing-feedback migration/UI contracts and Local Admin finance/showing editor request-sequence tests. These are not treated as passing or waived.
+- Lifecycle status/stage mutation remains intentionally blocked: the owner-approved conceptual dimensions and commercial outcome/close-reason baseline do not approve the final qualification/work-state/stage enums, transition graph, permission matrix, production legacy mapping or mutation contract. Existing Release Control and D-INT-06 require those decisions before adding a status-transition command. No speculative route or migration was added.
+- No tests were removed, skipped, weakened, filtered or quarantined by this increment. No changes were made to `main`.
+- PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`.
+
+**G339 exit result: FIRST_SLICE_CRM_UI_BFF_CHROMIUM_PASS / PROVISIONING_ARGON2_SESSION_POSTGRES_MATRIX_PASS / BROAD_MATRIX_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES_ON_NODE22_NODE24_NODE26 / LIFECYCLE_MUTATIONS_BLOCKED_PENDING_OWNER_POLICY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
