@@ -44,7 +44,9 @@ test('completes first-login password change with a no-store response and no sess
   assert.equal(result.headers['cache-control'], 'no-store');
   assert.equal(result.headers['referrer-policy'], 'no-referrer');
   assert.equal(result.headers['set-cookie'], undefined);
-  assert.equal(calls[0].username.startsWith('first-login:'), true);
+  assert.match(calls[0].username, /^first-login-[A-Za-z0-9_-]{43}$/);
+  assert.ok(calls[0].username.length <= 64);
+  assert.notEqual(calls[0].username, challengeToken);
   assert.equal(calls[1].challengeToken, challengeToken);
   assert.equal(calls[1].password, password);
 });
