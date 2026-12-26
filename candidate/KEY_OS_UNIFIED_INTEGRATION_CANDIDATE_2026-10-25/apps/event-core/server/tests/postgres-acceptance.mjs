@@ -356,6 +356,13 @@ async function assertLegacyIdentityPreflightBeforeMigration026() {
   assert.deepEqual(beforeMigration.rows.map((row) => row.id), [...ids].sort(),
     'all four legacy fixture contacts must exist before migration 026');
 
+  const beforeMigration = await client.query(
+    'SELECT id::text AS id, name FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY id',
+    [ids]
+  );
+  assert.deepEqual(beforeMigration.rows.map((row) => row.id), [...ids].sort(),
+    'all four legacy identity fixtures must exist before migration 026');
+
   const report = await runLegacyContactIdentityPreflight(scopedPool(freshSchema));
   assert.equal(report.totalContacts, 5,
     'the existing responsible-user migration fixture plus four legacy identity fixtures must be visible');
