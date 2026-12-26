@@ -127,6 +127,18 @@ const upstream = http.createServer(async (req, res) => {
       if (session.role !== 'manager' && lead.responsible_user_id !== session.id) return sendJson(res, 404, { error: 'not_found' });
       return sendJson(res, 200, { item: lead });
     }
+    if (url.pathname === '/api/crm/leads/' + leadId + '/interactions' && req.method === 'GET') {
+      if (session.role !== 'agent' || lead.responsible_user_id !== session.id) return sendJson(res, 404, { error: 'not_found' });
+      return sendJson(res, 200, { items: interactions.map((item, index) => ({
+        id: 'interaction-' + (index + 1),
+        channel: item.channel,
+        direction: item.direction,
+        occurredAt: item.occurredAt,
+        outcome: item.outcome,
+        notes: item.notes,
+        createdAt: new Date().toISOString()
+      })) });
+    }
     if (url.pathname === '/api/crm/agents' && req.method === 'GET' && session.role === 'manager') {
       return sendJson(res, 200, { items: [agent], nextCursor: null });
     }
