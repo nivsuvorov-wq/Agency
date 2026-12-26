@@ -105,10 +105,16 @@ export function createLeadRepository(pool) {
           // the unique key. Roll back the provisional contact and all its points.
           await client.query('ROLLBACK');
           const existing = await client.query(
-            'SELECT lead_id FROM key_leads WHERE provider=$1 AND submission_id=$2',
+            `SELECT lead_id, raw_metadata->>'requestHash' AS request_hash
+             FROM key_leads WHERE provider=$1 AND submission_id=$2`,
             [lead.provider, lead.submissionId]
           );
           if (!existing.rowCount) throw new Error('provider_submission_conflict_without_existing_lead');
+          if (existing.rows[0].request_hash && existing.rows[0].request_hash !== requestHash) {
+            const error = new Error('provider_submission_idempotency_conflict');
+            error.code = 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT';
+            throw error;
+          }
           return { duplicate: true, leadId: existing.rows[0].lead_id };
         }
 
