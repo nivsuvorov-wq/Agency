@@ -204,8 +204,10 @@ test('Local Admin BFF carries first-login activation, login cookie, CRM session 
   assert.equal(upstreamRequests[2].cookie, cookie);
   assert.equal(upstreamRequests[3].method, 'GET');
   assert.equal(upstreamRequests[3].cookie, cookie);
-  assert.equal(upstreamRequests[4].method, 'POST');
+  assert.equal(upstreamRequests[4].method, 'GET', 'assignment preview is a read-only request');
   assert.equal(upstreamRequests[4].cookie, cookie);
-  assert.equal(upstreamRequests[4].csrf, csrfValue);
-  assert.deepEqual(upstreamRequests[4].body, assignmentPayload);
+  assert.equal(upstreamRequests[5].method, 'POST');
+  assert.equal(upstreamRequests[5].cookie, cookie);
+  assert.equal(upstreamRequests[5].csrf, csrfValue);
+  assert.deepEqual(upstreamRequests[5].body, assignmentPayload);
 });
