@@ -139,7 +139,7 @@ function crmRenderWorkload() {
     const name = item.agent.display_name || item.agent.displayName || item.agent.email || crmShortId(item.agent.id);
     const width = Math.round(item.total / maxLeads * 100);
     return '<article class="crm-workload-card"><div class="crm-workload-card-head"><strong>' + crmEscape(name) +
-      '</strong><span>' + item.total + ' лид.</span></div><div class="crm-workload-track"><span style="width:' + width + '%"></span></div>' +
+      '</strong><span>' + item.total + ' лид.</span></div><div class="crm-workload-track"><progress max="100" value="' + width + '" aria-label="Относительная нагрузка агента"></progress></div>' +
       '<div class="crm-workload-breakdown"><span>Активные: ' + item.active + '</span><span>Квалифицированы: ' + item.qualified +
       '</span><span>Закрыты: ' + item.closed + '</span></div></article>';
   }).join('');
