@@ -25,7 +25,7 @@ const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const COLUMNS = new Set(['contact','phone','email','source','owner','status','received','property','interest']);
 const GROUPS = new Set(['none','status','source','owner']);
 const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(value || '');
-const OBJECT_VIEW_CONFIG = Object.freeze({
+export const OBJECT_VIEW_CONFIG = Object.freeze({
   contacts: { views: ['table'], columns: ['name','phone','email','created_at'], sorts: ['name','phone','email','created_at'], filters: ['name','phone','email'] },
   tasks: { views: ['table','kanban','calendar'], columns: ['title','description','status','priority','due_at','created_at'], sorts: ['title','description','status','priority','due_at','created_at'], filters: ['title','description','status','priority'] },
   deals: { views: ['table'], columns: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], sorts: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], filters: ['project_ref','property_ref','booking_agent_id'] }
