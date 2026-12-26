@@ -403,9 +403,10 @@ export function createCrmRepository(pool) {
       }
     },
 
-    async listLeadInteractionsForManager(principal, leadId, { limit = 50 } = {}) {
-      if (!principal || principal.active !== true || principal.role !== 'manager' ||
-          !UUID.test(principal.userId || '')) throw forbidden('manager_interaction_read_required');
+    async listLeadInteractions(principal, leadId, { limit = 50 } = {}) {
+      if (!principal || principal.active !== true ||
+          !['agent', 'manager'].includes(principal.role) ||
+          !UUID.test(principal.userId || '')) throw forbidden('interaction_read_required');
       const id = requiredUuid(leadId, 'lead_id');
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw badInput('invalid_limit');
       const result = await pool.query(
@@ -416,9 +417,10 @@ export function createCrmRepository(pool) {
          JOIN key_leads l ON l.lead_id=i.lead_id
          JOIN key_users u ON u.id=i.actor_id
          WHERE i.lead_id=$1::uuid
+           AND ($3='manager' OR l.responsible_user_id=$2::uuid)
          ORDER BY i.occurred_at DESC, i.id DESC
-         LIMIT $2`,
-        [id, limit]
+         LIMIT $4`,
+        [id, principal.userId, principal.role, limit]
       );
       return result.rows;
     },
