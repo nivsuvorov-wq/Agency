@@ -757,8 +757,9 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     );
     assert.equal(statusAudits.rows[0].n, 3, 'start, close and manager reopen each write one audit');
     const statusCommands = await pool.query(
-      'SELECT count(*)::int AS n FROM key_lead_status_commands WHERE actor_id IN ($1,$2)',
-      [agentId, managerId]
+      `SELECT count(*)::int AS n FROM key_lead_status_commands
+        WHERE actor_id IN ($1,$2) AND result->>'lead_id'=$3`,
+      [agentId, managerId, assignedLeadId]
     );
     assert.equal(statusCommands.rows[0].n, 3, 'successful status commands persist idempotency receipts');
 
