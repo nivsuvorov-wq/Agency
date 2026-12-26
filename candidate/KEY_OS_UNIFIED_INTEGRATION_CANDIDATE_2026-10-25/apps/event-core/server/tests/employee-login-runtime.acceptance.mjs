@@ -24,6 +24,9 @@ function fakePool() {
       if (sql.includes('SELECT s.csrf_token_hash')) {
         return { rowCount: 1, rows: [{ csrf_token_hash: csrfHash }] };
       }
+      if (sql.includes('FROM key_user_activation_tokens AS t')) {
+        return { rowCount: 0, rows: [] };
+      }
       throw new Error('unexpected_pool_query');
     },
     async connect() {
@@ -58,7 +61,8 @@ const options = pool => ({
   sessionPolicy: { idleTimeoutSeconds: 60, absoluteLifetimeSeconds: 3600 },
   allowedOrigins: [origin],
   maxLoginBodyBytes: 4096,
-  resolveTrustedClientKey: async () => 'trusted-socket-key'
+  resolveTrustedClientKey: async () => 'trusted-socket-key',
+  isCommonOrCompromised: async () => false
 });
 
 test('runtime requires explicit canonical database, crypto, rate, session and HTTP configuration', async () => {
@@ -116,10 +120,27 @@ test('runtime composes session principal, Origin/CSRF verifier and cleanup over 
     requestId: 'request-1'
   })).status, 403);
 
+  const activationResponse = await runtime.handleCredentialCompletion({
+    method: 'POST',
+    url: '/api/auth/activate',
+    headers: { origin, 'content-type': 'application/json' },
+    body: { token: 'A'.repeat(43), password: 'correct-horse-battery' },
+    bodyBytes: 80,
+    requestId: 'activation-request-1',
+    remoteAddress: '127.0.0.1'
+  });
+  assert.equal(activationResponse.status, 400, 'unknown one-time token is rejected without creating a session');
+  assert.equal(activationResponse.headers['set-cookie'], undefined, 'activation never issues a normal session');
+  assert.ok(pool.calls.some(call => call.sql.includes('INSERT INTO key_login_rate_limit_buckets')),
+    'activation attempts use the shared PostgreSQL abuse limiter');
+  assert.ok(pool.calls.some(call => call.sql.includes('FROM key_user_activation_tokens AS t')),
+    'activation uses the canonical one-time credential repository');
+
   assert.deepEqual(await runtime.cleanupExpiredLoginBuckets(), { deletedCount: 0 });
   assert.ok(pool.calls.some(call => call.sql.includes('UPDATE key_sessions AS s')));
   assert.ok(pool.calls.some(call => call.sql.includes('SELECT id, role, active FROM key_users')));
   assert.ok(pool.calls.some(call => call.sql.includes('SELECT s.csrf_token_hash')));
   assert.ok(pool.calls.some(call => call.sql.includes('WITH stale AS')));
   assert.equal(otherPool.calls.length, 0, 'policy objects cannot replace the canonical pool');
+  assert.equal(typeof runtime.handleCredentialCompletion, 'function');
 });
