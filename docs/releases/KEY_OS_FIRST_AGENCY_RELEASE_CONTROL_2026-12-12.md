@@ -8194,7 +8194,7 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 **G333 exit result: ACTIVE_LEAD_PAGINATION_RACE_FIXED / CURRENT_CRM_UI_CONTRACT_PASS / CHROMIUM_AND_POSTGRESQL_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_MATRIX_70_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
 
 
-### G332 — atomic task handoff and assigned-agent interaction timeline (2026-12-26)
+### G334 — atomic task handoff and assigned-agent interaction timeline (2026-12-26)
 
 - Replaced the previous manager-side block on reassignment with an explicit handoff form. The manager chooses a new lead assignee, provides a reason for reassignment, and selects an active recipient for every open task. The UI sends task ID, expected current assignee, expected task version and new assignee in the same assignment command. The existing Event Core assignment runtime remains authoritative and commits lead/task changes transactionally; a missing recipient, stale version or invalid target fails closed.
 - The first-slice UI preserves the safety boundary: it never silently moves or strands an open task. The manager can keep a task with its current active agent or hand it to another active agent. The form refreshes the preview when the manager needs to retry against changed state.
@@ -8212,4 +8212,4 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Remaining first-slice UI work: lead qualification/status editing and manager workload views. Deferred finance/calendar/object-workspace/marketing/attachments remain out of first-slice scope.
 - PR #219 head at this entry: b14ba95c06c4095efa508cc8bdeea2610df25771; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
-**G332 exit result: ATOMIC_OPEN_TASK_HANDOFF_IMPLEMENTED / ASSIGNED_AGENT_INTERACTION_HISTORY_IMPLEMENTED / MANAGER_AND_FORMER_AGENT_HISTORY_DENIED / POSTGRESQL_AND_CHROMIUM_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_STILL_FAILED_70_EVENT_CORE_PLUS_47_LOCAL_ADMIN_ON_NODE22 / PR219_DRAFT.**
+**G334 exit result: ATOMIC_OPEN_TASK_HANDOFF_IMPLEMENTED / ASSIGNED_AGENT_INTERACTION_HISTORY_IMPLEMENTED / MANAGER_AND_FORMER_AGENT_HISTORY_DENIED / POSTGRESQL_AND_CHROMIUM_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_STILL_FAILED_70_EVENT_CORE_PLUS_47_LOCAL_ADMIN_ON_NODE22 / PR219_DRAFT.**
