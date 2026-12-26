@@ -420,3 +420,15 @@ Pilot 4A and the compatible 4B first-slice read cutover are implemented on candi
 - Detailed evidence: `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md`.
 
 **Next:** Pilot 4D read-only synthetic legacy-collision preflight and migration/cutover proof, retaining legacy indexes. Pilot 4C review actions remain gated on the unresolved reviewer-permission and privacy policy in Issue #33. Do not silently promote candidate policy to owner approval.
+
+
+## 21. Skills and donor research for Pilot 4D (2026-12-26)
+
+Before continuing preflight implementation, completed problem-specific research. Full source provenance, Adopt/Adapt/Reject decisions, skill revisions and gates are recorded in `docs/development/KEY_OS_CONTACT_IDENTITY_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
+
+- Skills: database-migration (expand/contract, adapted); PostgreSQL table design (adopt PG16 constraints/index/transaction review); data-quality frameworks (adapt dimensions and reconciliation tests natively); GDPR data handling (adapt minimization/retention gates); debugging strategies (adopt scientific method); SQL optimization (adapt explicit projection and measurement).
+- Donors: Twenty CRM merge workflow (adapt dry-run, permission-aware data preservation, field-specific conflict handling and transactional relationship movement; no code due NOASSERTION license and unresolved KEY OS merge policy); Splink (adapt deterministic-vs-probabilistic separation and candidate-pair diagnostics; reject Python runtime); Dedupe (adapt labeled-pair review and blocking concepts for possible future fuzzy matching; reject production dependency); Zingg (reject AGPL/Spark integration).
+- Chosen design remains deliberately narrow: exact normalized phone/email legacy collision inventory, read-only consistent PostgreSQL snapshot, deterministic counts and opaque contact IDs only, synthetic test fixtures, no PII output, no mutation and no index retirement.
+- Research result prevents a scope mistake: identity matching and record merging are separate problems. Mature merge workflows are not justification to enable merge. No probabilistic model is warranted by current first-agency evidence.
+
+**Next execution step:** inspect the preflight implementation already present on branch against §5 gates in the research document, add failing tests for each unmet gate, then implement only the required corrections. No review queue, fuzzy matching, merge/unmerge, or index retirement in this pilot.
