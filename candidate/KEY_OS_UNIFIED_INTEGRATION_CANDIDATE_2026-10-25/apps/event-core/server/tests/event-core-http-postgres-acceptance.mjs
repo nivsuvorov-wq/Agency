@@ -525,7 +525,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     );
     assert.equal(startStatus.response.status, 200);
     assert.equal(startStatus.payload?.item?.status, 'in_progress');
-    assert.equal(startStatus.payload?.item?.lifecycle_version, 2);
+    assert.equal(startStatus.payload?.item?.lifecycle_version, '2');
 
     const otherAgentStatus = await postJson(
       baseUrl, `/api/crm/leads/${otherLeadId}/status`,
@@ -541,7 +541,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     );
     assert.equal(managerStartUnassigned.response.status, 200,
       'manager may start work on an unassigned agency lead');
-    assert.equal(managerStartUnassigned.payload?.item?.lifecycle_version, 2);
+    assert.equal(managerStartUnassigned.payload?.item?.lifecycle_version, '2');
 
     const statusIsolationBeforeTask = await pool.query(
       'SELECT status, lifecycle_version, assignment_version, qualification_status FROM key_leads WHERE lead_id=$1',
@@ -699,7 +699,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     );
     assert.equal(closeStatus.response.status, 200);
     assert.equal(closeStatus.payload?.item?.status, 'closed');
-    assert.equal(closeStatus.payload?.item?.lifecycle_version, 3);
+    assert.equal(closeStatus.payload?.item?.lifecycle_version, '3');
 
     const beforeClosedLeadWork = await countDomainRows(pool, agentId);
     const blockedClosedLeadWork = await postJson(
@@ -736,7 +736,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     );
     assert.equal(managerReopen.response.status, 200);
     assert.equal(managerReopen.payload?.item?.status, 'in_progress');
-    assert.equal(managerReopen.payload?.item?.lifecycle_version, 4);
+    assert.equal(managerReopen.payload?.item?.lifecycle_version, '4');
 
     const finalStatusIsolation = await pool.query(
       'SELECT status, lifecycle_version, assignment_version, qualification_status FROM key_leads WHERE lead_id=$1',
