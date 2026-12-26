@@ -19,7 +19,7 @@ function amount(value){
  const raw=typeof value==='number'&&Number.isFinite(value)?String(value):value;
  if(typeof raw!=='string'&&typeof raw!=='number')throw invalid('amount');
  const decimal=String(raw);
- if(!/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,2})?$/.test(decimal))throw invalid('amount');
+ if(!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/.test(decimal))throw invalid('amount');
  const [whole,fraction='']=decimal.split('.');
  const normalized=whole+'.'+fraction.padEnd(2,'0');
  const n=Number(normalized);
