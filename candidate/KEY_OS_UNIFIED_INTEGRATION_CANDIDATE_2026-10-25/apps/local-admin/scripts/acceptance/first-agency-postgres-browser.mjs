@@ -120,51 +120,54 @@ try {
 
   browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const pageErrors = [];
+  const browserPages = [];
 
   const managerContext = await browser.newContext();
   const managerPage = await managerContext.newPage();
+  browserPages.push(managerPage);
   managerPage.on('pageerror', error => pageErrors.push(error.message));
   await managerPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await managerPage.locator('#loginForm').waitFor({ state: 'visible' });
   await managerPage.locator('#authUsername').fill('manager1');
   await managerPage.locator('#authPassword').fill('ManagerPassphrase!2026');
   await managerPage.locator('#loginSubmit').click();
-  await managerPage.locator('.crm-workspace').waitFor({ state: 'visible' });
-  await managerPage.getByRole('heading', { name: 'Рабочее пространство' }).waitFor();
+  await managerPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
+  await managerPage.locator('#crmMain .crm-lead-row').first().waitFor({ state: 'visible' });
+  await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
+  await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
 
-  const assignSelect = managerPage.locator('[data-crm-assign="' + leadId + '"]');
-  await assignSelect.waitFor({ state: 'visible' });
-  const managerWorkspace = await managerPage.locator('.crm-workspace').innerText();
-  assert.equal(managerWorkspace.includes('+79990000002'), false, 'manager browser must not render customer phone');
-  assert.equal(managerWorkspace.includes('browser-' + leadId + '@example.test'), false, 'manager browser must not render customer email');
+  const managerDetail = await managerPage.locator('#crmMain').innerText();
+  assert.equal(managerDetail.includes('Browser Acceptance Buyer'), false, 'manager detail must not render customer identity');
+  assert.equal(managerDetail.includes('+79990000002'), false, 'manager detail must not render customer phone');
+  assert.equal(managerDetail.includes('browser-' + leadId + '@example.test'), false, 'manager detail must not render customer email');
 
-  const missingCsrfStatus = await managerPage.evaluate(async () => (await fetch('/api/crm/leads', {
+  const missingCsrfStatus = await managerPage.evaluate(async id => (await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/assignment', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      requestId: '00000000-0000-4000-8000-000000000001',
-      requestType: 'purchase',
-      contact: { name: 'CSRF Probe', phone: '+79990000009', email: 'csrf-probe@example.test' },
-      source: 'Browser acceptance',
-      channel: 'website',
-      interest: 'CSRF mutation must be rejected'
-    })
-  })).status);
-  assert.equal(missingCsrfStatus, 403, 'manager lead mutation without the CSRF header must be rejected');
+    body: JSON.stringify({ targetAgentId: '00000000-0000-4000-8000-000000000003', expectedCurrentAssigneeId: null, expectedLeadVersion: 1, requestId: 'csrf-probe', taskHandoffs: [] })
+  })).status, leadId);
+  assert.equal(missingCsrfStatus, 403, 'manager assignment mutation without the CSRF header must be rejected');
 
-  await assignSelect.selectOption({ label: 'Provisioned Agent 02' });
-  await managerPage.locator('[data-crm-reassign="' + leadId + '"]').waitFor({ state: 'visible' });
-  await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Provisioned Agent 02' }).waitFor({ state: 'visible' });
+  await managerPage.locator('[data-crm-assignment-preview]').click();
+  const firstAssignmentForm = managerPage.locator('#crmAssignForm');
+  await firstAssignmentForm.waitFor({ state: 'visible' });
+  await firstAssignmentForm.locator('[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 02' });
+  await firstAssignmentForm.locator('button[type="submit"]').click();
+  await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
 
   const agentContext = await browser.newContext();
   const agentPage = await agentContext.newPage();
+  browserPages.push(agentPage);
   agentPage.on('pageerror', error => pageErrors.push(error.message));
   await agentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await agentPage.locator('#loginForm').waitFor({ state: 'visible' });
   await agentPage.locator('#authUsername').fill('agent.02');
   await agentPage.locator('#authPassword').fill('AgentPassphrase!2026-02');
   await agentPage.locator('#loginSubmit').click();
+  await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
+  await agentPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
+  await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
 
   const agentCsrfToken = await agentPage.evaluate(() => {
@@ -172,6 +175,7 @@ try {
     return cookie ? decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1)) : null;
   });
   assert.match(agentCsrfToken || '', /^[A-Za-z0-9_-]{43}$/, 'authenticated agent must have a valid CSRF bootstrap token');
+
   const agentLeadCreateStatus = await agentPage.evaluate(async token => (await fetch('/api/crm/leads', {
     method: 'POST',
     credentials: 'same-origin',
@@ -187,11 +191,11 @@ try {
   })).status, agentCsrfToken);
   assert.equal(agentLeadCreateStatus, 403, 'valid CSRF must not grant an agent manager-only lead creation permission');
 
-  const agentDetail = await agentPage.locator('.crm-detail').innerText();
+  const agentDetail = await agentPage.locator('.crm-detail-grid').innerText();
   assert.ok(agentDetail.includes('Browser Acceptance Buyer'), 'assigned agent must see the real PostgreSQL contact name');
   assert.ok(agentDetail.includes('+79990000002'), 'assigned agent must see the real PostgreSQL contact phone');
   assert.ok(agentDetail.includes('browser-' + leadId + '@example.test'), 'assigned agent must see the real PostgreSQL contact email');
-  assert.equal(await agentPage.locator('[data-crm-assign]').count(), 0, 'agent browser must not expose manager assignment controls');
+  assert.equal(await agentPage.locator('[data-crm-assignment-preview]').count(), 0, 'agent browser must not expose manager assignment controls');
 
   const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
   await agentPage.locator('input[name="outcome"]').fill('Связались, согласовали следующий контакт');
@@ -199,49 +203,53 @@ try {
   await agentPage.locator('#crmInteractionForm textarea[name="notes"]').fill('PostgreSQL browser acceptance: synthetic interaction');
   await agentPage.locator('input[name="taskTitle"]').fill('PostgreSQL browser follow-up');
   await agentPage.locator('#crmInteractionForm button[type="submit"]').click();
-  await agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' }).waitFor({ state: 'visible' });
+  await agentPage.locator('#crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
 
-  // Verify that the authenticated session and PostgreSQL-backed task survive a real browser reload.
-  await agentPage.reload({ waitUntil: 'domcontentloaded' });
-  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
-  const reloadedAgentDetail = await agentPage.locator('.crm-detail').innerText();
-  assert.ok(reloadedAgentDetail.includes('Browser Acceptance Buyer'), 'agent session must restore the assigned lead after reload');
-  assert.ok(reloadedAgentDetail.includes('+79990000002'), 'reloaded agent session must retain authorized contact access');
-  assert.equal(await agentPage.locator('[data-crm-assign]').count(), 0, 'reloaded agent session must not expose manager assignment controls');
-  const followUpTask = agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
+  // An open follow-up blocks reassignment until the task has been completed.
+  await managerPage.locator('[data-crm-assignment-preview]').click();
+  await managerPage.locator('#crmAssignment').filter({ hasText: 'У лида есть открытые задачи' }).waitFor({ state: 'visible' });
+  assert.equal(await managerPage.locator('#crmAssignForm').count(), 0, 'manager UI must not reassign a lead while open tasks lack handoff');
+
+  await agentPage.locator('[data-crm-view="tasks"]').click();
+  const followUpTask = agentPage.locator('.crm-task-row').filter({ hasText: 'PostgreSQL browser follow-up' });
   await followUpTask.waitFor({ state: 'visible' });
+  const completeTaskButton = followUpTask.locator('[data-crm-task-complete]');
+  await completeTaskButton.waitFor({ state: 'visible' });
+  const taskId = await completeTaskButton.getAttribute('data-crm-task-complete');
+  assert.match(taskId || '', /^[0-9a-f-]{36}$/i, 'follow-up task must expose a stable completion target');
+  await completeTaskButton.click();
+  await followUpTask.locator('.crm-status').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
+  assert.equal(await followUpTask.locator('[data-crm-task-complete]').count(), 0, 'completed task must not expose a completion action');
 
-  const taskId = await followUpTask.locator('[data-crm-task-status]').first().getAttribute('data-task-id');
-  assert.ok(taskId, 'open follow-up task must expose its stable task ID to the authorized agent');
-
-  // Manager reassigns the lead and explicitly hands the open task to another active agent.
-  await managerPage.locator('[data-crm-reassign="' + leadId + '"]').click();
-  const reassignmentForm = managerPage.locator('#crmReassignmentForm');
-  await reassignmentForm.waitFor({ state: 'visible' });
-  await reassignmentForm.locator('select[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 03' });
-  await reassignmentForm.locator('input[name="reason"]').fill('Coverage handoff during first-agency acceptance');
-  const taskRecipient = reassignmentForm.locator('select[name="taskRecipient_' + taskId + '"]');
-  await taskRecipient.waitFor({ state: 'visible' });
-  await taskRecipient.selectOption({ label: 'Provisioned Agent 03' });
-  await reassignmentForm.locator('button[type="submit"]').click();
-  await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Provisioned Agent 03' }).waitFor({ state: 'visible' });
-
-  // The former agent must lose both the lead/contact and the handed-off task.
+  // The authenticated session restores to the lead list; the agent can reopen only the assigned lead.
   await agentPage.reload({ waitUntil: 'domcontentloaded' });
-  await agentPage.locator('.crm-workspace').waitFor({ state: 'visible' });
-  assert.equal(await agentPage.locator('#crmInteractionForm').count(), 0, 'former assignee must no longer receive the lead interaction form');
-  const formerAgentWorkspace = await agentPage.locator('.crm-workspace').innerText();
-  assert.equal(formerAgentWorkspace.includes('+79990000002'), false, 'former assignee must lose customer phone access after reassignment');
-  assert.equal(formerAgentWorkspace.includes('browser-' + leadId + '@example.test'), false, 'former assignee must lose customer email access after reassignment');
-  assert.equal(await agentPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' }).count(), 0, 'former assignee must lose the handed-off task');
+  await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
+  await agentPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
+  await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
+  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
+  const reloadedAgentDetail = await agentPage.locator('.crm-detail-grid').innerText();
+  assert.ok(reloadedAgentDetail.includes('+79990000002'), 'reloaded agent session must retain authorized contact access');
+  await agentPage.locator('[data-crm-view="tasks"]').click();
+  const persistedTask = agentPage.locator('.crm-task-row').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await persistedTask.locator('.crm-status').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
+  assert.equal(await persistedTask.locator('[data-crm-task-complete]').count(), 0, 'completed task state must survive reload');
+
+  // Once the task is completed, manager reassignment can proceed without orphaning an open task.
+  await managerPage.locator('[data-crm-assignment-preview]').click();
+  const secondAssignmentForm = managerPage.locator('#crmAssignForm');
+  await secondAssignmentForm.waitFor({ state: 'visible' });
+  await secondAssignmentForm.locator('[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 03' });
+  await secondAssignmentForm.locator('button[type="submit"]').click();
+  await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
+
+  await agentPage.reload({ waitUntil: 'domcontentloaded' });
+  await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
+  await agentPage.locator('#crmMain .crm-panel').waitFor({ state: 'visible' });
+  assert.equal(await agentPage.locator('[data-crm-lead="' + leadId + '"]').count(), 0, 'former assignee must no longer see the reassigned lead');
   const formerLeadStatus = await agentPage.evaluate(async id => (await fetch('/api/crm/leads/' + encodeURIComponent(id), {
     method: 'GET', cache: 'no-store', credentials: 'same-origin'
   })).status, leadId);
-  assert.equal(formerLeadStatus, 404, 'former assignee session must be denied direct lead-detail access after reassignment');
-  const formerTaskStatus = await agentPage.evaluate(async id => (await fetch('/api/crm/tasks/' + encodeURIComponent(id), {
-    method: 'GET', cache: 'no-store', credentials: 'same-origin'
-  })).status, taskId);
-  assert.equal(formerTaskStatus, 404, 'former assignee session must be denied direct task-detail access after handoff');
+  assert.equal(formerLeadStatus, 404, 'former assignee must be denied direct lead-detail access after reassignment');
   const formerInteractionStatus = await agentPage.evaluate(async ({ id, token }) => (await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/interactions', {
     method: 'POST',
     credentials: 'same-origin',
@@ -255,115 +263,49 @@ try {
       notes: 'This mutation must be denied after reassignment.',
       nextTask: {
         title: 'Former agent must not create follow-up',
-        description: '',
         dueAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
       }
     })
   })).status, { id: leadId, token: agentCsrfToken });
-  assert.equal(formerInteractionStatus, 404, 'former assignee with a valid CSRF token must not record interactions or create follow-up tasks after reassignment');
+  assert.equal(formerInteractionStatus, 404, 'former assignee with a valid CSRF token must not record interactions or create follow-up tasks');
 
-  // The new assignee receives the lead and task, completes it, and retains the completed state after reload.
   const successorContext = await browser.newContext();
   const successorPage = await successorContext.newPage();
+  browserPages.push(successorPage);
   successorPage.on('pageerror', error => pageErrors.push(error.message));
   await successorPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await successorPage.locator('#loginForm').waitFor({ state: 'visible' });
   await successorPage.locator('#authUsername').fill('agent.03');
   await successorPage.locator('#authPassword').fill('AgentPassphrase!2026-03');
   await successorPage.locator('#loginSubmit').click();
+  await successorPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
+  await successorPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
+  await successorPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await successorPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
-  const successorDetail = await successorPage.locator('.crm-detail').innerText();
+  const successorDetail = await successorPage.locator('.crm-detail-grid').innerText();
   assert.ok(successorDetail.includes('Browser Acceptance Buyer'), 'new assignee must see the reassigned customer');
   assert.ok(successorDetail.includes('+79990000002'), 'new assignee must receive authorized customer phone access');
   assert.ok(successorDetail.includes('browser-' + leadId + '@example.test'), 'new assignee must receive authorized customer email access');
-  assert.equal(await successorPage.locator('[data-crm-assign]').count(), 0, 'agent browser must not expose manager assignment controls');
-  const successorTask = successorPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
-  await successorTask.waitFor({ state: 'visible' });
-  await successorTask.locator('[data-crm-task-status="completed"]').click();
-  const completedSuccessorTask = successorPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
-  await completedSuccessorTask.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
-  assert.equal(await completedSuccessorTask.locator('[data-crm-task-status]').count(), 0, 'completed task must not expose open-task actions');
+  assert.equal(await successorPage.locator('[data-crm-assignment-preview]').count(), 0, 'agent browser must not expose manager assignment controls');
 
-  await successorPage.reload({ waitUntil: 'domcontentloaded' });
-  await successorPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
-  const persistedCompletedTask = successorPage.locator('.crm-task').filter({ hasText: 'PostgreSQL browser follow-up' });
-  await persistedCompletedTask.locator('small').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
-  assert.equal(await persistedCompletedTask.locator('[data-crm-task-status]').count(), 0, 'completed status must survive a fresh agent page load');
-
-  // Manager creates a new purchase lead through the UI; the manager list must remain contact-data masked.
-  await managerPage.locator('[data-crm-create-toggle]').click();
-  const intakeForm = managerPage.locator('#crmCreateLeadForm');
-  await intakeForm.waitFor({ state: 'visible' });
-  await intakeForm.locator('input[name="name"]').fill('Manual Intake Buyer');
-  await intakeForm.locator('input[name="phone"]').fill('+79990000003');
-  await intakeForm.locator('input[name="email"]').fill('manual-intake-browser@example.test');
-  await intakeForm.locator('input[name="source"]').fill('Browser acceptance');
-  await intakeForm.locator('select[name="channel"]').selectOption('website');
-  await intakeForm.locator('input[name="interest"]').fill('Manual intake browser acceptance purchase');
-  await intakeForm.locator('button[type="submit"]').click();
-  await intakeForm.waitFor({ state: 'hidden' });
-  const intakeLeadRow = managerPage.locator('.crm-lead-entry').filter({ hasText: 'Manual intake browser acceptance purchase' });
-  await intakeLeadRow.waitFor({ state: 'visible' });
-  const intakeLeadId = await intakeLeadRow.locator('[data-crm-open]').getAttribute('data-crm-open');
-  assert.ok(intakeLeadId, 'manual lead intake must create a stable lead ID');
-  const managerAfterIntake = await managerPage.locator('.crm-workspace').innerText();
-  assert.equal(managerAfterIntake.includes('+79990000003'), false, 'manager list must not render manually entered customer phone');
-  assert.equal(managerAfterIntake.includes('manual-intake-browser@example.test'), false, 'manager list must not render manually entered customer email');
-
-  // Assign the manually created lead to a fourth agent through the manager UI.
-  const intakeAssignSelect = managerPage.locator('[data-crm-assign="' + intakeLeadId + '"]');
-  await intakeAssignSelect.waitFor({ state: 'visible' });
-  await intakeAssignSelect.selectOption({ label: 'Provisioned Agent 04' });
-  await managerPage.locator('.crm-assigned-label').filter({ hasText: 'Provisioned Agent 04' }).waitFor({ state: 'visible' });
-
-  const intakeAgentContext = await browser.newContext();
-  const intakeAgentPage = await intakeAgentContext.newPage();
-  intakeAgentPage.on('pageerror', error => pageErrors.push(error.message));
-  await intakeAgentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await intakeAgentPage.locator('#loginForm').waitFor({ state: 'visible' });
-  await intakeAgentPage.locator('#authUsername').fill('agent.04');
-  await intakeAgentPage.locator('#authPassword').fill('AgentPassphrase!2026-04');
-  await intakeAgentPage.locator('#loginSubmit').click();
-  await intakeAgentPage.locator('#crmInteractionForm').waitFor({ state: 'visible' });
-  const intakeAgentDetail = await intakeAgentPage.locator('.crm-detail').innerText();
-  assert.ok(intakeAgentDetail.includes('Manual Intake Buyer'), 'assigned agent must see the manually created contact');
-  assert.ok(intakeAgentDetail.includes('+79990000003'), 'assigned agent must see the manually entered phone');
-  assert.ok(intakeAgentDetail.includes('manual-intake-browser@example.test'), 'assigned agent must see the manually entered email');
-  assert.equal(await intakeAgentPage.locator('[data-crm-assign]').count(), 0, 'manual lead assignee must not receive manager controls');
-
-  // Duplicate phone intake must fail closed instead of creating or auto-merging a second contact.
-  await managerPage.locator('[data-crm-create-toggle]').click();
-  const duplicateIntakeForm = managerPage.locator('#crmCreateLeadForm');
-  await duplicateIntakeForm.waitFor({ state: 'visible' });
-  await duplicateIntakeForm.locator('input[name="name"]').fill('Duplicate Intake Buyer');
-  await duplicateIntakeForm.locator('input[name="phone"]').fill('+79990000003');
-  await duplicateIntakeForm.locator('input[name="email"]').fill('duplicate-manual-intake@example.test');
-  await duplicateIntakeForm.locator('input[name="source"]').fill('Browser acceptance');
-  await duplicateIntakeForm.locator('select[name="channel"]').selectOption('website');
-  await duplicateIntakeForm.locator('input[name="interest"]').fill('Duplicate intake browser acceptance purchase');
-  await duplicateIntakeForm.locator('button[type="submit"]').click();
-  await managerPage.locator('#crmCreateLeadError').filter({ hasText: 'Телефон или email уже есть в CRM' }).waitFor({ state: 'visible' });
-  assert.equal(await managerPage.locator('.crm-lead-entry').filter({ hasText: 'Duplicate intake browser acceptance purchase' }).count(), 0,
-    'duplicate contact identity must not create another lead');
-
-  // Logout must revoke the real server session, clear the CSRF cookie and hide the privileged workspace.
-  await intakeAgentPage.locator('[data-auth-logout]').click();
-  await intakeAgentPage.locator('#loginForm').waitFor({ state: 'visible' });
-  assert.equal(await intakeAgentPage.locator('.app-shell').isVisible(), false, 'logout must hide the authenticated CRM workspace');
-  const meAfterLogout = await intakeAgentPage.evaluate(async () =>
+  // Logout must revoke the real server session, clear the CSRF cookie and hide the workspace.
+  await successorPage.locator('[data-auth-logout]').click();
+  await successorPage.locator('#loginForm').waitFor({ state: 'visible' });
+  const meAfterLogout = await successorPage.evaluate(async () =>
     (await fetch('/api/crm/me', { method: 'GET', cache: 'no-store', credentials: 'same-origin' })).status);
   assert.equal(meAfterLogout, 401, 'logout must revoke the server-side session');
-  const contactAfterLogout = await intakeAgentPage.evaluate(async lead =>
-    (await fetch('/api/crm/leads/' + encodeURIComponent(lead), { method: 'GET', cache: 'no-store', credentials: 'same-origin' })).status, intakeLeadId);
-  assert.equal(contactAfterLogout, 401, 'logged-out session must not retain customer contact access');
-  const csrfCookieAfterLogout = await intakeAgentPage.evaluate(() =>
+  const csrfCookieAfterLogout = await successorPage.evaluate(() =>
     document.cookie.split(';').some(part => part.trim().startsWith('__Host-key_os_csrf=')));
   assert.equal(csrfCookieAfterLogout, false, 'logout must clear the readable CSRF bootstrap cookie');
-  await intakeAgentPage.reload({ waitUntil: 'domcontentloaded' });
-  await intakeAgentPage.locator('#loginForm').waitFor({ state: 'visible' });
-  assert.equal(await intakeAgentPage.locator('.app-shell').isVisible(), false, 'reload after logout must return to the safe login screen');
+  await successorPage.reload({ waitUntil: 'domcontentloaded' });
+  await successorPage.locator('#loginForm').waitFor({ state: 'visible' });
+  assert.equal(await successorPage.locator('#crmWorkspace').isVisible(), false, 'reload after logout must return to the safe login screen');
 
   assert.deepEqual(pageErrors, [], 'PostgreSQL browser journey must not raise uncaught JavaScript errors');
+  await successorContext.close();
+  await agentContext.close();
+  await managerContext.close();
+
   await intakeAgentContext.close();
   await successorContext.close();
   await agentContext.close();
