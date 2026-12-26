@@ -1039,7 +1039,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       'SELECT due_at, priority FROM key_tasks WHERE id=$1', [handoffTaskId]
     );
     assert.deepEqual(handoffLeadBefore.rows[0], {
-      responsible_user_id: agentId, assignment_version: 2, responsible_id: ''
+      responsible_user_id: agentId, assignment_version: '2', responsible_id: ''
     });
     assert.deepEqual(handoffTaskBefore.rows[0], {
       assigned_to: agentId, assignment_version: 1, status: 'open'
@@ -1131,7 +1131,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       pool.query('SELECT event_type FROM key_audit_events WHERE request_id=$1 ORDER BY event_type', [handoffRequestId])
     ]);
     assert.deepEqual(persistedHandoff[0].rows[0], {
-      responsible_user_id: otherAgentId, assignment_version: 3, responsible_id: ''
+      responsible_user_id: otherAgentId, assignment_version: '3', responsible_id: ''
     });
     assert.deepEqual(persistedHandoff[1].rows[0], {
       assigned_to: otherAgentId, assignment_version: 2, status: 'open'
