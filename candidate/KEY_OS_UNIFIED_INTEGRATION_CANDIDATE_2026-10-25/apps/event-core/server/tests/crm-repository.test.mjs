@@ -411,7 +411,7 @@ test('manager lead timeline read is scoped to one lead and bounded by limit', as
   assert.match(calls[0].sql, /WHERE i\.lead_id=\$1::uuid/);
   assert.match(calls[0].sql, /ORDER BY i\.occurred_at DESC, i\.id DESC/);
   await assert.rejects(
-    repository.listLeadInteractions({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
+    repository.listLeadInteractionsForManager({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
     error => error.status === 403
   );
 });
