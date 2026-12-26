@@ -24,7 +24,7 @@ const interactionWrites = [];
 const assignmentWrites = [];
 const manualLeadWrites = [];
 const qualificationWrites = [];
-const tasks = [];
+const tasks = [{ id: '723e4567-e89b-42d3-a456-426614174000', title: 'PRIVATE INACTIVE TASK', status: 'open', priority: 'normal', due_at: '2026-12-27T12:00:00.000Z', assigned_to: 'manager-id', created_at: '2026-12-25T10:00:00.000Z' }];
 
 const lead = {
   lead_id: leadId,
@@ -112,16 +112,20 @@ const upstream = http.createServer(async (req, res) => {
     if (url.pathname === '/api/crm/workload' && req.method === 'GET') {
       if (session.role !== 'manager') return sendJson(res, 403, { error: 'forbidden' });
       const assigned = leads.filter(item => item.responsible_user_id === agentId);
+      const openTasks = tasks.filter(item => item.status === 'open');
+      const agentTasks = openTasks.filter(item => item.assigned_to === agentId);
       return sendJson(res, 200, { item: {
         totalLeads: leads.length,
         unassignedLeads: leads.filter(item => item.responsible_user_id === null).length,
         inactiveOwnerLeads: 0,
+        openTasksForInactiveOwners: openTasks.filter(item => item.assigned_to !== agentId).length,
         agents: [{
           id: agent.id, displayName: agent.display_name, email: agent.email,
           total: assigned.length,
           active: assigned.filter(item => item.status !== 'closed').length,
           qualified: assigned.filter(item => item.qualification_status === 'qualified').length,
-          closed: assigned.filter(item => item.status === 'closed').length
+          closed: assigned.filter(item => item.status === 'closed').length,
+          openTasks: agentTasks.length, overdueTasks: 0, dueTodayTasks: 0
         }]
       } });
     }
@@ -189,7 +193,7 @@ const upstream = http.createServer(async (req, res) => {
       return sendJson(res, 200, { items: [agent], nextCursor: null });
     }
     if (url.pathname === '/api/crm/tasks' && req.method === 'GET' && session.role === 'agent') {
-      return sendJson(res, 200, { items: tasks, nextCursor: null });
+      return sendJson(res, 200, { items: tasks.filter(item => item.assigned_to === session.id), nextCursor: null });
     }
     if (url.pathname === '/api/crm/leads/' + leadId + '/buyer-matching' && req.method === 'GET') {
       return sendJson(res, 200, { requirement: null, shortlist: [], suggestions: [] });
