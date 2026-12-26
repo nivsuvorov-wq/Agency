@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { openSync, readSync, closeSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 const SUMMARY_PATTERN = /^# (tests|pass|fail|skipped)\s+(\d+)\s*$/gm;
@@ -43,7 +43,7 @@ function normalizeError(block) {
   return (preferred || lines.find(line => !line.startsWith('not ok')) || 'Failure without an extracted error').replace(/\s+/g, ' ').slice(0, 240);
 }
 
-export function analyzeDiagnosticText(text, source = 'unknown.log') {
+export function analyzeDiagnosticText(text, source = 'unknown.log', truncated = false) {
   const totals = { tests: null, pass: null, fail: null, skipped: null };
   for (const match of text.matchAll(SUMMARY_PATTERN)) totals[match[1]] = Number(match[2]);
 
@@ -66,14 +66,15 @@ export function analyzeDiagnosticText(text, source = 'unknown.log') {
     });
   }
 
-  return { source: basename(source), totals, failures };
+  return { source: basename(source), totals, failures, truncated };
 }
 
 export function buildFailureReport(results) {
   const files = results.map(result => ({
     source: result.source,
     ...result.totals,
-    extractedFailures: result.failures.length
+    extractedFailures: result.failures.length,
+    truncated: result.truncated
   }));
   const allFailures = results.flatMap(result => result.failures);
   const groups = new Map();
@@ -93,11 +94,11 @@ export function buildFailureReport(results) {
     '',
     '## Test-file summaries',
     '',
-    '| Diagnostic file | Tests | Passed | Failed | Skipped | Extracted failures |',
-    '|---|---:|---:|---:|---:|---:|'
+    '| Diagnostic file | Tests | Passed | Failed | Skipped | Extracted failures | Input bounded |',
+    '|---|---:|---:|---:|---:|---:|---|'
   ];
   for (const file of files) {
-    lines.push('| ' + file.source + ' | ' + (file.tests ?? 'n/a') + ' | ' + (file.pass ?? 'n/a') + ' | ' + (file.fail ?? 'n/a') + ' | ' + (file.skipped ?? 'n/a') + ' | ' + file.extractedFailures + ' |');
+    lines.push('| ' + file.source + ' | ' + (file.tests ?? 'n/a') + ' | ' + (file.pass ?? 'n/a') + ' | ' + (file.fail ?? 'n/a') + ' | ' + (file.skipped ?? 'n/a') + ' | ' + file.extractedFailures + ' | ' + (file.truncated ? 'yes' : 'no') + ' |');
   }
   lines.push('', '## Failure clusters', '');
   if (!ranked.length) lines.push('No TAP not-ok failures were extracted from the available logs.');
@@ -129,7 +130,7 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   if (!files.length) {
     process.stdout.write('# CI failure analysis\n\nNo diagnostic .log files were downloaded. The original CI failure remains unresolved.\n');
   } else {
-    const results = files.map(file => analyzeDiagnosticText(readFileSync(file, 'utf8'), file));
+    const results = files.map(file => {\n      const size = statSync(file).size;\n      const maxBytes = 10 * 1024 * 1024;\n      if (size <= maxBytes) {\n        const fd = openSync(file, 'r');\n        try {\n          const buffer = Buffer.alloc(size);\n          readSync(fd, buffer, 0, size, 0);\n          return analyzeDiagnosticText(buffer.toString('utf8'), file, false);\n        } finally { closeSync(fd); }\n      }\n      const headBytes = 8 * 1024 * 1024;\n      const tailBytes = 2 * 1024 * 1024;\n      const fd = openSync(file, 'r');\n      try {\n        const head = Buffer.alloc(headBytes);\n        const tail = Buffer.alloc(tailBytes);\n        readSync(fd, head, 0, headBytes, 0);\n        readSync(fd, tail, 0, tailBytes, size - tailBytes);\n        const bounded = head.toString('utf8') + '\\n[diagnostics middle section omitted to bound analysis]\\n' + tail.toString('utf8');\n        return analyzeDiagnosticText(bounded, file, true);\n      } finally { closeSync(fd); }\n    });
     process.stdout.write(buildFailureReport(results));
   }
 }
