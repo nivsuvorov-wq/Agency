@@ -430,13 +430,6 @@ export function createCrmRepository(pool) {
           throw forbidden('lead_not_assigned_to_actor');
         }
 
-        if (lead.rows[0].status === 'closed') {
-          const closed = new Error('lead_closed_reopen_required');
-          closed.code = 'KEY_CRM_LEAD_CLOSED';
-          closed.status = 409;
-          throw closed;
-        }
-
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
                   i.contact_id, i.lead_id, i.channel, i.direction, i.outcome, i.notes,
@@ -498,6 +491,13 @@ export function createCrmRepository(pool) {
             interactionId: prior.rows[0].interaction_id,
             taskId: prior.rows[0].task_id
           };
+        }
+
+        if (lead.rows[0].status === 'closed') {
+          const closed = new Error('lead_closed_reopen_required');
+          closed.code = 'KEY_CRM_LEAD_CLOSED';
+          closed.status = 409;
+          throw closed;
         }
 
         // Lock contact row so deletion/identity mutation cannot race this command.
