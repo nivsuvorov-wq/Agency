@@ -385,7 +385,8 @@ async function assertLegacyIdentityBackfillPreservesCollisionCandidates(fixture)
     'SELECT id::text AS id, merged_into_contact_id FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY id',
     [fixture.ids.slice(0, 2)]
   );
-  assert.deepEqual(contacts.rows.map((row) => row.id), fixture.ids.slice(0, 2).sort());
+  assert.deepEqual(contacts.rows.map((row) => row.id), [...fixture.ids].sort(),
+    'migration must preserve all four fixture contacts, including the two non-collision controls');
   assert.ok(contacts.rows.every((row) => row.merged_into_contact_id === null),
     'legacy identity collisions must remain separate contacts after migration');
 }
