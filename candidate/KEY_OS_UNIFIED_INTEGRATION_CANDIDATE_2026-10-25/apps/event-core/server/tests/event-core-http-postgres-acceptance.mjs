@@ -743,7 +743,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       [unassignedLeadId]
     );
     assert.deepEqual(finalStatusIsolation.rows[0], {
-      status: 'in_progress', lifecycle_version: '3', assignment_version: '2',
+      status: 'in_progress', lifecycle_version: '4', assignment_version: '2',
       qualification_status: 'pending'
     });
     const finalTaskState = await pool.query('SELECT status FROM key_tasks WHERE id=$1', [taskId]);
