@@ -23,8 +23,6 @@ export const WORKFLOW_TRIGGER_REGISTRY = freezeRegistry([
   { id: 'lead.reassigned', entityTypes: ['lead'], source: 'audit_event', enabled: true },
   { id: 'interaction.recorded', entityTypes: ['interaction'], source: 'audit_event', enabled: true },
   { id: 'task.created', entityTypes: ['task'], source: 'audit_event', enabled: true },
-  { id: 'calendar_event.property_feedback_recorded', entityTypes: ['calendar_event_property_feedback'], source: 'audit_event', enabled: true },
-  { id: 'calendar_event.property_feedback_corrected', entityTypes: ['calendar_event_property_feedback'], source: 'audit_event', enabled: true }
 ], 'trigger');
 
 export const WORKFLOW_ACTION_REGISTRY = freezeRegistry([
