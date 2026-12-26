@@ -42,7 +42,7 @@ const employeeProvisionHandler = createEmployeeProvisionHttpHandler({
   consumeRateLimit: async (request, principal, purpose) => {
     const clientKey = resolveSocketClientKey(request);
     return authRuntime.rateLimiter.consume({
-      username: 'employee-' + purpose + ':' + principal.userId,
+      username: 'employee-' + (purpose === 'temporary_password_reissue' ? 'reissue' : 'provision') + '-' + principal.userId.replaceAll('-', ''),
       clientKey
     });
   }
