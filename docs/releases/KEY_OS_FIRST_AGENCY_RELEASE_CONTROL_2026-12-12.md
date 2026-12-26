@@ -8393,3 +8393,14 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G346 exit result: FIRST_SLICE_INTERACTION_TIMELINE_SOURCE_VERIFIED / AGENT_SCOPE_ENFORCED / LEGACY_CALENDAR_UI_TEST_OUT_OF_MVP_SCOPE / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G347 — Assignment contract formatting assertion corrected; adjacent deal/finance scope classified (2026-12-26)
+
+- The bounded Node 24 diagnostic artifact from run #51932570913 showed that `deal-assignment-finance-contract.test.mjs` failed at its BFF route assertion because the regex required the method set to be formatted exactly as `['GET','POST']`, while the actual allowlist uses `['GET', 'POST']`. Updated only the regex to permit optional whitespace after the comma. The assertion still requires the exact `/assignment` route and the GET+POST method set; no route, permission or behavior changed.
+- The same contract family's other failures are not equivalent formatting defects: it reads deferred/absent deal booking, commission allocation, document-register, lifecycle and signed-evidence schema/source surfaces. The active first-slice assignment repository itself passed its tests for manager authorization, optimistic lead/task versions, exact open-task set, eligible task recipients, transactional audit/history, idempotency and rollback. The Local Admin assignment preview/submit/retry contract tests also passed.
+- Do not enable deferred deal/finance/document/lifecycle surfaces merely to satisfy broad legacy contracts. Their migrations and runtime composition require a separately scoped product/security decision and complete implementation. In particular, lead reassignment must not rewrite immutable booking-agent or signed financial evidence.
+- The regex correction is committed as `938237b93118e7421541c2b7efc952f3c18b5663`; it has not yet been rerun in CI. The latest observed broad source-tree result remains Event Core 64 failures / 877 tests and Local Admin 47 failures / 164 tests on Node 24. No tests removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G347 exit result: ASSIGNMENT_ROUTE_ASSERTION_FORMAT_TOLERANT / FIRST_SLICE_ASSIGNMENT_CONTRACTS_PASS_IN_PRIOR_RUN / DEFERRED_DEAL_FINANCE_CONTRACTS_CLASSIFIED / CI_PENDING_FOR_G347 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
