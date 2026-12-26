@@ -8493,3 +8493,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G352 exit result: CRM_TEST_HARNESS_ASYNC_READ_FIXED / EVENT_CORE_TEST_SYNTAX_FIXED / BROAD_LEGACY_FAILURES_RETAINED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G353 — task completion action remains retryable after request failure (2026-12-26)
+
+- Inspected the first-slice agent task completion interaction. The button was disabled before the PATCH request, but the outer delegated-event catch only displayed an error; on a failed PATCH the still-mounted button remained disabled indefinitely, preventing retry without a full reload.
+- The handler now ignores duplicate clicks while the request is in flight, disables the button during the mutation, and restores it if the mutation or follow-up task refresh fails while the original button is still connected. Errors continue to surface through the existing CRM error handler. Successful requests retain the existing status endpoint and reload behavior.
+- Added a focused CRM UI contract test requiring duplicate-click protection and button restoration on failure.
+- UI commit: `c1cb4a5de1a8e251557fcc83fed866ff7f6adc74`; test commit: `ef62bf11288401c3b8e1612cf2f0efa5e0a30079`.
+- Previous workflow run `51934233628` was still queued and had no jobs at last inspection. New test commit has not yet been observed in a workflow run; G353 is **not CI-verified**.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G353 exit result: TASK_COMPLETION_RETRY_PATH_RESTORED / DUPLICATE_CLICK_GUARD_ADDED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
