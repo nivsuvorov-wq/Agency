@@ -1075,8 +1075,8 @@ async function assertCrmInteractionTaskAtomicity() {
        (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
     [actorId, command.idempotencyKey]
   );
-  assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 2 },
-    'changed-payload conflict must leave the original interaction/task/audit pair untouched');
+  assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 3 },
+    'changed-payload conflict must not append a fourth audit; the separately seeded unrelated audit remains');
 
   // A pre-existing command with only one audit event is corruption, not a valid replay.
   // Seed a partial historical state directly; the append-only ledger permits inserts only.
