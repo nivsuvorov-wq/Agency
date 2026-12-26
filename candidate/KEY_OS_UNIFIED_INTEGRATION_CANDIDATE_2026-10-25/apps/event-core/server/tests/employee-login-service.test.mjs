@@ -12,7 +12,7 @@ const session = {
   expiresAt: '2026-11-02T04:00:00.000Z'
 };
 const activeCredential = {
-  userId, username: 'agent.one', passwordHash: realHash, role: 'agent', active: true, mfaState: null
+  userId, username: 'agent.one', passwordHash: realHash, credentialVersion: 1,\n  mustChangePassword: false, temporaryPasswordExpiresAt: null, temporaryPasswordValid: false,\n  role: 'agent', active: true, mfaState: null
 };
 const command = {
   username: 'agent.one',
@@ -77,6 +77,81 @@ test('successful login verifies stored hash and returns only CSRF token plus sec
   assert.equal(calls.verify.length, 1);
   assert.equal(calls.verify[0].hash, realHash);
   assert.deepEqual(calls.rate, [{ username: 'agent.one', clientKey: command.clientKey }]);
+});
+
+test('temporary password returns a short-lived first-login challenge and never issues a normal session', async () => {
+  const challenge = { token: 'T'.repeat(43), expiresAt: '2026-12-27T00:10:00.000Z' };
+  const challengeCalls = [];
+  const { service, calls } = harness({
+    credentialReader: {
+      async findByUsername() {
+        return {
+          ...activeCredential,
+          mustChangePassword: true,
+          credentialVersion: 7,
+          temporaryPasswordExpiresAt: '2026-12-27T00:15:00.000Z',
+          temporaryPasswordValid: true
+        };
+      }
+    },
+    firstLoginChallengeIssuer: async input => {
+      challengeCalls.push(input);
+      return challenge;
+    }
+  });
+  const result = await service.authenticate(command);
+  assert.equal(result.status, 202);
+  assert.deepEqual(result.body, {
+    firstLoginRequired: true,
+    challengeToken: challenge.token,
+    expiresAt: challenge.expiresAt
+  });
+  assert.equal(result.headers['set-cookie'], undefined);
+  assert.deepEqual(calls.sessions, []);
+  assert.deepEqual(challengeCalls, [{
+    userId, expectedCredentialVersion: 7, requestId: command.requestId
+  }]);
+});
+
+test('expired temporary password uses dummy verification and cannot obtain a first-login challenge', async () => {
+  const challengeCalls = [];
+  const { service, calls } = harness({
+    credentialReader: {
+      async findByUsername() {
+        return { ...activeCredential, mustChangePassword: true, temporaryPasswordValid: false };
+      }
+    },
+    firstLoginChallengeIssuer: async input => { challengeCalls.push(input); return { token: 'T'.repeat(43), expiresAt: new Date() }; }
+  });
+  const result = await service.authenticate(command);
+  assert.equal(result.status, 401);
+  assert.deepEqual(result.body, { error: 'invalid_credentials' });
+  assert.equal(calls.verify[0].hash, dummyHash);
+  assert.deepEqual(challengeCalls, []);
+  assert.deepEqual(calls.sessions, []);
+});
+
+test('first-login challenge issuance fails closed and never creates a session', async () => {
+  const missingIssuer = harness({
+    credentialReader: {
+      async findByUsername() {
+        return { ...activeCredential, mustChangePassword: true, credentialVersion: 2, temporaryPasswordValid: true };
+      }
+    }
+  });
+  assert.equal((await missingIssuer.service.authenticate(command)).status, 503);
+  assert.deepEqual(missingIssuer.calls.sessions, []);
+
+  const issuerFailure = harness({
+    credentialReader: {
+      async findByUsername() {
+        return { ...activeCredential, mustChangePassword: true, credentialVersion: 2, temporaryPasswordValid: true };
+      }
+    },
+    firstLoginChallengeIssuer: async () => { throw Object.assign(new Error('expired'), { status: 401 }); }
+  });
+  assert.equal((await issuerFailure.service.authenticate(command)).status, 401);
+  assert.deepEqual(issuerFailure.calls.sessions, []);
 });
 
 test('unknown username still performs dummy Argon2id verification and returns generic failure', async () => {
@@ -187,7 +262,8 @@ test('credential reader uses parameterized username lookup and returns only inte
       calls.push({ sql, values });
       return { rowCount: 1, rows: [{
         user_id: userId, username: 'agent.one', password_hash: realHash,
-        role: 'agent', active: true
+        version: 1, must_change_password: false, temporary_password_expires_at: null,
+        temporary_password_valid: false, role: 'agent', active: true
       }] };
     }
   };
