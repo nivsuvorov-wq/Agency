@@ -203,7 +203,7 @@ async function crmAssignmentPreview() {
     crmState.agents = agents.items || [];
     target.innerHTML = `
       <form id="crmAssignForm" class="crm-form">
-        <label>Новый ответственный<select name="targetAgentId" required>${crmState.agents.map(agent => `<option value="${crmEscape(agent.id)}" ${agent.id === preview.item.currentAssigneeId ? 'selected' : ''}>${crmEscape(agent.username || agent.displayName || crmShortId(agent.id))}</option>`).join('')}</select></label>
+        <label>Новый ответственный<select name="targetAgentId" required>${crmState.agents.map(agent => `<option value="${crmEscape(agent.id)}" ${agent.id === preview.item.currentAssigneeId ? 'selected' : ''}>${crmEscape(agent.display_name || agent.displayName || agent.email || crmShortId(agent.id))}</option>`).join('')}</select></label>
         <label>Причина переназначения<input name="reason" maxlength="500" placeholder="Обязательно при смене ответственного"></label>
         <button class="crm-button" type="submit">Сохранить назначение</button><p class="crm-inline-error" id="crmAssignError" role="alert"></p>
       </form>`;
