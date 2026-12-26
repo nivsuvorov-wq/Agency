@@ -168,3 +168,12 @@ Continue applying the already reviewed Superpowers-derived plan-first, RED/GREEN
 **Next safe action:** complete the read-only synthetic legacy-collision preflight and migration/cutover proof (Pilot 4D) while keeping legacy unique indexes. Do not expose review actions or approve merge/unmerge/index retirement without the unresolved owner policy.
 
 **Exit status:** `PILOT_4A_AND_4B_IMPLEMENTED / BOTH_INGRESS_WRITERS_SHARE_TRANSACTIONAL_IDENTITY_INTAKE / CANONICAL_FIRST_SLICE_READS / PG16_NODE22_24_26_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / ISSUE_33_OPEN / NO_REVIEW_ROUTE_OR_INDEX_RETIREMENT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY`.
+
+
+## 9. Pilot 4D source review — gaps before acceptance (G398)
+
+The existing `contact-identity-legacy-preflight.mjs` was reviewed against the donor/skill research gates. Confirmed properties: a single PostgreSQL `REPEATABLE READ READ ONLY` transaction, deterministic sorted output, explicit projection of legacy phone/email only, rollback/release on failure, separate phone/email collision groups, and explicit partial-overlap conflict groups. The report does not serialize raw or normalized identifiers. The server's standard `node --test tests/*.test.mjs` command discovers the preflight unit-test file.
+
+The implementation is **not yet accepted**. The report itself marks phone/email format validation as `not_performed`; the current email normalizer accepts any non-empty string after trim/lowercase. Therefore malformed email values are not identified as invalid. The report also lacks the required mutually exclusive row reconciliation (clean vs unusable/unassessed vs collision-participating), and the present unit tests do not provide the full synthetic oracle as a reconciled matrix. A dedicated PostgreSQL 16 acceptance result invoking this preflight against synthetic rows on migration 026 has not yet been isolated.
+
+Do not invent normalization or validation policy. Next, inspect the existing repository validator contracts and migration-007 phone-key semantics. If no approved validator exists, retain an explicit unassessed state and block cutover readiness rather than labeling values valid. Add failing tests for reconciliation, malformed/unassessed distinction, split collisions, determinism and privacy before changing implementation. Keep the transaction read-only, use only synthetic disposable PostgreSQL, and retain legacy unique indexes.
