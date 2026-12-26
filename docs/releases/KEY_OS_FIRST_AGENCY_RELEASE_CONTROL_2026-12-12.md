@@ -9443,3 +9443,36 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Broad Source Tree remains an independent release blocker. This pilot is focused-path verified, not a production-readiness declaration.
 
 **G411 result: INTERACTION_NO_TASK_VARIANT_IMPLEMENTED / EXACT_HEAD_FAST_AND_TARGETED_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G412 — task status lifecycle acceptance hardening (2026-12-26)
+
+**Owner-approved policy**
+- Issue #47's 2026-12-12 decision is final: current task assignee only; `open → completed` via `task.status.complete`; `open → cancelled` via `task.status.cancel`; terminal states cannot transition to a different state through the ordinary command; same-state is a no-op with no audit/version increment.
+- No manager override. Corrections require a separate named action, mandatory reason and new owner decision. No completion evidence/cancellation reason fields are inferred.
+
+**Gap and correction**
+- Existing candidate already has task status route, named action checks, row-locked repository guard, shared assignment-version increment, atomic audit and UI controls.
+- Runtime's extra transition callback was a permissive placeholder even though the repository independently enforced the immutable graph. Runtime now explicitly injects `isFirstSliceTaskStatusTransitionAllowed`; the repository retains its independent hard guard.
+- Added actual Node HTTP coverage for open-to-cancelled, terminal-state denial and same-state no-op; HTTP unit coverage for distinct `task.status.cancel`; PostgreSQL 16 acceptance for cancellation audit, version increment, no-op, terminal denial and no extra audit/version writes; UI assertions for cancellation and no reopen.
+- Existing status-vs-handoff concurrency, audit rollback and assignee-only SQL tests remain intact.
+- Research: `docs/development/KEY_OS_TASK_STATUS_LIFECYCLE_SKILLS_DONOR_RESEARCH_2026-12-26.md`. Donor code/dependencies rejected; existing KEY OS graph retained.
+
+**Commits**
+- Runtime graph injection: `14187c385e71be04eae829b20cdcfdb68f9083f8`.
+- Actual Node HTTP tests: `a6ae985c426b476f86b79269208ef759d5c253f2`.
+- PostgreSQL acceptance: `acd8adacb6f00b93703b213053527c3cb2fbf32c`.
+- HTTP cancellation action test: `e7458a27386327f74d61b79077d08e444ad8cc3f`.
+- UI cancellation contract test: `4aa7c161e242ad6de37949cc5bc93f6f98a19037`.
+- Research: `282495761a0cd607c9e65d10d06b814c99743afa`.
+- Execution plan: `4800a2a577099fb6cb125802e30daa152ca73bdd`.
+
+**Verification**
+- Exact-head CI is pending. Do not mark Issue #47 complete until Fast Feedback, Local Admin UI, compatibility audit and Source Tree pass their targeted jobs on the exact code head.
+- Source Tree must prove Event Core PostgreSQL 16, Local Admin PostgreSQL 16, actual Node HTTP task status acceptance and existing status-vs-handoff concurrency tests. Broad deferred/legacy failures remain separate and visible.
+
+**Release boundary**
+- Issue #47 remains OPEN pending exact-head evidence.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production deployment or real-data operation.
+- Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G412 result: TASK_STATUS_OWNER_POLICY_APPLIED / RUNTIME_GRAPH_INJECTION_EXPLICIT / CANCEL_AND_TERMINAL_ACCEPTANCE_ADDED / EXACT_HEAD_CI_PENDING / ISSUE47_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
