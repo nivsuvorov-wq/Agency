@@ -54,7 +54,7 @@ export function createManualLeadRepository(pool) {
           [requestId]
         );
         if (prior.rowCount) {
-          if (prior.rows[0].request_hash !== payloadHash) throw idempotencyConflict();
+          if (prior.rows[0].request_hash && prior.rows[0].request_hash !== payloadHash) throw idempotencyConflict();
           await client.query('COMMIT');
           return { duplicate: true, leadId: prior.rows[0].lead_id, contactId: prior.rows[0].contact_id };
         }
