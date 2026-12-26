@@ -436,6 +436,13 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             (body.disqualificationReason?.length ?? 0) > 500) {
           return fail(400, 'invalid_qualification_payload');
         }
+        const reason = String(body.disqualificationReason ?? '').trim();
+        if (body.qualificationStatus === 'disqualified' && !reason) {
+          return fail(400, 'disqualification_reason_required');
+        }
+        if (body.qualificationStatus !== 'disqualified' && reason) {
+          return fail(400, 'disqualification_reason_only_for_disqualified');
+        }
         const item = await crmRepository.updateLeadQualification({
           leadId: qualificationMatch[1],
           actorId: principal.userId,
