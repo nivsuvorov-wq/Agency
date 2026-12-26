@@ -319,6 +319,15 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     );
     assert.equal(agentQualification.response.status, 200);
     assert.equal(agentQualification.payload?.item?.qualification_status, 'disqualified');
+
+    const agentQualificationReadback = await fetch(
+      baseUrl + '/api/crm/leads/' + assignedLeadId,
+      { headers: { cookie: agentSession.cookie } }
+    );
+    assert.equal(agentQualificationReadback.status, 200);
+    const agentQualificationLead = (await agentQualificationReadback.json()).item;
+    assert.equal(agentQualificationLead.qualification_status, 'disqualified');
+    assert.equal(agentQualificationLead.disqualification_reason, 'Запрос не соответствует профилю агентства');
     const agentQualificationAudit = await pool.query(
       `SELECT event_type, before_state, after_state, request_id
          FROM key_audit_events
