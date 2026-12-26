@@ -111,7 +111,18 @@ const server = http.createServer(async (req, res) => {
       let origin;
       try { origin = new URL(req.headers.origin); }
       catch { return send(res, 403, { error: 'origin_not_allowed' }); }
-      if (!['http:', 'https:'].includes(origin.protocol) || !allowedHosts.has(origin.hostname.toLowerCase()) || origin.port !== String(port)) return send(res, 403, { error: 'origin_not_allowed' });
+      const trustedProxyOrigin = eventCoreAuthProxy &&
+        origin.protocol === 'https:' &&
+        origin.origin === process.env.KEY_EVENT_CORE_ORIGIN &&
+        origin.pathname === '/' && !origin.search && !origin.hash &&
+        !origin.username && !origin.password;
+      const localSameOrigin = !eventCoreAuthProxy &&
+        ['http:', 'https:'].includes(origin.protocol) &&
+        allowedHosts.has(origin.hostname.toLowerCase()) &&
+        origin.port === String(port);
+      if (!trustedProxyOrigin && !localSameOrigin) {
+        return send(res, 403, { error: 'origin_not_allowed' });
+      }
     }
     if (url.pathname.startsWith('/api/')) {
       const authRoute = ['/api/auth/login', '/api/auth/logout', '/api/auth/first-login/change', '/api/auth/employees', '/api/auth/mfa/enrollment/start', '/api/auth/mfa/enrollment/confirm', '/api/auth/mfa/verify'].includes(url.pathname) || /^\/api\/auth\/employees\/[A-Za-z0-9][A-Za-z0-9._-]{2,63}\/temporary-password$/.test(url.pathname);
