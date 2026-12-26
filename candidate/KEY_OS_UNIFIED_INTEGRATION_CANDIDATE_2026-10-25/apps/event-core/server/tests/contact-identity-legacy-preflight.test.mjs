@@ -51,9 +51,9 @@ test('legacy preflight distinguishes absent identifiers from values rejected by 
     { id: 'invalid-phone', phone: 'letters-only', email: null }
   ]);
   assert.equal(report.phone.contactsWithValue, 1);
-  assert.equal(report.phone.invalidValues, 1);
+  assert.equal(report.phone.unusableValues, 1);
   assert.equal(report.email.contactsWithValue, 0);
-  assert.equal(report.email.invalidValues, 0);
+  assert.equal(report.email.unusableValues, 0);
 });
 
 test('legacy preflight rejects malformed and duplicate contact identifiers', () => {
