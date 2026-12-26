@@ -629,3 +629,40 @@ Next work remains on the agreed donor/skill roadmap. Do not divert into unrelate
 - Issue #47 remains open until exact-head evidence is recorded.
 
 **G412 result: OWNER_POLICY_RECONCILED / EXPLICIT_RUNTIME_GRAPH_INJECTED / CANCEL_TERMINAL_NOOP_AND_PG16_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / ISSUE47_OPEN_PENDING_PR219_MERGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+## 33. G413 — manager reassignment and explicit task handoff acceptance
+
+**Problem**
+- Source-level manager assignment/reassignment and task-handoff transaction already existed, but its full integration proof was incomplete: HTTP/PostgreSQL acceptance did not reassign an already assigned lead and transfer a real open task; Chromium had only one active agent and an empty task preview; assignment repository tests were outside the CRM fast lane.
+
+**Research and selection**
+- Research file: `docs/development/KEY_OS_LEAD_ASSIGNMENT_HANDOFF_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
+- NextCRM: adapt scoped authorization and multi-actor PostgreSQL fixture patterns only.
+- Atomic CRM: browser journey coverage reference only; reject as backend/UI code donor because the stack and data model are incompatible.
+- Twenty: pattern-only; no matching first-slice handoff command.
+- Adopt TDD, exact command-boundary tracing, stale-version/recipient negative paths, transaction rollback and exact-head verification. No package or framework added.
+
+**Implementation/test delta**
+- Included `lead-assignment-repository.test.mjs` in `scripts/dev/test-fast.sh`.
+- Real Node HTTP + PostgreSQL 16 acceptance now creates a follow-up task, reads manager-only allowlisted preview, rejects missing task choices and inactive recipients without changing lead/task/history, reassigns lead and task to an active second agent, checks versions/history/audit, replays idempotently and verifies former-owner access revocation.
+- Chromium acceptance now logs in as manager and two active agents, creates/uses an open task, performs the explicit task handoff through the actual UI, and checks visibility changes for both agents.
+- Test fixture expectations now represent PostgreSQL bigint assignment versions as strings. No runtime semantics were changed.
+
+**Exact-head evidence — `601240638192338e245fd7b1686b57b4e7d45451`**
+- CRM integration compatibility audit `51982113954`: SUCCESS.
+- Local Admin authentication UI `51982113935`: SUCCESS.
+- CRM fast contracts Node 22.23.4 / 24 / 26: SUCCESS.
+- Provisioning fast contracts Node 22.23.4 / 24: SUCCESS; Node 26 remained in progress at the last poll (do not mark complete until rechecked).
+- Event Core PostgreSQL 16 acceptance Node 22.23.4 / 24 / 26: SUCCESS, including explicit manager handoff HTTP and repository acceptance.
+- Local Admin PostgreSQL 16 acceptance Node 22.23.4 / 24 / 26, Chromium browser acceptance, CRM UI/BFF contracts, employee credential lifecycle browser acceptance, migration runner, opaque sessions and Argon2id focused jobs: SUCCESS.
+- Chromium log explicitly confirms: manager login, initial assignment and reassignment, explicit open-task handoff, old/new agent scopes.
+- Broad Source Tree remains red on Node 22.23.4 / 24 / 26. Exact-head diagnostic artifact: 345 extracted failures / 163 signatures / 18 files. Major clusters are recorded in Release Control G413. This is diagnostic grouping, not a single root-cause claim. No failures were suppressed or weakened.
+
+**Next**
+1. Re-poll provisioning Node 26 and the Fast Feedback workflow to terminal state; record actual conclusion.
+2. Keep G413 focused acceptance closed if those gates remain green; do not broaden into deferred calendar/catalogue/finance/showing/document-register work merely to make Source Tree green.
+3. Next first-agency gap should be selected from a source-backed workflow inventory and follow the same problem → skills → donor → bounded acceptance → exact-head proof sequence.
+4. Continue separately classifying broad Source Tree failures into deferred product scope vs genuine regressions, with evidence and ownership; no mass rewrites or blanket test changes.
+
+**G413 status:** HANDOFF_FOCUSED_PATH_VERIFIED / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
