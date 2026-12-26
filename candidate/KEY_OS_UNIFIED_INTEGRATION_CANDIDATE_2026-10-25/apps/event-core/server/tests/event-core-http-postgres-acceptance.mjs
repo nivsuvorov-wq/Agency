@@ -299,6 +299,75 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     });
     assert.equal(otherLeadRead.status, 404, 'agent must not open another agent\'s lead');
 
+    const qualificationMissingCsrf = await postJson(
+      baseUrl, \`/api/crm/leads/\${assignedLeadId}/qualification\`,
+      { qualificationStatus: 'disqualified', disqualificationReason: 'Wrong service scope' },
+      { cookie: agentSession.cookie, method: 'PATCH' }
+    );
+    assert.equal(qualificationMissingCsrf.response.status, 403);
+    const qualificationDeniedBefore = await pool.query(
+      'SELECT qualification_status, disqualification_reason FROM key_leads WHERE lead_id=$1',
+      [assignedLeadId]
+    );
+    assert.equal(qualificationDeniedBefore.rows[0].qualification_status, 'pending');
+    assert.equal(qualificationDeniedBefore.rows[0].disqualification_reason, '');
+
+    const agentQualification = await postJson(
+      baseUrl, \`/api/crm/leads/\${assignedLeadId}/qualification\`,
+      { qualificationStatus: 'disqualified', disqualificationReason: 'Запрос не соответствует профилю агентства' },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(agentQualification.response.status, 200);
+    assert.equal(agentQualification.payload?.item?.qualification_status, 'disqualified');
+    const agentQualificationAudit = await pool.query(
+      \`SELECT event_type, before_state, after_state, request_id
+         FROM key_audit_events
+        WHERE actor_id=$1 AND entity_type='lead' AND entity_id=$2
+          AND event_type='lead.qualification_changed'\`,
+      [agentId, assignedLeadId]
+    );
+    assert.equal(agentQualificationAudit.rowCount, 1);
+    assert.deepEqual(agentQualificationAudit.rows[0].before_state, {
+      qualificationStatus: 'pending', disqualificationReason: ''
+    });
+    assert.deepEqual(agentQualificationAudit.rows[0].after_state, {
+      qualificationStatus: 'disqualified',
+      disqualificationReason: 'Запрос не соответствует профилю агентства'
+    });
+    assert.match(agentQualificationAudit.rows[0].request_id, /^[0-9a-f-]{36}$/i);
+
+    const otherLeadQualification = await postJson(
+      baseUrl, \`/api/crm/leads/\${otherLeadId}/qualification\`,
+      { qualificationStatus: 'qualified', disqualificationReason: '' },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(otherLeadQualification.response.status, 404,
+      'agent cannot qualify a lead assigned to another employee');
+
+    const managerCorrection = await postJson(
+      baseUrl, \`/api/crm/leads/\${assignedLeadId}/qualification\`,
+      { qualificationStatus: 'qualified', disqualificationReason: '' },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(managerCorrection.response.status, 200);
+    assert.equal(managerCorrection.payload?.item?.qualification_status, 'qualified');
+    assert.equal(managerCorrection.payload?.item?.disqualification_reason, '');
+    const finalLeadState = await pool.query(
+      'SELECT status, qualification_status, disqualification_reason FROM key_leads WHERE lead_id=$1',
+      [assignedLeadId]
+    );
+    assert.equal(finalLeadState.rows[0].status, 'new',
+      'qualification changes must never mutate operational lead status');
+    assert.equal(finalLeadState.rows[0].qualification_status, 'qualified');
+    assert.equal(finalLeadState.rows[0].disqualification_reason, '');
+    const managerQualificationAudit = await pool.query(
+      \`SELECT count(*)::int AS n FROM key_audit_events
+        WHERE actor_id=$1 AND entity_type='lead' AND entity_id=$2
+          AND event_type='lead.qualification_changed'\`,
+      [managerId, assignedLeadId]
+    );
+    assert.equal(managerQualificationAudit.rows[0].n, 1);
+
     const beforeDenied = await countDomainRows(pool, agentId);
     const interactionPayload = {
       idempotencyKey: 'http-interaction-' + suffix,
