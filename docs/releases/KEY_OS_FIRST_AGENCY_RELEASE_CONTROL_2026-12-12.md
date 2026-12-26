@@ -9199,3 +9199,14 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Next: wait for Node 26 and employee credential browser completion; inspect their conclusions. Keep broad Source Tree red as a separate legacy/deferred-contract blocker and do not misclassify it as a failure of the identity pilot.
 
 **G400 exit result: FAST_FEEDBACK_GREEN / AUTH_UI_GREEN / COMPATIBILITY_GREEN / EVENT_CORE_PG16_22_24_26_GREEN / PREFLIGHT_ACCEPTANCE_ASSERTIONS_IN_EVENT_CORE_PG16_GREEN / BROAD_SOURCE_TREE_NODE22_AND_24_FAILED_UNRELATED_CONTRACT_DRIFT / NODE26_AND_CREDENTIAL_BROWSER_PENDING_AT_CHECKPOINT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G401 — Source Tree final outcome (2026-12-26)
+
+- Source Tree run `51967644373` completed **FAILURE** on exact code head `eff81fbdf36318c76314e31be5a05639076e4ce9` (the subsequent documentation-only G400/G401 commits do not change code).
+- All three broad source integrity/unit/build matrix jobs failed on Node 22.23.4, 24 and 26 with materially the same deferred/legacy contract families: deferred deal-document migration `066_deal_document_register.sql` expected in active migration path, repository/route/catalogue/relation/page-layout contracts, and legacy Local Admin finance/object-view/record-loader/showing assertions.
+- Employee credential lifecycle + PostgreSQL browser acceptance completed **SUCCESS**. Focused Event Core PG16 acceptance on Node 22.23.4/24/26, Local Admin PG16 on all three, migration runner PG16, Chromium first-agency, CRM UI/BFF, opaque-session tests, Argon2id and provisioning focused tests all completed **SUCCESS**. Fast Feedback, Local Admin auth UI and integration compatibility audit also **SUCCESS**.
+- Extracted failing test lines do not identify a contact-identity preflight test failure. Therefore the G399 reconciliation assertions have no observed failure in the logs reviewed; the broad Source Tree gate remains red for separate legacy/deferred contracts. Do not equate this with a green overall release.
+- Decision: do not modify or weaken the unrelated broad test families as part of Pilot 4D. Keep deferred features out of the first-agency MVP unless separately approved. Next work remains to trace existing canonical validation/normalization contracts and decide whether the preflight can remain explicitly unassessed until product policy is approved. Do not retire legacy indexes or auto-merge contacts.
+
+**G401 exit result: ALL_FOCUSED_MVP_LANES_GREEN / PREFLIGHT_PG16_ACCEPTANCE_GREEN_22_24_26 / CREDENTIAL_BROWSER_GREEN / FAST_FEEDBACK_AUTH_UI_COMPATIBILITY_GREEN / SOURCE_TREE_RED_ALL_THREE_NODE_VERSIONS_DUE_DEFERRED_AND_LEGACY_CONTRACTS / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
