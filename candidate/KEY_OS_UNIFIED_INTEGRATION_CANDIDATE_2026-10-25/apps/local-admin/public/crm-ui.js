@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -197,6 +197,8 @@ function crmRenderLeadDetail(lead) {
 }
 
 async function crmLoadLeads({ append = false } = {}) {
+  crmState.selectedLeadRequestSequence += 1;
+  crmState.interactionRequestSequence += 1;
   const requestSequence = ++crmState.leadRequestSequence;
   const before = append ? crmState.leadBefore : null;
   const query = new URLSearchParams({ limit: '50' });
@@ -264,9 +266,12 @@ async function crmLoadTasks({ append = false } = {}) {
 }
 
 async function crmOpenLead(id) {
+  const requestSequence = ++crmState.selectedLeadRequestSequence;
+  crmState.interactionRequestSequence += 1;
   const main = document.querySelector('#crmMain');
   main.innerHTML = '<div class="crm-loading">Загружаем карточку…</div>';
   const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(id));
+  if (requestSequence !== crmState.selectedLeadRequestSequence || crmState.view !== 'leads') return;
   crmState.selectedLead = data.item;
   crmRenderLeadDetail(data.item);
   if (crmState.user?.role === 'agent') await crmLoadInteractions(id);
