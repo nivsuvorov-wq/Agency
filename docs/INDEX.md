@@ -87,6 +87,7 @@ All three PRs are candidates, not accepted main functionality. Current status an
 ## Архив
 
 - [Archive README](../archive/README.md) — происхождение и назначение архивных материалов.
+- [Release Control History Archive, 2026-12-26](releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_2026-12-26.md) — verbatim historical session checkpoints and G-task evidence moved out of the active Release Control; traceability only.
 - Датированные документы и audit snapshots сохраняются для provenance. Старый статус, branch SHA или рекомендация не считаются текущими без сверки с Release Control и current `main`.
 
 
