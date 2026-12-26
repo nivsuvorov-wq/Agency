@@ -631,7 +631,7 @@ The 61 paths that overlap at least one later merged PR's changed-file list are e
 
 ## 12A. Candidate-branch documentation delta — 2026-12-26 (not part of main snapshot)
 
-**Boundary:** §12 remains the per-file register for its recorded `main` snapshot (250 documentation files). The candidate branch `feat/agent-provisioning-clean-main`, at the comparison head recorded in the Release Control checkpoint, contains 272 documentation files; 22 paths are not present in the §12 main snapshot. The table below classifies those candidate-only additions without claiming they are in `main`. Reconcile this overlay again only when the candidate branch changes materially or is integrated.
+**Boundary:** §12 remains the per-file register for its recorded `main` snapshot (250 documentation files). The candidate branch `feat/agent-provisioning-clean-main` at comparison head `d15d77676ac767d5849732870333d29a23799cf0` contains 272 documentation files; 22 paths are not present in the §12 main snapshot. The table below classifies those candidate-only additions without claiming they are in `main`. Reconcile this overlay again only when the candidate branch changes materially or is integrated.
 
 | Candidate-only file | Purpose | Disposition / authority boundary |
 |---|---|---|
