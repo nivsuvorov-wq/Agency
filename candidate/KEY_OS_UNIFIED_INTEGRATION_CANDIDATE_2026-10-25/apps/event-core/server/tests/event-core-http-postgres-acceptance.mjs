@@ -1042,7 +1042,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       responsible_user_id: agentId, assignment_version: '2', responsible_id: ''
     });
     assert.deepEqual(handoffTaskBefore.rows[0], {
-      assigned_to: agentId, assignment_version: 1, status: 'open'
+      assigned_to: agentId, assignment_version: '1', status: 'open'
     });
 
     const handoffPreviewResponse = await fetch(
@@ -1134,7 +1134,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       responsible_user_id: otherAgentId, assignment_version: '3', responsible_id: ''
     });
     assert.deepEqual(persistedHandoff[1].rows[0], {
-      assigned_to: otherAgentId, assignment_version: 2, status: 'open'
+      assigned_to: otherAgentId, assignment_version: '2', status: 'open'
     });
     assert.deepEqual(persistedHandoff[2].rows[0], {
       previous_assignee_id: agentId, new_assignee_id: otherAgentId,
