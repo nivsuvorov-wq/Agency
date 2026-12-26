@@ -764,6 +764,16 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(statusCommands.rows[0].n, 3, 'successful status commands persist idempotency receipts');
 
 
+    // Keep a separate open follow-up on the assigned lead for the later workload and
+    // interaction-history fixtures. The lifecycle close/reopen proof uses the other lead.
+    const workloadFollowup = await postJson(
+      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`,
+      { ...interactionPayload, idempotencyKey: 'workload-followup-' + suffix },
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(workloadFollowup.response.status, 201);
+    assert.ok(workloadFollowup.payload?.item?.taskId);
+
     const seededHistory = await pool.query(
       `INSERT INTO key_interactions
          (contact_id, lead_id, actor_id, idempotency_key, channel, direction, outcome, notes, occurred_at)
