@@ -262,42 +262,17 @@ try {
   await agentPage.locator('#crmMain #crmInteractionForm button[type="submit"]').click();
   await agentPage.locator('#crmMain #crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
 
-  // An open follow-up blocks reassignment until the task has been completed.
-  await managerPage.locator('[data-crm-assignment-preview]').click();
-  await managerPage.locator('#crmAssignment').filter({ hasText: 'У лида есть открытые задачи' }).waitFor({ state: 'visible' });
-  assert.equal(await managerPage.locator('#crmAssignForm').count(), 0, 'manager UI must not reassign a lead while open tasks lack handoff');
-
-  await agentPage.locator('[data-crm-view="tasks"]').click();
-  const followUpTask = agentPage.locator('.crm-task-row').filter({ hasText: 'PostgreSQL browser follow-up' });
-  await followUpTask.waitFor({ state: 'visible' });
-  const completeTaskButton = followUpTask.locator('[data-crm-task-complete]');
-  await completeTaskButton.waitFor({ state: 'visible' });
-  const taskId = await completeTaskButton.getAttribute('data-crm-task-complete');
-  assert.match(taskId || '', /^[0-9a-f-]{36}$/i, 'follow-up task must expose a stable completion target');
-  await completeTaskButton.click();
-  await followUpTask.locator('.crm-status').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
-  assert.equal(await followUpTask.locator('[data-crm-task-complete]').count(), 0, 'completed task must not expose a completion action');
-
-  // The authenticated session restores to the lead list; the agent can reopen only the assigned lead.
-  await agentPage.reload({ waitUntil: 'domcontentloaded' });
-  await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
-  await agentPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
-  await agentPage.locator('[data-crm-lead="' + leadId + '"]').click();
-  await agentPage.locator('#crmMain #crmInteractionForm').waitFor({ state: 'visible' });
-  const reloadedAgentDetail = await agentPage.locator('.crm-detail-grid').innerText();
-  assert.ok(reloadedAgentDetail.includes('+79990000002'), 'reloaded agent session must retain authorized contact access');
-  await agentPage.locator('[data-crm-view="tasks"]').click();
-  const persistedTask = agentPage.locator('.crm-task-row').filter({ hasText: 'PostgreSQL browser follow-up' });
-  await persistedTask.locator('.crm-status').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
-  assert.equal(await persistedTask.locator('[data-crm-task-complete]').count(), 0, 'completed task state must survive reload');
-
-  // Once the task is completed, manager reassignment can proceed without orphaning an open task.
+  // Manager explicitly hands the open follow-up task to the new lead assignee in the same assignment transaction.
   await managerPage.locator('[data-crm-assignment-preview]').click();
   const secondAssignmentForm = managerPage.locator('#crmAssignForm');
   await secondAssignmentForm.waitFor({ state: 'visible' });
   await secondAssignmentForm.locator('[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 03' });
   const secondAssigneeId = await secondAssignmentForm.locator('[name="targetAgentId"]').inputValue();
-  await secondAssignmentForm.locator('[name="reason"]').fill('PostgreSQL browser acceptance: completed task handoff');
+  await secondAssignmentForm.locator('[name="reason"]').fill('PostgreSQL browser acceptance: explicit open-task handoff');
+  const handoffFieldName = await secondAssignmentForm.locator('select[name^="taskRecipient_"]').first().getAttribute('name');
+  assert.match(handoffFieldName || '', /^taskRecipient_[0-9a-f-]{36}$/i, 'manager handoff form must expose the open task recipient selector');
+  await secondAssignmentForm.locator('select[name="' + handoffFieldName + '"]').selectOption(secondAssigneeId);
+  const handedOffTaskId = handoffFieldName.slice('taskRecipient_'.length);
   const secondAssignmentResponsePromise = managerPage.waitForResponse(response =>
     response.url().endsWith('/api/crm/leads/' + leadId + '/assignment') &&
     response.request().method() === 'POST'
@@ -306,20 +281,29 @@ try {
   const secondAssignmentResponse = await secondAssignmentResponsePromise;
   const secondAssignmentBody = await secondAssignmentResponse.text();
   assert.equal(secondAssignmentResponse.status(), 201,
-    'manager reassignment must succeed after completing open tasks; response=' + secondAssignmentBody);
-  const secondPersistedAssignee = await managerPage.evaluate(async id => {
+    'manager reassignment with an explicit task handoff must succeed; response=' + secondAssignmentBody);
+  const secondAssignmentPreview = await managerPage.evaluate(async id => {
     const response = await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/assignment', {
       method: 'GET', cache: 'no-store', credentials: 'same-origin'
     });
     const body = await response.json();
-    return response.ok ? body.item?.currentAssigneeId : null;
+    return response.ok ? body.item : null;
   }, leadId);
-  assert.equal(secondPersistedAssignee, secondAssigneeId, 'second manager assignment must persist for the selected agent');
+  assert.equal(secondAssignmentPreview?.currentAssigneeId, secondAssigneeId, 'lead reassignment must persist for the selected agent');
+  assert.equal(secondAssignmentPreview?.tasks?.length, 1, 'open follow-up task must remain linked after reassignment');
+  assert.equal(secondAssignmentPreview.tasks[0].taskId, handedOffTaskId);
+  assert.equal(secondAssignmentPreview.tasks[0].assignedTo, secondAssigneeId, 'open follow-up task must be handed off to the selected agent');
 
   await agentPage.reload({ waitUntil: 'domcontentloaded' });
   await agentPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
   await agentPage.locator('#crmMain').getByText('Доступных лидов пока нет.').waitFor({ state: 'visible' });
-  assert.equal(await agentPage.locator('[data-crm-lead="' + leadId + '"]').count(), 0, 'former assignee must no longer see the reassigned lead');
+  const formerTaskCount = await agentPage.evaluate(async () => {
+    const response = await fetch('/api/crm/tasks?limit=50', { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+    const body = await response.json();
+    return response.ok ? body.items?.length || 0 : -1;
+  });
+  assert.equal(formerTaskCount, 0, 'former assignee must no longer see the handed-off task');
+
   const formerLeadStatus = await agentPage.evaluate(async id => (await fetch('/api/crm/leads/' + encodeURIComponent(id), {
     method: 'GET', cache: 'no-store', credentials: 'same-origin'
   })).status, leadId);
@@ -361,6 +345,25 @@ try {
   assert.ok(successorDetail.includes('+79990000002'), 'new assignee must receive authorized customer phone access');
   assert.ok(successorDetail.includes('browser-' + leadId + '@example.test'), 'new assignee must receive authorized customer email access');
   assert.equal(await successorPage.locator('[data-crm-assignment-preview]').count(), 0, 'agent browser must not expose manager assignment controls');
+
+  await successorPage.locator('[data-crm-view="tasks"]').click();
+  const handedOffTask = successorPage.locator('.crm-task-row').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await handedOffTask.waitFor({ state: 'visible' });
+  const completeTaskButton = handedOffTask.locator('[data-crm-task-complete]');
+  await completeTaskButton.waitFor({ state: 'visible' });
+  assert.equal(await completeTaskButton.getAttribute('data-crm-task-complete'), handedOffTaskId,
+    'new assignee must receive the exact handed-off task');
+  await completeTaskButton.click();
+  await handedOffTask.locator('.crm-status').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
+  assert.equal(await handedOffTask.locator('[data-crm-task-complete]').count(), 0,
+    'new assignee must be able to complete the handed-off task');
+  await successorPage.reload({ waitUntil: 'domcontentloaded' });
+  await successorPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
+  await successorPage.locator('[data-crm-view="tasks"]').click();
+  const persistedHandedOffTask = successorPage.locator('.crm-task-row').filter({ hasText: 'PostgreSQL browser follow-up' });
+  await persistedHandedOffTask.locator('.crm-status').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
+  assert.equal(await persistedHandedOffTask.locator('[data-crm-task-complete]').count(), 0,
+    'completed handed-off task state must survive reload');
 
   // Logout must revoke the real server session, clear the CSRF cookie and hide the workspace.
   await successorPage.locator('#crmWorkspace [data-auth-logout]').click();
