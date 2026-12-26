@@ -7,7 +7,8 @@ const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf
 test('lead status controls expose only the approved operational transition graph', () => {
   assert.match(source, /\['new', 'in_progress', 'closed'\]\.includes\(selected\.status\)/);
   assert.match(source, /selected\.status === 'new' \? 'in_progress' : selected\.status === 'in_progress' \? 'closed'/);
-  assert.match(source, /selected\.status === 'closed' \? 'in_progress' : ''/);
+  assert.match(source, /selected\.status === 'closed'/);
+  assert.match(source, /manager \? 'in_progress' : ''/);
   assert.match(source, /crmLeadStatusForm/);
   assert.match(source, /expectedLifecycleVersion: version/);
 });
