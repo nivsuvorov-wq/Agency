@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createEmployeeProvisionHttpHandler } from '../src/employee-provision-http.mjs';
+import { createEmployeeProvisionHttpHandler, employeeProvisionRateLimitSubject } from '../src/employee-provision-http.mjs';
 
 const actorId = randomUUID();
 const employeeId = randomUUID();
@@ -57,6 +57,17 @@ function request(overrides = {}) {
     ...overrides
   };
 }
+
+test('builds bounded rate-limit subjects accepted by the shared login limiter', () => {
+  const provision = employeeProvisionRateLimitSubject('provision', actorId);
+  const reissue = employeeProvisionRateLimitSubject('temporary_password_reissue', actorId);
+  assert.match(provision, /^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/);
+  assert.match(reissue, /^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/);
+  assert.ok(provision.length <= 64);
+  assert.ok(reissue.length <= 64);
+  assert.notEqual(provision, reissue);
+  assert.throws(() => employeeProvisionRateLimitSubject('unknown', actorId), /invalid_employee_provision_rate_limit_subject/);
+});
 
 test('creates an agent and returns a one-time temporary password with no-store headers', async () => {
   const { handler, calls } = dependencies();
