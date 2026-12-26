@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const repository = await readFile(new URL('../src/crm-attachment-repository.mjs', import.meta.url), 'utf8');
 const storage = await readFile(new URL('../src/s3-compatible-attachment-storage.mjs', import.meta.url), 'utf8');
 const validator = await readFile(new URL('../src/attachment-content-validator.mjs', import.meta.url), 'utf8');
-const migration = await readFile(new URL('../sql/058_crm_attachment_scanning_state.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../sql/deferred/pr151/058_crm_attachment_scanning_state.sql', import.meta.url), 'utf8');
 
 test('attachment availability requires an injected scanner and verified storage stream', () => {
   assert.match(repository, /if\(!scanner\|\|typeof scanner\.scanStream!=='function'\)throw[\s\S]*attachment_scanner_unavailable/);
