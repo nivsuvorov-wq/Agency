@@ -193,6 +193,7 @@ test('agent and manager can submit the audited lead qualification workflow', () 
   assert.match(workspace, /value="disqualified"/);
   assert.match(workspace, /name="disqualificationReason"/);
   assert.match(workspace, /disqualificationReason\.required = qualificationStatus\.value === 'disqualified'/);
+  assert.match(workspace, /if \(qualificationStatus\.value !== 'disqualified'\) disqualificationReason\.value = ''/);
   assert.match(workspace, /crmRequest\('\/api\/crm\/leads\/' \+ encodeURIComponent\(leadId\) \+ '\/qualification'/);
   assert.match(workspace, /method: 'PATCH'/);
   assert.match(workspace, /crmSubmitQualification/);
