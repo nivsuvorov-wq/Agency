@@ -9602,3 +9602,27 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains OPEN / DRAFT / UNMERGED; main unchanged. No production migration or deployment.
 
 **G416 result: BUYER_MATCHING_AND_SHORTLIST_IMPLEMENTED / FOCUSED_CRM_FAST_FEEDBACK_GREEN / CHROMIUM_BUYER_MATCHING_NOT_RUN / SOURCE_TREE_CI_PENDING / ISSUE217_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G417 — shortlist mutation navigation-race fix and exact-head acceptance (2026-12-26)
+
+**Defect and correction**
+- Review of the Buyer Matching UI found that shortlist add and status-update handlers could receive a successful response after the user navigated to another lead. The handlers then started a stale reload for the old lead, incrementing the shared request sequence and potentially leaving the newly selected lead's matching panel in its loading state.
+- crmAddBuyerProperty and crmUpdateBuyerShortlistStatus now capture selectedLeadRequestSequence, require the same selected lead and view === 'leads' after the mutation, and suppress stale success/error projections.
+- Added a focused UI contract test for both mutation handlers. No server permissions, persistence semantics, inventory rules, or status transitions changed.
+- Commits: a6f6190585458e153530962c802b85a972385209 (UI fix); 7f2c9ab5c3407b8bd0532da911297fef8f31e3ab (contract test and current PR head).
+
+**Exact-head evidence — 7f2c9ab5c3407b8bd0532da911297fef8f31e3ab**
+- Fast Feedback run 51991997187: SUCCESS; all CRM and provisioning focused lanes, combined runner and developer-container check passed.
+- Local Admin authentication UI run 51991997206: SUCCESS.
+- First CRM cycle integration compatibility audit run 51991997175: SUCCESS.
+- Source Tree run 51991997159: FAILURE. First-agency Chromium acceptance, CRM UI/BFF contract acceptance, employee credential lifecycle + PostgreSQL browser acceptance, Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, migration runner PostgreSQL 16 acceptance, provisioning, session resolver and Argon2id jobs passed. The three broad source-integrity/unit/build matrix jobs (Node 22.23.4, 24 and 26) failed on existing deferred/legacy contract drift in deal-document/deal-scope, object-capability/metadata and legacy UI request-sequence/finance test families. No test was weakened, removed, skipped or quarantined.
+- First-agency Chromium job 160752153210: SUCCESS. This harness uses a controlled fake upstream; it proves the browser workflow and BFF navigation/command wiring, not real PostgreSQL persistence for buyer requirements or shortlist.
+- CRM UI/BFF contract job 160752153173: SUCCESS; buyer-matching route, CSRF, named write-capability and HTTP response contracts passed. Fast Feedback includes the added stale-shortlist-mutation regression test.
+- PR #219 remains OPEN / DRAFT / UNMERGED; main unchanged. No production migration or deployment.
+
+**Remaining Buyer Matching release boundary**
+- The current GET /api/crm/leads/:id/buyer-matching route checks agent/manager role and relies on the repository's transactional assigned-lead / agency scope, but it does not invoke a named read action. The existing authorization trace explicitly leaves the mapping open: reuse lead.read.assigned / lead.read.agency, or require a distinct buyer_matching.read capability. No grant was added without owner direction.
+- Real PostgreSQL SQL/JS parity and shortlist held-showing evidence acceptance are not established by the fake-upstream Chromium job. Do not mark Buyer Matching production-ready or inventory-reservation capable.
+- The broad Source Tree failure is not a reason to expand legacy Finance, deal documents, calendar or old shell UI into the first-agency runtime.
+
+**G417 result: SHORTLIST_NAVIGATION_RACE_FIXED / FAST_FEEDBACK_GREEN / AUTH_UI_GREEN / CRM_COMPATIBILITY_GREEN / FIRST_AGENCY_BROWSER_GREEN_WITH_FAKE_UPSTREAM / PG_PROVISIONING_AND_FIRST_SLICE_GATES_GREEN / BROAD_SOURCE_TREE_3_OF_3_RED_ON_DEFERRED_CONTRACT_DRIFT / BUYER_MATCHING_READ_POLICY_DECISION_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
