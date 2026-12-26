@@ -8980,3 +8980,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G386 exit result: NEXTCRM_SOURCE_REVIEW_PARTIAL / ATOMIC_UI_SOURCE_REVIEW_PARTIAL / SUPERPOWERS_SOURCE_REVIEW_PARTIAL / EXISTING_KOS_AUTHZ_FOUNDATION_CONFIRMED / NO_DONOR_ADOPTION_JUSTIFIED_YET / ACTIVE_NEXT_ACTION_AUTHZ_COVERAGE_CROSSWALK / NO_CODE_OR_TESTS_CHANGED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G387 — complete skills discovery pass and authorization donor crosswalk (2026-12-26)
+
+- Reviewed Vercel Labs find-skills (MIT root license; local CLI workflow) and Anthropic skill-creator source (Claude-specific evaluation tooling). Their discovery/skill-evaluation concepts are recorded; neither CLI nor Claude evaluator is available in this ChatGPT connector-only session.
+- Updated Skills Governance and the donor/skills execution plan with source revisions, runtime limitations and current status.
+- Completed the NextCRM-style multi-actor authorization test crosswalk against KEY OS: lead scope 10 tests, task scope 13, contact scope 3, lead assignment 15, plus real-PostgreSQL HTTP acceptance with manager/agent/other-agent fixtures. The HTTP acceptance verifies cross-agent list/detail/write denial, manager agency-wide visibility, manager agent-only mutation denial, and no writes on denied operations. Existing tests already cover the principal donor value; no duplicate test or second permission framework is warranted.
+- Current CRM UI already has task list/progressive loading, lead detail, interaction form and history timeline. Atomic's React infinite activity-feed implementation is not a direct import candidate and does not justify a React rewrite for the 10-agent MVP.
+- No donor code or external skill installed. No product code, test, workflow, migration, runtime or release gate changed.
+- **Active next action:** select the next real MVP gap/acceptance gap from the Implementation Catalog and Release Control; apply the adopted Superpowers-derived planning/TDD/systematic-debugging/review method to that bounded task. Donor integration remains conditional on a demonstrated advantage, not a goal in itself.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G387 exit result: FIND_SKILLS_AND_SKILL_CREATOR_REVIEWED / AUTHZ_DONOR_CROSSWALK_COMPLETE / EXISTING_KOS_ACCEPTANCE_COVERS_DONOR_PATTERN / NO_REDUNDANT_TEST_OR_FRAMEWORK / NO_DONOR_CODE_ADOPTED / NEXT_ACTION_SELECT_REAL_MVP_GAP / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
