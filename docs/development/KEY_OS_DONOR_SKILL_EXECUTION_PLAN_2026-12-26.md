@@ -364,3 +364,22 @@ A post-implementation review found the initial G391 real-PostgreSQL fixture did 
 The test-first commit failed on the missing inactive-owner fixture, as intended. The initial expanded fixture exposed a stale manual-create row-count expectation; corrected it without changing product behavior. Exact corrected head `fd95675c47de30d25732f7181796a2dfb6822b1b` passed Event Core PostgreSQL acceptance on Node 22.23.4/24/26 and all focused first-agency, credential, session, provisioning and migration acceptance lanes. Fast Feedback, Local Admin auth UI and compatibility audit also passed.
 
 The broad Source Tree matrix remains red at the established 66 Event Core / 47 Local Admin failures across Node 22.23.4, 24 and 26 (339 extracted occurrences / 159 signatures). The new acceptance does not increase that baseline. This is a focused acceptance result, not production or release readiness.
+
+
+## 18. Third bounded MVP pilot — manager task workload (2026-12-26)
+
+**Observed gap:** the existing server-side manager workload aggregate reported only lead distribution. It omitted the follow-up tasks created by agents and transferred atomically when managers reassign leads. The manager could therefore see lead ownership without seeing the associated open-task backlog.
+
+**Implementation:** extended the existing manager workload repository query with one `task_counts` CTE, joined to current leads and grouped by `key_tasks.assigned_to`. Per-active-agent output now includes open, overdue and due-today counts. One aggregate reports open tasks owned by inactive or other non-active-agent users. Completed/cancelled tasks and tasks without a current lead are excluded. The query returns counts only; no task-level or contact-level fields are selected or returned. Existing manager role, `lead.read.agency`, `lead.assign` checks and the Local Admin BFF route allowlist are unchanged.
+
+**Schema clarification:** `key_tasks.assigned_to` is a non-null foreign key to `key_users`; an unknown assignee ID cannot exist while the active schema's FK is enforced. The inactive-owner aggregate therefore captures inactive agents and other owners who are not active agents, not orphaned IDs. Due-today uses PostgreSQL session-date boundaries; a task due earlier today can be both overdue and due today.
+
+**Acceptance:** added repository SQL/data-minimization tests, HTTP workload response coverage, UI assertions and a real PostgreSQL HTTP fixture. The PG fixture independently reconciles open/overdue/due-today/inactive-owner counts and covers linked overdue/due-now tasks, inactive assignee, unlinked task, completed/cancelled exclusion and task-detail non-disclosure. The first PG run revealed fixture interactions had been inserted before the existing history-pagination assertions; moving the fixture block after pagination assertions removed that test-only interference. A separate SQL test regex was tightened after it falsely matched the `agent.id` alias.
+
+**Final exact head:** `6ed7d44758d03c1e2b0c978e58bbcfa964497f00`.
+- Fast Feedback `51957670436`, Local Admin auth UI `51957670377`, compatibility audit `51957670397`: **SUCCESS**.
+- Event Core and Local Admin PostgreSQL 16 acceptance across Node 22.23.4/24/26: **PASS**.
+- Chromium browser, CRM UI/BFF, employee credential lifecycle, provisioning, opaque sessions, Argon2id and migration runner acceptance: **PASS**.
+- Broad Event Core server and Local Admin unit/contract matrices remain **FAILED**; the Source Tree workflow is not green and remains a release blocker. Do not suppress or weaken these tests.
+
+**Decision:** accept this bounded capability as focused MVP-complete on PR #219, not release-complete. Continue with the donor/skills execution plan and select the next real first-agency gap from Release Control. Do not merge; do not change `main`.
