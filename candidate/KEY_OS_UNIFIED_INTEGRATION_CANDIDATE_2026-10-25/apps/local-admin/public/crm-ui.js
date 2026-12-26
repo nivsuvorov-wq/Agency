@@ -1,3 +1,4 @@
+(() => {
 const crmRoot = document.querySelector('#crmWorkspace');
 const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false };
 
@@ -277,3 +278,4 @@ crmRoot?.addEventListener('click', async event => {
 });
 window.addEventListener('keyos:authenticated', crmBootstrap);
 window.addEventListener('keyos:logout', () => { if (crmRoot) crmRoot.hidden = true; });
+})();
