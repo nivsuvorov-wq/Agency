@@ -361,6 +361,15 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(managerCorrection.response.status, 200);
     assert.equal(managerCorrection.payload?.item?.qualification_status, 'qualified');
     assert.equal(managerCorrection.payload?.item?.disqualification_reason, '');
+
+    const managerQualificationReadback = await fetch(
+      baseUrl + '/api/crm/leads/' + assignedLeadId,
+      { headers: { cookie: managerSession.cookie } }
+    );
+    assert.equal(managerQualificationReadback.status, 200);
+    const managerQualificationLead = (await managerQualificationReadback.json()).item;
+    assert.equal(managerQualificationLead.qualification_status, 'qualified');
+    assert.equal(managerQualificationLead.disqualification_reason, '');
     const finalLeadState = await pool.query(
       'SELECT status, qualification_status, disqualification_reason FROM key_leads WHERE lead_id=$1',
       [assignedLeadId]
