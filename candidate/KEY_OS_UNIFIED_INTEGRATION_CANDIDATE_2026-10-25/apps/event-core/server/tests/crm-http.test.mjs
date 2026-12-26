@@ -474,7 +474,7 @@ test('manager lead routes use manager-wide reads, including unassigned leads', a
 });
 
 test('manager workload endpoint returns one aggregate and fails closed for agents or denied policy', async () => {
-  const summary = { totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 0, agents: [] };
+  const summary = { totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 0, openTasksForInactiveOwners: 2, agents: [{ id: agentId, openTasks: 3, overdueTasks: 1, dueTodayTasks: 2 }] };
   let reads = 0;
   const manager = harness({
     resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }),
