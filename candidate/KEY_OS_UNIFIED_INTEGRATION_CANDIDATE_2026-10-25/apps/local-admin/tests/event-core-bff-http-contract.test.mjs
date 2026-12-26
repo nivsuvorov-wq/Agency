@@ -142,7 +142,13 @@ test('Local Admin BFF forwards authenticated CRM traffic through the real Event 
     }
   });
 
-  assert.equal(received.length, 1, 'requests rejected by the BFF must not reach Event Core');
+  const workload = await fetch(base + '/api/crm/workload', { headers: { cookie } });
+  assert.equal(workload.status, 201, 'manager workload route must pass the Local Admin router and BFF allowlist');
+  assert.deepEqual(await workload.json(), {
+    item: { id: '123e4567-e89b-42d3-a456-426614174000', name: null }
+  });
+
+  assert.equal(received.length, 2, 'requests rejected by the BFF must not reach Event Core');
   assert.deepEqual(received[0], {
     method: 'POST',
     url: '/api/crm/leads',
@@ -150,5 +156,13 @@ test('Local Admin BFF forwards authenticated CRM traffic through the real Event 
     cookie,
     csrf,
     body: createPayload
+  });
+  assert.deepEqual(received[1], {
+    method: 'GET',
+    url: '/api/crm/workload',
+    origin: 'https://crm.local',
+    cookie,
+    csrf: undefined,
+    body: undefined
   });
 });
