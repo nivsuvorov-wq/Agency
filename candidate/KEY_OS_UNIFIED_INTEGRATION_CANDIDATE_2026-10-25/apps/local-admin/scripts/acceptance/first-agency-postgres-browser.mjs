@@ -378,20 +378,20 @@ try {
   await successorPage.locator('[data-crm-view="tasks"]').click();
   const handedOffTask = successorPage.locator('.crm-task-row').filter({ hasText: 'PostgreSQL browser follow-up' });
   await handedOffTask.waitFor({ state: 'visible' });
-  const completeTaskButton = handedOffTask.locator('[data-crm-task-complete]');
+  const completeTaskButton = handedOffTask.locator('[data-crm-task-status="completed"]');
   await completeTaskButton.waitFor({ state: 'visible' });
-  assert.equal(await completeTaskButton.getAttribute('data-crm-task-complete'), handedOffTaskId,
+  assert.equal(await completeTaskButton.getAttribute('data-task-id'), handedOffTaskId,
     'new assignee must receive the exact handed-off task');
   await completeTaskButton.click();
   await handedOffTask.locator('.crm-status').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
-  assert.equal(await handedOffTask.locator('[data-crm-task-complete]').count(), 0,
+  assert.equal(await handedOffTask.locator('[data-crm-task-status="completed"]').count(), 0,
     'new assignee must be able to complete the handed-off task');
   await successorPage.reload({ waitUntil: 'domcontentloaded' });
   await successorPage.locator('#crmWorkspace').waitFor({ state: 'visible' });
   await successorPage.locator('[data-crm-view="tasks"]').click();
   const persistedHandedOffTask = successorPage.locator('.crm-task-row').filter({ hasText: 'PostgreSQL browser follow-up' });
   await persistedHandedOffTask.locator('.crm-status').filter({ hasText: 'completed' }).waitFor({ state: 'visible' });
-  assert.equal(await persistedHandedOffTask.locator('[data-crm-task-complete]').count(), 0,
+  assert.equal(await persistedHandedOffTask.locator('[data-crm-task-status="completed"]').count(), 0,
     'completed handed-off task state must survive reload');
 
   // Logout must revoke the real server session, clear the CSRF cookie and hide the workspace.
