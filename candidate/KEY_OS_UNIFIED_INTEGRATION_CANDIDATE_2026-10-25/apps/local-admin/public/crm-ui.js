@@ -55,7 +55,8 @@ function crmError(message) {
 }
 
 function crmLeadLabel(lead) {
-  return lead.contact_name || lead.property || lead.interest || ('Лид ' + crmShortId(lead.lead_id));
+  const mayViewContact = crmState.user?.role !== 'manager';
+  return (mayViewContact ? lead.contact_name : null) || lead.property || lead.interest || ('Лид ' + crmShortId(lead.lead_id));
 }
 
 function crmRenderLeads() {
