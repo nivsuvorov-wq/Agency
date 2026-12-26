@@ -53,7 +53,7 @@ test('leaving the lead workspace invalidates in-flight timeline, relations and m
 });
 
 test('interaction retries preserve the original idempotency key and occurredAt until payload edits or success', () => {
-  const listeners = sourceBetween("document.addEventListener('input', event => {\n  if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id))", "document.addEventListener('submit', async event => {\n  const form = event.target;\n  if (form.id !== 'crmInteractionForm') return;");
+  const listeners = sourceBetween("document.addEventListener('input', event => {\n  if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id))", "document.addEventListener('change', event => {\n  if (event.target.form?.id === 'crmInteractionForm')");
   assert.match(listeners, /delete event\.target\.form\.dataset\.idempotencyKey/);
   assert.match(listeners, /delete event\.target\.form\.dataset\.occurredAt/);
   const submit = sourceBetween("document.addEventListener('submit', async event => {\n  const form = event.target;\n  if (form.id !== 'crmInteractionForm') return;", "\n});");
