@@ -243,19 +243,27 @@ async function crmSubmitQualification(event) {
     error.textContent = 'Причину нужно очистить, если лид не дисквалифицирован.';
     return;
   }
+  const leadId = crmState.selectedLead?.lead_id;
+  const requestSequence = crmState.selectedLeadRequestSequence;
+  if (!leadId) {
+    error.textContent = 'Карточка лида больше не выбрана.';
+    return;
+  }
   button.disabled = true;
   try {
-    const leadId = crmState.selectedLead?.lead_id;
-    if (!leadId) throw new Error('Карточка лида больше не выбрана.');
     const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/qualification', {
       method: 'PATCH',
       body: JSON.stringify({ qualificationStatus, disqualificationReason })
     });
+    if (requestSequence !== crmState.selectedLeadRequestSequence ||
+        crmState.view !== 'leads' || crmState.selectedLead?.lead_id !== leadId) return;
     crmState.selectedLead = { ...crmState.selectedLead, ...data.item };
     crmRenderLeadDetail(crmState.selectedLead);
     if (crmState.user?.role === 'agent') await crmLoadInteractions(leadId);
   } catch (failure) {
-    if (error.isConnected) error.textContent = failure.message;
+    if (requestSequence === crmState.selectedLeadRequestSequence &&
+        crmState.view === 'leads' && crmState.selectedLead?.lead_id === leadId &&
+        error.isConnected) error.textContent = failure.message;
   } finally {
     if (button.isConnected) button.disabled = false;
   }
