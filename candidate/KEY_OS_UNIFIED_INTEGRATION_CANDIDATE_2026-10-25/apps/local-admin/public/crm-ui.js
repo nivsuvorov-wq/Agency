@@ -205,7 +205,10 @@ function crmRenderLeadDetail(lead) {
     disqualificationReason.required = qualificationStatus.value === 'disqualified';
     disqualificationReason.setAttribute('aria-required', String(disqualificationReason.required));
   };
-  qualificationStatus.addEventListener('change', syncQualificationReason);
+  qualificationStatus.addEventListener('change', () => {
+    if (qualificationStatus.value !== 'disqualified') disqualificationReason.value = '';
+    syncQualificationReason();
+  });
   syncQualificationReason();
   qualificationForm.addEventListener('submit', crmSubmitQualification);
   if (!manager) {
