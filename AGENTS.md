@@ -49,7 +49,7 @@ After each bounded work session, update the same Release Control. Do not append 
 
 ## Engineering delivery policy
 
-Follow the concise canonical [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) for contract-first delivery, L0–L3 test tiers, isolated parallelism, diagnosis, metrics and evidence capture. The detailed Developer Feedback Loop is reference material; consult only when its specific commands or environment setup are needed. Reuse existing scripts/workflows before adding tools. Never trade away tests or release gates for speed. Parallelize only isolated lanes; unknown impact fails safe. Keep main unchanged and PRs unmerged without explicit authorization. Record exact-SHA evidence and the next action in the existing Release Control; do not create a competing process tracker.
+Follow the concise canonical [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) for contract-first delivery, L0–L3 test tiers, isolated parallelism, diagnosis, metrics and evidence capture. The detailed Developer Feedback Loop is reference material; consult only when its specific commands or environment setup are needed. Reuse existing scripts/workflows before adding tools. Never trade away tests or release gates for speed. Parallelize only isolated lanes; unknown impact fails safe. Merge PRs independently when they satisfy the permanent merge-delegation criteria in Release Control; no per-PR approval is required. Record exact-SHA evidence and the next action in the existing Release Control; do not create a competing process tracker.
 
 ## Donor research and recursive engineering strategy
 
