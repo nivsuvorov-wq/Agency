@@ -141,9 +141,9 @@ export function summarizeLegacyContactIdentity(rows) {
   const crossContactConflictContactIds = new Set(
     crossContactConflictGroups.flatMap(group => group.affectedContactIds)
   );
-  const collisionContactIds = sortedIds(
+  const collisionContactIds = sortedIds(new Set(
     collisionGroups.flatMap(group => group.candidateContactIds)
-  );
+  ));
 
   return Object.freeze({
     totalContacts: stats.totalContacts,
