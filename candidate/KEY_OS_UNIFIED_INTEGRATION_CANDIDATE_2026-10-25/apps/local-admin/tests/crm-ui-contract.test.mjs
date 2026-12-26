@@ -62,7 +62,12 @@ test('manager can create a purchase lead through the protected Event Core endpoi
 
 test('agent interaction command records an employee-owned follow-up with an idempotency key', () => {
   assert.match(workspace, /\/interactions/);
-  assert.match(workspace, /idempotencyKey: crypto\.randomUUID\(\)/);
+  assert.match(workspace, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
+  assert.match(workspace, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
+  assert.match(workspace, /delete form\.dataset\.idempotencyKey/);
+  assert.match(workspace, /delete form\.dataset\.occurredAt/);
+  assert.match(workspace, /interactionForm\.addEventListener\('input'/);
+  assert.doesNotMatch(workspace, /idempotencyKey: crypto\.randomUUID/);
   assert.doesNotMatch(workspace, /assignedTo:/, 'server derives task assignee from the authenticated principal');
   assert.match(workspace, /nextTask:/);
   assert.match(workspace, /x-csrf-token/);
