@@ -4,6 +4,20 @@
  * including unassigned leads. No admin/operations scope is inferred from role names.
  * The authenticated CRM HTTP handler uses these methods; contact fields are joined only after the lead scope predicate is defined.
  */
+export const LEAD_QUERY_LIMITS = Object.freeze({maxLimit:100,maxOffset:10000});
+export const LEAD_QUERY_CAPABILITIES = Object.freeze({
+  filters: Object.freeze(['status','source','property','interest','contact_name','responsible_user_id']),
+  sorts: Object.freeze(['received','contact_name','status','source','owner','next_action_at']),
+  groupBy: Object.freeze(['none','status','source','owner']),
+  operators: Object.freeze(['eq','contains','empty','not_empty']),
+  filterModes: Object.freeze(['flat']),
+  extensions: Object.freeze({
+    customFields: Object.freeze({columns:true,filters:true}),
+    relatedFields: Object.freeze({columns:false,filters:false,sorts:false,groupBy:false})
+  }),
+  limits: LEAD_QUERY_LIMITS
+});
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied = () => Object.assign(new Error('forbidden'), { code: 'forbidden', status: 403 });
 
