@@ -1423,7 +1423,7 @@ async function assertCrmInteractionReassignmentRace() {
       FROM key_leads l WHERE l.lead_id=$1
     `, [interactionWins.leadId, oldOwner, command.idempotencyKey]);
     assert.deepEqual(persisted.rows[0], {
-      responsible_user_id: oldOwner, assignment_version: 1,
+      responsible_user_id: oldOwner, assignment_version: '1',
       interactions: 1, tasks: 1, audits: 2, assignment_history: 0
     }, 'interaction, follow-up and both audit events commit atomically; stale reassignment writes nothing');
   } finally {
