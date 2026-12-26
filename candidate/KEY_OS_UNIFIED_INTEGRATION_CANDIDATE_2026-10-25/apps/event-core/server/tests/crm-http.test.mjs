@@ -861,7 +861,7 @@ test('manager-only lead interaction timeline checks named permission and lead sc
 
 test('agent can read metadata timeline for own lead but not another agent lead', async () => {
   const agent = harness({
-    authorizeAction: async (_principal, action) => ['lead.read.own', 'interaction.read.own'].includes(action),
+    authorizeAction: async (_principal, action) => ['lead.read.assigned', 'interaction.read.own'].includes(action),
     leadRepository: {
       async getLeadForAgent(_principal, id) { return id === leadId ? { lead_id: id } : null; }
     },
