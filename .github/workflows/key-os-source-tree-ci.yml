@@ -205,6 +205,44 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  failure-analysis:
+    name: Group CI failures from bounded diagnostics
+    needs: baseline
+    if: always() && needs.baseline.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Download this run's bounded diagnostic artifacts
+        id: collect
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/dev/collect-ci-diagnostics.sh "$RUNNER_TEMP/key-os-diagnostics"
+      - name: Group failures and publish compact report
+        if: always()
+        env:
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
+        run: |
+          if [ "$COLLECT_OUTCOME" != "success" ]; then
+            echo "Diagnostic artifact collection did not complete successfully; failure analysis may be incomplete." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          node scripts/dev/analyze-test-diagnostics.mjs "$RUNNER_TEMP/key-os-diagnostics" | tee "$RUNNER_TEMP/ci-failure-analysis.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload grouped CI failure report
+        if: always() && hashFiles('${{ runner.temp }}/ci-failure-analysis.md') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: key-os-failure-analysis-${{ github.sha }}
+          path: ${{ runner.temp }}/ci-failure-analysis.md
+          if-no-files-found: warn
+          retention-days: 14
+
   first-agency-ui-contracts:
     name: First-agency CRM UI and BFF contract acceptance
     runs-on: ubuntu-latest
