@@ -166,3 +166,12 @@ test('logout invalidates pending CRM bootstrap and clears prior employee workspa
   assert.match(workspace, /function crmResetAfterLogout\(\) \{[\s\S]*?bootstrapRequestSequence \+= 1;[\s\S]*?leadRequestSequence \+= 1;[\s\S]*?selectedLeadRequestSequence \+= 1;[\s\S]*?interactionRequestSequence \+= 1;[\s\S]*?taskRequestSequence \+= 1;[\s\S]*?workloadRequestSequence \+= 1;[\s\S]*?crmState\.user = null;[\s\S]*?crmState\.leads = \[\];[\s\S]*?crmState\.tasks = \[\];[\s\S]*?crmRoot\.replaceChildren\(\);/);
   assert.match(workspace, /addEventListener\('keyos:logout', crmResetAfterLogout\)/);
 });
+
+
+test('stale lead-detail errors cannot replace the currently selected lead', () => {
+  const start = workspace.indexOf('async function crmOpenLead(id)');
+  const end = workspace.indexOf('async function crmLoadInteractions', start);
+  assert.ok(start >= 0 && end > start);
+  const loader = workspace.slice(start, end);
+  assert.match(loader, /try \{[\s\S]*?await crmRequest\([\s\S]*?if \(requestSequence !== crmState\.selectedLeadRequestSequence \|\| crmState\.view !== 'leads'\) return;[\s\S]*?catch \(error\) \{[\s\S]*?if \(requestSequence !== crmState\.selectedLeadRequestSequence \|\| crmState\.view !== 'leads'\) return;[\s\S]*?throw error;/);
+});
