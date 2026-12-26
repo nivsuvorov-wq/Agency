@@ -160,6 +160,13 @@ try {
   }, manualLeadId);
   assert.equal(persistedManualLead?.interest, 'PostgreSQL manual lead acceptance');
   assert.equal('contact_phone' in (persistedManualLead || {}), false, 'manager list projection must not expose contact phone');
+  await managerPage.locator('[data-crm-view="workload"]').click();
+  await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
+  const initialWorkload = await managerPage.locator('#crmMain').innerText();
+  assert.match(initialWorkload, /Всего лидов\\s+\\d+/);
+  assert.match(initialWorkload, /Без ответственного\\s+[2-9]\\d*/);
+  await managerPage.locator('[data-crm-view="leads"]').click();
+  await managerPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
   assert.equal(await managerPage.locator('#crmInteractionTimeline').count(), 0, 'manager detail must not render agent interaction notes');
@@ -217,6 +224,14 @@ try {
   }, leadId);
   assert.equal(persistedAssignment, firstAssigneeId, 'manager assignment must persist for the selected agent');
   await managerPage.locator('#crmMain .crm-detail-grid').waitFor({ state: 'visible' });
+  await managerPage.locator('[data-crm-view="workload"]').click();
+  await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
+  const assignedWorkloadCard = managerPage.locator('.crm-workload-card').filter({ hasText: 'Provisioned Agent 02' });
+  await assignedWorkloadCard.waitFor({ state: 'visible' });
+  assert.match(await assignedWorkloadCard.innerText(), /1 лид/);
+  await managerPage.locator('[data-crm-view="leads"]').click();
+  await managerPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
+  await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
 
   const agentContext = await browser.newContext();
   const agentPage = await agentContext.newPage();
