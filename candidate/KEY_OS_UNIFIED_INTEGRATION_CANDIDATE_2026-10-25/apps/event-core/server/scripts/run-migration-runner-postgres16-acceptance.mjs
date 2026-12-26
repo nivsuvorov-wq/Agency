@@ -114,7 +114,7 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      rollbackRefused = /023_real_estate_catalog\.sql failed; transaction rolled back/.test(error.message);
+      rollbackRefused = error.message.includes(`${finalMigration} failed; transaction rolled back`);
     }
     if (!rollbackRefused) throw new Error('Runner did not report the deliberately failing final migration.');
     const rollbackState = await migrationClient.query(`
