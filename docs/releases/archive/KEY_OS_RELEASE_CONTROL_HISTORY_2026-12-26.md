@@ -9444,3 +9444,153 @@ Every session-end update must keep a compact checkpoint in this control (update 
 | Explicitly not authorized | Relevant prohibitions for the next session |
 
 A continuation response must derive its next action from this checkpoint. If this table is stale or conflicts with the active-item section, reconcile the conflict in this file before further work. Do not create another source of truth.
+
+---
+
+## Appendix A — main-branch Release Control checkpoints omitted from the original candidate archive
+
+**Preservation source:** `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md` at main SHA `72a5102943efe884ea0528a8b697bed54ad03550`.
+**Reason:** the original archive copied the historical tail of the provisioning candidate branch, which did not contain the later main-branch checkpoints G266–G275. These records are preserved below verbatim from the main Release Control so that the documentation-only consolidation does not discard the current-main provisioning history. They remain historical evidence, not the active task queue.
+
+### G266 — clean provisioning implementation isolated in PR #219 (2026-12-25)
+
+**Implementation**
+- Created branch `feat/agent-provisioning-clean-main` directly from current main `e86cbc02103921f989b9c2e1a0892e09860a2ad6`; branch is 4 commits ahead / 0 behind main at review time.
+- Opened PR #219 as OPEN / DRAFT / UNMERGED: https://github.com/nivsuvorov-wq/Agency/pull/219.
+- The clean diff contains exactly four paths: Event Core package script, new local provisioning CLI, employee credential repository, and focused repository test. No PostgreSQL acceptance fixture, CRM assertion, or migration 021–025 is included.
+- The repository now supplies the locked target role to the shared password-policy context and rechecks the role under lock before credential activation.
+- CLI uses the shared `createEmployeePasswordPolicy` contract. It requires an operator-supplied local module via `KEY_OS_COMPROMISED_PASSWORD_CHECKER_MODULE`, exporting `isCommonOrCompromised(password)`. Missing/malformed/failing checker behavior fails closed. No weak seven-item list is represented as compromised-password screening.
+- CLI remains loopback-PostgreSQL-only, requires explicit local opt-in, authenticates an active manager/admin, hard-codes role=agent, hides password input, uses one-time activation, and refuses duplicate idempotent provisioning before cleanup target assignment.
+- PR #218 remains OPEN / DRAFT / UNMERGED and is not merged or modified by this work.
+
+**Verification and limitations**
+- GitHub compare against current main reports exactly 4 changed paths, 4 commits ahead, 0 behind; no unrelated CRM or migration changes appear in the feature diff.
+- GitHub PR metadata currently reports mergeable=false; do not infer a conflict-free merge from the ahead/behind comparison. Recheck mergeability before any merge decision.
+- No tests, GitHub Actions, PostgreSQL, migrations, runtime or end-to-end provisioning acceptance were executed. Package JSON was parsed during authoring; runtime syntax/behavior remains TEST_REQUIRED.
+- The local checker module has not yet been supplied or reviewed. The CLI is intentionally fail-closed and cannot be considered operational until a concrete checker module is approved and isolated acceptance passes.
+- Required acceptance remains: manager authorization/rejection; duplicate username and idempotency; successful agent login; token single-use/expiry; cleanup on token/activation failures; audit attribution; checker true/false/error cases; verify no raw password/token output.
+
+**Disposition / next work**
+- Keep PR #219 OPEN / DRAFT. Do not merge until the local checker is provided/reviewed and acceptance is completed in a disposable local PostgreSQL environment.
+- Keep PR #218 isolated; do not merge or cherry-pick it.
+- Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G266 exit result: CLEAN_PROVISIONING_DIFF_PREPARED / PR219_DRAFT / LOCAL_CHECKER_REQUIRED / TEST_REQUIRED.**
+
+### G267 — breached-password screening integrated; PR #219 revalidated (2026-12-25)
+
+**Implementation**
+- Replaced the unresolved operator-supplied checker-module dependency with a concrete Have I Been Pwned Pwned Passwords range checker in `src/pwned-password-checker.mjs`.
+- Password is SHA-1 hashed locally solely for lookup; only the first five hexadecimal characters are sent to `api.pwnedpasswords.com` over HTTPS. The full suffix comparison remains local. `Add-Padding: true` is sent; padded zero-count rows are ignored.
+- Checker validates response shape/size and uses a bounded timeout. HTTP errors, malformed/empty responses and timeout/network errors fail closed through the existing password-policy contract.
+- CLI now uses the checker directly; no custom local module path or environment variable is required.
+- Added focused tests for matching/absent hashes, privacy of the request, padded rows, malformed responses, service failure and input/config validation.
+- Updated PR description to disclose the external dependency and privacy behavior.
+
+**Important policy limitation**
+- HIBP Pwned Passwords is a large breached-password corpus, not a complete common-password dictionary or entropy estimator. The seven-item denylist is not restored. Common-password coverage must remain explicitly non-exhaustive until a separate reviewed dictionary/estimator is added or the product owner accepts the first-slice scope.
+- Offline use is not supported by this implementation; outbound HTTPS is required during password validation. Service failure rejects activation.
+
+**Current repository state**
+- PR #219 remains OPEN / DRAFT / UNMERGED; GitHub reports mergeable=true at the latest metadata read.
+- Current compare: main `86e776be4cdd916fe5ea2948c60fa7b8a2ee6dd8`; feature `feat/agent-provisioning-clean-main`; 10 commits ahead / 1 behind. The single behind commit is the Release Control documentation update; feature diff remains exactly six files.
+- Six changed paths: package script, provisioning CLI, credential repository, Pwned Passwords checker, credential repository test, checker test. No CRM acceptance fixture or migration was added.
+- PR #218 remains separate and untouched.
+
+**Verification**
+- Static code/diff review only. No tests, Actions, PostgreSQL, migrations, runtime, or end-to-end provisioning acceptance were run.
+- Required next validation: run focused Node tests; then isolated disposable-PostgreSQL acceptance for manager authorization, duplicate username/idempotency, successful agent login, token single-use/expiry, cleanup, audit attribution, compromised-password detection and failure-closed behavior.
+- Keep PR #219 in Draft until these checks pass. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G267 exit result: HIBP_COMPROMISE_CHECKER_ADDED / SIX_FILE_DIFF / PR219_DRAFT_MERGEABLE / TEST_REQUIRED / COMMON_PASSWORD_COVERAGE_NOT_EXHAUSTIVE.**
+
+### G268 — activation role-change regression covered (2026-12-25)
+
+- Added a repository regression test proving that if the target account role changes between token lookup and the locked transaction, activation is rejected and no credential update occurs.
+- PR #219 still contains exactly six changed paths; compare currently reports 11 commits ahead / 2 behind main. The two behind commits are Release Control documentation updates; no migrations or CRM acceptance files are in the feature diff.
+- PR metadata recheck reports OPEN / DRAFT / UNMERGED and mergeable=true. Keep it Draft; do not merge before runtime and PostgreSQL acceptance.
+- No tests, Actions, PostgreSQL, migrations, or runtime were executed.
+
+**G268 exit result: ROLE_CHANGE_GUARD_TEST_ADDED / PR219_DRAFT_MERGEABLE / SIX_FILE_SCOPE / TEST_REQUIRED.**
+
+### G269 — focused checker verification (2026-12-25)
+
+- Ran the fetched `pwned-password-checker.mjs` and `pwned-password-checker.test.mjs` in an isolated temporary Node.js v22.16.0 harness. Result: 5 tests passed, 0 failed.
+- Ran `node --check` against the fetched provisioning CLI source. Syntax check passed.
+- This was not a full repository checkout/test run. The credential-repository regression tests, complete `npm test`, GitHub Actions, PostgreSQL, migrations, runtime provisioning and end-to-end acceptance remain NOT RUN.
+- Updated PR #219 verification notes to distinguish the isolated checker test from full repository validation. PR remains OPEN / DRAFT / UNMERGED; do not merge until remaining checks pass.
+
+**G269 exit result: CHECKER_UNIT_TESTS_5_OF_5_PASS / CLI_SYNTAX_PASS / FULL_REPO_AND_POSTGRES_ACCEPTANCE_PENDING.**
+
+### G270 — provisioning readiness review (2026-12-25)
+
+- Re-fetched PR #219 and all six changed paths. PR remains OPEN / DRAFT / UNMERGED; GitHub currently reports mergeable=true.
+- The six-file feature diff remains isolated: package script, local provisioning CLI, credential repository, repository tests, Pwned Passwords checker, checker tests. No migrations, PostgreSQL acceptance fixture, or unrelated CRM changes are present.
+- Reconfirmed the CLI calls the existing role-aware `createEmployeePasswordPolicy` and that the policy enforces 12 Unicode code points minimum. HIBP lookup sends only the first five SHA-1 hex characters; suffix matching remains local. SHA-1 is not used for password storage; Argon2id remains the storage hash.
+- Important scope qualification: HIBP screens against its breached-password corpus, but does not constitute a complete dictionary/entropy-based common-password detector. PR body explicitly records this limitation; do not claim exhaustive common-password coverage.
+- The four commits behind current main are Release Control/documentation updates after the PR base. The feature branch has not been rebased; mergeability=true is not authorization to merge. No branch sync or merge was performed.
+- Checker unit tests 5/5 and CLI syntax check are recorded in G269. No new tests were run in this review. Credential-repository tests, full package suite, Actions, PostgreSQL, migrations, runtime and end-to-end provisioning remain NOT RUN.
+- No source files changed in G270. Keep PR #219 Draft. Next engineering step is execute repository-level tests and the disposable PostgreSQL acceptance matrix, then reconcile the branch with current main before any merge decision.
+
+**G270 exit result: SIX_FILE_SCOPE_RECONFIRMED / PR219_OPEN_DRAFT_MERGEABLE / MAIN_DOC_COMMITS_UNSYNCED / FULL_ACCEPTANCE_PENDING.**
+
+
+## G271 — Provisioning HIBP response-stream memory bound
+| Field | Result |
+|---|---|
+| Scope | PR #219 only; HIBP Pwned Passwords response handling and focused regression test. |
+| Finding | The previous implementation called `response.text()` before checking the 512 KiB limit. This meant the entire response could be buffered before rejection; the old limit did not bound memory consumption. |
+| Change | Added streaming body consumption with a strict 512 KiB byte cap, early stream cancellation on overflow, content-length precheck when available, and fatal UTF-8 decoding. Added an oversized-stream regression test that asserts cancellation. |
+| Commits | Checker streaming fix `77ebfdea6eaa9fb15e6521c9e61ecdb1f31c901b`; focused test `9fed0e8ee224aeb47b55537080c33f5adf53ab76`; follow-up fixture/line-ending correction `199af4844efae8343276f5b475c5dbb8fbedf79a` and `3617a20b8f85a58892914f7e17a62b9b42f3c2d8`. |
+| Verification | Source and test files read back from the feature branch. The current revision's tests have not been executed; the previous 5/5 isolated run predates this change and is not evidence for the current code. GitHub Actions, full repository tests, PostgreSQL, and runtime acceptance remain unrun. |
+| PR status | #219 remains OPEN / DRAFT / UNMERGED. Latest PR snapshot reported mergeable=true; compare against main reports 11 commits ahead and 5 behind, with a diverged history. No rebase, merge, or branch synchronization performed. |
+| Next action | Run the focused checker test suite against the current branch in a Node 22 environment, then resolve the five-commit base divergence safely. Keep PR in Draft until provisioning acceptance is complete. |
+| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+
+
+## G272 — Verification and branch-state correction for G271
+| Field | Result |
+|---|---|
+| Focused verification | Reconstructed the exact current checker source and test file fetched from PR #219 in a temporary Node v22.16.0 harness. `node --test`: 6 passed, 0 failed. Covered k-anonymity prefix-only request, compromised match, absent match, padded zero-count row, service/malformed failure, 512 KiB overflow rejection with early cancellation, and input/config validation. This is isolated module verification, not a full repository test run. |
+| Branch read-back | Current feature-branch checker and test were fetched again; line parsing is `/\\r?\\n/`, test fixtures use CRLF, and the bounded streaming reader is present. |
+| Corrected branch comparison | Latest compare: 15 commits ahead / 6 behind main; common ancestor remains `e86cbc02103921f989b9c2e1a0892e09860a2ad6`; status DIVERGED. The earlier G271 note saying 5 behind was stale and is superseded by this correction. |
+| PR status | #219 OPEN / DRAFT / UNMERGED; latest fetch reports `mergeable=false`. Do not treat earlier `mergeable=true` snapshots as current. |
+| Next action | Resolve six main-only commits without rewriting shared history; inspect whether they are documentation-only before any controlled synchronization. Then run the focused credential-repository tests in a complete checkout and schedule disposable-PostgreSQL acceptance. |
+| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+
+## G273 — Provisioning verification and divergence classification
+| Field | Result |
+|---|---|
+| Focused checker tests | Fetched the current checker and its six-test suite from PR #219 and ran the equivalent isolated Node.js v22.16.0 harness: 6 passed, 0 failed. Coverage includes real CRLF/LF row parsing, k-anonymity prefix-only lookup, compromised and absent matches, zero-count padding, malformed/service failures, input/config validation, and early cancellation above 512 KiB. This is not a full repository run. |
+| Source integrity | Re-fetched the feature-branch files. Streaming byte cap and cancellation are present; the parser uses CRLF/LF line separators. The fixtures encode actual CRLF at runtime. |
+| Main-only history | Current compare reports 19 commits ahead / 7 behind, common ancestor `e86cbc02103921f989b9c2e1a0892e09860a2ad6`. Inspected all seven main-only commits: each changes only `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`; no product source, migrations, or acceptance fixtures. |
+| PR status | #219 OPEN / DRAFT / UNMERGED; latest fetch reports mergeable=true. Six changed paths remain unchanged. No branch synchronization, rebase, merge, or rewrite performed. |
+| Remaining verification | Credential-repository tests have not been executed in a complete checkout; full package suite, Actions, PostgreSQL, migrations, CLI runtime, and end-to-end provisioning remain pending. |
+| Decision | The seven-commit divergence is documentation-only and does not justify another synchronization cycle before acceptance. Keep PR #219 Draft. Do not spend further effort on branch history; next product task is strengthen and execute the provisioning repository/CLI acceptance checks in an available Node 22 + disposable PostgreSQL environment. |
+| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+
+**G273 exit result: HIBP_CHECKER_6_OF_6_PASS / SEVEN_MAIN_ONLY_COMMITS_DOCS_ONLY / PR219_OPEN_DRAFT / REPOSITORY_AND_POSTGRES_ACCEPTANCE_PENDING.**
+
+## G274 — Provisioning authorization and deactivation test coverage
+| Field | Result |
+|---|---|
+| Scope | Continued PR #219 only. Added three repository-level tests: provisioning authorization denial must roll back before employee insertion; unauthorized activation-token issuance must not persist a token; deactivation must disable the employee and revoke active sessions and outstanding one-time tokens. |
+| Test inventory | `employee-credential-repository.test.mjs` now contains 9 test cases. The three newly added cases are committed on `feat/agent-provisioning-clean-main`; they have not been executed. |
+| Review metadata | PR #219 description updated to distinguish added tests from executed tests. PR remains OPEN / DRAFT / UNMERGED; six changed paths remain in scope. |
+| Execution limits | No GitHub Actions run. No PostgreSQL instance or full Node 22 repository checkout available through the current workflow; therefore no claim of test success is made for the repository suite or new cases. |
+| Next acceptance gate | Execute all 9 credential repository tests, then full `npm test`; follow with disposable PostgreSQL acceptance for manager authorization, duplicate username/idempotency, successful agent activation/login, one-time token consumption/revocation, and automatic cleanup. Validate raw passwords/tokens never appear in logs. |
+| Product direction | Once provisioning acceptance passes, move to the first actual CRM workflow: agent workspace and developer-client assignment. Do not restart repository-wide inventory or branch synchronization. |
+
+**G274 exit result: AUTHORIZATION_AND_DEACTIVATION_TESTS_ADDED_3 / EXECUTION_PENDING / PR219_OPEN_DRAFT / SIX_FILE_SCOPE_PRESERVED.**
+
+## G275 — Provisioning execution gate and CRM reuse decision (2026-12-25)
+| Field | Result |
+|---|---|
+| Local execution check | Node.js v22.16.0 is present in the available container. Network access to GitHub is unavailable from that container, and no disposable PostgreSQL instance is available. Therefore the nine credential-repository tests, full `npm test`, and PostgreSQL acceptance were not run. No pass result is claimed. |
+| PR #219 | Re-fetched after G274. PR remains OPEN / DRAFT / UNMERGED, six changed paths. Current compare against main: 21 commits ahead / 9 behind, status DIVERGED; GitHub reports mergeable=false. No rebase, merge, or branch synchronization performed. |
+| CRM reuse check | Current main already contains manager lead-assignment preview/command, assignment runtime composition, agent-scoped lead/task reads, task follow-up, and Local Admin workspace UI. Existing focused tests include 15 lead-assignment repository/runtime cases and 6 first-slice CRM runtime/HTTP cases. This is source/test presence only; those suites were not executed in this session. |
+| Product decision | Do not recreate agent workspace or lead assignment. Their next gate is executable role-based HTTP/browser and PostgreSQL acceptance. The broader lead-status transition command remains a separate unresolved product contract; do not invent a transition graph or change lead statuses until the exact owner-approved rules are explicit. |
+| Next action | Keep PR #219 Draft. Resume provisioning acceptance when a complete Node 22 checkout and disposable PostgreSQL are available. In parallel, continue only with source-level product work that does not duplicate existing assignment/workspace capabilities; no further repo-wide inventory or branch cleanup. |
+| Safety boundary | No GitHub Actions run, no PostgreSQL migration, no runtime provisioning, no production data, no merge. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
+
+**G275 exit result: LOCAL_NODE22_PRESENT / NETWORK_AND_POSTGRES_UNAVAILABLE / PR219_DIVERGED_21_AHEAD_9_BEHIND / CRM_ASSIGNMENT_AND_WORKSPACE_ALREADY_PRESENT / ACCEPTANCE_PENDING.**
