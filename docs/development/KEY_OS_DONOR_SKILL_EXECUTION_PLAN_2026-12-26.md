@@ -463,3 +463,10 @@ The active code has divergent behavior: provider ingress normalizes phone digits
 Twenty donor: adapt composite phone fields with country/calling code and explicit field validators; reject global email uniqueness for KEY OS shared contact points. Treat donor validation issues as a reason for characterization tests, not blind copying. libphonenumber-js remains a candidate only; possible-vs-valid semantics and metadata freshness require country-scope policy. No package/dependency or policy change.
 
 Engineering method: systematic debugging, characterization tests, differential writer matrix, migration/data-quality review, privacy-safe preflight. Keep G399 format validation not_performed; do not mark normalized values valid; preserve legacy indexes. Next: document and test current writer differences without locking in business policy. Owner must decide supported phone countries/default country, extensions and strictness before canonical validator implementation or cutover.
+
+
+## 27. G403 — test-first characterization checkpoint
+
+Added focused test-only characterization for provider adapter, shared email normalization and manual intake. Current provider adapter boundary accepts non-empty malformed phone/email strings after trim/lowercase; shared email-v1 is not a syntax validator; manual intake separately applies 5–20 phone digits and a basic email regex. These assertions expose the current divergence and must not be interpreted as policy approval.
+
+No runtime implementation, migration, package dependency or normalization policy changed. CI for exact head `8cea1bd8048a218fe2d69e05023c796d9613f3f5` was queued/pending at checkpoint. Next: inspect focused test results, then characterize migration 026's backfill and per-contact uniqueness against the legacy global indexes. Preserve all existing gates and no cutover.
