@@ -91,13 +91,9 @@ All three PRs are candidates, not accepted main functionality. Current status an
 - Датированные документы и audit snapshots сохраняются для provenance. Старый статус, branch SHA или рекомендация не считаются текущими без сверки с Release Control и current `main`.
 
 
-## Примечание о Source Manifest — 2026-12-25
+## Source inventory note
 
-The G258 Source Manifest records repository HEAD `c6ef58d57b23cad9da498759f5e6de2fd9e210c9` separately from the unchanged application-source baseline `fddd19701a41068b49a26817a152bf54bed7c2a2`. The G257→G258 delta is documentation-only. Nested tracked-file counts retain their historical inventory snapshot `72e5ef21f75249964b3e4886cd75f3002c5bab97`; they are not a live tree census. The manifest also records G258 branch/PR comparison metadata. It remains a dated machine-readable snapshot, not an automatically generated live mirror. Use Release Control for task order, Repository Cleanup Inventory and Branch Inventory for repository/PR provenance, and exact current-main reads plus Implementation Catalog for present source wiring.
-
-
-G256/G257 source remediation remains present in main; focused tests are authored but not run. G258 changes only repository/control documentation. Gate A A-01–A-49 remains NOT RUN. Release Control remains the sole task-order authority.
-
+The Source Manifest is a dated machine-readable snapshot, not a live repository census. Use Release Control for active work and gates, and refresh the live repository before relying on any SHA, count, branch or PR state.
 
 ## Engineering transformation and reusable capabilities
 
