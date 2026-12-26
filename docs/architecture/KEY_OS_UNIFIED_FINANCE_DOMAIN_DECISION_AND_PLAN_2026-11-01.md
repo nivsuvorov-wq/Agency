@@ -3,7 +3,9 @@
 **Дата:** 2026-11-01  
 **Статус:** OWNER-APPROVED ARCHITECTURAL DIRECTION / IMPLEMENTATION PLAN  
 **Область:** внутренняя операционная система одного агентства KEY  
-**Release status:** INTERNAL_ONLY; это решение не разрешает production deployment, включение защищённых маршрутов или импорт реальных персональных/банковских данных.
+**Release status at original decision date:** INTERNAL_ONLY; это решение не разрешает production deployment, включение защищённых маршрутов или импорт реальных персональных/банковских данных.
+
+**Reading boundary:** this remains the owner-approved CRM + Finance architectural direction; its phased plan and implementation tables are dated planning evidence, not the current backlog or runtime map. Later Current-main correction at the end supersedes earlier implementation-status statements. Current capability/wiring is in the [Implementation Catalog](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md); active work order and release gates are only in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Current product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 ## 1. Решение владельца
 
