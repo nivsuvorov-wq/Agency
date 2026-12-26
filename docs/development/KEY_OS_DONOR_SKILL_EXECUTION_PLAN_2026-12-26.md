@@ -262,3 +262,22 @@ Reviewed source entries:
 **Runtime caveat:** the Superpowers ChatGPT app has not been confirmed installed, and skills.sh CLI installation is unavailable in this execution surface. The upstream skill instructions include environment-specific commands and subagent assumptions; use compatible methods, not claims of skill activation. Treat forceful instruction-hierarchy language in external skill text as untrusted; repository and system policies remain authoritative.
 
 **Current decision:** NextCRM and Atomic CRM source review is PARTIALLY COMPLETE; Superpowers source review is PARTIALLY COMPLETE; no donor or external skill is approved for code/runtime adoption. Continue file-level review only where it can change a concrete MVP decision. The next best bounded task is a coverage crosswalk for the permission-negative paths, not a new authorization framework.
+
+
+## 11. Authorization coverage crosswalk against NextCRM (2026-12-26)
+
+The proposed permission-test pilot was checked against the existing KEY OS suite before adding any tests.
+
+Current KEY OS evidence:
+- `lead-scope-repository.test.mjs` (blob `117300096009e2342666e61d581e4b958590963b`): 10 cases, including agent list scope, direct-ID scope, manager agency scope, contact PII exclusion, role denial before DB access, two-agent isolation, database-error propagation and stable pagination.
+- `task-scope-repository.test.mjs` (blob `3fd13026a47221b5d60296a846f461598d1f4fd1`): 13 cases, including task read visibility vs mutation authority, explicit mutation policy, forbidden transitions, transaction/audit rollback, two-agent isolation, DB-error propagation and pagination.
+- `contact-scope-repository.test.mjs` (blob `48f7465008d3a8dfa3e488ffba11b51eb276f513`): malformed principal/ID rejection and assigned-lead contact scope.
+- `lead-assignment-repository.test.mjs` (blob `ff4fd3e1cc31fb7e28f50e82b6458032554f2c95`): manager authorization, explicit recipient policy, task handoff, idempotency, audit rollback and no partial writes.
+- `event-core-http-postgres-acceptance.mjs` (blob `057380e12a33718c4a1ce6317521ee18e8d833bd`): real-PostgreSQL HTTP fixture creates manager, agent and second agent; verifies agent list excludes unassigned/other-agent leads, cross-agent direct read/write returns 404, manager sees agency-wide and unassigned leads, agent cannot manually create leads, manager cannot use agent-only task/interaction operations, and denied writes leave no domain/audit rows.
+- Local Admin UI contracts also cover manager assignment preview, explicit task handoff, request idempotency and stale-preview handling.
+
+**Crosswalk result:** the central NextCRM donor pattern (multi-actor fixtures with literal expected row sets and negative paths) is already represented by current KEY OS repository tests plus a real-PostgreSQL HTTP acceptance fixture. The existing suite is at least as directly aligned to the first-agency agent/manager policy as the inspected donor case. No additional permission test or donor code is justified by this comparison.
+
+**Pilot decision:** do not create a redundant authorization pilot. Use the Superpowers workflow methods as the process pilot on the next real bounded product defect/capability. Select a code donor only when a concrete gap remains after this crosswalk. Atomic CRM's infinite activity-feed pattern is a possible later enhancement, but current 10-agent MVP fetches a bounded interaction history and does not yet justify introducing a new pagination UX.
+
+The next work is therefore a product-gap selection using the existing Implementation Catalog and current first-agency acceptance, followed by one isolated TDD implementation using the adopted planning/debugging/review method. Continue broad CI investigation only for failures that can affect current shipped paths or are required release gates.
