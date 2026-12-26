@@ -9515,3 +9515,32 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Focused manager handoff is verified; broad Source Tree remains an independent release blocker. Product remains NOT_PRODUCTION_READY.
 
 **G413 result: MANAGER_REASSIGNMENT_AND_EXPLICIT_TASK_HANDOFF_IMPLEMENTED / HTTP_PG16_AND_CHROMIUM_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G414 — Local Admin full-suite baseline and contract reconciliation (2026-12-26)
+
+**Exact baseline result**
+- Issue #217 required running the unchanged Local Admin `npm test` command at base SHA `f70a8094ca0e18c2755ce65b504c9c53c90cd872`.
+- A temporary draft PR #220 was opened against a temporary base branch at exactly that SHA. The head changed only temporary trigger files; the test workflow checked out the exact base source. PR #220 is now CLOSED / UNMERGED and both trigger files were removed.
+- Baseline Local Admin job `160722548251`, run `51982672884`: **140 tests / 74 pass / 64 fail / 2 skipped**. Syntax check passed. The 64 failures were therefore present on the exact requested base; they cannot be labelled new regressions from PR #219.
+
+**Current full-suite result**
+- Candidate code head `601240638192338e245fd7b1686b57b4e7d45451`, Source Tree run `51982113927`, Local Admin full-suite log from job `160720874658`: **181 tests / 132 pass / 47 fail / 2 skipped**.
+- Test inventory changed (+41 cases), so the 64 → 47 difference is not a one-to-one test comparison.
+- Current 47 failures: 45 cases in `crm-ui-request-sequence.test.mjs`, plus `finance-overview-request-sequence.test.mjs` and `finance-payment-execution-boundary.test.mjs`.
+- The request-sequence failures predominantly depend on exact legacy `app.js` function/source markers. The authenticated first-slice workspace uses `crm-ui.js` and its own request state. The Finance panel/operations are not approved first-slice runtime features; do not add them to satisfy static source tests.
+- The dedicated auth/BFF workflow on the later docs-only head `3c8b317001b83399f276aa11874497c79c1f3b8a` runs only `auth-ui-contract.test.mjs` and `event-core-auth-proxy.test.mjs`; job `160721991388` passed **22/22**. This focused result is not the full Local Admin suite.
+
+**Classification and research**
+- Full report: `docs/development/KEY_OS_LOCAL_ADMIN_TEST_CONTRACT_RECONCILIATION_2026-12-26.md`.
+- Confirmed baseline suite categories from Issue #217: CRM request sequence 49; auth UI 4; record-tab deep link 4; marketing attribution 2; BFF HTTP 1; catalogue sequence 1; Finance overview 1; Finance payment boundary 1; lead list sequence 1.
+- E2E Testing Patterns skill pinned at `wshobson/agents` commit `6bd882757248cbe78282d8625b61fec169bf3045`: ADOPT behavior-first tests, deterministic waits, isolated browser contexts and stable accessible selectors; no dependency added.
+- Existing `first-agency-browser.mjs` is the primary compatible donor. NextCRM patterns remain method-only; Atomic CRM/Twenty code not adopted.
+- Issue #217 updated with the baseline and current evidence; it remains OPEN pending test-inventory reconciliation. No runtime, migration, test assertion or CI gate was changed during this research pass.
+
+**Release boundary**
+- Focused first-slice CRM/BFF, Chromium, manager task-handoff HTTP/PostgreSQL and CRM fast contracts remain green at the verified code head.
+- Broad Local Admin full suite remains red; broad Source Tree remains red. No tests were deleted, skipped, weakened, filtered or quarantined.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production migration or deployment.
+
+**G414 result: ISSUE217_BASELINE_CONFIRMED / CURRENT_FULL_LOCAL_ADMIN_47_FAIL_2_SKIP / ACTIVE_FIRST_SLICE_FOCUSED_GATES_GREEN / NO_RUNTIME_CHANGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
