@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [] }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -214,20 +214,20 @@ async function crmRequest(path, options = {}) {
   return body;
 }
 async function loadBuyerMatching(leadId) {
-  if (!leadId) return;
-  const state = crmState.buyerMatching;
+  if (!leadId || crmState.view !== 'leads') return;
+  const state = crmState.buyerMatching, requestSequence = ++state.requestSequence;
   state.leadId = leadId; state.loading = true; state.error = ''; state.requirement = null; state.shortlist = []; state.suggestions = [];
   renderCrmWorkspace();
   try {
     const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/buyer-matching');
-    if (crmState.selectedLeadId !== leadId) return;
+    if (state.requestSequence !== requestSequence || crmState.selectedLeadId !== leadId || crmState.view !== 'leads') return;
     state.requirement = result.requirement || null;
     state.shortlist = Array.isArray(result.shortlist) ? result.shortlist : [];
     state.suggestions = Array.isArray(result.suggestions) ? result.suggestions : [];
   } catch (error) {
-    if (crmState.selectedLeadId === leadId) state.error = error.message;
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId && crmState.view === 'leads') state.error = error.message;
   } finally {
-    if (crmState.selectedLeadId === leadId) { state.loading = false; renderCrmWorkspace(); }
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId && crmState.view === 'leads') { state.loading = false; renderCrmWorkspace(); }
   }
 }
 function renderBuyerMatchingPanel(lead) {
@@ -559,6 +559,8 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
   crmState.timeline.loading = false;
   crmState.relations.requestSequence += 1;
   crmState.relations.loading = false;
+  crmState.buyerMatching.requestSequence += 1;
+  crmState.buyerMatching.loading = false;
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
