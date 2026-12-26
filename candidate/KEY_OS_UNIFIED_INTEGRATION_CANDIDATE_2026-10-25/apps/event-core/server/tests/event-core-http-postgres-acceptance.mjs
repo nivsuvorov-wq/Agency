@@ -594,6 +594,88 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.ok(created.payload?.item?.taskId);
     const taskId = created.payload.item.taskId;
 
+    const workloadTaskFixtures = await pool.query(
+      `WITH fixture(n) AS (SELECT generate_series(1, 6)),
+       inserted_interactions AS (
+         INSERT INTO key_interactions
+           (contact_id, lead_id, actor_id, idempotency_key, channel, direction, outcome, notes, occurred_at)
+         SELECT $1::uuid,
+                CASE WHEN n=4 THEN NULL ELSE $2::uuid END,
+                $3::uuid,
+                'manager-workload-' || $4::text || '-' || n::text,
+                'phone', 'outbound', 'workload fixture', 'private workload fixture note',
+                transaction_timestamp() - make_interval(mins => n)
+           FROM fixture
+         RETURNING id, lead_id, idempotency_key
+       )
+       INSERT INTO key_tasks
+         (contact_id, lead_id, interaction_id, title, description, assigned_to, created_by, due_at, status)
+       SELECT $1::uuid, lead_id, id, 'PRIVATE WORKLOAD TASK ' || idempotency_key,
+              'private task description',
+              CASE WHEN idempotency_key LIKE '%-3' THEN $5::uuid ELSE $3::uuid END,
+              $3::uuid,
+              CASE
+                WHEN idempotency_key LIKE '%-1' THEN transaction_timestamp() - interval '1 day'
+                WHEN idempotency_key LIKE '%-2' THEN transaction_timestamp()
+                ELSE transaction_timestamp() + interval '1 day'
+              END,
+              CASE
+                WHEN idempotency_key LIKE '%-5' THEN 'completed'
+                WHEN idempotency_key LIKE '%-6' THEN 'cancelled'
+                ELSE 'open'
+              END
+         FROM inserted_interactions`,
+      [contactA.rows[0].id, assignedLeadId, agentId, suffix, inactiveAgentId]
+    );
+    assert.equal(workloadTaskFixtures.rowCount, 6);
+
+    const expectedTaskWorkload = await pool.query(
+      `SELECT
+         COUNT(*) FILTER (WHERE t.assigned_to=$1::uuid)::int AS "openTasks",
+         COUNT(*) FILTER (
+           WHERE t.assigned_to=$1::uuid AND t.due_at < transaction_timestamp()
+         )::int AS "overdueTasks",
+         COUNT(*) FILTER (
+           WHERE t.assigned_to=$1::uuid
+             AND t.due_at >= date_trunc('day', transaction_timestamp())
+             AND t.due_at < date_trunc('day', transaction_timestamp()) + interval '1 day'
+         )::int AS "dueTodayTasks",
+         COUNT(*) FILTER (
+           WHERE NOT EXISTS (
+             SELECT 1 FROM key_users AS active_agent
+              WHERE active_agent.id=t.assigned_to
+                AND active_agent.role='agent' AND active_agent.active=true
+           )
+         )::int AS "openTasksForInactiveOwners"
+       FROM key_tasks AS t
+       JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id
+       WHERE t.status='open'`,
+      [agentId]
+    );
+    const workloadAfterTasksResponse = await fetch(baseUrl + '/api/crm/workload', {
+      headers: { cookie: managerSession.cookie }
+    });
+    assert.equal(workloadAfterTasksResponse.status, 200);
+    const workloadAfterTasks = (await workloadAfterTasksResponse.json()).item;
+    const workloadForAgent = workloadAfterTasks.agents.find(item => item.id === agentId);
+    assert.ok(workloadForAgent, 'active agent remains present in workload');
+    assert.deepEqual({
+      openTasks: workloadForAgent.openTasks,
+      overdueTasks: workloadForAgent.overdueTasks,
+      dueTodayTasks: workloadForAgent.dueTodayTasks,
+      openTasksForInactiveOwners: workloadAfterTasks.openTasksForInactiveOwners
+    }, expectedTaskWorkload.rows[0], 'task workload counts reconcile with an independent PostgreSQL query');
+    assert.equal(workloadForAgent.openTasks, 3,
+      'linked open tasks include the pre-existing follow-up, overdue and due-now fixtures, but exclude unlinked, completed and cancelled tasks');
+    assert.equal(workloadAfterTasks.openTasksForInactiveOwners, 1,
+      'inactive assignee tasks are counted once in the aggregate');
+    assert.equal(JSON.stringify(workloadAfterTasks).includes(taskId), false,
+      'manager workload must not expose task identifiers');
+    assert.equal(JSON.stringify(workloadAfterTasks).includes('PRIVATE WORKLOAD TASK'), false,
+      'manager workload must not expose task titles');
+    assert.equal(JSON.stringify(workloadAfterTasks).includes('private task description'), false,
+      'manager workload must not expose task descriptions');
+
     const seededHistory = await pool.query(
       `INSERT INTO key_interactions
          (contact_id, lead_id, actor_id, idempotency_key, channel, direction, outcome, notes, occurred_at)
