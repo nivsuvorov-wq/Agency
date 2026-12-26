@@ -476,6 +476,31 @@ test('interaction history rejects invalid limits before acquiring a database con
   assert.equal(connections, 0);
 });
 
+  
+test('interaction history uses a stable compound cursor over occurred_at and id', async () => {
+  const before = {
+    occurredAt: '2026-10-21T12:00:00.000Z',
+    interactionId: 'd8b0d1e2-1234-4234-9234-123456789abc'
+  };
+  const pool = interactionHistoryPool();
+  await createCrmRepository(pool).listInteractionsForAssignedLead({
+    leadId: command.leadId, actorId: command.actorId, limit: 20, before
+  });
+  const query = pool.calls.find(call => call.sql.includes('FROM key_interactions'));
+  assert.match(query.sql, /\(occurred_at,\s*id\)\s*<\s*\(\$2::timestamptz,\s*\$3::uuid\)/);
+  assert.deepEqual(query.values, [command.leadId, before.occurredAt, before.interactionId, 20]);
+});
+
+test('interaction history rejects malformed cursors before acquiring a database connection', async () => {
+  let connections = 0;
+  const repo = createCrmRepository({ connect: async () => { connections += 1; throw new Error('must_not_connect'); } });
+  await assert.rejects(repo.listInteractionsForAssignedLead({
+    leadId: command.leadId,
+    actorId: command.actorId,
+    before: { occurredAt: 'not-a-date', interactionId: 'not-a-uuid' }
+  }), error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /invalid_interaction_cursor/.test(error.message));
+  assert.equal(connections, 0);
+});
 
 function qualificationPool({ ownerId = command.actorId, status = 'pending', reason = '', leadExists = true, failAudit = false } = {}) {
   const calls = [];
