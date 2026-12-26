@@ -8652,7 +8652,19 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The initial G363 test-only update introduced a literal `\\n` token between two JavaScript assertions, causing Node 26 to stop parsing `crm-ui-request-sequence.test.mjs`. The CRM fast lane log confirmed the exact syntax error at the added assertion; the 32 focused CRM UI/BFF contract tests immediately before that file had passed.
 - Replaced the literal escape with a real source newline in commit `3251321b59e2b1bf72fe40128a30cece72830c8a`, then corrected the assertion regex to match the literal opening parenthesis in the active `if (requestSequence ...)` statement in commit `fc781be3f343993854434ae439aac91f3a455f7c`.
 - This is a test-source repair only. It retains the intended view-aware error contract and does not change application code or remove any assertions.
-- New CI for the corrected head is pending (source-tree `51937621388`, fast feedback `51937621395`, CRM integration `51937621382`, Local Admin auth/UI `51937621371`). No passing result is claimed yet.
+- The corrected source head passed the Local Admin auth/UI workflow (`51937668497`); its source-tree and fast-feedback runs were cancelled when the branch advanced for G365. Replacement CI for the current head is pending: source-tree `51937795939`, fast feedback `51937795888`, CRM integration `51937795847`, Local Admin auth/UI `51937795857`. No passing result is claimed for the corrected pagination contract until these current-head checks finish.
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G364 exit result: TEST_SOURCE_NEWLINE_REPAIRED / GUARD_REGEX_ESCAPED / TEST_ASSERTION_PRESERVED / CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G365 — include the active first-slice pagination contract in fast CI selection (2026-12-26)
+
+- Review of the CRM fast-feedback command showed that `crm-ui-request-sequence.test.mjs` was run with a name filter containing `first-agency lead pagination`, but the active first-slice contract is named `active first-slice lead pagination ignores stale responses and preserves keyset cursor semantics`. The full suite ran it, but the early CRM lane did not select it.
+- Added the exact active test-name phrase to the filtered test selection in both `scripts/dev/test-fast.sh` and the full source-tree workflow's CRM UI/BFF acceptance step. This makes the updated view-aware error contract run in the focused CRM lane across Node 22/24/26 as well as in the full suite.
+- Fast script commit: `94acec6219863a10f3d4ff80e4cbb48cb4f8ada7`; source workflow commit: `bdc04ce9f5f9e3c53a983348a1743049230a692c`.
+- Current-head CI is pending: fast feedback `51937795888`, source-tree `51937795939`, CRM integration proof `51937795847`, Local Admin auth/UI `51937795857`. G365 is not yet CI-verified.
+- No application behavior changed. No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G365 exit result: ACTIVE_FIRST_SLICE_PAGINATION_ADDED_TO_FAST_CI / FULL_CRM_ACCEPTANCE_ALIGNED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
