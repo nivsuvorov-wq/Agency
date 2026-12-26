@@ -8404,3 +8404,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G347 exit result: ASSIGNMENT_ROUTE_ASSERTION_FORMAT_TOLERANT / FIRST_SLICE_ASSIGNMENT_CONTRACTS_PASS_IN_PRIOR_RUN / DEFERRED_DEAL_FINANCE_CONTRACTS_CLASSIFIED / CI_PENDING_FOR_G347 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G348 — CRM lead-detail request race fixed (2026-12-26)
+
+- Found a real first-slice UI race in `apps/local-admin/public/crm-ui.js`: two rapid lead selections could resolve out of order, allowing an older detail response to replace the newer selected lead and trigger a mismatched interaction-history request.
+- Added a dedicated `selectedLeadRequestSequence`. Every lead-detail request captures its sequence and is ignored unless it remains the latest request and the current view is still `leads`. Starting a lead-list load invalidates pending detail and interaction-history requests.
+- Added a focused CRM UI contract test covering the detail-response sequence guard and invalidation on list navigation. No API, authorization, schema, or task ownership behavior changed.
+- Code commit: `3e1bf06bc6cc0cbeb24b6e8ffcd4130a8f20f536`; contract test commit: `abe32c57a63964ab608f70ec8310629afbddce6b`. The two commits are present on the current PR head.
+- Workflow run `51933291318` was observed as pending with no jobs returned at inspection time. Therefore the new code and contract test are **not yet CI-verified**. Do not treat pending as pass.
+- Existing broad-suite baseline remains Event Core 64 failures / 877 tests and Local Admin 47 failures / 164 tests on Node 24 from run `51932570913`. No tests removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G348 exit result: STALE_LEAD_DETAIL_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_PENDING_RUN_51933291318 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
