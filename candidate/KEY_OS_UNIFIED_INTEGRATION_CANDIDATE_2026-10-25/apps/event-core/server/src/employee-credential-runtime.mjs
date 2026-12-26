@@ -1,6 +1,7 @@
 import { createArgon2idAdapter } from './argon2id-adapter.mjs';
 import { createEmployeeCredentialRepository } from './employee-credential-repository.mjs';
 import { createEmployeePasswordPolicy } from './employee-password-policy.mjs';
+import { createPwnedPasswordRangeChecker } from './pwned-password-range-checker.mjs';
 
 const REQUIRED_AUTHORIZATION_POLICIES = Object.freeze([
   'authorizeProvisionEmployee',
@@ -12,14 +13,18 @@ const REQUIRED_AUTHORIZATION_POLICIES = Object.freeze([
 /**
  * Compose employee credential lifecycle services without mounting HTTP routes.
  *
- * The compromised-password checker and every authorization decision are
- * explicit host-owned dependencies. No provider, network request, role policy,
- * route, or database migration is selected implicitly by this module.
+ * The default compromised-password checker uses the Pwned Passwords
+ * k-anonymity range API. Only a five-hex SHA-1 prefix leaves this process;
+ * network, HTTP and response failures reject the password (fail closed).
+ * Tests may inject a deterministic checker. Authorization remains host-owned.
+ * This factory does not mount routes or apply migrations.
  */
 export function createEmployeeCredentialRuntime({
   pool,
   argon2Parameters,
   isCommonOrCompromised,
+  passwordRangeFetch,
+  passwordRangeTimeoutMs,
   authorizationPolicies
 } = {}) {
   if (!pool || typeof pool.connect !== 'function' || typeof pool.query !== 'function') {
@@ -28,8 +33,8 @@ export function createEmployeeCredentialRuntime({
   if (!argon2Parameters || typeof argon2Parameters !== 'object') {
     throw new TypeError('explicit_argon2id_runtime_parameters_required');
   }
-  if (typeof isCommonOrCompromised !== 'function') {
-    throw new TypeError('common_or_compromised_password_checker_required');
+  if (isCommonOrCompromised !== undefined && typeof isCommonOrCompromised !== 'function') {
+    throw new TypeError('common_or_compromised_password_checker_must_be_function');
   }
   if (!authorizationPolicies || typeof authorizationPolicies !== 'object') {
     throw new TypeError('explicit_employee_auth_policy_required');
@@ -41,7 +46,11 @@ export function createEmployeeCredentialRuntime({
   }
 
   const password = createArgon2idAdapter(argon2Parameters);
-  const passwordPolicy = createEmployeePasswordPolicy({ isCommonOrCompromised });
+  const compromisedPasswordChecker = isCommonOrCompromised || createPwnedPasswordRangeChecker({
+    ...(passwordRangeFetch ? { fetchImpl: passwordRangeFetch } : {}),
+    ...(passwordRangeTimeoutMs !== undefined ? { timeoutMs: passwordRangeTimeoutMs } : {})
+  });
+  const passwordPolicy = createEmployeePasswordPolicy({ isCommonOrCompromised: compromisedPasswordChecker });
   const repository = createEmployeeCredentialRepository({
     pool,
     hashPassword: password.hashPassword,
