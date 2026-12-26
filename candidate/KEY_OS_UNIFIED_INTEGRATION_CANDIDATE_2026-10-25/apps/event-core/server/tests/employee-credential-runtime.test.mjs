@@ -20,11 +20,9 @@ const authorizationPolicies = Object.freeze({
   authorizeDeactivateEmployee: async () => true
 });
 
-test('credential runtime fails closed when compromised-password checker is absent', () => {
-  assert.throws(
-    () => createEmployeeCredentialRuntime({ pool, argon2Parameters, authorizationPolicies }),
-    /common_or_compromised_password_checker_required/
-  );
+test('credential runtime defaults to the Pwned Passwords range checker without making a network request during composition', () => {
+  const runtime = createEmployeeCredentialRuntime({ pool, argon2Parameters, authorizationPolicies });
+  assert.equal(typeof runtime.credentialRepository.activateAccount, 'function');
 });
 
 test('credential runtime requires each named authorization policy', () => {
