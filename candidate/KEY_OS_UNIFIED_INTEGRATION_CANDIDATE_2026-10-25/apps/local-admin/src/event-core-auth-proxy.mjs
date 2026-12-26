@@ -1,6 +1,8 @@
 const AUTH_ROUTES = new Map([
   ['/api/auth/login', new Set(['POST'])],
-  ['/api/auth/logout', new Set(['POST'])]
+  ['/api/auth/logout', new Set(['POST'])],
+  ['/api/auth/activate', new Set(['POST'])],
+  ['/api/auth/password-reset', new Set(['POST'])]
 ]);
 const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const CRM_ROUTES = [
