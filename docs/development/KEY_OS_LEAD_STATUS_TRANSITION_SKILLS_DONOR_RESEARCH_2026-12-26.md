@@ -2,7 +2,7 @@
 
 Date: 2026-12-26  
 Scope: first-agency MVP next gap after qualification and contact identity preflight.  
-Status: RESEARCH COMPLETE / OWNER DECISION REQUIRED / NO IMPLEMENTATION AUTHORIZED.  
+Status: OWNER POLICY APPROVED / IMPLEMENTED ON CANDIDATE / FOCUSED ACCEPTANCE VERIFIED; BROAD RELEASE GATE OPEN.  
 Repository: `nivsuvorov-wq/Agency`, candidate branch only.
 
 ## 1. Concrete problem
@@ -16,7 +16,7 @@ This is not a request to add a sales pipeline stage. The owner-approved model ke
 3. **Commercial outcome** — `won / lost`, recorded separately in deal lifecycle.
 4. **Archive state** — separate history-retention state; not implemented.
 
-The gap is the transition command and its owner-approved transition/authorization/task-disposition policy.
+The gap identified by the original research was the transition command and its owner-approved transition/authorization/task-disposition policy. The original pre-decision status below is historical; §8 records the later owner approval and candidate implementation.
 
 ## 2. Current candidate source evidence
 
@@ -32,7 +32,7 @@ Pinned candidate branch source inspection:
 | HTTP/PG acceptance | `tests/event-core-http-postgres-acceptance.mjs`, blob `c542c6c417b8fda2af735a25b0914e179fd333ff` | Explicitly asserts qualification changes do not mutate operational status |
 | Owner contract | `KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md`, blob `8b325076952ee2736deff73c3d14c5e10104e830` | Four-dimension model and meaning of `closed` are approved; transition graph, permissions, close reason and open-task policy remain unapproved |
 
-The candidate contract's §9 graph is a design proposal only. The approved meaning of `closed` does not approve any transition.
+Historical note (superseded by §8): at the time of this source inspection, the candidate contract's §9 graph was only a design proposal. The later owner decision and approved transition graph are recorded in §8 and Release Control G407–G409.
 
 ## 3. Skills review
 
@@ -77,7 +77,7 @@ Public project documentation describes status master data with types such as Ope
 
 Repository README claims a large test suite and Clean Architecture, but the repository reports only six stars and describes itself as 100% AI-coded. This is insufficient independent maturity/adoption evidence for a high-impact lifecycle donor. No source was copied and no runtime was adopted.
 
-## 5. Candidate implementation package — NOT APPROVED
+## 5. Historical candidate implementation package — superseded by §8
 
 The existing contract draft §9 proposes the following minimal graph for owner discussion:
 
@@ -102,7 +102,7 @@ A conservative candidate package for decision:
 
 The owner must explicitly decide: transition graph, role permissions, close-reason format/taxonomy, reopen behavior, and whether closing is blocked by open tasks or requires an explicit task disposition. Archive remains a separate future decision.
 
-## 6. Implementation plan after approval
+## 6. Historical implementation plan (approval and implementation are recorded in §8)
 
 1. Freeze the approved transition matrix and legacy compatibility behavior.
 2. Write a pure transition-policy table and tests for every allowed/denied edge.
@@ -114,11 +114,9 @@ The owner must explicitly decide: transition graph, role permissions, close-reas
 
 No migration should be added unless the approved graph requires a database constraint or a separate history table. Do not add Temporal, XState or another runtime dependency for this synchronous command.
 
-## 7. Decision and current status
+## 7. Historical pre-decision recommendation (superseded by §8)
 
-**Recommendation:** approve the minimal graph only if it matches the agency's actual process; otherwise amend the graph before code. The current code has no status mutation route, so the capability is genuinely missing, but the transition semantics are not safe to infer.
-
-Status: **OWNER DECISION REQUIRED / NO IMPLEMENTATION / NO MIGRATION / NO DEPENDENCY / PR #219 DRAFT / MAIN UNCHANGED / NOT PRODUCTION READY.**
+**Historical recommendation:** approve the minimal graph only if it matches the agency's actual process; otherwise amend the graph before code. The source findings and status in this section are pre-approval evidence and must not be used as current state. See §8 for the owner decision and candidate implementation.
 
 
 ## 8. Owner decision and implementation status addendum (2026-12-26)
