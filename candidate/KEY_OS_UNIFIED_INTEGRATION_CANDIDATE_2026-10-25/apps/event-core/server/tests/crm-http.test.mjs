@@ -203,6 +203,20 @@ test('status update requires a named action permission and delegates scoped upda
   assert.equal(calls.length, 1);
 });
 
+test('task cancellation requires its distinct named action and delegates only the cancelled transition', async () => {
+  const { handler, calls } = harness({ authorizeAction: async (_principal, action, resource) => {
+    assert.equal(action, 'task.status.cancel');
+    assert.deepEqual(resource, { resourceType: 'task', resourceId: taskId });
+    return true;
+  } });
+  const response = await handler({
+    method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`,
+    body: { status: 'cancelled' }, requestId: 'req-cancel-1'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls.at(-1), ['task-status', agentId, taskId, 'cancelled', { requestId: 'req-cancel-1' }]);
+});
+
 test('manager assignment routes delegate preview and atomic assignment to the assignment runtime', async () => {
   const manager = { userId: agentId, role: 'manager', active: true };
   const calls = [];
