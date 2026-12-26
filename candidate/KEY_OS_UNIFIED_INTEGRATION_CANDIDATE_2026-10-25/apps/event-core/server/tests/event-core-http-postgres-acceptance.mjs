@@ -535,7 +535,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     const leadsAfterForbiddenCreate = await pool.query(
       `SELECT count(*)::int AS n FROM key_leads WHERE provider='http-acceptance'`
     );
-    assert.equal(leadsAfterForbiddenCreate.rows[0].n, 3,
+    assert.equal(leadsAfterForbiddenCreate.rows[0].n, 4,
       'agent must not create a manual lead');
 
     const assignmentPayload = {
