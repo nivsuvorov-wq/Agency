@@ -306,34 +306,46 @@ async function crmSubmitBuyerRequirement(event) {
 }
 async function crmAddBuyerProperty(button) {
   const leadId = crmState.selectedLead?.lead_id;
+  const selectionSequence = crmState.selectedLeadRequestSequence;
   const propertyId = button?.dataset.bmAdd;
+  const isCurrent = () => crmState.selectedLead?.lead_id === leadId &&
+    selectionSequence === crmState.selectedLeadRequestSequence && crmState.view === 'leads';
   if (!leadId || !propertyId || button.disabled) return;
   button.disabled = true;
   try {
     await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/shortlist', {
       method: 'POST', body: JSON.stringify({ propertyId, requestId: crypto.randomUUID() })
     });
+    if (!isCurrent()) return;
     await crmLoadBuyerMatching(leadId);
   } catch (error) {
-    crmState.buyerMatching.error = error.message;
-    crmRenderBuyerMatchingPanel();
+    if (isCurrent()) {
+      crmState.buyerMatching.error = error.message;
+      crmRenderBuyerMatchingPanel();
+    }
   } finally {
     if (button.isConnected) button.disabled = false;
   }
 }
 async function crmUpdateBuyerShortlistStatus(select) {
   const leadId = crmState.selectedLead?.lead_id;
+  const selectionSequence = crmState.selectedLeadRequestSequence;
   const itemId = select?.dataset.bmShortlistStatus;
+  const isCurrent = () => crmState.selectedLead?.lead_id === leadId &&
+    selectionSequence === crmState.selectedLeadRequestSequence && crmState.view === 'leads';
   if (!leadId || !itemId || select.disabled) return;
   select.disabled = true;
   try {
     await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/shortlist/' + encodeURIComponent(itemId), {
       method: 'PATCH', body: JSON.stringify({ status: select.value, requestId: crypto.randomUUID() })
     });
+    if (!isCurrent()) return;
     await crmLoadBuyerMatching(leadId);
   } catch (error) {
-    crmState.buyerMatching.error = error.message;
-    crmRenderBuyerMatchingPanel();
+    if (isCurrent()) {
+      crmState.buyerMatching.error = error.message;
+      crmRenderBuyerMatchingPanel();
+    }
   } finally {
     if (select.isConnected) select.disabled = false;
   }
