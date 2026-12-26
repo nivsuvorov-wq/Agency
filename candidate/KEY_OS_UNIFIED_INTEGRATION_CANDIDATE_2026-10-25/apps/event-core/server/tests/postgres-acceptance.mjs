@@ -1022,10 +1022,14 @@ async function assertCrmInteractionTaskAtomicity() {
     ['crm-manager-' + randomUUID() + '@example.test']
   );
   const managerPrincipal = { userId: manager.rows[0].id, role: 'manager', active: true };
-  const timeline = await repository.listLeadInteractionsForManager(managerPrincipal, leadId, { limit: 10 });
+  const timeline = await repository.listLeadInteractions(managerPrincipal, leadId, { limit: 10 });
   assert.equal(timeline.length, 1, 'manager timeline read returns the interaction for the scoped lead');
   assert.equal(timeline[0].actor_name, 'CRM Agent');
-  assert.equal(Object.hasOwn(timeline[0], 'notes'), false, 'manager timeline must not expose free-text notes pending content/retention policy');
+  assert.equal(Object.hasOwn(timeline[0], 'notes'), false, 'timeline must not expose free-text notes pending content/retention policy');
+  const agentTimeline = await repository.listLeadInteractions({ userId: actorId, role: 'agent', active: true }, leadId, { limit: 10 });
+  assert.equal(agentTimeline.length, 1, 'assigned agent can read own lead interaction metadata');
+  const unrelatedAgentTimeline = await repository.listLeadInteractions({ userId: otherActorId, role: 'agent', active: true }, leadId, { limit: 10 });
+  assert.equal(unrelatedAgentTimeline.length, 0, 'another agent cannot read lead interaction metadata');
   const managerRelations = await repository.listLeadRelations(managerPrincipal, leadId);
   assert.equal(managerRelations.contact_id, contactId);
   assert.equal(managerRelations.contact_name, null, 'manager relation view must not expose contact PII');
