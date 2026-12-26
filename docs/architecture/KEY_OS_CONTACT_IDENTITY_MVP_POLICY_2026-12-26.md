@@ -1,9 +1,9 @@
 # KEY OS — contact identity MVP policy
 
-**Status:** AUTONOMOUS CANDIDATE DEFAULTS / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** PROPOSED CANDIDATE POLICY / NOT OWNER-APPROVED / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-12-26  
 **Scope:** first-agency CRM MVP (up to 10 agents), Event Core only.  
-**Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219.
+**Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. Only the explicit invariants in Issue #33 are owner-approved; the normalization, review-permission and merge/unmerge details below remain candidate proposals until separately accepted.
 
 ## 1. Identity invariant
 
