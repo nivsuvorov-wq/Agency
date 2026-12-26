@@ -130,7 +130,7 @@ export function summarizeLegacyContactIdentity(rows) {
       crossContactConflictGroups.push({
         phoneCandidateContactIds: phoneGroup.candidateContactIds,
         emailCandidateContactIds: emailGroup.candidateContactIds,
-        affectedContactIds: sortedIds([...phoneIds, ...emailIds])
+        affectedContactIds: sortedIds(new Set([...phoneIds, ...emailIds]))
       });
     }
   }
