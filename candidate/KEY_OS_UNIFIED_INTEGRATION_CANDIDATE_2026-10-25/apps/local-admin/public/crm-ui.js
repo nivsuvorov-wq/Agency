@@ -161,13 +161,29 @@ function crmRenderLeadDetail(lead) {
     <div class="crm-heading"><div><p class="crm-eyebrow">КАРТОЧКА ЛИДА</p><h1>${crmEscape(crmLeadLabel(lead))}</h1><p>Поступил ${crmEscape(crmDate(lead.received_at))}</p></div><button class="crm-button crm-secondary" data-crm-back>К списку</button></div>
     <section class="crm-panel crm-detail-grid">
       <div><span>Статус</span><strong>${crmEscape(lead.status || '—')}</strong></div>
-      <div><span>Квалификация</span><strong>${crmEscape(lead.qualification_status || '—')}</strong></div>
+      <div><span>Квалификация</span><strong>${crmEscape(lead.qualification_status || 'pending')}</strong></div>
+      <div><span>Причина дисквалификации</span><strong>${crmEscape(lead.disqualification_reason || '—')}</strong></div>
       <div><span>Источник</span><strong>${crmEscape(lead.source || '—')}</strong></div>
       <div><span>Интерес</span><strong>${crmEscape(lead.interest || lead.property || '—')}</strong></div>
       <div><span>Следующее действие</span><strong>${crmEscape(lead.next_action || '—')}</strong></div>
       <div><span>Ответственный</span><strong>${crmEscape(lead.responsible_user_id || 'Не назначен')}</strong></div>
       ${manager ? '' : `<div><span>Контакт</span><strong>${crmEscape(lead.contact_name || '—')}</strong></div><div><span>Телефон</span><strong>${crmEscape(lead.contact_phone || '—')}</strong></div><div><span>Email</span><strong>${crmEscape(lead.contact_email || '—')}</strong></div>`}
       
+    </section>
+    <section class="crm-panel">
+      <h2>Квалификация обращения</h2>
+      <form id="crmQualificationForm" class="crm-form">
+        <label>Результат квалификации<select name="qualificationStatus">
+          <option value="pending" \${(lead.qualification_status || 'pending') === 'pending' ? 'selected' : ''}>Ожидает оценки</option>
+          <option value="qualified" \${lead.qualification_status === 'qualified' ? 'selected' : ''}>Квалифицирован</option>
+          <option value="disqualified" \${lead.qualification_status === 'disqualified' ? 'selected' : ''}>Дисквалифицирован</option>
+        </select></label>
+        <label>Причина дисквалификации (обязательна для статуса «Дисквалифицирован»)
+          <textarea name="disqualificationReason" rows="3" maxlength="500">\${crmEscape(lead.disqualification_reason || '')}</textarea>
+        </label>
+        <button class="crm-button" type="submit">Сохранить квалификацию</button>
+        <p class="crm-inline-error" id="crmQualificationError" role="alert"></p>
+      </form>
     </section>
     ${manager ? '<section class="crm-panel"><h2>Назначение</h2><p>Назначение лида доступно через защищённый серверный процесс. При переназначении можно передать открытые задачи новому ответственному. Для каждой задачи требуется явно выбрать исполнителя.</p><button class="crm-button" data-crm-assignment-preview>Проверить назначение и задачи</button><div id="crmAssignment"></div></section>' : `
       <section class="crm-panel"><h2>Зафиксировать взаимодействие</h2><form id="crmInteractionForm" class="crm-form">
@@ -182,6 +198,16 @@ function crmRenderLeadDetail(lead) {
       </form></section>
       <section class="crm-panel"><h2>История взаимодействий</h2><div id="crmInteractionTimeline" aria-live="polite">Загружаем историю…</div></section>`}
     <p class="crm-footnote">Доступ к контакту и действиям повторно проверяется Event Core при каждом запросе.</p>`;
+  const qualificationForm = main.querySelector('#crmQualificationForm');
+  const qualificationStatus = qualificationForm.querySelector('[name="qualificationStatus"]');
+  const disqualificationReason = qualificationForm.querySelector('[name="disqualificationReason"]');
+  const syncQualificationReason = () => {
+    disqualificationReason.required = qualificationStatus.value === 'disqualified';
+    disqualificationReason.setAttribute('aria-required', String(disqualificationReason.required));
+  };
+  qualificationStatus.addEventListener('change', syncQualificationReason);
+  syncQualificationReason();
+  qualificationForm.addEventListener('submit', crmSubmitQualification);
   if (!manager) {
     const due = new Date(Date.now() + 24 * 60 * 60 * 1000);
     due.setMinutes(due.getMinutes() - due.getTimezoneOffset());
@@ -193,6 +219,42 @@ function crmRenderLeadDetail(lead) {
       delete interactionForm.dataset.occurredAt;
     });
     interactionForm.addEventListener('submit', crmSubmitInteraction);
+  }
+}
+
+
+async function crmSubmitQualification(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const error = form.querySelector('#crmQualificationError');
+  const values = new FormData(form);
+  const qualificationStatus = String(values.get('qualificationStatus') || '');
+  const disqualificationReason = String(values.get('disqualificationReason') || '').trim();
+  error.textContent = '';
+  if (qualificationStatus === 'disqualified' && !disqualificationReason) {
+    error.textContent = 'Укажите причину дисквалификации.';
+    return;
+  }
+  if (qualificationStatus !== 'disqualified' && disqualificationReason) {
+    error.textContent = 'Причину нужно очистить, если лид не дисквалифицирован.';
+    return;
+  }
+  button.disabled = true;
+  try {
+    const leadId = crmState.selectedLead?.lead_id;
+    if (!leadId) throw new Error('Карточка лида больше не выбрана.');
+    const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/qualification', {
+      method: 'PATCH',
+      body: JSON.stringify({ qualificationStatus, disqualificationReason })
+    });
+    crmState.selectedLead = { ...crmState.selectedLead, ...data.item };
+    crmRenderLeadDetail(crmState.selectedLead);
+    if (crmState.user?.role === 'agent') await crmLoadInteractions(leadId);
+  } catch (failure) {
+    if (error.isConnected) error.textContent = failure.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
   }
 }
 
