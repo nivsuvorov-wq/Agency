@@ -408,6 +408,43 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item = await buyerMatchingRepository.updateItem(principal, shortlistUpdateMatch[1], shortlistUpdateMatch[2], body);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
+      const qualificationMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/qualification$/);
+      if (qualificationMatch) {
+        if (!UUID.test(qualificationMatch[1])) return fail(400, 'invalid_resource_id');
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!crmRepository || typeof crmRepository.updateLeadQualification !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try {
+          actionAllowed = typeof authorizeAction === 'function' &&
+            await authorizeAction(principal, 'lead.qualification.update', {
+              resourceType: 'lead', resourceId: qualificationMatch[1]
+            }) === true;
+        } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['qualificationStatus', 'disqualificationReason'].includes(key)) ||
+            typeof body.qualificationStatus !== 'string' ||
+            (body.disqualificationReason != null && typeof body.disqualificationReason !== 'string') ||
+            (body.disqualificationReason?.length ?? 0) > 500) {
+          return fail(400, 'invalid_qualification_payload');
+        }
+        const item = await crmRepository.updateLeadQualification({
+          leadId: qualificationMatch[1],
+          actorId: principal.userId,
+          role: principal.role,
+          qualificationStatus: body.qualificationStatus,
+          disqualificationReason: body.disqualificationReason ?? '',
+          requestId: typeof request?.requestId === 'string' ? request.requestId.slice(0, 200) : ''
+        });
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
