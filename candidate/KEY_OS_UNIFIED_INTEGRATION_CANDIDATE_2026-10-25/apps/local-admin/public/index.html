@@ -6,8 +6,10 @@
   <meta name="color-scheme" content="light">
   <title>KEY OS — локальная админка</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/crm.css">
   <script src="/auth-ui.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/crm-ui.js" defer></script>
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden>
@@ -37,6 +39,7 @@
       <p class="auth-footnote">Локальная сборка · Event Core · password-only first slice</p>
     </div>
   </section>
+  <div id="crmWorkspace" class="crm-workspace" hidden></div>
   <div class="app-shell" hidden>
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="KEY OS, главная">
