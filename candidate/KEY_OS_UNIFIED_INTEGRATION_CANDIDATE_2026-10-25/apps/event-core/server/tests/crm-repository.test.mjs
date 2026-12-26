@@ -391,3 +391,87 @@ test('CRM command rejects malformed resource UUIDs before opening a database con
   }
   assert.equal(pool.calls.length, 0, 'invalid UUIDs must be rejected before database access');
 });
+
+
+function interactionHistoryPool({ leadOwnerId = command.actorId, active = true } = {}) {
+  const calls = [];
+  const client = {
+    async query(sql, values = []) {
+      const statement = String(sql);
+      calls.push({ sql: statement, values });
+      if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(statement)) return { rowCount: null, rows: [] };
+      if (statement.includes('FROM key_leads') && statement.includes('FOR SHARE')) {
+        return { rowCount: 1, rows: [{ lead_id: values[0], responsible_user_id: leadOwnerId }] };
+      }
+      if (statement.includes('FROM key_users WHERE id=$1 AND active=true')) {
+        return { rowCount: active ? 1 : 0, rows: active ? [{ id: values[0] }] : [] };
+      }
+      if (statement.includes('FROM key_interactions') && statement.includes('WHERE lead_id=$1')) {
+        return {
+          rowCount: 1,
+          rows: [{
+            id: 'd8b0d1e2-1234-4234-9234-123456789abc',
+            channel: 'phone',
+            direction: 'outbound',
+            occurred_at: new Date('2026-10-21T12:00:00.000Z'),
+            outcome: 'connected',
+            notes: 'Discussed preferred property',
+            created_at: new Date('2026-10-21T12:01:00.000Z')
+          }]
+        };
+      }
+      throw new Error('unexpected_interaction_history_query: ' + statement);
+    },
+    release() {}
+  };
+  return { calls, connect: async () => client };
+}
+
+test('interaction history reads lock and recheck the currently assigned active agent', async () => {
+  const pool = interactionHistoryPool();
+  const repo = createCrmRepository(pool);
+  const items = await repo.listInteractionsForAssignedLead({
+    leadId: command.leadId, actorId: command.actorId, limit: 20
+  });
+  assert.deepEqual(items, [{
+    id: 'd8b0d1e2-1234-4234-9234-123456789abc',
+    channel: 'phone',
+    direction: 'outbound',
+    occurredAt: new Date('2026-10-21T12:00:00.000Z'),
+    outcome: 'connected',
+    notes: 'Discussed preferred property',
+    createdAt: new Date('2026-10-21T12:01:00.000Z')
+  }]);
+  assert.ok(pool.calls.some(call => call.sql.includes('FROM key_leads') && call.sql.includes('FOR SHARE')),
+    'lead ownership must be locked while history is read');
+  assert.ok(pool.calls.some(call => call.sql.includes('ORDER BY occurred_at DESC, id DESC')),
+    'history must be returned newest first');
+  assert.equal(pool.calls.at(-1).sql, 'COMMIT');
+});
+
+test('interaction history returns no data to a former assignee or inactive employee', async () => {
+  const former = interactionHistoryPool({ leadOwnerId: 'c8b0d1e2-1234-4234-9234-123456789abc' });
+  const formerItems = await createCrmRepository(former).listInteractionsForAssignedLead({
+    leadId: command.leadId, actorId: command.actorId
+  });
+  assert.equal(formerItems, null);
+  assert.equal(former.calls.some(call => call.sql.includes('FROM key_interactions')), false);
+  assert.equal(former.calls.at(-1).sql, 'ROLLBACK');
+
+  const inactive = interactionHistoryPool({ active: false });
+  const inactiveItems = await createCrmRepository(inactive).listInteractionsForAssignedLead({
+    leadId: command.leadId, actorId: command.actorId
+  });
+  assert.equal(inactiveItems, null);
+  assert.equal(inactive.calls.some(call => call.sql.includes('FROM key_interactions')), false);
+  assert.equal(inactive.calls.at(-1).sql, 'ROLLBACK');
+});
+
+test('interaction history rejects invalid limits before acquiring a database connection', async () => {
+  let connections = 0;
+  const repo = createCrmRepository({ connect: async () => { connections += 1; throw new Error('must_not_connect'); } });
+  await assert.rejects(repo.listInteractionsForAssignedLead({
+    leadId: command.leadId, actorId: command.actorId, limit: 101
+  }), error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /invalid_interaction_limit/.test(error.message));
+  assert.equal(connections, 0);
+});
