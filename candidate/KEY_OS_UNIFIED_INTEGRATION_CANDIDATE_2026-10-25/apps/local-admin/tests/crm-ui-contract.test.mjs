@@ -129,3 +129,11 @@ test('rapid lead switching ignores stale lead-detail responses and invalidates h
   assert.match(workspace, /async function crmOpenLead\(id\)[\s\S]*?const requestSequence = \+\+crmState\.selectedLeadRequestSequence[\s\S]*?if \(requestSequence !== crmState\.selectedLeadRequestSequence \|\| crmState\.view !== 'leads'\) return;[\s\S]*?crmState\.selectedLead = data\.item/);
   assert.match(workspace, /async function crmLoadLeads\([\s\S]*?crmState\.selectedLeadRequestSequence \+= 1;[\s\S]*?crmState\.interactionRequestSequence \+= 1;/);
 });
+
+
+test('task list ignores stale responses after navigation to another workspace view', () => {
+  const workspace = read('../public/crm-ui.js');
+  assert.match(workspace, /taskRequestSequence: 0/);
+  assert.match(workspace, /async function crmLoadTasks\([\s\S]*?const requestSequence = \+\+crmState\.taskRequestSequence[\s\S]*?if \(requestSequence !== crmState\.taskRequestSequence \|\| crmState\.view !== 'tasks'\) return;[\s\S]*?crmState\.tasks = append \?/);
+  assert.match(workspace, /async function crmSetView\(view\)[\s\S]*?crmState\.taskRequestSequence \+= 1;[\s\S]*?crmState\.view = view/);
+});
