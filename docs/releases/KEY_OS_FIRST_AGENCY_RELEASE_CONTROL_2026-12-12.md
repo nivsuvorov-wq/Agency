@@ -8160,3 +8160,18 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 head at this entry: c6d1c3bb81c0eb5c7ac5e658190c27f7ab226b3c; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **G331 exit result: MANAGER_MANUAL_LEAD_CREATE_IMPLEMENTED / POSTGRESQL_AND_CHROMIUM_ACCEPTANCE_PASS / AGENT_SCOPE_AND_CONTACT_PRIVACY_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_74_EVENT_CORE_PLUS_48_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
+
+
+### G332 — broad-suite source alignment and calendar showing invariants (2026-12-26)
+
+- Re-read the actual Node 22.23.4 source-tree CI logs. The broad Event Core failures include test-fixture contract mismatches and source tests resolving deliberately deferred migrations from the active `sql/` directory instead of their canonical `sql/deferred/pr151` / `pr154` locations.
+- Corrected the Agent KPI repository unit-test pool fixture to satisfy the repository's documented transaction-capable pool contract (`connect` and `query`). No production guard was relaxed.
+- Updated static migration-source tests for migrations 040, 057, 058, 063, 065 and 074 to read their canonical deferred paths. Updated the deal assignment/finance source contract to resolve deferred migrations 026 and 028. Deferred migrations remain outside the active migration runner and were not promoted into the first-release schema.
+- Calendar showing repository now rejects creation of a showing without at least one canonical property and rejects an update that explicitly removes the final linked property. This preserves the invariant that a showing is an actual property visit, not an unbound calendar appointment.
+- Updated calendar repository fixtures to match the current canonical property-ID lookup query and verify that identity validation does not read availability/status, lock inventory rows or enforce overlap.
+- Registered the two implemented per-property feedback audit event types in the canonical workflow trigger registry. Their database allowlist extension remains in deferred migration 064; the migration was not moved into the active schema.
+- Changes are committed on `feat/agent-provisioning-clean-main`; latest known commit at this entry is `f1d02db24924e96b5ab33c88b35ae1952d461362`. GitHub Actions source-tree run `51927130789` was pending with no jobs listed at last inspection; the Local Admin auth/UI workflow `51927130833` completed successfully. Therefore none of the new broad-suite corrections is yet CI-verified.
+- Remaining broad-suite failures in the last completed source-tree run include unfinished/deferred catalogue navigation, marketing spend/expense allocation, object workspace/filter tree, workflow execution/outbox contracts, and legacy Local Admin request-sequence tests. These have not been relabelled as passes or suppressed. No tests were removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G332 exit result: KPI_TEST_FIXTURE_ALIGNED / DEFERRED_MIGRATION_SOURCE_PATHS_ALIGNED / SHOWING_PROPERTY_INVARIANT_ENFORCED / FEEDBACK_TRIGGER_TYPES_REGISTERED / CI_REVERIFICATION_PENDING / BROAD_MATRIX_NOT_GREEN / PR219_DRAFT.**
