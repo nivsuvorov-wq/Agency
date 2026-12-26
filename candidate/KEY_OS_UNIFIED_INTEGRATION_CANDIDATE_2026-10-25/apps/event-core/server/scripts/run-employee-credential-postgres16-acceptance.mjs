@@ -496,6 +496,16 @@ try {
     [browserContactId, 'Browser Acceptance Buyer', '+79990000002', 'browser-' + browserLeadId + '@example.test']
   );
   await scopedPool.query(
+    `INSERT INTO key_contact_points
+       (contact_id,kind,display_value,normalized_value,normalization_version,is_primary)
+     VALUES
+       ($1,'phone','+79990000001','9990000001','ru-v1',true),
+       ($1,'email',$2,lower($2),'email-v1',true),
+       ($3,'phone','+79990000002','9990000002','ru-v1',true),
+       ($3,'email',$4,lower($4),'email-v1',true)`,
+    ['${contactId}', 'buyer-' + leadId + '@example.test', '${browserContactId}', 'browser-' + browserLeadId + '@example.test']
+  );
+  await scopedPool.query(
     `INSERT INTO key_leads
        (lead_id, contact_id, provider, submission_id, received_at, request_type, source, channel, interest, status)
      VALUES ($1,$2,'provisioning-browser-acceptance',$3,now(),NULL,'website','phone','browser acceptance purchase','new')`,
