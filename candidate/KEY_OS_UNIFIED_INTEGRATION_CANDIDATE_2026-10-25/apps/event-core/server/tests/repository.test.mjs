@@ -82,6 +82,32 @@ test('provider ingress creates a provisional contact with versioned points and n
   assert.equal(calls.at(-1).sql, 'COMMIT');
 });
 
+test('provider intake characterization: current phone normalizer accepts a four-digit value without a format validator', async () => {
+  const input = lead({
+    contact: { name: 'Short Phone', phone: '1234', email: '' }
+  });
+  const { calls, pool } = providerPool();
+  await createLeadRepository(pool).acceptLead(input);
+  const phonePoint = calls.find(call =>
+    call.sql.includes('INSERT INTO key_contact_points') && call.values[0] === 'phone'
+  );
+  assert.ok(phonePoint);
+  assert.deepEqual(phonePoint.values.slice(1, 3), ['1234', '1234']);
+});
+
+test('provider intake characterization: email-v1 accepts malformed non-empty text without syntax validation', async () => {
+  const input = lead({
+    contact: { name: 'Malformed Email', phone: '', email: 'not-an-email' }
+  });
+  const { calls, pool } = providerPool();
+  await createLeadRepository(pool).acceptLead(input);
+  const emailPoint = calls.find(call =>
+    call.sql.includes('INSERT INTO key_contact_points') && call.values[0] === 'email'
+  );
+  assert.ok(emailPoint);
+  assert.deepEqual(emailPoint.values.slice(1, 3), ['not-an-email', 'not-an-email']);
+});
+
 test('provider ingress preserves all phone/email candidates in a PII-free review case without attaching', async () => {
   const matches = [
     { contact_id: 'b8b0d1e2-1234-4234-9234-123456789abc', matched_kinds: ['phone'] },
