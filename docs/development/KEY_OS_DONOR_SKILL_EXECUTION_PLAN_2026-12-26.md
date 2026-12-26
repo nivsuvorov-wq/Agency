@@ -444,3 +444,8 @@ Next step remains problem → validator/normalization contract research → dono
 ## 23. Pilot 4D reconciliation implementation checkpoint (G399)
 
 Test-first changes now return a per-dimension reconciliation partition: missing + unusable + unassessed non-collision + collision-participating = total. The label deliberately avoids calling format-unvalidated candidates clean. PostgreSQL acceptance fixtures now include a blank contact, malformed phone, malformed-but-normalizable email and split phone/email collision; assertions cover deterministic repeated reports, PII exclusion and unchanged legacy rows/indexes. Exact-head CI was pending at the checkpoint. Next: inspect CI logs, fix any failures and verify the dedicated PostgreSQL 16 preflight lane. No format policy, index retirement, review UI or merge semantics are introduced.
+
+
+## 24. G400 — exact-head verification checkpoint
+
+The G399 exact-head workflows report Fast Feedback, Local Admin auth UI and integration compatibility audit successful. Event Core PG16 acceptance is green on Node 22.23.4/24/26 and contains the preflight reconciliation, deterministic-report, privacy and source/index immutability assertions; Local Admin PG16, migration runner, Chromium, CRM UI/BFF, opaque sessions, Argon2id and provisioning focused lanes also passed. Broad Source Tree failed on Node 22 and 24 with unrelated deferred Event Core and legacy Local Admin contract drift; extracted failure lines did not show a preflight-specific failure. Node 26 source matrix and credential lifecycle browser acceptance remained pending. Next: capture their final statuses without weakening the broad gate or diverting into unrelated legacy repair.
