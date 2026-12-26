@@ -26,7 +26,7 @@ bash scripts/dev/test-fast.sh all
 
 The `all` scope runs CRM UI/BFF contracts and employee provisioning contracts concurrently. Each lane reports its own output and exit status. A failing lane makes the combined command fail.
 
-The CRM lane mirrors the focused test commands in the CI workflow. The provisioning lane mirrors the focused credential lifecycle, repository, schema, runtime and password-policy tests.
+The CRM lane mirrors the focused test commands in the CI workflow. The provisioning lane mirrors the focused credential lifecycle, repository, schema, runtime and password-policy tests. The CI workflow first classifies changed paths: Local Admin-only changes select the CRM lane; Event Core server changes select both CRM and provisioning because they can affect the protected API contract; developer-tooling changes select both lanes plus configuration validation. Unknown paths or diff-detection errors fail safe by selecting every fast lane.
 
 ## What fast feedback does not prove
 
