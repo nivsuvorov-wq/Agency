@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, bootstrapRequestSequence: 0, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -493,18 +493,42 @@ async function crmSetView(view) {
 
 async function crmBootstrap() {
   if (!crmRoot) return;
+  const requestSequence = ++crmState.bootstrapRequestSequence;
   crmRoot.hidden = false;
   document.querySelector('.app-shell')?.setAttribute('hidden', '');
   try {
     const data = await crmRequest('/api/crm/me');
+    if (requestSequence !== crmState.bootstrapRequestSequence) return;
     crmState.user = data.user;
     if (!['agent', 'manager'].includes(crmState.user?.role)) throw new Error('Для этой роли рабочее пространство первого релиза не настроено.');
     crmState.view = 'leads';
     crmShell();
     await crmLoadLeads();
   } catch (error) {
+    if (requestSequence !== crmState.bootstrapRequestSequence) return;
     if (/Сессия завершена/.test(error.message)) window.KEYOS_AUTH?.clear?.();
     else crmError(error.message);
+  }
+}
+
+function crmResetAfterLogout() {
+  crmState.bootstrapRequestSequence += 1;
+  crmState.leadRequestSequence += 1;
+  crmState.selectedLeadRequestSequence += 1;
+  crmState.interactionRequestSequence += 1;
+  crmState.taskRequestSequence += 1;
+  crmState.workloadRequestSequence += 1;
+  crmState.user = null;
+  crmState.view = 'leads';
+  crmState.leads = [];
+  crmState.tasks = [];
+  crmState.agents = [];
+  crmState.selectedLead = null;
+  crmState.leadBefore = null;
+  crmState.taskBefore = null;
+  if (crmRoot) {
+    crmRoot.hidden = true;
+    crmRoot.replaceChildren();
   }
 }
 
@@ -544,5 +568,5 @@ crmRoot?.addEventListener('click', async event => {
   } catch (error) { crmError(error.message); }
 });
 window.addEventListener('keyos:authenticated', crmBootstrap);
-window.addEventListener('keyos:logout', () => { if (crmRoot) crmRoot.hidden = true; });
+window.addEventListener('keyos:logout', crmResetAfterLogout);
 })();
