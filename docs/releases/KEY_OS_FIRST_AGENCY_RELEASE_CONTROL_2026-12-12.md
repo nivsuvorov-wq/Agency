@@ -8543,3 +8543,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
 
 **G355 exit result: EVENT_CORE_TEST_PARSE_ERROR_REMOVED / ORIGINAL_CONTRACT_TESTS_PRESERVED / CRM_UI_BFF_AND_BROWSER_ACCEPTANCE_GREEN_ON_PRIOR_RUN / BROAD_UNIT_SUITES_STILL_RED / FIX_CI_QUEUED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G356 — verify Event Core test parser repair and classify remaining suite failures (2026-12-26)
+
+- Workflow `51934695420` ran against parser-fix commit `2f26ec1400c15fdfa609fe56a80bbae646c62033`.
+- The Event Core test file now parses and executes; the prior SyntaxError is gone. Node 24 Event Core server suite: `880` tests, `813` passed, `67` failed, `0` skipped. The newly executing deal-assignment/document contract tests fail against deferred deal/document schema and repository surfaces; the failure group is not a syntax or test-loader crash.
+- Node 24 Local Admin suite: `170` tests, `121` passed, `47` failed, `2` skipped. The 47 failures remain concentrated in the legacy full-CRM UI, finance, analytics, object workspace and showing-editor surfaces absent from the active first-slice UI.
+- First-slice CRM UI/BFF contract acceptance passed, including the task-completion retry and logout-state invalidation contracts. Chromium browser acceptance passed. Event Core PostgreSQL acceptance passed on Node 22/24/26; Local Admin PostgreSQL acceptance passed on Node 22/24/26. Provisioning, opaque-session and native Argon2id focused jobs passed across their configured Node versions.
+- At the time of this entry, employee credential lifecycle/PostgreSQL browser acceptance and the Node 22 source-tree matrix were still running. Node 24 and Node 26 source-tree matrices had failed on the broader suites. No test was removed, skipped, weakened, filtered or quarantined.
+- No local test run is claimed. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G356 exit result: EVENT_CORE_TEST_PARSE_FIXED / FIRST_SLICE_CRM_CONTRACT_PASS / POSTGRES_ACCEPTANCE_PASS / LEGACY_BROAD_SUITES_STILL_RED / TWO_CI_JOBS_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
