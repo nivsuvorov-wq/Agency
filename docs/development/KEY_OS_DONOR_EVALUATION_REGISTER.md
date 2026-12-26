@@ -101,3 +101,19 @@ This is source-level reconnaissance, not a complete security/license audit or ad
 
 No donor code was copied, installed or integrated. The inspected README/LICENSE snapshots do not replace a full source, dependency, security, license and operational review. Revalidate upstream revision and license before any later decision.
 
+## Second-pass donor reconnaissance (2026-12-26)
+
+Additional official upstream snapshots inspected. Revisions are recorded so later evaluation can reproduce the review.
+
+| Candidate | Source-level evidence | Preliminary disposition |
+|---|---|---|
+| Authentik | https://github.com/goauthentik/authentik README blob 067ed57f7c1190a2cf7961daa86d9069c8aa5c43. LICENSE blob 66089a4c2afa9b024f52507c51e3413975670b3a: core content MIT; website content CC BY-SA 4.0; enterprise directory has a separate license. | IAM candidate alongside Keycloak. Compare operational footprint, OIDC/OAuth fit, MFA, session lifecycle and exact feature/licensing boundaries before considering replacement. |
+| OpenFGA | https://github.com/openfga/openfga README blob ec713e65a1d61a8f7c91984aacd7652e0e0c6a75; LICENSE blob 4959a5e50d66e62e675d8d033d66cca0f390458d is Apache-2.0. | Fine-grained relationship authorization candidate. Evaluate whether existing role/ownership checks need graph-based relationships; do not introduce a second policy authority without a proven gap. |
+| Open Policy Agent | https://github.com/open-policy-agent/opa README blob 860399b5b7ac265f89508796831990a45eb485c4; LICENSE blob 8f71f43fee3f78649d238238cbde51e6d7055c82 is Apache-2.0. | Policy-as-code candidate for centralized policy evaluation, but only if current Event Core authorization becomes hard to reason about. Avoid duplicate authorization engines. |
+| OpenTelemetry Collector | https://github.com/open-telemetry/opentelemetry-collector README blob 314ced10d5ea071a43a294644be2a0ea52d94867; LICENSE blob d645695673349e3947e8e5ae42332d0ac3164cd7 is Apache-2.0. | Observability candidate; first determine the minimum useful traces/metrics/logs and storage/export path. |
+| Frappe CRM | https://github.com/frappe/crm README blob 0cd0be6e8f9772445fcdb446cc8b2c7a034b435f. | CRM UX/data-model reference only pending full license and code review. No code reuse authorized. |
+| ERPNext | https://github.com/frappe/erpnext README blob bb7a8bc2c33033e506dc5c15469aaacfe31ceee5; license file blob f288702d2fa16d3cdf0035b15a9fcbc552cd88e7 is GPLv3. | Broad ERP reference; GPLv3 and product-scope mismatch make direct embedding a high-cost option. Study patterns only unless legal/architecture review supports more. |
+| MinIO | https://github.com/minio/minio README blob 84e49277432b54d5e84de2a5be59c75950746d37 explicitly states the repository is no longer maintained and identifies AGPLv3 licensing. | REJECT as a new upstream dependency. Do not select an archived/unmaintained upstream for a new storage integration. Revisit object storage only against maintained alternatives and actual document requirements. |
+
+This pass remains README/LICENSE reconnaissance, not a full source or dependency audit. Repository health, release cadence, transitive dependencies, security advisories, deployment, data migration and operational costs remain to be checked before any ADOPT decision.
+
