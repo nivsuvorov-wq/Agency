@@ -395,3 +395,20 @@ This contract preserves the owner-approved four-dimension lifecycle model, but i
 The detailed request-data proposal in §17 is design-only and its purchase/sale vocabulary is superseded by §18. Do not implement sale request types, infer historical request types, backfill from free text or alter the existing interest fields on the strength of the older paragraph. Any future request-type field/UI/API requires a fresh, explicit owner-approved contract consistent with buyer-only scope.
 
 Current-main status: the four lifecycle dimensions and proposed transition semantics remain a business contract, not a mounted lifecycle workflow. Current implementation catalog and current-main source wiring do not establish lead qualification/loss/archive mutation routes or an accepted lifecycle transition graph. Operational status, qualification, commercial outcome and archive must remain distinct; no automatic archive, inferred lost/won state or lifecycle side effect is authorized by this document. Static documentation reconciliation only; no source, schema, API, UI, permission, test, database or deployment change was made.
+
+
+## Owner decision addendum D-LC-01 — minimal qualification command (APPROVED 2026-12-26)
+
+This addendum supersedes earlier statements in this draft that qualification writes and permissions were awaiting owner approval. Approval is limited to the following command contract; it does not approve the operational-status transition graph, archive lifecycle, commercial outcome, financial-readiness scoring, or a fixed disqualification-reason taxonomy.
+
+- Qualification is independent of operational work status and commercial/deal outcome.
+- The only qualification values are `pending`, `qualified`, and `disqualified`.
+- `pending` means no qualification decision has been recorded. `qualified` records that the agent considers the enquiry suitable under the agency's current service scope. `disqualified` records that it is unsuitable and requires a non-empty written reason.
+- An active assigned agent may update only their currently assigned lead. A manager may review and correct qualification for any lead in the agency. No admin/operations permission is added.
+- The disqualification reason is cleared when qualification changes to `pending` or `qualified`. No enumerated reason keys are approved; the command accepts bounded free text.
+- The command must not change `key_leads.status`, assignee, tasks, next action, or deal state.
+- The write locks the lead row, rechecks active actor and current assignment/role, updates the existing `qualification_status` and `disqualification_reason` columns, and inserts before/after `lead.qualification_changed` audit state in the same transaction. Repeating an already-current state is a no-op and does not create another audit event.
+- The browser form is available to agents and managers. The Event Core route is `PATCH /api/crm/leads/:leadId/qualification`; the Local Admin BFF allowlist forwards only that exact route with the normal session and CSRF protections.
+
+**Implementation and verification boundary:** this approved slice uses existing schema fields and adds no migration or duplicate aggregate. Unit, HTTP, BFF, browser and PostgreSQL acceptance tests are being run on PR #219. The broad legacy source-tree suite remains a separate release gate; this feature is not production-ready until its current-head checks pass and the remaining release gates are addressed.
+
