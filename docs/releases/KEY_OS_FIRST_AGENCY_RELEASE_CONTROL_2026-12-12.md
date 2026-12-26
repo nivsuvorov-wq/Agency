@@ -8859,3 +8859,19 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
 
 **G379 exit result: INTEGRATION_COMPATIBILITY_GREEN / ASSIGNMENT_AND_CONTACT_PROOF_TESTS_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / FAST_FEEDBACK_QUEUED / SOURCE_TREE_CI_PENDING / NO_PRODUCT_CODE_CHANGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G380 — close manager assignment-preview race and verify current-head MVP gates (2026-12-26)
+
+- A real first-slice UI race was found in the manager reassignment flow: the assignment preview performs two asynchronous reads (assignment/task preview, then active-agent directory). If the manager selected another lead or navigated away before either read completed, the stale response could populate the new lead's assignment panel; stale errors could also be shown in the wrong context.
+- Fixed in `apps/local-admin/public/crm-ui.js`: added a monotonic `assignmentRequestSequence`, captured the selected-lead sequence and lead ID, and require the same manager/lead/Leads view after each awaited read and before applying the mutation response. Pending preview work is invalidated on lead-list reload, lead switch, workspace switch and logout. Stale errors no longer overwrite the active panel.
+- Added regression coverage in `apps/local-admin/tests/crm-ui-contract.test.mjs`: `manager assignment preview ignores stale results after lead or view changes`. The test verifies both asynchronous boundaries, stale-error suppression, submit-result guards and all navigation invalidation points.
+- Exact PR head verified: `3c8351f73a6479ccadee7f4ec32d575d0564821e`; base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Current-head Fast Feedback run `51947394162`: **SUCCESS, 9/9 jobs**. The new regression test passed in CRM fast contracts on Node 22.23.4, 24 and 26; the combined CRM + provisioning runner passed on Node 24. Provisioning fast contracts passed on all three Node versions; classifier/analyzer/developer-container validation passed.
+- Current-head Local Admin authentication UI run `51947394108`: **SUCCESS**. First CRM cycle integration compatibility audit `51947394187`: **SUCCESS**.
+- Current-head Source Tree CI run `51947394131`: **19 jobs succeeded; 3 broad matrix jobs failed** (Node 22.23.4, 24, 26). First-agency Chromium acceptance, CRM UI/BFF contracts, employee credential lifecycle with real PostgreSQL 16 browser acceptance, Event Core and Local Admin PostgreSQL 16 acceptance, provisioning, opaque sessions, native Argon2id and migration-runner acceptance all passed.
+- Exact broad-suite diagnostics artifact `17912171246`: Event Core **894 tests / 827 passed / 67 failed / 0 skipped**; Local Admin **176 tests / 127 passed / 47 failed / 2 skipped**. Counts match extracted failures on all three Node versions. The additional Local Admin test is the new passing assignment-preview regression; the 47 existing failures remain unchanged. No Node-specific delta.
+- Release interpretation: the new manager assignment race is closed and the dedicated first-slice lanes are green. The broad regression matrix remains red due to the already inventoried legacy/deferred contracts; this does not justify test suppression or a production-readiness claim. No tests were removed, skipped, weakened, filtered or quarantined; no workflow gates were removed.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G380 exit result: MANAGER_ASSIGNMENT_PREVIEW_RACE_FIXED / REGRESSION_TEST_ADDED / FAST_FEEDBACK_9_OF_9_GREEN / CRM_NODE_22_24_26_GREEN / PROVISIONING_NODE_22_24_26_GREEN / FIRST_SLICE_ACCEPTANCE_GREEN / BROAD_MATRIX_3_OF_3_RED / 67_EVENT_CORE_AND_47_LEGACY_LOCAL_ADMIN_FAILURES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
