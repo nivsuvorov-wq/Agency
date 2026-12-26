@@ -50,3 +50,7 @@ A task is done only against explicit acceptance criteria and evidence tied to ex
 - exactly one next action.
 
 After each bounded work session, update the same Release Control. Do not append another dated essay or create another control document.
+
+## Engineering delivery policy
+
+Follow the canonical Developer Feedback Loop at docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md for L0–L3 test tiers, Test Impact Analysis, safe parallel execution, CI queue discipline, failure classification, diagnostic iteration limits, metrics and evidence capture. Reuse existing scripts/workflows before adding tools. Never trade away tests or release gates for speed. Parallelize only isolated lanes; unknown impact fails safe. Keep main unchanged and PRs unmerged without explicit authorization. Record exact-SHA evidence and the next action in the existing Release Control; do not create a competing process tracker.
