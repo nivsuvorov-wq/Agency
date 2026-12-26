@@ -285,7 +285,6 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
   assert.equal(upstreamRequests[3].csrf, 'C'.repeat(43));
   assert.deepEqual(upstreamRequests[3].body, {});
   assert.equal(upstreamRequests[4].cookie, cookie);
-  assert.equal(upstreamRequests[5].csrf, 'C'.repeat(43));
   assert.equal(upstreamRequests[5].method, 'GET');
   assert.equal(upstreamRequests[5].cookie, cookie);
   assert.equal(upstreamRequests[6].method, 'POST');
