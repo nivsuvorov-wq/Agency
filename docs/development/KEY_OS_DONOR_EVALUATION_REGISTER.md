@@ -87,3 +87,17 @@ No candidate is approved for adoption by this register. These are research leads
 ## Initial guardrail
 
 The first-agency 10-agent MVP is not a mandate to replace authentication, CRM or backend. Preserve green focused acceptance. Research must identify gaps and future options, not manufacture replacement work.
+
+## First-pass upstream inspection (2026-12-26)
+
+This is source-level reconnaissance, not a complete security/license audit or adoption approval.
+
+| Candidate | Source evidence inspected | Preliminary disposition |
+|---|---|---|
+| Keycloak | Official upstream README at https://github.com/keycloak/keycloak describes user federation, strong authentication, user management and fine-grained authorization. Reviewed upstream README blob: 7fb6e8054e969370aec2e0518be50d2cf06c3947. | Keep as an IAM architecture/integration candidate. Do not replace current employee lifecycle until deployment, licensing, data ownership, session revocation and migration costs are evaluated. |
+| Twenty CRM | Official upstream README at https://github.com/twentyhq/twenty describes a customizable open-source CRM. Reviewed README blob: 605057a02b589219b746a371f9f88107feac2658. Its LICENSE states the project is mostly AGPLv3 and identifies some enterprise-marked commercial files; reviewed LICENSE blob: 7f79939e3b656404b49a480db698955b93c7cf37. | High license/architecture review requirement. Prefer studying data model and UI patterns; do not copy code or embed without legal compatibility review. |
+| Temporal | Official upstream README at https://github.com/temporalio/temporal describes durable workflow execution, retries and failure handling. Reviewed README blob: d89e30ebb9863ea82c9203e1e696170ea9484af9. LICENSE identifies MIT; reviewed blob: 3349f76795f4409cba6ae18ea56adf9fbd8346f3. | Pattern/service candidate for genuinely long-running workflows only. Evaluate operational footprint and necessity before adoption; likely deferred for current 10-agent MVP. |
+| TigerBeetle | Official upstream README at https://github.com/tigerbeetle/tigerbeetle describes a financial transactions database with debit/credit primitives. Reviewed README blob: d0289f7d45e61a1f0a7acb0a97f1008b8104ee8a. LICENSE is Apache-2.0; reviewed blob: f433b1a53f5b830a205fd2df78e2b34974656c7b. | Specialized financial database research lead, not a drop-in accounting module. Defer until finance scope and accounting semantics are approved. |
+
+No donor code was copied, installed or integrated. The inspected README/LICENSE snapshots do not replace a full source, dependency, security, license and operational review. Revalidate upstream revision and license before any later decision.
+
