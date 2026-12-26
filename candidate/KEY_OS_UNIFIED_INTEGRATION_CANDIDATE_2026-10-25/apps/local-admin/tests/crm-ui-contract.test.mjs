@@ -93,7 +93,11 @@ test('manager workload uses a server-side aggregate and never downloads lead/con
   assert.match(renderer, /summary\.inactiveOwnerLeads/);
   assert.match(renderer, /summary\.agents/);
   assert.match(renderer, /item\.qualified/);
-  assert.match(renderer, /задачи агентов в эту сводку не входят/);
+  assert.match(renderer, /item\.openTasks/);
+  assert.match(renderer, /item\.overdueTasks/);
+  assert.match(renderer, /item\.dueTodayTasks/);
+  assert.match(renderer, /summary\.openTasksForInactiveOwners/);
+  assert.doesNotMatch(renderer, /задачи агентов в эту сводку не входят/);
 });
 
 test('assigned agents receive a scoped interaction timeline while manager detail omits it', () => {
