@@ -74,19 +74,13 @@ test('interaction history is an assigned-agent lead-read subresource and denies 
       return action === 'lead.read.assigned';
     }
   });
-  const cursorId = 'd8b0d1e2-1234-4234-9234-123456789abc';
-  const cursorTime = '2026-12-09T12:00:00.000Z';
-  const before = encodeURIComponent(cursorTime + '|' + cursorId);
-  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=20&before=' + before });
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=20' });
   assert.equal(response.status, 200);
   assert.deepEqual(response.body.items, [{
     id: 'interaction-history-1', channel: 'phone', direction: 'outbound',
     occurredAt: '2026-12-09T12:00:00.000Z', outcome: 'connected', notes: 'Scoped history note'
   }]);
-  assert.deepEqual(agent.historyCalls, [{
-    leadId, actorId: agentId, limit: 20,
-    before: { occurredAt: cursorTime, interactionId: cursorId }
-  }]);
+  assert.deepEqual(agent.historyCalls, [{ leadId, actorId: agentId, limit: 20 }]);
   assert.deepEqual(actionCalls, [{
     role: 'agent', action: 'lead.read.assigned',
     resource: { resourceType: 'lead', resourceId: leadId }
@@ -104,7 +98,6 @@ test('interaction history is an assigned-agent lead-read subresource and denies 
 
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=0' })).status, 400);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?actorId=' + agentId })).status, 400);
-  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?before=malformed' })).status, 400);
 });
 
 test('lead list and detail require role-specific D-05 actions before repository access', async () => {

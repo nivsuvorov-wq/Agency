@@ -18,6 +18,17 @@ function parseCursor(value, kind) {
   return kind === 'lead' ? { receivedAt: timestamp, leadId: parts[1] } : { createdAt: timestamp, id: parts[1] };
 }
 
+function parseInteractionCursor(value) {
+  if (value === null) return null;
+  const separator = value.lastIndexOf('|');
+  if (separator <= 0) return undefined;
+  const occurredAt = value.slice(0, separator);
+  const interactionId = value.slice(separator + 1);
+  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$/.test(occurredAt) ||
+      !Number.isFinite(Date.parse(occurredAt)) || !UUID.test(interactionId)) return undefined;
+  return { occurredAt, interactionId };
+}
+
 async function canReadLead(principal, authorizeAction) {
   const action = principal?.role === 'manager' ? 'lead.read.agency' : 'lead.read.assigned';
   try {
@@ -238,11 +249,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (interactionMatch) {
         if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
         if (method === 'GET') {
-          for (const key of url.searchParams.keys()) {
-            if (key !== 'limit') return fail(400, 'invalid_query');
-          }
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['limit', 'before'].includes(key)) ||
+              new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
           const limit = parseLimit(url.searchParams.get('limit'));
-          if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_limit');
+          const before = parseInteractionCursor(url.searchParams.get('before'));
+          if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50 || before === undefined) return fail(400, 'invalid_limit_or_cursor');
           if (principal.role !== 'agent') return fail(403, 'forbidden');
           let readAllowed = false;
           try {
@@ -256,7 +268,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             return fail(404, 'not_found');
           }
           const items = await crmRepository.listInteractionsForAssignedLead({
-            leadId: interactionMatch[1], actorId: principal.userId, limit
+            leadId: interactionMatch[1], actorId: principal.userId, limit, before
           });
           if (items === null) return fail(404, 'not_found');
           return json(200, { items });

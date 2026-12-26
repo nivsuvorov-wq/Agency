@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, bootstrapRequestSequence: 0, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, assignmentRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, bootstrapRequestSequence: 0, view: 'leads', leads: [], tasks: [], selectedLead: null, interactionItems: [], interactionBefore: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, interactionRequestSequence: 0, selectedLeadRequestSequence: 0, taskRequestSequence: 0, workloadRequestSequence: 0, assignmentRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -157,6 +157,8 @@ function crmRenderWorkload() {
 function crmRenderLeadDetail(lead) {
   const main = document.querySelector('#crmMain');
   const manager = crmState.user?.role === 'manager';
+  crmState.interactionItems = [];
+  crmState.interactionBefore = null;
   main.innerHTML = `
     <div class="crm-heading"><div><p class="crm-eyebrow">КАРТОЧКА ЛИДА</p><h1>${crmEscape(crmLeadLabel(lead))}</h1><p>Поступил ${crmEscape(crmDate(lead.received_at))}</p></div><button class="crm-button crm-secondary" data-crm-back>К списку</button></div>
     <section class="crm-panel crm-detail-grid">
@@ -365,32 +367,57 @@ async function crmOpenLead(id) {
   }
 }
 
-async function crmLoadInteractions(leadId) {
+function crmRenderInteractions(target) {
+  if (!crmState.interactionItems.length) {
+    target.innerHTML = '<p class="crm-footnote">Взаимодействий пока нет.</p>';
+    return;
+  }
+  const channels = { phone: 'Телефон', messenger: 'Мессенджер', email: 'Email', meeting: 'Встреча', other: 'Другое' };
+  const directions = { inbound: 'Входящее', outbound: 'Исходящее', internal: 'Внутреннее' };
+  target.innerHTML = crmState.interactionItems.map(item =>
+    '<article class="crm-interaction-entry"><div class="crm-interaction-meta"><strong>' +
+    crmEscape(channels[item.channel] || item.channel) + ' · ' + crmEscape(directions[item.direction] || item.direction) +
+    '</strong><time>' + crmEscape(crmDate(item.occurredAt)) + '</time></div>' +
+    '<p class="crm-interaction-outcome">' + crmEscape(item.outcome || 'Без указанного результата') + '</p>' +
+    (item.notes ? '<p class="crm-interaction-notes">' + crmEscape(item.notes) + '</p>' : '') +
+    '</article>'
+  ).join('') + (crmState.interactionBefore
+    ? '<button type="button" class="crm-button crm-secondary" data-crm-more-interactions>Загрузить ещё</button>'
+    : '');
+}
+
+async function crmLoadInteractions(leadId, { append = false } = {}) {
   const target = document.querySelector('#crmInteractionTimeline');
   if (!target || crmState.user?.role !== 'agent') return;
   const requestSequence = ++crmState.interactionRequestSequence;
-  target.textContent = 'Загружаем историю…';
+  if (!append) {
+    crmState.interactionItems = [];
+    crmState.interactionBefore = null;
+    target.textContent = 'Загружаем историю…';
+  }
+  const before = append ? crmState.interactionBefore : null;
+  const query = new URLSearchParams({ limit: '50' });
+  if (before) query.set('before', before);
+  const moreButton = target.querySelector('[data-crm-more-interactions]');
+  if (moreButton) moreButton.disabled = true;
   try {
-    const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions?limit=100');
+    const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions?' + query.toString());
     if (requestSequence !== crmState.interactionRequestSequence || crmState.selectedLead?.lead_id !== leadId) return;
     const items = Array.isArray(data.items) ? data.items : [];
-    if (!items.length) {
-      target.innerHTML = '<p class="crm-footnote">Взаимодействий пока нет.</p>';
-      return;
-    }
-    const channels = { phone: 'Телефон', messenger: 'Мессенджер', email: 'Email', meeting: 'Встреча', other: 'Другое' };
-    const directions = { inbound: 'Входящее', outbound: 'Исходящее', internal: 'Внутреннее' };
-    target.innerHTML = items.map(item =>
-      '<article class="crm-interaction-entry"><div class="crm-interaction-meta"><strong>' +
-      crmEscape(channels[item.channel] || item.channel) + ' · ' + crmEscape(directions[item.direction] || item.direction) +
-      '</strong><time>' + crmEscape(crmDate(item.occurredAt)) + '</time></div>' +
-      '<p class="crm-interaction-outcome">' + crmEscape(item.outcome || 'Без указанного результата') + '</p>' +
-      (item.notes ? '<p class="crm-interaction-notes">' + crmEscape(item.notes) + '</p>' : '') +
-      '</article>'
-    ).join('');
+    crmState.interactionItems = append ? [...crmState.interactionItems, ...items] : items;
+    crmState.interactionBefore = items.length === 50 ? (items[items.length - 1].cursor || null) : null;
+    crmRenderInteractions(target);
   } catch (failure) {
     if (requestSequence === crmState.interactionRequestSequence && crmState.selectedLead?.lead_id === leadId) {
-      target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>';
+      if (append) {
+        crmRenderInteractions(target);
+        const error = document.createElement('p');
+        error.className = 'crm-inline-error';
+        error.textContent = failure.message;
+        target.append(error);
+      } else {
+        target.innerHTML = '<p class="crm-inline-error">' + crmEscape(failure.message) + '</p>';
+      }
     }
   }
 }
@@ -614,6 +641,8 @@ function crmResetAfterLogout() {
   crmState.view = 'leads';
   crmState.leads = [];
   crmState.tasks = [];
+  crmState.interactionItems = [];
+  crmState.interactionBefore = null;
   crmState.agents = [];
   crmState.selectedLead = null;
   crmState.leadBefore = null;
@@ -642,6 +671,7 @@ crmRoot?.addEventListener('click', async event => {
       return crmRenderLeads();
     }
     if (event.target.closest('[data-crm-more-leads]')) return await crmLoadLeads({ append: true });
+    if (event.target.closest('[data-crm-more-interactions]')) return await crmLoadInteractions(crmState.selectedLead.lead_id, { append: true });
     if (event.target.closest('[data-crm-more-tasks]')) return await crmLoadTasks({ append: true });
     if (event.target.closest('[data-crm-assignment-preview]')) return await crmAssignmentPreview();
     if (event.target.closest('[data-crm-assignment-refresh]')) return await crmAssignmentPreview();

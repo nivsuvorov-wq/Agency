@@ -32,6 +32,19 @@ function optionalText(value, name, max) {
   if (typeof value !== 'string' || value.length > max) throw badInput(`invalid_${name}`);
   return value.trim();
 }
+
+function interactionCursor(value) {
+  if (value == null) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw badInput('invalid_interaction_cursor');
+  const occurredAt = value.occurredAt;
+  const interactionId = value.interactionId;
+  if (typeof occurredAt !== 'string' ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$/.test(occurredAt) ||
+      !Number.isFinite(Date.parse(occurredAt)) || typeof interactionId !== 'string' || !UUID.test(interactionId)) {
+    throw badInput('invalid_interaction_cursor');
+  }
+  return { occurredAt, interactionId: interactionId.toLowerCase() };
+}
 function validDate(value, name) {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) throw badInput(`invalid_${name}`);
@@ -131,10 +144,11 @@ export function createCrmRepository(pool) {
         client.release();
       }
     },
-    async listInteractionsForAssignedLead({ leadId: leadIdValue, actorId: actorIdValue, limit = 50 }) {
+    async listInteractionsForAssignedLead({ leadId: leadIdValue, actorId: actorIdValue, limit = 50, before: beforeValue = null }) {
       const leadId = requiredUuid(leadIdValue, 'lead_id');
       const actorId = requiredUuid(actorIdValue, 'actor_id');
-      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw badInput('invalid_interaction_limit');
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw badInput('invalid_interaction_limit');
+      const before = interactionCursor(beforeValue);
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
@@ -155,12 +169,20 @@ export function createCrmRepository(pool) {
           return null;
         }
         const result = await client.query(
-          `SELECT id, channel, direction, occurred_at, outcome, notes, created_at
-             FROM key_interactions
-            WHERE lead_id=$1
-            ORDER BY occurred_at DESC, id DESC
-            LIMIT $2`,
-          [leadId, limit]
+          before
+            ? `SELECT id, channel, direction, occurred_at, outcome, notes, created_at,
+                      to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_occurred_at
+                 FROM key_interactions
+                WHERE lead_id=$1 AND (occurred_at, id) < ($2::timestamptz, $3::uuid)
+                ORDER BY occurred_at DESC, id DESC
+                LIMIT $4`
+            : `SELECT id, channel, direction, occurred_at, outcome, notes, created_at,
+                      to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_occurred_at
+                 FROM key_interactions
+                WHERE lead_id=$1
+                ORDER BY occurred_at DESC, id DESC
+                LIMIT $2`,
+          before ? [leadId, before.occurredAt, before.interactionId, limit] : [leadId, limit]
         );
         await client.query('COMMIT');
         return result.rows.map(row => ({
@@ -170,7 +192,8 @@ export function createCrmRepository(pool) {
           occurredAt: row.occurred_at,
           outcome: row.outcome,
           notes: row.notes,
-          createdAt: row.created_at
+          createdAt: row.created_at,
+          ...(row.cursor_occurred_at ? { cursor: `${row.cursor_occurred_at}|${row.id}` } : {})
         }));
       } catch (error) {
         await client.query('ROLLBACK').catch(() => {});

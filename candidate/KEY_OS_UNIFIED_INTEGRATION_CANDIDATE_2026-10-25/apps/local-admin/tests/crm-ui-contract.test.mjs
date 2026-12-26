@@ -97,7 +97,8 @@ test('assigned agents receive a scoped interaction timeline while manager detail
   assert.match(workspace, /interactionBefore: null/);
   assert.match(workspace, /data-crm-more-interactions/);
   assert.match(workspace, /crmLoadInteractions\\(crmState\\.selectedLead\\.lead_id, \\{ append: true \\}\\)/);
-  assert.match(workspace, /\/interactions\?limit=100/);
+  assert.match(workspace, /limit: '50'/);
+  assert.match(workspace, /\/interactions\?/);
   assert.match(workspace, /crmState\.user\?\.role !== 'agent'/);
   assert.match(workspace, /crmEscape\(item\.notes\)/);
   assert.match(workspace, /crmEscape\(item\.outcome/);

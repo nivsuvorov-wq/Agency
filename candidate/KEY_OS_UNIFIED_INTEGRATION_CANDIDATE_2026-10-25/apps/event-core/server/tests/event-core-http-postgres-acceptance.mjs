@@ -527,7 +527,8 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     const firstHistory = await firstHistoryResponse.json();
     assert.equal(firstHistory.items.length, 50, 'first interaction-history page is bounded to 50 rows');
     const lastFirstPage = firstHistory.items.at(-1);
-    const cursor = encodeURIComponent(lastFirstPage.occurredAt + '|' + lastFirstPage.id);
+    assert.match(lastFirstPage.cursor, /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z\\|[0-9a-f-]{36}$/i);
+    const cursor = encodeURIComponent(lastFirstPage.cursor);
     const secondHistoryResponse = await fetch(
       baseUrl + `/api/crm/leads/${assignedLeadId}/interactions?limit=50&before=${cursor}`,
       { headers: { cookie: agentSession.cookie } }
