@@ -87,7 +87,7 @@ function crmRenderLeadDetail(lead) {
   const main = document.querySelector('#crmMain');
   const manager = crmState.user?.role === 'manager';
   main.innerHTML = `
-    <div class="crm-heading"><div><p class="crm-eyebrow">КАРТОЧКА ЛИДА</p><h1>${crmEscape(crmLeadLabel({ ...lead, contact_name: contact?.name }))}</h1><p>Поступил ${crmEscape(crmDate(lead.received_at))}</p></div><button class="crm-button crm-secondary" data-crm-back>К списку</button></div>
+    <div class="crm-heading"><div><p class="crm-eyebrow">КАРТОЧКА ЛИДА</p><h1>${crmEscape(crmLeadLabel(lead))}</h1><p>Поступил ${crmEscape(crmDate(lead.received_at))}</p></div><button class="crm-button crm-secondary" data-crm-back>К списку</button></div>
     <section class="crm-panel crm-detail-grid">
       <div><span>Статус</span><strong>${crmEscape(lead.status || '—')}</strong></div>
       <div><span>Квалификация</span><strong>${crmEscape(lead.qualification_status || '—')}</strong></div>
