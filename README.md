@@ -49,3 +49,5 @@ KEY OS фиксирует работу агентства и подтвержд�
 ## Примечание о машиночитаемом manifest — 2026-12-25
 
 The Source Manifest was refreshed at G258. Its top-level `audited_commit` is `c6ef58d57b23cad9da498759f5e6de2fd9e210c9`; its `application_source_baseline` remains `fddd19701a41068b49a26817a152bf54bed7c2a2` because the G257→G258 delta contains documentation-only commits. The nested file-count inventory remains tied to its separately recorded historical inventory snapshot (`72e5ef21f75249964b3e4886cd75f3002c5bab97`), not a newly generated live tree census. G258 also records current branch/PR comparison metadata. The manifest is a dated snapshot, not a live generated view, and it does not record test execution or runtime/browser acceptance. For present task order use Release Control; for repository/PR provenance use Repository Cleanup Inventory and Branch Inventory; for current source wiring use Implementation Catalog and exact current-main reads.
+
+- [Инженерный цикл разработки и тестирования](docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md) — уровни проверок, параллельный CI, диагностика ошибок и метрики.
