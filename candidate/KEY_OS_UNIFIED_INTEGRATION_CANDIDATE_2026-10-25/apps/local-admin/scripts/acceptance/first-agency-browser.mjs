@@ -257,6 +257,14 @@ try {
   assert.equal(manualLeadWrites[0].contact.name, 'Browser Created Lead');
   assert.equal(manualLeadWrites[0].contact.phone, '+7 900 000-00-09');
   assert.equal(manualLeadWrites[0].contact.email, 'browser-created@example.test');
+  await managerPage.locator('[data-crm-view="workload"]').click();
+  await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
+  const initialWorkload = await managerPage.locator('#crmMain').innerText();
+  assert.match(initialWorkload, /Всего лидов\\s+2/);
+  assert.match(initialWorkload, /Без ответственного\\s+2/);
+  assert.match(initialWorkload, /Provisioned Agent 02/);
+  await managerPage.locator('[data-crm-view="leads"]').click();
+  await managerPage.locator('[data-crm-lead="' + leadId + '"]').waitFor({ state: 'visible' });
   await managerPage.locator('[data-crm-lead="' + leadId + '"]').click();
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor();
 
@@ -279,6 +287,11 @@ try {
   assert.equal(assignmentResponse.status(), 201, 'manager assignment must return the created assignment status');
   await managerPage.getByRole('heading', { name: 'Квартира, две комнаты' }).waitFor({ state: 'visible' });
   assert.equal(assignmentWrites.length, 1, 'manager assignment must reach the Event Core BFF path');
+  await managerPage.locator('[data-crm-view="workload"]').click();
+  await managerPage.getByRole('heading', { name: 'Нагрузка по лидам' }).waitFor();
+  const assignedWorkload = await managerPage.locator('#crmMain').innerText();
+  assert.match(assignedWorkload, /Provisioned Agent 02/);
+  assert.match(assignedWorkload, /Без ответственного\\s+1/);
 
   const agentContext = await browser.newContext();
   const agentPage = await agentContext.newPage();
