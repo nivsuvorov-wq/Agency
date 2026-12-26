@@ -17,8 +17,10 @@ This is a real active-path gap, not a legacy Source Tree issue. The selected sco
 
 - `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs`: `recordInteractionAndCreateTask` validates task title/due date as mandatory, writes one interaction + one task + two audit events, and verifies all three records on idempotent replay.
 - `.../apps/event-core/server/src/crm-http.mjs`: `POST /api/crm/leads/:id/interactions` strict allowlist requires `nextTask`; trusted actor/contact are derived server-side; named action, CSRF/Origin verification and assigned-lead read are checked before write.
-- `.../apps/local-admin/public/app.js`: `crmInteractionForm` requires a next-contact date and task title and always sends `nextTask`.
-- `.../apps/event-core/server/tests/crm-repository.test.mjs`, `crm-http.test.mjs`, and `.../apps/local-admin/tests/crm-ui-request-sequence.test.mjs`: focused command, HTTP, idempotency, privacy and UI request-sequence tests exist and are the correct test homes.
+- `.../apps/local-admin/public/crm-ui.js`: the authenticated first-slice workspace loads this file from `index.html`; its `crmInteractionForm` required a next task and always sent `nextTask`. The separate `app.js` is the legacy demo shell and is not the authenticated first-slice UI.
+- `.../apps/event-core/server/tests/crm-repository.test.mjs` and `crm-http.test.mjs`: focused command, HTTP, idempotency and privacy test homes.
+- `.../apps/local-admin/tests/crm-ui-contract.test.mjs`: authenticated workspace UI contract test home.
+- Implementation correction: an initial attempt modified the legacy demo `app.js` and its request-sequence tests. That was identified by tracing `index.html`, then fully reverted. The feature was implemented in the actual authenticated `crm-ui.js`; no legacy demo behavior remains changed.
 - `docs/operations/KEY_OS_BUYER_OPERATING_PROCESS_DRAFT_v0.1.md` §1: every meaningful interaction ends with a next step or explicit no-next-action reason.
 
 ## 3. Contract selected for the bounded pilot
@@ -36,10 +38,10 @@ For the no-task shape, the transaction inserts one interaction and one interacti
 
 ## 4. Skills / engineering methods
 
-- **TDD / test-first:** add repository characterization for no-task success, missing reason rejection, no task/audit side effects, and exact idempotent replay; add HTTP allowlist/mutual-exclusion tests; add UI contract assertions. Preserve all existing task-required behavior and tests.
+- **TDD / test-first:** repository characterization covers no-task success, missing reason rejection, no task/audit side effects and exact idempotent replay; HTTP tests cover allowlist/mutual-exclusion; authenticated `crm-ui-contract.test.mjs` asserts the optional-follow-up form and mandatory reason. Preserve the existing task-backed behavior.
 - **API design principles:** retain a closed request schema and mutually exclusive command variants; validate on the server; do not infer absence of a task from omitted/empty UI fields; return a clear validation error.
 - **Systematic debugging:** trace one command through UI → BFF → HTTP → trusted scope → repository transaction → audit/replay; use exact CI diagnostics rather than editing unrelated legacy tests.
-- **Post-patch validation:** exact-head focused CRM fast lane, Local Admin UI contract, PostgreSQL 16 Event Core acceptance and Chromium first-slice acceptance. No claim of pass until the exact commit's workflow result is read.
+- **Post-patch validation:** exact-head focused CRM fast lane, authenticated Local Admin UI contract, PostgreSQL 16 Event Core acceptance and Chromium first-slice acceptance. No claim of pass until the exact code head's workflow result is read.
 
 These methods are applied manually in the current connector workflow; no external skill package is claimed installed or executed.
 
@@ -69,4 +71,4 @@ No dependency, donor code, migration or new table is added.
 - Authorization, CSRF/Origin, lead lock, closed-lead and privacy guarantees remain intact.
 - Exact-head focused and impacted regression CI is read before declaring acceptance.
 
-**Decision:** ADAPT the existing command and interaction form. Do not fork a donor, add a dependency, add a migration, or expand the product scope.
+**Decision:** ADAPT the existing command and authenticated `crm-ui.js` interaction form. Do not modify the legacy demo shell, fork a donor, add a dependency, add a migration, or expand the product scope.
