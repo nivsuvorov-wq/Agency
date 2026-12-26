@@ -584,6 +584,8 @@ function catalogFields(kind,item={}){
   return fields.join('');
 }
 function invalidateCrmWorkspaceReadRequests(nextSection) {
+  crmLeadListLoadSequence += 1;
+  crmState.loadingMoreLeads = false;
   const catalog = crmState.catalog;
   catalog.requestSequence += 1;
   catalog.loading = false;
@@ -685,8 +687,7 @@ async function loadCrmWorkspace() {
     if (!['agent', 'manager'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
     } else {
-      const leads = await crmRequest('/api/crm/leads?limit=50');
-      crmState.leads = Array.isArray(leads.items) ? leads.items : [];
+      await loadCrmLeads({ append: false, render: false });
       if (crmState.user.role === 'manager') {
         const agents = await crmRequest('/api/crm/agents?limit=100');
         crmState.agents = Array.isArray(agents.items) ? agents.items : [];
