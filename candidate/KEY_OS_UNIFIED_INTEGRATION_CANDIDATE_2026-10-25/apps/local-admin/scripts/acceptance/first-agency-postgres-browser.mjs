@@ -149,7 +149,16 @@ try {
   })).status, leadId);
   assert.equal(missingCsrfStatus, 403, 'manager assignment mutation without the CSRF header must be rejected');
 
+  const assignmentPreviewResponsePromise = managerPage.waitForResponse(response =>
+    response.url().endsWith('/api/crm/leads/' + leadId + '/assignment') &&
+    response.request().method() === 'GET'
+  );
   await managerPage.locator('[data-crm-assignment-preview]').click();
+  const assignmentPreviewResponse = await assignmentPreviewResponsePromise;
+  const assignmentPreviewBody = await assignmentPreviewResponse.json();
+  assert.equal(assignmentPreviewResponse.status(), 200, 'manager assignment preview must be available');
+  assert.ok(Number.isSafeInteger(assignmentPreviewBody.item?.leadVersion) && assignmentPreviewBody.item.leadVersion >= 1,
+    'assignment preview must expose a positive lead version: ' + JSON.stringify(assignmentPreviewBody));
   const firstAssignmentForm = managerPage.locator('#crmAssignForm');
   await firstAssignmentForm.waitFor({ state: 'visible' });
   await firstAssignmentForm.locator('[name="targetAgentId"]').selectOption({ label: 'Provisioned Agent 02' });
@@ -161,7 +170,11 @@ try {
   );
   await firstAssignmentForm.locator('button[type="submit"]').click();
   const firstAssignmentResponse = await firstAssignmentResponsePromise;
-  assert.equal(firstAssignmentResponse.status(), 201, 'Event Core must accept the manager assignment');
+  const firstAssignmentResponseBody = await firstAssignmentResponse.text();
+  assert.equal(firstAssignmentResponse.status(), 201,
+    'Event Core must accept the manager assignment; response=' + firstAssignmentResponseBody +
+    '; preview=' + JSON.stringify(assignmentPreviewBody.item) +
+    '; request=' + firstAssignmentResponse.request().postData());
   const persistedAssignment = await managerPage.evaluate(async id => {
     const response = await fetch('/api/crm/leads/' + encodeURIComponent(id) + '/assignment', {
       method: 'GET', cache: 'no-store', credentials: 'same-origin'
