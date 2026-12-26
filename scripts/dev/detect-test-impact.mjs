@@ -54,11 +54,11 @@ function changedPaths(base, head) {
   if (!head || !base) throw new Error('diff_base_and_head_required');
   if (/^0+$/.test(base)) {
     return execFileSync('git', ['diff-tree', '--root', '--no-commit-id', '--name-only', '-r', head], { encoding: 'utf8' })
-      .split(/\\r?\\n/)
+      .split(/\r?\n/)
       .filter(Boolean);
   }
-  return execFileSync('git', ['diff', '--name-only', `${base}...${head}`], { encoding: 'utf8' })
-    .split(/\\r?\\n/)
+  return execFileSync('git', ['diff', '--name-only', base + '...' + head], { encoding: 'utf8' })
+    .split(/\r?\n/)
     .filter(Boolean);
 }
 
@@ -71,15 +71,15 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     impact = classifyChangedPaths(paths);
   } catch (error) {
     impact = { crm: true, provisioning: true, devcontainer: true, failSafe: true };
-    console.error(`Test impact detection failed; enabling all fast lanes: ${error.message}`);
+    console.error('Test impact detection failed; enabling all fast lanes: ' + error.message);
   }
 
   const output = [
-    `crm=${impact.crm}`,
-    `provisioning=${impact.provisioning}`,
-    `devcontainer=${impact.devcontainer}`
-  ].join('\\n') + '\\n';
+    'crm=' + impact.crm,
+    'provisioning=' + impact.provisioning,
+    'devcontainer=' + impact.devcontainer
+  ].join('\n') + '\n';
 
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);
-  process.stdout.write(JSON.stringify({ ...impact, changedPaths: paths }) + '\\n');
+  process.stdout.write(JSON.stringify({ ...impact, changedPaths: paths }) + '\n');
 }
