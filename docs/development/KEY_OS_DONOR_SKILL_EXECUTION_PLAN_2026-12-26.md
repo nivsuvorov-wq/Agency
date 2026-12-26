@@ -406,3 +406,17 @@ Execution is staged in `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PIL
 4. Pilot 4D: synthetic legacy collision preflight, migration-026 PostgreSQL 16 acceptance, writer/read parity and separately gated index retirement.
 
 The branch policy document is explicitly a candidate proposal, not owner approval. Candidate-only; no real client PII, production DB, index retirement, deployment or merge to main. Issue #33 stays open. Next action is Pilot 4A TDD; do not wire the helper alone.
+
+
+## 20. Fourth pilot — contact identity convergence, implementation update (2026-12-26)
+
+Pilot 4A and the compatible 4B first-slice read cutover are implemented on candidate branch head `ee64e66127ce1739c93c423ab095bb8c67d926b9`.
+
+- Both active intake paths (provider ingress and manager manual creation) now use the same transaction-capable contact identity helper. Every distinct submission receives a provisional contact; all phone/email match candidates are recorded for review; no silent attachment or merge occurs.
+- Provider submission and manual request idempotency remain separate. Exact retries replay; changed payloads conflict. Deterministic opaque identity locks serialize matching writes. Contact/points/lead/review rows commit or roll back together.
+- First-slice contact detail, lead list and direct lead detail read from canonical identity-root/point-value views. Existing agent ownership, manager agency scope, field-level response contracts and BFF boundaries are preserved.
+- Legacy unique indexes remain. No review route/UI, merge/unmerge, real-data migration, production deployment or index retirement has been enabled.
+- Focused identity unit/repository/migration tests and disposable PostgreSQL 16 acceptance passed. Event Core and Local Admin PG16 acceptance passed on Node 22.23.4/24/26; Chromium, CRM UI/BFF, credential lifecycle, provisioning, session, Argon2id and migration-runner lanes passed. Fast Feedback, Local Admin auth UI and compatibility audit passed. Broad Source Tree remains red in legacy/deferred unit/contract matrices; no gates/tests weakened.
+- Detailed evidence: `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md`.
+
+**Next:** Pilot 4D read-only synthetic legacy-collision preflight and migration/cutover proof, retaining legacy indexes. Pilot 4C review actions remain gated on the unresolved reviewer-permission and privacy policy in Issue #33. Do not silently promote candidate policy to owner approval.
