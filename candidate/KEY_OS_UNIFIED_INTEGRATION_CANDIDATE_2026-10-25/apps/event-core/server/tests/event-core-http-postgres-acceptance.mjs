@@ -300,7 +300,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(otherLeadRead.status, 404, 'agent must not open another agent\'s lead');
 
     const qualificationMissingCsrf = await postJson(
-      baseUrl, \`/api/crm/leads/\${assignedLeadId}/qualification\`,
+      baseUrl, `/api/crm/leads/${assignedLeadId}/qualification`,
       { qualificationStatus: 'disqualified', disqualificationReason: 'Wrong service scope' },
       { cookie: agentSession.cookie, method: 'PATCH' }
     );
@@ -313,17 +313,17 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(qualificationDeniedBefore.rows[0].disqualification_reason, '');
 
     const agentQualification = await postJson(
-      baseUrl, \`/api/crm/leads/\${assignedLeadId}/qualification\`,
+      baseUrl, `/api/crm/leads/${assignedLeadId}/qualification`,
       { qualificationStatus: 'disqualified', disqualificationReason: 'Запрос не соответствует профилю агентства' },
       { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
     );
     assert.equal(agentQualification.response.status, 200);
     assert.equal(agentQualification.payload?.item?.qualification_status, 'disqualified');
     const agentQualificationAudit = await pool.query(
-      \`SELECT event_type, before_state, after_state, request_id
+      `SELECT event_type, before_state, after_state, request_id
          FROM key_audit_events
         WHERE actor_id=$1 AND entity_type='lead' AND entity_id=$2
-          AND event_type='lead.qualification_changed'\`,
+          AND event_type='lead.qualification_changed'`,
       [agentId, assignedLeadId]
     );
     assert.equal(agentQualificationAudit.rowCount, 1);
@@ -337,7 +337,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.match(agentQualificationAudit.rows[0].request_id, /^[0-9a-f-]{36}$/i);
 
     const otherLeadQualification = await postJson(
-      baseUrl, \`/api/crm/leads/\${otherLeadId}/qualification\`,
+      baseUrl, `/api/crm/leads/${otherLeadId}/qualification`,
       { qualificationStatus: 'qualified', disqualificationReason: '' },
       { cookie: agentSession.cookie, csrf: agentSession.csrf, method: 'PATCH' }
     );
@@ -345,7 +345,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       'agent cannot qualify a lead assigned to another employee');
 
     const managerCorrection = await postJson(
-      baseUrl, \`/api/crm/leads/\${assignedLeadId}/qualification\`,
+      baseUrl, `/api/crm/leads/${assignedLeadId}/qualification`,
       { qualificationStatus: 'qualified', disqualificationReason: '' },
       { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
     );
@@ -361,9 +361,9 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(finalLeadState.rows[0].qualification_status, 'qualified');
     assert.equal(finalLeadState.rows[0].disqualification_reason, '');
     const managerQualificationAudit = await pool.query(
-      \`SELECT count(*)::int AS n FROM key_audit_events
+      `SELECT count(*)::int AS n FROM key_audit_events
         WHERE actor_id=$1 AND entity_type='lead' AND entity_id=$2
-          AND event_type='lead.qualification_changed'\`,
+          AND event_type='lead.qualification_changed'`,
       [managerId, assignedLeadId]
     );
     assert.equal(managerQualificationAudit.rows[0].n, 1);
