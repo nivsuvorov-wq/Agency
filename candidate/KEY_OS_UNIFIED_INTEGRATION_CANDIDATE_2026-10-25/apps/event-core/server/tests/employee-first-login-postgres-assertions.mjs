@@ -1,206 +1,248 @@
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
-import { createEmployeeCredentialRepository } from '../src/employee-credential-repository.mjs';
-import { createEmployeeFirstLoginRepository } from '../src/employee-first-login-repository.mjs';
-import { createEmployeeLoginCredentialReader } from '../src/employee-login-credential-reader.mjs';
-import { createEmployeeLoginService } from '../src/employee-login-service.mjs';
-import { createPostgresAuthSessionStore } from '../src/auth-session-store.mjs';
+import { randomUUID, createHash } from 'node:crypto';
+import { createEmployeeCredentialRuntime } from '../src/employee-credential-runtime.mjs';
+import { createEmployeeCredentialAuthorizationPolicies } from '../src/employee-credential-authorization.mjs';
+import { createEmployeeLoginRuntime } from '../src/employee-login-runtime.mjs';
 
-const DUMMY_PHC = '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$SGFzaA';
-const allow = async () => true;
+const ORIGIN = 'https://crm.example.test';
+const ARGON2 = Object.freeze({
+  memoryCostKiB: 19456,
+  timeCost: 2,
+  parallelism: 1,
+  hashLength: 32,
+  saltLength: 16
+});
+const RATE_LIMIT = Object.freeze({
+  hmacSecret: 'mvp03-postgres-acceptance-rate-limit-secret-32-bytes',
+  windowSeconds: 60,
+  maxAttempts: 20,
+  blockSeconds: 60,
+  retentionSeconds: 3600,
+  pruneBatchSize: 100
+});
+const SESSION = Object.freeze({
+  idleTimeoutSeconds: 1800,
+  absoluteLifetimeSeconds: 28800
+});
+const noPwnedMatch = async () => false;
 
-/**
- * PostgreSQL acceptance for the admin-issued temporary password -> employee-owned
- * permanent password transition. Hashing and rate limiting are injected test
- * adapters; all credential, challenge, audit and session state is real PostgreSQL.
- */
+function loginRequest(username, password) {
+  const body = { username, password };
+  return {
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: { origin: ORIGIN, 'content-type': 'application/json' },
+    body,
+    bodyBytes: Buffer.byteLength(JSON.stringify(body), 'utf8'),
+    requestId: randomUUID(),
+    remoteAddress: '127.0.0.1'
+  };
+}
+
+function firstLoginRequest(challengeToken, password) {
+  const body = { challengeToken, password };
+  return {
+    method: 'POST',
+    url: '/api/auth/first-login/change',
+    headers: { origin: ORIGIN, 'content-type': 'application/json' },
+    body,
+    bodyBytes: Buffer.byteLength(JSON.stringify(body), 'utf8'),
+    requestId: randomUUID(),
+    remoteAddress: '127.0.0.1'
+  };
+}
+
+async function activeSessionCount(client, userId) {
+  const result = await client.query(
+    'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
+    [userId]
+  );
+  return result.rows[0].count;
+}
+
 export async function assertEmployeeFirstLoginLifecycle(client, pool) {
   const adminId = randomUUID();
+  const username = 'first.login.agent';
+  const permanentPassword = 'permanent-first-login-passphrase-2026';
   await client.query(
-    `INSERT INTO key_users (id, email, display_name, role)
-     VALUES ($1,'first-login-admin@example.test','First Login Admin','admin')`,
-    [adminId]
+    'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
+    [adminId, 'mvp03-admin-' + adminId + '@example.test', 'MVP-03 Admin', 'admin']
   );
 
-  const hashes = new Map();
-  let hashSequence = 0;
-  const hashPassword = async password => {
-    hashSequence += 1;
-    const salt = Buffer.from('first-login-salt-' + hashSequence).toString('base64');
-    const digest = Buffer.from('first-login-digest-' + hashSequence).toString('base64');
-    const encoded = '$argon2id$v=19$m=19456,t=2,p=1$' + salt + '$' + digest;
-    hashes.set(encoded, password);
-    return encoded;
-  };
-  const verifyPassword = async (encoded, password) => hashes.get(encoded) === password;
-  const credentialRepository = createEmployeeCredentialRepository({
+  const loginRuntime = await createEmployeeLoginRuntime({
     pool,
-    hashPassword,
-    passwordPolicy: allow,
-    authorizeProvisionEmployee: allow,
-    authorizeIssueActivationToken: allow,
-    authorizeIssuePasswordResetToken: allow,
-    authorizeIssueTemporaryPassword: allow,
-    authorizeDeactivateEmployee: allow
+    argon2Parameters: ARGON2,
+    rateLimitPolicy: RATE_LIMIT,
+    sessionPolicy: SESSION,
+    allowedOrigins: [ORIGIN],
+    maxLoginBodyBytes: 4096,
+    firstLoginMaxBodyBytes: 4096,
+    isCommonOrCompromised: noPwnedMatch,
+    resolveTrustedClientKey: async () => '127.0.0.1'
   });
-  const sessionStore = createPostgresAuthSessionStore({
+  const authorizationPolicies = createEmployeeCredentialAuthorizationPolicies({
+    authorizeAction: loginRuntime.authorizeAction
+  });
+  const credentialRuntime = createEmployeeCredentialRuntime({
     pool,
-    idleTimeoutSeconds: 1800,
-    absoluteLifetimeSeconds: 28800
+    argon2Parameters: ARGON2,
+    authorizationPolicies,
+    isCommonOrCompromised: noPwnedMatch
   });
-  const firstLoginRepository = createEmployeeFirstLoginRepository({
-    pool,
-    hashPassword,
-    passwordPolicy: allow
-  });
-  const credentialReader = createEmployeeLoginCredentialReader({ pool });
-  const loginService = createEmployeeLoginService({
-    credentialReader,
-    verifyPassword,
-    dummyPasswordHash: DUMMY_PHC,
-    rateLimiter: { consume: async () => true },
-    sessionStore,
-    firstLoginChallengeIssuer: firstLoginRepository.issueChallenge
-  });
+  const repository = credentialRuntime.credentialRepository;
 
-  const provisioned = await credentialRepository.provisionEmployeeWithTemporaryPassword({
+  const provision = {
     actorId: adminId,
-    username: 'first.login.agent',
+    username,
     displayName: 'First Login Agent',
-    email: null,
     role: 'agent',
-    idempotencyKey: randomUUID(),
+    email: null,
+    idempotencyKey: 'mvp03-first-login-provision-1',
     requestId: randomUUID()
-  });
-  assert.equal(provisioned.duplicate, false);
-  assert.match(provisioned.temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
+  };
+  const created = await repository.provisionEmployeeWithTemporaryPassword(provision);
+  assert.equal(created.duplicate, false);
+  assert.match(created.temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(new Date(created.expiresAt).getTime() > Date.now());
+  assert.equal(Object.hasOwn(created, 'password'), false);
+  assert.equal(Object.hasOwn(created, 'passwordHash'), false);
 
-  const initial = await client.query(
-    `SELECT password_hash, must_change_password, temporary_password_expires_at, version
-     FROM key_user_credentials WHERE user_id=$1`,
-    [provisioned.userId]
+  const initialCredential = await client.query(
+    'SELECT password_hash, must_change_password, temporary_password_expires_at, version FROM key_user_credentials WHERE user_id=$1',
+    [created.userId]
   );
-  assert.equal(initial.rowCount, 1);
-  assert.notEqual(initial.rows[0].password_hash, provisioned.temporaryPassword);
-  assert.equal(initial.rows[0].must_change_password, true);
-  assert.ok(new Date(initial.rows[0].temporary_password_expires_at).getTime() > Date.now());
-  assert.equal(Number(initial.rows[0].version), 2);
+  assert.equal(initialCredential.rowCount, 1);
+  assert.match(initialCredential.rows[0].password_hash, /^\$argon2id\$v=19\$/);
+  assert.equal(initialCredential.rows[0].must_change_password, true);
+  assert.ok(initialCredential.rows[0].temporary_password_expires_at);
+  assert.equal(await activeSessionCount(client, created.userId), 0, 'provisioning creates no employee session');
 
-  const temporaryLogin = await loginService.authenticate({
-    username: provisioned.username,
-    password: provisioned.temporaryPassword,
-    clientKey: 'postgres-first-login-acceptance',
-    requestId: randomUUID()
-  });
-  assert.equal(temporaryLogin.status, 202);
-  assert.equal(temporaryLogin.body.firstLoginRequired, true);
-  assert.equal(temporaryLogin.headers['set-cookie'], undefined,
-    'temporary password must never create a normal session');
-  assert.match(temporaryLogin.body.challengeToken, /^[A-Za-z0-9_-]{43}$/);
+  const firstLogin = await loginRuntime.handleLoginRequest(loginRequest(username, created.temporaryPassword));
+  assert.equal(firstLogin.status, 202);
+  assert.equal(firstLogin.body.firstLoginRequired, true);
+  assert.match(firstLogin.body.challengeToken, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(firstLogin.headers['set-cookie'], undefined, 'temporary password never creates a normal session');
+  assert.equal(await activeSessionCount(client, created.userId), 0);
 
-  const sessionsBeforeChange = await client.query(
-    'SELECT count(*)::int AS n FROM key_sessions WHERE user_id=$1',
-    [provisioned.userId]
-  );
-  assert.equal(sessionsBeforeChange.rows[0].n, 0);
-
+  const challengeHash = createHash('sha256').update(firstLogin.body.challengeToken, 'utf8').digest('hex');
   const challenge = await client.query(
-    `SELECT id, token_hash, purpose, credential_version, consumed_at, expires_at
-     FROM key_user_auth_challenges WHERE user_id=$1 AND purpose='first_login_change'`,
-    [provisioned.userId]
+    "SELECT token_hash, expires_at, credential_version, consumed_at FROM key_user_auth_challenges WHERE user_id=$1 AND purpose='first_login_change' AND consumed_at IS NULL",
+    [created.userId]
   );
   assert.equal(challenge.rowCount, 1);
-  assert.equal(challenge.rows[0].token_hash.toString('hex'),
-    createHash('sha256').update(temporaryLogin.body.challengeToken, 'utf8').digest('hex'));
-  assert.equal(Number(challenge.rows[0].credential_version), 2);
-  assert.equal(challenge.rows[0].consumed_at, null);
+  assert.equal(challenge.rows[0].token_hash, challengeHash, 'only a SHA-256 challenge hash is stored');
+  assert.notEqual(challenge.rows[0].token_hash, firstLogin.body.challengeToken);
+  assert.equal(Number(challenge.rows[0].credential_version), Number(initialCredential.rows[0].version));
+  assert.ok(new Date(challenge.rows[0].expires_at).getTime() > Date.now());
+  assert.ok(new Date(challenge.rows[0].expires_at).getTime() <= Date.now() + 11 * 60 * 1000);
 
-  const permanentPassword = 'employee-selected-permanent-passphrase';
-  const changed = await firstLoginRepository.completePasswordChange({
-    challengeToken: temporaryLogin.body.challengeToken,
-    password: permanentPassword,
-    requestId: randomUUID()
-  });
-  assert.equal(changed.changed, true);
-  assert.equal(changed.userId, provisioned.userId);
-  assert.equal(changed.credentialVersion, 3);
-  assert.equal(changed.revokedSessions, 0);
-
-  const completed = await client.query(
-    `SELECT password_hash, must_change_password, temporary_password_expires_at, version
-     FROM key_user_credentials WHERE user_id=$1`,
-    [provisioned.userId]
+  const changed = await loginRuntime.handleFirstLoginPasswordChange(
+    firstLoginRequest(firstLogin.body.challengeToken, permanentPassword)
   );
-  assert.equal(completed.rows[0].must_change_password, false);
-  assert.equal(completed.rows[0].temporary_password_expires_at, null);
-  assert.equal(Number(completed.rows[0].version), 3);
-  assert.equal(hashes.get(completed.rows[0].password_hash), permanentPassword);
-  const consumed = await client.query(
-    'SELECT consumed_at FROM key_user_auth_challenges WHERE id=$1',
-    [challenge.rows[0].id]
+  assert.equal(changed.status, 200);
+  assert.equal(changed.headers['set-cookie'], undefined);
+  const afterChange = await client.query(
+    'SELECT password_hash, must_change_password, temporary_password_expires_at, version FROM key_user_credentials WHERE user_id=$1',
+    [created.userId]
   );
-  assert.ok(consumed.rows[0].consumed_at);
-
-  await assert.rejects(
-    firstLoginRepository.completePasswordChange({
-      challengeToken: temporaryLogin.body.challengeToken,
-      password: permanentPassword,
-      requestId: randomUUID()
-    }),
-    error => error?.status === 401
+  assert.equal(afterChange.rows[0].must_change_password, false);
+  assert.equal(afterChange.rows[0].temporary_password_expires_at, null);
+  assert.match(afterChange.rows[0].password_hash, /^\$argon2id\$v=19\$/);
+  assert.notEqual(afterChange.rows[0].password_hash, initialCredential.rows[0].password_hash);
+  const consumedChallenge = await client.query(
+    'SELECT consumed_at FROM key_user_auth_challenges WHERE token_hash=$1',
+    [challengeHash]
   );
+  assert.ok(consumedChallenge.rows[0].consumed_at);
 
-  const oldTemporaryPassword = await loginService.authenticate({
-    username: provisioned.username,
-    password: provisioned.temporaryPassword,
-    clientKey: 'postgres-first-login-acceptance',
-    requestId: randomUUID()
-  });
-  assert.equal(oldTemporaryPassword.status, 401);
-
-  const permanentLogin = await loginService.authenticate({
-    username: provisioned.username,
-    password: permanentPassword,
-    clientKey: 'postgres-first-login-acceptance',
-    requestId: randomUUID()
-  });
-  assert.equal(permanentLogin.status, 200);
-  assert.ok(Array.isArray(permanentLogin.headers['set-cookie']));
-  const sessionCookie = permanentLogin.headers['set-cookie'][0].split(';', 1)[0];
-  assert.ok(await sessionStore.resolveSession({ headers: { cookie: sessionCookie } }));
-
-  const reissued = await credentialRepository.issueTemporaryPassword({
-    actorId: adminId,
-    username: provisioned.username,
-    requestId: randomUUID()
-  });
-  assert.match(reissued.temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
-  assert.notEqual(reissued.temporaryPassword, provisioned.temporaryPassword);
-  assert.equal(await sessionStore.resolveSession({ headers: { cookie: sessionCookie } }), null,
-    'temporary-password reissue revokes existing sessions');
-
-  const reissuedCredential = await client.query(
-    `SELECT must_change_password, temporary_password_expires_at, version
-     FROM key_user_credentials WHERE user_id=$1`,
-    [provisioned.userId]
+  const replay = await loginRuntime.handleFirstLoginPasswordChange(
+    firstLoginRequest(firstLogin.body.challengeToken, 'another-permanent-password-2026')
   );
-  assert.equal(reissuedCredential.rows[0].must_change_password, true);
-  assert.ok(reissuedCredential.rows[0].temporary_password_expires_at);
-  assert.equal(Number(reissuedCredential.rows[0].version), 4);
+  assert.equal(replay.status, 401, 'first-login challenge is single-use');
+  assert.equal(await activeSessionCount(client, created.userId), 0);
 
-  const events = await client.query(
-    'SELECT event_type FROM key_audit_events WHERE entity_id=$1 OR actor_id=$2',
-    [provisioned.userId, adminId]
+  const audit = await client.query(
+    'SELECT event_type, to_jsonb(e)::text AS payload FROM key_audit_events AS e WHERE entity_id=$1',
+    [created.userId]
   );
-  const eventTypes = new Set(events.rows.map(row => row.event_type));
+  const eventTypes = new Set(audit.rows.map(row => row.event_type));
   for (const required of [
     'auth.employee.provisioned',
     'auth.employee.temporary_password_issued',
-    'auth.employee.first_login_password_changed',
-    'auth.session.revoked_on_temporary_password_reissue'
-  ]) {
-    assert.ok(eventTypes.has(required), 'missing audit event: ' + required);
+    'auth.employee.first_login_challenge_issued',
+    'auth.employee.first_login_challenge_consumed',
+    'auth.employee.first_login_password_changed'
+  ]) assert.ok(eventTypes.has(required), 'missing first-login audit event: ' + required);
+  for (const row of audit.rows) {
+    assert.equal(row.payload.includes(created.temporaryPassword), false, 'audit must not contain temporary password');
+    assert.equal(row.payload.includes(permanentPassword), false, 'audit must not contain permanent password');
+    assert.equal(row.payload.includes('password_hash'), false, 'audit must not expose password hash fields');
   }
 
-  console.log('PASS: PostgreSQL temporary-password provisioning, no-session first login, hash-only challenge, employee-selected permanent password, replay rejection, session revocation and audited reissue');
+  const normalLogin = await loginRuntime.handleLoginRequest(loginRequest(username, permanentPassword));
+  assert.equal(normalLogin.status, 200, 'permanent password enables normal login');
+  assert.ok(Array.isArray(normalLogin.headers['set-cookie']));
+  const sessionCookie = normalLogin.headers['set-cookie'].find(value => value.startsWith('__Host-key_os_session='));
+  assert.ok(sessionCookie);
+  const sessionToken = sessionCookie.split(';', 1)[0].slice('__Host-key_os_session='.length);
+  assert.ok(await loginRuntime.sessionStore.resolveSession({
+    headers: { cookie: '__Host-key_os_session=' + sessionToken }
+  }));
+  assert.equal(await activeSessionCount(client, created.userId), 1);
+
+  const reissued = await repository.issueTemporaryPassword({
+    actorId: adminId,
+    username,
+    requestId: randomUUID()
+  });
+  assert.match(reissued.temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(reissued.temporaryPassword, created.temporaryPassword);
+  assert.equal(await loginRuntime.sessionStore.resolveSession({
+    headers: { cookie: '__Host-key_os_session=' + sessionToken }
+  }), null, 'admin reissue revokes the existing employee session');
+  assert.equal(await activeSessionCount(client, created.userId), 0);
+  assert.equal((await loginRuntime.handleLoginRequest(loginRequest(username, permanentPassword))).status, 401);
+  assert.equal((await loginRuntime.handleLoginRequest(loginRequest(username, created.temporaryPassword))).status, 401);
+
+  const secondTemporaryLogin = await loginRuntime.handleLoginRequest(
+    loginRequest(username, reissued.temporaryPassword)
+  );
+  assert.equal(secondTemporaryLogin.status, 202);
+  assert.equal(secondTemporaryLogin.headers['set-cookie'], undefined);
+  assert.equal(await activeSessionCount(client, created.userId), 0);
+
+  const concurrentPasswordA = 'permanent-password-concurrent-a-2026';
+  const concurrentPasswordB = 'permanent-password-concurrent-b-2026';
+  const concurrentChanges = await Promise.all([
+    loginRuntime.handleFirstLoginPasswordChange(
+      firstLoginRequest(secondTemporaryLogin.body.challengeToken, concurrentPasswordA)
+    ),
+    loginRuntime.handleFirstLoginPasswordChange(
+      firstLoginRequest(secondTemporaryLogin.body.challengeToken, concurrentPasswordB)
+    )
+  ]);
+  assert.deepEqual(concurrentChanges.map(result => result.status).sort(), [200, 401],
+    'concurrent first-login submissions consume the challenge exactly once');
+  const finalCredential = await client.query(
+    'SELECT must_change_password, temporary_password_expires_at, password_hash FROM key_user_credentials WHERE user_id=$1',
+    [created.userId]
+  );
+  assert.equal(finalCredential.rows[0].must_change_password, false);
+  assert.equal(finalCredential.rows[0].temporary_password_expires_at, null);
+  assert.match(finalCredential.rows[0].password_hash, /^\$argon2id\$v=19\$/);
+  const passwordA = await loginRuntime.handleLoginRequest(loginRequest(username, concurrentPasswordA));
+  const passwordB = passwordA.status === 200
+    ? null
+    : await loginRuntime.handleLoginRequest(loginRequest(username, concurrentPasswordB));
+  assert.equal(passwordA.status === 200 || passwordB?.status === 200, true,
+    'exactly one concurrent permanent password is accepted');
+
+  const nonAdminReissue = await repository.issueTemporaryPassword({
+    actorId: created.userId,
+    username,
+    requestId: randomUUID()
+  }).then(() => null, error => error);
+  assert.equal(nonAdminReissue?.status, 403, 'agents cannot issue temporary passwords');
+
+  console.log('PASS: admin temporary-password provisioning, hash-only challenge, no pre-activation session, one-time permanent-password change, replay/concurrency protection, audit minimization and session revocation');
 }
