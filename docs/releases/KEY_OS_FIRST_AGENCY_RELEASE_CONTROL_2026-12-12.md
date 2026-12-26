@@ -9244,3 +9244,15 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - Exact-head CI for `8cea1bd8048a218fe2d69e05023c796d9613f3f5` was queued/pending at checkpoint. No local execution was available; do not claim tests pass until Fast Feedback logs confirm the new cases.
 
 **G403 result: TEST_ONLY_CHARACTERIZATION_ADDED / WRITER_DIVERGENCE_LOCKED_AS_CURRENT_BEHAVIOUR_NOT_POLICY / NO_RUNTIME_CHANGE / CI_PENDING / CUTOVER_BLOCKED.**
+
+
+### G404 — characterization corrections and exact-head verification (2026-12-26)
+
+- Corrected two characterization-test finders to inspect the SQL's literal `'phone'` / `'email'` kind, rather than expecting kind in a bind parameter. The SQL embeds kind as a literal; bind values contain display and normalized values. This was a test assertion defect only.
+- Corrected the migration 026 preservation assertion so the collision query checks the two normalized-email candidates while the source-row preservation query receives all four fixture IDs. Removed a duplicate `beforeMigration` declaration introduced during diagnostics.
+- Exact head `a700668f46748854ede7b950b81d49d52b7ff1c8`: Fast Feedback **SUCCESS**; Local Admin authentication UI **SUCCESS**; CRM integration compatibility audit **SUCCESS**.
+- Event Core PostgreSQL 16 acceptance **SUCCESS** on Node 22.23.4, 24 and 26. Migration runner PostgreSQL 16 acceptance **SUCCESS**. Local Admin PostgreSQL 16 acceptance **SUCCESS** on all three Node versions. First-agency CRM UI/BFF, Chromium browser, employee credential lifecycle/browser, Argon2id, opaque-session and provisioning focused lanes passed.
+- Broad Source Tree remains **FAILURE** on Node 22.23.4, 24 and 26. Failures are in deferred deal-document migration/route/repository contracts, CRM catalogue/relation/page-layout contracts, and legacy Local Admin finance/object-view/record-loader/showing contracts. The current exact-head logs do not show failures in contact-identity characterization or preflight tests; focused PG16 acceptance is green.
+- No production validator, normalization rule, dependency, migration semantics or contact policy changed. No tests/gates were weakened. No auto-merge, no legacy-index removal, no cutover. Issue #33 remains open; PR #219 remains Draft; main remains unchanged.
+
+**G404 result: IDENTITY_CHARACTERIZATION_FAST_FEEDBACK_GREEN / EVENT_CORE_PG16_22_24_26_GREEN / MIGRATION_RUNNER_GREEN / LOCAL_ADMIN_PG16_22_24_26_GREEN / AUTH_UI_AND_COMPATIBILITY_GREEN / SOURCE_TREE_RED_DEFERRED_AND_LEGACY_CONTRACTS / NO_RUNTIME_POLICY_CHANGE / CUTOVER_BLOCKED.**
