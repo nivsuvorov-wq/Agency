@@ -39,7 +39,7 @@ test('issues a short-lived first-login challenge as a hash bound to the current 
           temporary_password_valid: true, version: 4
         }], rowCount: 1 };
       }
-      if (sql.includes("purpose='first_login_change'") && sql.startsWith('UPDATE')) return { rows: [], rowCount: 0 };
+      if (sql.includes('UPDATE key_user_auth_challenges') && sql.includes("purpose='first_login_change'")) return { rows: [], rowCount: 0 };
       if (sql.includes('INSERT INTO key_user_auth_challenges')) return { rows: [{ expires_at: expiresAt }], rowCount: 1 };
       throw new Error('unexpected_query:' + sql);
     }
