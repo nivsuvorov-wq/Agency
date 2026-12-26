@@ -117,3 +117,22 @@ Additional official upstream snapshots inspected. Revisions are recorded so late
 
 This pass remains README/LICENSE reconnaissance, not a full source or dependency audit. Repository health, release cadence, transitive dependencies, security advisories, deployment, data migration and operational costs remain to be checked before any ADOPT decision.
 
+
+
+## Third-pass CRM donor reconnaissance — NextCRM and Atomic CRM (2026-12-26)
+
+This pass adds two concrete CRM donors to the existing register. Upstream revisions are pinned below; this is a targeted README/license/architecture reconnaissance, not a complete source, dependency, security or runtime audit.
+
+| Candidate | Pinned upstream revision | License evidence | Relevant capabilities | Preliminary decision |
+|---|---|---|---|---|
+| NextCRM — https://github.com/pdovhomilja/nextcrm-app | `b3526aa76e131fe8fef21591b62799d55483f79f` | Root `LICENSE` retrieved from upstream states MIT; copyright Pavel Dovhomilja. | PostgreSQL CRM, record-linked activities, audit log, scoped document links, role/permission helpers, plugin SDK, MCP tools, migrations and Playwright tests. | PRIORITY SOURCE REVIEW. Strong candidate for behavior/contracts and selected patterns. Current Next.js 16 / React 19 / Prisma 7 / Better Auth / Inngest architecture is not a drop-in for Event Core + Local Admin. Do not transplant the application or introduce a parallel runtime. |
+| Atomic CRM — https://github.com/marmelab/atomic-crm | `7ebab3fdc99f6af907fe228bc5b0f28471747b18` | Root `LICENSE.md` retrieved from upstream states MIT; copyright Francois Zaninotto / Marmelab. | React CRM UI, shadcn-ui components, contacts, tasks/reminders, notes, deals/Kanban, activity history, import/export and API integration patterns. | PRIORITY UI SOURCE REVIEW. Good candidate for isolated component/interaction patterns. Supabase/react-admin-oriented assumptions are not compatible with KEY OS data/auth ownership; do not import backend or replace Local Admin. |
+
+### Pinned source facts and limitations
+
+- NextCRM's architecture documentation describes a single Next.js App Router application with PostgreSQL/Prisma, Better Auth, Inngest, server actions and API routes. This differs materially from KEY OS's Event Core + Local Admin split. Its docs also describe role/object permission helpers, audit log and plugin/MCP boundaries; inspect their actual source and tests before any transfer.
+- Atomic CRM's README describes React, shadcn-admin-kit and Supabase, with contact, task, note, deal pipeline, activity history and API capabilities. Its MIT license permits reuse subject to preserving required notices, but each component's dependency tree, source headers, accessibility and security still require review.
+- Both upstream SHAs are mutable-main snapshots at retrieval time; re-pin before a code-level comparison or reuse decision.
+- No donor source code has been copied, no dependency added and no adoption approved in this pass.
+- Next action is file-level comparison against current Local Admin and Event Core, as specified in `KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md`.
+
