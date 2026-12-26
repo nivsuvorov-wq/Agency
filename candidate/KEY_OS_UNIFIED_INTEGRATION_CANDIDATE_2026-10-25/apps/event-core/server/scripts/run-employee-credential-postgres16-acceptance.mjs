@@ -391,6 +391,20 @@ try {
   const { response: loginResponse, sessionCookie, csrfCookie, sessionToken, csrfToken, principal } = agentLogin;
   const managerLogin = await login('manager1', managerPassword);
   const secondAgentLogin = await login('agent.02', 'AgentPassphrase!2026-02');
+  const additionalAgentLogins = [];
+  for (let index = 3; index <= 10; index += 1) {
+    const username = 'agent.' + String(index).padStart(2, '0');
+    additionalAgentLogins.push(await login(username, agentPasswords[index - 1]));
+  }
+  const allAgentLogins = [agentLogin, secondAgentLogin, ...additionalAgentLogins];
+  const uniqueAgentIds = new Set(allAgentLogins.map(item => item.principal.userId));
+  const uniqueAgentSessionTokens = new Set(allAgentLogins.map(item => item.sessionToken));
+  const uniqueAgentCsrfTokens = new Set(allAgentLogins.map(item => item.csrfToken));
+  if (allAgentLogins.length !== 10 || uniqueAgentIds.size !== 10 ||
+      uniqueAgentSessionTokens.size !== 10 || uniqueAgentCsrfTokens.size !== 10 ||
+      allAgentLogins.some(item => item.principal.role !== 'agent')) {
+    throw new Error('ten_agent_login_sessions_not_unique_or_role_scoped');
+  }
 
   const mutationAllowed = await loginRuntime.verifyMutationRequest({
     method: 'POST',
@@ -430,6 +444,18 @@ try {
   }
   const expectedSessionHash = createHash('sha256').update(sessionToken, 'utf8').digest('hex');
   const expectedCsrfHash = createHash('sha256').update(csrfToken, 'utf8').digest('hex');
+  const expectedAgentSessionHashes = allAgentLogins.map(item =>
+    createHash('sha256').update(item.sessionToken, 'utf8').digest('hex')
+  );
+  const storedAgentSessions = await scopedPool.query(
+    'SELECT user_id, token_hash FROM key_sessions WHERE token_hash = ANY($1::text[])',
+    [expectedAgentSessionHashes]
+  );
+  if (storedAgentSessions.rowCount !== 10 ||
+      new Set(storedAgentSessions.rows.map(row => row.user_id)).size !== 10 ||
+      new Set(storedAgentSessions.rows.map(row => row.token_hash)).size !== 10) {
+    throw new Error('ten_agent_sessions_not_persisted_as_distinct_hashes');
+  }
   const storedSession = await scopedPool.query(
     'SELECT user_id, token_hash, csrf_token_hash, revoked_at FROM key_sessions WHERE token_hash=$1',
     [expectedSessionHash]
