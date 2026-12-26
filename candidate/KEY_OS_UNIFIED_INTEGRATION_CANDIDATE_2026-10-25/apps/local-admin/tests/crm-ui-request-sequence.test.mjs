@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appSource = await readFile(resolve(here, '../public/app.js'), 'utf8');
+const crmUiSource = await readFile(resolve(here, '../public/crm-ui.js'), 'utf8');
 const proxySource = await readFile(resolve(here, '../src/event-core-auth-proxy.mjs'), 'utf8');
 
 function sourceFunction(name, nextName) {
@@ -16,6 +17,14 @@ function sourceFunction(name, nextName) {
   assert.notEqual(start, -1, name + ' loader must exist');
   assert.notEqual(end, -1, name + ' boundary must exist');
   return appSource.slice(start, end);
+}
+
+function crmUiFunction(name, nextName) {
+  const start = crmUiSource.indexOf('async function ' + name + '(');
+  const end = nextName ? crmUiSource.indexOf('\nasync function ' + nextName, start) : -1;
+  assert.notEqual(start, -1, name + ' loader must exist in the active CRM UI');
+  assert.notEqual(end, -1, name + ' boundary must exist in the active CRM UI');
+  return crmUiSource.slice(start, end);
 }
 
 test('custom lead-value loader ignores stale responses and invalidates pending work when inputs disappear', () => {
@@ -128,15 +137,15 @@ test('switching record clears previous deal documents and attachments before the
   assert.ok(loader.indexOf("crmState.recordAttachments={") < loader.indexOf("crmRequest('/api/crm/records/'"));
 });
 
-test('lead list pagination commits only for the same workspace, grouping and saved view', () => {
-  const loader = sourceFunction('loadCrmLeads', 'let crmWorkspaceAuthRequested');
-  assert.match(loader, /workspaceAtStart=crmState\.workspaceTab/);
-  assert.match(loader, /crmState\.workspaceTab===workspaceAtStart/);
-  assert.match(loader, /crmState\.leadGroupBy===groupBy/);
-  assert.match(loader, /crmState\.serverViewActive\?String\(crmState\.selectedSavedViewId\|\|''\)===requestedViewId/);
-  assert.match(loader, /const offset=append\?crmState\.leadOffset\+50:0/);
-  assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
-  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)throw error;\}/);
+test('active first-slice lead pagination ignores stale responses and preserves keyset cursor semantics', () => {
+  const loader = crmUiFunction('crmLoadLeads', 'crmSubmitLead');
+  assert.match(loader, /requestSequence = \\+\\+crmState\\.leadRequestSequence/);
+  assert.match(loader, /const before = append \\? crmState\\.leadBefore : null/);
+  assert.match(loader, /limit: '50'/);
+  assert.match(loader, /if \\(requestSequence !== crmState\\.leadRequestSequence\\) return/);
+  assert.match(loader, /crmState\\.leads = append \\? \\[\\.\\.\\.crmState\\.leads, \\.\\.\\.rows\\] : rows/);
+  assert.match(loader, /crmState\\.leadBefore = rows\\.length === 50/);
+  assert.match(loader, /if \\(requestSequence === crmState\\.leadRequestSequence\\) throw error/);
 });
 
 test('object metadata fallback does not overwrite the next object after a stale metadata failure', () => {
