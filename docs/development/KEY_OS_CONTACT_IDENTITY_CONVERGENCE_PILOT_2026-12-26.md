@@ -261,3 +261,14 @@ This matrix is the source-backed characterization of current behavior. It record
 ### Decision
 
 There is no single canonical validator contract across current writers. Keep the divergence documented and tested. Do not silently impose the manual guard on provider ingress or relax the manual guard to match provider behavior. Do not mark normalized values valid. Owner approval is still required for phone country/default-region, extension and strictness rules, plus email syntax policy. Until then: no validator dependency, no cutover, no legacy-index retirement, no automatic merge. Issue #33 remains OPEN.
+
+
+## 16. G405 — active first-slice reader projection proof
+
+The active first-slice runtime composes `createLeadScopeRepository` and `createContactScopeRepository`. Both read phone/email through `key_contact_identity_roots` + `key_contact_identity_point_values`, so the agent's lead list/detail and scoped contact read project contact points rather than legacy `key_contacts.phone/email` columns. Active writers are the signed provider webhook (`createLeadRepository`) and manager manual intake (`createManualLeadRepository`); both use shared contact identity intake and keep legacy identity columns blank.
+
+Added a PostgreSQL 16 end-to-end acceptance case for both writer paths: create lead, assign it to an agent, read through both active repositories, assert exact display phone/email and assert legacy columns remain blank. At code head `30660fc6554e5386af1ca7949f67f18dbfa693a4`, this proof passed on Node 22.23.4, 24 and 26; Fast Feedback and migration runner PG16 also passed.
+
+The broad Source Tree remains red on all three Node versions due deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contract failures. Exact-head logs reviewed do not show identity projection failures. Dormant/unmounted `lead-relations-scope-repository`, `crm-record-scope-repository`/`crm-filter-group-sql`, `crm-global-search-repository` and `crm-record-command-repository::updateContactDetails` still reference legacy contact columns. They are not composed by the current first-slice runtime and must be adapted before future activation. Local Admin has no contact-detail BFF route/workspace; current agent UI receives contact fields in lead detail, manager projections omit contact PII.
+
+This proves the active first-slice writer-to-reader path, not a global contacts cutover or a complete contacts workspace. Do not activate dormant readers, remove legacy indexes, enable auto-merge or claim owner-approved validation policy. PR #219 remains Draft; main unchanged; Issue #33 remains open.
