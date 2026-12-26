@@ -76,3 +76,34 @@ test('parses Node spec reporter summaries and detailed failure locations', () =>
   assert.match(result.failures[0].error, /AssertionError/);
   assert.equal(result.source, 'artifact-node-24/event-core-server-tests.log');
 });
+
+
+test('reports when extracted failures do not match the test runner failure total', () => {
+  const incomplete = analyzeDiagnosticText([
+    'not ok 1 - first failure',
+    '  AssertionError [ERR_ASSERTION]: expected one',
+    '# tests 5',
+    '# pass 2',
+    '# fail 3',
+    '# skipped 0'
+  ].join('\\n'), 'incomplete.log');
+  const report = buildFailureReport([incomplete]);
+  assert.match(report, /Diagnostic extraction warnings/);
+  assert.match(report, /reporter says 3 failed test\\(s\\), but the analyzer extracted 1/);
+  assert.match(report, /this report is incomplete/);
+});
+
+test('does not warn when extracted failures match the test runner failure total', () => {
+  const complete = analyzeDiagnosticText([
+    'not ok 1 - first failure',
+    '  AssertionError [ERR_ASSERTION]: expected one',
+    '# tests 1',
+    '# pass 0',
+    '# fail 1',
+    '# skipped 0'
+  ].join('\\n'), 'complete.log');
+  const report = buildFailureReport([complete]);
+  assert.doesNotMatch(report, /Diagnostic extraction warnings/);
+  assert.match(report, /Extraction check/);
+  assert.match(report, /matched/);
+});
