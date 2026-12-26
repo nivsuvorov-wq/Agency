@@ -178,8 +178,7 @@ async function crmSubmitInteraction(event) {
         }
       })
     });
-    await crmLoadTasks();
-    error.textContent = 'Взаимодействие и следующая задача сохранены.';
+    error.textContent = 'Взаимодействие и следующая задача сохранены. Задача появится в разделе «Мои задачи».';
     form.reset();
     form.querySelector('[name="taskTitle"]').value = 'Связаться с клиентом';
     const due = new Date(Date.now() + 24 * 60 * 60 * 1000);
