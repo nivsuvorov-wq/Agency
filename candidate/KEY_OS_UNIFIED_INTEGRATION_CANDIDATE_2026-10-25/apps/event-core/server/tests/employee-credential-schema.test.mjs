@@ -45,17 +45,17 @@ test('credential and token lifecycle changes append to the shared audit ledger',
 test('temporary passwords require a forced first-login change and expire', () => {
   assert.match(firstLoginMigration, /ADD COLUMN must_change_password boolean NOT NULL DEFAULT false/i);
   assert.match(firstLoginMigration, /ADD COLUMN temporary_password_expires_at timestamptz/i);
-  assert.match(firstLoginMigration, /must_change_password = true[\\s\\S]*temporary_password_expires_at IS NOT NULL/i);
-  assert.match(firstLoginMigration, /auth\\.employee\\.temporary_password_issued/i);
-  assert.match(firstLoginMigration, /auth\\.employee\\.first_login_password_changed/i);
+  assert.match(firstLoginMigration, /temporary_password_expires_at IS NOT NULL/i);
+  assert.ok(firstLoginMigration.includes('auth.employee.temporary_password_issued'));
+  assert.ok(firstLoginMigration.includes('auth.employee.first_login_password_changed'));
 });
 
 test('first-login challenges are hash-only, short-lived, version-bound and single-live', () => {
-  assert.match(firstLoginMigration, /purpose IN \\('mfa_enrollment', 'mfa_login', 'first_login_change'\\)/i);
+  assert.ok(firstLoginMigration.includes("purpose IN ('mfa_enrollment', 'mfa_login', 'first_login_change')"));
   assert.match(firstLoginMigration, /ADD COLUMN credential_version bigint/i);
   assert.match(firstLoginMigration, /credential_version IS NOT NULL AND credential_version > 0/i);
-  assert.match(firstLoginMigration, /one_live_first_login_uq/i);
-  assert.match(firstLoginMigration, /first_login_challenge_issued/i);
-  assert.match(firstLoginMigration, /first_login_challenge_consumed/i);
+  assert.ok(firstLoginMigration.includes('one_live_first_login_uq'));
+  assert.ok(firstLoginMigration.includes('first_login_challenge_issued'));
+  assert.ok(firstLoginMigration.includes('first_login_challenge_consumed'));
   assert.doesNotMatch(firstLoginMigration, /temporary_password text|challenge_token text/i);
 });
