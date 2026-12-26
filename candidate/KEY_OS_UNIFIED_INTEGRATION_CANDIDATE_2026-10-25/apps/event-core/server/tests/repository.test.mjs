@@ -16,6 +16,23 @@ const lead = (overrides = {}) => ({
   ...overrides
 });
 
+function providerRequestHash(value) {
+  return createHash('sha256').update(JSON.stringify({
+    provider: value.provider,
+    submissionId: value.submissionId,
+    externalLeadId: value.externalLeadId,
+    contact: value.contact,
+    source: value.source,
+    channel: value.channel,
+    utm: value.utm,
+    hasPaidAttribution: value.hasPaidAttribution,
+    property: value.property,
+    interestType: value.interestType,
+    interest: value.interest,
+    status: value.status
+  })).digest('hex');
+}
+
 function providerPool({ matches = [], prior = null } = {}) {
   const calls = [];
   const client = {
@@ -56,6 +73,7 @@ test('provider ingress creates a provisional contact with versioned points and n
   ]);
   const leadInsert = calls.find(call => call.sql.includes('INSERT INTO key_leads'));
   assert.equal(leadInsert.values[1], 'a8b0d1e2-1234-4234-9234-123456789abc');
+  assert.equal(JSON.parse(leadInsert.values.at(-1)).requestHash, providerRequestHash(lead()));
   assert.equal(calls.at(-1).sql, 'COMMIT');
 });
 
@@ -81,13 +99,27 @@ test('provider ingress preserves all phone/email candidates in a PII-free review
   assert.ok(!JSON.stringify(calls).includes('incoming@example.test'));
 });
 
-test('provider exact retry returns the original lead without creating another contact', async () => {
+test('provider exact retry replays the original lead without creating another contact', async () => {
   const original = lead();
-  const { calls, pool } = providerPool({ prior: { lead_id: original.leadId } });
+  const { calls, pool } = providerPool({
+    prior: { lead_id: original.leadId, request_hash: providerRequestHash(original) }
+  });
   const result = await createLeadRepository(pool).acceptLead(original);
   assert.deepEqual(result, { duplicate: true, leadId: original.leadId });
   assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_contacts')), false);
   assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_leads')), false);
+});
+
+test('provider reuse of a submission ID with changed payload conflicts before identity writes', async () => {
+  const original = lead();
+  const changed = lead({ contact: { ...original.contact, name: 'Changed payload' } });
+  const { calls, pool } = providerPool({
+    prior: { lead_id: original.leadId, request_hash: providerRequestHash(original) }
+  });
+  await assert.rejects(createLeadRepository(pool).acceptLead(changed),
+    error => error.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT');
+  assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_contacts')), false);
+  assert.equal(calls.at(-1).sql, 'ROLLBACK');
 });
 
 test('provider identity locks are deterministic opaque hashes, not raw identifiers', async () => {
