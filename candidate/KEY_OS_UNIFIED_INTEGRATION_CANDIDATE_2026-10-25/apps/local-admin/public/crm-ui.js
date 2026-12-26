@@ -83,7 +83,7 @@ function crmRenderTasks() {
     ${crmState.taskBefore ? '<button type="button" class="crm-button crm-secondary" data-crm-more-tasks>Загрузить ещё</button>' : ''}`;
 }
 
-function crmRenderLeadDetail(lead, contact = null) {
+function crmRenderLeadDetail(lead) {
   const main = document.querySelector('#crmMain');
   const manager = crmState.user?.role === 'manager';
   main.innerHTML = `
@@ -95,7 +95,7 @@ function crmRenderLeadDetail(lead, contact = null) {
       <div><span>Интерес</span><strong>${crmEscape(lead.interest || lead.property || '—')}</strong></div>
       <div><span>Следующее действие</span><strong>${crmEscape(lead.next_action || '—')}</strong></div>
       <div><span>Ответственный</span><strong>${crmEscape(lead.responsible_user_id || 'Не назначен')}</strong></div>
-      ${manager ? '' : `<div><span>Контакт</span><strong>${crmEscape(contact?.name || '—')}</strong></div><div><span>Телефон</span><strong>${crmEscape(contact?.phone || '—')}</strong></div><div><span>Email</span><strong>${crmEscape(contact?.email || '—')}</strong></div>`}
+      
     </section>
     ${manager ? '<section class="crm-panel"><h2>Назначение</h2><p>Назначение лида доступно через защищённый серверный процесс. Управление передачей открытых задач будет добавлено отдельным шагом; текущий экран не меняет ответственного автоматически.</p><button class="crm-button" data-crm-assignment-preview>Проверить возможность назначения</button><div id="crmAssignment"></div></section>' : `
       <section class="crm-panel"><h2>Зафиксировать взаимодействие</h2><form id="crmInteractionForm" class="crm-form">
@@ -144,13 +144,8 @@ async function crmOpenLead(id) {
   const main = document.querySelector('#crmMain');
   main.innerHTML = '<div class="crm-loading">Загружаем карточку…</div>';
   const data = await crmRequest('/api/crm/leads/' + encodeURIComponent(id));
-  let contact = null;
-  if (crmState.user.role === 'agent') {
-    const contactData = await crmRequest('/api/crm/contacts/' + encodeURIComponent(id));
-    contact = contactData.item || null;
-  }
   crmState.selectedLead = data.item;
-  crmRenderLeadDetail(data.item, contact);
+  crmRenderLeadDetail(data.item);
 }
 
 async function crmSubmitInteraction(event) {
