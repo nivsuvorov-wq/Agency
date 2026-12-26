@@ -8593,3 +8593,16 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged.
 
 **G359 exit result: DEV_WORKSPACE_DEFINED / FAST_FEEDBACK_LANES_GREEN_3_NODE_VERSIONS / CONFIG_SYNTAX_VALIDATED / DEVCONTAINER_IMAGE_NOT_BUILT / FULL_ACCEPTANCE_GATES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
+
+
+### G360 — changed-file test impact analysis for fast feedback (2026-12-26)
+
+- Added scripts/dev/detect-test-impact.mjs and five unit tests in scripts/dev/test-impact.test.mjs. The classifier selects CRM contracts for Local Admin changes; CRM plus provisioning for Event Core server changes; both lanes plus developer-tool validation for developer-tooling changes. Unknown paths, empty path sets or git-diff errors fail safe by enabling all fast lanes.
+- Updated .github/workflows/key-os-fast-feedback.yml with a full-history impact-detection job, classifier unit tests, GitHub Actions outputs and conditional downstream jobs. CRM-only changes no longer need to run provisioning; Event Core server changes deliberately run both due to API/security coupling. The combined parallel runner runs only when both lanes are selected.
+- Workflow run 51935764707 completed successfully: all 9 jobs passed — impact detection/classifier tests; CRM contracts on Node 22.23.4/24/26; provisioning contracts on Node 22.23.4/24/26; combined parallel runner on Node 24; and developer-container configuration validation. The current tooling change correctly selected both fast lanes and the config check.
+- The earlier workflow run 51935538660 also completed successfully with all 8 jobs before the impact classifier was introduced. The new classifier therefore has both unit-test and end-to-end workflow evidence.
+- The full source-tree workflow, PostgreSQL acceptance, Chromium browser acceptance, and release gates are unchanged. Test impact selection only optimizes the focused fast-feedback workflow; it does not skip the full regression gate or weaken tests.
+- Dev Container JSON and shell syntax are validated; the actual image build and post-create dependency installation inside Codespaces remain unverified. No local test run is claimed.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged.
+
+**G360 exit result: TEST_IMPACT_CLASSIFIER_ADDED / FAIL_SAFE_UNKNOWN_PATHS / CI_9_OF_9_GREEN / FULL_REGRESSION_PRESERVED / DEVCONTAINER_IMAGE_NOT_BUILT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
