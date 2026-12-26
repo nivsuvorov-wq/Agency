@@ -1,6 +1,6 @@
 (() => {
 const crmRoot = document.querySelector('#crmWorkspace');
-const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, createLeadOpen: false, createLeadNotice: '' };
+const crmState = { user: null, view: 'leads', leads: [], tasks: [], selectedLead: null, agents: [], leadBefore: null, taskBefore: null, busy: false, leadRequestSequence: 0, createLeadOpen: false, createLeadNotice: '' };
 
 const crmEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const crmDate = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -152,14 +152,20 @@ function crmRenderLeadDetail(lead) {
 }
 
 async function crmLoadLeads({ append = false } = {}) {
+  const requestSequence = ++crmState.leadRequestSequence;
   const before = append ? crmState.leadBefore : null;
   const query = new URLSearchParams({ limit: '50' });
   if (before) query.set('before', before);
-  const data = await crmRequest('/api/crm/leads?' + query.toString());
-  const rows = Array.isArray(data.items) ? data.items : [];
-  crmState.leads = append ? [...crmState.leads, ...rows] : rows;
-  crmState.leadBefore = rows.length === 50 ? rows[rows.length - 1].received_at + '|' + rows[rows.length - 1].lead_id : null;
-  crmRenderLeads();
+  try {
+    const data = await crmRequest('/api/crm/leads?' + query.toString());
+    if (requestSequence !== crmState.leadRequestSequence) return;
+    const rows = Array.isArray(data.items) ? data.items : [];
+    crmState.leads = append ? [...crmState.leads, ...rows] : rows;
+    crmState.leadBefore = rows.length === 50 ? rows[rows.length - 1].received_at + '|' + rows[rows.length - 1].lead_id : null;
+    crmRenderLeads();
+  } catch (error) {
+    if (requestSequence === crmState.leadRequestSequence) throw error;
+  }
 }
 
 async function crmSubmitLead(event) {
