@@ -139,7 +139,6 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
         name: '__Host-key_os_session',
         value: adminSession.sessionToken,
         url: baseUrl,
-        path: '/',
         secure: true,
         httpOnly: true,
         sameSite: 'Lax'
@@ -148,7 +147,6 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
         name: '__Host-key_os_csrf',
         value: adminSession.csrfToken,
         url: baseUrl,
-        path: '/',
         secure: true,
         httpOnly: false,
         sameSite: 'Strict'
