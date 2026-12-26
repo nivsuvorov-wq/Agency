@@ -13,6 +13,45 @@ export function normalizeContactEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
 
+/**
+ * Prepare one new provisional contact inside the caller's existing transaction.
+ * This deliberately never attaches the incoming lead to a matched contact.
+ * The caller must insert the lead and then persist the returned matches with
+ * createContactIdentityReviewCase before committing.
+ */
+export async function prepareContactIdentityIntake(client, {
+  name = '',
+  phone = '',
+  email = '',
+  firstTouch = {},
+  lastPaidTouch = {}
+} = {}) {
+  if (!client || typeof client.query !== 'function') {
+    throw new TypeError('contact_identity_transaction_client_required');
+  }
+  const displayName = String(name ?? '').trim();
+  const displayPhone = String(phone ?? '').trim();
+  const displayEmail = String(email ?? '').trim();
+  const phoneKey = displayPhone ? normalizeContactPhone(displayPhone) : '';
+  const emailKey = displayEmail ? normalizeContactEmail(displayEmail) : '';
+  if (displayPhone && !phoneKey) throw new TypeError('contact_phone_normalization_failed');
+  if (displayEmail && !emailKey) throw new TypeError('contact_email_normalization_failed');
+  if (!phoneKey && !emailKey) throw new TypeError('contact_identity_key_required');
+
+  await acquireContactIdentityLocks(client, { phoneKey, emailKey });
+  const matches = await findContactIdentityMatches(client, { phoneKey, emailKey });
+  const contactId = await createProvisionalContact(client, {
+    name: displayName,
+    phone: displayPhone,
+    email: displayEmail,
+    phoneKey,
+    emailKey,
+    firstTouch,
+    lastPaidTouch
+  });
+  return { contactId, matches, reviewRequired: matches.length > 0 };
+}
+
 function opaqueIdentityLockKey(kind, normalizedValue) {
   return 'contact-identity:' + createHash('sha256')
     .update(kind + ':' + normalizedValue)
