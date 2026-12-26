@@ -199,3 +199,19 @@ test('agents and managers can change qualification separately from operational l
   assert.match(workspace, /crmState\\.selectedLead = \\{ \\.\\.\\.crmState\\.selectedLead, \\.\\.\\.data\\.item \\}/);
   assert.match(workspace, /crmSubmitQualification/);
 });
+
+
+test('agent and manager can submit the audited lead qualification workflow', () => {
+  assert.match(workspace, /id="crmQualificationForm"/);
+  assert.match(workspace, /name="qualificationStatus"/);
+  assert.match(workspace, /value="pending"/);
+  assert.match(workspace, /value="qualified"/);
+  assert.match(workspace, /value="disqualified"/);
+  assert.match(workspace, /name="disqualificationReason"/);
+  assert.match(workspace, /disqualificationReason\.required = qualificationStatus\.value === 'disqualified'/);
+  assert.match(workspace, /crmRequest\('\/api\/crm\/leads\/' \+ encodeURIComponent\(leadId\) \+ '\/qualification'/);
+  assert.match(workspace, /method: 'PATCH'/);
+  assert.match(workspace, /crmSubmitQualification/);
+  assert.match(workspace, /Причину нужно очистить, если лид не дисквалифицирован/);
+  assert.match(workspace, /Причину дисквалификации/);
+});
