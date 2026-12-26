@@ -20,7 +20,7 @@ export function createEmployeePasswordPolicy({ isCommonOrCompromised } = {}) {
   return async function employeePasswordPolicy(password, context = {}) {
     if (typeof password !== 'string') return false;
     const minimum = MINIMUM_CODE_POINTS[context.role];
-    if (!minimum || !['activation', 'password_reset', 'first_login_change'].includes(context.purpose)) return false;
+    if (!minimum || !['activation', 'password_reset', 'temporary_password', 'first_login_change'].includes(context.purpose)) return false;
     if ([...password].length < minimum) return false;
 
     try {
