@@ -1,5 +1,6 @@
 const ROLES = Object.freeze(['manager','agent']);
-const OBJECTS = Object.freeze(['contacts','leads','tasks','interactions','deals']);
+export const RECORD_PAGE_WIDGET_OBJECTS = Object.freeze(['contacts','leads','tasks','interactions','deals']);
+const OBJECTS = RECORD_PAGE_WIDGET_OBJECTS;
 
 const WIDGETS = Object.freeze([
   {key:'summary',label:'Основная информация',description:'Ключевые поля и сводка записи.',category:'record',objects:OBJECTS,roles:ROLES},

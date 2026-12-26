@@ -10,6 +10,7 @@ import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { runLegacyContactIdentityPreflight } from '../src/contact-identity-legacy-preflight.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -35,7 +36,7 @@ try {
 const { Client, Pool } = await import('pg');
 const { createLeadRepository } = await import('../src/repository.mjs');
 const { createCrmRepository } = await import('../src/crm-repository.mjs');
-const { createTaskScopeRepository } = await import('../src/task-scope-repository.mjs');
+const { createTaskScopeRepository, isFirstSliceTaskStatusTransitionAllowed } = await import('../src/task-scope-repository.mjs');
 const { createContactScopeRepository } = await import('../src/contact-scope-repository.mjs');
 const { createLeadAssignmentRepository } = await import('../src/lead-assignment-repository.mjs');
 const { createLeadScopeRepository } = await import('../src/lead-scope-repository.mjs');
@@ -53,6 +54,7 @@ const duplicateSchema = `${root}_dupes`;
 const phoneCollisionSchema = `${root}_phone_collisions`;
 const relationalMismatchSchema = `${root}_relational_mismatch`;
 const historyMismatchSchema = `${root}_history_mismatch`;
+const legacyIdentityPreflightSchema = `${root}_identity_preflight`;
 const bootstrapSchema = `${root}_bootstrap`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
@@ -179,16 +181,221 @@ async function assertRussianPhoneNormalization() {
       contact: { name: `Russian Phone ${index}`, phone: form.phone, email: form.email }
     }));
   }
-  const contacts = await client.query(
-    `SELECT count(*)::int AS n FROM key_contacts WHERE phone_key='9001234567'`
+  const points = await client.query(
+    `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
+     FROM key_contact_points WHERE kind='phone' AND normalized_value='9001234567'`
   );
-  assert.equal(contacts.rows[0].n, 1, 'three Russian phone formats must resolve to one contact');
+  assert.equal(points.rows[0].n, 3, 'all distinct enquiries preserve their own phone point');
+  assert.equal(points.rows[0].contacts, 3, 'shared phone identifiers remain representable across provisional contacts');
   const leads = await client.query(
     `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
      FROM key_leads WHERE provider='provider-ru-phone-normalization'`
   );
   assert.equal(leads.rows[0].n, 3, 'all distinct submissions must be retained');
-  assert.equal(leads.rows[0].contacts, 1, 'all three submissions must reference the same contact');
+  assert.equal(leads.rows[0].contacts, 3, 'distinct submissions must never be silently attached');
+  const reviews = await client.query(
+    `SELECT count(*)::int AS cases,
+            (SELECT count(*)::int FROM key_contact_identity_review_candidates c
+              JOIN key_contact_identity_review_cases r ON r.id=c.review_case_id
+             WHERE r.lead_id IN (SELECT lead_id FROM key_leads WHERE provider='provider-ru-phone-normalization')) AS candidates
+     FROM key_contact_identity_review_cases
+     WHERE lead_id IN (SELECT lead_id FROM key_leads WHERE provider='provider-ru-phone-normalization')`
+  );
+  assert.equal(reviews.rows[0].cases, 2, 'the second and third enquiries require human review');
+  assert.equal(reviews.rows[0].candidates, 3, 'all matched candidates are retained across both review cases');
+
+  const emailRepository = createLeadRepository(scopedPool(freshSchema));
+  const sharedEmail = 'email-only-' + randomUUID() + '@example.test';
+  const emailFirst = leadFixture({
+    provider: 'provider-email-only-normalization', submissionId: 'email-only-first',
+    contact: { name: 'Email First', phone: '+7 900 ' + String(Math.floor(10000000 + Math.random() * 90000000)), email: sharedEmail }
+  });
+  const emailSecond = leadFixture({
+    provider: 'provider-email-only-normalization', submissionId: 'email-only-second',
+    contact: { name: 'Email Second', phone: '+7 901 ' + String(Math.floor(10000000 + Math.random() * 90000000)), email: sharedEmail }
+  });
+  const firstEmailResult = await emailRepository.acceptLead(emailFirst);
+  const secondEmailResult = await emailRepository.acceptLead(emailSecond);
+  assert.notEqual(firstEmailResult.leadId, secondEmailResult.leadId);
+  const emailPoints = await client.query(
+    `SELECT count(DISTINCT contact_id)::int AS n FROM key_contact_points
+     WHERE kind='email' AND normalized_value=$1`,
+    [sharedEmail]
+  );
+  assert.equal(emailPoints.rows[0].n, 2, 'shared email identifiers are represented across separate provisional contacts');
+  const emailReview = await client.query(
+    `SELECT c.matched_kinds FROM key_contact_identity_review_cases r
+     JOIN key_contact_identity_review_candidates c ON c.review_case_id=r.id
+     WHERE r.lead_id=$1`,
+    [secondEmailResult.leadId]
+  );
+  assert.deepEqual(emailReview.rows[0].matched_kinds, ['email'], 'email-only matches are preserved for review');
+}
+
+async function assertLegacyContactIdentityPreflight() {
+  const values = [
+    { name: 'Preflight A', phone: '+7 (900) 123-45-67', email: 'Alpha@Example.test' },
+    { name: 'Preflight B', phone: '8 900 123-45-67', email: 'beta@example.test' },
+    { name: 'Preflight C', phone: '+7 901 222-33-44', email: ' alpha@example.test ' },
+    { name: 'Preflight D', phone: 'letters-only', email: 'not-an-email' },
+    { name: 'Preflight E', phone: '+7 902 333-44-55', email: 'unique@example.test' },
+    { name: 'Preflight F', phone: '', email: '' }
+  ];
+  const inserted = [];
+  for (const value of values) {
+    const row = await client.query(
+      'INSERT INTO key_contacts (name,phone,email) VALUES ($1,$2,$3) RETURNING id::text AS id',
+      [value.name, value.phone, value.email]
+    );
+    inserted.push(row.rows[0].id);
+  }
+
+  const before = await client.query(
+    'SELECT id::text AS id, name, phone, email FROM key_contacts ORDER BY id'
+  );
+  const indexBefore = await client.query(
+    "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=current_schema() AND tablename='key_contacts' ORDER BY indexname"
+  );
+  const report = await runLegacyContactIdentityPreflight(scopedPool(legacyIdentityPreflightSchema));
+
+  assert.equal(report.totalContacts, 6);
+  assert.equal(report.phone.contactsWithValue, 5);
+  assert.equal(report.phone.contactsWithoutValue, 1);
+  assert.equal(report.phone.unusableValues, 1);
+  assert.equal(report.phone.collisionGroupCount, 1);
+  assert.equal(report.phone.collisionCandidateCount, 2);
+  assert.equal(report.phone.uniqueCandidateContacts, 2);
+  assert.equal(report.email.contactsWithValue, 5);
+  assert.equal(report.email.contactsWithoutValue, 1);
+  assert.equal(report.email.collisionGroupCount, 1);
+  assert.equal(report.email.collisionCandidateCount, 2);
+  assert.equal(report.email.uniqueCandidateContacts, 3);
+  assert.equal(report.collisionGroupCount, 2);
+  assert.equal(report.collisionContactCount, 3);
+  assert.equal(report.crossContactConflictGroupCount, 1);
+  assert.equal(report.crossContactConflictContactCount, 3);
+  assert.deepEqual(report.reconciliation.phone, {
+    totalContacts: 6,
+    missingContacts: 1,
+    unusableValues: 1,
+    unassessedNonCollisionContacts: 2,
+    collisionCandidateContacts: 2,
+    reconciledContacts: 6,
+    balanced: true
+  });
+  assert.deepEqual(report.reconciliation.email, {
+    totalContacts: 6,
+    missingContacts: 1,
+    unusableValues: 0,
+    unassessedNonCollisionContacts: 3,
+    collisionCandidateContacts: 2,
+    reconciledContacts: 6,
+    balanced: true
+  });
+  assert.equal(report.formatValidation.phone, 'not_performed');
+  assert.equal(report.formatValidation.email, 'not_performed');
+  const repeatedReport = await runLegacyContactIdentityPreflight(scopedPool(legacyIdentityPreflightSchema));
+  assert.equal(JSON.stringify(repeatedReport), JSON.stringify(report),
+    'preflight report must be byte-equivalent for an unchanged database snapshot');
+  assert.deepEqual(report.collisionContactIds, [...report.collisionContactIds].sort());
+  assert.deepEqual(
+    report.collisionGroups.find((group) => group.kind === 'phone').candidateContactIds,
+    inserted.slice(0, 2).sort()
+  );
+  assert.deepEqual(
+    report.collisionGroups.find((group) => group.kind === 'email').candidateContactIds,
+    [inserted[0], inserted[2]].sort()
+  );
+
+  const serialized = JSON.stringify(report);
+  for (const privateValue of [
+    '+7 (900) 123-45-67',
+    '8 900 123-45-67',
+    'Alpha@Example.test',
+    ' alpha@example.test ',
+    '79001234567',
+    '9001234567',
+    'alpha@example.test',
+    'not-an-email'
+  ]) {
+    assert.equal(serialized.includes(privateValue), false, 'preflight report must not expose raw or normalized identifiers');
+  }
+
+  const after = await client.query(
+    'SELECT id::text AS id, name, phone, email FROM key_contacts ORDER BY id'
+  );
+  const indexAfter = await client.query(
+    "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=current_schema() AND tablename='key_contacts' ORDER BY indexname"
+  );
+  assert.deepEqual(after.rows, before.rows, 'read-only preflight must not mutate contact rows');
+  assert.deepEqual(indexAfter.rows, indexBefore.rows, 'read-only preflight must not mutate legacy indexes');
+}
+
+async function assertLegacyIdentityPreflightBeforeMigration026() {
+  const suffix = randomUUID().replaceAll('-', '');
+  const email = `legacy-${suffix}@example.test`;
+  const values = [
+    { name: 'Legacy identity A', email: email.toUpperCase() },
+    { name: 'Legacy identity B', email: ` ${email} ` },
+    { name: 'Legacy identity C', email: 'not-an-email' },
+    { name: 'Legacy identity D', email: '' }
+  ];
+  const ids = [];
+  for (const value of values) {
+    const row = await client.query(
+      'INSERT INTO key_contacts (name,phone,email) VALUES ($1,$2,$3) RETURNING id::text AS id',
+      [value.name, '', value.email]
+    );
+    ids.push(row.rows[0].id);
+  }
+
+  const beforeMigration = await client.query(
+    'SELECT id::text AS id, name FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY id',
+    [ids]
+  );
+  assert.deepEqual(beforeMigration.rows.map((row) => row.id), [...ids].sort(),
+    'all four legacy identity fixtures must exist before migration 026');
+
+  const report = await runLegacyContactIdentityPreflight(scopedPool(freshSchema));
+  assert.equal(report.totalContacts, 5,
+    'the existing responsible-user migration fixture plus four legacy identity fixtures must be visible');
+  assert.equal(report.email.collisionGroupCount, 1);
+  assert.equal(report.email.collisionCandidateCount, 2);
+  assert.equal(report.email.uniqueCandidateContacts, 2);
+  assert.equal(report.email.contactsWithoutValue, 1);
+  assert.equal(report.formatValidation.email, 'not_performed');
+  assert.equal(report.reconciliation.email.balanced, true);
+  assert.deepEqual(
+    report.collisionGroups.find((group) => group.kind === 'email').candidateContactIds,
+    ids.slice(0, 2).sort()
+  );
+  return { ids, email };
+}
+
+async function assertLegacyIdentityBackfillPreservesCollisionCandidates(fixture) {
+  const result = await client.query(
+    `SELECT points.contact_id::text AS contact_id, contacts.name, points.normalized_value
+       FROM key_contact_points points
+       JOIN key_contacts contacts ON contacts.id=points.contact_id
+      WHERE points.kind='email' AND points.normalized_value=$1
+      ORDER BY points.contact_id`,
+    [fixture.email]
+  );
+  assert.deepEqual(
+    result.rows.map((row) => row.contact_id),
+    fixture.ids.slice(0, 2).sort(),
+    'migration 026 must backfill only both colliding contacts without merging or dropping either: ' +
+      JSON.stringify({ requested: fixture.email, actual: result.rows })
+  );
+  assert.ok(result.rows.every((row) => row.normalized_value === fixture.email));
+  const contacts = await client.query(
+    'SELECT id::text AS id, merged_into_contact_id FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY id',
+    [fixture.ids]
+  );
+  assert.deepEqual(contacts.rows.map((row) => row.id), [...fixture.ids].sort(),
+    'migration must preserve all four fixture contacts, including the two non-collision controls');
+  assert.ok(contacts.rows.every((row) => row.merged_into_contact_id === null),
+    'legacy identity collisions must remain separate contacts after migration');
 }
 
 async function assertRussianPhoneMigrationCollisionRollback() {
@@ -318,16 +525,38 @@ async function assertConcurrentContactCreation() {
   assert.equal(results.length, 2);
   assert.equal(results.filter((result) => !result.duplicate).length, 2);
   const contactCount = await client.query(
-    `SELECT count(*)::int AS n FROM key_contacts WHERE phone_key='9997776655'`
+    `SELECT count(DISTINCT contact_id)::int AS n FROM key_contact_points
+     WHERE kind='phone' AND normalized_value='9997776655'`
   );
-  assert.equal(contactCount.rows[0].n, 1, 'parallel submissions for one identity must create one contact');
+  assert.equal(contactCount.rows[0].n, 2, 'parallel distinct submissions each retain a provisional contact');
   const leadRows = await client.query(
     `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
      FROM key_leads WHERE provider='provider-concurrency'
        AND submission_id IN ('concurrent-submission-a','concurrent-submission-b')`
   );
   assert.equal(leadRows.rows[0].n, 2, 'both distinct submissions must be retained');
-  assert.equal(leadRows.rows[0].contacts, 1, 'both submissions must link to the same contact');
+  assert.equal(leadRows.rows[0].contacts, 2, 'distinct submissions must not silently share a contact');
+  const review = await client.query(
+    `SELECT count(*)::int AS cases, sum(candidate_count)::int AS candidates
+     FROM (
+       SELECT r.id, count(c.candidate_contact_id)::int AS candidate_count
+       FROM key_contact_identity_review_cases r
+       JOIN key_leads l ON l.lead_id=r.lead_id
+       LEFT JOIN key_contact_identity_review_candidates c ON c.review_case_id=r.id
+       WHERE l.provider='provider-concurrency'
+       GROUP BY r.id
+     ) scoped`
+  );
+  assert.equal(review.rows[0].cases, 1, 'the later concurrent submission receives a review case');
+  assert.equal(review.rows[0].candidates, 1, 'the matching first contact is retained as a review candidate');
+  const dualMatch = await client.query(
+    `SELECT matched_kinds FROM key_contact_identity_review_candidates c
+     JOIN key_contact_identity_review_cases r ON r.id=c.review_case_id
+     JOIN key_leads l ON l.lead_id=r.lead_id
+     WHERE l.provider='provider-concurrency'`
+  );
+  assert.deepEqual(dualMatch.rows[0].matched_kinds, ['email', 'phone'],
+    'a single existing contact matched by both keys remains one candidate with both match reasons');
 }
 
 async function assertConcurrentIdempotency() {
@@ -349,41 +578,71 @@ async function assertConcurrentIdempotency() {
     [lead.provider, lead.submissionId]
   );
   assert.equal(rows.rows[0].n, 1, 'parallel duplicate deliveries must persist one lead');
+  await assert.rejects(repository.acceptLead({
+    ...lead,
+    contact: { ...lead.contact, name: 'Changed payload under same provider key' }
+  }), error => error.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT');
+  const unchanged = await client.query(
+    `SELECT count(*)::int AS n FROM key_leads WHERE provider=$1 AND submission_id=$2`,
+    [lead.provider, lead.submissionId]
+  );
+  assert.equal(unchanged.rows[0].n, 1, 'changed provider payload cannot create a second result');
 }
 
 async function assertIdentityConflictDoesNotMerge() {
   const repository = createLeadRepository(scopedPool(freshSchema));
-  await client.query(
+  const existing = await client.query(
     `INSERT INTO key_contacts (name, phone, email)
      VALUES ('Identity A', '+7 999 111-00-01', 'identity-a@example.test'),
-            ('Identity B', '+7 999 111-00-02', 'identity-b@example.test')`
+            ('Identity B', '+7 999 111-00-02', 'identity-b@example.test')
+     RETURNING id, email`
+  );
+  await client.query(
+    `INSERT INTO key_contact_points
+       (contact_id,kind,display_value,normalized_value,normalization_version,is_primary)
+     SELECT id,'phone',phone,phone_key,'ru-v1',true FROM key_contacts
+      WHERE id=ANY($1::uuid[])
+     ON CONFLICT (contact_id,kind,normalized_value) DO NOTHING`,
+    [existing.rows.map(row => row.id)]
+  );
+  await client.query(
+    `INSERT INTO key_contact_points
+       (contact_id,kind,display_value,normalized_value,normalization_version,is_primary)
+     SELECT id,'email',email,lower(trim(email)),'email-v1',true FROM key_contacts
+      WHERE id=ANY($1::uuid[])
+     ON CONFLICT (contact_id,kind,normalized_value) DO NOTHING`,
+    [existing.rows.map(row => row.id)]
   );
   const conflictLead = leadFixture({
     provider: 'provider-identity-conflict',
     submissionId: 'identity-conflict-submission',
     contact: { name: 'Do Not Merge', phone: '+7 999 111-00-01', email: 'identity-b@example.test' }
   });
-  await assert.rejects(
-    repository.acceptLead(conflictLead),
-    (error) => error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT'
-  );
+  const accepted = await repository.acceptLead(conflictLead);
+  assert.equal(accepted.duplicate, false, 'a conflicting identity submission remains a durable lead');
   const count = await client.query(
-    `SELECT count(*)::int AS n FROM key_leads
-     WHERE provider=$1 AND submission_id=$2`,
+    `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
+     FROM key_leads WHERE provider=$1 AND submission_id=$2`,
     [conflictLead.provider, conflictLead.submissionId]
   );
-  assert.equal(count.rows[0].n, 0, 'conflicting identity must not create a lead');
+  assert.equal(count.rows[0].n, 1, 'the new submission is retained');
+  assert.equal(count.rows[0].contacts, 1, 'the lead belongs to its own provisional contact');
+  const candidates = await client.query(
+    `SELECT candidate_contact_id, matched_kinds
+     FROM key_contact_identity_review_candidates c
+     JOIN key_contact_identity_review_cases r ON r.id=c.review_case_id
+     WHERE r.lead_id=$1 ORDER BY candidate_contact_id`,
+    [accepted.leadId]
+  );
+  assert.equal(candidates.rowCount, 2, 'phone-to-A and email-to-B matches are both preserved');
+  assert.deepEqual(candidates.rows.map(row => row.candidate_contact_id).sort(), existing.rows.map(row => row.id).sort());
+  assert.deepEqual(candidates.rows.map(row => row.matched_kinds).sort((a,b) => a[0].localeCompare(b[0])), [['email'], ['phone']]);
   const contacts = await client.query(
-    `SELECT name, phone, email FROM key_contacts
-     WHERE email IN ('identity-a@example.test','identity-b@example.test')
-     ORDER BY email`
+    `SELECT name, phone, email FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY email`,
+    [existing.rows.map(row => row.id)]
   );
   assert.equal(contacts.rowCount, 2, 'both source contacts must remain intact');
-  assert.deepEqual(
-    contacts.rows.map((row) => row.name).sort(),
-    ['Identity A', 'Identity B'],
-    'conflicting contacts must not be merged or overwritten'
-  );
+  assert.deepEqual(contacts.rows.map(row => row.name).sort(), ['Identity A', 'Identity B']);
 }
 
 
@@ -440,6 +699,80 @@ async function assertContactScope() {
   const managerLeads = await leadRepository.listAllLeadsForManager(managerPrincipal);
   assert.ok(managerLeads.some(row => row.lead_id === leadAId));
   assert.ok(managerLeads.some(row => row.lead_id === leadBId));
+
+  // End-to-end proof: both active writers persist contact points, and the active
+  // first-slice lead/contact readers project those values without legacy dual-write.
+  const projectionAgent = { userId: actorA, role: 'agent', active: true };
+  const providerPhone = '+7 (900) 555-12-34';
+  const providerEmail = 'provider-projection@example.test';
+  const providerProjection = await createLeadRepository(scopedPool(freshSchema)).acceptLead(leadFixture({
+    provider: 'contact-point-projection-provider',
+    submissionId: 'contact-point-projection-provider-' + randomUUID(),
+    contact: { name: 'Provider Point Projection', phone: providerPhone, email: providerEmail }
+  }));
+  await client.query(
+    'UPDATE key_leads SET responsible_user_id=$2::uuid,responsible_id=$2::text WHERE lead_id=$1::uuid',
+    [providerProjection.leadId, actorA]
+  );
+  const providerContactRow = await client.query(
+    'SELECT contact_id FROM key_leads WHERE lead_id=$1::uuid', [providerProjection.leadId]
+  );
+  const providerLeadView = await leadRepository.getAssignedLead(projectionAgent, providerProjection.leadId);
+  const providerListView = (await leadRepository.listAssignedLeads(projectionAgent))
+    .find(row => row.lead_id === providerProjection.leadId);
+  const providerContactView = await contactRepository.getContactForAssignedLead(
+    projectionAgent, providerContactRow.rows[0].contact_id
+  );
+  assert.equal(providerLeadView.contact_phone, providerPhone);
+  assert.equal(providerLeadView.contact_email, providerEmail);
+  assert.equal(providerListView?.contact_phone, providerPhone,
+    'active agent lead-list projection must read provider contact phone from identity points');
+  assert.equal(providerListView?.contact_email, providerEmail,
+    'active agent lead-list projection must read provider contact email from identity points');
+  assert.equal(providerContactView.phone, providerPhone);
+  assert.equal(providerContactView.email, providerEmail);
+  const providerLegacyColumns = await client.query(
+    'SELECT phone,email FROM key_contacts WHERE id=$1::uuid', [providerContactRow.rows[0].contact_id]
+  );
+  assert.deepEqual(providerLegacyColumns.rows[0], { phone: '', email: '' },
+    'provider writer must not rely on legacy contact identity columns');
+
+  const projectionManager = await client.query(
+    "INSERT INTO key_users (email,display_name,role,active) VALUES ('contact-point-projection-manager@example.test','Projection Manager','manager',true) RETURNING id"
+  );
+  const manualPhone = '+7 (900) 555-56-78';
+  const manualEmail = 'manual-projection@example.test';
+  const manualProjection = await createManualLeadRepository(scopedPool(freshSchema)).createLead({
+    principal: {
+      userId: projectionManager.rows[0].id, role: 'manager', active: true,
+      authMethod: 'server-session', sessionIdHash: 'a'.repeat(64)
+    },
+    requestId: 'contact-point-projection-manual-' + randomUUID(),
+    requestType: 'purchase',
+    contact: { name: 'Manual Point Projection', phone: manualPhone, email: manualEmail },
+    source: 'Manual projection acceptance', channel: 'phone', interest: 'Projection read proof'
+  });
+  await client.query(
+    'UPDATE key_leads SET responsible_user_id=$2::uuid,responsible_id=$2::text WHERE lead_id=$1::uuid',
+    [manualProjection.leadId, actorA]
+  );
+  const manualLeadView = await leadRepository.getAssignedLead(projectionAgent, manualProjection.leadId);
+  const manualListView = (await leadRepository.listAssignedLeads(projectionAgent))
+    .find(row => row.lead_id === manualProjection.leadId);
+  const manualContactView = await contactRepository.getContactForAssignedLead(projectionAgent, manualProjection.contactId);
+  assert.equal(manualLeadView.contact_phone, manualPhone);
+  assert.equal(manualLeadView.contact_email, manualEmail);
+  assert.equal(manualListView?.contact_phone, manualPhone,
+    'active agent lead-list projection must read manual contact phone from identity points');
+  assert.equal(manualListView?.contact_email, manualEmail,
+    'active agent lead-list projection must read manual contact email from identity points');
+  assert.equal(manualContactView.phone, manualPhone);
+  assert.equal(manualContactView.email, manualEmail);
+  const manualLegacyColumns = await client.query(
+    'SELECT phone,email FROM key_contacts WHERE id=$1::uuid', [manualProjection.contactId]
+  );
+  assert.deepEqual(manualLegacyColumns.rows[0], { phone: '', email: '' },
+    'manual writer must not rely on legacy contact identity columns');
 
   const interaction = await client.query(
     `INSERT INTO key_interactions
@@ -617,7 +950,7 @@ async function assertTaskStatusAuditAtomicity() {
   const taskId = task.rows[0].id;
   const repository = createTaskScopeRepository(scopedPool(freshSchema), {
     statusMutationPolicy: 'task_assignee',
-    statusTransitionPolicy: async transition => transition.fromStatus === 'open' && transition.toStatus === 'completed'
+    statusTransitionPolicy: isFirstSliceTaskStatusTransitionAllowed
   });
   const principal = { userId: actorId, role: 'agent', active: true };
   const updated = await repository.updateAssignedTaskStatus(principal, taskId, 'completed', { requestId: 'acceptance-audit-1' });
@@ -643,6 +976,49 @@ async function assertTaskStatusAuditAtomicity() {
   assert.equal(Number(sameState.assignment_version), 2, 'same-state retry is a no-op and must not increment the shared version');
   const auditAfterNoOp = await client.query('SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [taskId]);
   assert.equal(auditAfterNoOp.rows[0].n, 1, 'same-state retry must not create a duplicate audit event');
+
+  const cancelInteraction = await client.query(
+    `INSERT INTO key_interactions
+       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+     VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+    [contactId, leadId, actorId, `audit-status-cancel-${randomUUID()}`]
+  );
+  const cancelTask = await client.query(
+    `INSERT INTO key_tasks
+       (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
+     VALUES ($1,$2,$3,'Audit cancellation task',$4,$4,now() + interval '1 hour') RETURNING id`,
+    [contactId, leadId, cancelInteraction.rows[0].id, actorId]
+  );
+  const cancelled = await repository.updateAssignedTaskStatus(principal, cancelTask.rows[0].id, 'cancelled', {
+    requestId: 'acceptance-cancel-audit-1'
+  });
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(Number(cancelled.assignment_version), 2);
+  const cancelAudit = await client.query(
+    `SELECT actor_id, event_type, before_state, after_state, request_id
+     FROM key_audit_events WHERE entity_id=$1 ORDER BY id`, [cancelTask.rows[0].id]
+  );
+  assert.equal(cancelAudit.rowCount, 1);
+  assert.equal(cancelAudit.rows[0].actor_id, actorId);
+  assert.equal(cancelAudit.rows[0].event_type, 'task.status_changed');
+  assert.deepEqual(cancelAudit.rows[0].before_state, { status: 'open', assignmentVersion: 1 });
+  assert.deepEqual(cancelAudit.rows[0].after_state, { status: 'cancelled', assignmentVersion: 2 });
+  assert.equal(cancelAudit.rows[0].request_id, 'acceptance-cancel-audit-1');
+  const cancelSameState = await repository.updateAssignedTaskStatus(principal, cancelTask.rows[0].id, 'cancelled');
+  assert.equal(Number(cancelSameState.assignment_version), 2);
+  await assert.rejects(
+    repository.updateAssignedTaskStatus(principal, cancelTask.rows[0].id, 'completed'),
+    error => error?.status === 403
+  );
+  const cancelFinal = await client.query(
+    `SELECT status, assignment_version FROM key_tasks WHERE id=$1`, [cancelTask.rows[0].id]
+  );
+  assert.equal(cancelFinal.rows[0].status, 'cancelled');
+  assert.equal(Number(cancelFinal.rows[0].assignment_version), 2);
+  const cancelAuditCount = await client.query(
+    `SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1`, [cancelTask.rows[0].id]
+  );
+  assert.equal(cancelAuditCount.rows[0].n, 1, 'same-state and forbidden terminal transition must not append audit');
 
   const rollbackInteraction = await client.query(
     `INSERT INTO key_interactions
@@ -670,9 +1046,152 @@ async function assertTaskStatusAuditAtomicity() {
   await client.query('DROP FUNCTION key_test_fail_audit_insert()');
 }
 
+async function assertLeadQualificationAtomicity() {
+  const phoneSuffix = [...randomUUID().replaceAll('-', '').slice(0, 7)]
+    .map(value => String(parseInt(value, 16) % 10)).join('');
+  const contact = await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('Qualification Test Contact', $1, $2) RETURNING id`,
+    ['+7 999 ' + phoneSuffix.slice(0, 3) + '-' + phoneSuffix.slice(3, 5) + '-' + phoneSuffix.slice(5, 7),
+      'qualification-contact-' + randomUUID() + '@example.test']
+  );
+  const actors = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ('qualification-agent@example.test', 'Qualification Agent', 'agent'),
+            ('qualification-manager@example.test', 'Qualification Manager', 'manager'),
+            ('qualification-former-agent@example.test', 'Former Qualification Agent', 'agent')
+     RETURNING id`
+  );
+  const contactId = contact.rows[0].id;
+  const agentId = actors.rows[0].id;
+  const managerId = actors.rows[1].id;
+  const formerAgentId = actors.rows[2].id;
+  const leadId = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, status, qualification_status,
+        disqualification_reason, responsible_id, responsible_user_id)
+     VALUES ($1,$2,'qualification-test',$3,now(),'new','pending','',$4::text,$4::uuid)`,
+    [leadId, contactId, `qualification-${randomUUID()}`, agentId]
+  );
+
+  const repository = createCrmRepository(scopedPool(freshSchema));
+  const disqualificationReason = 'Запрос не соответствует профилю агентства';
+  const changed = await repository.updateLeadQualification({
+    leadId, actorId: agentId, role: 'agent',
+    qualificationStatus: 'disqualified', disqualificationReason,
+    requestId: 'acceptance-qualification-agent-1'
+  });
+  assert.equal(changed.changed, true);
+  assert.equal(changed.qualification_status, 'disqualified');
+  assert.equal(changed.disqualification_reason, disqualificationReason);
+
+  const persisted = await client.query(
+    `SELECT status, qualification_status, disqualification_reason
+       FROM key_leads WHERE lead_id=$1`,
+    [leadId]
+  );
+  assert.equal(persisted.rows[0].status, 'new',
+    'qualification mutation must not change the operational lead status');
+  assert.equal(persisted.rows[0].qualification_status, 'disqualified');
+  assert.equal(persisted.rows[0].disqualification_reason, disqualificationReason);
+
+  const audit = await client.query(
+    `SELECT actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id
+       FROM key_audit_events WHERE entity_id=$1 ORDER BY id`,
+    [leadId]
+  );
+  assert.equal(audit.rowCount, 1, 'qualification change must append exactly one audit event');
+  assert.equal(audit.rows[0].actor_id, agentId);
+  assert.equal(audit.rows[0].event_type, 'lead.qualification_changed');
+  assert.equal(audit.rows[0].entity_type, 'lead');
+  assert.deepEqual(audit.rows[0].before_state, {
+    qualificationStatus: 'pending', disqualificationReason: ''
+  });
+  assert.deepEqual(audit.rows[0].after_state, {
+    qualificationStatus: 'disqualified', disqualificationReason
+  });
+  assert.equal(audit.rows[0].request_id, 'acceptance-qualification-agent-1');
+
+  const formerAgentResult = await repository.updateLeadQualification({
+    leadId, actorId: formerAgentId, role: 'agent',
+    qualificationStatus: 'qualified', disqualificationReason: '',
+    requestId: 'acceptance-qualification-former-agent'
+  });
+  assert.equal(formerAgentResult, null, 'former assignee must not change a lead qualification');
+  const auditAfterDenied = await client.query(
+    'SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [leadId]
+  );
+  assert.equal(auditAfterDenied.rows[0].n, 1, 'denied former-agent command must not append audit');
+
+  const corrected = await repository.updateLeadQualification({
+    leadId, actorId: managerId, role: 'manager',
+    qualificationStatus: 'qualified', disqualificationReason: '',
+    requestId: 'acceptance-qualification-manager-1'
+  });
+  assert.equal(corrected.changed, true);
+  assert.equal(corrected.qualification_status, 'qualified');
+  assert.equal(corrected.disqualification_reason, '');
+
+  const managerAudit = await client.query(
+    `SELECT actor_id, before_state, after_state, request_id
+       FROM key_audit_events WHERE entity_id=$1 ORDER BY id`,
+    [leadId]
+  );
+  assert.equal(managerAudit.rowCount, 2, 'manager correction must append a second audit event');
+  assert.equal(managerAudit.rows[1].actor_id, managerId);
+  assert.deepEqual(managerAudit.rows[1].before_state, {
+    qualificationStatus: 'disqualified', disqualificationReason
+  });
+  assert.deepEqual(managerAudit.rows[1].after_state, {
+    qualificationStatus: 'qualified', disqualificationReason: ''
+  });
+  assert.equal(managerAudit.rows[1].request_id, 'acceptance-qualification-manager-1');
+
+  const beforeNoOp = managerAudit.rowCount;
+  const noOp = await repository.updateLeadQualification({
+    leadId, actorId: managerId, role: 'manager',
+    qualificationStatus: 'qualified', disqualificationReason: '',
+    requestId: 'acceptance-qualification-manager-noop'
+  });
+  assert.equal(noOp.changed, false);
+  const afterNoOp = await client.query(
+    'SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [leadId]
+  );
+  assert.equal(afterNoOp.rows[0].n, beforeNoOp, 'same-state retry must not append another audit event');
+
+  await client.query(`
+    CREATE FUNCTION key_test_fail_lead_qualification_audit() RETURNS trigger LANGUAGE plpgsql AS $function$
+    BEGIN
+      IF NEW.event_type = 'lead.qualification_changed' THEN
+        RAISE EXCEPTION 'forced lead qualification audit failure';
+      END IF;
+      RETURN NEW;
+    END; $function$;
+    CREATE TRIGGER key_test_fail_lead_qualification_audit
+      BEFORE INSERT ON key_audit_events
+      FOR EACH ROW EXECUTE FUNCTION key_test_fail_lead_qualification_audit();
+  `);
+  await assert.rejects(repository.updateLeadQualification({
+    leadId, actorId: managerId, role: 'manager',
+    qualificationStatus: 'pending', disqualificationReason: '',
+    requestId: 'acceptance-qualification-audit-failure'
+  }), /forced lead qualification audit failure/);
+  const afterAuditFailure = await client.query(
+    'SELECT qualification_status, disqualification_reason FROM key_leads WHERE lead_id=$1',
+    [leadId]
+  );
+  assert.equal(afterAuditFailure.rows[0].qualification_status, 'qualified',
+    'audit failure must roll back qualification status');
+  assert.equal(afterAuditFailure.rows[0].disqualification_reason, '',
+    'audit failure must roll back qualification reason');
+  await client.query('DROP TRIGGER key_test_fail_lead_qualification_audit ON key_audit_events');
+  await client.query('DROP FUNCTION key_test_fail_lead_qualification_audit()');
+}
+
 async function assertAuditLedgerAppendOnly() {
   const existing = await client.query(
-    `SELECT id FROM key_audit_events ORDER BY id DESC LIMIT 1`
+    `SELECT id FROM key_audit_events WHERE request_id='acceptance-audit-1' ORDER BY id DESC LIMIT 1`
   );
   assert.equal(existing.rowCount, 1, 'audit fixture must exist before append-only assertions');
   const auditId = existing.rows[0].id;
@@ -1072,11 +1591,18 @@ async function assertCrmInteractionTaskAtomicity() {
        (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
        (SELECT count(*)::int FROM key_tasks t JOIN key_interactions i ON i.id=t.interaction_id
          WHERE i.actor_id=$1 AND i.idempotency_key=$2) AS tasks,
-       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
+       (SELECT count(*)::int FROM key_audit_events a
+         JOIN key_interactions i ON a.entity_type='interaction' AND a.entity_id=i.id
+         WHERE i.actor_id=$1 AND i.idempotency_key=$2 AND a.event_type='interaction.recorded') AS interaction_audits,
+       (SELECT count(*)::int FROM key_audit_events a
+         JOIN key_tasks t ON a.entity_type='task' AND a.entity_id=t.id
+         JOIN key_interactions i ON i.id=t.interaction_id
+         WHERE i.actor_id=$1 AND i.idempotency_key=$2 AND a.event_type='task.created') AS task_audits`,
     [actorId, command.idempotencyKey]
   );
-  assert.deepEqual(conflictCounts.rows[0], { interactions: 1, tasks: 1, audits: 2 },
-    'changed-payload conflict must leave the original interaction/task/audit pair untouched');
+  assert.deepEqual(conflictCounts.rows[0], {
+    interactions: 1, tasks: 1, interaction_audits: 1, task_audits: 1
+  }, 'changed-payload conflict must leave the original interaction/task/audit pair untouched');
 
   // A pre-existing command with only one audit event is corruption, not a valid replay.
   // Seed a partial historical state directly; the append-only ledger permits inserts only.
@@ -1422,7 +1948,10 @@ async function assertCrmInteractionReassignmentRace() {
           WHERE h.lead_id=l.lead_id) AS assignment_history
       FROM key_leads l WHERE l.lead_id=$1
     `, [interactionWins.leadId, oldOwner, command.idempotencyKey]);
-    assert.deepEqual(persisted.rows[0], {
+    assert.deepEqual({
+      ...persisted.rows[0],
+      assignment_version: Number(persisted.rows[0].assignment_version)
+    }, {
       responsible_user_id: oldOwner, assignment_version: 1,
       interactions: 1, tasks: 1, audits: 2, assignment_history: 0
     }, 'interaction, follow-up and both audit events commit atomically; stale reassignment writes nothing');
@@ -1476,17 +2005,57 @@ async function assertManualLeadCreation() {
   await assert.rejects(repository.createLead({ ...command, source: 'Different source' }),
     error => error.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT');
 
-  await assert.rejects(repository.createLead({
-    ...command, requestId: 'manual-collision-' + randomUUID(),
-    contact: { name: 'Duplicate Identity', phone: '8 ' + phoneDigits, email: 'different-' + randomUUID() + '@example.test' }
-  }), error => error.code === 'KEY_CONTACT_IDENTITY_CONFLICT');
-
-  const audit = await client.query(
-    "SELECT count(*)::int AS n FROM key_audit_events WHERE entity_type='lead' AND entity_id=$1",
-    [created.leadId]
+  const collisionCommand = {
+    ...command,
+    requestId: 'manual-collision-' + randomUUID(),
+    contact: { name: 'Shared Identifier Enquiry', phone: '8 ' + phoneDigits, email: 'different-' + randomUUID() + '@example.test' }
+  };
+  const collision = await repository.createLead(collisionCommand);
+  assert.equal(collision.duplicate, false, 'a shared identifier creates a distinct manual enquiry');
+  assert.notEqual(collision.contactId, created.contactId, 'manual intake never silently attaches to the prior contact');
+  const review = await client.query(
+    `SELECT r.id, c.candidate_contact_id, c.matched_kinds
+     FROM key_contact_identity_review_cases r
+     JOIN key_contact_identity_review_candidates c ON c.review_case_id=r.id
+     WHERE r.lead_id=$1`,
+    [collision.leadId]
   );
-  assert.equal(audit.rows[0].n, 1, 'manual lead creation must append one audit event');
+  assert.equal(review.rowCount, 1, 'manual shared-identifier intake creates a review case');
+  assert.equal(review.rows[0].candidate_contact_id, created.contactId, 'the existing contact is retained as a candidate');
+  assert.deepEqual(review.rows[0].matched_kinds, ['phone']);
+  const provisional = await client.query(
+    'SELECT phone,email FROM key_contacts WHERE id=$1',
+    [collision.contactId]
+  );
+  assert.deepEqual(provisional.rows[0], { phone: '', email: '' },
+    'new manual contacts leave legacy globally-unique identity columns empty');
+  const audit = await client.query(
+    "SELECT count(*)::int AS n, string_agg(after_state::text, '') AS states FROM key_audit_events WHERE entity_type='lead' AND entity_id=ANY($1::uuid[])",
+    [[created.leadId, collision.leadId]]
+  );
+  assert.equal(audit.rows[0].n, 2, 'each manual lead creation appends one audit event');
+  assert.ok(!audit.rows[0].states.includes(command.contact.phone), 'audit state must not contain raw phone PII');
+  assert.ok(!audit.rows[0].states.includes(command.contact.email), 'audit state must not contain raw email PII');
 
+  await client.query("CREATE FUNCTION key_test_fail_contact_review_candidate() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN RAISE EXCEPTION 'synthetic_contact_review_failure'; END $function$");
+  await client.query('CREATE TRIGGER key_test_fail_contact_review_candidate BEFORE INSERT ON key_contact_identity_review_candidates FOR EACH ROW EXECUTE FUNCTION key_test_fail_contact_review_candidate()');
+  const failedReviewRequest = 'manual-review-rollback-' + randomUUID();
+  const failedReviewPhone = '7' + phoneDigits;
+  const failedReviewEmail = 'failed-review-' + randomUUID() + '@example.test';
+  await assert.rejects(repository.createLead({
+    ...command,
+    requestId: failedReviewRequest,
+    contact: { name: 'Failed Review Contact', phone: failedReviewPhone, email: failedReviewEmail }
+  }), /synthetic_contact_review_failure/);
+  await client.query('DROP TRIGGER key_test_fail_contact_review_candidate ON key_contact_identity_review_candidates');
+  await client.query('DROP FUNCTION key_test_fail_contact_review_candidate()');
+  const failedReviewContact = await client.query("SELECT count(*)::int AS n FROM key_contacts WHERE name='Failed Review Contact'");
+  const failedReviewPoints = await client.query('SELECT count(*)::int AS n FROM key_contact_points WHERE display_value=ANY($1::text[])', [[failedReviewPhone, failedReviewEmail]]);
+  const failedReviewLead = await client.query("SELECT count(*)::int AS n FROM key_leads WHERE provider='manual' AND submission_id=$1", [failedReviewRequest]);
+  assert.equal(failedReviewContact.rows[0].n, 0, 'review failure rolls back the provisional contact');
+  assert.equal(failedReviewPoints.rows[0].n, 0, 'review failure rolls back contact points');
+  assert.equal(failedReviewLead.rows[0].n, 0, 'review failure rolls back the lead');
+  
   await client.query("CREATE FUNCTION key_test_fail_manual_lead_audit() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN IF NEW.event_type = 'lead.created.manual' THEN RAISE EXCEPTION 'synthetic_manual_lead_audit_failure'; END IF; RETURN NEW; END $function$");
   await client.query('CREATE TRIGGER key_test_fail_manual_lead_audit BEFORE INSERT ON key_audit_events FOR EACH ROW EXECUTE FUNCTION key_test_fail_manual_lead_audit()');
   const rollbackRequest = 'manual-rollback-' + randomUUID();
@@ -1500,9 +2069,11 @@ async function assertManualLeadCreation() {
   }), /synthetic_manual_lead_audit_failure/);
   await client.query('DROP TRIGGER key_test_fail_manual_lead_audit ON key_audit_events');
   await client.query('DROP FUNCTION key_test_fail_manual_lead_audit()');
-  const rollbackContact = await client.query('SELECT count(*)::int AS n FROM key_contacts WHERE email=$1', [rollbackEmail]);
+  const rollbackContact = await client.query('SELECT count(*)::int AS n FROM key_contacts WHERE name=$1', ['Rollback Contact']);
+  const rollbackPoints = await client.query('SELECT count(*)::int AS n FROM key_contact_points WHERE display_value=ANY($1::text[])', [[rollbackPhone, rollbackEmail]]);
   const rollbackLead = await client.query("SELECT count(*)::int AS n FROM key_leads WHERE provider='manual' AND submission_id=$1", [rollbackRequest]);
-  assert.equal(rollbackContact.rows[0].n, 0, 'contact insert must roll back with failed audit');
+  assert.equal(rollbackContact.rows[0].n, 0, 'provisional contact insert must roll back with failed audit');
+  assert.equal(rollbackPoints.rows[0].n, 0, 'contact points must roll back with failed audit');
   assert.equal(rollbackLead.rows[0].n, 0, 'lead insert must roll back with failed audit');
 }
 
@@ -1808,7 +2379,7 @@ async function assertLeadAssignmentAtomicity() {
   const statusWinsTask = await makeTask(statusWinsLead, agentA, 'status-wins');
   const taskStatusRepository = createTaskScopeRepository(scopedPool(freshSchema), {
     statusMutationPolicy: 'task_assignee',
-    statusTransitionPolicy: async () => true
+    statusTransitionPolicy: isFirstSliceTaskStatusTransitionAllowed
   });
   const statusBarrier = await concurrentPool.connect();
   let statusBarrierHeld = false;
@@ -2106,6 +2677,16 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
   await client.query(await sql('../sql/020_crm_history_integrity.sql'));
+  await client.query(await sql('../sql/021_background_job_queue.sql'));
+  await client.query(await sql('../sql/022_lead_request_type_purchase.sql'));
+  await client.query(await sql('../sql/023_real_estate_catalog.sql'));
+  await client.query(await sql('../sql/024_buyer_matching.sql'));
+  await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  const legacyIdentityFixture = await assertLegacyIdentityPreflightBeforeMigration026();
+  await client.query(await sql('../sql/026_contact_identity_review.sql'));
+  await assertLegacyIdentityBackfillPreservesCollisionCandidates(legacyIdentityFixture);
+  await client.query(await sql('../sql/027_interaction_history_cursor_index.sql'));
+  await client.query(await sql('../sql/028_lead_lifecycle_version.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
@@ -2118,6 +2699,7 @@ try {
   await assertCrmRelationalIntegrity();
   await assertContactScope();
   await assertLeadScopeIsolation();
+  await assertLeadQualificationAtomicity();
   await assertTaskStatusAuditAtomicity();
   await assertAuditLedgerAppendOnly();
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
@@ -2145,6 +2727,11 @@ try {
   await createSchema(duplicateSchema);
   await assertMigrationRollbackOnDuplicates();
   console.log('PASS: legacy duplicate-phone migration fails safely and preserves rows');
+
+  await createSchema(legacyIdentityPreflightSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await assertLegacyContactIdentityPreflight();
+  console.log('PASS: read-only legacy contact identity preflight on PostgreSQL 16; collisions, cross-contact conflicts, PII minimization, and legacy index preservation');
 
   await createSchema(phoneCollisionSchema);
   await assertRussianPhoneMigrationCollisionRollback();

@@ -7,7 +7,7 @@ const read=path=>readFile(new URL(path,root),'utf8');
 
 test('per-property feedback is wired through migration, runtime, HTTP and Local Admin',async()=>{
  const [migration,outboxMigration,repository,http,runtime,ui,workflow,calendarEvents,postgres,bff]=await Promise.all([
-  read('sql/063_calendar_event_property_feedback.sql'),
+  read('sql/deferred/pr154/063_calendar_event_property_feedback.sql'),
   read('sql/064_workflow_outbox_property_feedback_events.sql'),
   read('src/crm-showing-feedback-repository.mjs'),
   read('src/crm-http.mjs'),
@@ -46,7 +46,7 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
  assert.match(postgres,/064_workflow_outbox_property_feedback_events/);
  assert.match(postgres,/createSchema\(showingFeedbackSchema\)[\s\S]*003_crm_interactions_tasks\.sql[\s\S]*004_responsible_user_fk\.sql/);
  assert.ok(bff.includes('property-feedback') && bff.includes('/properties/(') && bff.includes('/feedback$'));
- assert.match(bff,/properties\\/\(' \+ CRM_UUID \+ '\)\/feedback/);
+ assert.match(bff,/properties\/\(' \+ CRM_UUID \+ '\)\/feedback/);
 });
 
 test('per-property feedback GET exposes immutable version history to the responsible agent UI',async()=>{
@@ -121,7 +121,7 @@ test('buyer shortlist exposes a scoped cross-showing reaction history without fr
 
 
 test('buyer feedback history migration adds a property-leading lookup index',async()=>{
- const migration=await read('sql/065_buyer_feedback_history_lookup_index.sql');
+ const migration=await read('sql/deferred/pr154/065_buyer_feedback_history_lookup_index.sql');
  assert.match(migration,/CREATE INDEX IF NOT EXISTS key_calendar_event_property_feedback_buyer_history_idx/);
  assert.match(migration,/ON key_calendar_event_property_feedback\s*\(property_id,event_id,created_at DESC,version DESC,id DESC\)/);
 });

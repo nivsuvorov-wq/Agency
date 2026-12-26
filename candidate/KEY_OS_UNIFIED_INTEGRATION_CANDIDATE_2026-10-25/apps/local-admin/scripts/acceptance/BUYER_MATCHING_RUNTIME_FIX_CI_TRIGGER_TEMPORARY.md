@@ -1,0 +1,1 @@
+Temporary non-executable marker to run committed-source Chromium acceptance after unmounting the duplicate legacy app.js bundle. Remove after CI completes.

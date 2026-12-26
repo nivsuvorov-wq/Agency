@@ -32,16 +32,20 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   let sql,values=[parentId,principal.userId];
   if(parentType==='lead')sql=principal.role==='manager'
    ? "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid"
-   : "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid AND l.responsible_user_id=$2::uuid";
+   : "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid AND l.responsible_user_id=$2::uuid FOR SHARE OF l";
   else if(parentType==='contact')sql=principal.role==='manager'
    ? "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id)"
-   : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid)";
+   : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid FOR SHARE OF l)";
   else if(parentType==='deal')sql=principal.role==='manager'
    ? "SELECT d.id FROM key_deals d WHERE d.id=$1::uuid"
-   : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid";
+   : write
+    ? "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid FOR SHARE OF d, l"
+    : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND (l.responsible_user_id=$2::uuid OR d.booking_agent_id=$2::uuid) FOR SHARE OF d, l";
   else {
    if(write&&principal.role!=='manager')throw denied();
-   sql="SELECT p.id FROM key_properties p WHERE p.id=$1::uuid";
+   sql=principal.role==='manager'
+    ? "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid"
+    : "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid AND (EXISTS(SELECT 1 FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.property_ref=p.id::text AND l.responsible_user_id=$2::uuid FOR SHARE OF d, l) OR EXISTS(SELECT 1 FROM key_calendar_event_properties ep JOIN key_calendar_events e ON e.id=ep.event_id JOIN key_calendar_event_attendees a ON a.event_id=e.id WHERE ep.property_id=p.id AND e.event_purpose='showing' AND e.status IN ('scheduled','completed') AND e.responsible_agent_id=$2::uuid AND a.user_id=$2::uuid FOR SHARE OF ep, e, a))";
   }
   const result=await client.query(sql,values);
   if(!result.rowCount)throw notFound();
@@ -52,7 +56,10 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
    return withTransaction(pool,async client=>{
     await authorizeParent(client,principal,parentType,parentId,false);
-    const r=await client.query(`SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at
+    const columns=principal.role==='manager'
+     ? 'id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at'
+     : 'id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,review_note,created_at,scanned_at';
+    const r=await client.query(`SELECT ${columns}
       FROM key_crm_attachments WHERE parent_type=$1 AND parent_id=$2::uuid AND state<>'deleted'
       ORDER BY created_at DESC,id DESC LIMIT $3`,[parentType,parentId,limit]);
     return r.rows;
@@ -238,14 +245,16 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   },
   async createDownload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
-   const r=await pool.query("SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid",[attachmentId]);
-   if(!r.rowCount)throw notFound();
-   const row=r.rows[0];
-   await withTransaction(pool,client=>authorizeParent(client,principal,row.parent_type,row.parent_id,false));
-   if(row.state!=='available')throw Object.assign(new Error('attachment_not_available'),{status:409});
-   const signed=await storage.createDownloadUrl({attachmentId});
-   await pool.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'download_authorized','{}'::jsonb)",[attachmentId,principal.userId]);
-   return {url:signed.url,expiresIn:signed.expiresIn};
+   return withTransaction(pool,async client=>{
+    const r=await client.query("SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE",[attachmentId]);
+    if(!r.rowCount)throw notFound();
+    const row=r.rows[0];
+    await authorizeParent(client,principal,row.parent_type,row.parent_id,false);
+    if(row.state!=='available')throw Object.assign(new Error('attachment_not_available'),{status:409});
+    const signed=await storage.createDownloadUrl({attachmentId});
+    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'download_authorized','{}'::jsonb)",[attachmentId,principal.userId]);
+    return {url:signed.url,expiresIn:signed.expiresIn};
+   });
   },
   async delete(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');

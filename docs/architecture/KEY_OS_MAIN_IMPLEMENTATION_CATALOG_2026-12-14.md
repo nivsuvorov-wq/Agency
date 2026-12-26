@@ -643,3 +643,9 @@ The developer/project/property catalogue is source-wired through Event Core HTTP
 - Dispositions remain #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. No PR or branch was changed or merged.
 - The Source Manifest now distinguishes the repository documentation snapshot (`c6ef58d...`) from the unchanged application-source baseline (`fddd197...`).
 - Acceptance remains unchanged: focused tests NOT RUN; Gate A A-01–A-49 NOT RUN; no CI, runtime, PostgreSQL, browser or deployment acceptance.
+
+## Engineering delivery architecture
+
+The engineering feedback system is part of the repository's delivery architecture, not a product runtime subsystem. Its canonical operating contract is Developer Feedback Loop (../development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md). It governs L0 static preflight, L1 focused contracts, L2 affected integration acceptance and L3 full regression; dependency-aware test selection; isolated parallel lanes; CI orchestration; failure classification/analysis; and evidence/metrics retention.
+
+Existing implementation surfaces include scripts/dev/test-fast.sh, detect-test-impact.mjs, analyze-test-diagnostics.mjs, their contract tests, collect-ci-diagnostics.sh, .github/workflows/key-os-fast-feedback.yml and source-tree CI. Do not create competing runners or analyzers. The presence of these files is not proof that all dependencies are mapped or that all parallel test environments are isolated. Validate capability against current source and exact-run evidence. Process tooling must not become a second source of task order: Release Control remains authoritative. No change to CRM runtime boundaries, product scope, production status or release gates is implied by this engineering standard.

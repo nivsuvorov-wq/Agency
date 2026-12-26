@@ -27,6 +27,6 @@ jobs:
       - name: Check browser and proxy JavaScript syntax
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: node --check public/app.js && node --check public/auth-ui.js && node --check src/event-core-auth-proxy.mjs && node --check src/server.mjs
-      - name: Run Local Admin tests
+      - name: Run focused authentication UI and proxy contracts
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: npm test
+        run: node --test tests/auth-ui-contract.test.mjs tests/event-core-auth-proxy.test.mjs

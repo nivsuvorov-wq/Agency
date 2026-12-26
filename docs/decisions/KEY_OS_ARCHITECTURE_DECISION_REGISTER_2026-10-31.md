@@ -221,3 +221,19 @@ D-12 remains **OPEN**. The current source implements a bounded Event Core HTTP e
 - Consent, purpose, lawful basis, provider processing terms, retention/deletion, disclosure, CSRF/Origin/session integration and browser/device acceptance remain open.
 
 **Current disposition:** HTTP HANDLER SOURCE-MOUNTED / OPTIONAL SERVER-TO-SERVER PATH / NO LOCAL ADMIN UI / AUTHENTICATION AND PRIVACY GATES OPEN / NOT ACCEPTED. Keep `VOICE_TRUST_PROXY_AUTH=false` until the same-host session/CSRF boundary is implemented and verified. Do not close D-12 or enable production transcription by inference. No source, secret, route, provider, test, Actions, runtime, browser or deployment was changed or executed.
+
+## D-14 — Engineering delivery and verification system
+
+**OWNER-APPROVED (2026-12-26):** Optimize development throughput by shortening the full detection-to-verified-result loop while preserving security, correctness and complete regression coverage. Use tiered verification (L0 static preflight, L1 focused tests, L2 affected integration acceptance, L3 full regression), dependency-aware test impact selection with fail-safe expansion for unknown/critical changes, safe parallel execution of isolated test lanes (target ceiling 10 when resources and isolation permit), automated CI failure classification/diagnostics, exact-SHA evidence, and measured delivery metrics.
+
+**Implementation constraints**
+- Reuse existing developer feedback scripts and GitHub Actions workflows; do not create duplicate runners/analyzers or a second backlog.
+- Parallel tests require isolated database/schema, fixtures, identities, ports, temporary paths and cleanup. Concurrency never overrides data safety.
+- Keep all test coverage and release gates. No deleting, skipping, weakening, filtering or quarantining tests to improve status.
+- Distinguish product, test, infrastructure and contract failures before editing. Failure clusters are triage evidence, not proof of a shared root cause.
+- Preserve full regression and Node compatibility gates. A focused pass is not release acceptance.
+- Measure actual queue, execution, diagnosis, repair and rerun times before asserting speed improvements or adopting hard SLOs.
+- Product implementation continues alongside process improvements; no production deployment or main mutation is authorized by this decision.
+
+**Acceptance**
+The developer feedback loop is documented and referenced by repository instructions; existing tooling is inventoried; gaps are tracked only in the single Release Control; tier selection fails safe; parallel integration tests are isolated; failure reports are actionable; exact-SHA evidence and baseline metrics are available. D-14 approval establishes the process policy, not completion of its implementation or attainment of its target timings.

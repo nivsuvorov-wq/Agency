@@ -6,6 +6,8 @@ import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appSource = await readFile(resolve(here, '../public/app.js'), 'utf8');
+const crmUiSource = await readFile(resolve(here, '../public/crm-ui.js'), 'utf8');
+const proxySource = await readFile(resolve(here, '../src/event-core-auth-proxy.mjs'), 'utf8');
 
 function sourceFunction(name, nextName) {
   const start = appSource.indexOf('async function ' + name + '(');
@@ -15,6 +17,14 @@ function sourceFunction(name, nextName) {
   assert.notEqual(start, -1, name + ' loader must exist');
   assert.notEqual(end, -1, name + ' boundary must exist');
   return appSource.slice(start, end);
+}
+
+function crmUiFunction(name, nextName) {
+  const start = crmUiSource.indexOf('async function ' + name + '(');
+  const end = nextName ? crmUiSource.indexOf('\nasync function ' + nextName, start) : -1;
+  assert.notEqual(start, -1, name + ' loader must exist in the active CRM UI');
+  assert.notEqual(end, -1, name + ' boundary must exist in the active CRM UI');
+  return crmUiSource.slice(start, end);
 }
 
 test('custom lead-value loader ignores stale responses and invalidates pending work when inputs disappear', () => {
@@ -127,15 +137,16 @@ test('switching record clears previous deal documents and attachments before the
   assert.ok(loader.indexOf("crmState.recordAttachments={") < loader.indexOf("crmRequest('/api/crm/records/'"));
 });
 
-test('lead list pagination commits only for the same workspace, grouping and saved view', () => {
-  const loader = sourceFunction('loadCrmLeads', 'let crmWorkspaceAuthRequested');
-  assert.match(loader, /workspaceAtStart=crmState\.workspaceTab/);
-  assert.match(loader, /crmState\.workspaceTab===workspaceAtStart/);
-  assert.match(loader, /crmState\.leadGroupBy===groupBy/);
-  assert.match(loader, /crmState\.serverViewActive\?String\(crmState\.selectedSavedViewId\|\|''\)===requestedViewId/);
-  assert.match(loader, /const offset=append\?crmState\.leadOffset\+50:0/);
-  assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
-  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)throw error;\}/);
+test('active first-slice lead pagination ignores stale responses and preserves keyset cursor semantics', () => {
+  const loader = crmUiFunction('crmLoadLeads', 'crmSubmitLead');
+  assert.match(loader, /requestSequence = \+\+crmState\.leadRequestSequence/);
+  assert.match(loader, /const before = append \? crmState\.leadBefore : null/);
+  assert.match(loader, /limit: '50'/);
+  assert.match(loader, /if \(requestSequence !== crmState\.leadRequestSequence\) return/);
+  assert.match(loader, /crmState\.leads = append \? \[\.\.\.crmState\.leads, \.\.\.rows\] : rows/);
+  assert.match(loader, /crmState\.leadBefore = rows\.length === 50/);
+  assert.match(loader, /if \(requestSequence !== crmState\.leadRequestSequence \|\| !\['leads', 'workload'\]\.includes\(crmState\.view\)\) return false/);
+  assert.match(loader, /throw error/);
 });
 
 test('object metadata fallback does not overwrite the next object after a stale metadata failure', () => {
@@ -404,25 +415,21 @@ test('finance write lock preserves period and evidence-deal context during in-fl
   }
 });
 
-test('unapproved write gates stop change events before delegated assignment handlers', () => {
-  const gateStart = appSource.indexOf('const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([');
-  const gateEnd = appSource.indexOf('function crmUnavailableWriteTarget', gateStart);
-  const changeGuardStart = appSource.indexOf("document.addEventListener('change', event => {", gateEnd);
-  const changeGuardEnd = appSource.indexOf("document.addEventListener('click', event => {", changeGuardStart);
-  const assignmentRenderer = appSource.indexOf('function renderCrmLeadAssignmentControl');
-  const delegatedChange = appSource.indexOf("document.addEventListener('change', async event => {", changeGuardEnd);
-  assert.ok(gateStart >= 0 && gateEnd > gateStart);
-  assert.ok(changeGuardStart > gateEnd && changeGuardEnd > changeGuardStart);
-  assert.ok(assignmentRenderer >= 0 && delegatedChange > changeGuardEnd);
-  const gates = appSource.slice(gateStart, gateEnd);
-  const guard = appSource.slice(changeGuardStart, changeGuardEnd);
-  const renderer = appSource.slice(assignmentRenderer, appSource.indexOf('function ', assignmentRenderer + 10));
-  assert.match(gates, /\[data-crm-assign\], \[data-crm-reassign\]/);
-  assert.match(renderer, /<select '\s*\+ attribute/);
-  assert.match(guard, /crmUnavailableWriteTarget\(event\.target\)/);
-  assert.match(guard, /event\.preventDefault\(\)/);
-  assert.match(guard, /event\.stopImmediatePropagation\(\)/);
-  assert.match(guard, /\}, true\)/);
+test('manager assignment controls remain available through the approved Event Core assignment route', () => {
+  const rendererStart = appSource.indexOf('function renderCrmWorkspace() {');
+  const rendererEnd = appSource.indexOf('function ', rendererStart + 10);
+  const renderer = appSource.slice(rendererStart, rendererEnd);
+  assert.ok(rendererStart >= 0 && rendererEnd > rendererStart);
+  assert.match(renderer, /const assignment = manager/);
+  assert.match(renderer, /data-crm-assign=/);
+  assert.match(renderer, /data-crm-reassign=/);
+  const handlerStart = appSource.indexOf("const select = event.target.closest('[data-crm-assign]')");
+  const handlerEnd = appSource.indexOf("document.addEventListener('submit', async event => {\n  const form = event.target;", handlerStart);
+  const handler = appSource.slice(handlerStart, handlerEnd);
+  assert.match(handler, /\/api\/crm\/leads\/.*\/assignment/);
+  assert.match(handler, /expectedCurrentAssigneeId: null/);
+  assert.ok(proxySource.includes("CRM_UUID + ')/assignment"));
+  assert.ok(proxySource.includes("methods: new Set(['GET', 'POST'])"));
 });
 
 test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
@@ -446,23 +453,23 @@ test('lead detail update retains its idempotency key across ambiguous retries', 
 });
 
 test('lead interaction form retains its idempotency key across ambiguous retries', () => {
-  const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
-  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
-  const handler = appSource.slice(start, end);
-  assert.ok(start >= 0 && end > start);
+  const start = appSource.indexOf("if (!form.closest('.app-shell') || form.id !== 'crmInteractionForm') return;");
+  const handler = appSource.slice(start);
+  assert.ok(start >= 0);
   assert.match(handler, /form\.dataset\.idempotencyKey \|\| \(form\.dataset\.idempotencyKey = crypto\.randomUUID\(\)\)/);
   assert.match(handler, /body: \{ idempotencyKey,/);
   assert.ok(handler.indexOf('delete form.dataset.idempotencyKey') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
 });
 
 test('lead interaction retries preserve the original occurredAt with the idempotency key', () => {
-  const start = appSource.indexOf("if (form.id !== 'crmInteractionForm') return;");
-  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
-  const handler = appSource.slice(start, end);
-  assert.ok(start >= 0 && end > start);
+  const start = appSource.indexOf("if (!form.closest('.app-shell') || form.id !== 'crmInteractionForm') return;");
+  const handler = appSource.slice(start);
+  assert.ok(start >= 0);
   assert.match(handler, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
   assert.match(handler, /body: \{ idempotencyKey,[\s\S]*?occurredAt,/);
   assert.ok(handler.indexOf('delete form.dataset.occurredAt') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
+  const editHandlers = appSource.slice(0, start);
+  assert.match(editHandlers, /delete form\.dataset\.occurredAt/);
 });
 
 test('deal document attachment linking retains its idempotency key across retries', () => {
@@ -668,4 +675,35 @@ test('finance manager workspace can open accounts and submit paired internal tra
 test('showing editor does not focus a detached modal after a newer modal replaces it', () => {
   const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
   assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
+});
+
+test('first-agency lead pagination uses the existing role-scoped keyset cursor and ignores stale pages', () => {
+  const stateStart = appSource.indexOf('const crmState =');
+  const stateEnd = appSource.indexOf('\nasync function crmRequest', stateStart);
+  const state = appSource.slice(stateStart, stateEnd);
+  assert.match(state, /leadPagination: \{[^}]*requestSequence: 0/);
+
+  const initialStart = appSource.indexOf('async function loadCrmWorkspace()');
+  const initialEnd = appSource.indexOf("window.addEventListener('keyos:authenticated'", initialStart);
+  const initialLoader = appSource.slice(initialStart, initialEnd);
+  assert.match(initialLoader, /pagination\.requestSequence \+= 1/);
+  assert.match(initialLoader, /const lastLead = crmState\.leads\.at\(-1\)/);
+  assert.ok(initialLoader.includes("pagination.before = lastLead ? `${lastLead.received_at}|${lastLead.lead_id}` : null"));
+  assert.match(initialLoader, /pagination\.hasMore = crmState\.leads\.length === 50/);
+
+  const loader = sourceFunction('loadMoreCrmLeads', 'async function loadCrmWorkspace');
+  assert.match(loader, /new URLSearchParams\(\{ limit: '50', before: request\.before \}\)/);
+  assert.match(loader, /crmRequest\('\/api\/crm\/leads\?' \+ params\.toString\(\)\)/);
+  assert.match(loader, /pagination\.requestSequence === request\.sequence/);
+  assert.match(loader, /crmState\.user\?\.id === request\.userId/);
+  assert.match(loader, /const knownIds = new Set\(crmState\.leads\.map\(item => item\.lead_id\)\)/);
+  assert.match(loader, /pagination\.hasMore = items\.length === 50/);
+  assert.match(loader, /if \(isCurrentLoad\(\)\) \{ pagination\.loading = false; renderCrmWorkspace\(\); \}/);
+
+  const rendererStart = appSource.indexOf('function renderCrmWorkspace()');
+  const rendererEnd = appSource.indexOf('const CRM_CATALOG_LABELS', rendererStart);
+  const renderer = appSource.slice(rendererStart, rendererEnd);
+  assert.match(renderer, /data-crm-load-more-leads/);
+  assert.match(appSource, /loadMoreButton = event\.target\.closest\('\[data-crm-load-more-leads\]'\)/);
+  assert.match(proxySource, /new Set\(\['limit', 'before'\]\)/);
 });

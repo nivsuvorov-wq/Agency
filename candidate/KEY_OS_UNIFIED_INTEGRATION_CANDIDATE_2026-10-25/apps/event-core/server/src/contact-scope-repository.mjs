@@ -20,13 +20,21 @@ export function createContactScopeRepository(pool) {
       validatePrincipal(principal);
       if (!UUID.test(contactId || '')) throw denied();
       const result = await pool.query(
-        `SELECT c.id, c.name, c.phone, c.email, c.created_at, c.updated_at
-         FROM key_contacts AS c
-         WHERE c.id = $1::uuid
+        `SELECT $1::uuid AS id, c.name,
+                COALESCE(phone_points.display_values[1], '') AS phone,
+                COALESCE(email_points.display_values[1], '') AS email,
+                c.created_at, c.updated_at
+         FROM key_contact_identity_roots AS roots
+         JOIN key_contacts AS c ON c.id = roots.root_id
+         LEFT JOIN key_contact_identity_point_values AS phone_points
+           ON phone_points.contact_id = roots.root_id AND phone_points.kind='phone'
+         LEFT JOIN key_contact_identity_point_values AS email_points
+           ON email_points.contact_id = roots.root_id AND email_points.kind='email'
+         WHERE roots.id = $1::uuid
            AND EXISTS (
              SELECT 1
              FROM key_leads AS l
-             WHERE l.contact_id = c.id
+             WHERE l.contact_id = roots.id
                AND l.responsible_user_id = $2::uuid
            )
          LIMIT 1`,

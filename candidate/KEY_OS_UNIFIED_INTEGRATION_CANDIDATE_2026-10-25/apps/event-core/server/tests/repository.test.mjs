@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createLeadRepository } from '../src/repository.mjs';
 
 const lead = (overrides = {}) => ({
@@ -15,44 +16,165 @@ const lead = (overrides = {}) => ({
   ...overrides
 });
 
-function poolWithExistingContact(existing) {
+function providerRequestHash(value) {
+  return createHash('sha256').update(JSON.stringify({
+    provider: value.provider,
+    submissionId: value.submissionId,
+    externalLeadId: value.externalLeadId,
+    contact: value.contact,
+    source: value.source,
+    channel: value.channel,
+    utm: value.utm,
+    hasPaidAttribution: value.hasPaidAttribution,
+    property: value.property,
+    interestType: value.interestType,
+    interest: value.interest,
+    status: value.status
+  })).digest('hex');
+}
+
+function providerPool({ matches = [], prior = null, insertConflict = false, racePrior = null } = {}) {
   const calls = [];
+  let leadInsertAttempted = false;
   const client = {
     async query(sql, values = []) {
       const text = String(sql);
       calls.push({ sql: text, values });
       if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(text)) return { rowCount: null, rows: [] };
       if (text.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
-      if (text.includes('SELECT lead_id FROM key_leads WHERE provider=$1 AND submission_id=$2')) return { rowCount: 0, rows: [] };
-      if (text.includes('FROM key_contacts WHERE phone_key=$1')) return { rowCount: 1, rows: [existing] };
-      if (text.includes('WHERE lower(email)=lower($1)')) return { rowCount: 0, rows: [] };
-      if (text.includes('UPDATE key_contacts')) return { rowCount: 1, rows: [] };
-      if (text.includes('INSERT INTO key_leads')) return { rowCount: 1, rows: [{ lead_id: 'd8b0d1e2-1234-4234-9234-123456789abc' }] };
-      throw new Error(`Unexpected SQL: ${text}`);
+      if (text.includes("SELECT lead_id, raw_metadata->>'requestHash' AS request_hash") && text.includes('FROM key_leads WHERE provider=$1 AND submission_id=$2')) {
+        const existing = leadInsertAttempted ? racePrior : prior;
+        return existing ? { rowCount: 1, rows: [existing] } : { rowCount: 0, rows: [] };
+      }
+      if (text.includes('SELECT roots.root_id AS contact_id')) return { rowCount: matches.length, rows: matches };
+      if (text.includes('INSERT INTO key_contacts')) return { rowCount: 1, rows: [{ id: 'a8b0d1e2-1234-4234-9234-123456789abc' }] };
+      if (text.includes('INSERT INTO key_contact_points')) return { rowCount: 1, rows: [] };
+      if (text.includes('INSERT INTO key_leads')) {
+        leadInsertAttempted = true;
+        return insertConflict ? { rowCount: 0, rows: [] } : { rowCount: 1, rows: [{ lead_id: values[0] }] };
+      }
+      if (text.includes('INSERT INTO key_contact_identity_review_cases')) return { rowCount: 1, rows: [{ id: 'c8b0d1e2-1234-4234-9234-123456789abc' }] };
+      if (text.includes('INSERT INTO key_contact_identity_review_candidates')) return { rowCount: 1, rows: [] };
+      throw new Error('Unexpected SQL: ' + text);
     },
     release() {}
   };
   return { calls, pool: { async connect() { return client; } } };
 }
 
-test('public lead ingress does not overwrite populated contact fields and records conflicts for review', async () => {
-  const existing = {
-    id: 'a8b0d1e2-1234-4234-9234-123456789abc',
-    name: 'Existing Name', phone: '+7 (900) 123-45-67', email: 'existing@example.test',
-    first_touch: {}, last_paid_touch: {}
-  };
-  const { calls, pool } = poolWithExistingContact(existing);
-  await createLeadRepository(pool).acceptLead(lead({
-    contact: { name: 'Different Name', phone: '8 900 123-45-67', email: 'attacker@example.test' }
-  }));
-  const update = calls.find((call) => call.sql.includes('UPDATE key_contacts'));
-  assert.match(update.sql, /name=COALESCE\(NULLIF\(name,''\), NULLIF\(\$2,''\), name\)/);
-  assert.match(update.sql, /phone=COALESCE\(NULLIF\(phone,''\), NULLIF\(\$3,''\), phone\)/);
-  assert.match(update.sql, /email=COALESCE\(NULLIF\(email,''\), NULLIF\(\$4,''\), email\)/);
-  const insert = calls.find((call) => call.sql.includes('INSERT INTO key_leads'));
-  const metadata = JSON.parse(insert.values.at(-1));
-  assert.deepEqual(Object.keys(metadata.contactConflicts).sort(), ['email', 'name']);
-  assert.equal(metadata.contactConflicts.email.existing, 'existing@example.test');
-  assert.equal(metadata.contactConflicts.email.submitted, 'attacker@example.test');
-  assert.equal(metadata.contactConflicts.name.existing, 'Existing Name');
+test('provider ingress creates a provisional contact with versioned points and no legacy identity columns', async () => {
+  const { calls, pool } = providerPool();
+  const result = await createLeadRepository(pool).acceptLead(lead());
+  assert.deepEqual(result, { duplicate: false, leadId: lead().leadId });
+  const contactInsert = calls.find(call => call.sql.includes('INSERT INTO key_contacts'));
+  assert.match(contactInsert.sql, /\(name,phone,email,first_touch,last_paid_touch/);
+  assert.match(contactInsert.sql, /VALUES \(\$1,'','',/);
+  assert.deepEqual(contactInsert.values.slice(0, 1), ['Incoming Name']);
+  const points = calls.filter(call => call.sql.includes('INSERT INTO key_contact_points'));
+  assert.equal(points.length, 2);
+  assert.deepEqual(points.map(call => call.values.slice(1, 3)), [
+    ['+7 (900) 123-45-67', '9001234567'],
+    ['incoming@example.test', 'incoming@example.test']
+  ]);
+  const leadInsert = calls.find(call => call.sql.includes('INSERT INTO key_leads'));
+  assert.equal(leadInsert.values[1], 'a8b0d1e2-1234-4234-9234-123456789abc');
+  assert.equal(JSON.parse(leadInsert.values.at(-1)).requestHash, providerRequestHash(lead()));
+  assert.equal(calls.at(-1).sql, 'COMMIT');
+});
+
+test('provider intake characterization: current phone normalizer accepts a four-digit value without a format validator', async () => {
+  const input = lead({
+    contact: { name: 'Short Phone', phone: '1234', email: '' }
+  });
+  const { calls, pool } = providerPool();
+  await createLeadRepository(pool).acceptLead(input);
+  const phonePoint = calls.find(call =>
+    call.sql.includes("VALUES ($1::uuid,'phone',$2,$3,$4,true)")
+  );
+  assert.ok(phonePoint);
+  assert.deepEqual(phonePoint.values.slice(1, 3), ['1234', '1234']);
+});
+
+test('provider intake characterization: email-v1 accepts malformed non-empty text without syntax validation', async () => {
+  const input = lead({
+    contact: { name: 'Malformed Email', phone: '', email: 'not-an-email' }
+  });
+  const { calls, pool } = providerPool();
+  await createLeadRepository(pool).acceptLead(input);
+  const emailPoint = calls.find(call =>
+    call.sql.includes("VALUES ($1::uuid,'email',$2,$3,$4,true)")
+  );
+  assert.ok(emailPoint);
+  assert.deepEqual(emailPoint.values.slice(1, 3), ['not-an-email', 'not-an-email']);
+});
+
+test('provider ingress preserves all phone/email candidates in a PII-free review case without attaching', async () => {
+  const matches = [
+    { contact_id: 'b8b0d1e2-1234-4234-9234-123456789abc', matched_kinds: ['phone'] },
+    { contact_id: 'c8b0d1e2-1234-4234-9234-123456789abc', matched_kinds: ['email'] }
+  ];
+  const { calls, pool } = providerPool({ matches });
+  await createLeadRepository(pool).acceptLead(lead());
+  const contactInsert = calls.find(call => call.sql.includes('INSERT INTO key_contacts'));
+  assert.ok(contactInsert, 'a new provisional contact is always created');
+  const leadInsert = calls.find(call => call.sql.includes('INSERT INTO key_leads'));
+  assert.equal(leadInsert.values[1], 'a8b0d1e2-1234-4234-9234-123456789abc',
+    'the new lead is linked to its own provisional contact, not either candidate');
+  assert.equal(calls.filter(call => call.sql.includes('INSERT INTO key_contact_identity_review_candidates')).length, 2);
+  const review = calls.find(call => call.sql.includes('INSERT INTO key_contact_identity_review_cases'));
+  assert.ok(review);
+  assert.deepEqual(JSON.parse(review.values[2]), { phoneMatches: 1, emailMatches: 1, candidateCount: 2 });
+  const metadata = JSON.parse(leadInsert.values.at(-1));
+  assert.equal(metadata.hasPaidAttribution, false);
+  assert.match(metadata.requestHash, /^[a-f0-9]{64}$/);
+  assert.ok(!JSON.stringify(review.values).includes('9001234567'));
+  assert.ok(!JSON.stringify(review.values).includes('incoming@example.test'));
+});
+
+test('provider exact retry replays the original lead without creating another contact', async () => {
+  const original = lead();
+  const { calls, pool } = providerPool({
+    prior: { lead_id: original.leadId, request_hash: providerRequestHash(original) }
+  });
+  const result = await createLeadRepository(pool).acceptLead(original);
+  assert.deepEqual(result, { duplicate: true, leadId: original.leadId });
+  assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_contacts')), false);
+  assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_leads')), false);
+});
+
+test('provider reuse of a submission ID with changed payload conflicts before identity writes', async () => {
+  const original = lead();
+  const changed = lead({ contact: { ...original.contact, name: 'Changed payload' } });
+  const { calls, pool } = providerPool({
+    prior: { lead_id: original.leadId, request_hash: providerRequestHash(original) }
+  });
+  await assert.rejects(createLeadRepository(pool).acceptLead(changed),
+    error => error.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT');
+  assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_contacts')), false);
+  assert.equal(calls.at(-1).sql, 'ROLLBACK');
+});
+
+test('provider unique-key race verifies the winning payload hash before returning duplicate', async () => {
+  const original = lead();
+  const changed = lead({ contact: { ...original.contact, name: 'Concurrent changed payload' } });
+  const { calls, pool } = providerPool({
+    insertConflict: true,
+    racePrior: { lead_id: original.leadId, request_hash: providerRequestHash(original) }
+  });
+  await assert.rejects(createLeadRepository(pool).acceptLead(changed),
+    error => error.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT');
+  assert.ok(calls.some(call => call.sql.includes('SELECT lead_id, raw_metadata->>')));
+  assert.equal(calls.at(-1).sql, 'ROLLBACK');
+});
+
+test('provider identity locks are deterministic opaque hashes, not raw identifiers', async () => {
+  const { calls, pool } = providerPool();
+  await createLeadRepository(pool).acceptLead(lead());
+  const lockValues = calls.filter(call => call.sql.includes('pg_advisory_xact_lock')).map(call => call.values[0]);
+  const expected = [
+    'contact-identity:' + createHash('sha256').update('phone:9001234567').digest('hex'),
+    'contact-identity:' + createHash('sha256').update('email:incoming@example.test').digest('hex')
+  ].sort();
+  assert.deepEqual(lockValues.slice(1), expected);
+  assert.ok(lockValues.every(value => !value.includes('9001234567') && !value.includes('incoming@example.test')));
 });

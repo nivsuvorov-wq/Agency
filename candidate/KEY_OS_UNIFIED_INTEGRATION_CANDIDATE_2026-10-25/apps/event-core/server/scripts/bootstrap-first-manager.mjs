@@ -4,6 +4,8 @@ import { createInterface } from 'node:readline/promises';
 import { stdin, stdout, stderr } from 'node:process';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { bootstrapFirstManager } from '../src/first-manager-bootstrap.mjs';
+import { createEmployeePasswordPolicy } from '../src/employee-password-policy.mjs';
+import { createPwnedPasswordChecker } from '../src/pwned-password-checker.mjs';
 
 function required(name) {
   const value = process.env[name];
@@ -17,6 +19,18 @@ function positiveInteger(name, min = 1, max = Number.MAX_SAFE_INTEGER) {
   if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error('invalid_environment:' + name);
   return value;
 }
+function assertLocalDatabase(databaseUrl) {
+  let target;
+  try { target = new URL(databaseUrl); }
+  catch { throw new Error('first_manager_bootstrap_database_url_invalid'); }
+  const localHosts = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+  if (!['postgres:', 'postgresql:'].includes(target.protocol) ||
+      !localHosts.has(target.hostname.toLowerCase())) {
+    throw new Error('first_manager_bootstrap_requires_loopback_postgres');
+  }
+  return target;
+}
+
 async function readHidden(prompt) {
   if (!stdin.isTTY || typeof stdin.setRawMode !== 'function') {
     throw new Error('interactive_tty_required_for_password_input');
@@ -62,6 +76,7 @@ async function main() {
   }
   if (!stdin.isTTY || !stdout.isTTY) throw new Error('interactive_tty_required');
   const databaseUrl = required('DATABASE_URL');
+  const target = assertLocalDatabase(databaseUrl);
   const passwordMinLength = positiveInteger('KEY_OS_PASSWORD_MIN_LENGTH', 12, 128);
   const argon2 = createArgon2idAdapter({
     memoryCostKiB: positiveInteger('KEY_OS_ARGON2_MEMORY_COST_KIB'),
@@ -85,7 +100,6 @@ async function main() {
     const confirmation = await readHidden('Confirm password (hidden): ');
     if (password !== confirmation) throw new Error('password_confirmation_mismatch');
 
-    const target = new URL(databaseUrl);
     const confirmationText = await new Promise(resolve => {
       const confirmRl = createInterface({ input: stdin, output: stdout });
       confirmRl.question(
@@ -101,9 +115,13 @@ async function main() {
       ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
       max: 1
     });
+    const passwordPolicy = createEmployeePasswordPolicy({
+      isCommonOrCompromised: createPwnedPasswordChecker()
+    });
     const result = await bootstrapFirstManager({
       pool,
       hashPassword: argon2.hashPassword,
+      passwordPolicy,
       input: { username, displayName, email, password, passwordMinLength }
     });
     stdout.write('\nCreated first manager: ' + result.username + ' (' + result.userId + ').\n');

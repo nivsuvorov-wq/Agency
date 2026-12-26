@@ -73,3 +73,24 @@
 - `BLOCKED` — указана конкретная зависимость и условие разблокировки.
 
 В завершении указывать активный пункт Release Control, изменённые пути и SHA, реально выполненные проверки, непроверенное, блокировки и ровно одно следующее действие.
+
+## 8. Инженерная эффективность и качество
+
+Канонический порядок быстрой обратной связи, уровни L0–L3, Test Impact Analysis, безопасный параллелизм, CI queue discipline, классификация ошибок, Failure Analyzer, метрики и последовательность внедрения закреплены в Developer Feedback Loop (development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md). Это обязательный инженерный стандарт, а не отдельный backlog.
+
+- Оптимизировать полный цикл до проверенного результата, а не только скорость написания кода.
+- Сначала запускать быстрые проверки, затем целевые и затронутые интеграционные; полную регрессию сохранять для контрольных gates.
+- Параллелить только независимые изолированные тесты; до 10 lanes — целевой верхний предел при наличии ресурсов и изоляции, не безусловное требование.
+- Не дублировать уже существующие скрипты и workflow; сначала проверить scripts/dev/ и .github/workflows/.
+- Классифицировать отказ как дефект продукта, теста, инфраструктуры, несовместимость контракта или неизвестный случай до изменения кода.
+- После двух безуспешных диагностических итераций остановить случайные правки и исследовать первопричину.
+- Не удалять, не пропускать, не фильтровать, не ослаблять и не quarantine тесты ради зелёного CI.
+- Собирать фактические метрики времени очереди/выполнения/диагностики/исправления и повторных запусков; целевые времена не считать достигнутыми без измерений.
+- Сохранять продуктовую разработку параллельно с оптимизацией процесса; не превращать улучшение CI в бесконечный отдельный проект.
+
+## 9. Donor-first engineering and recursive improvement
+
+The Engineering Transformation Plan defines how to evaluate mature external components and skills before building equivalent functionality. The Donor Evaluation Register is a research record; Skills Governance defines the trust and approval lifecycle for external skills; the Recursive Engineering Playbook defines bounded experiments for improving the development process. None of these documents creates a parallel backlog or authorizes implementation outside the active Release Control item.
+
+Prefer reuse when it is demonstrably safer and cheaper over the full lifecycle. Require provenance, license, security, architecture, test, migration, operational and exit-cost review. Prototype externally before changing canonical runtime paths. Do not wholesale replace working modules, import unreviewed repositories, install untrusted skills, or permit self-modifying instructions to expand their own permissions. Measure improvements against a baseline and preserve all existing quality and release gates.
+

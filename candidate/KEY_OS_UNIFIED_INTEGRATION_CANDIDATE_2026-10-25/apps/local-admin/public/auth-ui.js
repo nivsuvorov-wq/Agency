@@ -23,7 +23,10 @@ async function authRequest(path, body, includeCsrf = false) {
       invalid_credentials: 'Логин или пароль неверны.',
       too_many_attempts: 'Слишком много попыток. Подождите перед повторным входом.',
       authentication_temporarily_unavailable: 'Сервис авторизации временно недоступен.',
-      request_integrity_rejected: 'Запрос не прошёл проверку безопасности. Обновите страницу и войдите снова.'
+      request_integrity_rejected: 'Запрос не прошёл проверку безопасности. Обновите страницу и войдите снова.',
+      invalid_or_expired_link: 'Временный пароль недействителен или срок его действия истёк. Обратитесь к администратору.',
+      password_policy_rejected: 'Пароль не соответствует требованиям безопасности. Используйте не менее 12 символов и другой пароль.',
+      too_many_requests: 'Слишком много попыток. Подождите и повторите позже.'
     };
     throw new Error(messages[data.error] || 'Не удалось выполнить запрос. Попробуйте ещё раз.');
   }
@@ -31,7 +34,11 @@ async function authRequest(path, body, includeCsrf = false) {
 }
 
 function showLogin(title = 'Вход в систему', description = 'Войдите под своей учётной записью.') {
+  auth$('#crmWorkspace')?.setAttribute('hidden', '');
   auth$('#loginForm').hidden = false;
+  auth$('#credentialForm').hidden = true;
+  auth$('#credentialForm').reset();
+  auth$('#showActivation').hidden = false;
   auth$('#authenticatedPanel').hidden = true;
   auth$('#authTitle').textContent = title;
   auth$('#authDescription').textContent = description;
@@ -45,7 +52,8 @@ function showAuthenticated(data) {
   csrfToken = data.csrfToken;
   auth$('#loginForm').reset();
   auth$('#authScreen').hidden = true;
-  document.querySelector('.app-shell')?.removeAttribute('hidden');
+  document.querySelector('.app-shell')?.setAttribute('hidden', '');
+  auth$('#crmWorkspace')?.removeAttribute('hidden');
   window.dispatchEvent(new CustomEvent('keyos:authenticated'));
 }
 
@@ -81,6 +89,8 @@ window.KEYOS_AUTH = Object.freeze({
     document.cookie = '__Host-key_os_csrf=; Path=/; Max-Age=0; Secure; SameSite=Strict';
     auth$('#authScreen').hidden = false;
     document.querySelector('.app-shell')?.setAttribute('hidden', '');
+    auth$('#crmWorkspace')?.setAttribute('hidden', '');
+    window.dispatchEvent(new CustomEvent('keyos:logout'));
     showLogin('Вход в систему', 'Сессия завершена. Войдите повторно.');
   }
 });
@@ -92,11 +102,49 @@ async function logout(button) {
     csrfToken = null;
     auth$('#authScreen').hidden = false;
     document.querySelector('.app-shell')?.setAttribute('hidden', '');
+    auth$('#crmWorkspace')?.setAttribute('hidden', '');
+    window.dispatchEvent(new CustomEvent('keyos:logout'));
     showLogin('Вход в систему', 'Вы вышли из KEY OS. Для продолжения войдите снова.');
   } catch (error) {
     auth$('#authError').textContent = error.message;
   } finally {
     if (button) button.disabled = false;
+  }
+}
+
+function showActivationForm() {
+  auth$('#loginForm').hidden = true;
+  auth$('#credentialForm').hidden = false;
+  auth$('#showActivation').hidden = true;
+  auth$('#authTitle').textContent = 'Первый вход';
+  auth$('#authDescription').textContent = 'Введите временный пароль от администратора и установите собственный постоянный пароль.';
+  auth$('#authError').textContent = '';
+  auth$('#activationToken').focus();
+}
+
+async function submitActivation(event) {
+  event.preventDefault();
+  const button = auth$('#activationSubmit');
+  const token = auth$('#activationToken').value;
+  const password = auth$('#newPermanentPassword').value;
+  const confirmation = auth$('#confirmPermanentPassword').value;
+  auth$('#authError').textContent = '';
+  if (password !== confirmation) {
+    auth$('#authError').textContent = 'Пароли не совпадают.';
+    return;
+  }
+  button.disabled = true;
+  try {
+    const result = await authRequest('/api/auth/activate', { token, password });
+    if (result.status !== 200 || result.data?.ok !== true) {
+      throw new Error('Сервис активации вернул неподдерживаемый ответ.');
+    }
+    auth$('#credentialForm').reset();
+    showLogin('Пароль установлен', 'Теперь войдите с новым постоянным паролем. Временный пароль больше не действует.');
+  } catch (error) {
+    auth$('#authError').textContent = error.message;
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -128,6 +176,9 @@ document.addEventListener('click', event => {
   logout(button);
 });
 auth$('#loginForm').addEventListener('submit', submitLogin);
+auth$('#credentialForm').addEventListener('submit', submitActivation);
+auth$('#showActivation').addEventListener('click', showActivationForm);
+auth$('#activationCancel').addEventListener('click', () => { auth$('#credentialForm').reset(); showLogin(); });
 
 fetch('/api/runtime', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
@@ -148,4 +199,6 @@ fetch('/api/runtime', { cache: 'no-store' })
     auth$('#authScreen').hidden = false;
     showLogin('Авторизация недоступна', 'Не удалось определить режим приложения. Проверьте локальный сервер.');
     auth$('#loginForm').hidden = true;
+    auth$('#credentialForm').hidden = true;
+    auth$('#showActivation').hidden = true;
   });

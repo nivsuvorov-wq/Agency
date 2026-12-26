@@ -93,3 +93,140 @@ test('invalid token is rejected before password hashing', async () => {
   );
   assert.equal(hashes, 0);
 });
+
+test('activation password policy receives the locked target role', async () => {
+  const tokenId = '00000000-0000-4000-8000-000000000003';
+  let policyContext;
+  const pool = poolFor(async (sql) => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('FROM key_user_activation_tokens AS t')) return { rows: [{ id: tokenId, user_id: userId, role: 'agent' }], rowCount: 1 };
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
+    if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: null }], rowCount: 1 };
+    if (sql.includes('FROM key_user_activation_tokens') && sql.includes('FOR UPDATE')) return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation' }], rowCount: 1 };
+    if (sql.includes('UPDATE key_user_credentials')) return { rows: [{ user_id: userId }], rowCount: 1 };
+    if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };
+    if (sql.includes('WITH changed AS')) return empty();
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({
+    pool, ...config,
+    passwordPolicy: async (_password, context) => {
+      policyContext = context;
+      return context.role === 'agent' && context.purpose === 'activation';
+    }
+  });
+  const result = await repo.activateAccount({ token: 'A'.repeat(43), password: 'a-valid-agent-password', requestId: 'activation-role-policy' });
+  assert.equal(result.changed, true);
+  assert.deepEqual(policyContext, { purpose: 'activation', role: 'agent' });
+});
+
+test('activation rejects if the target role changes after token lookup', async () => {
+  const tokenId = '00000000-0000-4000-8000-000000000004';
+  let policyContext;
+  const pool = poolFor(async (sql) => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('FROM key_user_activation_tokens AS t')) {
+      return { rows: [{ id: tokenId, user_id: userId, role: 'agent' }], rowCount: 1 };
+    }
+    if (sql.includes('SELECT id, role, active FROM key_users')) {
+      return { rows: [{ id: userId, role: 'manager', active: true }], rowCount: 1 };
+    }
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({
+    pool, ...config,
+    passwordPolicy: async (_password, context) => {
+      policyContext = context;
+      return true;
+    }
+  });
+  await assert.rejects(
+    repo.activateAccount({
+      token: 'B'.repeat(43),
+      password: 'a-valid-agent-password',
+      requestId: 'activation-role-change'
+    }),
+    error => error?.status === 401
+  );
+  assert.deepEqual(policyContext, { purpose: 'activation', role: 'agent' });
+  assert.equal(pool.calls.some(call => call.sql.includes('UPDATE key_user_credentials')), false);
+});
+
+test('provisioning authorization denial rolls back before inserting an employee', async () => {
+  const pool = poolFor(async sql => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('pg_advisory_xact_lock')) return empty();
+    if (sql.includes('SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE')) {
+      return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+    }
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({
+    pool, ...config,
+    authorizeProvisionEmployee: async () => false
+  });
+  await assert.rejects(
+    repo.provisionEmployee({
+      actorId, username: 'agent.denied', displayName: 'Denied Agent', role: 'agent',
+      idempotencyKey: 'provision-denied', requestId: 'request-denied'
+    }),
+    error => error?.status === 403
+  );
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_users')), false);
+  assert.equal(pool.calls.some(call => call.sql === 'ROLLBACK'), true);
+});
+
+test('activation token issuance rejects unauthorized actor before token persistence', async () => {
+  const pool = poolFor(async sql => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('pg_advisory_xact_lock')) return empty();
+    if (sql.includes('WHERE id = ANY($1::uuid[])')) {
+      return { rows: [
+        { id: actorId, role: 'agent', active: true },
+        { id: userId, role: 'agent', active: true }
+      ], rowCount: 2 };
+    }
+    if (sql.includes('SELECT activated_at FROM key_user_credentials')) {
+      return { rows: [{ activated_at: null }], rowCount: 1 };
+    }
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({
+    pool, ...config,
+    authorizeIssueActivationToken: async ({ actor, target, purpose }) =>
+      actor.role === 'manager' && target.role === 'agent' && purpose === 'activation'
+  });
+  await assert.rejects(
+    repo.issueActivationToken({
+      actorId, userId, expiresAt: '2026-11-02T20:00:00Z', requestId: 'activation-denied'
+    }),
+    error => error?.status === 403
+  );
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_user_activation_tokens')), false);
+});
+
+test('deactivation disables the employee and revokes sessions and outstanding tokens', async () => {
+  const pool = poolFor(async sql => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('WHERE id = ANY($1::uuid[])')) {
+      return { rows: [
+        { id: actorId, role: 'manager', active: true },
+        { id: userId, role: 'agent', active: true }
+      ], rowCount: 2 };
+    }
+    if (sql.includes('UPDATE key_users SET active=false')) return empty();
+    if (sql.includes('WITH changed AS')) return { rows: [{ entity_id: userId }, { entity_id: userId }], rowCount: 2 };
+    if (sql.includes('UPDATE key_user_activation_tokens') && sql.includes('RETURNING id')) {
+      return { rows: [{ id: '00000000-0000-4000-8000-000000000003' }], rowCount: 1 };
+    }
+    if (sql.includes('INSERT INTO key_audit_events')) return empty();
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({ pool, ...config });
+  const result = await repo.deactivateEmployee({ actorId, userId, requestId: 'deactivate-agent-1' });
+  assert.deepEqual(result, { deactivated: true, revokedSessions: 2, revokedTokens: 1 });
+  assert.equal(pool.calls.some(call => call.sql.includes('UPDATE key_users SET active=false')), true);
+  assert.equal(pool.calls.some(call => call.sql.includes('WITH changed AS')), true);
+  assert.equal(pool.calls.some(call => call.sql.includes('UPDATE key_user_activation_tokens')), true);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_audit_events')), true);
+});

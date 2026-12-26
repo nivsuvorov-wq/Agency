@@ -7,7 +7,7 @@ const actorId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const contactId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 
-function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = false, managerActive = true } = {}) {
+function poolHarness({ duplicate = false, duplicateHash = null, matches = [], managerActive = true } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -21,10 +21,10 @@ function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = 
           if (sql.includes("provider='manual'")) return duplicate
             ? { rows: [{ lead_id: leadId, contact_id: contactId, request_hash: duplicateHash }], rowCount: 1 }
             : { rows: [], rowCount: 0 };
-          if (sql.includes('FROM key_contacts WHERE phone_key')) return identityMatch
-            ? { rows: [{ id: contactId }], rowCount: 1 }
-            : { rows: [], rowCount: 0 };
-          if (sql.includes('FROM key_contacts WHERE lower(email)')) return { rows: [], rowCount: 0 };
+          if (sql.includes('SELECT roots.root_id AS contact_id')) return { rows: matches, rowCount: matches.length };
+          if (sql.includes('INSERT INTO key_contact_points')) return { rows: [], rowCount: 1 };
+          if (sql.includes('INSERT INTO key_contact_identity_review_cases')) return { rows: [{ id: 'd8b0d1e2-1234-4234-9234-123456789abc' }], rowCount: 1 };
+          if (sql.includes('INSERT INTO key_contact_identity_review_candidates')) return { rows: [], rowCount: 1 };
           if (sql.includes('INSERT INTO key_contacts')) return { rows: [{ id: contactId }], rowCount: 1 };
           if (sql.includes('INSERT INTO key_leads')) return { rows: [{ lead_id: leadId }], rowCount: 1 };
           if (sql.includes('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
@@ -44,18 +44,26 @@ const command = {
 };
 const expectedHash = createHash('sha256').update(JSON.stringify({ requestType: command.requestType, contact: command.contact, source: command.source, channel: command.channel, interest: command.interest })).digest('hex');
 
-test('creates contact, lead and audit atomically using trusted actor', async () => {
+test('creates provisional contact points, lead and audit atomically using trusted actor', async () => {
   const pool = poolHarness();
   const result = await createManualLeadRepository(pool).createLead(command);
   assert.deepEqual(result, { duplicate: false, leadId, contactId });
   const sql = pool.calls.map(x => x.sql);
   assert.equal(sql[0], 'BEGIN');
-  assert.ok(sql.some(x => x.includes('INSERT INTO key_contacts')));
+  const contactInsert = pool.calls.find(x => x.sql.includes('INSERT INTO key_contacts'));
+  assert.match(contactInsert.sql, /VALUES \(\$1,'','',/);
+  assert.equal(contactInsert.values[0], command.contact.name);
+  const points = pool.calls.filter(x => x.sql.includes('INSERT INTO key_contact_points'));
+  assert.equal(points.length, 2);
+  assert.deepEqual(points.map(x => x.values.slice(1, 3)), [
+    [command.contact.phone, '9001112233'],
+    [command.contact.email, 'demo@example.test']
+  ]);
   assert.ok(sql.some(x => x.includes('INSERT INTO key_leads')));
   assert.ok(sql.some(x => x.includes('INSERT INTO key_audit_events')));
   assert.equal(sql.at(-1), 'COMMIT');
-  const phoneLookup = pool.calls.find(x => x.sql.includes('FROM key_contacts WHERE phone_key'));
-  assert.equal(phoneLookup.values[0], '9001112233');
+  const identityLookup = pool.calls.find(x => x.sql.includes('SELECT roots.root_id AS contact_id'));
+  assert.deepEqual(identityLookup.values, ['9001112233', 'demo@example.test']);
   const leadInsert = pool.calls.find(x => x.sql.includes('INSERT INTO key_leads'));
   assert.equal(leadInsert.values[1], 'manual');
   assert.equal(leadInsert.values[2], command.requestId);
@@ -75,6 +83,14 @@ test('same request ID returns existing result without creating duplicate records
   assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_leads')), false);
 });
 
+test('legacy manual idempotency rows without a payload hash still replay the original result', async () => {
+  const pool = poolHarness({ duplicate: true, duplicateHash: null });
+  const result = await createManualLeadRepository(pool).createLead(command);
+  assert.deepEqual(result, { duplicate: true, leadId, contactId });
+  assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_contacts')), false);
+  assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_leads')), false);
+});
+
 
 test('reusing an idempotency key with a different payload is a conflict', async () => {
   const pool = poolHarness({ duplicate: true, duplicateHash: '0'.repeat(64) });
@@ -82,11 +98,22 @@ test('reusing an idempotency key with a different payload is a conflict', async 
   assert.equal(pool.calls.at(-1).sql, 'ROLLBACK');
 });
 
-test('existing phone/email identity is never auto-merged or duplicated', async () => {
-  const pool = poolHarness({ identityMatch: true });
-  await assert.rejects(createManualLeadRepository(pool).createLead(command), error => error.code === 'KEY_CONTACT_IDENTITY_CONFLICT');
-  assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_contacts')), false);
-  assert.equal(pool.calls.at(-1).sql, 'ROLLBACK');
+test('phone and email matching different contacts creates a provisional lead and preserves both review candidates', async () => {
+  const matches = [
+    { contact_id: contactId, matched_kinds: ['phone'] },
+    { contact_id: 'e8b0d1e2-1234-4234-9234-123456789abc', matched_kinds: ['email'] }
+  ];
+  const pool = poolHarness({ matches });
+  const result = await createManualLeadRepository(pool).createLead(command);
+  assert.deepEqual(result, { duplicate: false, leadId, contactId });
+  const leadInsert = pool.calls.find(x => x.sql.includes('INSERT INTO key_leads'));
+  assert.equal(leadInsert.values[0], contactId, 'lead remains linked to its own provisional contact');
+  assert.equal(pool.calls.filter(x => x.sql.includes('INSERT INTO key_contact_identity_review_candidates')).length, 2);
+  const review = pool.calls.find(x => x.sql.includes('INSERT INTO key_contact_identity_review_cases'));
+  assert.deepEqual(JSON.parse(review.values[2]), { phoneMatches: 1, emailMatches: 1, candidateCount: 2 });
+  const audit = pool.calls.find(x => x.sql.includes('INSERT INTO key_audit_events'));
+  assert.ok(!JSON.stringify(audit.values).includes(command.contact.phone));
+  assert.ok(!JSON.stringify(audit.values).includes(command.contact.email));
 });
 
 test('requires explicit purchase type, usable contact identity and trusted manager before opening transaction', async () => {
@@ -100,4 +127,24 @@ test('requires explicit purchase type, usable contact identity and trusted manag
   await assert.rejects(createManualLeadRepository(inactivePool).createLead(command), error => error.status === 403);
   assert.equal(inactivePool.calls.at(-1).sql, 'ROLLBACK');
   assert.equal(pool.calls.length, 0);
+});
+
+
+test('manual intake characterization: retains its stricter phone-length and email-shape guards', async () => {
+  const pool = poolHarness();
+  await assert.rejects(
+    createManualLeadRepository(pool).createLead({
+      ...command,
+      contact: { ...command.contact, email: 'not-an-email' }
+    }),
+    /invalid_contact_email/
+  );
+  await assert.rejects(
+    createManualLeadRepository(pool).createLead({
+      ...command,
+      contact: { name: command.contact.name, phone: '1234', email: '' }
+    }),
+    /invalid_contact_phone/
+  );
+  assert.equal(pool.calls.length, 0, 'manual intake rejects these values before opening a database connection');
 });

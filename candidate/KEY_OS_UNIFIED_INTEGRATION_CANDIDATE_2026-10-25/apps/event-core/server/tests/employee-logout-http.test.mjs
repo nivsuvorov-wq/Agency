@@ -75,7 +75,9 @@ test('logout of a missing or expired session clears the stale cookie idempotentl
   const response = await handler(request);
   assert.equal(response.status, 200);
   assert.equal(response.body.ok, true);
-  assert.match(response.headers['set-cookie'], /Max-Age=0/);
+  assert.equal(Array.isArray(response.headers['set-cookie']), true);
+  assert.equal(response.headers['set-cookie'].length, 2);
+  assert.ok(response.headers['set-cookie'].every(cookie => /Max-Age=0/.test(cookie)));
   assert.deepEqual(calls.map(call => call[0]), ['resolve']);
 });
 

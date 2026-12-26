@@ -6,33 +6,41 @@ import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appSource = await readFile(resolve(here, '../public/app.js'), 'utf8');
-const start = appSource.indexOf('async function loadCrmLeads(');
-const end = appSource.indexOf('\nlet crmWorkspaceAuthRequested', start);
-assert.notEqual(start, -1, 'lead loader must exist');
-assert.notEqual(end, -1, 'workspace bootstrap must follow lead loader');
-const loader = appSource.slice(start, end);
 
-test('lead list loader snapshots pagination inputs and ignores stale responses', () => {
-  assert.match(loader, /loadSequence=\+\+crmLeadListLoadSequence/);
-  assert.match(loader, /const offset=append\?crmState\.leadOffset\+50:0/);
-  assert.match(loader, /const groupBy=crmState\.leadGroupBy/);
-  assert.match(loader, /if\(loadSequence!==crmLeadListLoadSequence\)return/);
-  assert.ok(loader.indexOf('if(loadSequence!==crmLeadListLoadSequence)return') < loader.indexOf('crmState.leads='),
-    'stale responses must not replace the current lead list');
-  assert.match(appSource, /let crmLeadListLoadSequence = 0/);
+test('authenticated first-slice workspace loads identity before role-scoped CRM data', () => {
+  const start = appSource.indexOf('async function loadCrmWorkspace()');
+  const end = appSource.indexOf("window.addEventListener('keyos:authenticated', loadCrmWorkspace);", start);
+  assert.ok(start >= 0 && end > start);
+  const loader = appSource.slice(start, end);
+  assert.match(loader, /crmRequest\('\/api\/crm\/me'\)/);
+  assert.ok(loader.indexOf("crmRequest('/api/crm/me')") < loader.indexOf("crmRequest('/api/crm/leads?limit=50')"));
+  assert.match(loader, /crmRequest\('\/api\/crm\/leads\?limit=50'\)/);
+  assert.match(loader, /crmState\.user\.role === 'manager'[\s\S]*?crmRequest\('\/api\/crm\/agents\?limit=100'\)/);
+  assert.match(loader, /crmState\.user\.role === 'agent'[\s\S]*?crmRequest\('\/api\/crm\/tasks\?limit=50'\)/);
+  assert.match(appSource, /window\.addEventListener\('keyos:authenticated', loadCrmWorkspace\)/);
+  assert.match(appSource, /if \(!runtime\.authProxyEnabled\) loadAll\(\)/);
 });
 
-test('lead reassignment requires an independent active-agent recipient choice for every open task', () => {
-  const start = appSource.indexOf("const reassignSelect = event.target.closest('[data-crm-reassign]')");
-  const end = appSource.indexOf("const select = event.target.closest('[data-crm-assign]')", start);
-  assert.notEqual(start, -1, 'reassignment handler must exist');
-  assert.notEqual(end, -1, 'initial assignment handler must follow reassignment handler');
+test('manager initial assignment previews current state and commits the selected active agent', () => {
+  const start = appSource.indexOf("const select = event.target.closest('[data-crm-assign]')");
+  const end = appSource.indexOf("document.addEventListener('submit', async event => {\n  const form = event.target;", start);
+  assert.ok(start >= 0 && end > start);
   const handler = appSource.slice(start, end);
-  assert.match(handler, /const eligibleAgents = Array\.isArray\(crmState\.agents\)/);
-  assert.match(handler, /for \(const \[index, task\] of tasks\.entries\(\)\)/);
-  assert.match(handler, /window\.prompt\(/);
-  assert.match(handler, /newAssigneeId: eligibleAgents\[choiceIndex\]\.id/);
-  assert.match(handler, /taskHandoffs\s*$/m);
-  assert.doesNotMatch(handler, /newAssigneeId:\s*targetAgentId/);
-  assert.match(appSource, /crmRequest\('\/api\/crm\/agents\?limit=100'\)/);
+  assert.match(handler, /crmRequest\('\/api\/crm\/leads\/'[\s\S]*?\/assignment/);
+  assert.match(handler, /preview\.item\.currentAssigneeId \|\| preview\.item\.tasks\?\.length/);
+  assert.match(handler, /expectedCurrentAssigneeId: null/);
+  assert.match(handler, /expectedLeadVersion: preview\.item\.leadVersion/);
+  assert.match(handler, /targetAgentId/);
+  assert.match(handler, /requestId/);
+});
+
+test('manager initial assignment preserves its request ID across ambiguous retries and rotates on target change', () => {
+  const start = appSource.indexOf("const select = event.target.closest('[data-crm-assign]')");
+  const end = appSource.indexOf("document.addEventListener('submit', async event => {\n  const form = event.target;", start);
+  const handler = appSource.slice(start, end);
+  assert.match(handler, /select\.dataset\.requestId \|\| \(select\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /select\.dataset\.requestTargetAgentId !== targetAgentId/);
+  const postStart = handler.indexOf("method: 'POST'");
+  const successReset = handler.indexOf('delete select.dataset.requestId;', postStart);
+  assert.ok(postStart >= 0 && successReset > postStart);
 });

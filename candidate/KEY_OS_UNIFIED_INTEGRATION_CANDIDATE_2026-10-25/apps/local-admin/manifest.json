@@ -36,6 +36,7 @@
       "POST /api/auth/login",
       "GET /api/crm/me",
       "GET /api/crm/agents",
+      "GET /api/crm/workload",
       "GET|POST /api/crm/leads",
       "GET /api/crm/leads/:id",
       "GET|POST /api/crm/leads/:id/assignment",
@@ -47,7 +48,7 @@
       "PATCH /api/crm/catalog/{developers|projects|properties}/:id"
     ],
     "contactsApi": "not proxied",
-    "currentServerRouterStatus": "Resolved in current main: src/server.mjs crmRoute gate includes /api/crm/catalog/* (source blob c8ed169b618a1cb29562671b5e221e1fff5419f5).",
+    "currentServerRouterStatus": "Resolved in this PR: src/server.mjs crmRoute gate includes /api/crm/workload and /api/crm/catalog/*.",
     "logout": "not proxied; no /api/auth/logout route",
     "csrfRestore": "not implemented; CSRF token is in-memory only"
   },

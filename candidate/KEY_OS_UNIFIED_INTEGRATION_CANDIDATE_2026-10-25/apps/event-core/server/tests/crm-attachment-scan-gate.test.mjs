@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const repository = await readFile(new URL('../src/crm-attachment-repository.mjs', import.meta.url), 'utf8');
 const storage = await readFile(new URL('../src/s3-compatible-attachment-storage.mjs', import.meta.url), 'utf8');
 const validator = await readFile(new URL('../src/attachment-content-validator.mjs', import.meta.url), 'utf8');
-const migration = await readFile(new URL('../sql/058_crm_attachment_scanning_state.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../sql/deferred/pr151/058_crm_attachment_scanning_state.sql', import.meta.url), 'utf8');
 
 test('attachment availability requires an injected scanner and verified storage stream', () => {
   assert.match(repository, /if\(!scanner\|\|typeof scanner\.scanStream!=='function'\)throw[\s\S]*attachment_scanner_unavailable/);
@@ -25,8 +25,9 @@ test('only a clean scan with a server-computed SHA-256 can promote a quarantined
   assert.match(repository, /state='rejected',scan_result='infected'/);
   assert.match(repository, /scan\.result!=='clean'/);
   assert.match(repository, /scan\.sha256Hex/);
-  assert.match(repository, /storage\.promoteObject\(\{sourceKey:claimed\.storageKey,destinationKey\}\)/);
-  assert.match(repository, /state='available',sha256_hex=\$3,scan_result='clean'/);
+  assert.match(repository, /storage\.promoteObject\(\{sourceKey:claimed\.storageKey,destinationKey,sourceETag:claimed\.sourceETag\}\)/);
+  assert.match(storage, /CopySourceIfMatch: sourceETag/);
+  assert.match(repository, /storage_key=\$2,state='available',sha256_hex=\$3,scan_result='clean'/);
   assert.match(repository, /scan_provider_ref=\$4,scanned_at=now\(\)/);
 });
 

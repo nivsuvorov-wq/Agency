@@ -1,3 +1,5 @@
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 const ACTIONS = Object.freeze({
   authorizeProvisionEmployee: 'auth.employee.provision',
   authorizeIssueActivationToken: 'auth.employee.activation.issue',
@@ -12,7 +14,7 @@ export function createEmployeeCredentialAuthorizationPolicies({ authorizeAction 
     policyName,
     async context => {
       const actor = context?.actor;
-      if (!actor || typeof actor.id !== 'string' ||
+      if (!actor || typeof actor.id !== 'string' || !UUID.test(actor.id) ||
           !['agent', 'manager', 'admin', 'operations'].includes(actor.role)) return false;
       return await authorizeAction(Object.freeze({
         userId: actor.id,
@@ -22,4 +24,23 @@ export function createEmployeeCredentialAuthorizationPolicies({ authorizeAction 
       }), action) === true;
     }
   ])));
+}
+
+
+/**
+ * Local operator provisioning is deliberately stricter than general CRM roles:
+ * only an active administrator may provision or manage agent credentials.
+ * The CLI separately verifies the administrator's current Argon2id password.
+ */
+export function createLocalAgentProvisioningPolicies() {
+  const isAdministrator = actor => actor?.role === 'admin';
+  const agentTargetOnly = ({ actor, target }) =>
+    isAdministrator(actor) && target?.role === 'agent';
+  return Object.freeze({
+    authorizeProvisionEmployee: ({ actor, employee }) =>
+      isAdministrator(actor) && employee?.role === 'agent',
+    authorizeIssueActivationToken: agentTargetOnly,
+    authorizeIssuePasswordResetToken: agentTargetOnly,
+    authorizeDeactivateEmployee: agentTargetOnly
+  });
 }

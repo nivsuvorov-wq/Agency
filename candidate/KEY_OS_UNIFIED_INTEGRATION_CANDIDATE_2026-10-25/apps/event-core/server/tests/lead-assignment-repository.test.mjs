@@ -92,7 +92,7 @@ test('initial assignment updates only canonical assignee, appends history/audit 
     return { rows: [], rowCount: 1 };
   });
   const repo = createLeadAssignmentRepository(pool, policies);
-  const result = await repo.assignLead(principal, initial);
+  const result = await repo.assignLead(principal, { ...initial, reason: '' });
   assert.equal(result.assigneeId, agentA);
   assert.equal(result.leadVersion, 2);
   assert.ok(pool.calls.some((call) => /INSERT INTO key_lead_assignments/.test(call.sql)));

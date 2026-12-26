@@ -18,10 +18,23 @@ function mapField(row) {
     defaultValue: row.default_value, options: row.options, settings: row.settings,
     system: row.is_system, active: row.is_active, uiEditable: row.is_ui_editable, position: row.position };
 }
+function filterVisibleFields(row, role) {
+  const visibilityKey = role === 'agent' ? 'agentVisible' : 'managerVisible';
+  return {
+    ...row,
+    fields: Array.isArray(row.fields)
+      ? row.fields.filter(field => field?.settings?.[visibilityKey] !== false)
+      : []
+  };
+}
 function mapObject(row) {
+  const fields = Array.isArray(row.fields) ? row.fields.map(field => {
+    const { settings, ...publicField } = mapField(field);
+    return publicField;
+  }) : [];
   return { id: row.id, key: row.object_key, tableName: row.table_name, labelSingular: row.label_singular,
     labelPlural: row.label_plural, description: row.description, icon: row.icon, system: row.is_system,
-    active: row.is_active, searchable: row.is_searchable, fields: Array.isArray(row.fields) ? row.fields.map(mapField) : [] };
+    active: row.is_active, searchable: row.is_searchable, fields };
 }
 function validateFieldValue(field, value) {
   if (value === null) { if (!field.is_nullable) throw invalid('field_value_required'); return null; }
@@ -49,7 +62,7 @@ export function createObjectFieldMetadataRepository(pool) {
         FROM key_object_metadata o LEFT JOIN key_field_metadata f
         ON f.object_metadata_id=o.id AND f.is_active=true
         WHERE o.is_active=true GROUP BY o.id ORDER BY o.label_plural,o.object_key`);
-      return result.rows.map(mapObject);
+      return result.rows.map(row => mapObject(filterVisibleFields(row, principal.role)));
     },
     async getObject(principal, objectKey) {
       validateManager(principal);
@@ -60,7 +73,7 @@ export function createObjectFieldMetadataRepository(pool) {
         FROM key_object_metadata o LEFT JOIN key_field_metadata f
         ON f.object_metadata_id=o.id AND f.is_active=true
         WHERE o.object_key=$1 AND o.is_active=true GROUP BY o.id LIMIT 1`, [objectKey]);
-      return result.rows[0] ? mapObject(result.rows[0]) : null;
+      return result.rows[0] ? mapObject(filterVisibleFields(result.rows[0], principal.role)) : null;
     },
     async createCustomField(principal, objectKey, input) {
       validateManager(principal);
@@ -166,40 +179,49 @@ export function createObjectFieldMetadataRepository(pool) {
       const tableName = object.rows[0].table_name;
       const primaryKey = PRIMARY_KEYS[objectKey];
       if (!primaryKey || tableName !== 'key_' + objectKey) throw new Error('invalid_metadata_record_mapping');
-      const record = principal.role === 'agent'
-        ? await pool.query(`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid AND responsible_user_id=$2::uuid LIMIT 1`, [recordId,principal.userId])
-        : await pool.query(`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid LIMIT 1`, [recordId]);
-      if (!record.rows[0]) return null;
+      if (typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
       const keys = Object.keys(values);
-      const fields = keys.length ? await pool.query(`SELECT * FROM key_field_metadata
-        WHERE object_metadata_id=$1::uuid AND is_active=true AND is_system=false AND field_key=ANY($2::text[])
-          AND ($3::text <> 'agent' OR settings->>'agentVisible' IS DISTINCT FROM 'false')
-          AND ($3::text <> 'manager' OR settings->>'managerVisible' IS DISTINCT FROM 'false')`,
-        [object.rows[0].id,keys,principal.role]) : { rows: [] };
-      if (fields.rows.length !== keys.length) throw invalid('unknown_custom_field');
-      const fieldByKey = new Map(fields.rows.map(field => [field.field_key,field]));
-      for (const key of keys) validateFieldValue(fieldByKey.get(key),values[key]);
-      const client = typeof pool.connect === 'function' ? await pool.connect() : null;
-      const db = client || pool;
+      const client = await pool.connect();
+      let discardClientError = null;
       try {
-        if (client) await client.query('BEGIN');
+        await client.query('BEGIN');
+        const record = principal.role === 'agent'
+          ? await client.query(`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid AND responsible_user_id=$2::uuid FOR SHARE`, [recordId,principal.userId])
+          : await client.query(`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid FOR SHARE`, [recordId]);
+        if (!record.rows[0]) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const fields = keys.length ? await client.query(`SELECT * FROM key_field_metadata
+          WHERE object_metadata_id=$1::uuid AND is_active=true AND is_system=false AND field_key=ANY($2::text[])
+            AND ($3::text <> 'agent' OR settings->>'agentVisible' IS DISTINCT FROM 'false')
+            AND ($3::text <> 'manager' OR settings->>'managerVisible' IS DISTINCT FROM 'false')
+          FOR SHARE`,
+          [object.rows[0].id,keys,principal.role]) : { rows: [] };
+        if (fields.rows.length !== keys.length) throw invalid('unknown_custom_field');
+        const fieldByKey = new Map(fields.rows.map(field => [field.field_key,field]));
+        for (const key of keys) validateFieldValue(fieldByKey.get(key),values[key]);
         for (const key of keys) {
           const field = fieldByKey.get(key);
           const value = validateFieldValue(field,values[key]);
           if (value === null) {
-            await db.query('DELETE FROM key_custom_field_values WHERE field_metadata_id=$1::uuid AND record_id=$2::uuid',[field.id,recordId]);
+            await client.query('DELETE FROM key_custom_field_values WHERE field_metadata_id=$1::uuid AND record_id=$2::uuid',[field.id,recordId]);
           } else {
-            await db.query(`INSERT INTO key_custom_field_values(object_metadata_id,field_metadata_id,record_id,value)
+            await client.query(`INSERT INTO key_custom_field_values(object_metadata_id,field_metadata_id,record_id,value)
               VALUES($1::uuid,$2::uuid,$3::uuid,$4::jsonb)
               ON CONFLICT(field_metadata_id,record_id) DO UPDATE SET value=EXCLUDED.value,updated_at=now()`,
               [object.rows[0].id,field.id,recordId,JSON.stringify(value)]);
           }
         }
-        if (client) await client.query('COMMIT');
+        await client.query('COMMIT');
       } catch(error) {
-        if (client) await client.query('ROLLBACK');
+        try {
+          await client.query('ROLLBACK');
+        } catch(rollbackError) {
+          discardClientError ||= rollbackError;
+        }
         throw error;
-      } finally { client?.release(); }
+      } finally { client.release(discardClientError); }
       return this.getRecordValues(principal,objectKey,recordId);
     }
   });

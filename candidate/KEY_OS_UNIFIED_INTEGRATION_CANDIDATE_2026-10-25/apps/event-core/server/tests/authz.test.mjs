@@ -176,3 +176,15 @@ test('runtime action authorizer validates custom policy shape and snapshots it i
   roles.push('manager');
   assert.equal(await authorize({ userId, role: 'manager', active: true }, 'example.action'), false);
 });
+
+
+test('lead qualification update is available to agents and managers but not admin or operations', async () => {
+  const authorize = createFirstSliceActionAuthorizer();
+  for (const role of ['agent', 'manager']) {
+    assert.equal(await authorize({ userId, role, active: true }, 'lead.qualification.update'), true);
+  }
+  for (const role of ['admin', 'operations']) {
+    assert.equal(await authorize({ userId, role, active: true }, 'lead.qualification.update'), false);
+  }
+  assert.equal(await authorize({ userId, role: 'agent', active: false }, 'lead.qualification.update'), false);
+});

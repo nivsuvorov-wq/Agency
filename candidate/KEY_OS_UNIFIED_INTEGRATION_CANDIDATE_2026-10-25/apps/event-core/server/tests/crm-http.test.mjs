@@ -13,6 +13,7 @@ const principal = { userId: agentId, role: 'agent', active: true };
 function harness(overrides = {}) {
   const calls = [];
   const crmCalls = [];
+  const historyCalls = [];
   const leadRepository = {
     async listAssignedLeads(p, opts) { calls.push(['lead-list', p.userId, opts]); return [{ lead_id: leadId }]; },
     async getAssignedLead(p, id) { calls.push(['lead-get', p.userId, id]); return id === leadId ? { lead_id: id } : null; },
@@ -32,9 +33,10 @@ function harness(overrides = {}) {
   };
   const crmRepository = {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
+    async listInteractionsForAssignedLead(command) { historyCalls.push(command); return [{ id: 'interaction-history-1', channel: 'phone', direction: 'outbound', occurredAt: '2026-12-09T12:00:00.000Z', outcome: 'connected', notes: 'Scoped history note' }]; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, historyCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -62,6 +64,47 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
     assert.equal(calls.at(-1)[0], expected);
     assert.equal(calls.at(-1)[1], agentId);
   }
+});
+
+test('interaction history is an assigned-agent lead-read subresource and denies managers/former agents', async () => {
+  const actionCalls = [];
+  const agent = harness({
+    authorizeAction: async (p, action, resource) => {
+      actionCalls.push({ role: p.role, action, resource });
+      return action === 'lead.read.assigned';
+    }
+  });
+  const cursorId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const cursorTime = '2026-12-09T12:00:00.000Z';
+  const before = encodeURIComponent(cursorTime + '|' + cursorId);
+  const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=20&before=' + before });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.items, [{
+    id: 'interaction-history-1', channel: 'phone', direction: 'outbound',
+    occurredAt: '2026-12-09T12:00:00.000Z', outcome: 'connected', notes: 'Scoped history note'
+  }]);
+  assert.deepEqual(agent.historyCalls, [{
+    leadId, actorId: agentId, limit: 20,
+    before: { occurredAt: cursorTime, interactionId: cursorId }
+  }]);
+  assert.deepEqual(actionCalls, [{
+    role: 'agent', action: 'lead.read.assigned',
+    resource: { resourceType: 'lead', resourceId: leadId }
+  }]);
+
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true })
+  });
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions' })).status, 403);
+  assert.equal(manager.historyCalls.length, 0, 'manager must not receive agent interaction notes');
+
+  const denied = harness({ authorizeAction: async () => false });
+  assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions' })).status, 403);
+  assert.equal(denied.historyCalls.length, 0, 'denied lead-read action must fail before history repository access');
+
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=0' })).status, 400);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?actorId=' + agentId })).status, 400);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?before=malformed' })).status, 400);
 });
 
 test('lead list and detail require role-specific D-05 actions before repository access', async () => {
@@ -158,6 +201,20 @@ test('status update requires a named action permission and delegates scoped upda
     'task status command must reject caller-supplied identity and unknown fields');
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: ['completed'] })).status, 400);
   assert.equal(calls.length, 1);
+});
+
+test('task cancellation requires its distinct named action and delegates only the cancelled transition', async () => {
+  const { handler, calls } = harness({ authorizeAction: async (_principal, action, resource) => {
+    assert.equal(action, 'task.status.cancel');
+    assert.deepEqual(resource, { resourceType: 'task', resourceId: taskId });
+    return true;
+  } });
+  const response = await handler({
+    method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`,
+    body: { status: 'cancelled' }, requestId: 'req-cancel-1'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls.at(-1), ['task-status', agentId, taskId, 'cancelled', { requestId: 'req-cancel-1' }]);
 });
 
 test('manager assignment routes delegate preview and atomic assignment to the assignment runtime', async () => {
@@ -304,6 +361,55 @@ test('interaction route scopes the lead and derives contact and actor from trust
   assert.equal(crmCalls[0].nextTask.assignedTo, agentId);
 });
 
+test('interaction route accepts an explicit no-next-action reason without creating a task', async () => {
+  const { handler, crmCalls } = harness({
+    leadRepository: {
+      async getAssignedLead() { return { lead_id: leadId, contact_id: contactId }; }
+    },
+    crmRepository: {
+      async recordInteractionAndCreateTask(command) {
+        crmCalls.push(command);
+        return { duplicate: false, interactionId: 'interaction-no-task', taskId: null };
+      }
+    },
+    authorizeAction: async () => true
+  });
+  const response = await handler({
+    method: 'POST',
+    url: `/api/crm/leads/${leadId}/interactions`,
+    body: {
+      idempotencyKey: 'interaction-no-task-1',
+      channel: 'phone', direction: 'outbound',
+      occurredAt: '2026-12-09T12:00:00.000Z',
+      noNextActionReason: 'Клиент самостоятельно вернётся после согласования'
+    }
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.body.item.taskId, null);
+  assert.equal(crmCalls.length, 1);
+  assert.equal(crmCalls[0].noNextActionReason, 'Клиент самостоятельно вернётся после согласования');
+  assert.equal(Object.hasOwn(crmCalls[0], 'nextTask'), false);
+});
+
+test('interaction route rejects missing or conflicting next-action instructions', async () => {
+  const { handler, crmCalls } = harness({ authorizeAction: async () => true });
+  const base = {
+    idempotencyKey: 'interaction-invalid-no-task',
+    channel: 'phone', direction: 'outbound',
+    occurredAt: '2026-12-09T12:00:00.000Z'
+  };
+  const missing = await handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/interactions`, body: base
+  });
+  assert.equal(missing.status, 400);
+  const conflict = await handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/interactions`,
+    body: { ...base, nextTask: { title: 'Call', dueAt: '2026-12-10T12:00:00.000Z' }, noNextActionReason: 'Not needed' }
+  });
+  assert.equal(conflict.status, 400);
+  assert.equal(crmCalls.length, 0);
+});
+
 test('interaction route returns 200 for a repository-confirmed idempotent replay', async () => {
   const { handler } = harness({
     leadRepository: {
@@ -429,6 +535,46 @@ test('manager lead routes use manager-wide reads, including unassigned leads', a
   assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 403);
   assert.equal((await manager.handler({ method: 'POST', url: '/api/crm/leads' })).status, 404);
 });
+
+test('manager workload endpoint returns one aggregate and fails closed for agents or denied policy', async () => {
+  const summary = { totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 0, openTasksForInactiveOwners: 2, agents: [{ id: agentId, openTasks: 3, overdueTasks: 1, dueTodayTasks: 2 }] };
+  let reads = 0;
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => action === 'lead.read.agency' || action === 'lead.assign',
+    leadRepository: {
+      async getManagerWorkloadSummary(p) {
+        reads += 1;
+        assert.equal(p.role, 'manager');
+        return summary;
+      }
+    }
+  });
+  const response = await manager.handler({ method: 'GET', url: '/api/crm/workload' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { item: summary });
+  assert.equal(reads, 1);
+  assert.deepEqual((await manager.handler({ method: 'GET', url: '/api/crm/workload?limit=100' })).status, 400);
+
+  const agent = harness();
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403);
+
+  const denied = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }),
+    authorizeAction: async () => false,
+    leadRepository: { async getManagerWorkloadSummary() { throw new Error('must_not_read'); } }
+  });
+  assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403);
+
+  const directoryDenied = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => action === 'lead.read.agency',
+    leadRepository: { async getManagerWorkloadSummary() { throw new Error('must_not_read_without_directory_permission'); } }
+  });
+  assert.equal((await directoryDenied.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403,
+    'manager without lead.assign must not receive the agent directory embedded in workload');
+});
+
 
 test('invalid query/resource IDs are rejected and database errors are masked', async () => {
   const broken = harness({ leadRepository: { async listAssignedLeads() { throw new Error('SQL password leaked'); } } });
@@ -683,4 +829,358 @@ test('buyer matching returns not found for a lead outside the repository scope',
   const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
   assert.equal(response.status, 404);
   assert.equal(response.body.error, 'not_found');
+});
+
+
+test('lead qualification endpoint passes trusted actor and resource-scoped action to the command repository', async () => {
+  const calls = [];
+  const agent = harness({
+    authorizeAction: async (principal, action, resource) => {
+      calls.push(['authorize', principal.role, action, resource]);
+      return action === 'lead.qualification.update';
+    },
+    crmRepository: {
+      async updateLeadQualification(command) {
+        calls.push(['repository', command]);
+        return {
+          lead_id: leadId,
+          qualification_status: command.qualificationStatus,
+          disqualification_reason: command.disqualificationReason,
+          changed: true
+        };
+      }
+    }
+  });
+  const response = await agent.handler({
+    method: 'PATCH',
+    url: '/api/crm/leads/' + leadId + '/qualification',
+    requestId: 'server-request-qualification-1',
+    body: { qualificationStatus: 'disqualified', disqualificationReason: 'Not an agency service' }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.item, {
+    lead_id: leadId,
+    qualification_status: 'disqualified',
+    disqualification_reason: 'Not an agency service',
+    changed: true
+  });
+  assert.deepEqual(calls, [
+    ['authorize', 'agent', 'lead.qualification.update', { resourceType: 'lead', resourceId: leadId }],
+    ['repository', {
+      leadId, actorId: agentId, role: 'agent',
+      qualificationStatus: 'disqualified',
+      disqualificationReason: 'Not an agency service',
+      requestId: 'server-request-qualification-1'
+    }]
+  ]);
+});
+
+test('manager qualification correction is allowed by the named action and remains a separate command', async () => {
+  let command;
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => action === 'lead.qualification.update',
+    crmRepository: { async updateLeadQualification(value) { command = value; return { lead_id: leadId, qualification_status: 'qualified', disqualification_reason: '', changed: true }; } }
+  });
+  const response = await manager.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    requestId: 'manager-correction-1',
+    body: { qualificationStatus: 'qualified', disqualificationReason: '' }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(command.role, 'manager');
+  assert.equal(command.actorId, otherId);
+  assert.equal(command.qualificationStatus, 'qualified');
+});
+
+test('qualification endpoint rejects missing CSRF, denied action, malformed payload and unsupported methods before writes', async () => {
+  let writes = 0;
+  const common = {
+    crmRepository: { async updateLeadQualification() { writes++; return { lead_id: leadId }; } },
+    authorizeAction: async (_principal, action) => action === 'lead.qualification.update'
+  };
+  const noGuard = harness({ ...common, verifyMutationRequest: async () => false });
+  assert.equal((await noGuard.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 403);
+  const denied = harness({ ...common, authorizeAction: async () => false });
+  assert.equal((await denied.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 403);
+  const valid = harness(common);
+  assert.equal((await valid.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification?force=true',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 400);
+  assert.equal((await valid.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified', status: 'closed' }
+  })).status, 400);
+  assert.equal((await valid.handler({
+    method: 'POST', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 405);
+  assert.equal(writes, 0);
+});
+
+test('qualification endpoint hides an unassigned lead from the agent', async () => {
+  let writes = 0;
+  const agent = harness({
+    authorizeAction: async (_principal, action) => action === 'lead.qualification.update',
+    crmRepository: { async updateLeadQualification() { writes++; return null; } }
+  });
+  const response = await agent.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  });
+  assert.equal(response.status, 404);
+  assert.equal(writes, 1, 'repository performs the authoritative assignment check');
+});
+
+
+test('lead qualification mutation requires CSRF, named permission and trusted scoped principal', async () => {
+  const calls = [];
+  const actionCalls = [];
+  const crmRepository = {
+    async updateLeadQualification(command) { calls.push(command); return { lead_id: leadId, qualification_status: command.qualificationStatus, disqualification_reason: command.disqualificationReason, changed: true }; }
+  };
+  const authorizeAction = async (p, action, resource) => {
+    actionCalls.push({ role: p.role, action, resource });
+    return action === 'lead.qualification.update' && ['agent', 'manager'].includes(p.role);
+  };
+  const agent = harness({ crmRepository, authorizeAction });
+  const response = await agent.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    requestId: 'qualification-http-001',
+    body: { qualificationStatus: 'disqualified', disqualificationReason: 'Не соответствует запросу' }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [{
+    leadId, actorId: agentId, role: 'agent',
+    qualificationStatus: 'disqualified',
+    disqualificationReason: 'Не соответствует запросу',
+    requestId: 'qualification-http-001'
+  }], 'actor identity must come from the trusted principal, never request JSON');
+  assert.deepEqual(actionCalls, [{
+    role: 'agent', action: 'lead.qualification.update',
+    resource: { resourceType: 'lead', resourceId: leadId }
+  }]);
+
+  const noCsrf = harness({ crmRepository, authorizeAction, verifyMutationRequest: async () => false });
+  assert.equal((await noCsrf.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 403);
+  const denied = harness({ crmRepository, authorizeAction: async () => false });
+  assert.equal((await denied.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 403);
+  const invalid = harness({ crmRepository, authorizeAction });
+  assert.equal((await invalid.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'disqualified', disqualificationReason: '' }
+  })).status, 400);
+  const spoofedActor = harness({ crmRepository, authorizeAction });
+  assert.equal((await spoofedActor.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified', actorId: otherId }
+  })).status, 400, 'client-supplied actor identity is rejected');
+  assert.equal(calls.length, 1, 'rejected requests must not reach the repository');
+});
+
+test('manager qualification corrections use the manager principal and do not accept unsupported roles', async () => {
+  const calls = [];
+  const crmRepository = {
+    async updateLeadQualification(command) { calls.push(command); return { lead_id: leadId, qualification_status: command.qualificationStatus, disqualification_reason: '', changed: true }; }
+  };
+  const manager = harness({
+    crmRepository,
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (p, action) => action === 'lead.qualification.update' && ['agent', 'manager'].includes(p.role)
+  });
+  const response = await manager.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    requestId: 'manager-qualification-001',
+    body: { qualificationStatus: 'qualified', disqualificationReason: '' }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(calls[0].actorId, otherId);
+  assert.equal(calls[0].role, 'manager');
+
+  const admin = harness({
+    crmRepository,
+    resolvePrincipal: async () => ({ userId: otherId, role: 'admin', active: true }),
+    authorizeAction: async () => true
+  });
+  assert.equal((await admin.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/qualification',
+    body: { qualificationStatus: 'qualified' }
+  })).status, 403);
+});
+
+
+test('qualification validation failures retain actionable reason without leaking repository details', async () => {
+  const agent = harness({
+    authorizeAction: async (_principal, action) => action === 'lead.qualification.update',
+    crmRepository: {
+      async updateLeadQualification() {
+        throw Object.assign(new Error('disqualification_reason_required'), {
+          code: 'KEY_CRM_VALIDATION_ERROR'
+        });
+      }
+    }
+  });
+  const response = await agent.handler({
+    method: 'PATCH',
+    url: '/api/crm/leads/' + leadId + '/qualification',
+    requestId: 'qualification-validation-1',
+    body: { qualificationStatus: 'disqualified', disqualificationReason: '' }
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(response.body, { error: 'disqualification_reason_required' });
+});
+
+test('operational lead status route requires CSRF, named action and trusted server request id', async () => {
+  const calls = [];
+  const agent = harness({
+    authorizeAction: async (p, action, resource) => {
+      calls.push(['authorize', p.role, action, resource]);
+      return action === 'lead.status.start';
+    },
+    crmRepository: {
+      async transitionLeadStatus(command) {
+        calls.push(['repository', command]);
+        return { lead_id: leadId, status: 'in_progress', lifecycle_version: 2, changed: true };
+      }
+    }
+  });
+  const response = await agent.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'server-status-request-1',
+    body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [
+    ['authorize', 'agent', 'lead.status.start', { resourceType: 'lead', resourceId: leadId }],
+    ['repository', {
+      leadId, actorId: agentId, role: 'agent', status: 'in_progress',
+      reason: '', expectedLifecycleVersion: 1, requestId: 'server-status-request-1'
+    }]
+  ]);
+
+  const noCsrf = harness({
+    verifyMutationRequest: async () => false,
+    authorizeAction: async () => true,
+    crmRepository: { async transitionLeadStatus() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await noCsrf.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'csrf-fail', body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  })).status, 403);
+});
+
+test('status route enforces close reason, payload allowlist, version and role-specific named action', async () => {
+  let command;
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    leadRepository: { async getLeadForManager(_p, id) { return { lead_id: id, status: 'in_progress' }; } },
+    authorizeAction: async (_p, action) => action === 'lead.status.close',
+    crmRepository: {
+      async transitionLeadStatus(value) { command = value; return { lead_id: leadId, status: 'closed', lifecycle_version: 3, changed: true }; }
+    }
+  });
+  const response = await manager.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'server-status-close-1',
+    body: { status: 'closed', reason: 'Работа агентства завершена', expectedLifecycleVersion: 2 }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(command.actorId, otherId);
+  assert.equal(command.role, 'manager');
+  assert.equal(command.reason, 'Работа агентства завершена');
+
+  const denied = harness({
+    authorizeAction: async () => false,
+    crmRepository: { async transitionLeadStatus() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await denied.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'denied', body: { status: 'closed', reason: 'done', expectedLifecycleVersion: 1 }
+  })).status, 403);
+
+  const malformed = harness({
+    authorizeAction: async () => true,
+    crmRepository: { async transitionLeadStatus() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await malformed.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'malformed', body: { status: 'closed', expectedLifecycleVersion: 1 }
+  })).status, 400);
+  assert.equal((await malformed.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'unknown-field', body: { status: 'in_progress', expectedLifecycleVersion: 1, actorId: otherId }
+  })).status, 400);
+  assert.equal((await malformed.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'no-version', body: { status: 'in_progress' }
+  })).status, 400);
+  assert.equal((await malformed.handler({
+    method: 'POST', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'wrong-method', body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  })).status, 405);
+});
+
+test('status route denies admin and refuses missing trusted request id', async () => {
+  let writes = 0;
+  const admin = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'admin', active: true }),
+    authorizeAction: async () => true,
+    crmRepository: { async transitionLeadStatus() { writes++; return {}; } }
+  });
+  assert.equal((await admin.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'admin', body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  })).status, 403);
+  const noRequestId = harness({
+    authorizeAction: async () => true,
+    crmRepository: { async transitionLeadStatus() { writes++; return {}; } }
+  });
+  assert.equal((await noRequestId.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    body: { status: 'in_progress', expectedLifecycleVersion: 1 }
+  })).status, 503);
+  assert.equal(writes, 0);
+});
+
+test('closed-lead reopen uses the manager-only reopen action, not the start action', async () => {
+  const calls = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    leadRepository: { async getLeadForManager(_p, id) { return { lead_id: id, status: 'closed' }; } },
+    authorizeAction: async (_p, action) => { calls.push(action); return action === 'lead.status.reopen'; },
+    crmRepository: { async transitionLeadStatus(command) {
+      return { lead_id: command.leadId, status: 'in_progress', lifecycle_version: 4, changed: true };
+    }}
+  });
+  const response = await manager.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'manager-reopen-route',
+    body: { status: 'in_progress', reason: 'Повторное обращение', expectedLifecycleVersion: 3 }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, ['lead.status.reopen']);
+
+  const agent = harness({
+    leadRepository: { async getAssignedLead(_p, id) { return { lead_id: id, status: 'closed' }; } },
+    authorizeAction: async (_p, action) => action === 'lead.status.start',
+    crmRepository: { async transitionLeadStatus() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await agent.handler({
+    method: 'PATCH', url: '/api/crm/leads/' + leadId + '/status',
+    requestId: 'agent-reopen-route',
+    body: { status: 'in_progress', reason: 'Попытка агента', expectedLifecycleVersion: 3 }
+  })).status, 403);
 });

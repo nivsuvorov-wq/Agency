@@ -1,0 +1,1 @@
+Temporary non-executable marker to rerun Chromium acceptance after correcting the former-owner same-origin privacy assertion. Remove after CI completes.

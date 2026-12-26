@@ -39,7 +39,7 @@ function normalizedCommand(command) {
       ? null : uuid(command.expectedCurrentAssigneeId, 'expected_current_assignee_id'),
     expectedLeadVersion: version(command.expectedLeadVersion, 'expected_lead_version'),
     requestId: text(command.requestId, 'request_id', 200),
-    reason: command.reason == null ? '' : text(command.reason, 'reason', 1000),
+    reason: command.reason == null || command.reason === '' ? '' : text(command.reason, 'reason', 1000),
     taskHandoffs
   };
 }

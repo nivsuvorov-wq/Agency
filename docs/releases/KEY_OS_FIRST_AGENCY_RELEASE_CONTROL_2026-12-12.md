@@ -6469,145 +6469,3161 @@ Donor status refreshed against live GitHub: #180, #181, #182, #183, #184, #186, 
 
 **G265 exit result: TECHNICAL_REVIEW_COMPLETE / PR218_REBASE_AND_SPLIT_REQUIRED / PASSWORD_POLICY_GAP / TEST_REQUIRED.**
 
-### G266 — clean provisioning implementation isolated in PR #219 (2026-12-25)
 
-**Implementation**
-- Created branch `feat/agent-provisioning-clean-main` directly from current main `e86cbc02103921f989b9c2e1a0892e09860a2ad6`; branch is 4 commits ahead / 0 behind main at review time.
-- Opened PR #219 as OPEN / DRAFT / UNMERGED: https://github.com/nivsuvorov-wq/Agency/pull/219.
-- The clean diff contains exactly four paths: Event Core package script, new local provisioning CLI, employee credential repository, and focused repository test. No PostgreSQL acceptance fixture, CRM assertion, or migration 021–025 is included.
-- The repository now supplies the locked target role to the shared password-policy context and rechecks the role under lock before credential activation.
-- CLI uses the shared `createEmployeePasswordPolicy` contract. It requires an operator-supplied local module via `KEY_OS_COMPROMISED_PASSWORD_CHECKER_MODULE`, exporting `isCommonOrCompromised(password)`. Missing/malformed/failing checker behavior fails closed. No weak seven-item list is represented as compromised-password screening.
-- CLI remains loopback-PostgreSQL-only, requires explicit local opt-in, authenticates an active manager/admin, hard-codes role=agent, hides password input, uses one-time activation, and refuses duplicate idempotent provisioning before cleanup target assignment.
-- PR #218 remains OPEN / DRAFT / UNMERGED and is not merged or modified by this work.
+### G266 — isolated first-agent provisioning verification (2026-12-25)
 
-**Verification and limitations**
-- GitHub compare against current main reports exactly 4 changed paths, 4 commits ahead, 0 behind; no unrelated CRM or migration changes appear in the feature diff.
-- GitHub PR metadata currently reports mergeable=false; do not infer a conflict-free merge from the ahead/behind comparison. Recheck mergeability before any merge decision.
-- No tests, GitHub Actions, PostgreSQL, migrations, runtime or end-to-end provisioning acceptance were executed. Package JSON was parsed during authoring; runtime syntax/behavior remains TEST_REQUIRED.
-- The local checker module has not yet been supplied or reviewed. The CLI is intentionally fail-closed and cannot be considered operational until a concrete checker module is approved and isolated acceptance passes.
-- Required acceptance remains: manager authorization/rejection; duplicate username and idempotency; successful agent login; token single-use/expiry; cleanup on token/activation failures; audit attribution; checker true/false/error cases; verify no raw password/token output.
+**Scope and exact source**
+- Workstream: PR #219, feat/agent-provisioning-clean-main; current head at verification: ce77df41b4a0ebcaee0c21935185148159fa8f6b.
+- PR remains OPEN / DRAFT / UNMERGED. main was not modified.
+- The change remains local-only: loopback PostgreSQL, explicit disposable/local target checks, authenticated manager/admin actor, target role fixed to agent, hidden password entry, one-time activation, Argon2id storage, audit attribution, and cleanup attempt on post-provisioning failure.
+- CLI now authenticates the manager before requesting the new agent password. Shared createEmployeePasswordPolicy is used with the HIBP k-anonymity checker; a missing, malformed, oversized, timed-out, redirected, or failed checker response rejects activation. No seven-item fallback denylist is used.
+- The test fixtures now include the candidate user's role so they exercise the repository's role-consistency recheck under row lock.
+
+**Executed evidence**
+- GitHub Actions run #2694: https://github.com/nivsuvorov-wq/Agency/actions/runs/51829573468, exact head ce77df41b4a0ebcaee0c21935185148159fa8f6b.
+- Focused credential repository, lifecycle, schema, runtime, and password-checker tests: PASS on Node 22.23.4, 24, and 26.
+- Local provisioning CLI syntax check: PASS on Node 22.23.4, 24, and 26.
+- Native Argon2id runtime acceptance: PASS on Node 22.23.4, 24, and 26.
+- Isolated PostgreSQL 16 employee-credential acceptance: PASS. It applies the credential dependency migrations in a uniquely named disposable schema and verifies provisioning/idempotency, immutable username, no default password, hash-only one-time activation/reset tokens, password reset session revocation, offboarding revocation, and required audit events. The test schema is dropped in finally.
+- Source-tree lockfile integrity checks: PASS after correcting the stale SHA-256 entry for the Event Core server lockfile.
+- The isolated PostgreSQL job validates the live server and client addresses and refuses any database other than the approved loopback keyos_test target; no production database was contacted.
+
+**Remaining repository-wide failures — explicitly not waived**
+- The full Event Core PostgreSQL acceptance matrix still fails before completing the broad CRM acceptance because an insert expects key_leads.request_type, while the test schema at that point does not contain the column. Migration 022_lead_request_type_purchase.sql exists in the manifest; the broad acceptance path's migration application/order must be reconciled separately. This does not invalidate the focused employee-credential PostgreSQL result and is not patched by adding unrelated CRM schema changes to this provisioning feature.
+- Local Admin unit/contract tests and Local Admin PostgreSQL acceptance remain failing in unrelated UI/finance/catalog areas. The focused agent-provisioning job is independent and green; these broad failures are not represented as provisioning failures.
+- The full Event Core and Local Admin suites therefore remain NOT GREEN. No production/browser acceptance, real interactive TTY provisioning, or first-ten-agent rollout has been performed.
 
 **Disposition / next work**
-- Keep PR #219 OPEN / DRAFT. Do not merge until the local checker is provided/reviewed and acceptance is completed in a disposable local PostgreSQL environment.
-- Keep PR #218 isolated; do not merge or cherry-pick it.
-- Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Provisioning core: focused Node matrix + isolated PostgreSQL 16 lifecycle acceptance PASS.
+- Keep PR #219 Draft. Do not merge until the broader product integration gate and the actual interactive operator flow have been reviewed.
+- Next: trace why the broad Event Core acceptance path omits migration 022; separately decide which Local Admin failures are in the 10-agent MVP scope. Do not reopen broad branch archaeology or alter unrelated CRM/finance behavior merely to obtain a green aggregate workflow.
+- Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
-**G266 exit result: CLEAN_PROVISIONING_DIFF_PREPARED / PR219_DRAFT / LOCAL_CHECKER_REQUIRED / TEST_REQUIRED.**
+**G266 exit result: AGENT_PROVISIONING_FOCUSED_NODE_MATRIX_PASS / ISOLATED_POSTGRES16_CREDENTIAL_LIFECYCLE_PASS / BROAD_CRM_ACCEPTANCE_BLOCKED / PR219_DRAFT.**
 
-### G267 — breached-password screening integrated; PR #219 revalidated (2026-12-25)
+
+
+### G267 — ten-agent CLI pseudo-terminal acceptance and Event Core PostgreSQL recovery (2026-12-25)
+
+**Review base and exact source**
+- Workstream: PR #219, `feat/agent-provisioning-clean-main`; exact tested head `95bffc919c906be721d155021aa9d515c001a29c`.
+- PR #219 remains OPEN / DRAFT / UNMERGED. No merge or write to `main`.
+- The local manager CLI now uses one raw-TTY line reader for hidden passwords and the visible final confirmation. The listener is attached before the prompt is written; this avoids switching from paused raw-mode stdin to a second readline interface.
+- The acceptance harness now drives the CLI through a real pseudo-terminal, waits for each prompt before sending input, and keeps password/token non-disclosure assertions enabled. Its mocked HIBP range response is syntactically valid and cannot match the test passwords.
+
+**Executed evidence — GitHub Actions run #51831803965**
+- Run: https://github.com/nivsuvorov-wq/Agency/actions/runs/51831803965
+- Agent provisioning focused tests and CLI syntax checks: PASS on Node 22.23.4, 24 and 26.
+- Native Argon2id runtime acceptance: PASS on Node 22.23.4, 24 and 26.
+- Opaque session resolver unit and PostgreSQL 16 tests: PASS on Node 22.23.4, 24 and 26.
+- Dedicated isolated PostgreSQL 16 employee credential lifecycle acceptance: PASS. The manager CLI rejected incorrect manager credentials, provisioned and activated ten synthetic agent accounts, verified their active `agent` role and Argon2id password hashes, exercised fail-closed HIBP rejection and cleanup, and verified that passwords and one-time tokens were not disclosed in output or audit state. The uniquely named disposable schema is removed in `finally`.
+- Full Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26. The acceptance assertion now counts audit rows attached to the original interaction/task pair rather than an intentionally seeded unrelated event sharing the request ID. The reassignment race assertion normalizes PostgreSQL's bigint version value before comparing it with the numeric fixture expectation.
+
+**Remaining aggregate CI failures — not waived**
+- The overall workflow remains FAILURE because Local Admin unit/contract tests report 85 passed, 60 failed and 2 skipped. The failures include existing UI request-sequencing, CRM tab/navigation, finance and document-workspace contracts; they are outside the provisioning change and must not be hidden or broadly rewritten as part of this workstream.
+- Local Admin PostgreSQL acceptance jobs also remain failing on all three Node versions. Their failures must be triaged against the actual 10-agent MVP surface before they are classified as release blockers or unrelated baseline debt.
+- Event Core PostgreSQL acceptance and focused provisioning acceptance are no longer blocked by the earlier audit-count/type assertions or the CLI pseudo-terminal timeout.
+
+**Disposition / next work**
+- Provisioning status: `TEN_SYNTHETIC_AGENTS_CLI_PTY_ACCEPTANCE_PASS`; focused Node matrix, native Argon2id and isolated PostgreSQL 16 credential lifecycle are PASS.
+- This is automated acceptance against a disposable test schema, not the creation or onboarding of real staff accounts. No production database, deployment, browser session or live operator onboarding was used.
+- Keep PR #219 Draft. Do not merge or deploy. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Next: verify that accounts created by this exact provisioning path authenticate through the existing employee login/session runtime, then validate the manager-assignment → agent lead access → interaction/follow-up task vertical slice. Keep Local Admin baseline failures separately classified and fix only those proven to block that MVP journey.
+
+**G267 exit result: TEN_AGENT_CLI_PTY_ACCEPTANCE_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_BLOCKED / PR219_DRAFT.**
+
+
+### G268 — provisioned-agent CRM vertical-slice PostgreSQL acceptance (2026-12-25)
+
+**Scope and exact source**
+- Workstream: PR #219, `feat/agent-provisioning-clean-main`; exact tested head `cacec3db1c1e8f4c020e071607e7abdb7e37ede4`.
+- PR #219 remains OPEN / DRAFT / UNMERGED. `main` was not modified.
+- The isolated credential acceptance now composes the existing employee login/session runtime with `createFirstSliceCrmRuntime` over the same disposable PostgreSQL schema.
+- The manager fixture uses the owner-approved `manager` role. The CLI continues to accept manager/admin actors and provisions only `agent` accounts.
+- The acceptance applies only the existing migration dependencies required for this scenario, including 017 lead assignment and 022 purchase request type, in its unique disposable schema. No production migration is applied.
+
+**Executed evidence — GitHub Actions run #51833575749**
+- Run: https://github.com/nivsuvorov-wq/Agency/actions/runs/51833575749
+- Dedicated employee credential lifecycle PostgreSQL 16 job: PASS.
+- Ten synthetic agents are provisioned through the manager CLI; the exact provisioned accounts are checked for active `agent` role, immutable username and valid Argon2id hashes.
+- Manager and two agents authenticate through the real Event Core login runtime and receive server-side sessions. Principal resolution and CSRF binding are verified.
+- Manager can read an unassigned agency lead and assign it to the selected agent. The assigned agent can read it; a second agent cannot see it in the list or retrieve its detail.
+- The assigned agent can record an interaction and create the next task. The task is visible to that agent and is assigned/created by the trusted agent principal. PostgreSQL verifies the interaction, task and both audit events.
+- Negative cases verify that a manager cannot perform the agent-only interaction action and an unassigned agent cannot record an interaction on another agent's lead.
+- Password/activation-token non-disclosure and fail-closed HIBP cleanup remain enabled.
+- Focused provisioning tests, native Argon2id runtime and opaque-session resolver tests: PASS on Node 22.23.4, 24 and 26.
+- Full Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
+- Local Admin BFF real-HTTP test: PASS. It verifies login/session/CRM assignment/logout and confirms activation and manager provisioning routes remain unmounted under G263.
+
+**Remaining aggregate CI failures — not waived**
+- The overall workflow remains FAILURE because Local Admin unit/contract tests report 87 passed, 58 failed and 2 skipped. The failures include stale source-marker expectations for finance loaders, record-tab deep links, and other finance/document/workspace UI behavior. They are not fixed or waived by this provisioning acceptance; each must be mapped to the actual first-agency MVP surface before disposition.
+- Local Admin PostgreSQL acceptance jobs remain failing on all three Node versions because the same Local Admin suite does not pass.
+- The Source integrity/unit/build jobs stop at the failing Local Admin test step; their Event Core regression/build steps are skipped. This is not a package-lock checksum failure. Separate Event Core PostgreSQL acceptance is green.
+- No production database, deployment, browser UI session or real employee onboarding was used.
+
+**Disposition / next work**
+- Provisioning + login + CRM vertical slice status: `TEN_AGENT_PROVISIONING_PASS / REAL_LOGIN_SESSION_CSRF_PASS / MANAGER_ASSIGNMENT_AGENT_SCOPE_PASS / INTERACTION_FOLLOWUP_AUDIT_PASS` on the exact candidate SHA above.
+- The automated flow is still an internal candidate acceptance against disposable PostgreSQL. It does not authorize deployment or merging.
+- Keep PR #219 Draft. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Next: verify the same manager-to-agent journey through the actual Local Admin browser UI and classify the remaining 58 Local Admin failures against that first-agency journey. Do not repair unrelated finance/document/calendar features merely to make the aggregate workflow green.
+
+**G268 exit result: TEN_AGENT_CREDENTIAL_AND_CRM_VERTICAL_SLICE_POSTGRES16_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_BLOCKED / PR219_DRAFT.**
+
+
+### G269 — first-agency vertical slice retest and Local Admin baseline isolation (2026-12-25)
+
+**Scope and exact source**
+- Workstream: PR #219, `feat/agent-provisioning-clean-main`; exact tested head `f049da192e46ace99dbf56c890375ecbfa20ae43`.
+- PR #219 remains OPEN / DRAFT / UNMERGED. `main` was not modified.
+- Repaired the duplicated tail and malformed syntax in `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`. The file now contains 50 unique test declarations (669 source lines); the repeated test block and stray closing fragment were removed. This was test-harness cleanup, not a change to CRM runtime behavior.
+
+**Executed evidence — GitHub Actions run #51836206871**
+- Run: https://github.com/nivsuvorov-wq/Agency/actions/runs/51836206871
+- Focused agent provisioning tests and CLI syntax checks: PASS on Node 22.23.4, 24 and 26.
+- Native Argon2id runtime acceptance: PASS on Node 22.23.4, 24 and 26.
+- Opaque session resolver unit and PostgreSQL 16 tests: PASS on Node 22.23.4, 24 and 26.
+- Dedicated employee credential lifecycle PostgreSQL 16 acceptance: PASS. The manager CLI rejected incorrect manager credentials, provisioned and activated ten synthetic agents, verified active `agent` role and Argon2id password hashes, exercised fail-closed HIBP rejection/cleanup, and checked secret non-disclosure.
+- The exact provisioned-agent path authenticated through the real Event Core HTTP login/session/principal/CSRF flow.
+- PostgreSQL 16 verified manager assignment, assigned-agent lead visibility, interaction creation and self-assigned follow-up task. The manager-to-agent authorization boundaries and audit records were checked.
+- Full Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
+- First-slice UI contract tests PASS: lead selection/detail rendering, manager contact-data restriction, agent interaction/follow-up form, manager assignment route, and request-id retry behavior. These are source-contract tests, not browser acceptance.
+
+**Remaining aggregate CI failures — not waived**
+- The aggregate workflow remains FAILURE. Source integrity/unit/build jobs and Local Admin PostgreSQL acceptance fail because the broad Local Admin suite reports 97 passed, 50 failed and 2 skipped.
+- Failures include stale source-function expectations for finance, document, object/workspace and other legacy UI paths. The current first-slice contract assertions listed above pass; this does not establish that the full Local Admin browser experience is accepted.
+- Event Core PostgreSQL, credential lifecycle and the ten-agent provisioning/login/CRM vertical-slice checks are green. Do not attribute the 50 broad Local Admin failures to provisioning, and do not remove or weaken them merely to obtain a green aggregate workflow.
+
+**Disposition / next work**
+- Provisioning + login/session/CSRF + manager assignment + agent lead scope + interaction/follow-up task + audit: `TEN_AGENT_POSTGRES16_VERTICAL_SLICE_PASS` on the exact candidate SHA above.
+- Local Admin aggregate suite: `BASELINE_FAILING_50 / 97_PASS / 2_SKIPPED`; keep separate from the proven provisioning backend result.
+- Browser-based manager-to-agent journey remains `ACCEPTANCE_PENDING`. No production database, deployment, live staff account or real operator onboarding was used.
+- Keep PR #219 Draft. Do not merge or deploy. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- Next: build and run a narrow browser acceptance for the first-agency journey, then map only failures that affect this journey to a specific fix. Preserve unrelated baseline failures and security gates.
+
+**G269 exit result: TEN_AGENT_POSTGRES16_VERTICAL_SLICE_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / FIRST_SLICE_UI_CONTRACT_PASS / LOCAL_ADMIN_BASELINE_FAILING_50 / BROWSER_ACCEPTANCE_PENDING / PR219_DRAFT.**
+
+
+### G270 — real Chromium first-agency journey (2026-12-25)
+
+**Exact source and execution**
+- PR #219, branch `feat/agent-provisioning-clean-main`; browser-tested source SHA `67a0720127d7fb050b1010787264d45fab0b33ad`.
+- Added `apps/local-admin/scripts/acceptance/first-agency-browser.mjs` and a dedicated `First-agency Chromium browser acceptance` Actions job. Playwright is installed at exact version `1.66.1` in the CI job only; application runtime dependencies and lockfile are unchanged.
+- Run #51837311315: https://github.com/nivsuvorov-wq/Agency/actions/runs/51837311315
+- Chromium browser acceptance: **PASS**. The browser exercised the actual Local Admin static UI and Local Admin BFF HTTP server against a synthetic Event Core HTTP fixture.
+
+**Browser assertions**
+- Manager login and session establishment.
+- Manager UI does not render customer phone/email.
+- Manager assigns an unassigned lead through the assignment preview and POST path.
+- Agent logs in separately and receives the assigned lead.
+- Agent UI renders customer name, phone and email; manager-only assignment controls are absent.
+- Agent submits an interaction and next-task form; the BFF forwards the request, idempotency key and timestamps; the follow-up task appears in the browser.
+- No uncaught browser JavaScript errors were observed.
+
+**Evidence boundaries**
+- This is browser-level UI + BFF acceptance using a synthetic upstream fixture; it is not a live PostgreSQL-backed browser run and does not replace Event Core PostgreSQL acceptance.
+- In the same workflow, credential lifecycle PostgreSQL 16 acceptance passed; provisioning focused tests passed on Node 22.23.4, 24 and 26; native Argon2id and opaque session resolver tests passed; Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26.
+- The aggregate workflow remains FAILURE because Source integrity and Local Admin PostgreSQL jobs still include the broad Local Admin suite: 97 passed, 50 failed, 2 skipped. The failure set remains outside the targeted first-agency browser path and must not be deleted or weakened. The full Local Admin suite is not accepted.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production database, deployment, live staff account or real client data used.
+
+**G270 exit result: FIRST_AGENCY_CHROMIUM_UI_BFF_PASS / TEN_AGENT_CREDENTIAL_POSTGRES16_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BASELINE_50_FAILING / FULL_LOCAL_ADMIN_ACCEPTANCE_PENDING / PR219_DRAFT.**
+
+
+### G271 — PostgreSQL-backed Chromium first-agency acceptance (2026-12-25)
+
+**Exact source and execution**
+- PR #219, branch `feat/agent-provisioning-clean-main`; exact tested head `40dcc88bd230906b644ec491f075c21e975eaeb8`.
+- Actions run #51837945952: https://github.com/nivsuvorov-wq/Agency/actions/runs/51837945952
+- The employee credential acceptance now installs the pinned Playwright 1.66.1 runtime in CI, starts the actual Event Core HTTP server against the job's isolated PostgreSQL 16 schema, starts the actual Local Admin BFF, and runs Chromium against the served application. No mock upstream is used in this PostgreSQL browser path.
+
+**Verified in one isolated PostgreSQL schema**
+- Manager and ten synthetic agents provisioned/activated; credential lifecycle, immutable usernames, one-time activation/reset tokens, hash-only tokens, session revocation and offboarding: PASS.
+- Manager authenticates through the actual Event Core HTTP login/session/CSRF path.
+- Manager sees an unassigned synthetic lead without customer phone/email, assigns it to active agent `agent.02` through the browser and BFF.
+- Agent `agent.02` authenticates in a separate browser context, sees only the assigned lead and its customer contact details, and has no manager assignment controls.
+- Agent records an interaction through the browser; Event Core persists it and the follow-up task in PostgreSQL; the task appears after the UI reload.
+- Existing direct PostgreSQL acceptance also confirms ten active agent accounts, Argon2id hashes, manager authorization, lead-scope isolation, interaction/task transaction and audit, fail-closed HIBP handling, and secret non-disclosure.
+- Browser journey reports no uncaught JavaScript errors.
+
+**Run disposition**
+- Employee credential lifecycle + PostgreSQL browser acceptance: PASS.
+- Fixture-backed Chromium acceptance: PASS.
+- Focused provisioning Node 22.23.4 / 24 / 26 matrix: PASS.
+- Native Argon2id Node 22.23.4 / 24 / 26: PASS.
+- Opaque session resolver unit/PostgreSQL matrix: PASS.
+- Event Core PostgreSQL 16 acceptance Node 22.23.4 / 24 / 26: PASS.
+- First-agency UI/BFF contract acceptance: PASS.
+- Aggregate workflow remains FAILURE only because broad Source integrity and Local Admin PostgreSQL jobs still report the unrelated-to-this-vertical-slice Local Admin test failures (97 pass / 50 fail / 2 skipped). Those tests remain enabled and are not waived; full Local Admin acceptance remains pending.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. The PostgreSQL schema is disposable and dropped by the acceptance script. No production database, deployment, live staff account or client data used.
+
+**G271 exit result: TEN_AGENT_CREDENTIAL_POSTGRES16_PASS / REAL_EVENT_CORE_HTTP_PASS / LOCAL_ADMIN_BFF_CHROMIUM_POSTGRES16_PASS / AGENT_ASSIGNMENT_AND_INTERACTION_PASS / EVENT_CORE_POSTGRES16_MATRIX_PASS / LOCAL_ADMIN_BROAD_SUITE_50_FAILING / PR219_DRAFT.**
+
+
+### G272 — first-manager bootstrap security hardening (2026-12-25)
+
+**Source change**
+- Exact tested head: `2657b330d2449f1e531284886c1ada7c1d7499e0`; PR #219 remains Draft.
+- `bootstrap-first-manager.mjs` now rejects non-PostgreSQL and non-loopback database URLs before prompting or opening a connection. Only localhost / 127.0.0.1 / ::1 targets are accepted.
+- First-manager bootstrap now uses the shared `createEmployeePasswordPolicy` with the HIBP k-anonymity checker, manager role and activation purpose. Checker rejection, malformed response or service/network failure fails closed.
+- The underlying `bootstrapFirstManager` API now requires an explicit password-policy callback and rejects false/throwing policy results before acquiring a database connection. Callers cannot silently bypass screening.
+- Unit coverage includes required policy injection and compromised/unavailable checker rejection; PostgreSQL assertion callers explicitly inject a test policy.
+
+**Executed evidence — run #51838923037**
+- Focused provisioning + first-manager bootstrap test matrix: PASS, 32/32 on Node 22.23.4, 24 and 26; both local provisioning and first-manager CLI syntax checks pass.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26, including one-time first-manager bootstrap, audit events and refusal to create a second manager.
+- Employee credential lifecycle + real Event Core HTTP + Local Admin Chromium + PostgreSQL 16 browser acceptance: PASS.
+- Ten-agent provisioning, session/CSRF, assignment, lead scope, interaction/task, Argon2id and fail-closed password screening remain PASS.
+
+**Remaining release state**
+- Aggregate workflow remains FAILURE because the broad Local Admin suite continues to report 97 passed / 50 failed / 2 skipped. The failures are not suppressed or weakened; targeted first-agency jobs remain green.
+- No production database or real user account was touched. PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged.
+
+**G272 exit result: FIRST_MANAGER_LOOPBACK_GUARD_PASS / SHARED_HIBP_POLICY_REQUIRED_PASS / FIRST_MANAGER_UNIT_32_OF_32_PASS / FIRST_MANAGER_POSTGRES16_PASS / TEN_AGENT_REAL_POSTGRES_BROWSER_PASS / LOCAL_ADMIN_BROAD_SUITE_50_FAILING / PR219_DRAFT.**
+
+
+## Engineering operating model — efficiency without quality loss (2026-12-25)
+
+**Authority:** mandatory engineering process for all subsequent KEY OS work. This section supplements the product/security/release gates above; it does not waive them. This Release Control remains the sole active work-selection and release-status authority. The historical master readiness document is reference-only and must not become a second source of task order.
+
+### 1. Work selection and scope
+- Work only on the highest-priority blocker or the smallest vertical-slice outcome needed by the current MVP. Before coding, state the expected user-visible outcome, affected boundary, acceptance evidence and explicit non-goals.
+- Prefer completing a vertical slice over expanding infrastructure, abstractions, generic frameworks or speculative future capacity. No expansion from the first-agency / ten-agent scope without an explicit product decision.
+- Do not repeat repository-wide audits. Reopen an audit only when a concrete contradiction, changed source, failing gate or release decision requires it.
+- Reuse the current branch and Draft PR #219 for this workstream. Create another branch only for a genuinely independent workstream that can be developed and validated without conflicting edits, or where isolation is needed to contain material risk. No branch per fix, test, document or agent.
+- Keep one authoritative task order and evidence ledger here. Supporting documents may define technical contracts but must link back to this control and must not duplicate status/backlog.
+
+### 2. Change batching and Git discipline
+- Group tightly related source, tests and documentation into one coherent change/commit where practical. Do not make a sequence of tiny commits that each starts the same expensive workflow.
+- Do not batch unrelated changes merely to reduce CI runs; preserve reviewability and rollback boundaries.
+- Before a write, check the current branch/head and target file SHA. Never overwrite concurrent changes using stale content SHA.
+- Do not create empty/fake commits, touch unrelated files to trigger CI, or create branches/PRs as a substitute for progress.
+- Keep PR #219 Draft and do not merge or alter main until its explicit release gates are satisfied.
+
+### 3. Risk-based test selection
+- For a local, deterministic code change, run the narrowest relevant unit/source-contract test set first.
+- For changed module boundaries, run the corresponding integration/contract tests. For persistence, authorization, credential, transaction or migration changes, retain disposable-PostgreSQL acceptance. For user-critical browser workflows, retain a small end-to-end Chromium journey against the real application/BFF and real persistence where applicable.
+- Run the full relevant suite at meaningful integration/release checkpoints, after broad shared-runtime changes, or when targeted failures indicate wider regression risk. Do not run every test layer after every documentation-only or isolated low-risk edit.
+- Never remove, skip, weaken, quarantine, or hide a failing test merely to make CI green. A skip requires a documented technical reason and an owner-approved disposition where behavior is affected.
+- Avoid redundant test variants when they assert the same contract against the same code/environment. Retain cross-version matrices only where supported Node versions are part of the compatibility contract; otherwise use the minimum supported runtime for rapid feedback and run the full compatibility matrix at the designated gate.
+- Reuse a passing CI result only when the exact tested commit, workflow definition, dependency lockfiles and relevant environment are unchanged. Any relevant source, workflow, lockfile or environment change invalidates that evidence.
+- Label evidence precisely: source review, test authored, test executed, unit, integration, PostgreSQL, browser, production. Never promote one category into another.
+
+### 4. CI topology and feedback speed
+- Separate fast required checks (format/syntax, focused unit/contract tests) from slower boundary checks (PostgreSQL and browser) and broad compatibility/release suites. Preserve required protection and visible failure reporting.
+- Run independent jobs in parallel when they have isolated state and do not compete for scarce resources; serialize tests that share a database, schema, port, filesystem or mutable fixture.
+- Use one shared install/cache strategy per job family and pinned dependencies. Avoid repeated browser installation or dependency installation within the same job; do not introduce a shared mutable cache that can compromise reproducibility.
+- Use path filters only when dependency ownership is explicit and every affected shared consumer is still covered. A path filter must never silently omit a relevant regression suite.
+- Do not add a new CI job when an existing job can host the check without obscuring ownership or causing unsafe coupling. Do not combine independent checks if doing so makes failures hard to localize.
+- Record baseline job duration, queue/wait time, rerun count and failure category before changing workflow topology. Optimize measured bottlenecks, not assumed ones.
+
+### 5. Parallelism and agent/tool policy
+- Decompose work into independent read-only investigations or independent test jobs and run them concurrently when the available tools actually support concurrency.
+- Keep source writes serialized by file/branch and integrate them through one owner-controlled change. Parallel agents must not edit the same file or independently mutate branch history.
+- Use specialist subagents only when a real subagent capability is available in the active environment. Never claim agents were started when the tool is not available. If unavailable, use parallel tool calls for independent reads/tests and state that this is tool-level parallelism, not multi-agent execution.
+- Do not impose an arbitrary token budget or stop useful analysis solely to conserve tokens. Use additional analysis where it reduces implementation risk, rework or elapsed time; avoid repeating already established context and emitting redundant status narration.
+
+### 6. Tools and methods: retain, simplify, remove
+- Retain GitHub Actions as the canonical reproducible CI executor, GitHub branch/PR history as the change record, and Release Control as the status/evidence ledger.
+- Retain PostgreSQL acceptance for database-dependent guarantees and Chromium acceptance for critical user journeys. These are complementary, not interchangeable.
+- Prefer focused Node test commands and existing package scripts over creating new bespoke test runners for each change.
+- Avoid parallel duplicate acceptance harnesses, multiple competing readiness documents, speculative automation/worker infrastructure, unnecessary test matrices, per-fix branches, and repeated full-suite runs without a risk trigger.
+- Do not adopt Replit, VPS, a new CI provider, external test SaaS, or new agent orchestration infrastructure unless a measured blocker demonstrates material benefit and the owner approves any new external trust boundary/cost.
+- No current tool is removed solely by intuition. Decommission only after proving its checks are duplicated, unused, or superseded and documenting the replacement evidence.
+
+### 7. Required efficiency metrics and review cadence
+For each meaningful workflow optimization, capture before/after where available:
+- median and p90 time from change push to actionable result;
+- CI queue time and execution time by job;
+- number of workflow runs per logical change and reruns;
+- duplicate test execution and repeated dependency/browser setup;
+- active branches and open PRs per workstream;
+- number of commits/files changed per logical change;
+- escaped defects, regressions and post-fix rework.
+Review these metrics at a release checkpoint, not after every tiny commit. Do not invent baseline numbers where historical telemetry is unavailable.
+
+### 8. Current baseline and immediate optimization sequence
+- The current targeted first-agency provisioning, PostgreSQL and Chromium acceptance has passed on the recorded G271/G272 runs. The aggregate workflow is still failing because the broad Local Admin suite reports 97 passed / 50 failed / 2 skipped. These failures remain visible and enabled; they must be classified by individual test and product scope before any disposition.
+- Do not add more overlapping browser suites for the same manager/agent assignment-interaction journey unless a new requirement or uncovered boundary justifies them.
+- Next optimization is to classify the 50 failures once, group them by root cause and affected product surface, and identify the smallest safe remediation batches. Do not rerun the entire matrix for each classification step; use existing run artifacts/logs, then run targeted tests for each fix and the relevant full gate at the end.
+- Inspect workflow durations and duplicate setup before altering matrix width, job dependencies or caching. Keep security-sensitive PostgreSQL and browser acceptance intact until equivalent evidence is demonstrated.
+- Credential-delivery policy D-03 remains an owner decision. Continue independent work, but do not implement public activation/reset routes or select a delivery provider without that decision.
+
+**Non-negotiable quality rule:** optimize feedback latency and redundant work, never the truthfulness, security or coverage of acceptance evidence.
+
+
+### G273 — CI failure classification and duplicate Local Admin suite elimination (2026-12-25)
+
+**Evidence reviewed**
+- Source: PR #219 candidate branch; exact parent head `4809b0a573f27e880313b8ba5d2062b082ad2a44`.
+- Actions run #51838923037: https://github.com/nivsuvorov-wq/Agency/actions/runs/51838923037
+- GitHub job timestamps show an overall run window of approximately 71 seconds. The fixture-backed Chromium job took 32 seconds; the PostgreSQL-backed employee/agent browser job took 69 seconds. The workflow is already short in wall-clock time; broad speculative matrix reduction is not justified by this single sample.
+- The Local Admin suite reports the same 149-test distribution on Node 22.23.4, 24 and 26: 97 passed, 50 failed, 2 skipped. The same 50 failures recur in the three Source integrity jobs and the three Local Admin PostgreSQL jobs. This is a source/contract mismatch, not a Node-version-specific regression.
+- Failure distribution: 46 failing cases are in `tests/crm-ui-request-sequence.test.mjs`; two top-level test-file failures are `tests/finance-overview-request-sequence.test.mjs` and `tests/finance-payment-execution-boundary.test.mjs`; two individual failures are in `tests/marketing-attribution-ui-contract.test.mjs`.
+- The 46 CRM request-sequence failures expect advanced CRM/object/document/finance loaders and handlers that are not declared in the current `public/app.js` source. The two Finance files expect a `renderCrmFinancePanel` / `loadCrmFinanceOverview` surface absent from the current Local Admin UI source. The Marketing contract tests expect UTM/campaign UI markup absent from the current source. These are deferred/unimplemented surface contracts relative to the currently authorized first-agency slice; they are not classified as Node compatibility failures. Do not delete, weaken or silently skip them. Reconcile them against Gate 2 / Gate 4 scope before any future reactivation.
+- Additional test-source defect found during review: `finance-overview-request-sequence.test.mjs` references `formatterEnd` without defining it in the decimal-formatting test. This remains a test defect to fix when that Finance contract is next activated; it is not a reason to waive the missing Finance UI assertions.
+- Crucial correction to prior job interpretation: the Local Admin PostgreSQL jobs fail at step 1 because `run-postgres-acceptance.sh` runs the same full `npm test` suite before migrations. Therefore those failed jobs did **not** reach migration execution, rollback probes or PostgreSQL repository integration tests. Their 97/50/2 result is the unit suite result, not a PostgreSQL acceptance result.
+
+**Change applied**
+- `run-postgres-acceptance.sh` now supports an explicit `KEY_SKIP_LOCAL_UNIT_TESTS=1` switch. The default remains unchanged: standalone/local invocation still runs the complete Local Admin unit and contract suite before database checks.
+- The dedicated Local Admin PostgreSQL workflow step sets that switch because the same exact commit's Source integrity job already runs the canonical unit/contract suite across the supported Node matrix. The PostgreSQL jobs now proceed directly to migration, repeat-run, rollback and real PostgreSQL integration checks instead of repeating 149 unit tests and failing before reaching the database.
+- No tests were removed, weakened, quarantined or hidden. The broad suite remains visible and failing in Source integrity; the PostgreSQL job will independently report actual database acceptance.
+- The fixture-backed Chromium job remains separate and parallel to the real PostgreSQL browser journey. Combining them would serialize a 32-second job into the 69-second PostgreSQL path; current evidence does not justify trading faster wall-clock completion for fewer runners.
+
+**Expected effect / evidence status**
+- Removes three redundant executions of the 149-test Local Admin suite per workflow run: 447 repeated test cases are no longer executed inside the three PostgreSQL jobs. The canonical suite still runs in the three Source integrity Node jobs.
+- Allows Local Admin PostgreSQL jobs to reach the actual database acceptance steps. Their result on the new commit is **PENDING CI**, not presumed PASS.
+- The first run after this change (#51840357706) exposed a Git mode regression: the shell script had been committed as non-executable (`100644`), so the runner stopped with `Permission denied` before invoking the script. No database acceptance ran in that attempt. The file mode is restored to executable (`100755`) in this follow-up; the next workflow run is the actual validation.
+- No broad test matrix reduction, failure suppression, feature-scope deletion, production action or main-branch change is authorized by this optimization.
+
+**G273 exit result: 50_FAILURES_CLASSIFIED_BY_SOURCE_SURFACE / LOCAL_ADMIN_UNIT_SUITE_RETAINED / POSTGRES_UNIT_DUPLICATION_REMOVED / ACTUAL_LOCAL_ADMIN_POSTGRES_ACCEPTANCE_PENDING / PR219_DRAFT.**
+
+
+### G274 — isolate broad Local Admin failures from independent Event Core and source checks (2026-12-25)
+
+**Executed evidence — run #51840479145**
+- Local Admin PostgreSQL 16 acceptance now passes on Node 22.23.4, 24 and 26. The logs confirm the explicit unit-suite skip, both migration rollback probes, repeat migration checks, PostgreSQL repository integration and auth-schema integration all ran. This is actual Local Admin PostgreSQL acceptance, unlike the prior runs that stopped at `npm test`.
+- First-agency CRM UI/BFF contracts: PASS. Fixture-backed Chromium: PASS. Employee credential lifecycle + actual Event Core HTTP + Local Admin BFF + Chromium against isolated PostgreSQL 16: PASS. Provisioning tests, Event Core PostgreSQL 16 matrix, opaque session resolver matrix and native Argon2id matrix: PASS.
+- The aggregate run remains FAILURE only because each Source integrity job stops at the broad Local Admin unit/contract suite (97 passed / 50 failed / 2 skipped). That failure currently short-circuits unrelated Event Core regression/build, Event Core server unit tests and reproducible source archive verification within the same job.
+
+**Change applied**
+- The Local Admin unit/contract test step is moved to the end of the Source integrity matrix job, after Event Core regression/build, Event Core server unit tests, reproducible archive verification and source artifact upload.
+- The suite remains enabled and runs on the same Node 22.23.4 / 24 / 26 matrix. No tests are removed, filtered or weakened.
+- This is failure isolation and execution-order correction: a known broad Local Admin failure can no longer prevent independent Event Core and source-integrity checks from producing evidence. It does not turn the failing Local Admin suite green or waive its release status.
+
+**Efficiency observation**
+- Run #51840479145 completed in approximately 83 seconds. Local Admin PostgreSQL jobs completed in 18–22 seconds; the actual employee credential/PostgreSQL browser job completed in 60 seconds; fixture browser job completed in 47 seconds. The expensive integration jobs run in parallel. Keep that topology; do not combine them merely to reduce job count.
+- The measured Local Admin PostgreSQL jobs now execute their intended checks in 18–22 seconds. The previous repeated unit suite was not a meaningful wall-clock bottleneck by itself; its more important defect was preventing database acceptance from running. Avoid claiming a large wall-clock speedup from removing it.
+
+**G274 exit result: LOCAL_ADMIN_POSTGRES16_PASS_NODE22_24_26 / FIRST_AGENCY_BROWSER_AND_CONTRACTS_PASS / EMPLOYEE_CREDENTIAL_REAL_POSTGRES_BROWSER_PASS / BROAD_LOCAL_ADMIN_UNIT_50_FAILING_VISIBLE / INDEPENDENT_EVENT_CORE_CHECKS_NOW_UNBLOCKED_PENDING_CI / PR219_DRAFT.**
+
+
+### G275 — separate Event Core root tests from canonical server tests (2026-12-25)
+
+**Evidence reviewed — run #51840775108**
+- The root `apps/event-core/package.json` describes a historical browser/localStorage prototype and declares only TypeScript as a dev dependency. Its `npm test` script nevertheless invoked `node --test server/tests/*.test.mjs`.
+- The adjacent canonical `apps/event-core/server/package.json` independently owns the backend test command and dependencies `pg` and `argon2`; the workflow also has a dedicated server test step that installs this package's lockfile.
+- Consequently, the root suite executed the same server test files a second time without installing the server package dependencies. The run logged `ERR_MODULE_NOT_FOUND` for `pg` and `argon2`, as well as missing deferred migration files and source/test contract mismatches. The full Event Core test output reported 801 tests, 709 passed and 92 failed. This was not a Node-version-only failure.
+- The server test set references migrations including 026, 028, 040, 057, 058 and 074, while the active migration tree remains 001–025; those tests cannot be interpreted as active-schema acceptance. Other failures include malformed test modules and missing source exports. Do not create or activate deferred migrations just to satisfy an unapproved broad suite.
+
+**Change applied**
+- Removed the server test glob from the historical root package's `npm test` script. Root tests now cover only the root package's own tests. The canonical server package retains its full `npm test` command unchanged; no server tests were deleted or filtered.
+- Reworked the baseline step order: normalized archive verification and artifact upload occur before tests; root tests, root build, server tests and Local Admin tests are separate steps. Independent build/server/Local Admin checks use `if: always()` so a failure in one suite does not suppress the others. Artifact upload is conditioned on successful archive generation.
+- This removes the wrong-environment duplicate server-suite invocation and preserves one canonical server-suite execution with its own locked dependencies. The full server suite remains enabled and its remaining failures stay visible.
+
+**Evidence status**
+- Source review confirms package ownership and the duplicated invocation path. The new CI run must verify the revised root test script, root build, canonical server test suite, reproducible archive and Local Admin unit suite independently. Results are **PENDING CI**.
+- No migration was added or activated, no failing test was removed, no security gate was weakened, and `main` remains unchanged.
+
+**G275 exit result: EVENT_CORE_ROOT_SERVER_TEST_DUPLICATION_REMOVED / CANONICAL_SERVER_SUITE_RETAINED / INDEPENDENT_CHECKS_ALWAYS_RUN / SERVER_SUITE_92_FAILURES_CLASSIFIED_PENDING_CI / PR219_DRAFT.**
+
+
+### G276 — remove duplicate Local Admin suite invocation (2026-12-25)
+
+**Evidence reviewed — commit a956b0d and workflow source**
+- The G275 workflow change correctly separated Event Core root tests, the canonical Event Core server suite, and Local Admin tests so independent checks continue after failures.
+- Review of the resulting workflow found the original Local Admin unit/contract step still present after the new `if: always()` step. This caused the same Local Admin suite to run twice in each Source integrity matrix job.
+
+**Change applied**
+- Removed only the stale second Local Admin step. Exactly one Local Admin unit/contract suite remains at the end of each Node 22.23.4 / 24 / 26 source-integrity job.
+- The suite remains enabled, unfiltered and unchanged. Event Core root tests, build, canonical server tests and archive verification remain separate; no failing tests are hidden or waived.
+
+**Evidence status**
+- Static workflow inspection confirms one Local Admin suite invocation per matrix job. CI on this commit must confirm the complete step sequence and outcomes.
+- No application runtime code, migrations, security controls or product scope changed. `main` remains unchanged; PR #219 remains Draft/Open/Unmerged.
+
+**G276 exit result: LOCAL_ADMIN_SUITE_SINGLE_INVOCATION / ALL_TESTS_RETAINED / CI_PENDING / PR219_DRAFT.**
+
+### G277 — first-slice Event Core server contract triage and catalogue read completion (2026-12-25)
+
+**Evidence reviewed — run #51841147951, commit a956b0d**
+- Source-integrity jobs: archive/hash checks PASS, reproducible archive PASS, Event Core root regression suite PASS, Event Core build PASS on Node 22.23.4 / 24 / 26.
+- Canonical Event Core server suite: 723 PASS / 90 FAIL on Node 22.23.4. The same source suite failed on Node 24 and 26; failures are not a Node-only issue.
+- Local Admin broad suite: 97 PASS / 50 FAIL / 2 SKIP. Separate first-agency UI/BFF contracts, Chromium acceptance, employee credential/PostgreSQL browser acceptance, PostgreSQL 16 acceptance, provisioning, session-resolver and native Argon2id jobs PASS.
+
+**First-slice defects isolated**
+- Manual-lead lifecycle test fixture violated the active purchase-only HTTP contract: it omitted `requestType: 'purchase'` and sent unsupported `status`. Correct the fixture; do not broaden the API payload.
+- HTTP security test sent `actorId` and `role` inside a mutation body even though the endpoint deliberately rejects unknown fields. Keep strict schema validation; test a valid body with forged identity headers, and separately assert that forged identity body fields are rejected without a write.
+- Auth-session-store test contained a malformed CSRF cookie path regex that prevented the test module from parsing. Correct the test regex; no auth implementation change.
+- Buyer Matching whitespace-only city fixture contained literal backslash characters rather than whitespace. Correct the fixture. The held-showing guard behavior already rejects the operation; normalize SQL whitespace in the test assertion rather than weakening the guard.
+- Catalogue repository was missing the tested `count` and repeatable-read `listPage` read operations, and property search omitted the parent project name. Add parameterized shared filter construction, consistent count/list predicates, repeatable-read page/count snapshot and project-name search. This completes the narrow catalogue read capability; no write, reservation or external inventory behavior is added.
+
+**Deferred failures retained and not promoted into the first slice**
+- Broad server failures also include future migrations 026, 028, 040, 057, 058 and 074 absent from the active migration tree 001–025; malformed test modules; object-capability/record-layout extensions; attachments and scanning; calendar/showings/outbox; deal lifecycle/documents/commission; Finance/Tochka; marketing and KPI analytics. Do not register or create deferred migrations, mount routes, or implement these modules merely to make the broad suite green.
+- Local Admin's 50 failures largely expect absent finance, documents, custom-object, calendar, marketing and advanced workspace loaders in `public/app.js`. Keep them visible; reconcile each against the first-agency UI contract before deciding whether any are release blockers. Do not suppress or delete assertions.
+
+**Change applied in this commit**
+- Correct only the first-slice test fixtures/assertions described above.
+- Implement catalogue `count` and `listPage` using one shared parameterized filter builder and a read-only repeatable-read transaction; include parent project name in property search without treating availability as a booking gate.
+- No migration, role grant, route exposure, security relaxation, production behavior or deferred capability was activated.
+
+**Evidence status**
+- Source changes are committed to the Draft PR branch. Focused server tests and the complete CI matrix on the new exact SHA are pending; no PASS is claimed until the logs confirm them.
+- `main` unchanged; PR #219 remains Draft/Open/Unmerged.
+
+**G277 exit result: FIRST_SLICE_FIXES_APPLIED / CATALOGUE_READ_COUNT_AND_SNAPSHOT_ADDED / DEFERRED_MODULES_UNCHANGED / CI_PENDING / PR219_DRAFT.**
+### G278 — repair catalogue repository patch and correct whitespace fixture (2026-12-25)
+
+**Failure evidence — run #51841850926, commit 6869c4a**
+- The G277 catalogue edit was malformed: a replacement-string operation interpreted the SQL placeholder text `$'` as a special replacement token, expanding and duplicating the source file. The resulting repository had repeated methods and failed to parse at line 145. Event Core PostgreSQL acceptance and the employee credential/PostgreSQL browser job consequently failed before useful acceptance. This run is not valid evidence for the G277 catalogue behavior.
+- The Buyer Matching whitespace fixture still contained two backslashes before `t`/`n`; it therefore represented literal backslash characters, not whitespace. Correct the fixture to use actual JavaScript whitespace escapes.
+
+**Correction applied**
+- Rebuilt the catalogue repository from the clean parent source at `990c58d`, then inserted the shared parameterized filter helper using a callback replacement to avoid `$` replacement-token expansion. The resulting source contains exactly one `list`, one `count`, one `listPage` and one `create` method.
+- `list`, `count` and `listPage` now share identical filters; `listPage` reads rows and total in a read-only repeatable-read transaction. Property search includes the related project name.
+- Corrected the Buyer Matching whitespace fixture. No matching algorithm or held-showing guard was weakened.
+
+**Evidence status**
+- The corrected source is committed on the Draft PR branch. Focused tests and complete CI on this exact SHA are pending. Run #51841850926 remains a failed, invalidated run and must not be used as PASS evidence.
+- `main` unchanged; PR #219 remains Draft/Open/Unmerged. Deferred migrations and modules remain untouched.
+
+**G278 exit result: CATALOGUE_SOURCE_RESTORED_AND_PATCHED / WHITESPACE_FIXTURE_CORRECTED / PRIOR_MALFORMED_RUN_INVALIDATED / CI_PENDING / PR219_DRAFT.**
+### G279 — preserve the open interaction-history decision in first-slice acceptance (2026-12-25)
+
+**Evidence reviewed — run #51842181543, commit c9079a9**
+- Event Core server suite improved to 742 PASS / 83 FAIL. The auth-session cookie test, trusted HTTP mutation contract, Buyer Matching whitespace fixture, held-showing guard assertion and catalogue repository count/page/search tests now pass.
+- The remaining first-CRM lifecycle failure was only its final GET `/api/crm/leads/:id/timeline` expectation (404 instead of 200). The test had injected a `timelineRepository`, but the HTTP handler intentionally has no interaction-history GET route.
+- Release Control G250 records D-09 / A-27 OPEN: interaction-history GET/timeline fields, notes/outcome visibility and retention are owner decisions; PR #215 is parked. The missing route is therefore an intentional release boundary, not a defect to bypass.
+- Four `crm-catalog-navigation.test.mjs` failures expect browser URL/history helpers (`crmCatalogQuery`, selected-record deep links and history restoration) absent from the current Local Admin UI. These are not Gate A A-29–A-34 acceptance criteria (catalogue hierarchy read, role scope, provenance/staleness, BFF allowlist, demo isolation). Keep the tests visible and defer navigation enhancements unless separately prioritized.
+
+**Change applied**
+- Removed the unapproved timeline repository fixture from the first-lifecycle test and replaced the expected timeline success with an explicit 404 assertion. This verifies D-09 remains fail-closed while still testing manual purchase intake, assignment, interaction recording and follow-up task completion end-to-end.
+- No timeline route, notes/history disclosure or retention behavior was added. D-09 remains OPEN pending owner decision.
+
+**Evidence status**
+- Focused test and complete CI on the new exact SHA are pending. The 742/83 run is evidence for the preceding SHA only; it is not a Gate A PASS.
+- `main` unchanged; PR #219 remains Draft/Open/Unmerged.
+
+**G279 exit result: FIRST_CRM_LIFECYCLE_TEST_ALIGNED_TO_D09 / INTERACTION_HISTORY_FAIL_CLOSED / CATALOG_NAVIGATION_DEFERRED / CI_PENDING / PR219_DRAFT.**
+
+### G280 — classify the 50 Local Admin failures against the ten-agent first-agency MVP (2026-12-25)
+
+**Exact evidence — run #51842433851, tested commit ab7773ba5e937483bb790f605994166c372c1922**
+- Run completed FAILURE; PR #219 remains OPEN / DRAFT / UNMERGED.
+- Source-integrity sequence: normalized source archive PASS; byte-reproducible archive PASS; Event Core root regression tests PASS; Event Core build PASS; canonical Event Core server suite FAIL at 743 PASS / 82 FAIL; Local Admin unit/contract suite FAIL at 97 PASS / 50 FAIL / 2 SKIP.
+- Independent acceptance jobs PASS: first-agency Chromium; first-agency CRM UI/BFF contract; employee credential lifecycle against isolated PostgreSQL 16 plus Chromium; Local Admin PostgreSQL 16 on Node 22.23.4 / 24 / 26; Event Core PostgreSQL 16 on Node 22.23.4 / 24 / 26; provisioning focused tests; opaque session resolver; native Argon2id.
+- This separates the aggregate failure from the first-agency vertical slice: its dedicated browser, BFF and PostgreSQL acceptance jobs are green. It does NOT make the broad Local Admin or Event Core suites green and does not establish production readiness.
+
+**Exact Local Admin failure inventory (50 total; all assertions retained)**
+1. **46 failures in apps/local-admin/tests/crm-ui-request-sequence.test.mjs:**
+   - Custom lead metadata, sales analytics and KPI loaders: test cases 20–22.
+   - Deal document register, attachment review/list, document detail and record-scoped document loaders: 23–27, 31, 54–55, 62–63.
+   - Custom object metadata/collections, stale-route restoration, related-object navigation, saved views, object-view persistence, widgets and page layouts: 28–30, 33–38, 57–65.
+   - Lead-list pagination and cross-workspace invalidation: 32 and 39. The base role-scoped lead list and initial assignment flow are separately covered by passing lead-list-request-sequence.test.mjs; pagination and the broader cross-module invalidation graph are not a first-slice requirement for ten agents.
+   - Finance loading, evidence, mutation serialization, movement history, account balances and internal transfers: 40, 43, 45–48, 66–68.
+   - Calendar/showing property picker, calendar collection invalidation and calendar command idempotency: 41–42, 56, 69.
+   - Related-lead navigation: 44. Lead-detail edit idempotency: 51; the current first-slice UI exposes manual lead creation and agent interaction, not a general lead-detail edit workflow.
+2. **Two Finance file-level contract failures:** finance-overview-request-sequence.test.mjs and finance-payment-execution-boundary.test.mjs stop at module initialization because the Finance loader/panel is not implemented in the current public/app.js. The overview test also contains a latent test-source defect: formatterEnd is referenced without being defined; repair that test when Finance is explicitly activated, not by weakening its assertions now.
+3. **Two Marketing UI contract failures:** UTM observation/review and canonical campaign-to-spend association UI are not implemented in the current public/app.js.
+
+**MVP disposition**
+- **Keep in the first-agency release gate:** manager login and role-scoped lead list; manual purchase-lead intake; manager assignment/reassignment through approved Event Core routes; agent-only access to assigned customer contact details; interaction recording; follow-up task creation/completion; real PostgreSQL persistence; catalogue read/role scope/provenance and its approved BFF boundary; credential provisioning and session security.
+- Passing evidence for this slice includes the dedicated lead-list request-sequence tests, lead-reassignment UI contract tests, catalogue UI request-sequence tests, first-agency UI/BFF contract job, and the real PostgreSQL/Chromium manager-to-agent journey. That journey verifies manager contact-data masking, agent access to the assigned contact, interaction/task persistence after reload, and absence of manager assignment controls in the agent session.
+- **Defer; do not implement merely to turn the broad suite green:** custom-field/metadata builder, sales analytics/KPI, document register and attachment scanning/review, generic object workspace and advanced saved views, configurable widgets/page layouts, finance and payment/transfer recording UI, calendar/showings, and marketing attribution UI. Keep their tests intact as future product contracts.
+- The four broader catalogue URL/history/deep-link expectations previously classified in G279 remain deferred; they are not the approved Gate A catalogue hierarchy, scope, provenance/staleness, BFF allowlist or demo-isolation criteria.
+- No new route, migration, database capability, payment execution, interaction-history disclosure, test skip, assertion removal or security relaxation is authorized by this classification. D-09 interaction-history visibility/retention remains an owner decision.
+
+**Next execution order**
+1. Preserve the current first-slice acceptance jobs as the release-critical regression gate.
+2. Continue reducing the 82 canonical Event Core server failures by root-cause cluster; do not create future migrations or activate deferred modules solely to satisfy speculative tests.
+3. Keep the 50 Local Admin failures visible and grouped as above. Reopen an individual deferred group only when the corresponding product scope is explicitly promoted into the first-agency release.
+4. Keep PR #219 Draft/Open/Unmerged and product status INTERNAL_PRODUCT / NOT_PRODUCTION_READY until all release gates and operator decisions are resolved.
+
+**G280 exit result: LOCAL_ADMIN_50_FAILURES_CLASSIFIED / FIRST_AGENCY_VERTICAL_SLICE_ACCEPTANCE_GREEN / BROAD_EVENT_CORE_82_FAILURES_VISIBLE / NO_TESTS_WAIVED / PR219_DRAFT.**
+
+
+### G281 — tighten the browser acceptance evidence wording (2026-12-25)
+
+- G280 said the real PostgreSQL/Chromium journey demonstrated interaction/task persistence "after reload". Review of both committed browser acceptance scripts shows they submit the interaction and verify the resulting task is rendered in the active agent page; neither script reloads the page after submission.
+- The accurate evidence is: the manager-to-agent journey uses the real Event Core HTTP server and isolated PostgreSQL 16; the agent submits an interaction and follow-up task, and the task is rendered in the current page. The fixture-backed browser test additionally confirms the interaction reaches the Event Core BFF path with an idempotency key and valid timestamps.
+- Do not claim reload/re-login persistence from these browser tests. PostgreSQL-backed writes are exercised, but a post-reload read assertion is not part of this acceptance script. Add that assertion only as a distinct acceptance improvement if it is needed for the release gate.
+- No product code or test assertion changed. G280's failure classification and the green job conclusions remain valid; this entry narrows only the evidence wording.
+
+**G281 exit result: BROWSER_ACCEPTANCE_CLAIM_NARROWED / NO_CODE_CHANGE / NO_TESTS_WAIVED.**
+
+
+### G282 — selective external CRM architecture review (2026-12-25)
+
+**Repositories reviewed**
+- `twentyhq/twenty` — active TypeScript CRM monorepo; root declares AGPL-3.0, with explicitly marked Enterprise files and MIT-licensed SDK/tooling/UI packages. Current root stack uses Node 26.5+, Yarn 4 and Nx; the application includes NestJS server and React front end, metadata-driven objects/fields/views and a substantial role/permission subsystem.
+- `frappe/crm` — active Frappe CRM, currently documented with `develop` as unstable and the stable compatibility branches separated by Frappe version. The repository is AGPL-3.0 and is built on the Python Frappe Framework with Vue/Frappe UI. Its role and assignment code is tightly coupled to Frappe document permissions, role profiles and hooks.
+
+**Useful design observations**
+- Twenty demonstrates a metadata-driven permission model and disciplined separation of server, front-end, SDK and extension packages. It is a useful reference for future extensibility, but its Nx monorepo and workspace metadata model are substantially larger than the approved ten-agent first-agency slice.
+- Frappe demonstrates explicit privilege escalation checks in role changes, protection against modifying system managers, and a guard that verifies write permission on the referenced CRM record before an assignment changes. Its assignment hook also distinguishes record ownership from co-assignment.
+- Both projects are useful for design review; neither is a drop-in module for KOS. Their frameworks, persistence models and lifecycle hooks do not match the current Event Core / PostgreSQL / Local Admin architecture.
+
+**Adoption decision**
+- No source code, migrations, runtime dependencies, framework, or external CRM subsystem is imported from either repository.
+- Reuse design principles only where they improve an already approved KOS capability: server-side actor authorization, authorization before mutation, explicit separation of record ownership and assignment, and auditable state transitions.
+- Treat Twenty's AGPL-3.0-covered server/application files and Frappe's AGPL-3.0 repository as copyleft code. Any future code-level reuse requires file/package-level license verification first. Twenty's MIT exceptions are limited to the packages explicitly identified by its LICENSE; do not infer that the whole repository is MIT.
+- Do not repeat broad repository surveys without a specific implementation decision they can resolve. A new external project is admitted only when it offers a bounded capability that fits the current stack and measurably reduces implementation or maintenance work.
+
+**G282 exit result: TWENTY_AND_FRAPPE_REVIEWED / ARCHITECTURAL_PATTERNS_RETAINED / NO_CODE_IMPORTED / NO_DEPENDENCIES_ADDED / LICENSE_BOUNDARIES_RECORDED.**
+
+### G283 — latest branch CI evidence and failure-scope reconciliation (2026-12-25)
+
+**Exact evidence — run #51843699107, commit `5914a87deded91e0f7d65113e96368fef690d464`**
+- Source archive normalization, byte-reproducible archive verification, Event Core root regression tests and Event Core build: PASS on the source-integrity matrix.
+- Canonical Event Core server suite: **745 PASS / 80 FAIL**.
+- Local Admin unit/contract suite: **97 PASS / 50 FAIL / 2 SKIP**.
+- Independent first-agency acceptance jobs PASS: manager-to-agent Chromium journey; first-agency CRM UI/BFF contracts; employee credential lifecycle with real PostgreSQL 16 and Chromium; Local Admin PostgreSQL 16 on Node 22.23.4 / 24 / 26; Event Core PostgreSQL 16 on Node 22.23.4 / 24 / 26; provisioning focused tests; opaque session resolver; native Argon2id.
+- All three source-integrity matrix jobs fail at the canonical broad Event Core and Local Admin suites. The archive and build steps themselves complete successfully.
+
+**Event Core failure disposition**
+- The 80 failures are concentrated in capabilities outside the approved first-agency vertical slice: KPI plan/repository behavior; attachment scanning and deal/property attachment access; calendar/showings and feedback; advanced catalogue URL/history navigation; global-search interaction navigation; marketing spend/campaign association; generic object workspace, custom fields and page layouts; widgets; outbox dispatch; booking/commission history; deal document lifecycle; and Finance/Tochka statement processing.
+- These remain future product contracts, not authorization to activate their migrations, routes, data models or UI. Preserve every test and its failure visibility.
+- The focused first-agency acceptance jobs remain the current release-critical evidence. Their success does not make the broad Event Core or Local Admin suites green and does not establish production readiness.
+
+**Change / safety status**
+- The latest commit adds credential actor-identity authorization coverage and tightens logout-cookie assertions. The dedicated provisioning, session, Argon2id and PostgreSQL/browser jobs pass on the exact commit.
+- No test was deleted, weakened, quarantined or hidden; no migration or deferred module was activated.
+- PR #219 remains Draft / Open / Unmerged. `main` is unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Next execution order**
+1. Preserve the passing first-agency browser, BFF, provisioning, session and PostgreSQL acceptance jobs as the critical regression gate.
+2. Keep the 80 Event Core and 50 Local Admin broad-suite failures visible and grouped by deferred module.
+3. Continue only with first-slice defects or release-gate improvements that can be demonstrated end-to-end. Do not implement the deferred modules merely to turn the broad suites green.
+4. Keep external-repository research bounded; Twenty and Frappe remain architecture references, not source dependencies.
+
+**G283 exit result: FIRST_AGENCY_ACCEPTANCE_GREEN / EVENT_CORE_BROAD_80_FAILURES_VISIBLE / LOCAL_ADMIN_BROAD_50_FAILURES_VISIBLE / EXTERNAL_CODE_NOT_IMPORTED / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+### G284 — verify PostgreSQL-backed session and task persistence after browser reload (2026-12-25)
+
+**Exact evidence — run #51844136525, commit `0cf9095b4d93cbf1c3351e489a0715ae185a9b7e`**
+- The employee credential lifecycle and PostgreSQL browser acceptance job completed **SUCCESS** on the exact commit.
+- Its browser script now reloads the authenticated agent page after recording an interaction and creating a follow-up task. After reload, the test verifies that the session restores, the assigned lead and authorized contact remain visible, manager-only assignment controls remain absent, and the PostgreSQL-backed follow-up task is still rendered.
+- The job log contains the final PASS marker for the real Event Core HTTP + Local Admin BFF + Chromium journey against isolated PostgreSQL 16. The test did not add an interaction-history/timeline read route and does not change D-09.
+- The independent fixture-backed first-agency Chromium job also passes. First-agency CRM UI/BFF contracts, provisioning focused tests, opaque session resolver, native Argon2id, and Local Admin/Event Core PostgreSQL 16 acceptance jobs all pass.
+- The overall workflow remains **FAILURE** because the three Source integrity matrix jobs still report the broad canonical suites: representative Node 22.23.4 result is Event Core **745 PASS / 80 FAIL** and Local Admin **97 PASS / 50 FAIL / 2 SKIP**. The failures remain visible and are not caused by the new reload assertions.
+
+**Change / scope**
+- One acceptance script changed; no production runtime code, API contract, migration, dependency or release scope changed.
+- This adds evidence for session restoration and persisted task reads after reload; it does not claim full re-login, interaction-history disclosure, production readiness or complete broad-suite success.
+- PR #219 remains Draft / Open / Unmerged. `main` is unchanged.
+
+**G284 exit result: POSTGRES_BROWSER_RELOAD_PERSISTENCE_PASS / AGENT_SESSION_RESTORATION_PASS / ASSIGNED_CONTACT_SCOPE_PASS / TASK_PERSISTENCE_READ_PASS / BROAD_SUITES_STILL_FAILING_VISIBLE / PR219_DRAFT.**
+
+
+### G285 — execute the owner-approved manager reassignment UI contract (2026-12-25)
+
+**Change**
+- The focused `first-agency-ui-contracts` CI job now includes `tests/lead-reassignment-ui-contract.test.mjs`.
+- This test file was already authored for A-24 but had not been part of the focused first-agency CI gate. It checks that reassignment is exposed only for already assigned leads; preview is lead-scoped and discarded when replaced; a reason and explicit active-agent recipient are required for every open task; the submitted command uses the exact previewed lead/task versions and complete task set; and the idempotency key is preserved until input changes.
+- No application runtime code, API contract, migration or dependency changed.
+
+**Exact evidence — run #51844425676, commit `26c736af18194afc7c1024725e5b0930e1315be2`**
+- First-agency CRM UI/BFF contract job: **PASS**, including all five manager reassignment UI contract tests.
+- PostgreSQL assignment repository tests cover atomic lead reassignment, explicit per-task handoff, changed-recipient history, idempotent replay/conflict, authorization/recipient denial rollback, audit rollback, and preview scope. The PostgreSQL acceptance matrix additionally exercises recipient-role and task-status/assignment race cases.
+- Real PostgreSQL/Chromium browser reload acceptance and the other independent first-agency/provisioning/session/Argon2id/PostgreSQL jobs: PASS.
+- Overall workflow: **18/21 jobs PASS**; the three Source integrity matrix jobs fail only in the broad suites. Representative Node 22.23.4 result remains Event Core **745 PASS / 80 FAIL** and Local Admin **97 PASS / 50 FAIL / 2 SKIP**. The failures remain visible; this change does not waive them.
+
+**Disposition**
+- A-24's focused UI source contract is now executed, not merely authored. This is not a full browser-driven reassignment journey and must not be described as one.
+- No test was removed, weakened, quarantined or hidden. PR #219 remains Draft / Open / Unmerged; `main` unchanged.
+
+**G285 exit result: A24_REASSIGNMENT_UI_CONTRACT_PASS / POSTGRES_ASSIGNMENT_HANDOFF_COVERAGE_PRESENT / FULL_BROWSER_REASSIGNMENT_NOT_CLAIMED / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G286 — real PostgreSQL browser proof of manager reassignment, task handoff and completion (2026-12-25)
+
+**Exact evidence — run #51845902004, tested commit 59d0e910aea68269d0085f41a8658d8f87859d68**
+- Employee credential lifecycle and PostgreSQL browser acceptance: PASS.
+- The browser journey uses the real Event Core HTTP server, Local Admin BFF, Chromium and isolated PostgreSQL 16. Ten agents are provisioned and activated through the manager CLI; agent.02 and agent.03 authenticate through the real login/session/principal/CSRF path.
+- Manager assigns the synthetic purchase lead to agent.02. Agent.02 sees the assigned customer name, phone and email; the manager does not see those contact values; the agent has no manager assignment controls.
+- Agent.02 records the interaction and creates an open follow-up task. The agent reloads and the authenticated workspace/task are re-read from PostgreSQL.
+- Manager opens the lead-scoped reassignment preview, selects agent.03 as the new lead owner, supplies a reason, explicitly selects agent.03 as the recipient for the open task, and submits the versioned/idempotent reassignment command.
+- After reload, agent.02 no longer sees the lead, customer phone/email or handed-off task. Agent.03 authenticates separately and sees the reassigned customer and task. Agent.03 completes the task; after another reload the completed status remains and no open-task action is rendered.
+- The browser job passed on the exact commit. This is now real browser + PostgreSQL evidence for assignment, reassignment, explicit open-task handoff, former-assignee revocation of lead/task visibility, successor access, task completion and persisted completed status.
+
+**Other release evidence — same run**
+- First-agency CRM UI/BFF contract acceptance: PASS, including A-24 reassignment UI contracts.
+- First-agency fixture-backed Chromium acceptance: PASS.
+- Employee provisioning focused tests: PASS on Node 22.23.4 / 24 / 26.
+- Opaque session resolver unit/PostgreSQL tests: PASS on Node 22.23.4 / 24 / 26.
+- Native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: 18/21 jobs PASS. Three Source integrity matrix jobs fail at the broad canonical suites; no focused first-agency, credential, session, Argon2id or PostgreSQL acceptance job failed.
+
+**Current broad-suite status**
+- Event Core server: 833 tests, 749 PASS, 84 FAIL, 0 SKIP in the representative Node 22.23.4 run.
+- Local Admin: 149 tests, 97 PASS, 50 FAIL, 2 SKIP.
+- Event Core count increased from 825 to 833 as attachment repository contract coverage was added. The new attachment work now passes agent reviewer/uploader metadata redaction, former booking-agent read-only deal attachment access, assigned-deal property scope and download availability locking; remaining attachment scan-gate and other extended-module failures remain visible. These are not first-agency acceptance failures.
+- Do not interpret the increased test count or newly introduced deferred-module contracts as a regression in the manager/agent vertical slice. Keep all assertions and failures visible.
+
+**Disposition**
+- The approved ten-agent first-agency vertical slice now has real browser/PostgreSQL evidence for the entire manager-to-agent-to-successor handoff lifecycle.
+- No production rollout, public activation/reset route, interaction-history disclosure, finance/marketing/calendar/document module activation or new migration is implied by these results.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G286 exit result: REAL_PG_BROWSER_REASSIGNMENT_PASS / OPEN_TASK_HANDOFF_PASS / FORMER_AGENT_SCOPE_REVOCATION_PASS / SUCCESSOR_AGENT_ACCESS_PASS / TASK_COMPLETION_RELOAD_PASS / BROAD_EVENT_CORE_84_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G286 — reconcile latest broad-suite CI against deferred candidate scope (2026-12-25)
+
+**Exact evidence — run #51845902004, commit 59d0e910aea68269d0085f41a8658d8f87859d68**
+- All three source-integrity matrix jobs (Node 22.23.4 / 24 / 26) fail in the same two broad-suite steps: Event Core server unit/contracts and Local Admin unit/contracts. The build and archive/source-normalization checks are not the failing steps.
+- Representative Node 26 job: Event Core **749 PASS / 84 FAIL**; Local Admin **97 PASS / 50 FAIL**. The other matrix jobs report the same failing step groups.
+- Independent first-agency UI/BFF contracts, employee credential lifecycle + PostgreSQL browser acceptance, Local Admin PostgreSQL 16 acceptance, Event Core PostgreSQL 16 acceptance, provisioning focused tests, opaque session resolver, native Argon2id and first-agency Chromium acceptance all PASS on this exact commit.
+
+**Root-cause reconciliation — do not repair by activating deferred product scope**
+- The three missing migration paths reported by broad tests are present under the explicitly deferred server/sql/deferred/ PR folders (pr151 and pr154). The tests still read them as if they were active root-level migrations. Do not copy/move them into the active migration sequence merely to satisfy those tests.
+- The generic object-capability registry imports CRM_RECORD_QUERY_CAPABILITIES; its paired contract test also imports CRM_RECORD_QUERY_FIELDS and CRM_RECORD_QUERY_LIMITS. The current CRM record-scope repository exports only its repository factory, not these legacy capability constants. This is a stale/deferred generic-object contract mismatch, not a provisioning regression. Keep the generic object workspace deferred unless its scope is explicitly promoted.
+- Remaining Event Core failures cluster in deferred KPI, attachment scanning/review and deal/property attachment history, calendar/showings, catalogue deep-link/history, marketing attribution/spend, generic object metadata/workspace, feedback history, widgets, outbox automation, booking/commission and document lifecycle, plus Finance statement processing. The attachment validator mismatch (attachment_content_type_mismatch versus invalid_ooxml_zip) belongs to the deferred attachment-validation contract and requires a separately scoped review before implementation.
+- The 50 Local Admin failures remain concentrated in UI contracts for deferred analytics/KPI, document/attachment workspaces, generic object metadata/layout/widgets, calendar/showings, Finance and Marketing, plus request-sequence/idempotency behavior for those surfaces. The first-agency UI/BFF and browser acceptance jobs pass independently.
+- No failing test was removed, skipped, weakened or reclassified as passed. No migration was activated and no authorization boundary was relaxed.
+
+**Disposition / next step**
+- Treat this run as first-agency vertical slice acceptance green; broad legacy/deferred suites still red. These are not a single CI infrastructure failure and are not evidence that the first-agency provisioning flow regressed.
+- Continue fixing only defects reachable in the approved first-agency slice or security defects proven reachable from it. Do not implement deferred modules solely to turn the broad suites green.
+- PR #219 remains Draft / Open / Unmerged. main is unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G286 exit result: RUN_51845902004_RECONCILED / EVENT_CORE_84_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / FIRST_AGENCY_ACCEPTANCE_GREEN / DEFERRED_MIGRATIONS_NOT_ACTIVATED / PR219_DRAFT.**
+
+
+### G287 — real PostgreSQL browser proof of manual lead intake and duplicate-identity rejection (2026-12-25)
+
+**Exact evidence — run #51846806762, tested commit f52006f179eb4d62b97fdc5491e6b26e16c95c62**
+- Employee credential lifecycle + PostgreSQL browser acceptance: PASS.
+- Manager creates a new purchase lead through the actual Local Admin UI and authenticated Event Core/BFF route. The contact and lead are persisted in the isolated PostgreSQL 16 schema.
+- The manager lead list continues to mask the new contact's phone and email. Manager assigns the new lead to agent.04 through the actual UI; agent.04 authenticates independently and sees the manually entered contact name, phone and email. The agent does not receive manager assignment controls.
+- A second manual intake using the same normalized phone and a different email is rejected with the contact-identity conflict message; no duplicate lead row is rendered. The repository-level transaction/unique-key tests remain the authoritative DB atomicity proof.
+- The same browser job also retains the previously verified full workflow: manager assigns the seeded lead to agent.02; agent.02 records an interaction and creates a follow-up; manager reassigns the lead and explicitly hands the open task to agent.03; agent.02 loses lead/contact/task access; agent.03 receives the lead and task, completes the task, and the completed state survives a fresh page load.
+- Ten agents are provisioned and activated through the manager CLI. The credential lifecycle checks cover immutable usernames, one-time activation/reset, hash-only tokens, session revocation, offboarding and HIBP fail-closed behavior with controlled test responses.
+
+**Other release evidence — same run**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- Fixture-backed first-agency Chromium acceptance: PASS.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Opaque session resolver unit/PostgreSQL tests: PASS on Node 22.23.4 / 24 / 26.
+- Agent provisioning focused tests: PASS on Node 22.23.4 / 24 / 26.
+- Native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: the three source-integrity matrix jobs fail only in the broad Event Core and Local Admin unit/contract suites. All dedicated first-agency, credential, session, Argon2id, UI/BFF and PostgreSQL acceptance jobs pass.
+
+**Current broad-suite status**
+- Representative Node 22.23.4 Event Core server suite: 833 tests, 752 PASS / 81 FAIL / 0 SKIP.
+- Local Admin: 149 tests, 97 PASS / 50 FAIL / 2 SKIP.
+- The 81 Event Core and 50 Local Admin failures remain concentrated in extended/deferred modules and contracts already classified in G282/G286. No assertion was removed, skipped, weakened or reclassified as passed. The Event Core suite count and pass total improved as deferred attachment contracts were added and corrected; the broad suite is still not green.
+- Do not use the aggregate source-integrity failure as a reason to implement deferred Finance, Marketing, Calendar, generic object workspace, document or workflow modules in the ten-agent MVP.
+
+**Disposition**
+- The approved first-agency vertical slice now has real PostgreSQL/Chromium evidence for manager manual intake, contact-data masking, assignment, reassignment, explicit open-task handoff, former-assignee scope revocation, successor access, interaction recording, task creation/completion and persistence after reload.
+- No production rollout, public activation/reset route, interaction-history disclosure, finance/marketing/calendar/document module activation or new migration is implied by these results.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G287 exit result: MANUAL_LEAD_INTAKE_POSTGRES_BROWSER_PASS / CONTACT_MASKING_PASS / DUPLICATE_IDENTITY_REJECTED / MANAGER_ASSIGNMENT_PASS / REASSIGNMENT_AND_TASK_HANDOFF_PASS / FORMER_AGENT_SCOPE_REVOCATION_PASS / TASK_COMPLETION_RELOAD_PASS / EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G288 — classify remaining lead-detail UI contract mismatch without widening the route surface (2026-12-25)
+
+**Exact evidence — source-integrity run #51846806762, tested commit `f52006f179eb4d62b97fdc5491e6b26e16c95c62`**
+- Representative Node 22.23.4 broad-suite result: Event Core **752 PASS / 81 FAIL / 0 SKIP**; Local Admin **97 PASS / 50 FAIL / 2 SKIP**. The same two broad-suite steps fail in all three Node matrix jobs. The dedicated first-agency UI/BFF, Chromium, credential lifecycle, session, Argon2id and PostgreSQL acceptance jobs pass.
+- Local Admin failure `lead detail update retains its idempotency key across ambiguous retries` was traced to an absent UI contract, not a flaky retry: current `public/app.js` contains no `crmLeadDetailsForm` or details-update submit handler. The UI currently exposes manager manual lead creation and agent interaction recording; the verified browser journey covers those paths.
+- The standalone `lead-details-command-repository.mjs` exists, but code search finds no current composition/wiring reference for `leadDetailsRepository` or `updateLeadDetails`. The Local Admin BFF allowlist exposes GET for an individual lead and does not expose a lead-details PATCH route. The current CRM HTTP handler likewise has no lead-details update route.
+
+**Disposition / safety**
+- Classify this one failing assertion as an **unwired capability / incomplete UI contract**, not a Node regression and not a defect in the passing first-agency intake/assignment/interaction journey.
+- Do not delete, skip or weaken the assertion. Do not wire the dormant repository, add a PATCH route, or expose a new BFF path as a quick CI fix: that would change the caller/role/action surface while RC-0.3 route/role/action contract remains DEFERRED BY OWNER.
+- Keep lead-detail editing visible as a separately gated capability. If later promoted, it requires explicit route/caller/role/field authorization, version-conflict and idempotency tests, audit verification, and real PostgreSQL/browser acceptance.
+- No production code, route, migration or dependency changed in this triage. No deferred module was activated.
+- PR #219 remains Draft / Open / Unmerged. `main` unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G288 exit result: LEAD_DETAILS_UI_GAP_IDENTIFIED / DORMANT_COMMAND_NOT_WIRED / ROUTE_SURFACE_NOT_EXPANDED / RC03_OWNER_GATE_PRESERVED / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G289 — logout browser acceptance: wrong protected-resource URL in the new assertion (2026-12-25)
+
+**Evidence — workflow run #51847254292, commit `8b061679dcdc511b87b34863e2f2212a29f62b60`**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- First-agency Chromium browser acceptance: PASS, including the new logout flow.
+- Opaque session resolver unit/PostgreSQL checks: PASS on Node 22.23.4 / 24 / 26.
+- Provisioning focused tests, Argon2id runtime, and Event Core/Local Admin PostgreSQL acceptance jobs: PASS.
+- Employee credential lifecycle + PostgreSQL browser acceptance: FAIL only at the new post-logout contact-access assertion. The preceding assertion confirmed `GET /api/crm/me` returns **401** after logout. The next assertion expected **401** from `GET /api/crm/contacts/{leadId}`, but received **404**.
+
+**Root cause — acceptance test targets a route that is not part of the approved BFF surface**
+- `apps/local-admin/src/event-core-auth-proxy.mjs` allowlists `GET /api/crm/leads/{leadId}` and does not define `/api/crm/contacts/{id}`.
+- The authenticated lead-detail route returns the agent-scoped lead representation (including permitted contact fields) via `leadRepository.getAssignedLead` in `apps/event-core/server/src/crm-http.mjs`.
+- Therefore the post-logout protected-resource assertion must retry the **same existing lead-detail URL** `/api/crm/leads/{leadId}` and expect 401. The current 404 is route-not-found and does not demonstrate a session bypass.
+
+**Disposition**
+- The logout handler, session-store revocation and cookie-clearing implementation are present and independently covered by unit/PostgreSQL checks. The browser test's `/api/crm/me` assertion also proves the browser session is rejected after logout.
+- Required next patch is limited to the browser acceptance test URL: replace `/api/crm/contacts/{leadId}` with `/api/crm/leads/{leadId}`; retain the expected 401. Do not add a contacts route or broaden the BFF allowlist for this test.
+- No production code, permission policy, route or migration should change for this correction. The attempted source-file update was blocked before a write was accepted; no code change was made.
+- Broad source-integrity suites remain at Event Core 752 PASS / 81 FAIL and Local Admin 97 PASS / 50 FAIL (representative Node 22.23.4). Those failures are separate from the logout assertion.
+- PR #219 remains Draft / Open / Unmerged. `main` unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G289 exit result: LOGOUT_SESSION_REVOCATION_CONFIRMED / BROWSER_ASSERTION_WRONG_ENDPOINT / CORRECTION_TEST_ONLY / NO_BFF_ROUTE_EXPANSION / CI_FAILURE_CAUSE_ISOLATED / PR219_DRAFT.**
+
+
+### G290 — real browser logout, session revocation and safe login restoration (2026-12-25)
+
+**Exact evidence — run #51847562291, tested commit 385449b877f763dc0fb812fa440447fe2ebe86d5**
+- Employee credential lifecycle + PostgreSQL browser acceptance: PASS.
+- The agent.04 browser session performs the existing UI logout action. The authenticated CRM workspace becomes hidden and the login form becomes visible.
+- GET /api/crm/me returns 401 after logout, proving the server-side session is revoked.
+- A GET to the existing protected lead-detail URL /api/crm/leads/{leadId} also returns 401; no contact data remains available through the authenticated lead resource.
+- The readable CSRF bootstrap cookie is cleared. A full page reload returns to the safe login screen and does not restore the authenticated workspace.
+- The first attempt at the protected-resource assertion used /api/crm/contacts/{leadId}; that path is not in the approved Local Admin BFF allowlist and correctly returned 404. The test was corrected to use the existing lead-detail route. No new contacts route or BFF allowlist entry was added.
+- Browser journey completes without uncaught JavaScript errors.
+
+**Same-run evidence**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- First-agency fixture-backed Chromium: PASS.
+- Employee provisioning focused tests, opaque session resolver unit/PostgreSQL tests and native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: 18/21 jobs PASS. Three source-integrity matrix jobs fail only in the broad Event Core and Local Admin suites.
+
+**Broad-suite status**
+- Event Core: 833 tests, 752 PASS / 81 FAIL / 0 SKIP in the representative Node 22.23.4 job.
+- Local Admin: 149 tests, 97 PASS / 50 FAIL / 2 SKIP.
+- The broad failures remain the separately classified extended/deferred contracts; logout, manual intake, assignment/reassignment, task handoff/completion and credential/session acceptance are green.
+- No test was removed, skipped or weakened. No production route, permission or migration changed for logout.
+
+**Disposition**
+- Gate evidence now includes actual UI logout, server-side session revocation, protected lead-resource denial, CSRF cookie clearing and safe login restoration after reload.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. main remains unchanged. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G290 exit result: BROWSER_LOGOUT_PASS / SERVER_SESSION_REVOKED / PROTECTED_LEAD_READ_DENIED / CSRF_COOKIE_CLEARED / SAFE_LOGIN_AFTER_RELOAD_PASS / NO_ROUTE_EXPANSION / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+
+### G291 — serialize attachment authorization with lead reassignment and reconcile the latest CI (2026-12-25)
+
+**Exact evidence — run #51848128733, tested commit `bb8b7bf0d25b212b70dc20473b94452f9bd22232`**
+- Added shared row locks to assignment-derived attachment authorization in `crm-attachment-repository.mjs`:
+  - Lead reads lock the assigned `key_leads` row.
+  - Contact reads lock the qualifying assigned lead row.
+  - Deal reads/writes lock the deal and lead rows; the existing former-booking-agent read exception remains unchanged.
+  - Property access through a deal locks the deal/lead rows; property access through a showing locks the event, event-property and attendee rows.
+- Locks are acquired by `authorizeParent` inside the same transaction that lists attachments, authorizes deletion/upload, or creates a signed download URL. A concurrent lead reassignment therefore waits for an in-flight authorized operation to finish; new authorization attempts after reassignment use the new scope.
+- Added attachment repository tests for the authorization locks and for acquiring the parent lock before signed URL issuance. Both new tests passed on Node 22.23.4, 24 and 26.
+- The attachment repository factory is not currently composed into the first-slice CRM runtime and has no current HTTP/BFF route wiring. This is repository-level defense-in-depth for a dormant candidate capability, not evidence that attachments are enabled in the ten-agent MVP.
+- Residual access contract: a signed S3-compatible download URL already issued before reassignment remains usable until expiry (adapter default 120 seconds). The existing explicit policy also allows a former booking agent to list/download deal attachments read-only after lead reassignment; upload and delete remain denied. Do not silently change either behavior without an owner-approved retention/access decision.
+
+**Same-run acceptance — run #51848128733**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- First-agency Chromium browser acceptance: PASS.
+- Employee credential lifecycle + real PostgreSQL browser acceptance: PASS.
+- Agent provisioning focused tests: PASS on Node 22.23.4 / 24 / 26.
+- Opaque session resolver unit/PostgreSQL tests: PASS on Node 22.23.4 / 24 / 26.
+- Native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: **18/21 jobs PASS**. Three Source integrity matrix jobs fail in the broad Event Core and Local Admin unit/contract suites.
+
+**Current broad-suite status — representative Node 22.23.4 run**
+- Event Core server: **834 tests, 753 PASS / 81 FAIL / 0 SKIP**.
+- Local Admin: **149 tests, 97 PASS / 50 FAIL / 2 SKIP**.
+- The new attachment authorization tests are green in all three Node matrix jobs. The broad-suite failure totals remain 81 Event Core and 50 Local Admin; the failing steps remain the known extended/deferred contracts. No test was removed, skipped, weakened or reclassified as passed.
+
+**Disposition**
+- Treat this as a repository-level concurrency hardening change, not a promotion of the attachment capability into the first-agency runtime.
+- No HTTP route, BFF allowlist, migration, dependency or role policy was added or changed.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G291 exit result: ATTACHMENT_PARENT_SCOPE_ROW_LOCKS_ADDED / ATTACHMENT_LOCK_TESTS_PASS_NODE_22_24_26 / FIRST_AGENCY_ACCEPTANCE_GREEN / BROAD_EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / ATTACHMENT_RUNTIME_NOT_MOUNTED / SIGNED_URL_RESIDUAL_WINDOW_120S / PR219_DRAFT.**
+
+
+### G292 — prove former-assignee API denial after lead reassignment and task handoff (2026-12-25)
+
+**Exact evidence — run #51848511077, tested commit `cee636e85367e76b8329ca22d8df49fe131cd04b`**
+- Extended the real PostgreSQL 16 / Chromium first-agency browser journey with direct protected-resource checks after manager reassignment and explicit open-task handoff.
+- The still-authenticated former agent now directly requests `GET /api/crm/leads/{leadId}` and `GET /api/crm/tasks/{taskId}`; both must return **404** after reassignment/handoff. This verifies server-side scope denial rather than relying only on the refreshed UI hiding the records.
+- Existing browser checks still verify that the former agent no longer sees customer phone/email, interaction controls or the handed-off task, while the successor agent receives the authorized lead/contact/task and can complete the task; completed state survives reload.
+- The dedicated First-agency Chromium browser acceptance passed with the new direct API assertions. First-agency CRM UI/BFF contract acceptance and employee credential lifecycle + real PostgreSQL browser acceptance also passed.
+- This is an acceptance-test-only change. No production route, BFF allowlist, repository policy, schema or migration changed.
+
+**Same-run verification — run #51848511077**
+- First-agency CRM UI/BFF contract acceptance: PASS.
+- First-agency Chromium browser acceptance: PASS.
+- Employee credential lifecycle + PostgreSQL browser acceptance: PASS.
+- Agent provisioning focused tests: PASS on Node 22.23.4 / 24 / 26.
+- Opaque session resolver unit/PostgreSQL tests: PASS on Node 22.23.4 / 24 / 26.
+- Native Argon2id runtime: PASS on Node 22.23.4 / 24 / 26.
+- Event Core PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Local Admin PostgreSQL 16 acceptance: PASS on Node 22.23.4 / 24 / 26.
+- Overall workflow: **18/21 jobs PASS**. Three Source integrity matrix jobs fail in the broad Event Core and Local Admin unit/contract suites.
+
+**Current broad-suite status — representative Node 22.23.4 run**
+- Event Core server: **834 tests, 753 PASS / 81 FAIL / 0 SKIP**.
+- Local Admin: **149 tests, 97 PASS / 50 FAIL / 2 SKIP**.
+- The 81 Event Core and 50 Local Admin broad failures remain in the known extended/deferred contracts. The dedicated first-agency acceptance, direct reassignment denial, credential, session and PostgreSQL acceptance gates are green. No failing assertion was removed, skipped or weakened.
+
+**Disposition**
+- Former-agent authorization is now evidenced at both UI and direct protected-resource boundaries for lead detail and the handed-off open task.
+- Keep the existing route surface unchanged; do not add a contacts route or broaden the BFF allowlist for this proof.
+- D-03 credential-delivery choice and D-09 interaction-history visibility/retention remain owner decisions.
+- PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G292 exit result: FORMER_AGENT_LEAD_API_DENIED_404 / FORMER_AGENT_TASK_API_DENIED_404 / FORMER_AGENT_UI_SCOPE_REVOKED / SUCCESSOR_ACCESS_AND_TASK_COMPLETION_PASS / REAL_PG_CHROMIUM_PASS / BROAD_EVENT_CORE_81_FAILURES_VISIBLE / LOCAL_ADMIN_50_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G293 — verify attachment metadata privacy and classify dormant custom-field failures (2026-12-25)
+
+**Exact evidence — run #51848511077, tested commit `cee636e85367e76b8329ca22d8df49fe131cd04b`**
+- Manager attachment-list projection retains review/audit metadata: `reviewed_by`, `reviewed_at`, `uploaded_by`, `verified_at`.
+- Agent attachment-list projection excludes those four internal fields at SQL projection time while retaining actionable `review_status`, `review_note`, and `scanned_at`.
+- Both agent-privacy and manager-audit-projection tests pass on Node 22.23.4, 24 and 26.
+- Related attachment scope tests pass across the Node matrix: former booking-agent read-only deal access, current-assignee restrictions, property/showing scope, reassignment visibility, row-lock ordering before signed URL issuance.
+- The attachment repository remains dormant in the first-agency runtime (no composition/HTTP/BFF wiring); these are repository-level guarantees, not a claim that attachment UI/API is enabled in the MVP.
+
+**Broad-suite failure classification — run #51848511077**
+- The broad Event Core suite includes two failures in `object-field-metadata-repository.test.mjs`: custom-field writes do not currently hold the assignment row lock through commit, and `listObjects` does not apply the role-specific field visibility projection expected by its tests.
+- Source search confirms `createObjectFieldMetadataRepository` is referenced only by its module, its test and documentation; there is no current Event Core runtime composition or HTTP/BFF route reference. The custom-field repository is dormant and outside the ten-agent first-agency vertical slice.
+- Do not silently wire or expand custom-field routes to make these tests pass. If custom fields are promoted later, implement transaction-scoped assignment row locks (including manager record locks), role-filtered metadata projection, and real PostgreSQL authorization tests before route/UI exposure.
+- These are real failing deferred-capability contracts, not flaky tests and not security findings against a currently exposed first-agency route. Keep them visible; do not skip, weaken or delete assertions.
+
+**Same-run state**
+- Run #51848511077: 18/21 jobs PASS; the three failing jobs are Node 22.23.4 / 24 / 26 broad Source integrity jobs.
+- First-agency CRM UI/BFF contract, Chromium, employee credential lifecycle + PostgreSQL browser acceptance, provisioning, opaque session resolver, Argon2id, Event Core PostgreSQL 16 and Local Admin PostgreSQL 16 acceptance all pass.
+- Broad totals remain Event Core 834 tests / 753 PASS / 81 FAIL; Local Admin 149 tests / 97 PASS / 50 FAIL / 2 SKIP.
+- PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G293 exit result: AGENT_ATTACHMENT_INTERNAL_METADATA_OMITTED / MANAGER_AUDIT_METADATA_PRESERVED / ATTACHMENT_PRIVACY_TESTS_PASS_NODE_22_24_26 / CUSTOM_FIELD_REPOSITORY_DORMANT / CUSTOM_FIELD_FAILURES_CLASSIFIED_DEFERRED / NO_ROUTE_EXPANSION / PR219_DRAFT.**
+
+
+### G294 — add direct former-assignee interaction-write denial after reassignment (2026-12-25)
+
+**Implementation under test — commit `17b804cdb951e092cd46c781f86e1b2a4a606b46`**
+- Extended the real first-agency browser acceptance after lead reassignment and task handoff.
+- The previous agent remains authenticated and presents a valid CSRF token, then attempts `POST /api/crm/leads/{leadId}/interactions` with a follow-up task payload.
+- Acceptance requires **404**, proving the old assignee cannot create an interaction or follow-up task through the protected API after reassignment; this complements G292's direct GET denial for lead and task details.
+- Source review confirms the HTTP handler verifies mutation integrity, checks `interaction.record_and_followup`, then resolves the lead through `getAssignedLead` and returns 404 before calling `recordInteractionAndCreateTask` when the actor is no longer assigned. The repository independently locks the lead row with `FOR UPDATE` and rechecks `responsible_user_id` before writing.
+- No production code, route, BFF allowlist, schema, migration or role policy changed. This commit changes the acceptance test only.
+
+**CI status — run #51848812243**
+- Agent provisioning focused tests, opaque session resolver, Argon2id and Event Core/Local Admin PostgreSQL acceptance: PASS.
+- Employee credential lifecycle + real PostgreSQL browser acceptance: PASS.
+- First-agency Chromium job is still installing its pinned Chromium runtime; the new interaction-write assertion has **not yet been verified by the browser job**.
+- Broad Event Core and Local Admin source-integrity suites fail on Node 22.23.4 / 24 / 26 in their existing deferred contract tests. Overall run was 17 jobs PASS, 3 FAIL, 1 IN PROGRESS at last observation.
+
+**Disposition**
+- Keep this as an acceptance-only authorization regression test. Do not claim the interaction-write denial gate is green until the browser job completes successfully.
+- PR #219 remains Draft / Open / Unmerged. `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G294 exit result: FORMER_AGENT_INTERACTION_WRITE_DENIAL_TEST_ADDED / HANDLER_AND_REPOSITORY_SCOPE_CHECKED / POSTGRES_CREDENTIAL_ACCEPTANCE_PASS / CHROMIUM_GATE_PENDING / BROAD_SUITE_FAILURES_VISIBLE / PR219_DRAFT.**
+
+
+### G295 — expand broad-suite failure inventory and isolate first-agency authorization gate (2026-12-26)
+
+**Evidence — source-integrity job from run #51848812243, Node 22.23.4**
+- Exact broad-suite result: Event Core 834 tests / 753 PASS / 81 FAIL; Local Admin 149 tests / 97 PASS / 50 FAIL / 2 SKIP. The 131 failing test names match the previous broad-suite snapshot; no newly failing test name was introduced by G294.
+- Event Core failure families: KPI-plan idempotency; attachment scan gate; calendar event idempotency/property links; showing-property linking and per-property feedback; catalog navigation/history; global-search interaction navigation; campaign/marketing spend; object workspace filter snapshots and relational record scope; widget aggregation; workflow trigger compilation and Outbox dispatch; booking-agent history, commissions and document-register lifecycle; object-capability registry; custom-field metadata; record page layouts; lead timeline rendering; pipeline matcher validation; finance statement import contracts.
+- Local Admin failure families: stale-response guards across lead/object/document/finance/calendar/showing workspaces; absent or incomplete idempotent handlers for lead-detail, document and calendar mutations; object/page-layout/widget persistence contracts; finance overview, movement and payment-execution UI contracts; marketing campaign/UTM association UI.
+- These families are not all automatically classified as deferred. The repository has dormant feature contracts, incomplete UI wiring, and generic asynchronous-state assertions mixed together. Before closing any failure as out of scope, map it against the current ten-agent first-agency route/UI manifest. G288 remains the explicit example of a deferred lead-detail update capability; do not infer that every stale-response or lead-workspace test is similarly deferred.
+- No failing test was removed, skipped, quarantined or weakened. No production code, route, migration or dependency changed during this classification.
+
+**First-agency acceptance status — run #51848812243**
+- 17 jobs PASS, 3 broad source-integrity jobs FAIL, 1 Chromium browser job IN PROGRESS at last observation.
+- PostgreSQL 16 Event Core and Local Admin acceptance, employee credential lifecycle, provisioning focused tests, opaque session resolver and Argon2id matrix pass.
+- Chromium job 160296561124 has completed dependency setup and pinned browser runtime installation, but its Install Chromium and Linux browser dependencies step remains IN_PROGRESS; the manager-to-agent browser journey has not started. The run's last updated timestamp remains 2026-12-25T21:13:38Z; treat this as a stalled/pending CI runner, not a passing or failing browser result.
+- G294's former-assignee interaction-write denial assertion (valid CSRF token, POST interaction + follow-up task, expected 404) therefore remains UNVERIFIED IN BROWSER. Static handler/repository review and separate PostgreSQL acceptance do not replace this browser gate.
+
+**Next execution**
+1. Obtain a terminal result for the Chromium job or a supported retry; do not claim G294 complete while the browser assertion is unexecuted.
+2. Keep the 81 Event Core and 50 Local Admin failures visible. Build a route/UI-to-test scope map for the ten-agent slice before deciding which failures require implementation and which belong to deferred capabilities.
+3. Prioritize any failing test that exercises a route or UI actually enabled in the first-agency release; do not revive dormant features merely to make the broad suite green.
+
+- PR #219 remains Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G295 exit result: BROAD_FAILURES_RECONCILED_81_EVENT_CORE_50_LOCAL_ADMIN / NO_NEW_G294_FAILURE_NAMES / FAILURE_FAMILIES_CLASSIFIED_NOT_BLANKET_DEFERRED / CHROMIUM_RUNNER_STALLED / FORMER_AGENT_INTERACTION_WRITE_GATE_UNVERIFIED / PR219_DRAFT.**
+
+
+### G296 — reconcile broad Local Admin contracts against the active first-agency runtime (2026-12-26)
+
+**Current branch source evidence**
+- Active Event Core composition: first-slice-crm-runtime.mjs (blob c86e4663618bb48519ed4fb0397c5236093d2d3e) composes lead scope, interaction/task command, assignment, task scope, contact scope, manual lead, employee directory, real-estate catalogue and buyer-matching repositories. It does not compose calendar, deal/document-register, finance, KPI/analytics, workflow, generic metadata/custom fields, saved-view or attachment repositories.
+- Active Local Admin BFF allowlist: event-core-auth-proxy.mjs (blob ddced5ec6130e23b7bf8227d7b5285f00cb1f19a) exposes auth login/logout, /me, agents, leads list/create/detail, lead assignment, lead interactions, tasks list/detail/status, catalogue collection/item, buyer matching, buyer requirement and shortlist routes. It does not expose calendar, deal documents, finance, KPI/analytics, workflow, generic records/metadata, saved views or attachment routes.
+- Current UI source app.js (blob 2062c4b9e24ce915af800b6ec72e8e91dc1bbec9) is the compact first-agency workspace (leads/tasks/agents, buyer matching state and real-estate catalogue). It does not define legacy full-workspace loaders such as loadCrmLeads, loadSavedLeadViews, loadCrmObjectRecords, finance loaders, calendar loaders or document-register loaders.
+- The broad Local Admin test file crm-ui-request-sequence.test.mjs (blob 87c470e9c2756d9982d655008f50ac3fab0be614) contains static source-contract assertions for those absent legacy helpers and for deferred finance, calendar, metadata, saved-view, object workspace, page-layout and deal-document features. Its sourceFunction helper explicitly fails when a named loader is absent. This explains a substantial part of the 50 Local Admin broad-suite failures as UI/test-generation drift, not runtime failures in the current compact first-agency UI.
+- Do not blanket-classify all Local Admin failures as stale: tests for lead pagination, current lead workspace state and idempotent interaction/assignment behavior must still be checked against the actual enabled UI contract. Existing first-agency PostgreSQL/Chromium acceptance remains the authoritative runtime evidence for the current manager-to-agent journey.
+- The active first-agency UI/BFF contract acceptance and real PostgreSQL credential lifecycle acceptance passed in run #51848812243. The dedicated Chromium job remains stuck before the browser journey and does not yet verify G294's new former-assignee interaction-write assertion.
+
+**Scope disposition**
+- Treat calendar, deal/document register, finance, KPI/analytics, workflow, generic metadata/custom fields, saved views and attachments as not part of the currently composed first-agency runtime unless a separately approved route is added.
+- Preserve all broad tests and their failures. Do not delete, skip, quarantine or weaken static contracts. Before changing any such test, first identify whether it should be retained as a deferred-feature contract or replaced with a current-runtime contract, and record the disposition in Release Control.
+- Keep the current MVP focused on the composed lead/task/assignment/interaction, manual intake, employee directory, catalogue and buyer-matching paths. No route expansion or production code change was made during this reconciliation.
+
+**G296 exit result: ACTIVE_RUNTIME_AND_BFF_SCOPE_MAPPED / LEGACY_UI_STATIC_CONTRACT_DRIFT_IDENTIFIED / NO_TESTS_REMOVED_OR_WEAKENED / FIRST_AGENCY_RUNTIME_SCOPE_RETAINED / CHROMIUM_GATE_PENDING / PR219_DRAFT.**
+
+
+### G297 — close the former-assignee interaction-write browser acceptance gate (2026-12-26)
+
+**Exact-SHA evidence — run #51848812243, tested commit 17b804cdb951e092cd46c781f86e1b2a4a606b46**
+- Workflow job 160296561416, Employee credential lifecycle and PostgreSQL browser acceptance, completed SUCCESS.
+- Its committed runner script run-employee-credential-postgres16-acceptance.mjs spawns the exact Local Admin script first-agency-postgres-browser.mjs, checks the child exit code, and fails the job on any nonzero result.
+- The job log reports: PASS — Chromium manager-to-agent journey against the real Event Core HTTP server and isolated PostgreSQL 16 schema.
+- The tested browser script includes the post-reassignment assertions: former agent loses lead/contact/task UI scope; direct GET lead and task both return 404; former agent with a valid CSRF token POSTs an interaction plus follow-up task and receives 404; successor agent receives the lead/task and can complete the task with status persisted after reload.
+- Therefore G294's new former-assignee interaction-write denial assertion is **PASS in real Chromium + Event Core HTTP + isolated PostgreSQL 16**, not merely source-reviewed.
+- The separate fixture-backed Chromium job 160296561124 also completed SUCCESS.
+- Full workflow conclusion remains FAILURE only because the three Node-matrix broad source-integrity jobs fail on the known 81 Event Core and 50 Local Admin broad-suite failures. The final job count is 18 SUCCESS / 3 FAILURE / 0 IN_PROGRESS. No new failing test name appeared relative to the preceding broad-suite snapshot.
+
+**Disposition**
+- Close the G294 browser acceptance gate as PASS. Preserve the broad-suite failures as visible, separately classified work; do not rerun unchanged broad jobs merely to reproduce the same failures.
+- No production code, route, schema, migration, test assertion, or dependency changed in this verification. This is an evidence/Release Control update only.
+- PR #219 remains Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G297 exit result: FORMER_AGENT_LEAD_AND_TASK_READ_DENIED_404 / FORMER_AGENT_INTERACTION_WRITE_DENIED_404_WITH_VALID_CSRF / SUCCESSOR_ACCESS_AND_TASK_COMPLETION_PASS / REAL_CHROMIUM_POSTGRESQL16_ACCEPTANCE_PASS / BROAD_SUITE_3_JOBS_STILL_FAIL / PR219_DRAFT.**
+
+
+### G298 — assert zero PostgreSQL side effects for a denied former-agent interaction (2026-12-26)
+
+**Change — commit 94af69c431d80834beaaa0adb7d0258f13c66447**
+- Extended the isolated PostgreSQL 16 acceptance runner immediately after the real Chromium browser journey.
+- In addition to requiring HTTP 404 for the former agent's valid-CSRF interaction + follow-up attempt, the runner now queries the isolated schema and requires zero matching rows in key_interactions, key_tasks and key_audit_events for the denied command's idempotency key/task title.
+- This closes the evidence gap between an authorization response and proof that no business or audit writes occurred.
+- The check uses the exact browser test lead ID, the unique command key former-agent-after-reassignment, and the task title Former agent must not create follow-up. It does not change application code, HTTP/BFF routes, authorization policy, migrations or schema.
+- The SQL references were verified against active migration 003_crm_interactions_tasks.sql and 005_crm_audit_events.sql: interaction idempotency_key, task lead_id/title, and audit request_id are present.
+
+**Validation status**
+- CI run #51849614844 was created for exact commit 94af69c431d80834beaaa0adb7d0258f13c66447 and was QUEUED at last observation.
+- The preceding exact-SHA run #51848812243 already passed the real Chromium + Event Core HTTP + PostgreSQL 16 reassignment journey, including the 404 assertion; G298 adds the database no-side-effect assertion and remains unverified until the new run completes.
+- Keep PR #219 Draft / Open / Unmerged. main remains 72a5102943efe884ea0528a8b697bed54ad03550. Product status remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G298 exit result: FORMER_AGENT_INTERACTION_HTTP_DENIAL_PREVIOUSLY_ACCEPTED / POST_DENIAL_ZERO_INTERACTION_TASK_AUDIT_ASSERTIONS_ADDED / EXACT_SHA_CI_QUEUED / NO_RUNTIME_OR_SCHEMA_CHANGE / PR219_DRAFT.**
+
+
+### G299 — adopt the optimized engineering delivery system (2026-12-26)
+
+**Decision and authority**
+- The engineering operating model above is adopted as the mandatory development architecture for KEY OS, not an optional recommendation. This Release Control remains the sole active authority for task order, implementation state, CI evidence, blockers and release disposition.
+- The process is optimized for the first-agency MVP and ten agents. It does not authorize scope expansion, production deployment, changes to access policy, public provisioning endpoints or a new external trust boundary.
+- The user authorized autonomous execution and use of available compute without an arbitrary token budget. Use concurrency where it reduces elapsed time; preserve serialized writes and shared-state safety.
+
+**Observed repository/CI topology at adoption**
+- The active candidate CI is `.github/workflows/key-os-source-tree-ci.yml`. It has independent provisioning-focused, source-integrity/unit/build, first-agency UI/BFF contract, fixture Chromium, Local Admin PostgreSQL 16, Event Core PostgreSQL 16, credential lifecycle/PostgreSQL/Chromium, and other focused acceptance jobs.
+- The source-integrity matrix runs Node 22.23.4, 24 and 26. The Local Admin broad unit/contract suite is intentionally still visible in that matrix; the known 50 failures are not to be hidden. The focused first-agency tests and the PostgreSQL/Chromium acceptance are separate evidence layers.
+- The real PostgreSQL and Chromium journeys are independent high-value gates and must remain independently observable. Do not combine them merely to reduce job count.
+- Existing lockfiles are present for Event Core server and Local Admin. The source-tree workflow uses pinned actions and `npm ci` in its principal jobs. Browser setup is an explicit Playwright install step. No claim is made that caching or setup is currently optimal.
+- The latest known branch head at this review is `3f64de5ca046b1614cce777e2170920693c0a3da`; main is `72a5102943efe884ea0528a8b697bed54ad03550`; PR #219 remains Draft / Open / Unmerged. Do not infer CI completion for later commits from older runs.
+
+**Mandatory execution pipeline**
+1. **Select one outcome.** Read this Release Control and the latest branch/PR/CI state. Choose the highest-priority blocker or smallest vertical slice. Record intended user outcome, touched boundary, acceptance proof and non-goals before implementation.
+2. **Parallelize discovery, not conflicting writes.** Split independent read-only work into source, security, test/CI and product-contract investigations. Run up to ten independent tool/test tasks concurrently when actual tool capacity and isolation permit. No simulated subagent claims. One integration owner reconciles findings before edits.
+3. **Implement one coherent change.** Keep source, tests and relevant documentation together where practical. One active work branch and Draft PR #219 remain the default. Serialize edits to the same file/ref; use expected-head checks and current blob SHAs. Do not merge or alter main.
+4. **Run an impact-selected test ladder.**
+   - Tier 0: syntax, formatting/static checks and the narrowest deterministic unit/source-contract tests.
+   - Tier 1: module/API contract and focused integration tests for changed boundaries.
+   - Tier 2: disposable PostgreSQL 16 acceptance for persistence, transactions, migrations, authorization, credentials and no-side-effect guarantees.
+   - Tier 3: Chromium against the real application/BFF and real persistence for user-critical workflows.
+   - Tier 4: full relevant suite and supported-runtime matrix at integration/release checkpoints or after shared-runtime changes.
+   Run independent isolated tiers/jobs in parallel. Serialize jobs that share a DB/schema, port, mutable fixture or filesystem. A test failure triggers diagnosis and targeted reruns, not blind repetition of every matrix job.
+5. **Diagnose once, preserve evidence.** For each CI failure, collect the failing job/step/log and exact SHA; classify root cause as product defect, test defect, deferred-scope contract, environment/infrastructure, or flaky/unproven. Group by root cause. Keep failures visible until fixed or explicitly dispositioned. Retry only failed jobs when the commit and environment are unchanged and the failure is plausibly transient.
+6. **Integrate and report.** Re-read branch head, PR state and exact-SHA workflow runs. Record what changed, test commands/evidence, unresolved failures, risks and next executable action here. Do not report authored tests as executed, source review as runtime proof, or a queued workflow as pass.
+
+**CI optimization policy**
+- First instrument/collect baseline data; then optimize. At minimum capture per-job queue/wait and execution duration, workflow wall time, reruns, repeated dependency/browser setup and number of duplicate test executions. Use Actions timestamps/logs and summaries; do not fabricate historical baselines.
+- Prefer the existing npm lockfile/cache mechanism supported by setup-node and the existing job topology. Before adding cache keys, confirm each job's lockfile path and that the cache stores package download data rather than mutable `node_modules`. Keep cache keys lockfile-scoped and fall back safely on cache misses.
+- Consider a reusable Playwright browser cache only after measuring the current browser install/dependency step; key it by OS, Playwright version and browser revision. Never reuse an incompatible browser binary or skip required Linux system dependencies.
+- Preserve `npm ci`, pinned action SHAs, explicit timeouts, least-privilege workflow permissions and reproducible disposable PostgreSQL services. Do not replace deterministic installs with floating `npm install` for locked packages.
+- Add Test Impact Analysis/path filtering only when dependency ownership is explicit and a coverage map proves no affected consumer is omitted. Keep a full relevant checkpoint gate.
+- Add a failure analyzer or test-impact helper only if it consumes existing GitHub Actions artifacts/logs and demonstrably removes repeated manual work. Prefer a small script and machine-readable summary over a new service, database, SaaS or duplicate test harness.
+- Do not widen parallelism beyond runner capacity or starve long-running PostgreSQL/Chromium gates. Measure queue time before changing matrix width or job dependencies.
+
+**Implementation sequence and exit criteria**
+- **Phase A — visibility and batching (current):** use exact-SHA workflow/job/log collection; maintain a single root-cause register in this Release Control; batch related source/test/doc edits; run only impact-selected jobs during diagnosis. Exit when the current 50 Local Admin failures and any Event Core failures have one evidence-backed classification each and duplicate test execution is mapped.
+- **Phase B — safe CI acceleration:** capture a timing baseline; add lockfile-scoped npm download caching to the existing setup-node steps if it measurably reduces install time; evaluate Playwright browser caching only against measured install cost. Exit only after same-contract CI evidence confirms reproducibility and no lost coverage.
+- **Phase C — automated diagnosis and impact map:** add a lightweight failure-summary/test-impact utility only where the repository's existing scripts and workflow artifacts do not already provide the capability. It must report exact test names, job, step, commit, failure category and suggested owning surface; it must never auto-skip tests or mark failures as acceptable.
+- **Phase D — controlled parallel engineering:** formalize independent investigation/test work packages with explicit inputs, output evidence and file ownership. Parallel branches are exceptional and require independent integration boundaries; shared branch writes remain serialized.
+- **Phase E — release checkpoint measurement:** compare median/p90 push-to-actionable-result, queue and execution time, workflow count/reruns, repeated setup, duplicate tests, defect escape and rework. Keep or revert optimizations based on measured outcomes, not target multipliers.
+
+**Current rollout state**
+- Architecture/process adoption: **APPROVED AND RECORDED** by user instruction.
+- Parallel tool-level discovery and branch/CI inspection: **APPLIED** in this work session. No real subagents are available/claimed.
+- Current workflow timing baseline: **NOT YET COLLECTED** as a consistent per-job dataset.
+- CI cache, test-impact automation and failure analyzer: **NOT YET IMPLEMENTED**; intentionally gated on baseline and duplication analysis to avoid speculative infrastructure.
+- Broad suite failures: remain visible and unresolved; no test removed, skipped, weakened or quarantined by this adoption.
+- Credential delivery D-03 remains an explicit owner decision. No public activation/reset/provisioning routes are authorized.
+
+**Non-negotiable quality invariant:** reduce time-to-trustworthy-feedback and repeated work; never reduce security guarantees, acceptance coverage, reproducibility or honesty of evidence.
+
+**G299 exit result: ENGINEERING_PROCESS_ADOPTED / PARALLEL_READS_USED / SINGLE_RELEASE_AUTHORITY_RETAINED / CI_OPTIMIZATIONS_BASELINE_GATED / NO_TEST_COVERAGE_REDUCED / PR219_DRAFT.**
+
+
+
+### G300 — CI baseline and lockfile-scoped npm cache (2026-12-26)
+
+**Baseline evidence**
+- Workflow inspected at pre-change candidate SHA `a7b48992ab9981d3941ed2d2a4a231d95d5dce3f`: `.github/workflows/key-os-source-tree-ci.yml`.
+- The nine active Node.js setup jobs did not enable setup-node's npm cache. Jobs repeatedly execute locked `npm ci`; the baseline and credential acceptance jobs install multiple independent package roots. Playwright browser installation is separate and remains uncached pending a measured browser-install comparison.
+- Run #51849614844 job logs were inspected for the focused UI, browser, credential/PostgreSQL and broad Node 22/26 source-integrity jobs. Approximate runner-log spans (first to last timestamp in each downloaded job log, not GitHub's authoritative queue-inclusive job duration): broad Node 26 source-integrity 25.2 s; Chromium browser acceptance 32.6 s; credential/PostgreSQL browser acceptance 56.1 s; broad Node 22 source-integrity 28.8 s. These are one-run observations, not a statistically stable median/p90 baseline. The logs show the Chromium install step completed; no persistent stall was established.
+- The available jobs wrapper did not expose queued/started/completed timestamps, so queue time and workflow wall time are NOT_YET_MEASURED. Do not infer them from runner logs.
+
+**Change**
+- Corrected commit `156b2d1c938021e9eedd1985131c8bc86456c5e4` enables `actions/setup-node` npm caching in nine independent jobs.
+- Each cache key is scoped to the lockfile(s) used by that job: Event Core root/server, Local Admin, the credential job's two package roots, or the isolated session-resolver spike. The multi-package baseline job hashes all three active package lockfiles.
+- Cache stores npm's package-download cache; it does not cache or restore mutable `node_modules`. All `npm ci` commands, lockfiles, Node-version matrices, test steps, browser steps, PostgreSQL services, workflow permissions and concurrency policy remain unchanged.
+- No Playwright browser cache, test-impact automation, failure-analyzer service or new infrastructure was added. Those remain gated on evidence.
+
+**Verification state**
+- Workflow file re-fetched at corrected commit `156b2d1c938021e9eedd1985131c8bc86456c5e4`; blob `c0d7740dd1a32c936ac3d4690f5abf2a4b6e8f42`. Exactly nine `actions/setup-node` steps contain correctly indented npm cache settings.
+- PR #219 remains OPEN / DRAFT / UNMERGED. Main was not changed.
+- The first attempt commit `d92a6e77dfff00cefbeeceebd22e551491bf480e` produced failed push run #51850434873 with an empty jobs list. Source inspection found cache settings had been inserted at the wrong YAML indentation in matrix jobs. That attempt is superseded; no test job ran. The corrected commit is `156b2d1c938021e9eedd1985131c8bc86456c5e4`; its push and pull-request workflow runs have not yet appeared in the available run lookup. CI verification of cache restore/save, YAML execution and unchanged test coverage is therefore PENDING; do not claim the optimization has passed.
+- No tests were removed, skipped, weakened or quarantined. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Next action**
+- Confirm the exact-SHA workflow run appears; inspect cache-hit/miss and post-job cache-save logs. Compare install-step and total job times against the above single-run observations, then gather repeated samples before considering Playwright caching or test-impact/failure-analysis automation.
+
+
+### G301 — first measured CI run after npm-cache rollout (2026-12-26)
+
+**Exact-SHA workflow evidence**
+- Workflow run #51850514951 executed the cache-enabled workflow for commit `156b2d1c938021e9eedd1985131c8bc86456c5e4`.
+- Final job result: **18 SUCCESS / 3 FAILURE / 0 IN_PROGRESS**.
+- Passing gates include agent-provisioning focused tests on Node 22.23.4, 24 and 26; first-agency UI/BFF contracts; first-agency Chromium acceptance; employee credential lifecycle with isolated PostgreSQL 16 and Chromium; Local Admin PostgreSQL 16 on all three supported Node versions; Event Core PostgreSQL 16 on all three supported Node versions; opaque session resolver PostgreSQL/unit tests; and native Argon2id runtime on Node 22/24/26.
+- The credential/PostgreSQL browser job completed SUCCESS, so the G298 runner's post-journey database no-side-effect assertions executed as part of the successful job.
+- The three failures are the existing broad source-integrity/unit-test matrix jobs (Node 22.23.4, 24, 26). In each, Event Core server unit/contract and Local Admin unit/contract steps failed. The failures match the already-recorded broad-suite families; this run does not establish a new regression from npm caching. Preserve the failures and continue root-cause mapping; do not skip or weaken them.
+
+**Cache evidence and limitation**
+- The focused provisioning job's setup-node step reported no pre-existing npm cache on this first rollout run; its post-job step successfully saved cache key `node-cache-Linux-x64-npm-11dfe0cd88baddff100bbb0bb618159c968a0d22fc26c2733e6ab3f20d7dffd7`.
+- Other concurrently starting jobs also observed cache misses for their respective lockfile sets. Because this was the seed run, no reliable cache-hit or install-time reduction has yet been demonstrated.
+- This confirms cache creation for the Event Core server lockfile set, not successful warm-cache reuse across every package root. The next naturally triggered workflow on the same lockfiles must be inspected for cache hits and install-step duration before declaring Phase B complete.
+- The runner logs provide job-local timestamps but not authoritative queued/started/completed metadata. Do not claim queue-time or workflow-wall-time improvement from this run.
+
+**Disposition**
+- Keep npm caching enabled: it is additive, lockfile-scoped, and leaves `npm ci`, lockfiles, test commands, matrix coverage, PostgreSQL and Chromium gates unchanged.
+- Do not launch an unchanged full workflow solely to manufacture a cache-hit sample. Capture warm-cache evidence on the next meaningful code/workflow change.
+- No tests were removed, skipped, weakened or quarantined. PR #219 remains Draft / Open / Unmerged; main is unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G301 exit result: CACHE_SEED_CONFIRMED / WARM_CACHE_PERFORMANCE_PENDING / 18_GATES_PASS / 3_KNOWN_BROAD_MATRIX_FAILURES / G298_POSTGRES_BROWSER_RUN_PASS / PR219_DRAFT.**
+
+
+### G302 — classify broad-suite failures against the active first-agency MVP contract (2026-12-26)
+
+**Evidence reviewed**
+- Exact workflow run #51850514951 on candidate commit `156b2d1c938021e9eedd1985131c8bc86456c5e4`: 18 jobs passed, 3 broad source-integrity/unit/build matrix jobs failed (Node 22.23.4, 24 and 26). Fixture-backed Chromium and real Chromium + PostgreSQL 16 credential/reassignment acceptance completed successfully.
+- The three broad failures are the same source-integrity/unit-test job family across the supported Node matrix, not three independent product regressions. The Local Admin failure output includes static assertions against legacy loaders/panels that are absent from the compact first-agency `public/app.js`; examples include `loadCrmFinanceOverview`, finance movement/account panels, campaign spend association and older record/object/document workspace loaders.
+- The current Release Control runtime map (G296) remains authoritative: the composed first-agency runtime and BFF expose the compact lead/task/agent, catalogue and buyer-matching slice; calendar, deal/document register, finance, KPI/analytics, workflow, generic metadata/custom fields, saved views and attachments are not part of the composed first-agency runtime unless separately approved.
+- Active first-agency UI/BFF contract tests, provisioning-focused tests, PostgreSQL acceptance across Node 22/24/26, opaque-session tests, native Argon2id tests, fixture Chromium and real Chromium/PostgreSQL acceptance all passed in this run.
+
+**Root-cause classification**
+1. **Legacy Local Admin source-contract drift / deferred UI surfaces:** assertions requiring absent finance, marketing, calendar, deal-document, attachment, generic object/page-layout/widget, saved-view and legacy workspace loaders/panels are testing a previous broad UI contract, not the current compact first-agency UI. These failures do not establish that the active first-agency screens are broken. Keep the tests and evidence visible; do not restore legacy panels or add routes merely to satisfy static source assertions.
+2. **Deferred Event Core capability contracts:** failing tests for calendar, showing/property, campaign/marketing, widget aggregation, workflow/outbox, booking-agent document/commission history, generic object capability registry, custom fields, page layouts, record widgets, finance import and per-property feedback concern repositories, migrations or routes not composed into the current first-agency runtime per G296. They are deferred-scope failures, not evidence that the ten-agent lead/task flow regressed. Do not widen runtime composition or public HTTP/BFF surface without an explicit product decision.
+3. **Active-slice candidates requiring separate proof:** lead-list pagination/workspace state, lead/assignment idempotency, task/interaction authorization and any assertion touching the compact first-agency UI must not be dismissed solely because other tests in the same file are legacy. Reconcile each candidate against the actual active route/UI and the passing first-agency contract/Chromium acceptance. G288 remains the explicit deferred lead-details update contract; do not wire it implicitly.
+4. **No confirmed npm-cache regression:** cache changes only setup-node npm download caching; `npm ci`, lockfiles, runtime matrix, test commands, PostgreSQL and Chromium gates were retained. Focused and real acceptance gates passed. The broad failure signatures match the pre-existing source-contract drift already recorded in G295/G296; no evidence currently ties them to cache behavior.
+
+**Disposition**
+- Classification is at root-cause family level, with the active-slice candidate group deliberately left for route-by-route reconciliation rather than blanket deferral. This is not a declaration that all broad-suite failures are harmless or that the broad suite is green.
+- No tests were removed, skipped, weakened or quarantined. No application routes, runtime composition, authorization policy, migrations or dependencies were changed.
+- Preserve the broad matrix as a visible red diagnostic gate until the legacy/deferred contract ownership is explicitly resolved and active-slice candidates are reconciled. Do not add legacy product capabilities simply to turn these static tests green.
+- Next executable work: extract the exact failing test identifiers for the active-slice candidate group and trace each to the current composed runtime, BFF route and first-agency acceptance. Then decide, per test, whether it is an active product defect, a stale test contract or a deliberately deferred capability; make no scope expansion without approval.
+
+**G302 exit result: BROAD_FAILURES_ROOT_CAUSE_FAMILIES_CLASSIFIED / LEGACY_AND_DEFERRED_CONTRACT_DRIFT_IDENTIFIED / ACTIVE_SLICE_CANDIDATES_REMAIN_FOR_ROUTE_LEVEL_RECONCILIATION / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+### G303 — close active-slice lead pagination candidate with scoped keyset UI (2026-12-26)
+
+**Route-level reconciliation**
+- G302 left lead-list pagination/workspace state as an active-slice candidate rather than classifying it as legacy.
+- The active Event Core `GET /api/crm/leads` route already parses the `limit` and `before` query parameters and converts the cursor to `{ receivedAt, leadId }`.
+- `lead-scope-repository.mjs` applies role-specific SQL scope (manager: agency-wide; agent: assigned leads only) and keyset pagination using `(received_at, lead_id) < cursor`, ordered by both columns descending.
+- The Local Admin BFF allowlist already permits `limit` and `before`.
+- The compact first-agency UI previously requested only `limit=50` and rendered no continuation control. Therefore the pagination test family was not wholly stale: the old grouping/saved-view contract is deferred, but the absence of a continuation control was a real usability gap.
 
 **Implementation**
-- Replaced the unresolved operator-supplied checker-module dependency with a concrete Have I Been Pwned Pwned Passwords range checker in `src/pwned-password-checker.mjs`.
-- Password is SHA-1 hashed locally solely for lookup; only the first five hexadecimal characters are sent to `api.pwnedpasswords.com` over HTTPS. The full suffix comparison remains local. `Add-Padding: true` is sent; padded zero-count rows are ignored.
-- Checker validates response shape/size and uses a bounded timeout. HTTP errors, malformed/empty responses and timeout/network errors fail closed through the existing password-policy contract.
-- CLI now uses the checker directly; no custom local module path or environment variable is required.
-- Added focused tests for matching/absent hashes, privacy of the request, padded rows, malformed responses, service failure and input/config validation.
-- Updated PR description to disclose the external dependency and privacy behavior.
+- Added first-agency “Загрузить ещё лиды” using the existing role-scoped keyset endpoint; no new HTTP route, permission, repository, migration or schema was introduced.
+- Cursor is derived from the last returned `{ received_at, lead_id }`; the next request passes it as `before`.
+- Pages append to the current list with ID de-duplication. Loading/error states are visible; an unsuccessful page can be retried without losing the existing list.
+- Pagination requests are invalidated when a fresh workspace load starts or the user changes workspace, and results are accepted only while the same role/user context and lead workspace remain active.
+- Added a focused active-slice contract test and included it in the first-agency UI/BFF CI gate. Existing broad legacy tests remain untouched.
 
-**Important policy limitation**
-- HIBP Pwned Passwords is a large breached-password corpus, not a complete common-password dictionary or entropy estimator. The seven-item denylist is not restored. Common-password coverage must remain explicitly non-exhaustive until a separate reviewed dictionary/estimator is added or the product owner accepts the first-slice scope.
-- Offline use is not supported by this implementation; outbound HTTPS is required during password validation. Service failure rejects activation.
+**Commits**
+- `4d41e8f3af30a62bd49afdf296e8b778d258005f` — first-agency lead keyset pagination UI.
+- `0490e2518ac9e81c3b536f45d532f6103abd9520` — focused pagination contract test.
+- `cd0cc10103d0438fdbff01955dbe9eb15f1a70d1` — include the contract in the focused CI gate.
 
-**Current repository state**
-- PR #219 remains OPEN / DRAFT / UNMERGED; GitHub reports mergeable=true at the latest metadata read.
-- Current compare: main `86e776be4cdd916fe5ea2948c60fa7b8a2ee6dd8`; feature `feat/agent-provisioning-clean-main`; 10 commits ahead / 1 behind. The single behind commit is the Release Control documentation update; feature diff remains exactly six files.
-- Six changed paths: package script, provisioning CLI, credential repository, Pwned Passwords checker, credential repository test, checker test. No CRM acceptance fixture or migration was added.
-- PR #218 remains separate and untouched.
+**Verification state**
+- CI run #51851154769 was created for `cd0cc10103d0438fdbff01955dbe9eb15f1a70d1`; at the time of this entry it remained pending and had not exposed jobs. No test pass is claimed yet.
+- The broad Local Admin legacy test `lead list pagination commits only for the same workspace, grouping and saved view` still describes obsolete grouping/saved-view state. The new focused test covers the actual first-agency keyset behavior instead; the old assertion has not been removed, skipped, weakened or quarantined.
+- Event Core lead list SQL scope and cursor parsing remain unchanged. No application write route or data-access boundary was widened.
 
-**Verification**
-- Static code/diff review only. No tests, Actions, PostgreSQL, migrations, runtime, or end-to-end provisioning acceptance were run.
-- Required next validation: run focused Node tests; then isolated disposable-PostgreSQL acceptance for manager authorization, duplicate username/idempotency, successful agent login, token single-use/expiry, cleanup, audit attribution, compromised-password detection and failure-closed behavior.
-- Keep PR #219 in Draft until these checks pass. Gate A A-01–A-49 remains NOT RUN; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+**Disposition**
+- Active lead pagination gap implemented; focused CI proof pending.
+- Other broad Event Core and Local Admin failure families remain classified per G302 as deferred/legacy at family level, with no blanket claim that all failures are harmless.
+- PR #219 remains Draft / Open / Unmerged. `main` remains unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
-**G267 exit result: HIBP_COMPROMISE_CHECKER_ADDED / SIX_FILE_DIFF / PR219_DRAFT_MERGEABLE / TEST_REQUIRED / COMMON_PASSWORD_COVERAGE_NOT_EXHAUSTIVE.**
+**G303 exit result: ACTIVE_LEAD_PAGINATION_IMPLEMENTED / EXISTING_ROLE_SCOPED_CURSOR_REUSED / FOCUSED_CI_PENDING / NO_TESTS_WEAKENED / PR219_DRAFT.**
 
-### G268 — activation role-change regression covered (2026-12-25)
+### G304 — verify first-agency lead pagination and close CI evidence (2026-12-26)
 
-- Added a repository regression test proving that if the target account role changes between token lookup and the locked transaction, activation is rejected and no credential update occurs.
-- PR #219 still contains exactly six changed paths; compare currently reports 11 commits ahead / 2 behind main. The two behind commits are Release Control documentation updates; no migrations or CRM acceptance files are in the feature diff.
-- PR metadata recheck reports OPEN / DRAFT / UNMERGED and mergeable=true. Keep it Draft; do not merge before runtime and PostgreSQL acceptance.
-- No tests, Actions, PostgreSQL, migrations, or runtime were executed.
+**Exact verification**
+- Workflow run #51851154769 tested code/workflow commit `cd0cc10103d0438fdbff01955dbe9eb15f1a70d1`; final result: 18 jobs SUCCESS, 3 jobs FAILURE, 0 jobs IN_PROGRESS.
+- `First-agency CRM UI and BFF contract acceptance`: SUCCESS. Existing contract suite: 12/12 passed. Focused `crm-ui-request-sequence` selection: 4/4 passed, including `first-agency lead pagination uses the existing role-scoped keyset cursor and ignores stale pages`.
+- The broad Node 22 Local Admin suite now reports 150 tests / 98 pass / 50 fail; the new pagination test is not among the failures. Event Core remains 834 / 753 pass / 81 fail. The prior 50 Local Admin failure family remains; the added active pagination contract passes.
+- First-agency Chromium browser acceptance: SUCCESS. Manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task passed.
+- Employee credential lifecycle and PostgreSQL browser acceptance: SUCCESS. Logs confirm employee provisioning/lifecycle, ten agents provisioned and activated, real Event Core login/session/principal/CSRF, manager assignment, assigned-agent lead visibility, interaction and follow-up task persistence, and former-assignee denial with no interaction/task/audit rows.
+- Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, focused provisioning, opaque-session resolver and native Argon2id jobs passed in the run.
+- Local Admin focused UI job reported an npm cache hit for its lockfile-scoped cache key. This confirms warm-cache reuse for that package root; no measured wall-time reduction is claimed.
 
-**G268 exit result: ROLE_CHANGE_GUARD_TEST_ADDED / PR219_DRAFT_MERGEABLE / SIX_FILE_SCOPE / TEST_REQUIRED.**
+**Remaining broad-suite failures**
+- All three broad source-integrity/unit/build matrix jobs (Node 22.23.4, 24 and 26) remain FAILURE. Node 22 logs show the same 81 Event Core and 50 Local Admin broad-suite failures already classified in G295–G302; the added pagination test passes in the broad Local Admin run.
+- Node 24/26 logs continue to show the same legacy source-contract signatures (absent object-record loader, finance panel/state, showing editor and marketing UTM assertions). No evidence in this run ties these to the pagination change.
+- No failing test was removed, skipped, weakened or quarantined. Do not mark the broad suite green.
 
-### G269 — focused checker verification (2026-12-25)
+**Repository synchronization**
+- Current `main` was verified at `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Candidate PR branch head after G303 documentation: `8ae697ad6fc91afa985c95103247c42035e87255`. GitHub compare reports the branch has diverged from current `main`: 167 commits ahead and 10 behind, with merge base `e86cbc02103921f989b9c2e1a0892e09860a2ad6`.
+- No main-branch write or PR merge was performed. Reconcile the 10 newer main commits before any merge decision; PR #219 remains Draft / Open / Unmerged.
 
-- Ran the fetched `pwned-password-checker.mjs` and `pwned-password-checker.test.mjs` in an isolated temporary Node.js v22.16.0 harness. Result: 5 tests passed, 0 failed.
-- Ran `node --check` against the fetched provisioning CLI source. Syntax check passed.
-- This was not a full repository checkout/test run. The credential-repository regression tests, complete `npm test`, GitHub Actions, PostgreSQL, migrations, runtime provisioning and end-to-end acceptance remain NOT RUN.
-- Updated PR #219 verification notes to distinguish the isolated checker test from full repository validation. PR remains OPEN / DRAFT / UNMERGED; do not merge until remaining checks pass.
+**G304 exit result: ACTIVE_LEAD_PAGINATION_CONTRACT_PASS / FIRST_AGENCY_BROWSER_AND_POSTGRES_ACCEPTANCE_PASS / 18_SUCCESS_3_BROAD_MATRIX_FAILURES / WARM_LOCAL_ADMIN_NPM_CACHE_HIT / MAIN_DIVERGENCE_RECORDED / PR219_DRAFT.**
 
-**G269 exit result: CHECKER_UNIT_TESTS_5_OF_5_PASS / CLI_SYNTAX_PASS / FULL_REPO_AND_POSTGRES_ACCEPTANCE_PENDING.**
+### G305 — reconcile main-only Release Control history without losing current evidence (2026-12-26)
 
-### G270 — provisioning readiness review (2026-12-25)
+**Divergence inspection**
+- Compared the merge base `e86cbc02103921f989b9c2e1a0892e09860a2ad6` against current `main` `72a5102943efe884ea0528a8b697bed54ad03550` and feature head `fdd1611d2311e66848c279df74c2c526c51c8ae6`.
+- All ten main-only commits (`86e776b`, `7b9dcee`, `79dece6`, `c05b00e`, `124976b`, `4a81218`, `e0d3303`, `c8bd5d1`, `128a5ee`, `72a5102`) modified only `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`. No product source, test, workflow, migration, package manifest or lockfile changed in those ten commits.
+- The main-only G266–G275 entries are earlier snapshots of the provisioning work and reuse G-numbers already assigned to later, more complete first-agency work in the feature branch. Their point-in-time statuses (including tests/acceptance NOT RUN and earlier branch-divergence counts) are superseded by later branch evidence through G304. They were not copied verbatim into the current Release Control because doing so would create duplicate/conflicting G-numbered histories and reintroduce stale status claims.
 
-- Re-fetched PR #219 and all six changed paths. PR remains OPEN / DRAFT / UNMERGED; GitHub currently reports mergeable=true.
-- The six-file feature diff remains isolated: package script, local provisioning CLI, credential repository, repository tests, Pwned Passwords checker, checker tests. No migrations, PostgreSQL acceptance fixture, or unrelated CRM changes are present.
-- Reconfirmed the CLI calls the existing role-aware `createEmployeePasswordPolicy` and that the policy enforces 12 Unicode code points minimum. HIBP lookup sends only the first five SHA-1 hex characters; suffix matching remains local. SHA-1 is not used for password storage; Argon2id remains the storage hash.
-- Important scope qualification: HIBP screens against its breached-password corpus, but does not constitute a complete dictionary/entropy-based common-password detector. PR body explicitly records this limitation; do not claim exhaustive common-password coverage.
-- The four commits behind current main are Release Control/documentation updates after the PR base. The feature branch has not been rebased; mergeability=true is not authorization to merge. No branch sync or merge was performed.
-- Checker unit tests 5/5 and CLI syntax check are recorded in G269. No new tests were run in this review. Credential-repository tests, full package suite, Actions, PostgreSQL, migrations, runtime and end-to-end provisioning remain NOT RUN.
-- No source files changed in G270. Keep PR #219 Draft. Next engineering step is execute repository-level tests and the disposable PostgreSQL acceptance matrix, then reconcile the branch with current main before any merge decision.
+**Security facts retained from the superseded history and verified against current branch source**
+- Pwned Passwords lookup hashes the password locally with SHA-1 only for range lookup; only the first five hexadecimal characters are sent to the provider. Full suffix matching is local. `Add-Padding: true` is sent and zero-count padded rows do not indicate compromise.
+- Provider response handling enforces a 512 KiB byte cap while streaming, cancels the reader on overflow, checks declared content length when present and rejects malformed UTF-8/response rows. Timeout, network, HTTP and malformed-response failures fail closed through the password policy.
+- This checks the breached-password corpus; it is not a complete common-password dictionary or entropy estimator. Outbound HTTPS is required during validation. Do not describe the checker as exhaustive common-password protection.
+- Current branch test inventory contains 6 Pwned Passwords checker tests and 9 employee-credential repository tests. The latter cover locked-role change rejection, provisioning authorization rollback, unauthorized activation-token issuance and deactivation revoking sessions/tokens. The G304 provisioning-focused Node 22/24/26 jobs passed; no new tests were changed in this reconciliation.
 
-**G270 exit result: SIX_FILE_SCOPE_RECONFIRMED / PR219_OPEN_DRAFT_MERGEABLE / MAIN_DOC_COMMITS_UNSYNCED / FULL_ACCEPTANCE_PENDING.**
+**Ancestry reconciliation**
+- Created merge commit `7372cb3d06a71c16bca84370ff64ab3a2a6c5af7` with parents feature `fdd1611d2311e66848c279df74c2c526c51c8ae6` and `main` `72a5102943efe884ea0528a8b697bed54ad03550`.
+- The merge commit deliberately preserves the feature-side tree SHA `94e6243e7457c924625ed9e5c65156763b9c0072`; it introduces no source, test, workflow, migration, dependency or Release Control content changes. It records both histories as ancestors without force-pushing or rewriting either parent.
+- GitHub compare after synchronization: 169 commits ahead / 0 behind; common ancestor is current `main` `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Existing CI evidence remains applicable to the unchanged code/workflow tree: run #51851154769 passed 18 jobs and failed the three pre-existing broad source-integrity/unit/build matrix jobs. No new CI pass is claimed for a different source tree because the merge commit tree is identical to the tested feature tree.
+
+**Disposition**
+- PR #219 remains OPEN / DRAFT / UNMERGED. `main` was not modified. No PR merge, force update, rebase or history rewrite was performed.
+- Keep broad Event Core and Local Admin failures visible. Do not remove, skip, weaken or quarantine tests. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G305 exit result: TEN_MAIN_ONLY_COMMITS_CLASSIFIED_DOCS_ONLY / SUPERSEDED_STATUS_NOT_REINTRODUCED / SECURITY_CONSTRAINTS_CARRIED_FORWARD / MERGE_ANCESTRY_RECONCILED / 169_AHEAD_0_BEHIND / PR219_DRAFT.**
+
+### G306 — close route-level reconciliation of remaining active-slice candidates (2026-12-26)
+
+**Exact failing identifiers reviewed**
+- Re-read Node 22 broad matrix job `160304321634` from run `#51851154769`: Event Core 834 tests / 753 pass / 81 fail; Local Admin 150 tests / 98 pass / 50 fail / 2 skipped by existing test definitions. The three broad Node matrix jobs remain failures; this entry does not change their status.
+- Filtered the exact failure list for lead, task, agent, employee, interaction, session, auth, provisioning, assignment and pagination identifiers. The first-agency-specific acceptance and focused provisioning/browser jobs in the same run completed successfully.
+- Local Admin candidate failures were: `custom lead-value loader ignores stale responses and invalidates pending work when inputs disappear`; `lead list pagination commits only for the same workspace, grouping and saved view`; `saved lead-view refresh ignores stale user-context responses and loading cleanup`; `related-lead navigation ignores responses after the originating record or workspace context changes`; `lead detail update retains its idempotency key across ambiguous retries`; and `global search interaction results navigate to the existing interaction record view`.
+- Event Core candidate failures touching lead/agent terminology were generic related-lead record-scope grouping, per-property feedback history, booking-agent commission/document history, and custom-field assignment-lock contracts. These are not the current lead/task/agent vertical slice.
+
+**Current runtime and route evidence**
+- Re-fetched `first-slice-crm-runtime.mjs` at blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`: composed repositories are lead scope, CRM interaction/task command, assignment, task scope, contact scope, manual lead, employee directory, real-estate catalogue and buyer matching. It does not compose generic custom lead-value metadata, saved views, global search, or related-record workspace repositories.
+- Re-fetched `event-core-auth-proxy.mjs` at blob `ddced5ec6130e23b7bf8227d7b5285f00cb1f19a`: active BFF allowlist includes role-scoped leads, assignments, interactions, tasks/status, catalogue and buyer-matching routes. It does not expose lead-details PATCH, saved-view, global-search, generic related-record or custom-field routes.
+- Current `crm-ui-request-sequence.test.mjs` blob `cef45e61c179df83944737898dbb021c1b7b090b` confirms the new active pagination contract at line 670; it passes in the focused gate. The older pagination assertion at line 131 additionally requires grouping/saved-view semantics not present in the compact first-agency workspace; G303 implemented and G304 verified the actual active continuation behavior.
+
+**Per-identifier disposition**
+1. `lead list pagination commits only for the same workspace, grouping and saved view`: active keyset continuation gap fixed by G303; focused test passed in G304. The remaining grouping/saved-view clauses are outside current UI scope. Do not remove or weaken the broad assertion.
+2. `lead detail update retains its idempotency key across ambiguous retries`: explicitly deferred in G288; no lead-details PATCH route exists in the active BFF. Keep deferred until route, role, field, version-conflict and audit contracts are owner-approved.
+3. Custom lead-value loader, saved lead-view refresh and related-lead navigation: no corresponding composed repository, BFF route or compact first-agency UI surface. These are legacy generic workspace contracts, not defects in the enabled ten-agent lead/task screens.
+4. Global-search interaction navigation: no active global-search route or corresponding UI record view in the compact first-agency slice. Deferred; do not add a route to satisfy a static source assertion.
+5. Generic related-lead record scope, per-property feedback, booking-agent document/commission history and custom fields: depend on generic object/showing/deal/document/metadata subsystems absent from the composed runtime and are outside the approved first-agency vertical slice.
+- Active task/interaction authorization and reassignment are independently covered by the passing first-agency PostgreSQL/Chromium acceptance: former assignee loses lead/task scope; direct lead/task reads and interaction/task writes are denied; no unauthorized interaction/task/audit rows are persisted; successor receives the assignment and task. See G297/G298/G304.
+
+**Disposition and next blocker**
+- Route-level reconciliation found no additional unclassified failing test that demonstrates a regression in the currently composed lead/task/agent path. This is a scoped conclusion, not a declaration that all 131 broad-suite failures are harmless or that the broad suite is green.
+- No source code, route, permission, migration, test or dependency was changed in G306. No tests were removed, skipped, weakened or quarantined.
+- The next product-level blocker remains owner decision D-03: choose the initial employee credential delivery model (email activation versus manager-issued temporary password). Do not implement public activation/reset/provisioning routes until that decision is explicitly made.
+- PR #219 remains Draft / Open / Unmerged. `main` remains unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G306 exit result: ACTIVE_SLICE_FAILURE_IDENTIFIERS_RECONCILED / NO_NEW_ACTIVE_LEAD_TASK_REGRESSION_FOUND / BROAD_MATRIX_STILL_RED / D03_OWNER_DECISION_BLOCKS_PUBLIC_CREDENTIAL_DELIVERY / PR219_DRAFT.**
 
 
-## G271 — Provisioning HIBP response-stream memory bound
-| Field | Result |
-|---|---|
-| Scope | PR #219 only; HIBP Pwned Passwords response handling and focused regression test. |
-| Finding | The previous implementation called `response.text()` before checking the 512 KiB limit. This meant the entire response could be buffered before rejection; the old limit did not bound memory consumption. |
-| Change | Added streaming body consumption with a strict 512 KiB byte cap, early stream cancellation on overflow, content-length precheck when available, and fatal UTF-8 decoding. Added an oversized-stream regression test that asserts cancellation. |
-| Commits | Checker streaming fix `77ebfdea6eaa9fb15e6521c9e61ecdb1f31c901b`; focused test `9fed0e8ee224aeb47b55537080c33f5adf53ab76`; follow-up fixture/line-ending correction `199af4844efae8343276f5b475c5dbb8fbedf79a` and `3617a20b8f85a58892914f7e17a62b9b42f3c2d8`. |
-| Verification | Source and test files read back from the feature branch. The current revision's tests have not been executed; the previous 5/5 isolated run predates this change and is not evidence for the current code. GitHub Actions, full repository tests, PostgreSQL, and runtime acceptance remain unrun. |
-| PR status | #219 remains OPEN / DRAFT / UNMERGED. Latest PR snapshot reported mergeable=true; compare against main reports 11 commits ahead and 5 behind, with a diverged history. No rebase, merge, or branch synchronization performed. |
-| Next action | Run the focused checker test suite against the current branch in a Node 22 environment, then resolve the five-commit base divergence safely. Keep PR in Draft until provisioning acceptance is complete. |
-| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+### G307 — exact-SHA CI rerun and confirmation of remaining broad-suite failures (2026-12-26)
+
+**Run identity**
+- PR #219 head verified as `1e6bfc3207cb2eb02bfe50d6c36cab8ab47d6e98`; PR remains OPEN / DRAFT / UNMERGED, base `main` at `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Pull-request workflow run #51851876423 tested this exact head. Separate Local Admin authentication UI run #51851876429 also tested the PR head.
+- Both workflows completed with FAILURE because their broad Local Admin/Event Core test steps failed; setup, checkout, Node installation, source archive integrity/reproducibility and Event Core build steps completed successfully.
+
+**Exact results and passing gates**
+- Node 22.23.4, 24 and 26 broad source-integrity/unit/build jobs all failed in Event Core server unit/contract tests and Local Admin unit/contract tests.
+- Node 22 detailed totals: Event Core 834 tests / 753 pass / 81 fail; Local Admin 150 tests / 98 pass / 50 fail / 2 existing skips. The separate Local Admin authentication UI workflow reproduces the same 50 Local Admin failures.
+- Agent provisioning focused tests passed on Node 22.23.4, 24 and 26.
+- Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26; Local Admin PostgreSQL 16 acceptance passed on all three.
+- First-agency CRM UI/BFF contract acceptance, first-agency Chromium acceptance, employee credential lifecycle + PostgreSQL browser acceptance, opaque-session resolver tests and native Argon2id runtime checks passed.
+
+**Failure classification from the downloaded logs**
+- Local Admin failures are source-contract assertions for older workspace features and state not present in the compact first-agency `public/app.js`: finance overview/movement/account state and writes, marketing campaign association, deal/document and attachment workspaces, generic object/page-layout/widget loaders, saved views, showing editor, and older route/bootstrap lifecycle helpers.
+- Event Core failures include widget/KPI aggregation, workflow compiler and Outbox dispatch contracts, booking-agent commission/document history, document lifecycle and attachment behavior, object capability/custom-field/page-layout contracts, lead timeline showing labels, pipeline matcher validation, and finance statement/import contracts. These map to subsystems not composed into the first-agency runtime per G296/G302.
+- Active first-agency lead/task/agent authorization, assignment, interaction/task persistence and pagination remain covered by separate passing focused and real PostgreSQL/Chromium acceptance. G306 already reconciles the remaining lead-related candidate failures against the actual routes and runtime; this run supplies no contrary evidence of a new active-slice regression.
+- This is not a blanket claim that all broad-suite failures are harmless, and it does not make the broad matrix green.
+
+**Disposition**
+- No application code, route, permission, migration, test or dependency was changed in this entry. No test was removed, skipped, weakened or quarantined.
+- Keep the broad matrix visibly red; do not restore deferred legacy surfaces solely to satisfy stale source assertions. Continue with active MVP work while preserving these failures as a diagnostic backlog.
+- D-03 remains an owner decision. No public activation/reset/provisioning routes are authorized by this CI result.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G307 exit result: EXACT_HEAD_CI_RECONFIRMED / 81_EVENT_CORE_AND_50_LOCAL_ADMIN_BROAD_FAILURES / FOCUSED_PROVISIONING_POSTGRES_BROWSER_GATES_PASS / NO_NEW_ACTIVE_SLICE_REGRESSION_IDENTIFIED / NO_TESTS_WEAKENED / PR219_DRAFT.**
 
 
-## G272 — Verification and branch-state correction for G271
-| Field | Result |
-|---|---|
-| Focused verification | Reconstructed the exact current checker source and test file fetched from PR #219 in a temporary Node v22.16.0 harness. `node --test`: 6 passed, 0 failed. Covered k-anonymity prefix-only request, compromised match, absent match, padded zero-count row, service/malformed failure, 512 KiB overflow rejection with early cancellation, and input/config validation. This is isolated module verification, not a full repository test run. |
-| Branch read-back | Current feature-branch checker and test were fetched again; line parsing is `/\\r?\\n/`, test fixtures use CRLF, and the bounded streaming reader is present. |
-| Corrected branch comparison | Latest compare: 15 commits ahead / 6 behind main; common ancestor remains `e86cbc02103921f989b9c2e1a0892e09860a2ad6`; status DIVERGED. The earlier G271 note saying 5 behind was stale and is superseded by this correction. |
-| PR status | #219 OPEN / DRAFT / UNMERGED; latest fetch reports `mergeable=false`. Do not treat earlier `mergeable=true` snapshots as current. |
-| Next action | Resolve six main-only commits without rewriting shared history; inspect whether they are documentation-only before any controlled synchronization. Then run the focused credential-repository tests in a complete checkout and schedule disposable-PostgreSQL acceptance. |
-| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+### G308 — exact failure-log diagnosis and local-reproduction correction (2026-12-26)
 
-## G273 — Provisioning verification and divergence classification
-| Field | Result |
-|---|---|
-| Focused checker tests | Fetched the current checker and its six-test suite from PR #219 and ran the equivalent isolated Node.js v22.16.0 harness: 6 passed, 0 failed. Coverage includes real CRLF/LF row parsing, k-anonymity prefix-only lookup, compromised and absent matches, zero-count padding, malformed/service failures, input/config validation, and early cancellation above 512 KiB. This is not a full repository run. |
-| Source integrity | Re-fetched the feature-branch files. Streaming byte cap and cancellation are present; the parser uses CRLF/LF line separators. The fixtures encode actual CRLF at runtime. |
-| Main-only history | Current compare reports 19 commits ahead / 7 behind, common ancestor `e86cbc02103921f989b9c2e1a0892e09860a2ad6`. Inspected all seven main-only commits: each changes only `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`; no product source, migrations, or acceptance fixtures. |
-| PR status | #219 OPEN / DRAFT / UNMERGED; latest fetch reports mergeable=true. Six changed paths remain unchanged. No branch synchronization, rebase, merge, or rewrite performed. |
-| Remaining verification | Credential-repository tests have not been executed in a complete checkout; full package suite, Actions, PostgreSQL, migrations, CLI runtime, and end-to-end provisioning remain pending. |
-| Decision | The seven-commit divergence is documentation-only and does not justify another synchronization cycle before acceptance. Keep PR #219 Draft. Do not spend further effort on branch history; next product task is strengthen and execute the provisioning repository/CLI acceptance checks in an available Node 22 + disposable PostgreSQL environment. |
-| Explicitly not authorized | No merge/close/delete/ref rewrite; no Actions invocation; no PostgreSQL or production access. |
+**Evidence source**
+- Retrieved the complete GitHub Actions job logs for run #51851876423, including Event Core/Local Admin broad matrix jobs on Node 22.23.4, 24 and 26, plus the separate Local Admin authentication UI run #51851876429.
+- The run tested PR code head `1e6bfc3207cb2eb02bfe50d6c36cab8ab47d6e98`; the current PR head at this entry is a later Release Control-only commit. No application-code change is implied by that documentation advance.
+- Node 22 CI totals remain Event Core 834 / 753 pass / 81 fail and Local Admin 150 / 98 pass / 50 fail / 2 existing skips. The separate Local Admin authentication UI job reproduces the same 50 failures. Node 24/26 logs show the same legacy Local Admin source-contract signatures; all three broad matrix jobs remain failed.
 
-**G273 exit result: HIBP_CHECKER_6_OF_6_PASS / SEVEN_MAIN_ONLY_COMMITS_DOCS_ONLY / PR219_OPEN_DRAFT / REPOSITORY_AND_POSTGRES_ACCEPTANCE_PENDING.**
+**Specific source-level failure signatures confirmed in the CI logs**
+- Generic object capability registry tests cannot load because `object-capability-registry-v2.mjs` imports `CRM_RECORD_QUERY_CAPABILITIES` from `crm-record-scope-repository.mjs`, which does not export it; the legacy registry test also imports missing `CRM_RECORD_QUERY_FIELDS`. These are real module-contract defects in the generic object-query subsystem, not Node-version or runner failures. G296 records that this subsystem is not composed into the first-agency runtime.
+- Workflow/Outbox tests reject the current trigger occurrence contract (for example `unsupported_workflow_trigger_occurrence_field` and `unsupported_workflow_trigger_type`). The associated Outbox migrations referenced by tests are not in the promoted migration manifest. This is an incomplete/deferred workflow subsystem contract, not a passing implementation.
+- Calendar/attachment-scan and per-property-feedback tests reference migration files absent from the promoted migration set (including `057_calendar_event_properties.sql`, `058_crm_attachment_scanning_state.sql`, `064_workflow_outbox_property_feedback_events.sql`, `065_buyer_feedback_history_lookup_index.sql`, and `074_calendar_event_command_idempotency.sql`). Their test failures are genuine source/migration inventory mismatches; these features are outside the current composed first-agency slice.
+- Finance/statement-import tests expose additional incomplete contracts, including `invalid_statement_line_identity_currency_or_direction`, `invalid_registry_fingerprint_key_version`, and an undefined `MAX_LINES` reference. Finance is not part of the current first-agency runtime; do not treat these as harmless or production-ready, but do not widen MVP scope implicitly to fix them.
+- Local Admin failures assert legacy source elements absent from the compact first-agency UI, including `loadCrmObjectRecord`, finance loaders/panels/account forms, showing editor functions, and marketing UTM/campaign-association UI. The broad test names also include stale-response contracts for deferred object, finance, calendar, documents, attachments, saved views and page layouts. The active pagination assertion still fails only in its legacy grouping/saved-view form; the separate first-agency keyset pagination contract passes.
+- KPI test constructors reject query-only mocks with `transaction_capable_pool_required`; the repository intentionally requires a transaction-capable pool. These failures need fixture/contract reconciliation before any implementation change is selected.
 
-## G274 — Provisioning authorization and deactivation test coverage
-| Field | Result |
-|---|---|
-| Scope | Continued PR #219 only. Added three repository-level tests: provisioning authorization denial must roll back before employee insertion; unauthorized activation-token issuance must not persist a token; deactivation must disable the employee and revoke active sessions and outstanding one-time tokens. |
-| Test inventory | `employee-credential-repository.test.mjs` now contains 9 test cases. The three newly added cases are committed on `feat/agent-provisioning-clean-main`; they have not been executed. |
-| Review metadata | PR #219 description updated to distinguish added tests from executed tests. PR remains OPEN / DRAFT / UNMERGED; six changed paths remain in scope. |
-| Execution limits | No GitHub Actions run. No PostgreSQL instance or full Node 22 repository checkout available through the current workflow; therefore no claim of test success is made for the repository suite or new cases. |
-| Next acceptance gate | Execute all 9 credential repository tests, then full `npm test`; follow with disposable PostgreSQL acceptance for manager authorization, duplicate username/idempotency, successful agent activation/login, one-time token consumption/revocation, and automatic cleanup. Validate raw passwords/tokens never appear in logs. |
-| Product direction | Once provisioning acceptance passes, move to the first actual CRM workflow: agent workspace and developer-client assignment. Do not restart repository-wide inventory or branch synchronization. |
+**Active first-agency gates**
+- In the same run, provisioning focused tests passed on Node 22.23.4, 24 and 26; Event Core and Local Admin PostgreSQL 16 acceptance passed on all three; first-agency CRM UI/BFF contract acceptance, first-agency Chromium acceptance, employee credential lifecycle + PostgreSQL browser acceptance, opaque-session resolver and native Argon2id runtime checks passed.
+- The focused active lead-pagination contract independently passed against the archived source snapshot (1/1). This does not substitute for the real-browser/PostgreSQL CI gates, which are the authoritative acceptance evidence.
+- No new failure was identified in the currently composed lead/task/agent vertical slice. This is scoped to the enabled MVP routes and does not mean the broad suite is green or all deferred subsystem failures are harmless.
 
-**G274 exit result: AUTHORIZATION_AND_DEACTIVATION_TESTS_ADDED_3 / EXECUTION_PENDING / PR219_OPEN_DRAFT / SIX_FILE_SCOPE_PRESERVED.**
+**Correction to local diagnostic attempt**
+- The downloaded artifact was a normalized source snapshot, not a CI test-log artifact and did not include installed dependencies. The initial local full-suite run used Node 22.16.0 (CI used 22.23.4) and lacked the Event Core `argon2` package; its 83 Event Core failures are not a valid reproduction of CI and are excluded from release evidence. Exact CI logs, not that local run, are the source of the counts and classifications above.
 
-## G275 — Provisioning execution gate and CRM reuse decision (2026-12-25)
-| Field | Result |
-|---|---|
-| Local execution check | Node.js v22.16.0 is present in the available container. Network access to GitHub is unavailable from that container, and no disposable PostgreSQL instance is available. Therefore the nine credential-repository tests, full `npm test`, and PostgreSQL acceptance were not run. No pass result is claimed. |
-| PR #219 | Re-fetched after G274. PR remains OPEN / DRAFT / UNMERGED, six changed paths. Current compare against main: 21 commits ahead / 9 behind, status DIVERGED; GitHub reports mergeable=false. No rebase, merge, or branch synchronization performed. |
-| CRM reuse check | Current main already contains manager lead-assignment preview/command, assignment runtime composition, agent-scoped lead/task reads, task follow-up, and Local Admin workspace UI. Existing focused tests include 15 lead-assignment repository/runtime cases and 6 first-slice CRM runtime/HTTP cases. This is source/test presence only; those suites were not executed in this session. |
-| Product decision | Do not recreate agent workspace or lead assignment. Their next gate is executable role-based HTTP/browser and PostgreSQL acceptance. The broader lead-status transition command remains a separate unresolved product contract; do not invent a transition graph or change lead statuses until the exact owner-approved rules are explicit. |
-| Next action | Keep PR #219 Draft. Resume provisioning acceptance when a complete Node 22 checkout and disposable PostgreSQL are available. In parallel, continue only with source-level product work that does not duplicate existing assignment/workspace capabilities; no further repo-wide inventory or branch cleanup. |
-| Safety boundary | No GitHub Actions run, no PostgreSQL migration, no runtime provisioning, no production data, no merge. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY. |
+**Disposition**
+- No application code, route, permission, migration, test or dependency was changed. No failing test was removed, skipped, weakened or quarantined.
+- Do not implement the deferred generic object/finance/workflow/calendar/document subsystems merely to turn the broad source-contract matrix green. Keep their exact failures visible as a separately scoped backlog. Fix only after the subsystem is explicitly promoted into the product scope with its route, data, migration and acceptance contract.
+- Continue active first-agency work using the passing focused and real PostgreSQL/Chromium gates. D-03 remains an owner decision; no public activation/reset/provisioning routes are authorized. PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
-**G275 exit result: LOCAL_NODE22_PRESENT / NETWORK_AND_POSTGRES_UNAVAILABLE / PR219_DIVERGED_21_AHEAD_9_BEHIND / CRM_ASSIGNMENT_AND_WORKSPACE_ALREADY_PRESENT / ACCEPTANCE_PENDING.**
+**G308 exit result: FULL_CI_LOGS_RETRIEVED / DEFERRED_SUBSYSTEM_SOURCE_DEFECTS_IDENTIFIED / ACTIVE_FIRST_AGENCY_GATES_PASS / LOCAL_UNDERDEPENDENT_RUN_EXCLUDED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+### G309 — remove duplicate Local Admin full-suite execution without reducing coverage (2026-12-26)
+
+**Measured overlap in workflow definitions**
+- `.github/workflows/key-os-source-tree-ci.yml` triggers on `candidate/**` and runs the complete Local Admin `npm test` suite in the Node 22.23.4 / 24 / 26 baseline matrix.
+- `.github/workflows/local-admin-auth-ui.yml` also triggers on changes under `candidate/.../apps/local-admin/**` (a subset of `candidate/**`) and ran the same complete Local Admin `npm test` suite again on Node 22.23.4. Thus each Local Admin change caused a duplicate Node 22 full-suite execution in addition to the three-version baseline matrix.
+- The duplicate standalone invocation did not add a distinct suite or runtime version. On run #51852773674 it reproduced the same 50 broad Local Admin failures (98 pass / 50 fail / 2 existing skips) already reported by the source-tree matrix.
+
+**Change**
+- Keep the standalone workflow, its job identity, trigger, Node version and four JavaScript syntax checks unchanged.
+- Replace only the redundant standalone `npm test` invocation with the two auth-specific contract files not covered by the first-agency UI/BFF contract job: `tests/auth-ui-contract.test.mjs` and `tests/event-core-auth-proxy.test.mjs`.
+- The complete Local Admin test suite remains in the source-tree baseline matrix on Node 22.23.4, 24 and 26. No test file was deleted, skipped, weakened, or removed from the full-suite command.
+
+**Expected effect and verification boundary**
+- Removes one repeated full Local Admin suite execution per Local Admin PR run while retaining dedicated auth UI and Event Core proxy contract coverage in the standalone workflow.
+- This is a structural reduction in duplicated work; no wall-time savings are claimed until a completed run is measured.
+- Commit `fcb979efa3f6227ec249edee99c3e71fe068cc0a` contains the workflow-only change. It changes no application code, dependency, lockfile, route, permission or migration.
+- CI for this exact commit is pending at the time of this entry. Do not claim the focused standalone tests pass until its run completes.
+
+**Disposition**
+- Keep the broad Local Admin matrix red until its existing failures are resolved; this optimization does not mask or reclassify them.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G309 exit result: DUPLICATE_NODE22_LOCAL_ADMIN_FULL_SUITE_REMOVED_FROM_STANDALONE_WORKFLOW / FULL_MATRIX_COVERAGE_RETAINED / AUTH_SPECIFIC_CONTRACTS_RETAINED / CI_PENDING / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+### G310 — focused Local Admin authentication workflow verification (2026-12-26)
+
+**Exact commit and run**
+- Workflow-only change commit: `fcb979efa3f6227ec249edee99c3e71fe068cc0a`; Release Control follow-up: `1eae3858de1f56cd96eb8b93675bdc70a5d3187a`.
+- Standalone workflow run #51853103255 completed SUCCESS for the updated workflow. Job `Local Admin auth proxy and UI tests` completed all steps successfully.
+- Exact focused test output: 17 tests / 17 pass / 0 fail / 0 skipped. The browser and proxy JavaScript syntax checks also passed.
+
+**Coverage and efficiency result**
+- The standalone auth workflow now runs `tests/auth-ui-contract.test.mjs` and `tests/event-core-auth-proxy.test.mjs`, preserving the dedicated D-03 route-exposure, session/CSRF, login/logout, proxy allowlist and browser-auth UI contracts.
+- The complete Local Admin `npm test` suite remains enabled in the source-tree baseline matrix for Node 22.23.4, 24 and 26. No test file was deleted, skipped, weakened, or removed from that full-suite gate.
+- This confirms the standalone focused gate is green. It does not yet quantify wall-time savings; the saved duplicate Node 22 full-suite duration has not been measured.
+- The source-tree workflow run #51853103376 for the same PR update was still pending behind the previous branch run at the time of this entry. No result is claimed for that run.
+
+**Disposition**
+- The standalone auth workflow is now independently green while the broad Local Admin suite remains red in the separate full matrix. These are distinct signals and must remain visible.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G310 exit result: LOCAL_ADMIN_AUTH_FOCUSED_17_OF_17_PASS / FULL_THREE_NODE_MATRIX_RETAINED / DUPLICATE_FULL_SUITE_NOT_REEXECUTED / NO_TESTS_WEAKENED / SOURCE_TREE_RUN_PENDING / PR219_DRAFT.**
+
+
+
+### G311 — generic custom-field repository security-contract diagnosis (2026-12-26)
+
+**Scope and evidence**
+- Inspected the exact PR head immediately preceding this entry, source `apps/event-core/server/src/object-field-metadata-repository.mjs`, its test `tests/object-field-metadata-repository.test.mjs`, `first-slice-crm-runtime.mjs` and `crm-http.mjs`.
+- CI test 684, `listObjects filters role-hidden fields and never returns field settings`, fails because `hidden_agent` is returned to an agent. The same test also requires that raw field `settings` are not returned.
+- CI test 683, `custom field writes hold the lead assignment lock through commit`, fails because the implementation has no transaction-scoped assignment/record lock. The method checks record assignment before opening any transaction, optionally uses `pool.connect()`, then writes without revalidating ownership under lock.
+- `mapField` returns the `settings` object. `listObjects` maps all active fields without filtering by principal role. This confirms a real authorization/data-minimization defect in the generic metadata repository if called.
+- The write method only obtains a client if `pool.connect` exists; it does not require a transaction-capable pool, does not acquire the assignment row `FOR SHARE`, and does not hold the parent record lock through commit. The test's required lock contract is not implemented.
+
+**Reachability / product-scope boundary**
+- `first-slice-crm-runtime.mjs` does not import or instantiate `createObjectFieldMetadataRepository`; `crm-http.mjs` has no generic object/custom-field routes. No path from the currently composed first-agency runtime to this repository was found in the inspected composition.
+- Therefore these are confirmed defects in a dormant generic subsystem, not evidence that an agent can currently reach the route through the enabled first-agency MVP. Do not describe the generic custom-field subsystem as enabled or safe.
+- Because this repository is outside the approved first-agency slice, do not mount it, add routes, migrations or UI, or broaden MVP scope as part of this diagnosis. If/when promoted, role filtering and transactional assignment-lock requirements are mandatory security acceptance criteria.
+
+**Disposition**
+- No application code, route, permission, migration, test or dependency was changed in this diagnosis. No test was removed, skipped, weakened or quarantined.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G311 exit result: DORMANT_CUSTOM_FIELD_ROLE_FILTER_DEFECT_CONFIRMED / ASSIGNMENT_LOCK_CONTRACT_MISSING / NOT_REACHABLE_FROM_FIRST_AGENCY_RUNTIME / NO_SCOPE_EXPANSION / PR219_DRAFT.**
+
+
+
+### G312 — classify legacy catalog/global-search source-contract failures (2026-12-26)
+
+**Exact CI evidence**
+- Reviewed the completed broad source-tree CI job `160309270282` from run #51852773661 (Node 22.23.4). The Local Admin suite reported 150 tests / 98 pass / 50 fail / 2 existing skips.
+- Event Core test failures 140–143 originate in `apps/event-core/server/tests/crm-catalog-navigation.test.mjs`. They load the Event Core server's legacy `public/app.js` and expect `crmCatalogQuery`, `loadRealEstateCatalog`, old `persistCrmHistoryUiState` / `pushCrmCatalogUrlState` navigation hooks and the legacy catalog selection handler.
+- That test source is not the compact first-agency Local Admin UI. The currently served first-agency UI is `apps/local-admin/public/app.js`; its catalog state and requests are implemented separately. The failing Event Core tests are therefore stale source-contract checks against a legacy UI artifact, not proof that the current first-agency catalog route is broken.
+- Event Core test 171 similarly reads the same legacy Event Core `public/app.js` and expects a global-search interaction label/navigation contract. That legacy global-search surface is not part of the current first-agency UI route set.
+- The broad suite also reports active independent failures (including KPI transaction-capable pool mocks, showing repository query fixtures, and missing deferred migration files); this entry does not reclassify those.
+
+**Disposition**
+- Keep these legacy source-contract tests visible in the broad matrix; do not delete, skip, weaken or quarantine them.
+- Do not restore the old Event Core admin UI or add global-search/catalog-history routes solely to satisfy tests for a UI not served by the current first-agency BFF.
+- Current first-agency catalogue remains a scoped MVP feature with its own Local Admin UI/BFF contract and PostgreSQL/Chromium acceptance. Continue validating those actual routes rather than inferring regressions from the legacy Event Core static-source suite.
+- No application code, route, permission, migration, test or dependency was changed in this diagnosis.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G312 exit result: LEGACY_EVENT_CORE_CATALOG_AND_GLOBAL_SEARCH_ASSERTIONS_CLASSIFIED / CURRENT_FIRST_AGENCY_CATALOG_ROUTE_NOT_IMPLICATED_BY_THOSE_TESTS / BROAD_MATRIX_STILL_RED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+
+### G313 — classify showing/property-link repository failures and verify MVP reachability (2026-12-26)
+
+**Exact CI evidence**
+- Re-read failing Node 22.23.4 source-integrity/unit job `160309270282` from run #51852773661. Tests 132–136 in `apps/event-core/server/tests/crm-calendar-event-availability.test.mjs` fail against `src/crm-calendar-event-repository.mjs`.
+- Test 132 expects a property-identity lookup with a different SQL shape than the repository currently uses. Test 133's fixture likewise does not recognize the repository's `SELECT id FROM key_properties WHERE id=ANY($1::uuid[])` query and therefore reports an unexpected query rather than proving the repository accepted an unresolved property.
+- Test 134 expects `showing_requires_property` before connecting, but the current repository accepts an empty `propertyIds` array for a showing. This is a genuine contract/implementation mismatch in the dormant showing repository; if that capability is ever enabled, a showing must not be persisted without at least one linked property.
+- Tests 135–136 similarly expect empty-property rejection and a fixture SQL shape that does not match the repository's current property identity query. Test 136's fixture also does not model all repository reads/writes consistently.
+- The repository does use a transaction-capable pool, locks the parent lead row for create, resolves active responsible agents, validates property IDs against `key_properties`, replaces event-property links and writes before/after property IDs into the audit record. These properties are visible in source but are not enough to call the feature production-ready.
+
+**Reachability check**
+- `src/first-slice-crm-runtime.mjs` does not import or instantiate `createCrmCalendarEventRepository`, and does not pass a calendar-event repository to `createCrmHttpHandler`.
+- The current first-agency composition therefore does not mount this showing/calendar repository as part of the active MVP runtime. The failures are not evidence of a currently reachable first-agency showing route.
+- No showing code, route, migration, test or dependency was changed. Do not mount the dormant repository or widen MVP scope solely to turn these legacy Event Core tests green.
+- If showing is later promoted into the approved MVP, make the minimum-property invariant an explicit acceptance criterion, align fixtures to actual SQL, and add PostgreSQL transaction/rollback and role-scoped HTTP/browser acceptance before enabling it.
+
+**Current CI / PR state**
+- At PR head `49ac80255aac58fb4f604032bd822834c2f2831b`, fresh runs #51853371584 (committed source tree CI) and #51853371492 (Local Admin auth UI) were pending/in progress when checked. No result is claimed for them.
+- PR #219 remains Draft / Open / Unmerged; base `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`.
+- D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G313 exit result: DORMANT_SHOWING_REPOSITORY_CONFIRMED / EMPTY_PROPERTY_INVARIANT_GAP_RECORDED / NOT_MOUNTED_IN_FIRST_AGENCY_MVP / NO_SCOPE_EXPANSION / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+
+### G314 — active lead assignment, interaction/follow-up and task authorization trace (2026-12-26)
+
+**Reachability**
+- Re-read the exact PR-head candidate composition. `src/server.mjs` constructs `createFirstSliceCrmRuntime({ pool, authRuntime })` and passes `crmRuntime.handleCrmRequest` into `createKeyHttpServer`. This is source-level active runtime wiring for the INTERNAL candidate; it is not production deployment approval.
+- The first-slice runtime composes the manager assignment runtime, lead/contact/task scope repositories and the interaction/follow-up repository into the CRM HTTP handler.
+
+**Lead assignment / handoff**
+- Manager preview and assignment commands resolve the principal through the trusted auth runtime. The repository independently requires a manager `server-session` principal with a 64-character session hash, then starts a transaction.
+- Assignment locks actor and all proposed recipients in stable sorted UUID order, re-reads active/role state, checks the named `lead.assign` / `lead.reassign` policy, serializes idempotency, locks the lead `FOR UPDATE`, validates expected owner/version and locks the exact open-task set `FOR UPDATE`.
+- Recipient eligibility is explicit injected policy; the current first-slice composition allows active agents. Lead/task updates, append-only assignment history, audit and idempotency receipt commit atomically. No direct client actor/role field is accepted.
+- HTTP POST assignment separately verifies mutation request integrity before passing the command. Authorization remains enforced inside the transactional runtime. GET preview delegates to the trusted principal resolver and repository policy.
+
+**Interaction + follow-up task**
+- HTTP verifies Origin/CSRF mutation integrity, checks the named resource-scoped `interaction.record_and_followup` action, and reads the assigned lead before repository invocation.
+- Repository repeats lead ownership under `FOR UPDATE` in the same transaction, serializes actor/idempotency key, rejects cross-user task assignment, and atomically creates interaction, follow-up task and both audit records. The request cannot choose actor/contact identity or another task assignee.
+- PostgreSQL acceptance helper `assertCrmInteractionReassignmentRace()` is invoked by the canonical harness and exercises both lock orders with actual repositories: reassignment-first rejects the former owner's write with no domain/audit rows; interaction-first commits once and forces the stale handoff to conflict on the changed open-task set.
+
+**Task read and status**
+- Agent task read scope is executor OR current lead owner; status mutation is narrower and assignee-only under `FOR UPDATE`. It rechecks the hard-coded approved `open → completed|cancelled` graph, increments the shared assignment version and writes audit in the same transaction. The injected callback cannot broaden the hard-coded graph; missing/throwing policy fails closed.
+- HTTP task status PATCH verifies mutation integrity and the named `task.status.complete` / `task.status.cancel` action before repository access. Generic PATCH cannot reopen a task.
+- No active lead/assignment/interaction/task failure was identified in the failed broad-suite test list inspected for run #51852773661. This is not a blanket claim that all lead/task scenarios are proven; the focused and PostgreSQL acceptance gates remain the relevant evidence.
+
+**Verification evidence and limits**
+- Event Core PostgreSQL 16 acceptance job `160309270234` in run #51852773661 completed SUCCESS and logged `PostgreSQL acceptance: PASS`; the harness invokes `assertCrmInteractionReassignmentRace()` and `assertTaskStatusAuditAtomicity()`.
+- Local Admin auth proxy/UI job `160311510063` in run #51853472633 completed SUCCESS: 17 tests, 17 pass, 0 fail, 0 skipped.
+- On PR head `775bdbe22ad48b63382f93b52e6dcfc8c3ecd1b8`, committed source-tree run #51853472650 was still in progress at last check. No broad-suite result is claimed for this head.
+- No application code, route, permission, migration or test changed in this review. No tests removed, skipped, weakened or quarantined. No new defect was confirmed in the inspected active lead/task vertical slice.
+
+**Disposition**
+- Keep current active lead/task scope; do not broaden into lead lifecycle transitions or dormant workflow features.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G314 exit result: ACTIVE_LEAD_ASSIGNMENT_AND_TASK_PATHS_TRACED / POSTGRES_REASSIGNMENT_RACE_ACCEPTANCE_PASS_ON_PRIOR_CODE_EQUIVALENT_HEAD / AUTH_UI_17_OF_17_PASS / NO_NEW_ACTIVE_DEFECT_CONFIRMED / BROAD_CI_PENDING / PR219_DRAFT.**
+
+
+
+### G315 — exact-head-equivalent CI evidence after active lead/task trace (2026-12-26)
+
+**Run and source equivalence**
+- Workflow run #51853472650 tested PR head `775bdbe22ad48b63382f93b52e6dcfc8c3ecd1b8`. The subsequent G314 commit `a35f30d04f9eabd2ab5c4969f21da60e48e64f5f` changed only this Release Control document; application source, tests, dependencies and workflow files were unchanged. The results below therefore apply to the same executable source snapshot, but are not a fresh run on the G314 documentation commit.
+- Run #51853472650 completed with all three broad source-integrity/unit/build matrix jobs failing. Node 22.23.4 reported Event Core 81 failures and Local Admin 50 failures (150 tests, 98 pass, 50 fail, 2 existing skips). The broad failures remain visible; no test was removed, skipped, weakened or quarantined.
+
+**First-agency and security gates that passed**
+- First-agency CRM UI/BFF contract job `160311536048`: 4 tests, 4 pass, 0 fail, 0 skipped.
+- First-agency Chromium browser acceptance job `160311536349`: PASS; exercised manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task.
+- Event Core PostgreSQL 16 acceptance jobs `160311536448` (Node 22.23.4), `160311536447` (Node 24) and `160311536486` (Node 26): all SUCCESS; each logged `PostgreSQL acceptance: PASS`. This includes the canonical harness path containing the deterministic interaction/reassignment race and task-status audit atomicity assertions.
+- Agent provisioning focused tests job `160311536525` (Node 22.23.4): 32 tests, 32 pass, 0 fail, 0 skipped. The corresponding Node 24 and Node 26 jobs also completed SUCCESS.
+- Opaque session resolver PostgreSQL 16 jobs `160311536394` (Node 22.23.4), `160311536417` (Node 24), `160311536518` (Node 26): all SUCCESS; Node 22 reports 12 tests, 12 pass, 0 fail, 0 skipped.
+- Local Admin PostgreSQL 16 acceptance jobs `160311536386` (Node 22.23.4), `160311536461` (Node 24), `160311536404` (Node 26): all SUCCESS. Native Argon2id runtime jobs across Node 22/24/26 also SUCCESS.
+- Local Admin auth proxy/UI run #51853472633 remains green: job `160311510063`, 17/17 tests, 0 failures, 0 skipped.
+
+**Disposition**
+- The active first-agency lead/assignment/interaction/task slice has positive Chromium, HTTP/BFF, PostgreSQL and concurrency acceptance on the source-equivalent snapshot. This does not turn the entire repository matrix green or establish production readiness.
+- Keep the dormant generic Event Core contracts separate from the active MVP. Continue classifying the broad failures by actual reachability; do not hide them or expand scope solely for green CI.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G315 exit result: FIRST_AGENCY_UI_4_OF_4_PASS / CHROMIUM_PASS / EVENT_CORE_PG_3_NODE_VERSIONS_PASS / PROVISIONING_32_OF_32_PASS / AUTH_UI_17_OF_17_PASS / BROAD_MATRIX_3_NODE_JOBS_RED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+
+### G316 — contact-detail read boundary and named-action non-expansion (2026-12-26)
+
+**Current source trace**
+- `first-slice-crm-runtime.mjs` composes `createContactScopeRepository(pool)` and passes it into `createCrmHttpHandler`; `crm-http.mjs` therefore has an Event Core `GET /api/crm/contacts/:id` route in the INTERNAL candidate.
+- The handler resolves a trusted principal, validates the contact UUID and delegates to `getContactForAssignedLead`. The repository independently requires `active === true`, role `agent`, valid principal/contact UUIDs, and an `EXISTS` linked lead with `responsible_user_id = principal.userId`. Projection is limited to `id,name,phone,email,created_at,updated_at`.
+- The Local Admin BFF does not allowlist this route and current UI has no direct caller; the route is not a user-facing standalone contact workflow. Collection GET remains 404.
+
+**Owner-policy reconciliation**
+- D-08 permits agent contact details only when at least one linked lead is assigned to that agent; manager agency-wide lead access does not confer contact PII.
+- Gate A A-15/A-16 explicitly says the standalone contact route remains denied by the Local Admin BFF, has no current UI caller, and is not an additional Gate A acceptance requirement.
+- Gate A D-07 explicitly says the owner-approved D-05 named-action map does not define `task.read.visible`; do not invent that capability. The Gate A candidate-scope section also explicitly parks new `contact.read.via_assigned_lead`, `task.read.visible` and calendar action names pending explicit approval. The older D-05 draft table's OWNER-DECIDED scope wording is not, by itself, approval to add a named-action grant.
+- Current `authz.mjs` contains neither `contact.read.via_assigned_lead` nor `task.read.visible`; the contact HTTP handler does not call an action authorizer. This is a source-to-policy traceability gap on an Event-Core-only route, not proof of missing SQL record scope or a cross-agent disclosure. Do not add a new action key, expand BFF allowlisting, add UI, or change contact field projection without an explicit owner decision and bounded route/use-case approval.
+
+**Verification / disposition**
+- Contact repository tests and PostgreSQL scope assertions exist; this review did not execute them. The canonical prior PostgreSQL 16 acceptance evidence is recorded in G315; no new contact-specific runtime result is claimed here.
+- No application code, route, permission, migration, test or dependency changed. No test was removed, skipped, weakened or quarantined.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. D-03 remains owner decision. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G316 exit result: CONTACT_SQL_SCOPE_CONFIRMED / EVENT_CORE_ROUTE_NOT_BFF_EXPOSED / D08_CONTACT_VISIBILITY_DISTINGUISHED_FROM_NAMED_ACTION_GRANT / NO_PERMISSION_EXPANSION / NO_NEW_RUNTIME_EVIDENCE / PR219_DRAFT.**
+
+
+
+### G317 — local agent provisioning CLI conflicts with approved credential lifecycle boundaries (2026-12-26)
+
+**Evidence reviewed at PR #219 head `e6eaf5a7da0880c736f6a361c56592db0f49eb77`**
+- `apps/event-core/server/scripts/provision-local-agent.mjs` authenticates a principal accepted by `isManager()`, which returns true for both `manager` and `admin`; `createProvisioningPolicies()` therefore permits either role to provision, issue an activation token and deactivate an agent.
+- The same CLI prompts the operator for `New agent password (hidden)` and `Confirm agent password (hidden)`, then passes that password to `repository.activateAccount()`. Hidden terminal echo does not change the fact that the operator chooses and knows the employee's final password.
+- The CLI does restrict the target role to `agent`, requires loopback PostgreSQL, explicit local opt-in, an interactive TTY, fresh manager/admin password verification and a typed confirmation. Those controls do not resolve the policy conflicts below.
+
+**Controlling owner-approved requirements**
+- `docs/audits/KEY_OS_EMPLOYEE_ACCOUNT_LIFECYCLE_INTEGRATION_GAP_2026-12-11.md` §Owner-approved requirements says administrator provisioning and one-time employee activation; administrator-triggered reset must not let the administrator see the final password. Its security constraints state that only Event Core mutates credentials and the administrator must not choose or observe the employee's final password.
+- The same record leaves activation/reset token delivery and operator handoff open. The active Release Control keeps D-03 credential bootstrap/delivery details as an owner decision.
+- Therefore the current local CLI has two policy mismatches: manager-role provisioning is broader than administrator-only provisioning; operator-entered final employee password contradicts the separation requirement. Printing or handing out a raw activation token as a workaround would itself select an unresolved delivery/handoff model and is not authorized by this review.
+
+**Disposition**
+- Confirmed candidate defect / policy mismatch; not a runtime exploit finding. The CLI is local-only and no employee lifecycle HTTP/BFF/UI route is mounted.
+- Do not merge or mark provisioning accepted. Do not silently change the flow to email, temporary password, token display, or another handoff method. Keep the provisioning CLI behind the existing Draft PR and hold the final activation step until the owner resolves D-03 delivery/handoff.
+- A later bounded fix must enforce administrator-only provisioning and implement the owner's selected employee-controlled activation/handoff; add positive/negative tests for manager denial, admin allow, and proof the administrator cannot learn/set the employee's final password.
+- No application code, route, permission, migration, test or dependency changed in G317. No tests were removed, skipped, weakened or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G317 exit result: LOCAL_CLI_POLICY_MISMATCH_CONFIRMED / MANAGER_ROLE_OVERGRANTED / OPERATOR_KNOWS_FINAL_EMPLOYEE_PASSWORD / D03_HANDOFF_UNRESOLVED / NO_CODE_CHANGE / DO_NOT_ACCEPT_PROVISIONING / PR219_DRAFT.**
+
+
+
+### G318 — owner decision: administrator-issued temporary password with forced first-login change (2026-12-26)
+
+**Owner decision**
+- The owner selected the second proposed bootstrap model: the administrator issues a temporary password to the employee; at the employee's first successful sign-in, the employee must set their own permanent password before receiving normal application access.
+- The administrator may know/communicate the temporary credential only. The administrator must never choose, view, retrieve or learn the employee's permanent password.
+- This resolves the D-03 choice between email activation link and administrator-issued temporary password in favor of administrator handoff. Do not implement email activation as the initial bootstrap path.
+
+**Required implementation/security contract**
+- Temporary credentials must be generated by the system, not selected by the administrator; must be single-use, time-limited, stored only as a password hash, and excluded from logs, audit payloads, URLs, analytics and generic CRM data.
+- The provisioning UI/CLI may reveal the temporary credential to the authorized administrator only at issuance, with explicit one-time reveal semantics; it must not be retrievable later. The administrator hands it directly to the intended employee through an out-of-band channel. Record issuance and handoff metadata, never the secret itself.
+- First login with a temporary credential must not create a normal CRM session. It must create only a narrowly scoped password-change continuation, enforce the existing password policy (minimum 12 characters plus common/compromised-password block), atomically consume/rotate the temporary credential, and then establish the ordinary session only after successful password replacement.
+- A failed, expired, replayed or concurrently consumed temporary credential must fail closed. Offboarding, reset or re-provisioning must revoke outstanding temporary credentials and relevant sessions. Rate limiting, CSRF/Origin controls, audit, idempotency and no-secret logging remain mandatory.
+- Provisioning authorization is administrator-only. Manager and agent principals must be denied independently of UI visibility. The administrator must not be able to set the employee's final password.
+
+**Current implementation gap / next engineering slice**
+- The reviewed CLI currently accepts manager or admin, prompts the operator to choose the final employee password, and activates the account directly. It does not satisfy this decision and remains unaccepted.
+- The current login request contract accepts username/password only and issues a regular login result; no forced-first-login password-change state or restricted continuation is present in the inspected login runtime/HTTP path.
+- Next work is a bounded Event Core vertical slice: admin-only provisioning; CSPRNG temporary credential issuance with one-time display and expiry; schema/state transition; restricted first-login password-change flow; audit and session behavior; Local Admin admin-only UI; PostgreSQL race/rollback tests; Chromium acceptance. Credential writes remain exclusively in Event Core.
+- Before implementation, trace the existing activation-token schema/repository and migration chain to reuse safe primitives where possible; do not introduce a parallel credential store or mount a public activation/reset route. The implementation must preserve the owner's temporary-password decision and the permanent-password secrecy invariant.
+
+**Verification / release disposition**
+- This is an owner-approved product decision, not an implementation or test pass. No application code, route, permission, migration, test or dependency changed in G318.
+- G317's D-03 delivery-model hold is superseded by this decision; its findings about manager over-authorization and operator-selected permanent passwords remain valid defects to fix.
+- PR #219 remains Draft / Open / Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G318 exit result: D03_BOOTSTRAP_MODEL_SELECTED_TEMPORARY_PASSWORD / ADMINISTRATOR_HANDOFF / FORCED_PASSWORD_CHANGE_BEFORE_FULL_SESSION / ADMIN_ONLY_PROVISIONING / NO_CODE_CHANGE_YET / PR219_DRAFT.**
+
+
+### G319 — classify broad Local Admin source-contract failures against the active first-agency UI (2026-12-26)
+
+**Exact evidence**
+- Reviewed source-integrity/unit/build jobs 160314261494 and 160314261643 for PR #219 head 30b61b0c5294429ebdc2922a91b9b7db78bc296c. Both report the same Local Admin failure family; this is not a transient Node-version-specific failure.
+- The active candidate file apps/local-admin/public/app.js contains the compact first-agency UI/BFF client: lead workspace, assignment, tasks, buyer matching and real-estate catalog. It does not define the legacy finance workspace, calendar/showing editor, generic object-view/page-layout editors, related-lead navigation or marketing attribution UI asserted by the broad source-contract tests.
+- Concrete failures include loadMoreCrmFinance, loadCrmFinanceOverview, refreshCrmFinanceAfterMutation, openCrmRelatedLead, openShowingEditModal, saveCrmObjectView, loadCrmObjectRecord, finance account/transfer UI markers, and marketing UTM/campaign attribution markers. The test helper reads ../public/app.js directly and fails because those legacy symbols are absent from the current compact UI.
+- The showing-editor test also targets a modal/picker surface absent from the active first-agency UI. This does not establish a regression in the current lead/assignment/task/catalog UI.
+- These assertions are not Gate A requirements for the approved 10-agent MVP. Restoring dormant finance/calendar/marketing/generic-admin surfaces solely to satisfy these tests would widen product scope and create unapproved routes/UI.
+
+**Disposition**
+- Classify this bounded failure family as legacy UI source-contract drift against the current first-agency client, not as evidence of a defect in the active first-agency vertical slice.
+- Keep all tests visible and unchanged. Do not delete, skip, weaken, quarantine, or rewrite assertions to force green CI. Do not restore legacy UI or add dormant routes as a workaround.
+- Continue to require the focused first-agency CRM UI/BFF, Chromium, PostgreSQL and provisioning/credential acceptance gates. Broad Local Admin suite remains red and must not be reported as passing.
+- This classification does not cover the remaining Local Admin failures outside the identified legacy finance/calendar/object-view/marketing family; those require separate evidence and must not be blanket-classified.
+- No application code, route, permission, migration, test or dependency changed in G319. PR #219 remains Draft/Open/Unmerged; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G319 exit result: LEGACY_LOCAL_ADMIN_UI_CONTRACT_DRIFT_CONFIRMED / ACTIVE_FIRST_AGENCY_UI_SCOPE_DISTINGUISHED / NO_TESTS_CHANGED / BROAD_LOCAL_ADMIN_SUITE_STILL_RED / PR219_DRAFT.**
+
+
+### G320 — current source-tree CI failure classification and first-agency reachability check (2026-12-26)
+
+**Exact CI snapshot**
+- PR #219 head: `af5414ad384eef40eb46839959029f6986749caf`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Source-tree workflow run #51855208772. Source-integrity/unit/build jobs on Node 22.23.4, 24 and 26 report the same Event Core result: 834 tests, 760 pass, 74 fail, 0 skipped. The corresponding Local Admin suite reports 150 tests, 98 pass, 50 fail, 2 existing skips. Node 26 exact logs inspected; Node 24 counts independently confirmed. Do not reuse the older 81-failure Event Core count from prior run #51853852815.
+- First-agency CRM UI/BFF acceptance job `160317284445`: SUCCESS.
+- First-agency Chromium acceptance job `160317285007`: SUCCESS.
+- Event Core PostgreSQL 16 acceptance jobs `160317284746` (Node 26), `160317284984` (Node 24), `160317285048` (Node 22): SUCCESS.
+- Local Admin PostgreSQL 16 acceptance jobs `160317284957` (Node 26), `160317284977` (Node 24), `160317285222` (Node 22): Node 24 and Node 22 SUCCESS; Node 26 was still in progress at this review.
+- Provisioning focused tests `160317284624` (Node 24), `160317284697` (Node 22.23.4), `160317284734` (Node 26): SUCCESS.
+- Employee credential lifecycle/PostgreSQL browser job `160317284690` was still in progress at this review. No result is claimed until it completes.
+- Native Argon2id and opaque session resolver checks completed successfully on the reported Node versions.
+
+**Concrete source findings**
+- Event Core's 74 broad-suite failures are a mixture, not one cause. The exact Node 26 log includes failures in KPI-plan idempotency, attachment scan gate, calendar/showing property invariants, old catalog/global-search UI contracts, marketing spend/campaign contracts, generic object workspace and metadata, per-property showing feedback/outbox, workflow trigger outbox, booking-agent commission history, deal-document lifecycle, and related UI request-sequence tests.
+- The showing repository has a genuine invariant gap: `crm-calendar-event-repository.mjs` permits creating a showing with an empty property list and permits explicitly clearing the final linked property on update, while the tests require at least one linked property. G313 already established this repository is not composed by `first-slice-crm-runtime.mjs`; this remains a dormant-subsystem defect, not proof of an active first-agency route failure.
+- Per-property feedback source tests assert migration files `sql/063_calendar_event_property_feedback.sql` and `sql/064_workflow_outbox_property_feedback_events.sql`, HTTP routes, Local Admin wiring and runtime composition. At this head the named migration paths are absent and `first-slice-crm-runtime.mjs` does not instantiate `createCrmShowingFeedbackRepository`; the HTTP handler's constructor/route set likewise has no showing-feedback dependency. This is an incomplete feature/source-contract cluster, not a defect in the approved lead/assignment/task first-agency slice. Do not mount it or add migrations/routes/UI without explicit scope approval.
+- The remaining failures are not blanket-classified as legacy or harmless. Each server-side family must be checked for current runtime reachability and contract correctness before disposition. Existing test assertions remain visible.
+
+**Disposition**
+- Treat the focused first-agency UI/BFF, Chromium and PostgreSQL results as positive evidence for those tested paths only; do not infer whole-repository readiness.
+- Keep the 74 Event Core and 50 Local Admin broad failures visible. Do not delete, skip, weaken, quarantine or rewrite tests, and do not restore dormant modules merely to turn CI green.
+- Continue prioritizing the owner-approved 10-agent MVP and G318 temporary-password credential lifecycle. Keep the dormant showing feedback, generic object metadata, marketing, finance, booking commission and document lifecycle work out of the MVP unless separately approved.
+- No application code, route, permission, migration, test or dependency changed in G320. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G320 exit result: CURRENT_EVENT_CORE_BROAD_74_FAIL / LOCAL_ADMIN_BROAD_50_FAIL / FIRST_AGENCY_UI_BFF_PASS / CHROMIUM_PASS / PG_EVENT_CORE_PASS / PROVISIONING_FOCUSED_PASS / CREDENTIAL_LIFECYCLE_PENDING / DORMANT_FEATURES_NOT_PROMOTED / NO_TESTS_WEAKENED / PR219_DRAFT.**
+
+
+### G321 — local provisioning tightened to administrator-only (2026-12-26)
+
+- Replaced the local provisioning CLI's combined manager/admin authority with an explicit active-admin credential check. Managers can no longer authenticate to this operator flow.
+- Extracted a dedicated local provisioning policy factory: provisioning, activation-token issuance, password-reset-token issuance and agent deactivation all require actor role `admin` and target role `agent`. Repository transaction still locks/revalidates the actor and target; CLI still verifies the admin's Argon2id password before invoking the repository.
+- Added unit coverage for admin allow, manager deny across all four operations, and denial of non-agent target provisioning.
+- Updated operator prompts and failure labels to identify administrator authentication consistently.
+- Changes are limited to `employee-credential-authorization.mjs`, its unit tests, and `provision-local-agent.mjs`; no migration, HTTP route, UI or credential storage semantics changed.
+- **Important remaining gap:** this does not yet implement the owner-selected temporary-password lifecycle. The CLI still asks the operator to choose/confirm the employee password and uses the existing activation flow; it must not be treated as compliant or ready for employee provisioning until the generated temporary credential, mandatory first-login change, and no-full-session-before-change path are implemented end-to-end.
+- Exact PR head: `647d564f257f4a9fdff86e17229f61568bb93680`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR #219 remains Draft/Open/Unmerged; `main` unchanged.
+- `fetch_commit_workflow_runs` for this exact head returned no pull-request workflow runs. The new unit tests and CLI changes are therefore **not yet CI-verified**. Do not claim a test pass until a matching workflow/job is available.
+- No tests were removed, skipped, weakened or quarantined. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G321 exit result: LOCAL_PROVISIONING_ADMIN_ONLY_SOURCE_CHANGE / MANAGER_DENIED_BY_POLICY / NEW_UNIT_TESTS_NOT_CI_VERIFIED / TEMPORARY_PASSWORD_LIFECYCLE_STILL_BLOCKING / PR219_DRAFT.**
+
+
+### G322 — employee temporary credential and mandatory first-login activation wired end-to-end (2026-12-26)
+
+**Implementation**
+- Local provisioning remains strictly administrator-only. The CLI no longer prompts the administrator to choose or confirm the employee's permanent password and no longer calls `activateAccount`.
+- After provisioning an inactive agent credential record, the CLI issues a 256-bit random, single-use activation secret with a 10-minute expiry. The raw secret is printed once as the employee's temporary password; PostgreSQL stores only its SHA-256 digest. The administrator never receives or sets the employee's permanent password.
+- Event Core runtime now composes the existing credential repository over the same canonical PostgreSQL pool and Argon2id adapter used by login. Activation and password reset use the shared PostgreSQL login abuse limiter, keyed by a digest-derived token subject and trusted socket peer.
+- Event Core HTTP server mounts bounded `POST /api/auth/activate` and `POST /api/auth/password-reset` completion handlers with exact HTTPS Origin allowlist, JSON-only bodies, no-store responses and rate limiting.
+- Activation consumes the one-time secret and writes the employee-selected permanent Argon2id password atomically. The completion handler does not issue a session or set session cookies. Until activation, the account has no password hash and ordinary login cannot create a session. The employee must then sign in using the permanent password.
+- Local Admin BFF now explicitly allowlists activation and password-reset POSTs. The login screen has a first-login form for temporary secret, new permanent password and confirmation. The secret is kept only in the page/form memory, is not persisted to localStorage/sessionStorage, and successful activation returns to the ordinary login form rather than opening the CRM.
+- No new credential table or migration was added; the existing one-time-token repository and migration 014 remain canonical.
+
+**Verification evidence**
+- Local Admin authentication UI/BFF workflow run `51856644002`, job `160321743716`: SUCCESS. Log confirms 18 tests, 18 passed, 0 failed, 0 skipped; includes the activation BFF route and public same-origin proxy contract.
+- Event Core committed source-tree CI run `51856643995` is still PENDING at this checkpoint. The PostgreSQL HTTP acceptance was extended to assert that the temporary secret fails ordinary login with no session cookie, activation succeeds with no session cookie, replay is rejected, and only the employee's newly chosen permanent password creates a normal session. This PostgreSQL acceptance is not yet claimed as passed.
+- New Local Admin UI, BFF and Event Core unit/HTTP test source is present. Do not claim those tests passed until the matching source-tree workflow completes and its job logs are inspected.
+- No tests were removed, skipped, weakened or quarantined. No production migration or deployment was performed.
+
+**Scope and status**
+- Owner-selected D-03 temporary-password policy is implemented as an opaque one-time activation secret rather than a reusable login password: the secret is accepted only by the activation endpoint and cannot establish an ordinary session.
+- PR #219 head: `df18133afb63531177b4d18151b520426095eef7`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G322 exit result: ADMIN_ONLY_PROVISIONING / TEMP_SECRET_HASH_ONLY_SINGLE_USE_10M / EMPLOYEE_SET_PERMANENT_PASSWORD / ACTIVATION_NO_SESSION / LOGIN_AFTER_ACTIVATION_ONLY / LOCAL_ADMIN_CI_18_PASS / EVENT_CORE_SOURCE_TREE_CI_PENDING / PR219_DRAFT.**
+
+
+### G323 — correction to G322 CI state (2026-12-26)
+
+- The Local Admin workflow `51856644002` completed SUCCESS; job `160321743716` reports 18 tests passed, 0 failed, 0 skipped.
+- The Event Core committed source-tree workflow `51856643995` is no longer pending: GitHub reports `completed / cancelled`. The workflow job listing is empty; no job started and no test result was produced. The cancellation cause is not established by the available run record, so it is not attributed to quota, code or a test failure.
+- Consequently the new Event Core runtime, CLI, HTTP-server and PostgreSQL end-to-end acceptance tests remain **NOT CI-VERIFIED**. In particular, the new PostgreSQL assertions for pre-activation login denial, activation without a session, token replay rejection and post-activation login have not been executed in this run.
+- G322 implementation remains in source. No tests were removed, skipped, weakened or quarantined. No new Actions run was dispatched from this chat.
+- Current PR #219 head: `c8b89269023c882d06e9bf0b9cae938a531149cd`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G323 exit result: LOCAL_ADMIN_18_PASS / EVENT_CORE_WORKFLOW_CANCELLED_BEFORE_JOBS / POSTGRES_ACTIVATION_ACCEPTANCE_NOT_RUN / NO_TEST_RESULT_INFERRED / PR219_DRAFT.**
+
+
+### G324 — repair stale marketing UI contract in the first-slice Local Admin test suite (2026-12-26)
+
+- The newly completed source-tree CI matrix exposed a failing Local Admin test, `marketing-attribution-ui-contract.test.mjs`, on Node 22, 24 and 26. The assertion expected legacy marketing/UTM UI elements in `public/app.js`; the current first-agency authenticated workspace intentionally does not include that deferred analytics screen.
+- This was a test-to-product-scope mismatch, not a provisioning/runtime regression. The active UI had already moved to the first-slice Event Core workspace; the older marketing UI assertions were left behind.
+- Reworked the test without skipping or removing it: it now asserts that deferred marketing controls and campaign-financial UI are absent from the active first-slice workspace, while the separate Event Core marketing analytics repository remains present and keeps source/channel observations distinct from UTM campaign observations.
+- The test remains in the normal Local Admin `npm test` suite. No test skip, quarantine, deletion, or CI filter was introduced.
+- The repair commit is `ef962c5b9316f535951e061c6410c0e1aedb5004`. Its CI verification is pending; do not claim the test is fixed until a matching workflow job completes successfully.
+- The broader source-tree workflow also reported unrelated aggregate failures in the Local Admin suite; inspect the next complete logs after this targeted correction before treating the suite as green.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G324 exit result: STALE_LEGACY_UI_ASSERTIONS_RESCOPED_TO_FIRST_SLICE / TEST_RETAINED_AND_EXECUTED / BACKEND_ANALYTICS_REPOSITORY_PRESERVED / CI_REVERIFICATION_PENDING / PR219_DRAFT.**
+
+
+### G325 — verification of G324 repair and broader CI findings (2026-12-26)
+
+- The corrected marketing UI contract test passed in the full source-tree workflow on Node 22.23.4, 24 and 26. The replacement assertions ran normally; no skip/filter was added.
+- Focused agent-provisioning tests passed on Node 22.23.4, 24 and 26.
+- Native Argon2id runtime tests passed on Node 22.23.4, 24 and 26.
+- Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26.
+- Local Admin PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26.
+- Opaque session resolver unit/PostgreSQL checks passed on Node 22.23.4, 24 and 26.
+- First-agency CRM UI/BFF contract acceptance and Chromium browser acceptance passed.
+- The full source-tree jobs still fail on all three Node matrix entries. They reveal a larger candidate-suite consistency problem beyond G324: Event Core tests reference migration files absent at the expected active `server/sql/` paths (for example 058 and 074), while a number of source/UI contracts still expect legacy finance, calendar, catalogue, object-workspace and other screens not present in the current first-slice Local Admin UI. These failures are not suppressed or reclassified as passes.
+- Employee credential lifecycle + real PostgreSQL browser acceptance is still running at this checkpoint; its result is not yet known.
+- Therefore G324 is verified as fixed, but the complete source-tree test suite is **NOT GREEN** and release readiness remains blocked. No tests were removed, skipped, weakened or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged.
+
+**G325 exit result: G324_MARKETING_CONTRACT_PASS_NODE22_24_26 / PROVISIONING_FOCUSED_PASS_NODE22_24_26 / POSTGRES_ACCEPTANCE_PASS_NODE22_24_26 / ARGON2_RUNTIME_PASS_NODE22_24_26 / FULL_SOURCE_TREE_SUITE_STILL_FAILING / EMPLOYEE_CREDENTIAL_BROWSER_ACCEPTANCE_PENDING / PR219_DRAFT.**
+
+
+### G326 — employee provisioning PostgreSQL + Chromium acceptance passes after test-contract repair (2026-12-26)
+
+- The previous acceptance attempt exposed that its PTY driver still sent the retired manager/permanent-password prompt sequence. Updated the test harness to exercise the approved administrator-only CLI and capture the one-time temporary activation secret without writing it to CI logs.
+- The acceptance now activates each provisioned agent through the public credential-completion handler using an employee-chosen permanent password. It verifies that a rejected password-policy attempt does not consume the activation token, a valid retry succeeds, and replay after successful activation is rejected.
+- The replay assertion is intentionally performed once in the shared test client window. The production login/credential rate-limit configuration was not changed or relaxed.
+- GitHub Actions run `51857971399`, employee credential lifecycle and PostgreSQL browser job `160326015643`: **SUCCESS**. Logs explicitly confirm:
+  - credential lifecycle, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding;
+  - Chromium manager-to-agent journey against the real Event Core HTTP server and isolated PostgreSQL 16 schema;
+  - former-assignee interaction denial produced no interaction, task or audit rows;
+  - ten agents provisioned through the admin-only CLI and activated through the employee-owned first-password flow;
+  - agent login, server session, principal resolution, CSRF, manager assignment, assigned-agent visibility, interaction and self-assigned follow-up task;
+  - password-policy fail-closed retry and no secret disclosure.
+- In the same run, focused provisioning tests passed on Node 22.23.4, 24 and 26; Event Core and Local Admin PostgreSQL 16 acceptance passed on all three; opaque-session PostgreSQL/unit checks and native Argon2id checks passed on all three; first-agency UI/BFF contracts and Chromium browser acceptance passed.
+- The full source-integrity/unit/build matrix remains **FAILED** on Node 22.23.4, 24 and 26. The remaining failures are in broad legacy Event Core/Local Admin unit and source-contract suites (including deferred finance, page-layout, object-workspace and other legacy UI contracts, plus Event Core missing/obsolete migration-path expectations). These are not treated as passing and are not suppressed, skipped, weakened or quarantined. Continue resolving the remaining suite against the approved first-slice scope without restoring deferred runtime surfaces merely to satisfy stale assertions.
+- PR #219 head: `db22f3a192fd578b0cdd91cda71c73becd77880b`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G326 exit result: ADMIN_ONLY_PROVISIONING_CLI_PASS / TEMP_TOKEN_ACTIVATION_AND_RETRY_PASS / TOKEN_REPLAY_DENIED / 10_AGENT_POSTGRES_BROWSER_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_UNIT_CONTRACT_MATRIX_STILL_FAILED / PR219_DRAFT.**
+
+
+### G327 — broad CI failure triage and first-slice UI integration gap (2026-12-26)
+
+- Re-read the complete Source integrity / unit / build job logs for run `51857971399` rather than treating the Local Admin failure list as the whole result.
+- On Node 22.23.4, the Event Core server unit suite reports **74 failing subtests/files**; the Local Admin suite reports **48 failing subtests**. The same broad-matrix failure is present on Node 24 and Node 26. These failures remain visible; no test was removed, skipped, weakened, filtered or quarantined.
+- Event Core failures group predominantly into deferred/legacy domains: attachment scanning, calendar/showings, marketing spend/campaigns, object workspace/capability metadata, saved filters, per-property feedback, widget aggregation, workflow/outbox, booking/deal documents and financial evidence. The first-slice authentication/provisioning, lead-scope, assignment, interaction/task, and CRM HTTP contract tests are not in the reported failing-name set. Do not infer that every Event Core subsystem is broken from this aggregate count; retain individual test-level diagnosis.
+- Local Admin failures are source-contract tests for the former full CRM UI: lead-value and analytics loaders, attachments/document workspaces, object workspace, calendar, finance, page-layout and other workspace state. Current `apps/local-admin/public/index.html` still labels the main app shell as a synthetic demo stand and explicitly says working CRM sections are a future integration step. Current `public/app.js` is the demo dashboard and does not contain the CRM workspace loaders/panels those contracts expect.
+- Therefore the Local Admin failures cannot safely be dismissed as irrelevant stale tests without a scope decision. More importantly, the actual authenticated CRM UI is not yet integrated. The passing Chromium job validates the committed server/BFF journey and first-slice browser acceptance harness; it does **not** establish that the normal Local Admin screen is a usable CRM workspace.
+- First-slice backend foundation remains verified: role-scoped lead reads, manager assignment, agent interaction + self-assigned follow-up task, scoped task status transition, session/CSRF boundaries, admin-only provisioning and employee-owned activation. The PostgreSQL 16 acceptance and focused provisioning matrix passed on Node 22/24/26; Local Admin auth/BFF contract acceptance passed.
+- **Next implementation priority:** connect a real authenticated first-slice Local Admin workspace to the existing Event Core APIs, beginning with role-aware lead list/detail, agent tasks and permitted interaction/follow-up, plus manager assignment. Keep the synthetic JSON demo isolated to explicit demo mode. Do not restore finance, calendar, object-workspace, marketing, workflow, attachment-review or other deferred modules merely to turn the broad legacy matrix green.
+- Do not change test scripts to hide the 122 failures. As the first-slice UI is implemented, add/retain focused contracts for each shipped screen and resolve genuine first-slice failures independently from deferred-domain failures.
+- PR #219 at time of this entry: `2ea1a27bc5bf0a6a6f0cfe6f55d524efccb1ee52`; base `72a5102943efe884ea0528a8b697bed54ad03550`; Draft/Open/Unmerged. `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G327 exit result: BROAD_MATRIX_74_EVENT_CORE_FAILURES / 48_LOCAL_ADMIN_FAILURES / FIRST_SLICE_BACKEND_ACCEPTANCE_PASS / AUTHENTICATED_CRM_UI_NOT_YET_INTEGRATED / MVP_NOT_READY / PR219_DRAFT.**
+
+
+### G328 — authenticated first-slice CRM workspace integration (2026-12-26)
+
+- Implemented and mounted a real authenticated Local Admin workspace in `apps/local-admin/public/crm-ui.js` and `crm.css`; `index.html` loads both assets and provides a dedicated `#crmWorkspace` root. Successful login/session restoration reveals this workspace and keeps the synthetic `.app-shell` hidden. Logout/session clear hides the workspace.
+- Agent workspace: role-scoped lead list/detail from `GET /api/crm/leads` and `GET /api/crm/leads/:id`; agent-only contact fields are rendered from the scoped lead response (`contact_name/phone/email`) and are not requested through a nonexistent contact-detail route. Agent task list from `GET /api/crm/tasks`; task completion via the existing `PATCH /api/crm/tasks/:id/status` endpoint. Interaction form posts a server-derived employee-owned follow-up task through `POST /api/crm/leads/:id/interactions`, with idempotency key and CSRF.
+- Manager workspace: agency lead list/detail; reassignment preview and manager-only agent directory; assignment POST uses expected current assignee/version and request ID. Reassignment is deliberately blocked in the UI when open tasks exist because a task-handoff UI/contract has not yet been implemented; this avoids silently orphaning tasks.
+- BFF routes were checked against the actual explicit CRM allowlist; frontend no longer calls unsupported `/api/crm/contacts/:id`. Contact details are shown only for agent role, based on the server's assigned-lead query projection. Manager view does not display agent-only contact data.
+- Added `tests/crm-ui-contract.test.mjs` covering authenticated workspace mount, role-aware data paths, agent contact projection, idempotent interaction/follow-up, manager task-handoff safety, task completion and output escaping. This contract suite has **not yet been executed by CI**; the latest push commit did not have a check run at inspection time. Do not mark the UI as tested or acceptance-passed until logs are available.
+- The previous G327 statement that the authenticated CRM UI had not been integrated is superseded by this implementation. It was correct at G327's snapshot but is no longer the current state. The earlier broad CI evidence (74 Event Core and 48 Local Admin failures on the observed Node 22 run) remains historical and unmodified; no tests were skipped or weakened. The full broad matrix remains not green and requires a fresh run against the current head.
+- Remaining first-slice UI limitations: no create-lead form, no task-handoff workflow for reassignment with open tasks, no manager dashboard/agent workload metrics, no interaction timeline/history panel, no edit of lead qualification/status, and no integration of deferred finance/calendar/object workspace/marketing/attachments. These are not represented as delivered.
+- Current PR head before this Release Control update: `510827f597780fc67f5737e58e86c56027a797c4`; base `72a5102943efe884ea0528a8b697bed54ad03550`; Draft/Open/Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G328 exit result: AUTHENTICATED_FIRST_SLICE_CRM_UI_IMPLEMENTED / CONTRACT_TEST_ADDED_NOT_YET_CI_VERIFIED / FULL_BROAD_MATRIX_NOT_GREEN / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+### G329 — CRM browser acceptance failure triage and first-slice UI correction (2026-12-26)
+
+- Inspected all failed jobs in source-tree workflow run `51920835399` for PR head `7df7f3acdcf1db2a430a36aade1bda839ab7fbe2`. The run completed **FAILURE**; no failures are reclassified as passes.
+- Focused employee provisioning tests passed on Node 22.23.4, 24 and 26. Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, opaque-session resolver checks and native Argon2id checks also passed across the Node matrix.
+- The credential lifecycle/PostgreSQL job completed the CLI and credential lifecycle assertions successfully, including immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding. Its later Chromium browser phase failed while waiting for the old UI heading.
+- The first-agency Chromium job also failed because the browser harness still expected a retired workspace heading and legacy manager assignment controls. The current UI uses a lead list/detail view, an explicit assignment-preview step and a task navigation view.
+- The UI source review found a genuine first-slice defect: lead detail rendering referenced an undeclared `contact` variable. This is corrected to render the scoped lead projection directly. Manager lead labels are also now role-aware and do not use contact identity; agent labels may use the contact name.
+- The BFF integration test was still requesting `/api/crm/contacts/:id`, while the shipped first-slice UI and BFF allowlist use the scoped `GET /api/crm/leads/:id` detail projection. The test now verifies the supported lead-detail route rather than requiring an unsupported endpoint.
+- Updated the Chromium fixture to exercise the actual UI contract: manager opens a lead, previews assignment, selects an agent and submits; agent opens the assigned lead, sees contact fields, records an interaction, then verifies the follow-up in My Tasks. The UI contract test is now included in the focused CRM UI/BFF CI command.
+- Follow-up commits: `19afe7b249e91566b6f1b91b4d1bf43ee8079021` (undefined contact reference), `20878855e5eaf6fe6d5ce96b1e0befd27164d2ed` (browser flow aligned), `691a403bae402f8e88b73d3852660d6ff31add0d` (BFF scoped lead-detail contract), `2841cf2997258ce129f2181f8e71eaf5dbf21780` (manager contact-identity boundary), `2bfa73049e35fb830f9933a19eb093eec6ba7d82` (manager browser assertion), `6043d4333d886f2a4d2ad42a0f269d53ef899f70` (contract guard), and `71bce556a46ec93185c7f8e904b860298df1363b` (focused CI includes CRM UI contract).
+- New workflow run `51921561208` was created for the corrected code. At this checkpoint GitHub reported it pending with no jobs listed. No test result is claimed for these corrections until its jobs and logs are inspected.
+- Broad Event Core and Local Admin source/unit suites remain failed on the previous run. Examples include tests referencing absent active-path migration files (058/074), stale catalogue/calendar contracts and deferred legacy UI surfaces. These remain visible; no tests were removed, skipped, weakened, filtered or quarantined.
+- PR #219 snapshot before this Release Control update: `71bce556a46ec93185c7f8e904b860298df1363b`; base remains `72a5102943efe884ea0528a8b697bed54ad03550`. PR remains Draft/Open/Unmerged; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G329 exit result: PROVISIONING_AND_POSTGRES_MATRIX_PASS / CRM_UI_RUNTIME_DEFECT_FIXED_IN_SOURCE / BFF_AND_BROWSER_ACCEPTANCE_HARNESS_ALIGNED / REVERIFICATION_PENDING_RUN_51921561208 / BROAD_MATRIX_NOT_GREEN / PR219_DRAFT.**
+
+
+### G330 — first-agency browser acceptance, assignment validation and legacy-handler isolation (2026-12-26)
+
+- Re-read the failed browser and PostgreSQL acceptance logs from the latest attempts and corrected the actual causes rather than relaxing the assertions.
+- Initial manager assignment previously failed when the first-slice UI sent an empty reason string. lead-assignment-repository.mjs now normalizes an omitted or empty reason to the empty default; the domain rule still requires a non-empty reason when changing an existing assignee. The existing successful initial-assignment repository test now explicitly covers an empty reason.
+- Browser acceptance selectors were scoped to #crmWorkspace / #crmMain to avoid matching duplicate IDs and controls inside the hidden legacy demo shell. The browser test now asserts the real 201 creation response for initial assignment. The PostgreSQL browser journey now fills the required reason for the second reassignment and verifies the persisted assignee before checking that the former agent loses access.
+- The PostgreSQL browser journey reached teardown and exposed duplicate context cleanup, including an undefined intakeAgentContext. Removed the duplicate cleanup statements; no acceptance steps were removed.
+- The Chromium browser run exposed a real integration defect: the legacy app.js document-level interaction submit handler also processed the new first-slice form because both used crmInteractionForm. That produced an invalid /api/crm/leads/undefined/interactions request. The legacy handler is now explicitly scoped to forms inside .app-shell; the CRM UI contract suite verifies this isolation. The browser harness records failed response URLs rather than suppressing 404s.
+- GitHub Actions run 51925414840 on PR head 06d3e97cdf96c2fa12905c0dd28af165de80bb31:
+  - First-agency CRM UI/BFF contract acceptance: SUCCESS (160542165734).
+  - First-agency Chromium browser acceptance: SUCCESS (160542165489); logs confirm manager login, restricted contact-data view, lead assignment, agent login, interaction and follow-up task.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: SUCCESS (160542165720); logs confirm all 10 agents provisioned/activated, manager assignment, assigned-agent visibility, interaction/task persistence, former-assignee denial with no interaction/task/audit rows, and successful logout/session revocation.
+  - Agent provisioning focused tests, Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, opaque-session PostgreSQL/unit tests and native Argon2id runtime tests: SUCCESS across Node 22.23.4, 24 and 26.
+  - The three full source-integrity/unit/build jobs remain FAILED. Event Core reports 74 failures out of 837 tests (763 passed); Local Admin reports 48 failures out of 160 tests (110 passed). The recurring failures include missing migration files in active server/sql paths (058, 074, 057, 063, 065, 040, 028, 026), missing CRM_RECORD_QUERY_CAPABILITIES / CRM_RECORD_QUERY_FIELDS exports, and legacy calendar/catalogue/finance/object-workspace/page-layout/workflow contracts. These remain visible and are not classified as passes.
+- No tests were removed, skipped, weakened, filtered or quarantined. No deferred runtime surfaces were restored to satisfy unrelated legacy contracts.
+- PR #219 head at this entry: 06d3e97cdf96c2fa12905c0dd28af165de80bb31; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G330 exit result: INITIAL_ASSIGNMENT_EMPTY_REASON_FIXED / FIRST_SLICE_BROWSER_AND_POSTGRES_ACCEPTANCE_PASS / LEGACY_DEMO_HANDLER_ISOLATED / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_74_EVENT_CORE_PLUS_48_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
+
+
+### G331 — manager manual lead creation in the first-slice CRM (2026-12-26)
+
+- Added a manager-only “Добавить лид” form to the authenticated CRM lead list. The form collects contact name, phone or email, source, channel and interest/request. Agents do not receive the create control or form.
+- The form posts to the existing POST /api/crm/leads Event Core route through the already allowlisted same-origin BFF. It sends a purchase request with a per-submission requestId, CSRF protection, no-store/same-origin fetch semantics and browser-memory-only state. The request ID is retained across an ambiguous retry and reset when the user edits the payload.
+- The backend remains authoritative: manager role and lead.create authorization, mutation verification, payload validation, contact phone/email validation, identity-conflict rejection, and idempotent submission are enforced server-side. The UI explains that an existing contact must be reviewed and is never silently merged.
+- After successful creation, the lead list reloads and shows the new record. The manager list projection still excludes contact phone/email; unassigned manually created leads remain invisible to agents until assigned.
+- Added CRM UI contract coverage for manager-only visibility, payload shape, phone/email requirement, idempotency key and identity-conflict messaging. Extended the mock Chromium journey to create a lead and verify it is not visible to an agent. Extended the real PostgreSQL 16 browser journey to create a lead through the UI and verify its persisted manager-list projection.
+- GitHub Actions run 51926106867 on PR head c6d1c3bb81c0eb5c7ac5e658190c27f7ab226b3c:
+  - First-agency CRM UI/BFF contract acceptance: **SUCCESS** (160544537713).
+  - First-agency Chromium browser acceptance: **SUCCESS** (160544538036), including manager lead creation, manager contact-data restriction, lead assignment, agent login, interaction and follow-up task.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **SUCCESS** (160544538108), including the manager-created lead persisted in PostgreSQL 16, 10-agent provisioning/activation, manager assignment, assigned-agent visibility, interaction/task persistence, former-assignee denial without side-effect rows, logout/session revocation and secret non-disclosure.
+  - Focused provisioning, Event Core/Local Admin PostgreSQL 16 acceptance, opaque-session and native Argon2id checks: **SUCCESS** across Node 22.23.4, 24 and 26.
+  - All 18 non-broad-suite jobs succeeded. The three full source-integrity/unit/build jobs remain **FAILED**; the current run retains the known 74 Event Core / 48 Local Admin broad-suite failures described in G330. No tests were removed, skipped, weakened, filtered or quarantined.
+- First-slice UI limitations still outstanding: safe task handoff for reassignment with open tasks, interaction timeline/history, lead qualification/status editing and manager workload views. Deferred finance/calendar/object-workspace/marketing/attachments remain out of first-slice scope.
+- PR #219 head at this entry: c6d1c3bb81c0eb5c7ac5e658190c27f7ab226b3c; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G331 exit result: MANAGER_MANUAL_LEAD_CREATE_IMPLEMENTED / POSTGRESQL_AND_CHROMIUM_ACCEPTANCE_PASS / AGENT_SCOPE_AND_CONTACT_PRIVACY_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_74_EVENT_CORE_PLUS_48_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
+
+
+### G332 — broad-suite source alignment and calendar showing invariants (2026-12-26)
+
+- Re-read the actual Node 22.23.4 source-tree CI logs. The broad Event Core failures include test-fixture contract mismatches and source tests resolving deliberately deferred migrations from the active `sql/` directory instead of their canonical `sql/deferred/pr151` / `pr154` locations.
+- Corrected the Agent KPI repository unit-test pool fixture to satisfy the repository's documented transaction-capable pool contract (`connect` and `query`). No production guard was relaxed.
+- Updated static migration-source tests for migrations 040, 057, 058, 063, 065 and 074 to read their canonical deferred paths. Updated the deal assignment/finance source contract to resolve deferred migrations 026 and 028. Deferred migrations remain outside the active migration runner and were not promoted into the first-release schema.
+- Calendar showing repository now rejects creation of a showing without at least one canonical property and rejects an update that explicitly removes the final linked property. This preserves the invariant that a showing is an actual property visit, not an unbound calendar appointment.
+- Updated calendar repository fixtures to match the current canonical property-ID lookup query and verify that identity validation does not read availability/status, lock inventory rows or enforce overlap.
+- Registered the two implemented per-property feedback audit event types in the canonical workflow trigger registry. Their database allowlist extension remains in deferred migration 064; the migration was not moved into the active schema.
+- Changes are committed on `feat/agent-provisioning-clean-main`; latest known commit at this entry is `f1d02db24924e96b5ab33c88b35ae1952d461362`. GitHub Actions source-tree run `51927130789` was pending with no jobs listed at last inspection; the Local Admin auth/UI workflow `51927130833` completed successfully. Therefore none of the new broad-suite corrections is yet CI-verified.
+- Remaining broad-suite failures in the last completed source-tree run include unfinished/deferred catalogue navigation, marketing spend/expense allocation, object workspace/filter tree, workflow execution/outbox contracts, and legacy Local Admin request-sequence tests. These have not been relabelled as passes or suppressed. No tests were removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G332 exit result: KPI_TEST_FIXTURE_ALIGNED / DEFERRED_MIGRATION_SOURCE_PATHS_ALIGNED / SHOWING_PROPERTY_INVARIANT_ENFORCED / FEEDBACK_TRIGGER_TYPES_REGISTERED / CI_REVERIFICATION_PENDING / BROAD_MATRIX_NOT_GREEN / PR219_DRAFT.**
+
+
+### G333 — active lead-list pagination race guard and broad-suite re-verification (2026-12-26)
+
+- Fixed a real first-slice UI race in crmLoadLeads: each request now receives a monotonically increasing sequence. A stale response cannot overwrite a newer lead list or keyset cursor, and a stale rejection cannot surface as the current view's error. The existing limit-50 keyset cursor and append semantics remain unchanged.
+- Replaced the legacy pagination source assertion that inspected the old app.js grouping/saved-view loader with a contract against the active crm-ui.js loader. Coverage checks request sequencing, keyset cursor capture, append behavior, stale-response rejection and stale-error suppression. This preserves a regression test for the live MVP implementation rather than asserting an inactive UI.
+- GitHub Actions run 51926745560 verified the pagination contract on Node 22.23.4, 24 and 26. The Node 22 log explicitly reports the test as passing; Node 24 and 26 logs also report it passing.
+- Subsequent broad-suite re-verification run 51927323598 on the current PR branch:
+  - First-agency CRM UI/BFF contract acceptance: **SUCCESS**.
+  - First-agency Chromium browser acceptance: **SUCCESS**.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **SUCCESS**.
+  - All focused provisioning, PostgreSQL acceptance, opaque-session and native Argon2id jobs: **SUCCESS**.
+  - Broad Event Core suite improved from 74/837 failures to 70/850 (780 passed); broad Local Admin suite remains 47/161 failures (112 passed). Remaining failures are in deferred calendar/attachment scanning, catalogue navigation, marketing/finance, object-capability/workspace, workflow/outbox, booking/document and legacy UI subsystems. They are not active first-slice lead/task/agent acceptance failures.
+- G332 changes were re-verified in run 51927323598; migration files referenced by deferred source tests remain in their canonical deferred directories and are not promoted into the active migration runner. No test was removed, skipped, weakened, filtered or quarantined.
+- PR #219 current head at this entry: c95afb988d4956e65a48c8484db0bf5a3108be86; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G333 exit result: ACTIVE_LEAD_PAGINATION_RACE_FIXED / CURRENT_CRM_UI_CONTRACT_PASS / CHROMIUM_AND_POSTGRESQL_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_MATRIX_70_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES / PR219_DRAFT.**
+
+
+### G334 — atomic task handoff and assigned-agent interaction timeline (2026-12-26)
+
+- Replaced the previous manager-side block on reassignment with an explicit handoff form. The manager chooses a new lead assignee, provides a reason for reassignment, and selects an active recipient for every open task. The UI sends task ID, expected current assignee, expected task version and new assignee in the same assignment command. The existing Event Core assignment runtime remains authoritative and commits lead/task changes transactionally; a missing recipient, stale version or invalid target fails closed.
+- The first-slice UI preserves the safety boundary: it never silently moves or strands an open task. The manager can keep a task with its current active agent or hand it to another active agent. The form refreshes the preview when the manager needs to retry against changed state.
+- Added assigned-agent interaction history to the lead detail. GET /api/crm/leads/{leadId}/interactions accepts only a bounded limit (1–100); the BFF explicitly allows GET with the limit query. Event Core requires the agent role and the existing lead.read.assigned action scoped to the lead. The repository takes a FOR SHARE lock on the lead, rechecks active-user and current-assignee state, and only then reads the latest interactions. A former assignee receives 404; managers receive 403 and no interaction notes.
+- The interaction timeline is rendered only in the assigned agent's lead detail. It shows channel, direction, timestamp, outcome and notes with HTML escaping. It refreshes after a successful interaction. Manager lead detail does not render the timeline, avoiding disclosure of free-text notes to managers.
+- Added repository tests for lead-row locking, active/current-assignee checks, former-assignee denial and limit validation; HTTP tests for lead.read.assigned enforcement, manager denial and fail-before-repository behavior; BFF tests for the bounded GET route; UI contract tests for timeline scope and explicit task handoff.
+- Extended the real PostgreSQL 16 browser journey: the manager hands an open follow-up task from the old agent to the new agent in the same reassignment transaction; the old agent loses both lead and task access and receives 404 for interaction history; the new agent sees the inherited interaction history and task, completes the task, and the completed state survives reload. The same journey checks manager history denial (403).
+- GitHub Actions run 51928193095 on PR head b14ba95c06c4095efa508cc8bdeea2610df25771:
+  - First-agency CRM UI/BFF contract acceptance: **SUCCESS** (160550946238).
+  - First-agency Chromium browser acceptance: **SUCCESS** (160550946537).
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **SUCCESS** (160550946528), including 10-agent provisioning, real manager lead creation, atomic open-task handoff, assigned-agent history read, manager/former-agent history denial, task completion, session revocation and no side effects on denied former-agent interaction.
+  - Focused provisioning, PostgreSQL 16 acceptance, opaque-session and native Argon2id checks: **SUCCESS** across Node 22.23.4, 24 and 26; all 18 non-broad-suite jobs succeeded.
+  - The three full source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4, 24 and 26. The Node 22.23.4 logs now report 70 Event Core failures out of 854 tests (784 passed) and 47 Local Admin failures out of 163 tests (114 passed), improved from G331's 74/48 snapshot after concurrent broad-suite corrections. These failures remain visible; no tests were removed, skipped, weakened, filtered or quarantined.
+- Interaction history is intentionally agent-only in this slice; managers cannot read free-text interaction notes. History currently returns up to 100 newest entries; pagination is not yet implemented.
+- Remaining first-slice UI work: lead qualification/status editing and manager workload views. Deferred finance/calendar/object-workspace/marketing/attachments remain out of first-slice scope.
+- PR #219 head at this entry: b14ba95c06c4095efa508cc8bdeea2610df25771; base remains 72a5102943efe884ea0528a8b697bed54ad03550. PR remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G334 exit result: ATOMIC_OPEN_TASK_HANDOFF_IMPLEMENTED / ASSIGNED_AGENT_INTERACTION_HISTORY_IMPLEMENTED / MANAGER_AND_FORMER_AGENT_HISTORY_DENIED / POSTGRESQL_AND_CHROMIUM_ACCEPTANCE_PASS / FOCUSED_MATRIX_NODE22_24_26_PASS / BROAD_SOURCE_TREE_STILL_FAILED_70_EVENT_CORE_PLUS_47_LOCAL_ADMIN_ON_NODE22 / PR219_DRAFT.**
+
+
+## G335 — 2026-12-26 — first-agency browser acceptance restored; broad suites remain red
+
+**Verified PR head:** `97bea08d70fcf6bf705af3cbaf21ffeabea1ce39` (base `72a5102943efe884ea0528a8b697bed54ad03550`). This entry records GitHub Actions run #51929690528 and integration audit #51929690577.
+
+- First-agency Chromium browser acceptance: **PASS** (job 160555650629). The manager-to-agent journey completed after narrowing the workload-to-leads navigation locator to `.crm-nav-item[data-crm-view="leads"]`; the previous selector matched three controls and failed Playwright strict mode.
+- Employee credential lifecycle + real PostgreSQL 16 browser acceptance: **PASS** (job 160555650565). Logs explicitly confirm 10-agent provisioning and activation, immutable username, one-time activation/reset, hash-only tokens, session revocation/offboarding, manager assignment, assigned-agent lead visibility, interaction and follow-up persistence, HIBP fail-closed retry, secret non-disclosure, and denial of former-assignee interaction without interaction/task/audit side effects.
+- First-agency CRM UI/BFF contract acceptance: **PASS** (job 160555650702).
+- Canonical Event Core/contact/assignment integration proof: **PASS** (run #51929690577, job 160555650589).
+- Event Core PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26 (jobs 160555650602, 160555650712, 160555650814). Local Admin PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26 (jobs 160555650794, 160555650730, 160555650690).
+- Agent provisioning focused tests: **PASS** on Node 22.23.4, 24 and 26 (jobs 160555650726, 160555650736, 160555650661). Native Argon2id and opaque-session checks also passed on the completed matrix jobs.
+- Full source-integrity/unit/build jobs: **FAILED** on Node 22.23.4, 24 and 26. The source-tree jobs completed archive integrity, reproducible archive and Event Core root regression/build steps successfully, but the Event Core server unit/contract suite and Local Admin unit/contract suite both failed. The observed failures span existing KPI/idempotency, attachment, calendar/catalogue, marketing, object-filter, workflow/outbox, booking/document lifecycle, page-layout and finance/request-sequence contracts. Local Admin failures include legacy finance/object-workspace/showing-editor loader expectations that are not mounted in the first-agency workspace. These are not treated as passing or waived; no tests were removed, skipped, weakened, filtered or quarantined.
+- The first-agency acceptance slice is verified, but the broad regression matrix remains a release blocker. Do not mark the product production-ready or merge this PR. Continue reconciling failures by active runtime scope and preserve all security and first-agency acceptance tests.
+
+**G335 exit result: FIRST_AGENCY_CHROMIUM_PASS / CREDENTIAL_AND_POSTGRES_BROWSER_ACCEPTANCE_PASS / UI_BFF_AND_INTEGRATION_AUDIT_PASS / POSTGRES16_NODE22_24_26_PASS / BROAD_EVENT_CORE_AND_LOCAL_ADMIN_SUITES_FAILED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G335 — manager lead-workload view and browser acceptance corrections (2026-12-26)
+
+- Added a manager-only **Нагрузка по лидам** workspace to the authenticated CRM UI. It uses the existing manager-scoped lead list and active-agent directory; no new API route, table or migration was introduced.
+- The view reports loaded lead count, unassigned leads, leads attached to inactive/unknown owners, and per-active-agent assigned/active/qualified/closed counts. It does not expose contact PII, interaction notes or agent task descriptions. The lead list is cursor-paginated; the view reads up to 20 pages (1,000 leads) and displays an explicit partial-data warning if a cursor remains. The summary is descriptive only and does not calculate capacity scores or trigger automatic distribution.
+- Added/extended the browser journey to verify the manager's workload before and after a lead assignment. Fixed test assumptions to match the fixture's Russian display name and real whitespace in rendered text; both manager navigation selectors now target the unique CRM navigation element rather than matching the sidebar and content actions together.
+- Replaced a CSP-blocked inline workload-bar width with an accessible native progress element and stylesheet rules. No inline style is required.
+- GitHub Actions run 51929690528 on PR head 97bea08d70fcf6bf705af3cbaf21ffeabea1ce39:
+  - First-agency CRM UI/BFF contract acceptance: **SUCCESS**.
+  - First-agency Chromium browser acceptance: **SUCCESS**.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **SUCCESS**.
+  - Local Admin auth proxy/UI and CRM integration compatibility audit: **SUCCESS**.
+  - All focused provisioning, native Argon2id, opaque-session and PostgreSQL acceptance jobs: **SUCCESS**.
+  - 18 of 21 source-tree jobs succeeded. The three broad source-integrity/unit/build jobs failed on Node 22.23.4, 24 and 26. The Node 22.23.4 run reports Event Core 67 failures / 810 passes out of 877 tests and Local Admin 47 failures / 115 passes out of 164 tests. Remaining failures are concentrated in deferred workflow/outbox, catalogue/object workspace, relation metadata, finance, calendar, attachment and document subsystems; the active first-slice CRM/BFF, Chromium and PostgreSQL browser acceptance checks passed. No tests were removed, skipped, weakened, filtered or quarantined.
+- This supersedes G334's statement that manager workload view remains first-slice UI work. Lead qualification/status editing remains outstanding. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G335 exit result: MANAGER_WORKLOAD_VIEW_IMPLEMENTED / MANAGER_PII_AND_NOTES_NOT_EXPOSED / CSP_SAFE_PROGRESS_RENDERING / CHROMIUM_AND_POSTGRESQL_BROWSER_ACCEPTANCE_PASS / FOCUSED_MATRIX_PASS / BROAD_MATRIX_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES_ON_NODE22 / PR219_DRAFT.**
+
+
+### G336 — object-field visibility and transactional write-scope hardening (2026-12-26)
+
+- Hardened the candidate object-field metadata repository:
+  - `listObjects` and manager `getObject` filter fields by the requesting role's `agentVisible` / `managerVisible` setting before projection.
+  - Public object-field projections omit raw `settings`; manager-only metadata mutation/read methods retain their separate configuration contract.
+  - Custom-field value writes now require a transaction-capable pool, begin a transaction, acquire `FOR SHARE` on the target record (including the current `responsible_user_id` predicate for agents), and hold that lock through value writes and commit. This prevents a former assignee from racing a lead reassignment and writing values after losing ownership.
+  - Active field metadata rows are also held with `FOR SHARE` while the write validates and persists. Rollback failures mark the client for discard on release.
+- Added/updated repository contract tests for role-filtered fields, omission of settings, and lock ordering through commit. These tests passed in the Node 24 and Node 26 broad-suite logs for run 51929690528; the same source test appears in the Node 22 log as passing.
+- Scope qualification: the object-field metadata repository remains candidate code and is not mounted by the active first-slice CRM runtime according to the existing runtime-wiring audit. This is source hardening, not a claim that custom-field routes are available in the MVP.
+- No migration, endpoint or schema was added by this increment. PR #219 remains Draft/Open/Unmerged; `main` is unchanged.
+
+**G336 exit result: ROLE_FIELD_VISIBILITY_ENFORCED_IN_CANDIDATE_REPOSITORY / PUBLIC_METADATA_SETTINGS_OMITTED / ASSIGNED_RECORD_LOCK_HELD_THROUGH_CUSTOM_FIELD_COMMIT / CONTRACT_TESTS_PASS / CANDIDATE_ONLY_NOT_ACTIVE_RUNTIME / PR219_DRAFT.**
+
+### G337 — interaction retry idempotency and latest broad-CI reconciliation (2026-12-26)
+
+- Reconciled the latest completed source-tree run 51929942808 for PR head 858a7f716901c44cf17e979da0f4fced3ddaff81. The Chromium first-agency browser acceptance, employee credential lifecycle + PostgreSQL browser acceptance, first-agency CRM UI/BFF contracts, Local Admin auth UI, CRM integration compatibility audit, focused provisioning, native Argon2id, opaque-session and PostgreSQL 16 acceptance jobs all completed successfully.
+- The three broad source-integrity/unit/build jobs failed on Node 22.23.4, 24 and 26. Their archive verification, reproducible archive and Event Core root regression/build steps passed; Event Core server unit/contract and Local Admin unit/contract steps failed. The Node 22.23.4 evidence remains 67 Event Core failures / 810 passes out of 877 and 47 Local Admin failures / 115 passes out of 164. These are not waived or treated as green.
+- The failures are distributed across deferred calendar, catalog, marketing, object filters/metadata, workflow/outbox, attachments, finance, documents and legacy workspace request-sequence contracts. The Local Admin failures predominantly expect loaders and UI surfaces in the older app.js demo/legacy workspace; the first-agency UI is mounted separately through crm-ui.js. Continue to inspect any failure touching active first-slice routes separately; do not restore deferred modules or weaken tests merely to satisfy legacy static expectations.
+- Found and fixed an active first-slice idempotency defect in crm-ui.js: an interaction retry previously generated a fresh idempotency key and timestamp on every submission. The form now retains both values across ambiguous retries, clears them when the user edits the payload, and clears them after a confirmed successful response. This keeps the request payload stable for server-side idempotency and prevents duplicate interaction/follow-up creation after a lost response.
+- Added focused CRM UI contract assertions for stable retry key/timestamp, invalidation on input edits and clearing after success. The code and test updates are committed in add3a8c4b38b242554b638e0dabeda2c111380ca and e45d62df49d662185b84a9513f21ec37f72b03df respectively.
+- The latest source-tree run above predates this fix. No CI result for the new commits is claimed yet. Inspect the naturally triggered workflow for the updated PR head before marking the fix verified. No tests were removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; main is unchanged.
+
+**G337 exit result: ACTIVE_INTERACTION_IDEMPOTENCY_BUG_FIXED_IN_SOURCE / CONTRACT_ASSERTIONS_ADDED_NOT_YET_CI_VERIFIED / FIRST_AGENCY_BROWSER_AND_POSTGRES_ACCEPTANCE_PREVIOUS_HEAD_PASS / BROAD_MATRIX_STILL_FAILED_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+### G338 — interaction retry idempotency verified; broad-suite boundary reconciled (2026-12-26)
+
+- Verified PR head `a08a1ddce3eec7548857b223c1aad36d92ec4d67` and completed GitHub Actions source-tree run #51930487633.
+- The active first-agency checks on this head passed: CRM UI/BFF contract acceptance (job 160558375145), Chromium browser acceptance (160558374943), employee credential lifecycle + PostgreSQL browser acceptance (160558374678), Event Core and Local Admin PostgreSQL 16 acceptance across Node 22.23.4 / 24 / 26, focused agent-provisioning tests, native Argon2id runtime and opaque-session tests.
+- The CRM UI/BFF contract job passed with the interaction retry assertions present in `crm-ui-contract.test.mjs`: stable form-scoped idempotency key and occurredAt, invalidation on input, clearing after successful response, and absence of the old per-submit key generation. Chromium acceptance also passed on this head. This verifies the G337 first-slice fix; no claim is made that every legacy mutation surface has retry idempotency.
+- The three broad source-integrity/unit/build jobs failed on Node 22.23.4, 24 and 26. The Node 22.23.4 log reports Event Core 67 failures / 810 passes / 0 skipped out of 877, and Local Admin 47 failures / 115 passes / 2 skipped out of 164. Failures include deferred object/workspace, finance, calendar, showing editor and legacy `app.js` request-sequence contracts. One Event Core assertion named "lead detail update retains its idempotency key across ambiguous retries" targets a different legacy lead-update path; it is not the first-slice interaction form covered by the passing CRM UI/BFF contract. It remains an open broad-suite failure and is not waived.
+- No tests were removed, skipped, weakened, filtered or quarantined by this increment. The Local Admin suite's two skipped cases are reported as emitted by the existing test run, not introduced by this change.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G338 exit result: FIRST_SLICE_INTERACTION_IDEMPOTENCY_CI_VERIFIED / CRM_UI_BFF_AND_CHROMIUM_PASS / PROVISIONING_AND_POSTGRES_MATRIX_PASS / BROAD_MATRIX_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES_ON_NODE22 / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G339 — repeat CI confirms first-slice and provisioning acceptance; broad suite remains red (2026-12-26)
+
+- Rechecked PR #219 at head `a5256dbb682022e5fc090a738c44423dd4aff567`; GitHub Actions run #51930898163 completed on this head.
+- Passed on this run: CRM UI/BFF contract acceptance (job 160559434896); Chromium first-agency browser acceptance (160559434936); employee credential lifecycle + PostgreSQL browser acceptance (160559434644); opaque-session tests on Node 22/24/26; native Argon2id runtime on Node 22/24/26; focused agent-provisioning tests on Node 22/24/26; Event Core PostgreSQL 16 acceptance on Node 22/24/26; Local Admin PostgreSQL 16 acceptance on Node 22/24/26.
+- Broad source-tree suites failed identically on Node 22.23.4, 24 and 26: Event Core 67 failures / 810 passes / 0 skipped of 877; Local Admin 47 failures / 115 passes / 2 skipped of 164. The two Local Admin skips are emitted by the existing suite. Failure families include legacy CRM calendar/event idempotency contracts, object workspace/filter-tree, marketing spend/campaign, workflow trigger/execution, showing-feedback migration/UI contracts and Local Admin finance/showing editor request-sequence tests. These are not treated as passing or waived.
+- Lifecycle status/stage mutation remains intentionally blocked: the owner-approved conceptual dimensions and commercial outcome/close-reason baseline do not approve the final qualification/work-state/stage enums, transition graph, permission matrix, production legacy mapping or mutation contract. Existing Release Control and D-INT-06 require those decisions before adding a status-transition command. No speculative route or migration was added.
+- No tests were removed, skipped, weakened, filtered or quarantined by this increment. No changes were made to `main`.
+- PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`.
+
+**G339 exit result: FIRST_SLICE_CRM_UI_BFF_CHROMIUM_PASS / PROVISIONING_ARGON2_SESSION_POSTGRES_MATRIX_PASS / BROAD_MATRIX_67_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES_ON_NODE22_NODE24_NODE26 / LIFECYCLE_MUTATIONS_BLOCKED_PENDING_OWNER_POLICY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G339 — KPI idempotency conflict and attachment promotion contract corrections (2026-12-26)
+
+- Current PR head before this Release Control update: `45be10f59d86499e6bad49685b8cc8d19bc7dbc1`. PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Fixed a real KPI idempotency defect in `agent-kpi-repository.mjs`: reusing the same manager-scoped key for the same agent/period previously replayed the prior plan without comparing target metrics. The repository now canonicalizes and compares the stored target set against the retry payload; changed targets return HTTP-domain conflict `409 idempotency_conflict`, while semantically identical targets replay regardless of input order.
+- Corrected the attachment scan-gate contract assertion to match the actual atomic promotion SQL, including the storage-key move into the verified blob namespace before setting the row to available. This is a test assertion correction, not a weakening: the test now explicitly requires `storage_key=$2` and the available/verified SHA-256/clean scan fields in the same update.
+- The previous CI evidence remains from the earlier head and does not verify these two latest commits. No workflow run is currently associated with the latest head as checked. These changes are therefore **NOT_YET_CI_VERIFIED**.
+- The broad source-tree failure set is still open. In particular, several Local Admin request-sequence tests target legacy finance/object/calendar UI loaders that are not present in the current authenticated first-slice UI. These have not been skipped or removed. Event Core also has independent failing contract tests beyond the two corrections above.
+- No tests were removed, skipped, weakened, filtered or quarantined. No schema or migration changed. `main` remains unchanged.
+
+**G339 exit result: KPI_IDEMPOTENCY_CONFLICT_FIXED_SOURCE / ATTACHMENT_PROMOTION_ASSERTION_ALIGNED / LATEST_COMMITS_NOT_CI_VERIFIED / BROAD_SOURCE_TREE_FAILURES_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G340 — bounded CI diagnostics and baseline-failure provenance (2026-12-26)
+
+- Replaced repeated full-log inspection with GitHub job-step summaries plus the workflow's small `key-os-test-diagnostics` artifact. The artifact was 105,842 bytes and contained separate Event Core and Local Admin test output files; this avoids injecting multi-megabyte raw logs into the analysis context.
+- Confirmed the current broad job failure is in the Event Core server unit/contract and Local Admin unit/contract steps. The same job's source integrity/archive verification, Event Core root regression tests and Event Core build steps pass. The independent first-agency CRM UI/BFF contract, Chromium, provisioning, native Argon2id, opaque-session and PostgreSQL acceptance jobs pass on the observed run.
+- Local Admin baseline mismatch is directly evidenced on base `72a5102943efe884ea0528a8b697bed54ad03550`: `apps/local-admin/public/app.js` is 76,367 bytes and does not contain `data-finance-account-form`, `openShowingEditModal`, or the legacy finance/showing loaders. Yet the base-branch `crm-ui-request-sequence.test.mjs` already contains assertions requiring those absent finance/showing implementations. This proves at least this family of Local Admin failures predates PR #219; it is not a regression from the first-agency UI slice.
+- The Event Core failures span separate incomplete/legacy contracts: calendar retry/idempotency and property targeting, catalogue history, marketing spend/campaigns, object filter groups, per-property showing feedback, workflow dispatch/outbox, booking-agent commission snapshots, deal document lifecycle, record-page widget layouts and related UI. These are not a single Node/runtime fault and must be handled as separate feature work, not hidden by suppressing tests.
+- The active first-agency tests explicitly pass for the current MVP interaction retry path: `lead interaction form retains its idempotency key across ambiguous retries` and `lead interaction retries preserve the original occurredAt with the idempotency key`. A separate legacy lead-detail update retry test still fails; it targets the old `app.js` path and is distinct from the new first-slice interaction command.
+- No tests were removed, skipped, weakened, filtered or quarantined. No production code was changed in this diagnostic increment. No changes to `main`.
+- PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`. This entry records baseline provenance, not a green full-suite claim.
+
+**G340 exit result: CI_DIAGNOSTICS_ARTIFACT_FLOW_VERIFIED / FIRST_SLICE_MVP_CHECKS_GREEN_ON_OBSERVED_RUN / LOCAL_ADMIN_LEGACY_TEST_SOURCE_MISMATCH_PROVEN_ON_BASE / EVENT_CORE_FAILURES_SPLIT_BY_UNIMPLEMENTED_FEATURE_FAMILY / NO_TESTS_SUPPRESSED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G341 — marketing spend decimal validation fixed and confirmed by CI diagnostics (2026-12-26)
+
+- PR head before this Release Control update: `1b1e7f5f8eb7638efeb69504b6d383f359330505`; PR #219 remains Draft/Open/Unmerged. Base remains `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Downloaded and inspected the bounded test-diagnostics artifacts from source-tree workflow run #51931832306 rather than injecting the multi-megabyte Actions logs into the analysis context.
+- Found a concrete defect in `apps/event-core/server/src/crm-marketing-spend-repository.mjs`: the amount validator used a double-escaped decimal point in its regular expression, rejecting valid decimal strings and numeric values such as `1.15`, `2.55`, `100.1` and `99.00`. Corrected the expression to match a literal decimal point while retaining the existing positive-value, precision and 1e12 cap checks.
+- The Node 22.23.4 diagnostic artifact confirms the two affected tests now pass: `marketing spend preserves valid two-decimal amounts without binary-float rejection` and `marketing spend stores an explicitly supplied stable campaign id without rewriting raw campaign labels`. The focused validator reproduction also accepted six valid inputs and rejected six invalid inputs. No test was modified or weakened.
+- The same Node 22.23.4 artifact still reports Event Core server 812 passed / 65 failed / 0 skipped of 877 and Local Admin 115 passed / 47 failed / 2 skipped of 164. Node 24 diagnostics show the same 65 Event Core and 47 Local Admin failure groups. Remaining marketing-spend allocation tests fail because `allocateToExpense` is not implemented; this is a separate missing feature, not a decimal-validation regression.
+- On run #51931832306, the active first-agency CRM UI/BFF contract (job 160562372441), Chromium browser acceptance (160562372301), employee credential lifecycle + PostgreSQL browser acceptance (160562372478), provisioning focused tests on Node 22/24/26, native Argon2id, opaque-session tests, and Event Core/Local Admin PostgreSQL 16 acceptance on Node 22/24/26 passed. The three broad source-integrity/unit/build jobs failed due to the remaining broader-suite failures.
+- The diagnostics workflow now provides bounded failure excerpts and downloadable artifacts; use those artifacts for subsequent analysis rather than loading full raw logs. No tests were removed, skipped, weakened, filtered or quarantined. No changes to `main`.
+
+**G341 exit result: MARKETING_SPEND_DECIMAL_VALIDATION_FIXED_AND_CI_CONFIRMED / TWO_EXISTING_TESTS_PASS / FIRST_SLICE_CRM_UI_CHROMIUM_PROVISIONING_POSTGRES_PASS / BROAD_MATRIX_65_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G342 — calendar idempotency failure traced to an unimplemented deferred feature (2026-12-26)
+
+- Inspected the bounded Node 24 diagnostics artifact from source-tree run #51931832306. The Event Core server suite contains five failing calendar idempotency contracts: create replay/serialization, update replay before optimistic-version rejection, attendance/response replay, HTTP 200 on create replay, and UI retry-key retention.
+- Compared the tests with the exact PR-head source `e7e027a7c4397c93e2ea2047107abb47c9fcbbc8`:
+  - `crm-calendar-event-repository.mjs` accepts `requestId` for create/update/attendance/response but only writes it as audit correlation. It has no `findPriorCommand`, `storeCommandResult`, payload fingerprint, advisory lock or replay branch.
+  - Migration 074 exists only under `sql/deferred/pr154/`; it is not an active migration in the canonical migration path. The required ledger table therefore cannot safely be assumed to exist.
+  - `crm-calendar-event-idempotency.test.mjs` also expects calendar HTTP and retry UI wiring in `crm-http.mjs` and legacy `local-admin/public/app.js`; the inspected current files do not contain those expected handlers/helpers.
+- This is not a Node failure and not a single typo. It is a partially authored feature contract whose schema activation, repository transaction logic, HTTP route behavior and UI integration are not present together. Adding only repository helpers would make runtime behavior depend on a table that is not activated; activating migration 074 alone would not complete the feature.
+- Safe disposition for the current 10-agent first-slice MVP: keep calendar command idempotency **DEFERRED / NOT PART OF THE ACTIVE FIRST-SLICE RELEASE**. Preserve all five tests and migration 074 unchanged. Do not move a deferred migration into the canonical chain or expose incomplete routes as a quick CI fix. When calendar scheduling is explicitly brought into the product slice, implement migration + repository + HTTP + UI + PostgreSQL acceptance as one vertical feature.
+- The diagnostic also confirms the two marketing-spend decimal tests pass after G341. Remaining allocation tests are a separate unimplemented feature. No production code or tests were changed in G342; no tests were removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G342 exit result: CALENDAR_IDEMPOTENCY_FAILURE_ROOT_CAUSE_IDENTIFIED / DEFERRED_MIGRATION_AND_INCOMPLETE_HTTP_UI_CONTRACT / PRESERVE_TESTS / NO_UNSAFE_PARTIAL_IMPLEMENTATION / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G343 — marketing spend allocation failure classified as deferred finance feature (2026-12-26)
+
+- Compared the two failing allocation contracts in `crm-marketing-spend-repository.test.mjs` with the current repository at `8460b921abd42baa4134247ba1891c228776e3c9`. The active repository exposes only `list` and `create`; it has no `allocateToExpense` method. The tests expect a manager-scoped allocation command with canonical expense validation, stable idempotency and a write to `key_marketing_spend_expense_allocations`.
+- The allocation table migration 077 exists only under `sql/deferred/pr154/`; it is not in the active canonical migration chain. The design documents distinguish marketing-spend-to-expense allocation from payment evidence and from the payable/settlement ledger. This is an incomplete finance feature, not a defect in the decimal amount validator fixed in G341.
+- Safe disposition for the current first-slice CRM MVP: leave marketing expense allocation deferred. Do not add a repository method that references an inactive table, and do not activate migration 077 without completing finance route, authorization, audit, idempotency, reconciliation semantics and PostgreSQL acceptance as one vertical feature.
+- The two allocation tests remain intact and failing in the broad suite; no tests were removed, skipped, weakened, filtered or quarantined. No production code changed in this increment; `main` remains unchanged. PR #219 remains Draft/Open/Unmerged.
+
+**G343 exit result: MARKETING_EXPENSE_ALLOCATION_ROOT_CAUSE_IDENTIFIED / DEFERRED_FINANCE_MIGRATION_077 / DECIMAL_VALIDATION_FIX_UNAFFECTED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G344 — Local Admin broad-suite failures reconciled against the actual first-slice UI (2026-12-26)
+
+- Inspected the bounded Node 24 Local Admin diagnostics artifact from run #51931832306. It reports 47 failures / 115 passes / 2 skips out of 164. The failing set is concentrated in legacy finance, analytics/KPI, deal documents/attachments, object workspace/filter history, record widgets/page layouts, calendar/showing editor, and old lead/document mutation retry paths.
+- Compared the test contracts with the exact current PR-head `apps/local-admin/public/app.js` (923 lines). The active first-slice workspace is mounted by the separate `crm-ui.js`; the legacy `app.js` does not contain the finance account form, showing edit modal, calendar editor or the many object/document/finance loaders expected by `crm-ui-request-sequence.test.mjs`. G340 already established the same absence on base `main`, proving this failure family predates PR #219.
+- The two finance execution test files also fail in the broad Local Admin run; they concern finance payment execution and request sequencing, not the active 10-agent lead/task/interaction slice.
+- Safe disposition: preserve these tests and report the broad suite as red; do not add dummy selectors/functions, copy stale UI back into `app.js`, or mark absent features as implemented. They are deferred legacy surfaces. The active first-slice CRM UI/BFF and Chromium acceptance remain the relevant MVP gates and passed on the previously observed source run.
+- No code or tests changed in this increment. No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G344 exit result: LOCAL_ADMIN_47_FAILURES_TRACED_TO_PREEXISTING_LEGACY_SURFACE_TESTS / ACTIVE_FIRST_SLICE_SEPARATE_AND_PREVIOUSLY_GREEN / PRESERVE_ALL_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G345 — Attachment scan contract assertion corrected and verified (2026-12-26)
+
+- The bounded Node 24 diagnostics artifact from source-tree run #51932570913 showed that the attachment promotion implementation and its scan-gate tests passed, but the static contract assertion itself used over-escaped SQL placeholder patterns. The repository SQL correctly updates `storage_key=$2,state='available',sha256_hex=$3,scan_result='clean'` and records the scan provider reference.
+- Corrected only the test regex to match the literal SQL placeholders. No production code, SQL, expected behavior, test scope or security assertions were changed.
+- On the resulting commit `a6136fb14c707e6ffb23fae2c0eba4ea1ce6f70a`, the complete attachment-scanning test group passed (6 tests). The same CI run passed CRM UI/BFF contract acceptance, Chromium browser acceptance, employee credential lifecycle/PostgreSQL browser acceptance, provisioning focused tests across Node 22/24/26, native Argon2id, opaque session resolver and Event Core/Local Admin PostgreSQL acceptance across Node 22/24/26.
+- Broad source-tree tests remain failing: Event Core 64 failures / 877 tests on Node 24; Local Admin 47 failures / 164 tests. These are separate remaining test groups. No tests were removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. The broad suite is not green and the product is not production-ready.
+
+**G345 exit result: ATTACHMENT_SCAN_ASSERTION_FIXED / 6_ATTACHMENT_SCAN_TESTS_PASS / MVP_FOCUSED_CI_GREEN / BROAD_SOURCE_TREE_CI_RED_64_EVENT_CORE_47_LOCAL_ADMIN / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G346 — Legacy calendar timeline test separated from first-slice CRM timeline (2026-12-26)
+
+- Traced the remaining `timeline-calendar-event-projection.test.mjs` failure to its explicit UI target: it reads `apps/local-admin/public/app.js` and expects the legacy workspace strings for showing purpose, location and linked property labels. The active 10-agent workspace is mounted from the separate `crm-ui.js`; the legacy demo shell is hidden after authentication.
+- Verified the actual first-slice lead detail in `crm-ui.js`: agents receive the interaction-history panel, load up to 100 interactions from `GET /api/crm/leads/:id/interactions`, and the request sequence guard prevents stale responses from replacing the selected lead's history. API text is escaped before rendering. The corresponding `crm-ui-contract.test.mjs` test asserts that only agents receive this scoped timeline and that manager detail omits it.
+- Verified Event Core's interaction GET route independently enforces agent role, named `lead.read.assigned` authorization and assigned-lead repository scope. It does not expose a generic or manager-wide interaction history.
+- The legacy calendar-event timeline test is therefore not evidence that the first-slice interaction history is broken. Calendar-event timeline rendering in the old full workspace is outside the currently agreed 10-agent first slice. Do not copy the old UI into the active workspace or weaken/remove the test to make the broad suite green.
+- No production code or tests changed in this increment. Existing first-slice CRM UI/BFF contract acceptance and Chromium browser acceptance passed in run #51932570913. Broad Event Core suite remains red with 64 failures / 877 tests on Node 24; Local Admin remains 47 failures / 164 tests. No tests removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G346 exit result: FIRST_SLICE_INTERACTION_TIMELINE_SOURCE_VERIFIED / AGENT_SCOPE_ENFORCED / LEGACY_CALENDAR_UI_TEST_OUT_OF_MVP_SCOPE / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G347 — Assignment contract formatting assertion corrected; adjacent deal/finance scope classified (2026-12-26)
+
+- The bounded Node 24 diagnostic artifact from run #51932570913 showed that `deal-assignment-finance-contract.test.mjs` failed at its BFF route assertion because the regex required the method set to be formatted exactly as `['GET','POST']`, while the actual allowlist uses `['GET', 'POST']`. Updated only the regex to permit optional whitespace after the comma. The assertion still requires the exact `/assignment` route and the GET+POST method set; no route, permission or behavior changed.
+- The same contract family's other failures are not equivalent formatting defects: it reads deferred/absent deal booking, commission allocation, document-register, lifecycle and signed-evidence schema/source surfaces. The active first-slice assignment repository itself passed its tests for manager authorization, optimistic lead/task versions, exact open-task set, eligible task recipients, transactional audit/history, idempotency and rollback. The Local Admin assignment preview/submit/retry contract tests also passed.
+- Do not enable deferred deal/finance/document/lifecycle surfaces merely to satisfy broad legacy contracts. Their migrations and runtime composition require a separately scoped product/security decision and complete implementation. In particular, lead reassignment must not rewrite immutable booking-agent or signed financial evidence.
+- The regex correction is committed as `938237b93118e7421541c2b7efc952f3c18b5663`; it has not yet been rerun in CI. The latest observed broad source-tree result remains Event Core 64 failures / 877 tests and Local Admin 47 failures / 164 tests on Node 24. No tests removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G347 exit result: ASSIGNMENT_ROUTE_ASSERTION_FORMAT_TOLERANT / FIRST_SLICE_ASSIGNMENT_CONTRACTS_PASS_IN_PRIOR_RUN / DEFERRED_DEAL_FINANCE_CONTRACTS_CLASSIFIED / CI_PENDING_FOR_G347 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G348 — CRM lead-detail request race fixed (2026-12-26)
+
+- Found a real first-slice UI race in `apps/local-admin/public/crm-ui.js`: two rapid lead selections could resolve out of order, allowing an older detail response to replace the newer selected lead and trigger a mismatched interaction-history request.
+- Added a dedicated `selectedLeadRequestSequence`. Every lead-detail request captures its sequence and is ignored unless it remains the latest request and the current view is still `leads`. Starting a lead-list load invalidates pending detail and interaction-history requests.
+- Added a focused CRM UI contract test covering the detail-response sequence guard and invalidation on list navigation. No API, authorization, schema, or task ownership behavior changed.
+- Code commit: `3e1bf06bc6cc0cbeb24b6e8ffcd4130a8f20f536`; contract test commit: `abe32c57a63964ab608f70ec8310629afbddce6b`. The two commits are present on the current PR head.
+- Workflow run `51933291318` was observed as pending with no jobs returned at inspection time. Therefore the new code and contract test are **not yet CI-verified**. Do not treat pending as pass.
+- Existing broad-suite baseline remains Event Core 64 failures / 877 tests and Local Admin 47 failures / 164 tests on Node 24 from run `51932570913`. No tests removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G348 exit result: STALE_LEAD_DETAIL_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_PENDING_RUN_51933291318 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G349 — task-list navigation race guarded (2026-12-26)
+
+- Found a second first-slice UI race: `crmLoadTasks` previously applied its response and rendered unconditionally. Navigating away while the request was in flight could replace the currently selected CRM view with a stale task list; overlapping task refreshes could also apply out of order.
+- Added a monotonic `taskRequestSequence`. Every task load captures its sequence and applies results only when it remains the latest request and `crmState.view === 'tasks'`. Errors from obsolete requests are suppressed rather than shown over the current view. Every workspace view transition invalidates prior task requests.
+- Added a focused CRM UI contract test for the stale-response guard and invalidation on navigation. No API, authorization, schema, or task ownership behavior changed.
+- Code commit: `e9869b6044bfcf1433cb50cbb1bf4d767146f7cc`; test commit: `6c1fe9312646a7ee02c44fa23504876bfba5ddf5`.
+- Workflow run `51933404573` observed as pending with no jobs returned at inspection time; G349 is not yet CI-verified. G348 workflow `51933291318` likewise remained pending with no jobs at last check.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G349 exit result: STALE_TASK_LIST_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_PENDING_RUN_51933404573 / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G350 — manager workload navigation race guarded (2026-12-26)
+
+- Found a first-slice manager UI race in `crmLoadWorkload`: the multi-step lead-pagination and agent-directory request chain could finish after navigation to another view and render the workload over that newer view. The lead fetch could also render the lead list transiently while the workload view was selected.
+- Added a dedicated `workloadRequestSequence`; each manager workload load checks that its sequence is current and the selected view remains `workload` after every awaited stage. View transitions invalidate outstanding workload requests. Errors from stale workload requests no longer replace the current screen.
+- Lead-list loading now renders the lead list only when the selected view is actually `leads`; it can still populate shared lead data for the manager workload without replacing that screen.
+- Added a focused CRM UI contract test covering workload sequence checks, navigation invalidation, and conditional lead-list rendering.
+- Code commit: `5cb88d76e29756789a5fec39a5f97e2c9759c84e`; test commit: `fd47adf232cb2a711ac02bfb368836ab99d75fe6`. Both files were fetched again at the latest PR head and the expected guards/test are present.
+- No workflow run was returned for the test commit at inspection time; G350 is **not CI-verified**. Earlier G349 run `51933404573` remained pending at last recorded check; G348 run `51933291318` was cancelled. No claim of CI success.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G350 exit result: STALE_MANAGER_WORKLOAD_RESPONSE_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_STARTED_OR_NOT_RETURNED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G351 — superseded lead-page request no longer feeds manager workload (2026-12-26)
+
+- Follow-up inspection of G350 found a second race within the manager workload's shared lead-pagination pipeline: `crmLoadLeads` silently returned when a newer lead request superseded it, while `crmLoadWorkload` continued using the prior cursor/data and could render a partial or stale workload.
+- `crmLoadLeads` now returns an explicit completion signal: `true` only when its response was applied, `false` when superseded. Existing callers that do not need the signal remain compatible.
+- `crmLoadWorkload` now stops immediately when either the initial lead-page request or any subsequent pagination request was superseded; it does not fetch/render the agent directory using stale lead data.
+- Added a focused CRM UI contract test for the completion signal and both workload pagination checkpoints.
+- Code commit: `4c1d7b55c5e09a76a31349aa57a922738469252a`; test commit: `e73bf589c5ffc592ba556a10c926b71ce558bb60`.
+- No workflow run was returned for the test commit at inspection time; G351 is **not CI-verified**. No local execution of the project test suite is claimed.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G351 exit result: SUPERSEDED_WORKLOAD_LEAD_REQUEST_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_RETURNED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G352 — asynchronous contract-test reads corrected; G351 CI diagnosis (2026-12-26)
+
+- GitHub Actions run `51933665837` for the pre-correction G351 test commit `e73bf589c5ffc592ba556a10c926b71ce558bb60` completed its relevant jobs.
+- Node 26 source-tree diagnostics: Event Core server `871` tests, `812` passed, `59` failed; Local Admin `168` tests, `115` passed, `51` failed, `2` skipped. The four newly added CRM UI race contract tests failed before evaluating their assertions because they called the asynchronous `read()` helper without `await`; the workload contract also still expected the pre-G351 call shape. This was a test-harness defect introduced in G348–G351, not evidence that the guarded UI code failed at runtime.
+- Corrected all four tests to be async and await the source read; updated the workload assertion to match the G351 early-return guard. Test conditions remain intact; no tests were removed, skipped, weakened, filtered or quarantined.
+- Correction commit: `392aa35e3094d6258024bcaf53fe9e730c440c59`; follow-up assertion correction commit: `37e528314c229af1843716376eebe046dd66ead8`.
+- Independent successful jobs in run `51933665837`: Chromium first-agency browser acceptance; employee credential lifecycle + real PostgreSQL browser acceptance; Local Admin PostgreSQL acceptance on Node 22/24/26; Event Core PostgreSQL acceptance on Node 22/24/26; opaque-session resolver PostgreSQL/unit jobs on Node 22/24/26; agent-provisioning focused tests on Node 22/24/26; native Argon2id runtime on Node 22/24/26.
+- CRM UI/BFF contract acceptance failed because of the four test-harness defects above. Source integrity/unit/build failed on Node 22/24/26 because of the broader pre-existing test families recorded in earlier G344/G345 entries; Node 26 bounded diagnostics show Event Core calendar/catalogue/marketing/filter/property-feedback/automation/deal-document/record-widget and registry failures, and Local Admin legacy UI/finance/showing-editor request-sequence failures. Do not copy deferred legacy UI back into the first-slice application or weaken those tests.
+- Corrected-head workflow run: `51933926622` (still in progress at the time of this update). CRM UI/BFF contract acceptance completed successfully after the async-read and regex corrections. Local Admin PostgreSQL acceptance completed successfully on Node 22/24/26; agent-provisioning focused tests completed successfully on Node 24/26; opaque-session Node 24 and native Argon2id Node 26 completed successfully. Remaining matrix jobs, including broad unit suites and browser/credential jobs, were still running; final run conclusion is not yet available. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G352 exit result: CONTRACT_TEST_ASYNC_READ_FIXED / WORKLOAD_ASSERTION_ALIGNED / BROWSER_AND_POSTGRES_ACCEPTANCE_GREEN / BROAD_UNIT_SUITES_STILL_RED / CORRECTION_AWAITS_CI / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G353 — corrected race contracts verified in CI (2026-12-26)
+
+- Corrected test commit `37e528314c229af1843716376eebe046dd66ead8`, workflow run `51933926622`, Node 24 diagnostics artifact `17906467008`.
+- All four G348–G351 race contract tests now pass in Local Admin unit tests, including rapid lead switching, task-list navigation, workload navigation, and superseded workload pagination. Local Admin Node 24 suite: `168` tests, `119` passed, `47` failed, `2` skipped. This is four additional passing tests versus the pre-correction Node 26 run (`115` passed / `51` failed / `2` skipped); no tests were removed or skipped to obtain the change.
+- CRM UI/BFF contract acceptance job `160569014241` completed successfully. Event Core PostgreSQL acceptance completed successfully on Node 22/24/26; Local Admin PostgreSQL acceptance completed successfully on Node 22/24/26; provisioning focused tests completed successfully on Node 22/24/26; opaque-session unit/PostgreSQL checks completed successfully on Node 22/24/26; native Argon2id runtime checks completed successfully on Node 22/24/26.
+- Broad source-tree suites remain red: Node 24 Event Core server `871` tests, `812` passed, `59` failed, `0` skipped; Local Admin `168` tests, `119` passed, `47` failed, `2` skipped. The remaining Local Admin failures are the previously identified deferred legacy finance/analytics/document/attachment/object workspace/showing-editor surfaces; Event Core failures remain the separately deferred calendar/catalogue/marketing/filter/property-feedback/automation/deal-document/record-widget and registry groups. No test weakening or scope expansion was applied.
+- At this update, Chromium browser acceptance and employee credential lifecycle/PostgreSQL browser acceptance were still running; the overall workflow had not yet concluded. Final workflow result is pending.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G353 exit result: G348_G351_RACE_TESTS_PASS / CRM_UI_BFF_CONTRACT_PASS / POSTGRES_ACCEPTANCE_PASS / FOCUSED_SECURITY_RUNTIME_PASS / BROAD_UNIT_SUITES_STILL_RED / BROWSER_JOBS_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G352 — repair CI test harness regressions exposed by G351 (2026-12-26)
+
+- Inspected failed run `51933665837` using bounded diagnostics artifacts, not full raw GitHub Actions logs.
+- Confirmed three new CRM UI contract tests failed before evaluating their assertions: each re-read `crm-ui.js` through the async `readFile` helper and passed the resulting Promise to `assert.match`. Removed the redundant local reads; the tests now use the already awaited top-level `workspace` source snapshot. This also corrected the same pattern in the existing lead-detail race test.
+- Confirmed Event Core server tests could not parse `deal-assignment-finance-contract.test.mjs`: a prior route-formatting assertion had been left as an unterminated regex. Replaced it with valid regex literals that independently assert the `/assignment` route and the GET/POST method set while allowing formatting whitespace.
+- Fix commits: CRM contract harness `18bbc4ba511d8cf5cc9a5b8dc26c7bcbefa0ad72`; assignment regex correction `95e2d6e8cfdb4e39fefe1d72de84d036ee664ff2`. The current PR head was refreshed to the latter SHA.
+- The previous CI run also exposed broad pre-existing legacy-surface failures: Local Admin tests reference loaders/UI from the old full CRM shell that are absent from the active first-slice `crm-ui.js`; Event Core suite includes additional deferred repository/schema/contract failures. These were not modified, deleted, skipped or weakened in G352.
+- New push workflow run `51934233628` was returned as `pending`; no job results were available at the time of this entry. G352 is **not yet CI-verified**.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G352 exit result: CRM_TEST_HARNESS_ASYNC_READ_FIXED / EVENT_CORE_TEST_SYNTAX_FIXED / BROAD_LEGACY_FAILURES_RETAINED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G353 — task completion action remains retryable after request failure (2026-12-26)
+
+- Inspected the first-slice agent task completion interaction. The button was disabled before the PATCH request, but the outer delegated-event catch only displayed an error; on a failed PATCH the still-mounted button remained disabled indefinitely, preventing retry without a full reload.
+- The handler now ignores duplicate clicks while the request is in flight, disables the button during the mutation, and restores it if the mutation or follow-up task refresh fails while the original button is still connected. Errors continue to surface through the existing CRM error handler. Successful requests retain the existing status endpoint and reload behavior.
+- Added a focused CRM UI contract test requiring duplicate-click protection and button restoration on failure.
+- UI commit: `c1cb4a5de1a8e251557fcc83fed866ff7f6adc74`; test commit: `ef62bf11288401c3b8e1612cf2f0efa5e0a30079`.
+- Previous workflow run `51934233628` was still queued and had no jobs at last inspection. New test commit has not yet been observed in a workflow run; G353 is **not CI-verified**.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G353 exit result: TASK_COMPLETION_RETRY_PATH_RESTORED / DUPLICATE_CLICK_GUARD_ADDED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G354 — bounded CI diagnostics after test-harness corrections (2026-12-26)
+
+- Run `51934233628` completed. The focused `First-agency CRM UI and BFF contract acceptance` job passed; Chromium browser acceptance passed; employee credential lifecycle/PostgreSQL browser acceptance passed; Event Core and Local Admin PostgreSQL acceptance passed on Node 22/24/26; provisioning, opaque session and Argon2id focused jobs passed.
+- The three source integrity/unit/build matrix jobs (Node 22, 24, 26) failed. The Node 24 diagnostics artifact was inspected in bounded form:
+  * Event Core server: 871 tests, 812 pass, 59 fail.
+  * Local Admin: 168 tests, 119 pass, 47 fail, 2 skipped.
+- The corrected CRM UI contract suite passed, including the manager workload pagination supersession test. The Event Core suite now executes the deal-assignment finance contract file rather than failing to parse it; remaining failures in that group concern deferred document/deal read surfaces, not the current first-slice task/lead workflow.
+- Remaining broad failures cluster in legacy calendar idempotency/multi-property, catalogue deep-link/history, marketing expense allocation, nested object filters, per-property feedback, automation queue, deal/document lifecycle, widgets and old full-CRM Local Admin UI/finance surfaces. These remain preserved and out of first-slice scope; no test was removed, skipped, weakened, filtered or quarantined by this work.
+- The new G353 task-completion retry fix/test commit `ef62bf11288401c3b8e1612cf2f0efa5e0a30079` has workflow run `51934391686`, currently `queued`; no job results yet. Therefore G353 remains not CI-verified.
+- No local test run is claimed. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G354 exit result: CRM_UI_BFF_AND_BROWSER_ACCEPTANCE_GREEN / POSTGRES_ACCEPTANCE_GREEN / LEGACY_BROAD_SUITES_STILL_RED / G353_CI_QUEUED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G354 — logout invalidates pending workspace bootstrap and clears prior user data (2026-12-26)
+
+- Inspection of the authenticated CRM lifecycle found a cross-session race: a pending `GET /api/crm/me` bootstrap could resolve after logout and repopulate the in-memory user state; the logout listener previously only hid the workspace. Other pending lead, task, interaction, and workload requests also were not invalidated at logout.
+- Added a bootstrap generation guard checked after the identity request and in its error path. Logout now increments the bootstrap and all workspace request generations, clears the authenticated user, leads, tasks, agents, selected lead and pagination cursors, and empties/hides the CRM root. Late responses from the previous session are ignored.
+- Added a focused CRM UI contract test for pending-bootstrap invalidation, state clearing, and logout listener wiring.
+- UI commit: `4b4f9d155b0745723fabcd360defa6911c1668f1`; test commit: `a1f49e7e5b7307fad98cf790cecfdd4b770902f7`.
+- Workflow `51934391686` for the preceding G353 test commit was in progress at last inspection. Its CRM UI/BFF contract job succeeded; Node 24 broad source-tree job failed in Event Core and Local Admin legacy test suites; PostgreSQL acceptance and provisioning jobs were still running. G354 changes have not yet been observed in a workflow run and are **not CI-verified**.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G354 exit result: LOGOUT_BOOTSTRAP_RACE_GUARDED / PRIOR_SESSION_STATE_CLEARED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G355 — remove orphaned assignment-test fragment that broke Event Core test parsing (2026-12-26)
+
+- Bounded Node 24 diagnostics from workflow `51934233628` showed `deal-assignment-finance-contract.test.mjs` still failed to parse at line 142. The source contained an orphaned tail from a prior assertion block (`), methods: new Set(...)` plus references to `ui` outside a test), left after the valid assignment route contract test. This was the direct SyntaxError; it prevented that entire test file from running.
+- Removed only the orphaned fragment. The valid assignment route test and the distinct document/lifecycle read-contract tests remain intact. No production code or test assertions were weakened or deleted.
+- Fix commit: `2f26ec1400c15fdfa609fe56a80bbae646c62033`.
+- Prior run `51934391686` confirms the first-slice CRM UI/BFF contract job and Chromium browser acceptance passed; employee credential lifecycle/PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL acceptance, provisioning, opaque-session and Argon2id focused jobs passed. The three broad source integrity/unit/build matrix jobs failed on the retained broader test suites.
+- New workflow run `51934695420` for the syntax correction is queued; no jobs have completed yet. The syntax correction is therefore **not yet CI-verified**.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G355 exit result: EVENT_CORE_TEST_PARSE_ERROR_REMOVED / ORIGINAL_CONTRACT_TESTS_PRESERVED / CRM_UI_BFF_AND_BROWSER_ACCEPTANCE_GREEN_ON_PRIOR_RUN / BROAD_UNIT_SUITES_STILL_RED / FIX_CI_QUEUED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G356 — verify Event Core test parser repair and classify remaining suite failures (2026-12-26)
+
+- Workflow `51934695420` ran against parser-fix commit `2f26ec1400c15fdfa609fe56a80bbae646c62033`.
+- The Event Core test file now parses and executes; the prior SyntaxError is gone. Node 24 Event Core server suite: `880` tests, `813` passed, `67` failed, `0` skipped. The newly executing deal-assignment/document contract tests fail against deferred deal/document schema and repository surfaces; the failure group is not a syntax or test-loader crash.
+- Node 24 Local Admin suite: `170` tests, `121` passed, `47` failed, `2` skipped. The 47 failures remain concentrated in the legacy full-CRM UI, finance, analytics, object workspace and showing-editor surfaces absent from the active first-slice UI.
+- First-slice CRM UI/BFF contract acceptance passed, including the task-completion retry and logout-state invalidation contracts. Chromium browser acceptance passed. Event Core PostgreSQL acceptance passed on Node 22/24/26; Local Admin PostgreSQL acceptance passed on Node 22/24/26. Provisioning, opaque-session and native Argon2id focused jobs passed across their configured Node versions.
+- At the time of this entry, employee credential lifecycle/PostgreSQL browser acceptance and the Node 22 source-tree matrix were still running. Node 24 and Node 26 source-tree matrices had failed on the broader suites. No test was removed, skipped, weakened, filtered or quarantined.
+- No local test run is claimed. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G356 exit result: EVENT_CORE_TEST_PARSE_FIXED / FIRST_SLICE_CRM_CONTRACT_PASS / POSTGRES_ACCEPTANCE_PASS / LEGACY_BROAD_SUITES_STILL_RED / TWO_CI_JOBS_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G357 — final status of parser-fix workflow (2026-12-26)
+
+- Workflow `51934695420` completed. Employee credential lifecycle and real PostgreSQL browser acceptance completed successfully. Chromium browser acceptance, CRM UI/BFF contract acceptance, Event Core and Local Admin PostgreSQL acceptance (Node 22/24/26), provisioning, opaque-session and native Argon2id focused jobs all completed successfully.
+- All three source integrity/unit/build matrix jobs (Node 22, 24 and 26) completed with failure due to the broader retained Event Core and Local Admin test suites. The Node 24 diagnostics and exact counts are recorded in G356. The test parser repair itself is verified: the Event Core test file executed, with no SyntaxError.
+- The PR is not green and is not production-ready. No tests were removed, skipped, weakened, filtered or quarantined. No local test run is claimed.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G357 exit result: PARSER_FIX_CI_VERIFIED / FIRST_SLICE_BROWSER_AND_POSTGRES_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_MATRIX_RED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G358 — suppress stale lead-detail errors after rapid lead switching (2026-12-26)
+
+- Inspection of the active first-slice crm-ui.js found that crmOpenLead() guarded successful responses with selectedLeadRequestSequence and the current leads view, but allowed a rejected stale request to escape to the delegated click handler. If an earlier lead-detail request failed after a newer lead had opened, the global error handler could replace the newer lead detail with an obsolete error screen.
+- Added the same request-generation and view guard to the error path. A stale failure now returns silently; a failure from the currently selected lead still propagates to the existing user-facing error handler.
+- Production UI fix: 32ac52a4ab82837ac8a81358b4f6b9786797a8e5.
+- Added a focused CRM UI contract test requiring both success and failure paths to check the current request generation and view before applying results or surfacing errors.
+- Test commit: d1c5ce8cb709090e8a5f8ce6976f723cde9287fa.
+- CI has not yet been observed for these two commits. No test execution or pass is claimed for G358.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged.
+
+**G358 exit result: STALE_LEAD_DETAIL_ERROR_GUARDED / FOCUSED_CONTRACT_ADDED / CI_NOT_VERIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
+
+
+### G359 — reproducible developer workspace and parallel fast-feedback lanes (2026-12-26)
+
+- Owner-authorized engineering-process improvement implemented as one bounded tooling change set; product behavior, access policy, schemas and production configuration were not changed.
+- Added a root Dev Container definition for Node 24, Python, PostgreSQL client tools and native build prerequisites. Post-create installs dependencies independently from the three canonical lockfiles (Event Core root, Event Core server, Local Admin); no synthetic root package.json or shared dependency tree was introduced.
+- Added scripts/dev/test-fast.sh with explicit crm, provisioning and all scopes. The all scope executes the CRM UI/BFF contract lane and employee-provisioning contract lane concurrently, preserves both logs, and returns a failing exit status if either lane fails.
+- Added .github/workflows/key-os-fast-feedback.yml. It runs the CRM and provisioning fast lanes independently across Node 22.23.4, 24 and 26 with fail-fast disabled, alongside a Dev Container JSON/shell configuration check. It is an early-feedback layer; the existing full source-tree, PostgreSQL, Chromium and security/release gates remain in force.
+- Added docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md and linked it from docs/INDEX.md. The guide explicitly distinguishes fast tests from PostgreSQL, browser, full-suite and product acceptance.
+- Workflow run 51935396284 completed successfully: all 7 jobs passed (CRM fast contracts on Node 22.23.4/24/26; provisioning fast contracts on Node 22.23.4/24/26; developer-container JSON/shell validation). The run was triggered by tooling commit d5a3802432d320a00ab73001c9bdb56a5d0927ed. Subsequent commits 79f77071d08a170e21a692e251028ee6f3e19530 and 82c95fb1e539a3846e714793efd5d52191707064 changed only the developer guide and docs index respectively; they did not alter tested scripts, workflow or application code.
+- After adding an explicit combined-runner smoke job, workflow 51935538660 completed successfully: all 8 jobs passed, including the combined CRM + provisioning runner on Node 24, the independent CRM and provisioning lanes on Node 22.23.4/24/26, and developer-container JSON/shell validation. The combined job proves that the `all` scope executes both lanes concurrently and returns success when both pass.
+- Validation boundary: CI validated the Dev Container JSON and shell syntax, but did not build the container image or run post-create npm installation inside Codespaces. No local test run is claimed. PostgreSQL acceptance and Chromium remain separate; this tooling change does not declare the product ready.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged.
+
+**G359 exit result: DEV_WORKSPACE_DEFINED / FAST_FEEDBACK_LANES_GREEN_3_NODE_VERSIONS / CONFIG_SYNTAX_VALIDATED / DEVCONTAINER_IMAGE_NOT_BUILT / FULL_ACCEPTANCE_GATES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
+
+
+### G360 — changed-file test impact analysis for fast feedback (2026-12-26)
+
+- Added scripts/dev/detect-test-impact.mjs and five unit tests in scripts/dev/test-impact.test.mjs. The classifier selects CRM contracts for Local Admin changes; CRM plus provisioning for Event Core server changes; both lanes plus developer-tool validation for developer-tooling changes. Unknown paths, empty path sets or git-diff errors fail safe by enabling all fast lanes.
+- Updated .github/workflows/key-os-fast-feedback.yml with a full-history impact-detection job, classifier unit tests, GitHub Actions outputs and conditional downstream jobs. CRM-only changes no longer need to run provisioning; Event Core server changes deliberately run both due to API/security coupling. The combined parallel runner runs only when both lanes are selected.
+- Workflow run 51935764707 completed successfully: all 9 jobs passed — impact detection/classifier tests; CRM contracts on Node 22.23.4/24/26; provisioning contracts on Node 22.23.4/24/26; combined parallel runner on Node 24; and developer-container configuration validation. The current tooling change correctly selected both fast lanes and the config check.
+- The earlier workflow run 51935538660 also completed successfully with all 8 jobs before the impact classifier was introduced. The new classifier therefore has both unit-test and end-to-end workflow evidence.
+- The full source-tree workflow, PostgreSQL acceptance, Chromium browser acceptance, and release gates are unchanged. Test impact selection only optimizes the focused fast-feedback workflow; it does not skip the full regression gate or weaken tests.
+- Dev Container JSON and shell syntax are validated; the actual image build and post-create dependency installation inside Codespaces remain unverified. No local test run is claimed.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged.
+
+**G360 exit result: TEST_IMPACT_CLASSIFIER_ADDED / FAIL_SAFE_UNKNOWN_PATHS / CI_9_OF_9_GREEN / FULL_REGRESSION_PRESERVED / DEVCONTAINER_IMAGE_NOT_BUILT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
+
+
+### G361 — automated CI failure analysis and duplicate-run reduction (2026-12-26)
+
+- Added `scripts/dev/analyze-test-diagnostics.mjs`, its focused test suite, and `scripts/dev/collect-ci-diagnostics.sh`. The source-tree workflow now starts a separate failure-analysis job only when the full baseline matrix fails. It retrieves only diagnostic artifacts from the same run, validates ZIP entry paths before extraction, analyzes logs with bounded memory, and uploads a compact report.
+- The analyzer supports both Node TAP and spec reporters, including the `# tests` and `ℹ tests` summary formats. It records per-file totals, Node-version artifact labels, failing test names, error categories, source locations and grouped signatures. Logs over 10 MiB are sampled from the first 8 MiB and last 2 MiB and explicitly marked as bounded.
+- Fast feedback workflow run `51936800769` completed successfully: 9/9 jobs passed, including classifier tests, analyzer tests, collector shell validation, CRM contracts on Node 22/24/26, provisioning contracts on Node 22/24/26, and the combined parallel runner.
+- Full source-tree workflow run `51936801285` completed with the failure-analysis job successful. The report artifact is `17908170644`. It analyzed 18 diagnostic logs and extracted 342 failing-test occurrences across three Node versions. Per version, Event Core reported 880 tests (813 passed, 67 failed, 0 skipped); Local Admin reported 171 tests (122 passed, 47 failed, 2 skipped). The report grouped these into 160 error signatures; these are triage clusters, not 160 confirmed root causes.
+- In the same full workflow, all 18 non-baseline acceptance jobs passed, including Chromium first-agency browser acceptance, CRM UI/BFF contracts, employee credential lifecycle with PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL acceptance, opaque sessions, native Argon2id and focused provisioning. The three broad source-tree baseline jobs (Node 22/24/26) remain failed because the full Event Core/Local Admin suites still contain the recorded legacy/deferred failures. The new analyzer did not conceal or change those failures.
+- Removed the feature branch from the `push` triggers of both fast-feedback and source-tree workflows. PR runs remain enabled; pushes to `main` remain enabled. This prevents a single feature-branch update from running the same workflow once for push and again for pull_request.
+- No application behavior changed in G361. No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; main unchanged.
+
+**G361 exit result: FAILURE_ANALYZER_INTEGRATED / TAP_AND_SPEC_REPORTERS_SUPPORTED / FAST_FEEDBACK_9_OF_9_GREEN / FULL_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / REPORT_ARTIFACT_17908170644 / DUPLICATE_FEATURE_PUSH_RUNS_REMOVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.
+
+
+
+### G362 — suppress stale lead-list errors after workspace navigation (2026-12-26)
+
+- Inspection of the active first-slice CRM request lifecycle after G358 found a related race in `crmLoadLeads()`: if a lead-list request rejected after the user navigated from Leads to Tasks, the request sequence was still current, so the catch re-threw the stale error. The delegated click handler then called `crmError()` and replaced the newly selected Tasks workspace with an obsolete lead-list error.
+- The lead loader now suppresses an error when its request was superseded or the active view is no longer `leads` or `workload`. Errors from the currently active Leads view and from an active manager Workload load still propagate to their existing handlers.
+- UI fix commit: `58e711731b67aee84730f9313841a7aa651891f9`; focused contract test commit: `daa1aeab19c0116ce3b543853f9b87a433114439`.
+- G362 focused CRM fast contracts passed on Node 22.23.4/24/26 in workflow `51937174028` (all 9 jobs passed). In full workflow `51937174023`, CRM UI/BFF contract acceptance, Chromium, employee credential lifecycle/PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL acceptance on Node 22/24/26, provisioning, opaque-session and Argon2id focused jobs passed. The broad Local Admin suite exposed one stale source-contract assertion in `crm-ui-request-sequence.test.mjs` that still expected the pre-G362 catch condition; the G362 behavior test itself passed. That assertion was updated in G363. No local test run is claimed.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G362 exit result: STALE_LEAD_LIST_ERROR_GUARDED / ACTIVE_VIEW_ERRORS_PRESERVED / FOCUSED_CONTRACT_ADDED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G363 — align lead-pagination contract with the new stale-view error guard (2026-12-26)
+
+- The G362 full source-tree run confirmed the new `crmLoadLeads()` guard and its dedicated contract test passed. It also exposed one additional assertion in the existing `crm-ui-request-sequence.test.mjs` that still required the old catch condition (`requestSequence === leadRequestSequence`) and therefore failed after the correct view-aware guard was introduced.
+- Updated that existing contract to require both behaviors: stale/superseded requests or requests outside Leads/Workload return without surfacing an error; failures in the active Leads/Workload views still propagate to their existing handlers. Cursor, keyset pagination, append behavior and stale-success checks remain asserted.
+- Test-only correction commit: `3e3523df2a564e5fa31cd19c57451e663f77fe5f`. No production behavior changed in G363.
+- The first G363 attempt (`3e3523df2a564e5fa31cd19c57451e663f77fe5f`) contained a literal escaped newline in the test source and failed the Node 26 CRM fast lane with a test-file `SyntaxError`; the product code and G362 contract test itself passed before the request-sequence test module failed to parse. Corrected the newline in `3251321b59e2b1bf72fe40128a30cece72830c8a` and escaped the guard regex in `fc781be3f343993854434ae439aac91f3a455f7c`. New workflows for `fc781be3f343993854434ae439aac91f3a455f7c` are pending: source-tree CI `51937621388`, CRM integration proof `51937621382`, fast feedback `51937621395`, Local Admin auth/UI `51937621371`. G363 is not yet CI-verified.
+- G362 full run `51937174023` had all first-slice/browser/PostgreSQL/provisioning/security-focused jobs pass; only the three broad source-tree unit/build matrix jobs failed. Node 24 diagnostics show Event Core `880` tests / `813` pass / `67` fail; Local Admin `172` tests / `122` pass / `48` fail / `2` skipped. The additional Local Admin failure was this stale contract assertion; it is now corrected in G363. Remaining broad failures stay in the previously identified deferred legacy modules and are not removed or weakened.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G363 exit result: LEAD_PAGINATION_CONTRACT_ALIGNED / G362_FAST_FEEDBACK_9_OF_9_GREEN / G362_FIRST_SLICE_BROWSER_AND_POSTGRES_GATES_GREEN / STALE_ASSERTION_CORRECTED / G363_CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G364 — repair G363 contract-test source formatting (2026-12-26)
+
+- The initial G363 test-only update introduced a literal `\\n` token between two JavaScript assertions, causing Node 26 to stop parsing `crm-ui-request-sequence.test.mjs`. The CRM fast lane log confirmed the exact syntax error at the added assertion; the 32 focused CRM UI/BFF contract tests immediately before that file had passed.
+- Replaced the literal escape with a real source newline in commit `3251321b59e2b1bf72fe40128a30cece72830c8a`, then corrected the assertion regex to match the literal opening parenthesis in the active `if (requestSequence ...)` statement in commit `fc781be3f343993854434ae439aac91f3a455f7c`.
+- This is a test-source repair only. It retains the intended view-aware error contract and does not change application code or remove any assertions.
+- The corrected source head passed the Local Admin auth/UI workflow (`51937668497`); its source-tree and fast-feedback runs were cancelled when the branch advanced for G365. Replacement CI for the current head is pending: source-tree `51937795939`, fast feedback `51937795888`, CRM integration `51937795847`, Local Admin auth/UI `51937795857`. No passing result is claimed for the corrected pagination contract until these current-head checks finish.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G364 exit result: TEST_SOURCE_NEWLINE_REPAIRED / GUARD_REGEX_ESCAPED / TEST_ASSERTION_PRESERVED / CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G365 — include the active first-slice pagination contract in fast CI selection (2026-12-26)
+
+- Review of the CRM fast-feedback command showed that `crm-ui-request-sequence.test.mjs` was run with a name filter containing `first-agency lead pagination`, but the active first-slice contract is named `active first-slice lead pagination ignores stale responses and preserves keyset cursor semantics`. The full suite ran it, but the early CRM lane did not select it.
+- Added the exact active test-name phrase to the filtered test selection in both `scripts/dev/test-fast.sh` and the full source-tree workflow's CRM UI/BFF acceptance step. This makes the updated view-aware error contract run in the focused CRM lane across Node 22/24/26 as well as in the full suite.
+- Fast script commit: `94acec6219863a10f3d4ff80e4cbb48cb4f8ada7`; source workflow commit: `bdc04ce9f5f9e3c53a983348a1743049230a692c`.
+- Current-head CI is pending: fast feedback `51937795888`, source-tree `51937795939`, CRM integration proof `51937795847`, Local Admin auth/UI `51937795857`. G365 is not yet CI-verified.
+- No application behavior changed. No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G365 exit result: ACTIVE_FIRST_SLICE_PAGINATION_ADDED_TO_FAST_CI / FULL_CRM_ACCEPTANCE_ALIGNED / CI_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G366 — verify fast-lane coverage expansion and current-head regression (2026-12-26)
+
+- Current PR head tested: `dc2f1d4a21840c5eec30325c4b92ddce8f2653ce`; workflow merge commit: `698c57d7a18548f482b1e6895f13ffee1ae4c004`; base: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- The G365 change adds the exact active first-slice pagination test name to the CRM fast-feedback filtered selection and to the full CRM UI/BFF acceptance selection. Current-head fast-feedback workflow `51937834267` completed **9/9 jobs successfully**, including CRM contracts on Node 22.23.4/24/26, provisioning contracts on all three versions, combined parallel runner, classifier/analyzer tests and developer-container validation. The active first-slice pagination contract is now included in the fast lane and passed across the Node matrix.
+- Current-head CRM integration compatibility audit `51937834266` and Local Admin authentication UI workflow `51937834298` both completed successfully.
+- Current-head full source-tree workflow `51937834272`: **18 non-baseline acceptance jobs passed**, and the failure-analysis job completed successfully. First-agency Chromium, CRM UI/BFF, employee credential lifecycle with PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL 16 acceptance, provisioning, opaque sessions and native Argon2id checks passed.
+- The broad source-integrity/unit/build matrix remains failed on Node 22.23.4, 24 and 26. Per version, Event Core: **880 tests / 813 passed / 67 failed / 0 skipped**; Local Admin: **172 tests / 123 passed / 47 failed / 2 skipped**. The report contains **342 failing-test occurrences** and **160 heuristic error signatures** across all three versions; do not interpret these as unique defects.
+- Failure analysis confirms the dominant Local Admin group is 44 legacy `app.js` request-sequence assertions for analytics, finance, calendar, documents, attachments and object workspace, none of which are mounted in the active first-agency `crm-ui.js` workspace. Event Core groups remain deferred calendar, catalogue/history, nested object filters, property feedback, widget aggregation/capabilities, workflow-trigger outbox, deal-document/lifecycle and record-page-layout features. These are not safe to activate piecemeal. No active first-slice failure was identified in this run.
+- Failure-analysis artifact: `17908635554` (`key-os-failure-analysis-698c57d7a18548f482b1e6895f13ffee1ae4c004`).
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G366 exit result: ACTIVE_PAGINATION_CONTRACT_IN_FAST_LANES / CURRENT_HEAD_FAST_FEEDBACK_9_OF_9_GREEN / CURRENT_HEAD_FIRST_SLICE_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / FAILURE_ANALYSIS_ARTIFACT_17908635554 / DEFERRED_FAILURES_CLASSIFIED / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G367 — verify post-G366 current PR head and preserve first-slice release boundary (2026-12-26)
+
+- Current PR head: `9ff086738b074be1e55777be427c2bbf24253fa8`; source-tree workflow merge commit: `3f905e50aca5f5dfda68becaa65795333b3c9266`; base: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Current-head fast feedback `51938030634`: **9/9 jobs passed**, including CRM fast contracts on Node 22.23.4/24/26, provisioning fast contracts on all three versions, the combined parallel runner, impact classifier, diagnostics analyzer and developer-container validation.
+- Current-head CRM integration compatibility audit `51938030685` and Local Admin authentication UI `51938030686`: **SUCCESS**.
+- Current-head source-tree workflow `51938030729`: all **18 non-baseline first-slice acceptance jobs passed**, including Chromium browser acceptance, CRM UI/BFF contracts, employee credential lifecycle with PostgreSQL browser acceptance, Event Core and Local Admin PostgreSQL 16 acceptance, provisioning, opaque sessions and native Argon2id. Failure-analysis job also succeeded.
+- Broad source-integrity/unit/build matrix remains failed on Node 22.23.4, 24 and 26. Each version reports Event Core **880 / 813 pass / 67 fail / 0 skipped** and Local Admin **172 / 123 pass / 47 fail / 2 skipped**. Across versions the analyzer extracts 342 repeated failing-test occurrences and 160 heuristic signatures; these are not unique defect counts.
+- Current diagnostic clusters match G366: legacy Local Admin `app.js` request-sequence assertions (44 occurrences) and deferred Event Core calendar, catalogue/history, nested filter-tree, showing-feedback, widget/capability, workflow-trigger outbox and deal-document/lifecycle contracts. No active first-slice failure was identified by these runs. No deferred feature or legacy surface is to be partially activated to silence broad baseline tests.
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next product behavior requiring explicit owner approval remains the lead qualification command: separate `pending / qualified / disqualified` qualification state; agent may change only their own assigned lead; disqualification requires a reason; manager may review/correct; operational lead status remains separate and is not changed by qualification. This is not implemented pending approval; the qualification fields already present in the data model do not by themselves authorize a mutation command.
+
+**G367 exit result: CURRENT_HEAD_FAST_FEEDBACK_9_OF_9_GREEN / CURRENT_HEAD_FIRST_SLICE_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / DEFERRED_FAILURES_RECONFIRMED / QUALIFICATION_WORKFLOW_AWAITS_OWNER_APPROVAL / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G368 — implement owner-approved lead qualification workflow (2026-12-26)
+
+- Owner approval received in this conversation. Implemented the separate qualification contract: `pending / qualified / disqualified`; disqualification requires a non-empty reason; an agent may change only their currently assigned lead; a manager may review/correct agency leads. Qualification does not change operational `key_leads.status`.
+- Reused the existing `key_leads.qualification_status` and `disqualification_reason` fields and existing `key_audit_events` table. No schema migration or duplicate aggregate was added.
+- Added `PATCH /api/crm/leads/:id/qualification` with strict payload/state/reason validation, CSRF verification, agent/manager role gate, named action authorization and trusted principal identity. The request body cannot supply actor identity. The repository locks the lead row, rechecks agent assignment and active actor, updates only qualification fields, and appends `lead.qualification_changed` audit event in the same transaction. Audit failure rolls back the state change; unchanged submissions are no-ops without duplicate audit events.
+- Added the qualification form and reason validation to the active Local Admin lead workspace for agents and managers, and added the exact PATCH route to the Local Admin BFF allowlist.
+- Focused qualification repository/HTTP/UI tests now pass. Current-head fast feedback run `51940381292`: all **9/9 jobs passed**, including CRM fast contracts on Node 22.23.4, 24 and 26 and provisioning fast contracts on all three versions.
+- Current-head Local Admin authentication/proxy workflow `51940381294` and CRM integration compatibility audit `51940381311`: **SUCCESS**. Current-head source-tree workflow `51940381300`: all **18 non-baseline first-slice acceptance jobs passed**, including qualification authorization/repository/HTTP lifecycle contracts, CRM UI/BFF acceptance, Chromium first-agency browser journey, Event Core and Local Admin PostgreSQL 16 acceptance on Node 22.23.4/24/26, provisioning, opaque sessions, employee credential lifecycle and native Argon2id. The new PostgreSQL qualification atomicity acceptance passed on Node 22.23.4, 24 and 26: agent assignment enforcement, manager correction, operational-status isolation, append-only audit, no-op replay and rollback on audit failure.
+- The broad source-integrity/unit/build matrix remains failed on Node 22.23.4, 24 and 26 because of existing legacy/deferred Event Core and Local Admin contracts outside the active first-agency CRM slice. Each version reports Event Core **894 / 827 pass / 67 fail / 0 skipped** and Local Admin **175 / 126 pass / 47 fail / 2 skipped**. Failure analysis artifact `17909028621` groups 342 repeated failing-test occurrences into 160 heuristic signatures; these are not unique-defect counts. The active qualification workflow has no failures in the fast, UI/BFF, HTTP, repository or PostgreSQL acceptance lanes. These broad failures are not to be hidden by weakening, skipping, filtering or quarantining tests; no such test changes were made.
+- PR #219 remains Draft/Open/Unmerged; base `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G368 exit result: OWNER_APPROVED_QUALIFICATION_CONTRACT / QUALIFICATION_COMMAND_AND_AUDIT_IMPLEMENTED / CRM_FAST_FEEDBACK_9_OF_9_GREEN / FIRST_SLICE_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / FAILURE_ANALYSIS_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G369 — reverify approved qualification workflow after PostgreSQL fixture isolation and UI race guard (2026-12-26)
+
+- Final verification head: `2cca2e10b751d03feaaab4ff979957adb1a421de`; base: `72a5102943efe884ea0528a8b697bed54ad03550`. PR #219 remains Draft/Open/Unmerged.
+- G368 implementation is preserved on this head. Decision Register records the owner-approved qualification semantics; the lead-lifecycle contract contains addendum D-LC-01. The qualification command uses existing `qualification_status` and `disqualification_reason` fields and existing audit storage; no migration or duplicate aggregate was introduced.
+- A first PostgreSQL run exposed a **test-fixture collision**, not an application defect: the qualification acceptance fixture reused a static contact phone. The fixture now generates a unique phone suffix and email per run. A further fixture correction uses canonical operational status `new` to make the separation assertion explicit.
+- The active UI now guards qualification responses with the selected-lead request sequence and current selected lead ID. A contract test verifies stale responses cannot overwrite a newly selected lead.
+- Current-head fast feedback run `51940381292`: **9/9 jobs passed**, including CRM contracts on Node 22.23.4, 24 and 26, provisioning contracts on all three versions, the combined runner, impact classifier, diagnostics analyzer and developer-container validation.
+- Current-head Local Admin authentication/proxy workflow `51940381294` and first CRM cycle integration compatibility audit `51940381311`: **SUCCESS**.
+- Current-head source-tree workflow `51940381300`: **19 jobs succeeded**, including all 18 non-baseline acceptance jobs and the bounded failure-analysis job. First-agency Chromium browser acceptance, CRM UI/BFF acceptance, Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26, Local Admin PostgreSQL 16 acceptance on all three versions, employee credential lifecycle, provisioning, opaque sessions and native Argon2id passed. The Event Core PostgreSQL acceptance includes qualification state changes, agent assignment enforcement, manager correction, audit persistence/atomicity, scoped readback and preservation of operational lead status.
+- The three broad source-integrity/unit/build matrix jobs remain failed on Node 22.23.4, 24 and 26. The analyzer reports per version: Event Core **894 tests / 827 passed / 67 failed / 0 skipped**; Local Admin **175 tests / 126 passed / 47 failed / 2 skipped**. Across versions there are **342 repeated failing-test occurrences** and **160 heuristic signatures**, not unique defect counts. No qualification-related failure cluster is reported; remaining failures match the already classified legacy `app.js` request-sequence assertions and deferred Event Core calendar, catalogue/history, filter-tree, showing-feedback, widget/capability, workflow-trigger outbox and deal-document/lifecycle contracts.
+- Failure-analysis artifact: `17909028621` (`key-os-failure-analysis-11f9d517bf086b4abd0d9587b3c4c15b8bfb6d6a`).
+- No tests removed, skipped, weakened, filtered or quarantined. PR #219 remains Draft/Open/Unmerged; `main` unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G369 exit result: OWNER_APPROVED_QUALIFICATION_WORKFLOW_VERIFIED / POSTGRESQL_16_3_OF_3_GREEN / CHROMIUM_AND_CRM_BFF_GREEN / FAST_FEEDBACK_9_OF_9_GREEN / FIRST_SLICE_ACCEPTANCE_18_OF_18_GREEN / BROAD_BASELINE_3_OF_3_RED / FAILURE_ANALYSIS_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G370 — isolate contact-identity proposal from active lead-ingress runtime (2026-12-26)
+
+- Failure provenance: source-tree run `51941930558` failed in the ordinary Event Core PostgreSQL acceptance on Node 22.23.4 and 24 with `relation "key_contact_points" does not exist`. The active `repository.mjs` had been switched to the proposed contact-point/review schema, but the established PostgreSQL acceptance fixtures still create the legacy schema and do not apply migration 026. The existing Russian phone-normalization acceptance also asserts the current contract that equivalent phone formats resolve to one contact; the unapproved proposal instead creates a separate provisional contact per submission. This was an integration/contract mismatch, not evidence that the migration runner itself had failed.
+- Restored `repository.mjs` to the pre-proposal implementation from base `72a5102943efe884ea0528a8b697bed54ad03550`. No tests were removed, skipped, weakened, filtered or quarantined. The contact-point/review work remains a proposal and must not be represented as an approved production intake behavior.
+- Verification after the runtime restoration, commit `040a71990242014a6672ed3aa7af59dc0f2fbf1b`: fast feedback run `51942244781` **9/9 jobs passed**; source-tree run `51942244782` passed the active first-slice Chromium, CRM UI/BFF, employee credential lifecycle, provisioning, opaque-session, native Argon2id and Event Core/Local Admin PostgreSQL 16 acceptance lanes. Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26. The three broad source-integrity/unit/build matrix jobs remain failed on all three Node versions due the already classified deferred/legacy contracts; no claim of full-suite green is made.
+- The guarded PostgreSQL migration-runner harness had not previously been wired into the source-tree CI. Added a dedicated `Migration runner PostgreSQL 16 acceptance` job. Its first run `51942483371` failed before installing dependencies or invoking the harness because the authored Docker command contained doubled shell line-continuation characters (`docker: invalid reference format`). Corrected the workflow command in commit `7f0e57d7e2359f0bb34cdd79d04cde0371378742`. The corrected source-tree run `51942547475` was still pending behind the previous source-tree run's unrelated checkout step at the time of this record; therefore PostgreSQL migration-runner acceptance remains **PENDING / NOT VERIFIED**. Do not claim migration 026 has passed PostgreSQL validation.
+- No production database was accessed. `main` remains unchanged. PR #219 remains Draft/Open/Unmerged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G370 exit result: CONTACT_IDENTITY_RUNTIME_REGRESSION_REVERTED / EXISTING_POSTGRES_ACCEPTANCE_3_OF_3_GREEN / FAST_FEEDBACK_9_OF_9_GREEN / BROAD_BASELINE_3_OF_3_RED / MIGRATION_RUNNER_POSTGRES_ACCEPTANCE_PENDING / PRESERVE_TESTS / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G371 — validate canonical migration runner and PostgreSQL 16 rollback path (2026-12-26)
+
+- The dedicated migration-runner PostgreSQL 16 acceptance lane is now wired into `.github/workflows/key-os-source-tree-ci.yml`. It provisions a disposable `keyos_test` database, a dedicated migration role with database/schema CREATE but no superuser/CREATEDB/CREATEROLE attributes, and a separate runtime role with no database/schema CREATE rights. The guard account is used only to verify the disposable target.
+- First execution of the new lane exposed a defect in the acceptance fixture, not in the runner: the test appended invalid SQL after migration 026's final `COMMIT`. `unwrapOuterTransaction` correctly rejected the now-unmatched outer `BEGIN/COMMIT` pair before executing it. The fixture now inserts the intentional syntax failure immediately before the final `COMMIT`, keeping the outer pair balanced and forcing PostgreSQL to fail inside the runner-owned transaction. Failure diagnostics now preserve the actual observed runner error.
+- Current-head source-tree run `51943061893`, migration-runner job `160598181634`: **SUCCESS** on PostgreSQL 16. The harness confirms the deliberately failed migration rolls back its DDL and ledger write (`rollbackFailureObserved=true`, 25 ledger rows retained), the real migration 026 then applies once (`recoveryApplied=1`), a second run is idempotent (`secondRunApplied=0`), and the final ordered ledger contains 26 migrations. Required CRM, queue, catalogue and buyer-request schema checks are true. The same harness also exercises checksum-drift refusal and unknown-history refusal before completing.
+- Runtime contact-ingress was restored to the established implementation in G370; the new contact-point/review behavior remains a proposal and is not wired into the live ingress path. Migration 026 has now passed the isolated schema/runner acceptance only; this does not approve the proposed product policy or make the contact-review workflow production-ready.
+- Current-head fast feedback run `51943061836`: **9/9 jobs passed**. Current-head source-tree run `51943061893`: **20/23 jobs succeeded**; the three failures are the broad source-integrity/unit/build matrix on Node 22.23.4, 24 and 26. First-agency Chromium, CRM UI/BFF, employee credential lifecycle, provisioning, opaque sessions, native Argon2id, Event Core PostgreSQL 16 (22.23.4/24/26), and Local Admin PostgreSQL 16 (22.23.4/24/26) acceptance lanes passed. The broad regression failures remain the previously classified deferred/legacy contracts and are not represented as migration-runner failures.
+- No tests were removed, skipped, weakened, filtered or quarantined. No production database was accessed. `main` remains unchanged. PR #219 remains Draft/Open/Unmerged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G371 exit result: MIGRATION_RUNNER_POSTGRES16_ACCEPTANCE_PASS / ROLLBACK_AND_RECOVERY_PASS / IDEMPOTENCY_AND_LEDGER_GUARDS_PASS / FAST_FEEDBACK_9_OF_9_GREEN / FIRST_SLICE_ACCEPTANCE_GREEN / BROAD_BASELINE_3_OF_3_RED / CONTACT_IDENTITY_POLICY_STILL_PROPOSAL / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G372 — owner-approved engineering delivery optimization standard (2026-12-26)
+
+- Owner approved a permanent engineering-process standard to shorten the detection-to-verified-result cycle without reducing correctness, security, regression coverage or release gates. The canonical contract is documented in docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md; repository instructions and architecture navigation now point to it.
+- Decision Register D-14 records the owner-approved policy. The standard defines L0 static preflight, L1 focused unit/contracts, L2 affected integration acceptance and L3 full regression; fail-safe Test Impact Analysis; isolated parallel test lanes (target ceiling 10 only when resources and isolation permit); CI queue/cancellation safeguards; product/test/infrastructure/contract/unknown failure classification; Failure Analyzer usage; root-cause escalation after two unsuccessful diagnostic iterations; exact-SHA evidence; and delivery metrics.
+- Existing tooling was inspected and explicitly reused rather than duplicated: scripts/dev/test-fast.sh, detect-test-impact.mjs and its tests, analyze-test-diagnostics.mjs and its tests, collect-ci-diagnostics.sh, key-os-fast-feedback.yml, source-tree CI and its failure-analysis lane. Existing capabilities already include focused CRM/provisioning lanes, changed-path classification, a combined parallel fast runner and bounded artifact analysis. Their presence does not yet prove complete dependency mapping, isolated parallel PostgreSQL/browser capacity, CI queue optimization, delivery metrics or automatic Release Control updates.
+- Documentation updated on the PR branch: docs/development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md; docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md; docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md (D-14); docs/WORKING_AGREEMENT.md; AGENTS.md; docs/INDEX.md; README.md.
+- Documentation-only commits, in order: ed629ce6037e65952c290d691f4373baf0f7f9c9, 05c7738a9beb9ae8ecc1b59b102d79e2d29e54b7, f26d0910763bb09d3af54535b65cb57ed79c51b7, d7072099f3816afd3bb09d6fb71188a9ae04a368, f7e0085609666d7b8f89c3109f3ab54303a98cd9, 5fec833c76c95814950c2ed5acf5ef9f0d74f2fa, 61d56374b4de2fe7493171b2e1c348ceb7407584.
+- No application code, test, workflow, migration, production data or main branch was changed. No tests were run for this documentation-only change; documentation links and consistency still require verification on the final PR head. No CI success is claimed.
+- Implementation is not complete merely because the standard is documented. Remaining engineering work, to be sequenced in this single Release Control: (A) measure current workflow/job queue and execution timings and identify duplicate test execution; (B) improve failure report classification/actionability; (C) prove isolation and safe concurrency for PostgreSQL/browser lanes before increasing parallelism; (D) extend dependency-to-test mapping with fail-safe coverage for shared/critical paths; (E) add measured delivery metrics and evidence capture without creating a competing tracker. Keep full regression, Node 22/24/26, browser and security gates intact. Continue MVP product work in parallel.
+- Initial working targets (fast-feedback p50 ≤5 minutes, typical diagnosis ≤10 minutes, focused verification p50 ≤10 minutes) are hypotheses only; do not report them as achieved until measured. Up to 10 parallel lanes is a conditional ceiling, not a requirement.
+- PR #219 remains Draft/Open/Unmerged; main unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G372 exit result: ENGINEERING_PROCESS_POLICY_OWNER_APPROVED / D-14_RECORDED / CANONICAL_DOCS_UPDATED / EXISTING_TOOLING_REUSED / IMPLEMENTATION_GAPS_RETAINED_IN_RELEASE_CONTROL / DOCUMENTATION_ONLY_NOT_TESTED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G373 — initial CI topology review after D-14
+
+- Reviewed the current fast-feedback and source-tree workflow definitions and exact run #51943739650 / #51943739710 on code head 17584f726d293718f052d6d2d8266491601e0216. Fast feedback completed successfully (classifier, configuration validation, combined runner and CRM/provisioning matrix lanes). Source-tree completed all first-slice focused/acceptance lanes and failure analysis; its three broad source-integrity/unit/build matrix jobs failed on the already classified legacy/deferred contracts.
+- Confirmed overlapping execution: the fast-feedback provisioning lane and source-tree Agent provisioning focused lane run the same six credential lifecycle/repository/schema/runtime/password-policy test files on Node 22.23.4, 24 and 26, with both also checking provisioning CLI syntax. The fast CRM lane overlaps the source-tree First-agency CRM UI/BFF contracts for the focused UI/BFF and Event Core CRM contract commands; fast feedback adds Node 24/26 coverage and an earlier signal. The combined fast runner intentionally re-executes CRM + provisioning on Node 24 to verify the parallel shell runner itself.
+- This is confirmed duplicate execution, but do not remove or move gates yet: first verify branch-protection/required-check dependencies and whether the fast workflow is guaranteed to trigger for every source-tree change. The fast workflow path filter currently covers Local Admin, Event Core server and dev tooling; source-tree CI covers all candidate paths. A safe consolidation must expand fail-safe trigger coverage or preserve the source-tree gate, then prove equivalent required assurance on every affected path.
+- Current workflow inspection did not expose reliable queue-wait and per-job duration fields through the returned job metadata. Do not invent timing baselines. Next measurement should use run/job timestamps from the GitHub Actions API or structured workflow telemetry.
+- No workflow or test was changed in this review. Keep all existing tests and gates until the required-check dependency and trigger coverage are proven. PR #219 remains Draft/Open/Unmerged; main unchanged.
+
+**G373 exit result: CI_WORKFLOW_OVERLAP_CONFIRMED / REQUIRED_CHECK_DEPENDENCIES_NOT_YET_VERIFIED / NO_GATES_REMOVED / TIMING_BASELINE_INCOMPLETE / PR219_DRAFT / MAIN_UNCHANGED.**
+
+### G374 — measured CI timing and duplicate-work analysis (2026-12-26)
+
+**Measured exact-head evidence:** PR head 4a3dc06c3610ae84485e3cf783ef4d2880b7cd22, base 72a5102943efe884ea0528a8b697bed54ad03550.
+
+- Fast Feedback run #51944321366: SUCCESS; created/started 11:57:42Z, completed 11:59:01Z; observed wall time 79 seconds, queue wait 0 seconds in this single sample. Classifier 15s; CRM lanes 8–10s; provisioning lanes 8–14s; combined runner 9s; devcontainer config 9s.
+- Source Tree CI run #51944321328: FAILURE; created/started 11:57:42Z, completed 11:59:11Z; observed wall time 89 seconds, queue wait 0 seconds in this single sample. First-slice UI/BFF contract 11s; Chromium browser acceptance 38s; employee credential lifecycle + PostgreSQL browser acceptance 52s; focused provisioning jobs 11–14s; PostgreSQL 16 acceptance lanes 15–22s; migration runner PG16 16s; broad source-integrity/unit/build jobs 26–34s and failed on each of Node 22.23.4, 24 and 26.
+- Compatibility audit run #51944321322: SUCCESS; observed 26s wall duration. Local Admin auth proxy/UI run #51944321330: SUCCESS; observed 13s wall duration.
+- These are one exact-head sample, not a statistically valid performance baseline or p50. Do not extrapolate SLO attainment. The two main workflows started at the same timestamp; this sample shows no queue wait but does not establish typical queue behavior.
+- Fast Feedback provisioning lane repeats the same six credential lifecycle/repository/schema/runtime/password-policy test files and provisioning CLI syntax already run by Source Tree's Agent provisioning focused matrix on Node 22.23.4, 24 and 26. Additionally, the Fast Feedback combined parallel runner repeats CRM and provisioning on Node 24. CRM fast contracts overlap the Source Tree first-agency UI/BFF contract commands (Source Tree runs its first-agency contract job on Node 22.23.4; fast matrix runs Node 22.23.4/24/26). This is measurable duplicate execution, not a suspected overlap.
+- Keep every test and gate intact for now. Branch-protection read GET /branches/main/protection returned HTTP 403 (integration lacks permission); repository rulesets endpoint returned an empty list; base-commit legacy status endpoint exposed no status contexts. Therefore required-check dependencies cannot be authoritatively confirmed. Do not remove, rename, conditionally skip or relocate duplicated jobs until owner/admin-level required-check configuration is inspected. A safe consolidation candidate is to retain the multi-Node fast matrix as the early signal and move the Node 24 combined-runner self-test to tooling-only changes, but only after required-check compatibility is confirmed. Source Tree's full regression, PostgreSQL, Chromium and Node compatibility lanes remain unchanged.
+- Current-head pass/fail summary: Fast Feedback SUCCESS; Local Admin auth proxy/UI SUCCESS; integration compatibility audit SUCCESS; Source Tree focused CRM UI/BFF, Chromium, credential lifecycle/PostgreSQL browser, provisioning matrix, opaque sessions, Argon2id, Event Core/Local Admin PG16 and migration runner lanes SUCCESS. The three broad source-integrity/unit/build matrix jobs FAILED on Node 22.23.4/24/26. Failure logs continue to identify legacy/deferred Local Admin contracts (including old showing-editor and finance request-sequence expectations); do not add fake runtime surfaces or weaken tests. Full broad suite remains a release blocker.
+- Failure-analysis artifact collection and report generation succeeded for this run. The report is a triage aid; it does not turn broad-suite failures into passes.
+- No workflow/test was changed in this measurement step. main unchanged; PR #219 remains Draft/Open/Unmerged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G374 exit result: CI_TIMINGS_MEASURED_SINGLE_SAMPLE / DUPLICATE_TEST_EXECUTION_CONFIRMED / FAST_FEEDBACK_PASS / SOURCE_TREE_BROAD_MATRIX_FAILS_3_OF_3 / FIRST_SLICE_ACCEPTANCE_LANES_PASS / REQUIRED_CHECK_CONFIGURATION_PERMISSION_BLOCKER / NO_GATES_REMOVED / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+### G375 — make CI failure extraction completeness explicit (2026-12-26)
+
+- Failure Analyzer now compares the test runner's reported failure total with the number of failures actually extracted from each diagnostic log. A mismatch is surfaced in the report's extraction-check column and a dedicated warning section; the warning explicitly says the report is incomplete and directs reviewers back to the original job log. Missing runner totals remain unavailable rather than being treated as a match. This improves triage visibility only; it does not change test outcomes or release gates.
+- Added regression coverage for both mismatch and exact-match cases in `scripts/dev/analyze-test-diagnostics.test.mjs`; analyzer implementation is in `scripts/dev/analyze-test-diagnostics.mjs`.
+- Exact PR head: `aa2f258aeb7425927280500f4ae3d46fa5c34327`; base: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Fast Feedback run `51945758208`: **SUCCESS**. All 9 jobs passed, including Node 22.23.4/24/26 CRM and provisioning contracts, combined parallel runner, classifier and developer-container validation. The latter executed `node --test scripts/dev/analyze-test-diagnostics.test.mjs` and completed successfully.
+- Local Admin authentication UI run `51945758258`: **SUCCESS**. First CRM cycle integration compatibility audit run `51945758206`: **SUCCESS**.
+- Source Tree CI run `51945758249`: **FAILURE**, with the three broad source-integrity/unit/build matrix jobs failing on Node 22.23.4, 24 and 26. First-agency Chromium, CRM UI/BFF, employee credential lifecycle/PostgreSQL browser, focused provisioning, opaque sessions, native Argon2id, Event Core/Local Admin PostgreSQL 16 and migration-runner acceptance lanes passed. Failure-analysis collection/report publication completed successfully; artifact `17911181579`.
+- These broad-suite failures remain an existing release blocker and are not represented as caused or fixed by this diagnostics change. No tests were removed, skipped, weakened, filtered or quarantined. No workflow gates were removed. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G375 exit result: FAILURE_EXTRACTION_MISMATCH_WARNING_IMPLEMENTED / REGRESSION_TESTS_PASS / FAST_FEEDBACK_9_OF_9_GREEN / FIRST_SLICE_ACCEPTANCE_LANES_GREEN / BROAD_MATRIX_3_OF_3_RED / FAILURE_REPORT_PUBLISHED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G376 — root-cause classification of broad regression failures (2026-12-26)
+
+- Exact PR head: `2312ceeebd628bb8462ec7bc36cb7b404c8fe79e`; base: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Source Tree CI run `51945995491` completed **FAILURE**. The three broad source-integrity/unit/build jobs failed identically on Node 22.23.4, 24 and 26. This is not evidence of a Node-version compatibility defect.
+- The failed job logs show two separate failure families:
+  1. **Local Admin legacy UI contract drift.** Tests in the candidate tree read `public/app.js` and expect advanced finance, saved-object-view, record-loader and showing-editor functions there (for example `loadCrmFinanceOverview`, `saveCrmObjectView`, `loadCrmObjectRecord`, `openShowingEditModal`). The currently mounted first-agency UI loads the distinct `public/crm-ui.js` and its focused CRM/BFF and browser acceptance lanes pass. These failing legacy source-shape assertions are not evidence that the current first-agency MVP browser journey is broken. Classify as **TEST_DEFECT / LEGACY_CONTRACT_TARGET_MISMATCH** pending test ownership/intent review; do not reintroduce dead functions into the active UI to satisfy source-string assertions.
+  2. **Event Core deferred-feature contract drift.** Failures include deal-document register/lifecycle routes, saved views, record-page layouts/widgets, relation metadata, catalogue and showing/property-feedback contracts. The migration file `066_deal_document_register.sql` does exist, but only under `server/sql/deferred/pr154/`, not the active root migration directory; this explains the missing-file path in the failing test and is consistent with the feature being deferred, not proof the migration is lost. Other SQL/repository/validator mismatches remain **CONTRACT_MISMATCH / DEFERRED_FEATURE_SCOPE** until individually traced to implementation versus stale test expectations.
+- Evidence that the first-agency MVP slice remains healthy on this head: Chromium browser journey **PASS**; employee credential lifecycle with real PostgreSQL **PASS**; focused provisioning on Node 22.23.4/24/26 **PASS**; CRM UI/BFF contracts **PASS**; opaque sessions, Argon2id, Event Core/Local Admin PostgreSQL 16 acceptance and migration runner **PASS**. Fast Feedback run `51945995470` **SUCCESS** (9/9 jobs); Local Admin auth UI run `51945995490` **SUCCESS**; compatibility audit run `51945995511` **SUCCESS**.
+- This is a root-cause classification, not a green release result. Do not delete, skip, quarantine, filter or weaken any failing tests. Do not move deferred migrations into the active migration chain or invent compatibility shims solely to satisfy stale tests. Next action: map each broad failure to its owning feature/decision and either restore a missing in-scope contract or correct the test's target/fixture with equivalent behavioral coverage. Keep the 10-agent MVP boundary explicit.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; no CI gates removed; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G376 exit result: BROAD_MATRIX_FAILURES_CLASSIFIED / NODE_VERSION_CAUSE_DISPROVED / LEGACY_LOCAL_ADMIN_TEST_TARGET_DRIFT_CONFIRMED / DEFERRED_EVENT_CORE_SCOPE_MISMATCH_CONFIRMED / MVP_FOCUSED_LANES_GREEN / BROAD_MATRIX_3_OF_3_RED / NO_TESTS_WEAKENED / PR219_DRAFT / MAIN_UNCHANGED.**
+
+
+
+### G377 — exact-head regression evidence refresh and failure-cluster inventory (2026-12-26)
+
+- PR #219 refreshed: **Open / Draft / Unmerged**; head `985b34bc42c59d0d61b20726de0f5365280bf637`; base `72a5102943efe884ea0528a8b697bed54ad03550`. No changes to `main`.
+- Exact-head workflows: Source Tree CI run `51946816030` **FAILURE**; Fast Feedback `51946816049` **SUCCESS**; Local Admin authentication UI `51946816040` **SUCCESS**; first CRM cycle integration compatibility audit `51946816031` **SUCCESS**.
+- Source Tree focused acceptance remains green: CRM UI/BFF contract; first-agency Chromium journey; employee credential lifecycle with PostgreSQL 16; focused provisioning on Node 22.23.4/24/26; Event Core and Local Admin PostgreSQL 16 acceptance; opaque sessions; native Argon2id; migration runner.
+- The three broad source-integrity/unit/build jobs fail identically on Node 22.23.4, 24 and 26. Exact diagnostic artifact for merge commit `3d6c1e50eb4bcc4318f7f6260ad928b81707f5a0`: `17911915936`; failure-analysis artifact: `17911269480`. Diagnostic extraction is complete for the principal test logs: Event Core server **67/894 failed** (827 passed); Local Admin **47/175 failed** (126 passed, 2 skipped). Counts match extracted failures; no Node-version-specific delta.
+- Current failure report adds a more granular inventory to G376:
+  - Local Admin: 44 failures cluster in `crm-ui-request-sequence.test.mjs`, asserting request sequencing/state behavior for custom fields, analytics, documents, attachments, object metadata/workspaces, widgets and related legacy surfaces; three additional test-file failures concern finance request sequence/payment execution. These are not first-agency browser acceptance failures. Still inspect any assertion that overlaps the mounted `crm-ui.js` route before assigning all 47 to legacy drift.
+  - Event Core: four catalogue-navigation failures; four object-workspace filter-tree failures; document-register/reassignment contract failures including the test's expectation of an active-root `066_deal_document_register.sql` although the migration is under `sql/deferred/pr154/`; three calendar-idempotency failures; three showing/property-feedback failures; three widget-aggregation failures; three object-capability registry failures; three workflow-trigger/outbox runtime failures; and further deferred calendar/document/relation contracts. The report clusters are triage evidence, not proof every individual test is stale.
+- Release interpretation: focused first-agency acceptance is still green, but the broad regression gate is red. Do not remove, skip, quarantine, filter, weaken or relocate tests to manufacture a green result. Continue tracing each remaining failure to its active runtime owner and approved scope; restore an in-scope implementation defect, or repair a genuinely stale test target/fixture while preserving equivalent behavioral coverage. Deferred migrations/routes remain inactive unless the feature is explicitly brought into scope.
+- No application code, test, workflow, migration or release gate changed in this diagnostic refresh. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G377 exit result: EXACT_HEAD_REFRESHED / FAST_FEEDBACK_9_OF_9_GREEN / FOCUSED_ACCEPTANCE_GREEN / BROAD_MATRIX_3_OF_3_RED / EVENT_CORE_67_FAILURES / LOCAL_ADMIN_47_FAILURES / DIAGNOSTIC_EXTRACTION_MATCHED / NO_TESTS_WEAKENED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G378 — granular Local Admin and Event Core failure ownership (2026-12-26)
+
+- Inspected exact-head Source Tree run `51946816030` and its failed broad-matrix job logs (`160609545820`, `160609545850`, `160609545877`). All three Node versions fail the same Local Admin and Event Core test commands; focused CRM, browser, provisioning, PostgreSQL, opaque-session, Argon2id and migration-runner lanes remain green.
+- Local Admin source comparison: `public/index.html` loads both `/app.js` and `/crm-ui.js`, but the authenticated first-agency workspace is the separate `#crmWorkspace` mounted by `crm-ui.js`; the legacy `.app-shell` remains hidden. `app.js` contains the older overview/leads/tasks/events/audit shell, not the advanced finance/object-workspace runtime expected by the broad request-sequence tests. The test file reads only `public/app.js` at its top-level fixture and asserts functions/handlers such as `loadCrmObjectRecord`, `openShowingEditModal`, finance account/transfer UI, saved views, page layouts and widget configuration that are absent from that source. This confirms a stale source-target / legacy surface mismatch for those specific assertions; it does not prove that every Local Admin failure is harmless.
+- The same Local Admin suite also contains a lead-detail idempotency assertion. Lead editing is not in the approved first-agency MVP UI scope; current MVP supports assigned-lead view, interactions/follow-up, qualification and manager reassignment preview, not general lead-detail editing. Do not silently add the legacy edit surface to MVP. Keep the existing behavior/security contract available for the deferred legacy product scope.
+- Event Core logs expose at least these failing subtest families by name: deal-document/lifecycle read routes and assignee scoping; reassignment preserving signed lifecycle/document/financial evidence; idempotency for document attachment links; former booking-agent read-only history/access after reassignment; record-page widget/query/saved-view separation; catalogue partial-query/capability declarations; saved-view and widget registry metadata; relation metadata validation; record-page layout persistence and widget-instance validation; showing/property-feedback timeline labels; calendar/diagnostic candidate-list validation. These are legacy/deferred capabilities beyond the approved first-agency 10-agent MVP. The failing tests still need preservation and feature ownership; this pass did not prove every one of the 67 failures is a stale test.
+- Classification decision: do not change production code or tests on the basis of source-string mismatches alone. For MVP release evidence, rely on the dedicated first-agency browser + CRM/BFF + PostgreSQL + provisioning acceptance lanes, while retaining the broad suite as a red, unresolved historical/deferred-feature gate until an explicit test-suite ownership/scope policy is approved and equivalent coverage is retained. No skip/only/filter/quarantine or gate removal is authorised.
+- No application code, test, workflow, migration or release gate changed in this investigation. PR #219 remains Draft/Open/Unmerged; base `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G378 exit result: LOCAL_ADMIN_LEGACY_SOURCE_TARGET_MISMATCH_CONFIRMED / MVP_LEAD_EDIT_OUT_OF_SCOPE / EVENT_CORE_DEFERRED_FAMILIES_IDENTIFIED / ALL_67_FAILURES_NOT_YET_PROVEN_STALE / NO_RUNTIME_OR_TEST_CHANGES / BROAD_MATRIX_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G379 — latest focused integration and authentication CI results (2026-12-26)
+
+- Exact PR head under test: `87c27b79caf74ece35fd0087330ec6b0990375c4`; PR #219 remains Draft/Open/Unmerged; base `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`.
+- First CRM cycle integration compatibility audit run `51947269976`: **SUCCESS**. Assignment proof, contact-identity proof, contact-identity PostgreSQL acceptance and integration audit steps all completed successfully. This is test evidence only; it does not approve or activate the previously unapproved contact identity policy in the production MVP.
+- Local Admin authentication UI run `51947270023`: **SUCCESS**. Browser/proxy JavaScript syntax check and focused authentication UI/proxy contracts passed.
+- Fast Feedback run `51947269943`: still pending/queued at observation; affected-lane detection job `160611201664` queued, no result yet.
+- Source Tree CI run `51947269979`: pending with no jobs reported yet. No broad regression result is available for this head.
+- No application code, test, workflow, migration or release gate changed in this update. This is an evidence-only refresh. Do not interpret the two successful workflows as a complete MVP acceptance: source-tree regression and fast feedback are not yet reported.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G379 exit result: INTEGRATION_COMPATIBILITY_GREEN / ASSIGNMENT_AND_CONTACT_PROOF_TESTS_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / FAST_FEEDBACK_QUEUED / SOURCE_TREE_CI_PENDING / NO_PRODUCT_CODE_CHANGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G380 — close manager assignment-preview race and verify current-head MVP gates (2026-12-26)
+
+- A real first-slice UI race was found in the manager reassignment flow: the assignment preview performs two asynchronous reads (assignment/task preview, then active-agent directory). If the manager selected another lead or navigated away before either read completed, the stale response could populate the new lead's assignment panel; stale errors could also be shown in the wrong context.
+- Fixed in `apps/local-admin/public/crm-ui.js`: added a monotonic `assignmentRequestSequence`, captured the selected-lead sequence and lead ID, and require the same manager/lead/Leads view after each awaited read and before applying the mutation response. Pending preview work is invalidated on lead-list reload, lead switch, workspace switch and logout. Stale errors no longer overwrite the active panel.
+- Added regression coverage in `apps/local-admin/tests/crm-ui-contract.test.mjs`: `manager assignment preview ignores stale results after lead or view changes`. The test verifies both asynchronous boundaries, stale-error suppression, submit-result guards and all navigation invalidation points.
+- Exact PR head verified: `3c8351f73a6479ccadee7f4ec32d575d0564821e`; base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Current-head Fast Feedback run `51947394162`: **SUCCESS, 9/9 jobs**. The new regression test passed in CRM fast contracts on Node 22.23.4, 24 and 26; the combined CRM + provisioning runner passed on Node 24. Provisioning fast contracts passed on all three Node versions; classifier/analyzer/developer-container validation passed.
+- Current-head Local Admin authentication UI run `51947394108`: **SUCCESS**. First CRM cycle integration compatibility audit `51947394187`: **SUCCESS**.
+- Current-head Source Tree CI run `51947394131`: **19 jobs succeeded; 3 broad matrix jobs failed** (Node 22.23.4, 24, 26). First-agency Chromium acceptance, CRM UI/BFF contracts, employee credential lifecycle with real PostgreSQL 16 browser acceptance, Event Core and Local Admin PostgreSQL 16 acceptance, provisioning, opaque sessions, native Argon2id and migration-runner acceptance all passed.
+- Exact broad-suite diagnostics artifact `17912171246`: Event Core **894 tests / 827 passed / 67 failed / 0 skipped**; Local Admin **176 tests / 127 passed / 47 failed / 2 skipped**. Counts match extracted failures on all three Node versions. The additional Local Admin test is the new passing assignment-preview regression; the 47 existing failures remain unchanged. No Node-specific delta.
+- Release interpretation: the new manager assignment race is closed and the dedicated first-slice lanes are green. The broad regression matrix remains red due to the already inventoried legacy/deferred contracts; this does not justify test suppression or a production-readiness claim. No tests were removed, skipped, weakened, filtered or quarantined; no workflow gates were removed.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G380 exit result: MANAGER_ASSIGNMENT_PREVIEW_RACE_FIXED / REGRESSION_TEST_ADDED / FAST_FEEDBACK_9_OF_9_GREEN / CRM_NODE_22_24_26_GREEN / PROVISIONING_NODE_22_24_26_GREEN / FIRST_SLICE_ACCEPTANCE_GREEN / BROAD_MATRIX_3_OF_3_RED / 67_EVENT_CORE_AND_47_LEGACY_LOCAL_ADMIN_FAILURES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G381 — ten-agent HTTP login acceptance and exact-head regression refresh (2026-12-26)
+
+- Exact PR head: `cf8fb1520b4d68f992ef06418916fee867ab4953`; base `main`: `72a5102943efe884ea0528a8b697bed54ad03550`.
+- At the immediately preceding test head, the new ten-agent credential acceptance reached a real rate-limit response (`429 too_many_attempts`) because all synthetic agents were assigned the same trusted client key. This was a test-fixture collision, not a password or credential-storage failure. The harness now assigns a distinct synthetic trusted client key per employee while keeping each employee's activation and login on the same simulated device. The test still exercises the shared PostgreSQL limiter; no production threshold or runtime policy was relaxed.
+- Safe failure diagnostics now include the synthetic username, HTTP status and public error code, never passwords, activation tokens, cookies or hashes.
+- Current-head CI:
+  - Fast Feedback `51948332603`: **SUCCESS**.
+  - Local Admin authentication UI `51948332576`: **SUCCESS**.
+  - First CRM cycle integration compatibility audit `51948332563`: **SUCCESS**.
+  - Source Tree CI `51948332570`: **FAILURE** in all three broad source/unit matrix lanes (Node 22.23.4, 24 and 26); each failed Event Core server unit/contracts and Local Admin unit/contracts.
+- Current-head focused acceptance lanes passed: employee credential lifecycle and real PostgreSQL 16 browser acceptance (including activation and real HTTP login for all ten distinct agent accounts); first-agency Chromium browser acceptance; first-agency CRM UI/BFF contracts; Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance on Node 22.23.4/24/26; provisioning focused tests on Node 22.23.4/24/26; opaque-session resolver unit/PostgreSQL 16 tests on all three Node versions; native Argon2id runtime on all three Node versions; migration-runner PostgreSQL 16 acceptance.
+- Exact Source Tree diagnostics artifact `17912670640`: Event Core **894 tests / 827 passed / 67 failed / 0 skipped**; Local Admin **176 tests / 127 passed / 47 failed / 2 skipped**. Extractor reported 342 cross-version failure occurrences and 160 distinct signatures; repeated failures across Node versions are not unique tests. The same 67/47 clusters remain as in G380; no new Node-specific difference is established.
+- The focused first-agency journey and all ten real HTTP login/session/principal checks are now green. This materially strengthens the internal MVP evidence, but does not close the broad source regression gate or constitute production readiness. No test was removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
+- No production rate-limit policy was changed. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G381 exit result: TEN_AGENT_ACTIVATION_AND_REAL_HTTP_LOGIN_GREEN / FIRST_AGENCY_CHROMIUM_GREEN / CRM_BFF_GREEN / POSTGRES_ACCEPTANCE_GREEN / FAST_FEEDBACK_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / CRM_INTEGRATION_AUDIT_GREEN / BROAD_SOURCE_TREE_3_OF_3_RED_WITH_EXISTING_67_EVENT_CORE_AND_47_LOCAL_ADMIN_FAILURES / NO_TEST_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G381 — verify all ten agent accounts authenticate with distinct persisted sessions (2026-12-26)
+
+- Expanded the isolated employee credential / PostgreSQL 16 acceptance script to sign in all ten provisioned agent accounts, not only agents 01 and 02. It verifies ten distinct active agent principals, ten unique session tokens, ten unique CSRF tokens, and ten corresponding distinct session hashes persisted in `key_sessions`.
+- First attempt, Source Tree run `51947805007`, exposed a **test-fixture client-bucket collision**: the test resolver returned one fixed trusted client key for every employee device. The shared client rate-limit bucket was exhausted by activation and login probes before all ten logins completed. This was not an application login failure and did not justify changing the rate-limiter threshold.
+- Corrected the acceptance fixture only: its trusted test resolver now supplies a distinct synthetic client key per employee device for both activation and login. Production code, production rate-limit policy and rate-limit thresholds were not changed. The test continues to use the configured 20-attempt threshold and exercises the same PostgreSQL-backed limiter.
+- Exact tested code head: `cf8fb1520b4d68f992ef06418916fee867ab4953`; base `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Employee credential lifecycle + real PostgreSQL 16 browser acceptance job `160614404748` in Source Tree run `51948332570`: **SUCCESS**. Logs confirm ten agents provisioned and activated through the manager CLI; all ten completed login/session/CSRF uniqueness and persisted-hash assertions; the Chromium manager-to-agent journey against the real Event Core HTTP server and PostgreSQL 16 passed; former-assignee interaction denial produced no interaction, task or audit rows.
+- Current-head Fast Feedback run `51948332603`: **SUCCESS, 9/9 jobs**. CRM and provisioning contracts passed on Node 22.23.4, 24 and 26; combined runner passed on Node 24; developer-container validation passed.
+- Local Admin authentication UI run `51948332576`: **SUCCESS**. First CRM cycle integration compatibility audit `51948332563`: **SUCCESS**.
+- Current-head Source Tree CI run `51948332570`: **19 jobs succeeded; 3 broad matrix jobs failed** on Node 22.23.4, 24 and 26. First-agency Chromium, CRM UI/BFF, employee credential lifecycle with PostgreSQL 16, Event Core/Local Admin PostgreSQL 16, provisioning, opaque sessions, Argon2id and migration-runner acceptance passed.
+- Failure-analysis artifact `17912670640`: Event Core **894 / 827 passed / 67 failed / 0 skipped**; Local Admin **176 / 127 passed / 47 failed / 2 skipped** on each Node version. Extracted failure totals match runner-reported totals. The 47 Local Admin failures and 67 Event Core failures remain the same pre-existing legacy/deferred families; no first-slice regression was introduced.
+- Deployment caveat: production login rate-limit values are mandatory environment configuration, not defaults. This acceptance models ten separate employee client devices; it does not certify a same-NAT onboarding burst policy. Before deployment, the owner must set and verify the actual trusted-proxy/socket and rate-limit configuration for the agency's network topology.
+- No production code, test threshold, workflow gate or main-branch content was weakened or removed. PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+
+**G381 exit result: TEN_AGENT_PROVISION_ACTIVATE_LOGIN_PASS / TEN_DISTINCT_PERSISTED_SESSIONS_AND_CSRF_TOKENS / REAL_POSTGRES16_BROWSER_JOURNEY_PASS / RATE_LIMIT_TEST_FIXTURE_ISOLATED_WITHOUT_THRESHOLD_CHANGE / FAST_FEEDBACK_9_OF_9_GREEN / FIRST_SLICE_ACCEPTANCE_GREEN / BROAD_MATRIX_3_OF_3_RED / 67_EVENT_CORE_AND_47_LOCAL_ADMIN_FAILURES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G382 — Engineering transformation strategy and donor/skills research (2026-12-26)
+
+- Added the subordinate Engineering Transformation Plan, Donor Evaluation Register, Skills Governance and Recursive Engineering Playbook under docs/development/.
+- Linked the standards from README, docs/INDEX.md, AGENTS.md and WORKING_AGREEMENT.md. Release Control remains the sole active task-order authority; these documents do not create a parallel backlog.
+- Initial donor reconnaissance: Keycloak (IAM), Twenty (CRM; mostly AGPLv3 with some enterprise-marked commercial files), Temporal (MIT durable workflows), and TigerBeetle (Apache-2.0 financial transaction database). These are research leads only; no donor code was copied, installed or integrated.
+- Initial skills.sh research reviewed Trail of Bits candidates: differential-review, supply-chain-risk-auditor, post-patch-validation, patching-bugs, agentic-actions-auditor, code-improver, pr-improver and skill-improver. Their source instructions and limitations were inspected. The current ChatGPT runtime does not expose a general skills.sh installer/activation API; no external skill is claimed installed.
+- Trail of Bits repository root license is CC BY-SA 4.0; skill text is not copied into KEY OS. The selected methods may be independently adapted subject to license and security review.
+- No application code, tests, workflows, migrations, runtime wiring, production settings or release gates changed. No tests were run for this documentation-only package.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: complete evidence-based donor/skill shortlist and then continue the current first-agency MVP/Source Tree failure work under the active Release Control order.
+
+**G382 exit result: ENGINEERING_STRATEGY_DOCUMENTED / DONOR_RESEARCH_REGISTERED / SKILLS_GOVERNANCE_DOCUMENTED / RECURSIVE_LOOP_DOCUMENTED / NO_EXTERNAL_SKILL_INSTALLED / NO_DONOR_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G383 — expanded donor due-diligence reconnaissance (2026-12-26)
+
+- Extended the donor register with source-revision evidence for Authentik (MIT core with separately licensed website/enterprise areas), OpenFGA (Apache-2.0), OPA (Apache-2.0), OpenTelemetry Collector (Apache-2.0), Frappe CRM (license not yet verified), ERPNext (GPLv3) and MinIO.
+- MinIO is explicitly marked no longer maintained in its upstream README and is not approved as a new dependency. Twenty is mostly AGPLv3 with some enterprise-marked commercial files; direct reuse requires legal review. Temporal is MIT; TigerBeetle is Apache-2.0 but is a specialized financial transaction database, not a drop-in accounting module.
+- All findings are preliminary README/LICENSE review. No complete source/dependency/security/operations audit has been performed; no donor is approved for adoption. No code copied or integrated.
+- The skills.sh research register records Trail of Bits skill candidates and their operational constraints. No skill was installed because this ChatGPT runtime has no general skills.sh install/activation interface. Methods can be independently adapted; source text is not copied.
+- No tests run; documentation-only change. Existing focused acceptance evidence and broad Source Tree failures remain unchanged.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: continue the active first-agency MVP/Source Tree failure investigation; donor adoption remains gated on a concrete product need and Release Control authorization.
+
+**G383 exit result: DONOR_SHORTLIST_EXPANDED / LICENSE_AND_MAINTENANCE_RED_FLAGS_RECORDED / MINIO_REJECTED_FOR_NEW_ADOPTION / NO_DONOR_APPROVED / NO_CODE_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G384 — integrate risk-first review and post-patch proof into developer feedback loop (2026-12-26)
+
+- Extended the canonical Developer Feedback Loop with risk-first differential review for high-risk changes, including exact base/head, history, blast radius, trust-boundary/data-flow analysis, coverage gaps and explicit confidence limits.
+- Added a proportionate post-patch proof protocol for security/data-integrity fixes: pinned baseline, reproducible baseline failure, patched behavior, reverted-patch regression where feasible, root-cause variants and behavior-preservation checks.
+- Added dependency/donor supply-chain review requirements: actual lockfiles, direct/transitive advisories, maintenance/archive status, license, publisher/provenance, install scripts and explicit unassessable coverage.
+- Added the Skills Governance requirement: no unreviewed external skills; Claude-specific workflows are not assumed compatible with this ChatGPT runtime; adapt methods without claiming installation.
+- These are process/documentation changes only. No product code, test, workflow, migration, security policy or release gate changed. No tests run for this documentation-only update.
+- PR #219 remains Draft/Open/Unmerged; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: wait for the exact-head documentation commit CI to finish, then resume the current first-agency Source Tree failure investigation.
+
+**G384 exit result: RISK_FIRST_REVIEW_STANDARD_ADDED / HIGH_RISK_PATCH_PROOF_ADDED / SUPPLY_CHAIN_REVIEW_ADDED / SKILL_GOVERNANCE_INTEGRATED / NO_TESTS_RUN_DOCUMENTATION_ONLY / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G385 — restore donor-first and skills execution as the active engineering workstream (2026-12-26)
+
+- User reconfirmed the approved senior-engineering strategy: discover and validate engineering skills, research donor implementations, create an actionable implementation plan and execute it in bounded phases. Recent work had drifted toward CI failure classification as the dominant activity; that was a process deviation.
+- Added `docs/development/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md` as the active execution sequence, linked it from `docs/INDEX.md`, and retained the Engineering Transformation Plan / Skills Governance / Donor Evaluation Register as subordinate standards and evidence registers.
+- Added pinned upstream reconnaissance for NextCRM (`pdovhomilja/nextcrm-app`, main snapshot `b3526aa76e131fe8fef21591b62799d55483f79f`, MIT root LICENSE) and Atomic CRM (`marmelab/atomic-crm`, main snapshot `7ebab3fdc99f6af907fe228bc5b0f28471747b18`, MIT root LICENSE) to the Donor Evaluation Register. These are candidates for source review, not approved code adoption.
+- NextCRM is a priority behavior/contract donor (PostgreSQL CRM, record-linked activities, audit, permission helpers, documents, plugin/MCP contracts); its Next.js/Prisma/Better Auth/Inngest stack is not a drop-in for Event Core + Local Admin.
+- Atomic CRM is a priority UI donor (React/shadcn CRM interactions, tasks, activity, deal boards); its Supabase/react-admin assumptions are not to be imported into KEY OS.
+- Existing Twenty and Topnlab audits remain authoritative historical evidence; do not repeat broad donor audits. Twenty's AGPL constraints and Topnlab's proprietary-source evidence limits remain in force.
+- Superpowers workflow skills and selected Trail of Bits skills are listed in the execution plan. The Superpowers ChatGPT app was suggested earlier but is not confirmed installed; no skills.sh CLI installation is claimed or possible from the current GitHub-connector-only environment. Apply compatible methods manually until an actual supported activation path is available.
+- **Active next sequence is D1 NextCRM file-level source review → D2 Atomic CRM UI source review → S1 Superpowers skill-source review → S2 Trail of Bits skill-source review → choose one bounded pilot → isolated proof with tests/review/rollback.** Continue product CI/release verification as a parallel gate, but do not let broad CI archaeology replace this workstream.
+- No donor code copied, no new dependency, no runtime, schema, test, workflow or release gate changed. Documentation-only change; no tests run.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G385 exit result: STRATEGY_REALIGNED / DONOR_SKILL_EXECUTION_PLAN_ADDED / NEXTCRM_AND_ATOMIC_PINNED_AS_REVIEW_CANDIDATES / SUPERPOWERS_INSTALL_STATUS_STATED_HONESTLY / NEXT_ACTION_D1_D2_S1_S2_PILOT / NO_CODE_OR_TESTS_CHANGED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G386 — complete first source-to-source donor and workflow-skill inspection (2026-12-26)
+
+- Inspected pinned NextCRM source for record-linked activities, audit history, CRM authorization scopes and PostgreSQL cross-account negative-path fixtures.
+- Inspected pinned Atomic CRM source for activity feed, task list, deal stage column, contact list and browser task-creation journey.
+- Compared donor patterns with current KEY OS source: lead SQL scope, manager/agent PII separation, task read/mutation policy separation and focused query-level tests already exist. No second permission framework is justified for the 10-agent MVP.
+- Donor caution recorded: NextCRM's inspected activity action swallows broad errors into an empty result and uses untyped Prisma model access; these patterns must not be copied. Its Prisma/Next.js stack is incompatible with Event Core. Atomic's React/react-admin/Supabase components cannot be directly imported into the current browser-JavaScript Local Admin; retain UI patterns only.
+- Reviewed Superpowers source skills and MIT root license. Adopt compatible planning/TDD/systematic-debugging/execution/review/verification methods manually. The ChatGPT app remains not confirmed installed; no external skill activation is claimed. External instructions cannot override repository/system policy.
+- Updated the active donor/skills execution plan, donor evaluation register and skills governance with pinned source blobs, findings and explicit no-adoption decisions.
+- **Next action:** compare the complete existing KEY OS authorization tests against the NextCRM multi-actor fixture checklist, add only any evidenced missing negative-path coverage, then select one low-risk pilot. No new authorization framework, React rewrite, donor dependency or backend transplant.
+- Documentation-only change. No tests run. No donor code or external skill files copied; no product code, test, workflow, migration or release gate changed.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G386 exit result: NEXTCRM_SOURCE_REVIEW_PARTIAL / ATOMIC_UI_SOURCE_REVIEW_PARTIAL / SUPERPOWERS_SOURCE_REVIEW_PARTIAL / EXISTING_KOS_AUTHZ_FOUNDATION_CONFIRMED / NO_DONOR_ADOPTION_JUSTIFIED_YET / ACTIVE_NEXT_ACTION_AUTHZ_COVERAGE_CROSSWALK / NO_CODE_OR_TESTS_CHANGED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G387 — complete skills discovery pass and authorization donor crosswalk (2026-12-26)
+
+- Reviewed Vercel Labs find-skills (MIT root license; local CLI workflow) and Anthropic skill-creator source (Claude-specific evaluation tooling). Their discovery/skill-evaluation concepts are recorded; neither CLI nor Claude evaluator is available in this ChatGPT connector-only session.
+- Updated Skills Governance and the donor/skills execution plan with source revisions, runtime limitations and current status.
+- Completed the NextCRM-style multi-actor authorization test crosswalk against KEY OS: lead scope 10 tests, task scope 13, contact scope 3, lead assignment 15, plus real-PostgreSQL HTTP acceptance with manager/agent/other-agent fixtures. The HTTP acceptance verifies cross-agent list/detail/write denial, manager agency-wide visibility, manager agent-only mutation denial, and no writes on denied operations. Existing tests already cover the principal donor value; no duplicate test or second permission framework is warranted.
+- Current CRM UI already has task list/progressive loading, lead detail, interaction form and history timeline. Atomic's React infinite activity-feed implementation is not a direct import candidate and does not justify a React rewrite for the 10-agent MVP.
+- No donor code or external skill installed. No product code, test, workflow, migration, runtime or release gate changed.
+- **Active next action:** select the next real MVP gap/acceptance gap from the Implementation Catalog and Release Control; apply the adopted Superpowers-derived planning/TDD/systematic-debugging/review method to that bounded task. Donor integration remains conditional on a demonstrated advantage, not a goal in itself.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G387 exit result: FIND_SKILLS_AND_SKILL_CREATOR_REVIEWED / AUTHZ_DONOR_CROSSWALK_COMPLETE / EXISTING_KOS_ACCEPTANCE_COVERS_DONOR_PATTERN / NO_REDUNDANT_TEST_OR_FRAMEWORK / NO_DONOR_CODE_ADOPTED / NEXT_ACTION_SELECT_REAL_MVP_GAP / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G388 — correct stale manager reassignment source-target test (2026-12-26)
+
+- The failing test read Local Admin public/app.js and expected an obsolete currentAgentId variable, while active index.html loads public/crm-ui.js. The active UI implements the current-assignee/version/taskHandoffs command and does not send booking-agent mutation fields.
+- Updated the test to inspect the active crm-ui.js loaded by index.html and preserve the HTTP/BFF checks. It now asserts currentAssigneeId, expected lead version, explicit taskHandoffs and absence of booking-agent mutation.
+- Exact-head Source Tree diagnostics on PR head abba13f889003f2ecd9fc5415b0ad70ef3c9f097 confirm the corrected test passes on Node 22.23.4, 24 and 26.
+- Broad Source Tree run 51950989309 remains failed in all three matrix jobs: Event Core 894 tests / 828 passed / 66 failed / 0 skipped; Local Admin 176 tests / 127 passed / 47 failed / 2 skipped. The counts are identical across Node 22.23.4, 24 and 26. Failure analyzer extracted 339 occurrences / 159 distinct signatures. Prior snapshot was 67 Event Core and 47 Local Admin failures; one stale-target failure was removed without weakening coverage.
+- Exact-head companion workflows: Fast Feedback 51950989106 SUCCESS; Local Admin authentication UI 51950989098 SUCCESS; CRM integration compatibility audit 51950989092 SUCCESS. Source Tree remains the only red workflow among these four.
+- Focused acceptance jobs in Source Tree run 51950989309 all succeeded: credential lifecycle + PostgreSQL browser acceptance; first-agency Chromium; CRM UI/BFF contracts; provisioning tests; Event Core and Local Admin PostgreSQL 16 acceptance; opaque-session tests; native Argon2id; migration runner, across Node 22.23.4/24/26 as applicable.
+- No test was deleted, skipped, weakened, filtered or quarantined; no CI gate removed. No production code/runtime behavior changed in this pilot.
+- PR #219 remains Draft/Open/Unmerged; base main SHA remains 72a5102943efe884ea0528a8b697bed54ad03550; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: continue selecting a real MVP gap from the Implementation Catalog and active Release Control, using the donor/skills execution plan. Do not force a donor adoption.
+
+**G388 exit result: STALE_REASSIGNMENT_TEST_TARGET_CORRECTED / TEST_PASS_NODE22_24_26 / EVENT_CORE_BROAD_FAILURES_67_TO_66 / LOCAL_ADMIN_BROAD_FAILURES_UNCHANGED_47 / FOCUSED_ACCEPTANCE_GREEN / FAST_FEEDBACK_GREEN / COMPATIBILITY_AUDIT_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / SOURCE_TREE_BROAD_MATRIX_RED / NO_TEST_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+
+### G389 — implement bounded keyset pagination for assigned-agent interaction history (2026-12-26)
+
+- Selected a real first-agency MVP usability/scale gap: the interaction timeline was fetched as a single bounded page (up to 100), with no continuation path. This could silently hide older history as an agent's activity grows.
+- Implemented keyset pagination in Event Core using the stable compound order `(occurred_at DESC, id DESC)`, a strict timestamp+UUID cursor, bounded page size 50, and a matching PostgreSQL index in migration `027_interaction_history_cursor_index.sql`; added the migration to the active manifest.
+- Cursor timestamps are emitted from PostgreSQL with microsecond precision and parsed without converting through JavaScript Date, avoiding cursor precision loss at the database boundary.
+- HTTP accepts only the `limit` and `before` query parameters, rejects duplicates and malformed cursors, and preserves the existing agent-only authorization and assigned-lead scope.
+- Local Admin now renders the first 50 interactions and exposes an explicit “Загрузить ещё” continuation action; append requests preserve already loaded entries, maintain request-sequence protection, and retain visible history on continuation failure.
+- Added repository tests for stable compound ordering and invalid cursor rejection before database connection; HTTP tests for cursor forwarding and malformed cursor rejection; Local Admin UI contract assertions; and real-PostgreSQL HTTP acceptance for 50+5 rows, no duplicates, complete retrieval, manager denial and malformed-cursor rejection.
+- Exact-head companion workflows for commit `a2b1cbd064f7a91bf37a70e1a27dc07e884f1229`: Fast Feedback run `51952838285` SUCCESS (CRM contracts on Node 22.23.4/24/26, provisioning on Node 22.23.4/24/26, combined parallel runner, developer-container validation); Local Admin authentication UI run `51952838315` SUCCESS; CRM integration compatibility audit run `51952838287` SUCCESS.
+- The first exact-head Fast Feedback attempt `51952697768` exposed two UI contract-test defects: the test expected a stale manager agent-directory limit (50 rather than the active 100) and over-escaped the regular expressions for interaction state/handler. Corrected the assertions to match the active source; did not weaken or remove coverage. The corrected exact-head run is green.
+- Source Tree CI run `51952838256` for this exact head remains QUEUED (no jobs allocated at the last check). It is not counted as passed. Broad Source Tree release status remains unresolved until this required workflow executes and its result is inspected.
+- During the repair, an intermediate commit accidentally omitted part of the pagination snapshot from its tree. The subsequent commit `ca571b3` restored the complete feature snapshot; current head `a2b1cbd` contains the migration, manifest entry, repository/API/UI implementation and all intended tests. Main was not modified.
+- PR #219 remains Draft/Open/Unmerged; base main SHA remains `72a5102943efe884ea0528a8b697bed54ad03550`; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- Next action: wait for Source Tree CI run `51952838256`, inspect every broad and focused job, then update the donor/skills execution plan with the next actual MVP gap. Do not mark the pagination pilot fully released while Source Tree remains queued.
+
+**G389 exit result: INTERACTION_HISTORY_KEYSET_PAGINATION_IMPLEMENTED / POSTGRES_MICROSECOND_CURSOR / PAGE_SIZE_50 / MIGRATION_027_REGISTERED / AGENT_SCOPE_PRESERVED / HTTP_UI_REPOSITORY_AND_PG_ACCEPTANCE_ADDED / FAST_FEEDBACK_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / COMPATIBILITY_AUDIT_GREEN / SOURCE_TREE_QUEUED_NOT_PASSED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G390 — validate pagination migration and reconcile exact-head release gates (2026-12-26)
+
+- The initial PostgreSQL migration-runner acceptance exposed a real integration defect introduced by migration 027: the runner's reviewed manifest allowlist and unit/acceptance fixtures still ended at migration 026. The runner correctly rejected the new manifest; the failure was not an environment flake.
+- Updated the explicit reviewed migration sequence to 001–027, extended migration-runner unit fixtures/counts, and advanced the guarded PostgreSQL acceptance rollback/recovery/idempotency/unknown-history checks to migration 027. The acceptance additionally verifies that the interaction-history cursor index is absent after forced rollback and present after successful recovery.
+- Exact-head Source Tree run `51953222857` on commit `68c1c82c5cd1b1df3319910ab04de90af61f1ee2`: migration runner PostgreSQL 16 acceptance **PASS**; Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26 **PASS**; Local Admin PostgreSQL 16 acceptance on Node 22.23.4/24/26 **PASS**; credential lifecycle/PostgreSQL browser acceptance **PASS**; first-agency Chromium browser acceptance **PASS**; CRM UI/BFF contract acceptance **PASS**; provisioning focused tests on Node 22.23.4/24/26 **PASS**; opaque session/PostgreSQL tests **PASS**; native Argon2id runtime **PASS**.
+- Exact-head companion workflows: Fast Feedback run `51953222866` **SUCCESS** (CRM contracts on Node 22.23.4/24/26, provisioning contracts on Node 22.23.4/24/26, combined parallel runner and developer-container validation); Local Admin authentication UI run `51953222855` **SUCCESS**; CRM integration compatibility audit run `51953222861` **SUCCESS**.
+- The Source Tree broad source/unit matrix remains **FAILURE** on Node 22.23.4, 24 and 26 with identical counts: Event Core 896 tests / 830 passed / 66 failed / 0 skipped; Local Admin 176 tests / 127 passed / 47 failed / 2 skipped. The failure-analysis artifact reports 339 extracted occurrences / 159 distinct signatures, matching the prior G388 broad-suite baseline. The dominant clusters are deferred or non-first-agency surfaces (deal-document lifecycle, record-page/saved-view/widget contracts, calendar/showing feedback, finance UI and other historical source contracts). This is a classification signal, not proof that every failure is stale; retain all tests and gates and continue source-level ownership tracing before any test change.
+- The new interaction-history pagination repository/HTTP/UI tests passed in the exact-head Fast Feedback and focused CRM/BFF lanes; real-PostgreSQL CRM acceptance passed. The separate broad Source Tree suite remains red for the established non-MVP/deferred failure set.
+- No test was deleted, skipped, weakened, filtered or quarantined; no workflow/release gate was removed. No donor code or skill package was copied. PR #219 remains Draft/Open/Unmerged; base main SHA remains `72a5102943efe884ea0528a8b697bed54ad03550`; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- **Next action:** stop expanding CI archaeology across the known deferred clusters. Use the Implementation Catalog only as a source map (it is a dated main snapshot, not branch truth); inspect current PR #219 branch composition and Release Control to select one further bounded first-agency MVP acceptance gap. Keep broad Source Tree red as an explicit release blocker until its failures are reconciled without suppressing tests.
+
+**G390 exit result: MIGRATION_027_RUNNER_AND_PG_ACCEPTANCE_GREEN / FAST_FEEDBACK_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / COMPATIBILITY_AUDIT_GREEN / FOCUSED_BROWSER_AND_POSTGRES_ACCEPTANCE_GREEN / SOURCE_TREE_BROAD_MATRIX_RED_66_EVENT_CORE_47_LOCAL_ADMIN / FAILURE_BASELINE_MATCHES_G388 / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G391 — implement and verify bounded manager workload aggregation (2026-12-26)
+
+- Selected a real first-agency scale/data-minimization gap: manager workload previously downloaded paginated lead records into Local Admin and calculated counts in the browser, stopping after 1,000 additional rows. That could produce an incomplete aggregate and transferred lead-level data not needed by the summary.
+- Added manager-only `GET /api/crm/workload` through the Local Admin BFF allowlist and Event Core HTTP layer. The existing `lead.read.agency` action is checked before repository access; agents, denied managers, unsupported methods and caller-supplied query parameters fail closed.
+- Added a single PostgreSQL aggregate query for total, unassigned and inactive/unknown-owner leads plus active-agent total/active/qualified/closed counts. It returns no lead IDs, contact fields, notes or task details. The manager UI now requests this aggregate directly and retains stale-response protection; it no longer pages through the lead list to calculate workload.
+- Added repository principal/SQL contract tests, HTTP authorization/query tests, BFF proxy tests, UI contract tests and real-PostgreSQL HTTP acceptance comparing counts to independently queried database fixtures and checking no lead/contact data exposure.
+- The first PostgreSQL acceptance run on commit `8dbeb5f3145d47baad3e7721b0aee52d932f50f3` correctly caught a test-fixture comparison defect: the independent expected per-agent row included the agent ID while the API's count projection did not. Corrected the assertion to compare only the four documented count fields; no production behavior was changed to satisfy the test.
+- Exact corrected head `df2bdaf06fa78097b2198d39cf784c2e4c5e1491`:
+  - Local Admin auth proxy/UI run `51955197957`: **SUCCESS**.
+  - Source Tree run `51955197958`: first-agency Chromium browser acceptance **PASS**; CRM UI/BFF contract acceptance **PASS**; Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26 **PASS**; Local Admin PostgreSQL 16 acceptance on Node 22.23.4/24/26 **PASS**; migration runner PostgreSQL 16 acceptance **PASS**; employee credential lifecycle/browser acceptance **PASS**; opaque session/PostgreSQL acceptance **PASS**; provisioning focused tests on Node 22.23.4/24/26 **PASS**; native Argon2id runtime on Node 22.23.4/24/26 **PASS**.
+  - Broad source-integrity/unit/build matrix remains **FAILURE** on Node 22.23.4, 24 and 26. Each matrix reports Event Core 899 tests / 833 passed / 66 failed / 0 skipped and Local Admin 177 tests / 128 passed / 47 failed / 2 skipped. The prior baseline was 896/830/66 and 176/127/47/2 respectively: this pilot added three Event Core and one Local Admin passing tests without increasing the failure counts.
+  - Failure analyzer artifact `17915116365` reports 339 extracted occurrences / 159 distinct signatures, matching the established G390 diagnostic baseline. No tests were removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
+- The first PostgreSQL attempt's assertion mismatch is fixed on the current head; the corrected real-PostgreSQL acceptance is green across all three Node versions. The aggregate feature is focused-acceptance complete on this draft branch, not release-complete.
+- PR #219 remains Draft/Open/Unmerged; base main SHA remains `72a5102943efe884ea0528a8b697bed54ad03550`; main unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+- **Next action:** continue the donor/skills plan by selecting the next concrete first-agency MVP gap from the current branch and Release Control. Do not divert into the known broad-suite clusters unless a source-level finding proves they affect the current MVP or a required release gate.
+
+**G391 exit result: MANAGER_WORKLOAD_SERVER_AGGREGATE_IMPLEMENTED / MANAGER_AUTHZ_AND_BFF_ALLOWLIST_ENFORCED / NO_LEAD_OR_CONTACT_ROWS_EXPOSED / POSTGRES_ACCEPTANCE_GREEN_NODE22_24_26 / UI_BFF_AND_BROWSER_ACCEPTANCE_GREEN / MIGRATION_AND_PROVISIONING_GATES_GREEN / BROAD_SOURCE_TREE_MATRIX_STILL_RED_66_EVENT_CORE_47_LOCAL_ADMIN / FAILURE_BASELINE_UNCHANGED_339_OCCURRENCES_159_SIGNATURES / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G392 — select third bounded first-agency pilot: manager task workload (2026-12-26)
+
+- Inspected the exact PR #219 branch at head `17da5bb38b421c463a673fb9dbc526ac7ebcdc71`, including the active manager workload endpoint/repository, Local Admin renderer, task scope repository and active task schema.
+- Confirmed the manager workload currently reports lead counts only and explicitly states that agent tasks are excluded. This is a real operational visibility gap because the first-slice workflow creates agent-assigned follow-up tasks and manager reassignment atomically hands open tasks to the new assignee.
+- Selected a bounded third pilot: extend the existing manager-only workload aggregate with per-active-agent open, overdue and due-today task counts, plus an aggregate for open tasks assigned to inactive/unknown owners. Count only tasks linked to current leads and group by the explicit task assignee, consistent with the task handoff model. Exclude completed/cancelled tasks. Do not return task IDs, titles, descriptions, contact fields or lead records.
+- Existing Event Core route authorization remains unchanged: manager role plus `lead.read.agency` and `lead.assign` before repository access. Existing Local Admin BFF GET allowlist remains unchanged. No new route, permission framework, task mutation or migration is planned.
+- Added the detailed pilot specification at `docs/development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md` and linked it from `docs/INDEX.md`. It defines SQL semantics, test fixtures, authorization-negative paths, PostgreSQL reconciliation, UI boundaries and rollback.
+- Donor/skill disposition: NextCRM multi-actor PostgreSQL scoping remains a test-pattern reference; Atomic CRM task presentation is not directly importable into browser-JavaScript Local Admin. Apply the adopted Superpowers-derived plan-first/TDD/debug/review/verification method manually. No donor code, dependency or external skill was installed.
+- **Next action:** execute the selected pilot test-first. Begin with repository SQL contract tests and real-PostgreSQL acceptance fixture design; then implement the single-statement aggregate, HTTP/BFF/UI projection and focused acceptance. Preserve all broad tests and gates.
+- This is a selection/specification milestone only. No product source, tests, SQL/migrations, runtime, workflow or release gate changed; no tests were run. PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G392 exit result: THIRD_MVP_GAP_SELECTED / MANAGER_TASK_WORKLOAD_SPECIFIED / TASK_ASSIGNEE_SEMANTICS_PINNED / DATA_MINIMIZATION_AND_EXISTING_AUTHZ_PRESERVED / NO_PRODUCT_CODE_CHANGED / NO_TESTS_RUN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G393 — strengthen workload acceptance for inactive owners and reconcile fixture baselines (2026-12-26)
+
+- A follow-up review of G391 found that the first real-PostgreSQL workload fixture contained only active agents and an unassigned lead; it did not actually exercise the inactive-owner branch despite the implementation and plan describing that case. Corrected the evidence gap rather than treating the earlier assertion as proof.
+- Added a dedicated inactive agent principal and a lead assigned to that inactive user. The fixture now proves that the agent's lead list excludes that lead while the manager agency queue includes it; the workload aggregate must classify it as an inactive/unknown-owner lead and must not expose it as an active-agent row.
+- TDD evidence: test-first commit `b7886f2cc783e7cee28096ab93daa8c6b3248a7c` failed the real PostgreSQL acceptance as expected because the fixture had no inactive-owner lead. The first expanded fixture then exposed two test-fixture assumptions, not product defects: the PostgreSQL acceptance database already contains additional lead rows from earlier acceptance stages (global total was 34, not 4), and a later no-manual-create assertion still expected the old three-row HTTP fixture. Corrected the workload check to compare the aggregate against an independent full-database query while separately asserting the four fixture rows / one inactive-owner row; updated the manual-create baseline to four fixture leads.
+- Corrected exact head `fd95675c47de30d25732f7181796a2dfb6822b1b`, Source Tree run `51956450698`: Event Core PostgreSQL 16 acceptance **PASS** on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance **PASS** on Node 22.23.4/24/26; first-agency Chromium browser **PASS**; CRM UI/BFF contracts **PASS**; employee credential lifecycle/browser acceptance **PASS**; migration runner **PASS**; opaque session/PostgreSQL acceptance **PASS**; provisioning tests **PASS** on Node 22.23.4/24/26; native Argon2id **PASS** on Node 22.23.4/24/26.
+- Companion exact-head workflows: Fast Feedback `51956450720` **SUCCESS** (all nine jobs); Local Admin authentication UI `51956450743` **SUCCESS**; CRM integration compatibility audit `51956450734` **SUCCESS**.
+- Broad Source Tree source/unit/build matrix remains **FAILURE** on Node 22.23.4, 24 and 26: Event Core 899 / 833 passed / 66 failed / 0 skipped; Local Admin 177 / 128 passed / 47 failed / 2 skipped. Failure-analysis artifact `17915233123` confirms 339 extracted occurrences / 159 distinct signatures, unchanged from G391. Added inactive-owner coverage does not increase broad-suite failure counts. No test was deleted, skipped, weakened, filtered or quarantined; no CI gate was removed.
+- G391's implementation conclusion stands, but its inactive-owner acceptance evidence is superseded by this expanded fixture and exact-head verification.
+- PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G393 exit result: INACTIVE_OWNER_REAL_POSTGRES_FIXTURE_ADDED / AGENT_AND_MANAGER_SCOPE_ASSERTED / FULL_DATABASE_AGGREGATE_RECONCILED / POSTGRES_ACCEPTANCE_GREEN_NODE22_24_26 / FAST_FEEDBACK_GREEN / LOCAL_ADMIN_AUTH_UI_GREEN / COMPATIBILITY_AUDIT_GREEN / BROAD_SOURCE_TREE_MATRIX_STILL_RED_66_EVENT_CORE_47_LOCAL_ADMIN / FAILURE_BASELINE_UNCHANGED_339_OCCURRENCES_159_SIGNATURES / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G394 — implement and verify manager task workload aggregate (2026-12-26)
+
+- Implemented the selected G392 pilot on the active PR #219 branch. The existing manager workload repository query now adds one `task_counts` CTE, joins tasks to current leads and groups by the explicit `key_tasks.assigned_to`. Per-active-agent output includes `openTasks`, `overdueTasks` and `dueTodayTasks`; `openTasksForInactiveOwners` aggregates open linked tasks assigned to anyone who is not an active agent.
+- The aggregate remains one PostgreSQL statement/snapshot. It selects and returns no task IDs, titles, descriptions, interaction notes, contact fields or lead IDs. Completed/cancelled tasks and tasks without a current lead are excluded. Existing manager-role, `lead.read.agency`, `lead.assign` and BFF route/query restrictions are unchanged; no migration, endpoint, permission, dependency or new task-read capability was introduced.
+- Local Admin's manager workload view now displays the three task counts per active agent and a separate inactive/other-owner aggregate. It still loads counts only and preserves existing stale-response protections.
+- Schema correction: `key_tasks.assigned_to` is a non-null foreign key to `key_users`; an unknown assignee ID cannot be represented while referential integrity is enforced. The aggregate covers inactive agents and other non-active-agent owners rather than orphaned assignee IDs. Due-today uses PostgreSQL session-date boundaries and may overlap with overdue for tasks whose due time earlier today has passed.
+- Added repository SQL/data-minimization tests, HTTP workload response assertions, UI contract assertions and real PostgreSQL HTTP acceptance fixtures. The PG fixture independently reconciles open/overdue/due-today/inactive-owner counts and covers linked overdue/due-now tasks, inactive assignee, unlinked task, completed/cancelled exclusion and task-detail non-disclosure.
+- TDD/verification corrections: the UI contract test failed before implementation because task-count projections were absent. The first PG attempt then exposed fixture interference: task fixture interactions were inserted before existing interaction-history pagination checks, changing the expected second page from five to ten. The fixture block was moved after pagination assertions. A separate SQL data-minimization assertion was tightened after a substring regex falsely matched the `agent.id` alias. No production behavior was changed to satisfy these test corrections.
+- **Final exact code head:** `6ed7d44758d03c1e2b0c978e58bbcfa964497f00`.
+  - Fast Feedback `51957670436`: **SUCCESS**.
+  - Local Admin authentication UI `51957670377`: **SUCCESS**.
+  - First CRM cycle integration compatibility audit `51957670397`: **SUCCESS**.
+  - Source Tree `51957670696`: **FAILURE** in broad Event Core server and Local Admin unit/contract regression matrices. Focused acceptance lanes passed:
+    - Event Core PostgreSQL 16 acceptance on Node 22.23.4, 24 and 26: **PASS**.
+    - Local Admin PostgreSQL 16 acceptance on Node 22.23.4, 24 and 26: **PASS**.
+    - First-agency Chromium browser and CRM UI/BFF contract acceptance: **PASS**.
+    - Employee credential lifecycle + PostgreSQL browser acceptance: **PASS**.
+    - Provisioning, opaque-session and native Argon2id checks on Node 22.23.4, 24 and 26: **PASS**.
+    - Migration runner PostgreSQL 16 acceptance: **PASS**.
+  - Broad Source Tree remains a release blocker. Exact diagnostics: Event Core 900 tests / 834 passed / 66 failed / 0 skipped; Local Admin 177 / 128 passed / 47 failed / 2 skipped across Node 22.23.4, 24 and 26. Artifact `17916230779` reports 339 extracted occurrences / 159 distinct signatures, matching the prior baseline. The new workload repository tests pass; the Event Core total gained one passing test without increasing the 66 failures. No tests were removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
+- Detailed implementation and verification are recorded in `docs/development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md`; the donor/skills execution plan now records the third pilot outcome.
+- **Decision:** ACCEPT the manager task workload as a focused first-agency MVP capability on the draft branch, not as full release completion. PR #219 remains Draft/Open/Unmerged; base `main` remains `72a5102943efe884ea0528a8b697bed54ad03550`; main unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- **Next action:** continue the donor/skills execution plan. Select the next bounded, evidence-backed first-agency MVP gap from the current branch and Release Control. Do not divert into deferred platform features solely to clear legacy broad-suite failures.
+
+**G394 exit result: MANAGER_TASK_WORKLOAD_AGGREGATE_IMPLEMENTED / SINGLE_SQL_SNAPSHOT / TASK_COUNTS_ONLY / EXISTING_AUTHZ_AND_BFF_BOUNDARIES_PRESERVED / POSTGRES_ACCEPTANCE_GREEN_NODE22_24_26 / CRM_UI_BFF_AND_CHROMIUM_GREEN / PROVISIONING_SESSION_ARGON2ID_AND_MIGRATION_GATES_GREEN / FAST_FEEDBACK_GREEN / AUTH_UI_GREEN / COMPATIBILITY_AUDIT_GREEN / BROAD_SOURCE_TREE_MATRIX_STILL_RED / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G395 — select fourth pilot: converge contact identity intake (2026-12-26)
+
+- Selected the next evidence-backed first-agency gap after G394: split contact identity writers. The active provider ingress path composes `createLeadRepository` / `repository.mjs::acceptLead`; the active manager manual-intake path composes `createManualLeadRepository`. Both independently query/write legacy `key_contacts.phone_key/email` and retain legacy global unique-index behavior.
+- The collision-safe `contact-identity-intake.mjs` helper is not imported by either runtime composition. Migration 026 is present in the candidate migration manifest and creates/backfills contact points, review candidates and alias-history schema, but deliberately retains legacy unique indexes. First-slice contact/lead read repositories still read/join `key_contacts` directly. Wiring the helper alone would create a split-writer and split-reader defect.
+- Issue #33 remains OPEN. Its owner-approved invariants are: no silent attachment, no automatic merge/deletion, phone/email matches require human review, phone-to-A/email-to-B must preserve all candidates, shared identifiers must be representable, concurrent/idempotent intake must preserve submissions, and no PII in logs/audit. Normalization/versioning, reviewer permissions, retention/privacy, merge/unmerge, preflight and cutover/rollback details remain unresolved.
+- Reviewed Twenty CRM merge service and people merge integration tests at pinned upstream commit `1c5b8aebc25416f5490cfecfd816f5ef48e8a400`. Preview/dry-run, explicit conflict priority and linked-record tests are useful patterns. Reject destructive generic merge semantics and source reuse; server implementation is AGPLv3. No donor code/dependency/skill adopted.
+- Added `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md` with verified writer/reader inventory, issue constraints, staged 4A–4D plan and acceptance gates. Reclassified `KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md` as a proposed candidate policy, not owner approval.
+- **No product code, tests, SQL, migration manifest, runtime wiring, BFF route, UI or release gate changed in G395.** No CI run claimed. PR #219 remains Draft/Open/Unmerged; main remains unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- **Next action:** execute Pilot 4A test-first: make provider and manual intake share one collision-safe transaction contract. Do not mount the helper alone, expose merge, retire indexes or use real data. Continue through 4B–4D only with their stated gates.
+
+**G395 exit result: CONTACT_IDENTITY_SPLIT_WRITER_CONFIRMED / BOTH_ACTIVE_INGRESS_PATHS_MAPPED / MIGRATION_026_AND_READ_PATH_GAP_MAPPED / ISSUE_33_INVARIANTS_RECONCILED / TWENTY_SOURCE_REVIEWED_NO_CODE_ADOPTED / PILOT_4_SELECTED / IMPLEMENTATION_NOT_STARTED / ISSUE_33_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G396 — contact identity convergence pilots 4A/4B implemented (2026-12-26)
+
+- Implemented shared transaction-capable identity intake in both active writers: provider ingress and manager manual lead creation. Each distinct submission creates its own provisional contact and lead; phone/email matches are retained as review candidates, never silently attached or merged.
+- Provider submission idempotency and manual request idempotency remain independent. Exact retries replay their original result; changed payloads conflict. Opaque deterministic advisory locks serialize identity matching. Contact, points, lead, review case/candidates and manual audit are transactionally consistent; failures roll back.
+- First-slice contact detail and lead list/direct-read projections now use canonical identity-root and point-value views. Existing agent ownership, manager agency scope, field-level response contracts and BFF route restrictions remain unchanged.
+- Legacy unique indexes remain in place. No review route/UI, merge/unmerge, real-data migration, production deployment or index retirement was enabled. Issue #33 remains OPEN; reviewer permissions, privacy/retention and merge/unmerge/cutover policy remain unresolved.
+- Exact code head `ee64e66127ce1739c93c423ab095bb8c67d926b9`:
+  - Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26: **PASS**.
+  - Local Admin PostgreSQL 16 acceptance on Node 22.23.4/24/26: **PASS**.
+  - First-agency Chromium, CRM UI/BFF, employee credential lifecycle, provisioning, opaque sessions, Argon2id and migration runner: **PASS**.
+  - Fast Feedback, Local Admin authentication UI and compatibility audit: **SUCCESS**.
+  - Broad Source Tree CI: **FAILURE** in legacy/deferred Event Core and Local Admin unit/contract matrices. No tests or gates removed, skipped, weakened, filtered or quarantined.
+- Detailed implementation and evidence: `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md`; donor/skills plan §20.
+- **Decision:** accept pilots 4A/4B as focused first-agency candidate capabilities, not release completion. Continue with a read-only synthetic legacy-collision preflight and migration/cutover proof (4D). Keep 4C manager review actions gated on Issue #33's unresolved permission/privacy policy. Do not retire legacy indexes.
+- PR #219 remains Draft/Open/Unmerged; base `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G396 exit result: SHARED_PROVIDER_AND_MANUAL_IDENTITY_INTAKE / DISTINCT_PROVISIONAL_CONTACTS / NO_SILENT_ATTACH_OR_MERGE / IDEMPOTENCY_AND_OPAQUE_LOCKS_PRESERVED / CANONICAL_FIRST_SLICE_READS / PG16_NODE22_24_26_GREEN / FOCUSED_BROWSER_AND_CRM_LANES_GREEN / FAST_FEEDBACK_AUTH_UI_COMPATIBILITY_GREEN / BROAD_SOURCE_TREE_RED / ISSUE_33_OPEN / LEGACY_INDEXES_RETAINED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G397 — problem-specific skills and donor research for Pilot 4D (2026-12-26)
+
+- Re-established the agreed problem → skill → donor source review → comparative decision → implementation plan → test/verify loop before further Pilot 4D code changes.
+- Reviewed six relevant external skills from MIT-licensed `wshobson/agents` pinned at `6bd882757248cbe78282d8625b61fec169bf3045`: database migration, PostgreSQL table design, data-quality frameworks, GDPR data handling, debugging strategies and SQL optimization. Adopted/adapted methods only; no external skill/plugin is claimed installed.
+- Source-reviewed donors:
+  - Twenty CRM merge workflow: dry-run preview, permission-aware preservation of unreadable fields, typed conflict rules, transactional relationship movement; no source code copied (GitHub license metadata is NOASSERTION; KEY OS merge policy is unresolved).
+  - Splink (MIT): deterministic vs probabilistic matching, candidate-pair diagnostics and threshold/cluster evaluation; no Python/Splink runtime added.
+  - Dedupe (MIT): labeled-pair review, blocking and confidence-aware clusters; no production fuzzy matching dependency added.
+  - Zingg (AGPL-3.0, Spark-oriented): rejected for current integration due license and runtime/scale mismatch.
+- Full provenance and Adopt/Adapt/Reject rationale: `docs/development/KEY_OS_CONTACT_IDENTITY_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
+- **Decision:** Pilot 4D remains a read-only synthetic legacy-collision preflight and migration proof. Use a consistent read-only PostgreSQL snapshot; deterministic exact-normalized phone/email collision groups; privacy-minimized counts and opaque contact IDs; reconciliation, determinism and fresh/legacy PG16 migration gates. Keep all legacy indexes.
+- This is a research/methodology milestone, not a code verification or release pass. Next: review the already-present preflight implementation against the documented gates, write failing tests for gaps, then correct test-first. No fuzzy matching, manager review UI, merge/unmerge or index retirement.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; Issue #33 remains OPEN; NOT_PRODUCTION_READY.
+
+**G397 exit result: PROBLEM_SPECIFIC_SKILLS_REVIEWED / DONORS_SOURCE_REVIEWED / ADOPT_ADAPT_REJECT_RECORDED / PILOT4D_SCOPE_NARROWED / NO_NEW_RUNTIME_DEPENDENCIES / IMPLEMENTATION_REVIEW_NEXT / NO_INDEX_RETIREMENT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G398 — Pilot 4D preflight source review and exact-head CI evidence (2026-12-26)
+
+- Refreshed PR #219: head `b27c42770a4e046385c8e3c6c06e527fda94c5c5`, base `main` at `72a5102943efe884ea0528a8b697bed54ad03550`; PR remains Draft/Open. No merge or main change.
+- Reviewed `server/src/contact-identity-legacy-preflight.mjs`, its unit tests, migration 026 and the Event Core server test script. The server test script includes `tests/*.test.mjs`, so the preflight unit test file is in the standard unit-test discovery pattern.
+- Confirmed: one `REPEATABLE READ READ ONLY` transaction; explicit legacy contact projection; rollback/release on read failure; deterministic collision ordering; phone/email groups kept distinct; partial phone/email overlap represented as a separate conflict; raw/normalized identifiers are not serialized into the report; no source mutation or index retirement.
+- **Acceptance gaps found; do not call Pilot 4D complete:** (1) email normalization is trim/lowercase only and the report explicitly says format validation is `not_performed`, so malformed email values cannot currently be surfaced as invalid; (2) report does not yet provide the required mutually exclusive reconciliation of total rows into clean / invalid-or-unusable / collision-participating contacts; (3) current unit fixtures do not cover the full agreed null/blank/malformed and split-collision oracle as one reconciled matrix; (4) no dedicated exact-head preflight-specific PostgreSQL acceptance result has been isolated from the broader PG16 lanes.
+- These gaps must be addressed without inventing an owner policy: first inspect existing normalization/validation contracts and migration-007 legacy phone-key semantics; if no approved email/phone format validator exists, report validation as explicitly unassessed and block migration readiness rather than silently defining a new policy. Keep raw values inside the read-only process only.
+- CI at exact head `b27c42770a4e046385c8e3c6c06e527fda94c5c5`: Fast Feedback **SUCCESS**; CRM integration compatibility audit **SUCCESS**; Source Tree **FAILURE** in broad source-integrity/unit/build matrices; Local Admin authentication UI was still **pending** at last poll. Focused Event Core and Local Admin PG16 acceptance on Node 22.23.4/24/26, provisioning, session, Argon2id, migration runner, CRM UI/BFF and Chromium jobs were **SUCCESS**. The Source Tree job log continues to show pre-existing deferred/legacy contract failures (including deferred deal-document migration path and old Local Admin app.js assertions); no test/gate was removed or weakened. The broad gate remains red.
+- **Next:** add test-first coverage for preflight reconciliation and invalid/unassessed distinction; trace validators and legacy key semantics before implementation; add a dedicated PG16 acceptance that invokes the preflight against synthetic migrated legacy rows and asserts read-only behavior, deterministic report and no PII. Keep Issue #33 open, legacy indexes intact, and no review/merge UI.
+
+**G398 exit result: PREFLIGHT_SOURCE_REVIEWED / READ_ONLY_SNAPSHOT_AND_DETERMINISM_PRESENT / RECONCILIATION_AND_FORMAT_VALIDATION_GAPS_FOUND / PG16_PREFLIGHT_SPECIFIC_PROOF_NOT_YET_ISOLATED / FAST_FEEDBACK_GREEN / COMPATIBILITY_GREEN / SOURCE_TREE_RED / AUTH_UI_PENDING_AT_LAST_POLL / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+## G399 — Pilot 4D reconciliation implementation (2026-12-26)
+
+- Added test-first assertions for per-dimension reconciliation, then implemented a `reconciliation` report section for phone and email.
+- The partition is explicit and mutually exclusive: missing + unusable + unassessed non-collision + collision-participating contacts = total contacts. `balanced` is computed from that sum; unvalidated values are not labeled clean.
+- Extended PostgreSQL 16 acceptance with an explicit blank/null contact, malformed phone, malformed-but-normalizable email, phone/email split collision, byte-equivalent repeated report, PII non-disclosure and before/after row/index parity assertions. Existing legacy indexes remain untouched.
+- The report continues to state `formatValidation: not_performed` for both dimensions. No validator policy was invented; cutover remains blocked pending owner-approved validation semantics.
+- At the time of this checkpoint, the latest exact-head Source Tree, Fast Feedback and compatibility workflows were queued/pending; no passing result is claimed for these new assertions. Local Admin auth UI was still running. The previous known broad Source Tree gate remains a blocker until new evidence replaces it.
+- Next: inspect the latest exact-head run logs, correct any test/implementation defects, then isolate the PostgreSQL 16 preflight acceptance result. Do not retire legacy indexes or expose merge/review actions.
+
+**G399 exit result: RECONCILIATION_PARTITION_IMPLEMENTED / UNASSESSED_VALUES_EXPLICIT / SYNTHETIC_PG16_ORACLE_EXTENDED / DETERMINISM_AND_PRIVACY_ASSERTIONS_ADDED / CI_PENDING_AT_CHECKPOINT / LEGACY_INDEXES_PRESERVED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G400 — Exact-head G399 CI review (2026-12-26)
+
+- Exact head `eff81fbdf36318c76314e31be5a05639076e4ce9`; PR #219 remains Draft/Open; base main SHA unchanged at `72a5102943efe884ea0528a8b697bed54ad03550`.
+- Fast Feedback: **SUCCESS**. Local Admin authentication UI: **SUCCESS**. CRM integration compatibility audit: **SUCCESS**.
+- Source Tree was still running at checkpoint. Its focused jobs already completed successfully: Event Core PostgreSQL 16 acceptance on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance on 22.23.4/24/26; migration runner PG16; Chromium first-agency browser; CRM UI/BFF contracts; opaque-session PG16/unit checks on 22.23.4/24/26; Argon2id runtime on 22.23.4/24/26; provisioning focused tests on 22.23.4/24/26.
+- Source integrity/unit/build matrix failed on Node 22.23.4 and 24. Logs show broad unrelated contract drift in deferred Event Core features (deal-document migration 066 expected in active directory, repository/route/catalogue/relation/page-layout validator contracts) and legacy Local Admin finance/object-view/record-loader/showing assertions. These are not evidence of a contact identity preflight regression; no matching preflight test failure was present in extracted failure lines. Node 26 source matrix and employee credential browser job were still running at checkpoint.
+- No test was removed, skipped, weakened or quarantined. No deferred feature was pulled into MVP to make the gate green. Dedicated preflight PG16 behavior is included within Event Core PG16 acceptance, which passed across all three Node versions; the acceptance fixture asserts reconciled counts, deterministic repeated report, PII non-disclosure and unchanged contact rows/indexes.
+- Next: wait for Node 26 and employee credential browser completion; inspect their conclusions. Keep broad Source Tree red as a separate legacy/deferred-contract blocker and do not misclassify it as a failure of the identity pilot.
+
+**G400 exit result: FAST_FEEDBACK_GREEN / AUTH_UI_GREEN / COMPATIBILITY_GREEN / EVENT_CORE_PG16_22_24_26_GREEN / PREFLIGHT_ACCEPTANCE_ASSERTIONS_IN_EVENT_CORE_PG16_GREEN / BROAD_SOURCE_TREE_NODE22_AND_24_FAILED_UNRELATED_CONTRACT_DRIFT / NODE26_AND_CREDENTIAL_BROWSER_PENDING_AT_CHECKPOINT / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G401 — Source Tree final outcome (2026-12-26)
+
+- Source Tree run `51967644373` completed **FAILURE** on exact code head `eff81fbdf36318c76314e31be5a05639076e4ce9` (the subsequent documentation-only G400/G401 commits do not change code).
+- All three broad source integrity/unit/build matrix jobs failed on Node 22.23.4, 24 and 26 with materially the same deferred/legacy contract families: deferred deal-document migration `066_deal_document_register.sql` expected in active migration path, repository/route/catalogue/relation/page-layout contracts, and legacy Local Admin finance/object-view/record-loader/showing assertions.
+- Employee credential lifecycle + PostgreSQL browser acceptance completed **SUCCESS**. Focused Event Core PG16 acceptance on Node 22.23.4/24/26, Local Admin PG16 on all three, migration runner PG16, Chromium first-agency, CRM UI/BFF, opaque-session tests, Argon2id and provisioning focused tests all completed **SUCCESS**. Fast Feedback, Local Admin auth UI and integration compatibility audit also **SUCCESS**.
+- Extracted failing test lines do not identify a contact-identity preflight test failure. Therefore the G399 reconciliation assertions have no observed failure in the logs reviewed; the broad Source Tree gate remains red for separate legacy/deferred contracts. Do not equate this with a green overall release.
+- Decision: do not modify or weaken the unrelated broad test families as part of Pilot 4D. Keep deferred features out of the first-agency MVP unless separately approved. Next work remains to trace existing canonical validation/normalization contracts and decide whether the preflight can remain explicitly unassessed until product policy is approved. Do not retire legacy indexes or auto-merge contacts.
+
+**G401 exit result: ALL_FOCUSED_MVP_LANES_GREEN / PREFLIGHT_PG16_ACCEPTANCE_GREEN_22_24_26 / CREDENTIAL_BROWSER_GREEN / FAST_FEEDBACK_AUTH_UI_COMPATIBILITY_GREEN / SOURCE_TREE_RED_ALL_THREE_NODE_VERSIONS_DUE_DEFERRED_AND_LEGACY_CONTRACTS / NO_TEST_OR_GATE_WEAKENING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G402 — Validation/normalization contract trace (2026-12-26)
+
+**Source evidence, pinned to base 72a5102943efe884ea0528a8b697bed54ad03550 and candidate source on this PR:**
+
+- Canonical schema apps/event-core/server/sql/001_init.sql: generated phone_key removes every non-ASCII digit; global partial unique index on non-null phone key. Email index is lower(email) where email <> ''; it does not trim stored values.
+- Active migration 007_phone_key_ru_normalization.sql: strips non-digits, and removes the leading digit only for 11-digit keys starting 7 or 8. This is a Russian 10/11-digit key rule, not international phone parsing or proof that the number is assigned/valid. Its read-only preflight exposes raw phone values and IDs; do not reuse that output surface for the new privacy-minimized report.
+- Legacy provider writer src/repository.mjs: phone digits-only + 11-digit 7/8 leading-digit removal; email trim/lowercase; exact lookups; no phone-country/format or email-syntax validation before matching. A single match silently attaches and may fill blank fields; cross-contact phone/email match returns conflict.
+- Manual writer src/manual-lead-repository.mjs: different behavior. Phone is accepted when normalized digit count is 5–20 (no numbering-plan validation); email uses the simple pattern ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$. This is a basic intake guard, not a shared canonical validator.
+- Candidate contact-identity-intake.mjs defines ru-v1/email-v1 normalizers, but its normalizers still only strip digits/remove 7/8 prefix and trim/lowercase email. It does not validate phone syntax/country or email syntax. It must not be interpreted as approved validator contract. The G399 preflight correctly labels format validation not_performed.
+- Result: there is no single shared validator/normalizer contract across all current writers. There is a demonstrated email-index/lookup whitespace asymmetry and differing provider/manual validation behavior. A unified validator cannot safely be inferred from current code.
+
+**Donor/skill assessment (G402):**
+
+- Twenty CRM: its data model treats email and phone as composite fields and its import guidance requires valid email format and uniqueness, with phone split into number/country/calling code. Adapt structured phone country context and field-specific validation. Reject global email uniqueness as a policy for KEY OS because the existing owner decision allows shared family/contact points and requires review rather than hard rejection. Twenty issue #28764 also documents a phone validation weakness (short/overlong numbers and silently discarded letters); do not copy a donor implementation without regression vectors.
+- libphonenumber-js: candidate / not adopted. It distinguishes possible length from numbering-plan validity and documents metadata trade-offs; strict metadata can become stale and reject newly assigned ranges. It only becomes appropriate after owner chooses supported countries, whether default country exists, extension handling, possible-vs-valid semantics, and metadata update policy. No dependency added.
+- Skills/method: systematic debugging + characterization tests + database migration/data-quality review. Use writer-by-writer behavior matrix, exact normalizer vectors, privacy-safe collision preflight, migration rollback tests, and all-writer cutover review. No speculative regex or silent normalization change.
+
+**Decision:** keep format validation not_performed for the identity pilot; keep ambiguous/nonempty keys unassessed; preserve current indexes; no backfill/cutover. Next safe engineering task is add a source-backed writer/normalizer contract matrix and differential characterization tests (without asserting an unapproved business policy). Owner decision is required before implementing a canonical phone country/format contract or changing email syntax acceptance.
+
+**G402 result: VALIDATION_GAP_CONFIRMED / WRITER_BEHAVIOUR_DIVERGENCE_CONFIRMED / NO_CANONICAL_VALIDATOR / TWENTY_STRUCTURED_FIELDS_ADAPT / TWENTY_GLOBAL_EMAIL_UNIQUENESS_REJECT / LIBPHONENUMBER_CANDIDATE_ONLY / NO_DEPENDENCY / NO_POLICY_CHANGE / CUTOVER_BLOCKED.**
+
+
+### G403 — writer differential characterization tests (2026-12-26)
+
+- Added test-only characterization to provider adapter, shared contact identity normalizer and manual intake tests.
+- Provider adapter characterization records that the boundary trims values and lowercases email but does not validate phone/email syntax; it accepts `letters-only` phone and `not-an-email` as strings. This does not mean they are accepted by the downstream persistence path or approved as valid.
+- Shared `email-v1` characterization records trim/lowercase only, not syntax validation.
+- Manual intake characterization records its current distinct policy: rejects `not-an-email` by its existing simple email-shape guard and rejects a four-digit phone by its 5–20 normalized-digit guard, before DB connection.
+- No production source code, validator behavior, migration, dependency or data policy changed. This is intentionally a characterization checkpoint; tests document divergence rather than endorsing it.
+- Exact-head CI for `8cea1bd8048a218fe2d69e05023c796d9613f3f5` was queued/pending at checkpoint. No local execution was available; do not claim tests pass until Fast Feedback logs confirm the new cases.
+
+**G403 result: TEST_ONLY_CHARACTERIZATION_ADDED / WRITER_DIVERGENCE_LOCKED_AS_CURRENT_BEHAVIOUR_NOT_POLICY / NO_RUNTIME_CHANGE / CI_PENDING / CUTOVER_BLOCKED.**
+
+
+### G404 — characterization corrections and exact-head verification (2026-12-26)
+
+- Corrected two characterization-test finders to inspect the SQL's literal `'phone'` / `'email'` kind, rather than expecting kind in a bind parameter. The SQL embeds kind as a literal; bind values contain display and normalized values. This was a test assertion defect only.
+- Corrected the migration 026 preservation assertion so the collision query checks the two normalized-email candidates while the source-row preservation query receives all four fixture IDs. Removed a duplicate `beforeMigration` declaration introduced during diagnostics.
+- Exact head `a700668f46748854ede7b950b81d49d52b7ff1c8`: Fast Feedback **SUCCESS**; Local Admin authentication UI **SUCCESS**; CRM integration compatibility audit **SUCCESS**.
+- Event Core PostgreSQL 16 acceptance **SUCCESS** on Node 22.23.4, 24 and 26. Migration runner PostgreSQL 16 acceptance **SUCCESS**. Local Admin PostgreSQL 16 acceptance **SUCCESS** on all three Node versions. First-agency CRM UI/BFF, Chromium browser, employee credential lifecycle/browser, Argon2id, opaque-session and provisioning focused lanes passed.
+- Broad Source Tree remains **FAILURE** on Node 22.23.4, 24 and 26. Failures are in deferred deal-document migration/route/repository contracts, CRM catalogue/relation/page-layout contracts, and legacy Local Admin finance/object-view/record-loader/showing contracts. The current exact-head logs do not show failures in contact-identity characterization or preflight tests; focused PG16 acceptance is green.
+- No production validator, normalization rule, dependency, migration semantics or contact policy changed. No tests/gates were weakened. No auto-merge, no legacy-index removal, no cutover. Issue #33 remains open; PR #219 remains Draft; main remains unchanged.
+
+**G404 result: IDENTITY_CHARACTERIZATION_FAST_FEEDBACK_GREEN / EVENT_CORE_PG16_22_24_26_GREEN / MIGRATION_RUNNER_GREEN / LOCAL_ADMIN_PG16_22_24_26_GREEN / AUTH_UI_AND_COMPATIBILITY_GREEN / SOURCE_TREE_RED_DEFERRED_AND_LEGACY_CONTRACTS / NO_RUNTIME_POLICY_CHANGE / CUTOVER_BLOCKED.**
+
+
+### G405 — active first-slice reader projection proof (2026-12-26)
+
+- Reader inventory distinguishes mounted first-slice paths from dormant source. Active `first-slice-crm-runtime.mjs` composes `createLeadScopeRepository` and `createContactScopeRepository`. Both now read contact identity through `key_contact_identity_roots` and `key_contact_identity_point_values`; lead list/detail returns contact phone/email from point display values, and agent contact detail uses the same projection.
+- Active writers are the signed provider webhook (`createLeadRepository` in `server.mjs`) and manager manual intake (`createManualLeadRepository` in first-slice runtime). Both call the shared identity intake and persist `key_contact_points` while leaving legacy `key_contacts.phone/email` blank.
+- Added PostgreSQL 16 end-to-end acceptance in `assertContactScope` for both writer paths: create provider/manual lead, assign to agent, read via `getAssignedLead` and `getContactForAssignedLead`, assert exact display phone/email, and assert legacy identity columns remain blank. This proves the active first-slice read path does not depend on dual-writing legacy columns.
+- Exact code head `30660fc6554e5386af1ca7949f67f18dbfa693a4`: Fast Feedback **SUCCESS**; Event Core PostgreSQL 16 acceptance **SUCCESS** on Node 22.23.4/24/26; migration runner **SUCCESS**; Local Admin PG16 and browser/credential focused lanes passed. Broad Source Tree remains **FAILURE** on all three Node versions due deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contracts. No contact-identity or projection failure appears in the exact-head logs reviewed.
+- Dormant/unmounted readers still refer to legacy contact columns: `lead-relations-scope-repository.mjs`, `crm-record-scope-repository.mjs`/`crm-filter-group-sql.mjs`, and `crm-global-search-repository.mjs`. `crm-record-command-repository.mjs::updateContactDetails` is also source-only; it is not composed and no contact PATCH route is mounted. These are not part of the current first-slice runtime, but must be migrated to point projections before they are ever enabled. Current Local Admin BFF has no contact-detail caller/workspace; contact values are displayed within agent lead detail, while manager lead projection intentionally omits contact PII.
+- Decision: first-slice provider/manual writer-to-lead/contact reader path is proven in PG16. Do not claim a complete contacts module or global reader cutover. Keep dormant readers explicitly out of the active path; no runtime reader changes, no legacy-index removal, no auto-merge, no policy/cutover approval. PR #219 remains Draft; main unchanged; Issue #33 remains open.
+
+**G405 result: ACTIVE_FIRST_SLICE_WRITER_TO_READER_PROJECTION_PG16_GREEN_22_24_26 / FAST_FEEDBACK_GREEN / DORMANT_LEGACY_READERS_INVENTORIED_NOT_ENABLED / BROAD_SOURCE_TREE_RED_UNRELATED_DEFERRED_CONTRACTS / NO_LEGACY_INDEX_RETIREMENT / CUTOVER_BLOCKED.**
+
+
+### G405 — contact identity writer matrix and validation policy boundary (2026-12-26)
+
+- Added the source-backed provider/manual/shared-normalizer/schema/migration/preflight matrix to `docs/development/KEY_OS_CONTACT_IDENTITY_CONVERGENCE_PILOT_2026-12-26.md` §16.
+- Provider ingress and manual intake currently differ: provider uses transform-only identity normalization; manual intake applies a 5–20 normalized-digit guard and basic email-shape regex before DB access. Tests characterize both paths; no behavior is declared normative.
+- SQL 001 uses digit-only phone key and lower(email) without trim; migration 007 applies RU-specific 7/8 normalization and fails on collisions; migration 026 backfills `ru-v1` phone and `email-v1` lower(trim(email)) points without merging contacts.
+- Validation donor review: libphonenumber-js (MIT) distinguishes possible length from metadata-backed validity and requires country/metadata policy; validator.js (MIT) has configurable email syntax rules, while `normalizeEmail` is not validation and can change local-part case. Neither dependency adopted.
+- Keep `formatValidation: not_performed`; owner must decide phone country/default region, extensions, possible-vs-valid strictness and email syntax policy. No runtime policy change, no validator dependency, no cutover.
+
+**G405 exit result: WRITER_MATRIX_SOURCE_BACKED / PROVIDER_MANUAL_DIVERGENCE_CHARACTERIZED / VALIDATION_POLICY_UNAPPROVED / NO_DEPENDENCY / NO_RUNTIME_CHANGE / CUTOVER_BLOCKED.**
+
+### G406 — select next gap: operational lead status transitions (2026-12-26)
+
+- Selected the next evidence-backed first-agency gap: operational lead status cannot be changed after creation. This is separate from the implemented qualification command.
+- Corrected stale source claims: current manual lead creation hard-codes `status='new'`; the active qualification command changes only qualification fields. There is no operational status command, route, BFF entry or UI control.
+- Skills reviewed: adapt API design principles for a closed PATCH contract and explicit errors; reject Temporal/workflow engine for a single transactional state change; use Superpowers-derived planning/TDD/systematic-debugging/verification.
+- Donors: NextCRM MIT source review provides role-scoped write guards and negative-path test patterns, but its generic status-ID update does not enforce a legal transition graph. Twenty has no native operational lead state machine in the reviewed tree and license metadata is NOASSERTION. Frappe CRM is AGPL-3.0 and not source-reviewed; NOIR is not sufficiently mature/independently verified. No code/dependency adopted.
+- Full research: `docs/development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md`. The existing `new → in_progress → closed` graph and manager-only reopen remain design-only. Owner-approved meaning of `closed` does not approve transition edges, close reason, reopen rules or open-task disposition.
+- **Next action:** obtain owner approval/correction of the operational status transition package before any implementation. No route, migration, test or UI should be added until that decision exists. Contact identity remains cutover-blocked by Issue #33; broad Source Tree remains red.
+- PR #219 remains Draft/Open/Unmerged; `main` unchanged; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**G406 exit result: NEXT_MVP_GAP_EVIDENCED / SOURCE_GAP_CONFIRMED / SKILLS_REVIEWED / DONORS_SCREENED / NO_CODE_ADOPTED / OWNER_DECISION_REQUIRED / NO_IMPLEMENTATION / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G407 — owner approval and implementation authorization: operational lead status (2026-12-26)
+
+- Owner explicitly approved the minimal operational graph `new → in_progress → closed`, with manager-only `closed → in_progress` reopen.
+- Assigned active agent may start/close own lead; manager may start/close within agency scope, including unassigned leads; only manager may reopen. Close and reopen each require a non-empty operational reason.
+- Close is blocked while any linked task is `open`; no task is silently cancelled, reassigned or hidden.
+- Operational status remains independent of qualification and commercial deal outcome. Legacy `status='qualified'` is preserved read-only; no historical mapping or data rewrite.
+- Implementation authorized on PR #219 candidate branch only. Dedicated `lifecycle_version`; preserve `assignment_version`. Dedicated status command, resource-scoped named actions, transactionally atomic status + audit; no workflow engine/dependency.
+- Donor/skill decision remains: adapt NextCRM's resource-scope guard and negative-path test patterns; apply Superpowers-derived plan/TDD/systematic debugging/verification; reject generic status-ID update as transition enforcement and reject Temporal for this synchronous transaction.
+- Implementation sequence: (1) contract and action-policy wiring; (2) repository transition function and unit tests; (3) migration + PG16 repository/HTTP acceptance; (4) BFF allowlist and UI control; (5) exact-head CI and regression verification.
+- No merge, no main changes, no production deployment. Existing broad Source Tree deferred/legacy failures remain separate release blockers.
+
+**G407 result: OWNER_POLICY_APPROVED / IMPLEMENTATION_AUTHORIZED_ON_PR219_ONLY / TDD_REQUIRED / MAIN_UNCHANGED / PR219_DRAFT / NOT_PRODUCTION_READY.**
+
+### G408 — operational lead status command, HTTP/BFF and agent workspace implementation (2026-12-26)
+
+**Implementation on the candidate branch**
+- Added `createCrmRepository().transitionLeadStatus`: trusted actor reload, role/assignment scope under the lead lock, independent `lifecycle_version`, allowed transition graph, required close/reopen reason, open-task close guard, append-only audit in the same transaction, and command receipt idempotency using the existing `key_lead_status_commands` table.
+- Existing migration 028 and manifest already provide `lifecycle_version` and the command receipt table. No additional migration was added. Migration-runner unit fixtures were corrected to include the already-manifested 028 migration.
+- Added `PATCH /api/crm/leads/:id/status`, strict payload validation, CSRF/Origin enforcement, resource-scoped `lead.status.start`, `.close` and `.reopen` action selection. The route reads the scoped current status to select the correct named action; repository repeats the definitive checks under lock.
+- Added the protected Local Admin BFF route and agent/manager lead-detail controls. The UI sends the expected lifecycle version, requires reason for close/reopen, waits for server confirmation, and handles stale-version/open-task conflicts. Legacy `qualified` remains read-only.
+- Added focused repository tests, HTTP contract tests, BFF allowlist tests, UI contract tests, and mounted PostgreSQL 16 HTTP acceptance for agent start, cross-agent denial, manager start on an unassigned lead, open-task close blocking, task completion, agent close, agent reopen denial, manager reopen, audit count and lifecycle-dimension isolation.
+
+**Verification state**
+- Exact branch head after the implementation commits: CI workflows were queued/pending at the last read. No pass result is claimed yet.
+- No local checkout or local PostgreSQL test was run in this pass. Wait for exact-head Fast Feedback, Local Admin authentication UI, Source Tree, Event Core PG16 and migration-runner results; inspect failures and fix without weakening tests or gates.
+- Existing broad Source Tree deferred/legacy failures remain independent release blockers unless exact-head logs demonstrate otherwise.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged; no production migration/deployment.
+
+**G408 result: STATUS_COMMAND_AND_UI_IMPLEMENTED_ON_CANDIDATE / TESTS_ADDED / EXACT_HEAD_CI_PENDING / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G409 — GitHub write access restored; operational lead status verified (2026-12-26)
+
+**Access recovery**
+- GitHub write access for the primary `nivsuvorov-wq` connection was restored. Writes were verified by sequential commits to `feat/agent-provisioning-clean-main`; PR #219 head is `bd7c0ce489ec7fa74fb3077a449ba642f00c0a51`.
+- `main` remains at the PR base `72a5102943efe884ea0528a8b697bed54ad03550`; no merge, rebase or production deployment was performed.
+
+**G408 implementation verification and corrections**
+- Fixed the lead-status test harness SQL matcher so it actually recognizes `status='open'`; the close guard test can no longer pass because of a malformed regex.
+- Added HTTP-boundary validation for a non-empty operational close reason.
+- Updated PostgreSQL acceptance setup to apply the already-manifested migrations 027 and 028. Updated the employee-credential PostgreSQL browser acceptance setup to apply migration 028 as well; this prevents scoped lead reads from querying `lifecycle_version` before it exists.
+- Corrected acceptance expectations to preserve PostgreSQL `bigint` JSON string representation and to scope command-receipt counts to the lead under test.
+- Isolated the status close/reopen proof on its own assigned lead so the existing assigned-lead history and workload fixtures remain intact. Added the transition test file to the CRM fast-feedback lane.
+- These were test/contract corrections; no transition policy, authorization boundary, migration semantics or production runtime validation was relaxed.
+
+**Exact-head verification — PR #219 head `bd7c0ce489ec7fa74fb3077a449ba642f00c0a51`**
+- Fast Feedback run #383: CRM fast contracts **PASS** on Node 22.23.4, 24 and 26; provisioning fast contracts **PASS** on all three; combined parallel fast runner **PASS** on Node 24. The separate developer-container configuration job was still in progress at the last poll.
+- Local Admin authentication UI run #2435: **SUCCESS**.
+- First CRM cycle integration compatibility audit run #2372: **SUCCESS**.
+- Source Tree run #3565:
+  - Event Core PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26.
+  - Local Admin PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26.
+  - First-agency CRM UI/BFF contract acceptance: **PASS**.
+  - First-agency Chromium browser acceptance: **PASS**.
+  - Employee credential lifecycle + PostgreSQL browser acceptance: **PASS**.
+  - Migration runner PostgreSQL 16 acceptance: **PASS**.
+  - Agent provisioning focused tests, opaque-session tests and native Argon2id runtime checks: **PASS** across the Node 22.23.4 / 24 / 26 matrix.
+  - The broad source-integrity/unit/build matrix remains **FAILED** on all three Node versions because deferred/legacy Event Core and Local Admin contract families remain unresolved. These failures remain visible; no tests were deleted, skipped, weakened, filtered or quarantined to obtain the focused passes.
+
+**Release decision**
+- Operational lead status is implemented and verified for the first-agency path: agent/manager start, agent close with reason, manager-only reopen with reason, open-task close guard, independent lifecycle version, audit and idempotency receipts, UI/BFF/API and PostgreSQL/browser acceptance.
+- This does not certify deferred CRM subsystems or clear the broad source-integrity release blocker.
+- PR #219 remains **OPEN / DRAFT / UNMERGED**. Product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**. Do not merge without explicit owner approval.
+
+**G409 result: GITHUB_WRITE_ACCESS_RESTORED / LEAD_STATUS_FOCUSED_AND_PG16_BROWSER_GATES_PASS / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G410 — first-slice CRM runtime fixture reconciliation and exact-head verification (2026-12-26)
+
+**First-slice failure diagnosis and correction**
+- Source Tree run #3568 exposed a failure in `tests/first-slice-crm-runtime.test.mjs`: its synthetic `fakePool()` recognized the former `FROM key_contacts AS c` query shape but not the current contact-scope query, which starts from `key_contact_identity_roots AS roots` and joins `key_contacts AS c`. The unrecognized synthetic query fell through to `unexpected_pool_query`, so the test observed a generic 503 instead of its expected no-contact 404. The production contact-scope query and authorization boundary were not changed.
+- Added one exact query-shape branch to the test fixture, returning an empty row set for that unseeded identity-root lookup. No assertion, test, gate or production behavior was removed, skipped, weakened, filtered or quarantined.
+- Commit: `ef47114fe5b83525cb53c8b60ad0e836f21559f4`; exact file read-back and PR #219 head were verified.
+
+**Exact code/test-head verification — `ef47114fe5b83525cb53c8b60ad0e836f21559f4`**
+- Fast Feedback run #387: **SUCCESS**. CRM fast contracts and provisioning fast contracts passed on Node 22.23.4, 24 and 26; combined parallel runner on Node 24 and Dev Container configuration also passed.
+- Local Admin authentication UI run #2439: **SUCCESS**.
+- First CRM cycle integration compatibility audit run #2376: **SUCCESS**.
+- Source Tree run #3569:
+  - First-agency CRM UI/BFF contract acceptance: **PASS**.
+  - First-agency Chromium browser acceptance: **PASS**.
+  - Employee credential lifecycle + PostgreSQL 16 browser acceptance: **PASS**, including all ten agents, employee-owned one-time activation, HIBP fail-closed behavior, session revocation, former-assignee denial and no denied-mutation side effects.
+  - Event Core PostgreSQL 16 and Local Admin PostgreSQL 16 acceptance: **PASS** on Node 22.23.4, 24 and 26.
+  - Agent provisioning focused tests, opaque sessions, native Argon2id and migration runner PostgreSQL 16 acceptance: **PASS** across their configured Node matrix.
+  - The previously failing `composed CRM handler reads through scoped repositories and denies manager task access` test is no longer reported as failed in the Event Core broad-suite diagnostics after the fixture correction.
+  - The broad source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4, 24 and 26. Remaining diagnostics are concentrated in deal-document/deal-lifecycle, catalogue/object capability and relation metadata, record-page layout/widget, showing/timeline, Finance, calendar/idempotency and statement-registry contract families. These remain visible and require per-contract scope/provenance classification; no deferred feature is activated to satisfy them.
+
+**Release boundary**
+- PR #219 remains **OPEN / DRAFT / UNMERGED**. Base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` is unchanged. No merge or production deployment occurred.
+- Product remains **INTERNAL_PRODUCT / NOT_PRODUCTION_READY**.
+- Next action: do not restart broad Source Tree archaeology across the already inventoried deferred/legacy clusters. Resume the G387/G406 execution order: select one concrete next first-agency MVP gap from the current branch and Release Control, then apply the bounded skill/donor method. Reopen a broad failure only when an exact source trace shows it affects an active first-slice path or a mandatory release gate. Keep the broad gate red and visible; do not suppress tests or implement deferred runtime surfaces as a CI workaround.
+
+**G410 result: FIRST_SLICE_CRM_FIXTURE_RECONCILED / FAST_AND_TARGETED_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G411 — fifth bounded first-agency pilot: interaction without mandatory follow-up (2026-12-26)
+
+**Gap and governing contract**
+- The active interaction command and agent form required a next task for every interaction.
+- The first-agency operating process allows a recorded interaction to end with either a next task or an explicit reason why no next task is required.
+- Selected only this ordinary lead-interaction path. No showing/no-show, calendar, workflow, notification or Finance runtime was activated.
+
+**Skill/donor decision**
+- Applied TDD/test-first, closed API contract, server-side validation, systematic debugging and exact-head verification discipline.
+- NextCRM: ADAPT previously reviewed resource-scoped authorization and negative-path test patterns only; no code copied.
+- Atomic CRM: REJECT as a backend transaction donor; its UI stack does not prove KEY OS PostgreSQL transaction, lead locking, trusted principal or idempotency behavior.
+- Twenty: no matching native command contract. Temporal/workflow engine rejected as unnecessary for a synchronous single-transaction command.
+- Research: `docs/development/KEY_OS_INTERACTION_NO_NEXT_ACTION_SKILLS_DONOR_RESEARCH_2026-12-26.md`.
+
+**Implementation**
+- `recordInteractionAndCreateTask` now accepts exactly one of two shapes: validated `nextTask`, or non-empty `noNextActionReason` (maximum 200 characters).
+- The reason is persisted in the existing interaction `outcome` field; no migration, table or dependency was added.
+- No-task variant writes one interaction and one interaction audit event; it does not insert a task or task-created audit event. The response exposes `taskId: null`.
+- Idempotency replay validates the taskless record shape, single interaction audit, absence of task and exact payload; payload drift remains a conflict.
+- HTTP retains strict body allowlist, trusted actor/contact resolution, assigned-lead scope, named action and CSRF/Origin verification; both payload variants are mutually exclusive.
+- The authenticated first-agency workspace in `apps/local-admin/public/crm-ui.js` offers a next-task toggle and requires a reason when the user chooses not to create a task. The earlier legacy demo `app.js` attempt and its legacy-only tests were fully reverted; no demo-shell behavior remains changed.
+- Existing task-backed interaction behavior remains supported.
+
+**Commits**
+- Repository: `53c933bb7253652114d3af79413e35b5af08cd46`.
+- HTTP: `4d94fdaae79997c8072cf3cbcd351a8d53d1d018`.
+- Authenticated UI implementation: `apps/local-admin/public/crm-ui.js`; UI contract: `apps/local-admin/tests/crm-ui-contract.test.mjs`.
+- Repository tests: `05fc983aa3c7274ade1f0d8fe296e7bb1bdd5778`.
+- HTTP tests: `4a4a2324935fecd273fc20fe29fc42433a1145ba`.
+- UI contract verification: authenticated UI contract 56/56 PASS; no legacy demo UI changes retained.
+- Research: `874fb3a60bbb9cdb9008c499888fdcc4e4d71ede`.
+- Execution plan checkpoint: `9d0f0b6c3834377d0e0f60517e723641cb569270`.
+
+**Exact-head verification — tested code head `1e2267970f92bb4ad4bd033dc8931e52e5f3e672`**
+- The authenticated first-agency UI is `apps/local-admin/public/crm-ui.js`, loaded by `index.html`. An earlier attempt modified the legacy demo `app.js`; that change and its legacy-only tests were fully reverted. The optional-follow-up form and task action controls are in `crm-ui.js`.
+- Fast Feedback run #424 (`51980407563`): **SUCCESS**. CRM and provisioning fast contracts PASS on Node 22.23.4 / 24 / 26.
+- Local Admin authentication UI run #2476 (`51980407596`): **SUCCESS**.
+- First CRM cycle compatibility audit run #2413 (`51980407532`): **SUCCESS**.
+- Source Tree run #3606 (`51980407593`): CRM UI/BFF contract acceptance, Chromium browser acceptance, employee credential lifecycle browser acceptance, Event Core PostgreSQL 16 acceptance on Node 22/24/26, Local Admin PostgreSQL 16 acceptance on Node 22/24/26, migration runner, provisioning, opaque sessions and Argon2id focused jobs all **PASS**.
+- Interaction coverage: authenticated UI contract **56/56 PASS**, focused request-sequence selection **5/5 PASS**, Event Core command/HTTP tests **91/91 PASS**. No-task success, missing reason rejection, mutual exclusion and exact replay are covered.
+- Broad source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4 / 24 / 26 due to the already inventoried deferred/legacy contract families. The new interaction path is not among the targeted failures; no test was deleted, skipped, weakened, filtered or quarantined.
+
+**Release boundary**
+- PR #219 remains OPEN / DRAFT / UNMERGED; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+- No merge, production migration, deployment or real-data access occurred.
+- Broad Source Tree remains an independent release blocker. This pilot is focused-path verified, not a production-readiness declaration.
+
+**G411 result: INTERACTION_NO_TASK_VARIANT_IMPLEMENTED / EXACT_HEAD_FAST_AND_TARGETED_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G412 — task status lifecycle acceptance hardening (2026-12-26)
+
+**Owner-approved policy**
+- Issue #47's 2026-12-12 decision is final: current task assignee only; `open → completed` via `task.status.complete`; `open → cancelled` via `task.status.cancel`; terminal states cannot transition to a different state through the ordinary command; same-state is a no-op with no audit/version increment.
+- No manager override. Corrections require a separate named action, mandatory reason and new owner decision. No completion evidence/cancellation reason fields are inferred.
+
+**Gap and correction**
+- Existing candidate already has task status route, named action checks, row-locked repository guard, shared assignment-version increment, atomic audit and UI controls.
+- Runtime's extra transition callback was a permissive placeholder even though the repository independently enforced the immutable graph. Runtime now explicitly injects `isFirstSliceTaskStatusTransitionAllowed`; the repository retains its independent hard guard.
+- Added actual Node HTTP coverage for open-to-cancelled, terminal-state denial and same-state no-op; HTTP unit coverage for distinct `task.status.cancel`; PostgreSQL 16 acceptance for cancellation audit, version increment, no-op, terminal denial and no extra audit/version writes; UI assertions for cancellation and no reopen.
+- Existing status-vs-handoff concurrency, audit rollback and assignee-only SQL tests remain intact.
+- Research: `docs/development/KEY_OS_TASK_STATUS_LIFECYCLE_SKILLS_DONOR_RESEARCH_2026-12-26.md`. Donor code/dependencies rejected; existing KEY OS graph retained.
+
+**Commits**
+- Runtime graph injection: `14187c385e71be04eae829b20cdcfdb68f9083f8`.
+- Actual Node HTTP tests: `a6ae985c426b476f86b79269208ef759d5c253f2`.
+- PostgreSQL acceptance: `acd8adacb6f00b93703b213053527c3cb2fbf32c`.
+- HTTP cancellation action test: `e7458a27386327f74d61b79077d08e444ad8cc3f`.
+- UI cancellation contract test: `4aa7c161e242ad6de37949cc5bc93f6f98a19037`.
+- Research: `282495761a0cd607c9e65d10d06b814c99743afa`.
+- Execution plan: `4800a2a577099fb6cb125802e30daa152ca73bdd`.
+
+**Exact-head verification — tested code head `1e2267970f92bb4ad4bd033dc8931e52e5f3e672`**
+- Fast Feedback run #424 (`51980407563`): **SUCCESS**. CRM fast contracts PASS on Node 22.23.4 / 24 / 26; provisioning fast contracts PASS on all three.
+- Local Admin authentication UI run #2476 (`51980407596`): **SUCCESS**.
+- CRM compatibility audit run #2413 (`51980407532`): **SUCCESS**.
+- Source Tree run #3606 (`51980407593`): targeted CRM UI/BFF, Chromium, employee credential lifecycle browser acceptance, Event Core PostgreSQL 16 (Node 22/24/26), Local Admin PostgreSQL 16 (Node 22/24/26), migration runner, provisioning, opaque sessions and Argon2id jobs all **PASS**.
+- Actual Node HTTP task-status tests verify `open → cancelled`, terminal transition denial and same-state no-op. HTTP authorization test verifies distinct `task.status.cancel`. PostgreSQL 16 acceptance verifies cancellation audit actor/before/after/request ID, assignment-version increment, same-state no-op, terminal cross-transition rejection and no extra audit/version writes. Existing status-vs-handoff concurrency and audit rollback tests pass.
+- Two test-harness defects were corrected without changing product semantics: PostgreSQL append-only fixture now selects by stable request ID rather than assuming the newest audit row is the fixture; Chromium acceptance now targets the current `data-crm-task-status="completed"` control rather than the former completion-only selector.
+- Broad source-integrity/unit/build jobs remain **FAILED** on Node 22.23.4 / 24 / 26 due to inventoried deferred/legacy contracts. These are separate from the passing task-status and first-agency gates.
+
+**Release boundary**
+- Issue #47 remains OPEN pending exact-head evidence.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production deployment or real-data operation.
+- Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**G412 result: TASK_STATUS_OWNER_POLICY_APPLIED / RUNTIME_GRAPH_INJECTION_EXPLICIT / CANCEL_TERMINAL_NOOP_AND_PG16_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / ISSUE47_OPEN_PENDING_PR219_MERGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G413 — manager reassignment with explicit task handoff (2026-12-26)
+
+**Problem and approved contract**
+- The existing first-agency assignment implementation already supported manager assignment/reassignment and exact per-task handoff. The missing proof was the complete manager HTTP → trusted session/action policy → PostgreSQL transaction → authenticated browser journey.
+- No new owner policy was introduced. Preserve Issue #34/#48: mandatory reason for reassignment; explicit recipient for every currently open task; lead owner and task executor are independent; recipients must be active agents; exact locked task set and versions are revalidated; lead/task updates, assignment histories, audits and idempotency receipt are atomic; completed/cancelled tasks are untouched; preserve legacy `responsible_id`; former owner loses lead/task scope.
+- Donor/skill research: `docs/development/KEY_OS_LEAD_ASSIGNMENT_HANDOFF_SKILLS_DONOR_RESEARCH_2026-12-26.md`. NextCRM patterns adapted only; Atomic CRM UI journey used as a coverage reference but no code imported; Twenty pattern-only; no dependency or alternate backend adopted.
+
+**Changes**
+- Added `lead-assignment-repository.test.mjs` to the CRM fast-feedback lane.
+- Extended real Node HTTP + PostgreSQL 16 acceptance for a manager reassignment with an explicitly transferred open task. It verifies allowlisted preview fields, no PII/task free-text leakage, rejection of incomplete task maps and inactive recipients without mutation, atomic lead/task assignment versions, assignment history, two audit events, idempotent replay and former-owner lead/contact/task access revocation.
+- Extended Chromium acceptance to use two active agents and a real open follow-up task; manager previews and selects the task recipient, submits reassignment, and browser checks old/new agent lead and task visibility.
+- A first HTTP acceptance attempt exposed PostgreSQL bigint values as strings in task assignment-version assertions; fixture expectations were corrected to match the driver representation. No runtime contract changed.
+- No tests removed, skipped, filtered, weakened or quarantined.
+
+**Commits**
+- Research note: created on PR #219 candidate branch; see file above.
+- CRM fast lane: `scripts/dev/test-fast.sh`.
+- HTTP/PostgreSQL acceptance: `apps/event-core/server/tests/event-core-http-postgres-acceptance.mjs`.
+- Browser acceptance: `apps/local-admin/scripts/acceptance/first-agency-browser.mjs`.
+- Final code head verified: `601240638192338e245fd7b1686b57b4e7d45451`.
+
+**Exact-head verification — PR #219, head `601240638192338e245fd7b1686b57b4e7d45451`**
+- CRM integration compatibility audit run `51982113954`: **SUCCESS**.
+- Local Admin authentication UI run `51982113935`: **SUCCESS**.
+- CRM fast contracts on Node 22.23.4, 24 and 26: **SUCCESS**. Provisioning fast contracts on Node 22.23.4 / 24 / 26: **SUCCESS**; Node 26 job `160722079702` completed successfully.
+- Event Core PostgreSQL 16 acceptance on Node 22.23.4 / 24 / 26: **SUCCESS**. Exact logs include:
+  - transactional lead assignment and explicit task handoff, recipient policy, idempotency, concurrency, audit rollback and append-only history;
+  - real Node HTTP manager handoff, role/CSRF boundaries, exact task-set validation, audit/idempotency and former-owner revocation;
+  - migration runner and contact-identity preflight acceptance.
+- Chromium browser acceptance job `160720874662`: **SUCCESS**. Log: `PASS: Chromium manager login, lead initial assignment and reassignment, explicit open-task handoff, old/new agent scopes, interaction and follow-up task.`
+- Local Admin PostgreSQL 16 acceptance on Node 22.23.4 / 24 / 26, CRM UI/BFF contract acceptance, employee credential lifecycle browser acceptance, opaque sessions, provisioning focused jobs and native Argon2id: **SUCCESS**.
+- Broad Source Tree unit/source-integrity/build remains **FAILED** on Node 22.23.4 / 24 / 26. The exact-head diagnostic artifact reports 345 extracted failures across 163 signatures in 18 diagnostic files. This is broad existing/deferred contract drift, not a clean global gate. Notable families include stale Local Admin request-sequence/UI contracts, CRM calendar idempotency and catalogue navigation, filter-tree/workspace snapshots, property feedback/workflow outbox, deal-document/lifecycle migration and finance contracts, record-page/widget/relation metadata, and showing/timeline contracts. This diagnostic is a grouping aid, not proof of one shared root cause; inspect source logs before changing any family. The assignment-focused acceptance is green and has no reported failure in its targeted jobs.
+- No broad Source Tree failures were suppressed or changed as part of this pilot.
+
+**Release boundary**
+- PR #219 remains OPEN / DRAFT / UNMERGED; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+- No production migration, deployment or real-data operation.
+- Focused manager handoff is verified; broad Source Tree remains an independent release blocker. Product remains NOT_PRODUCTION_READY.
+
+**G413 result: MANAGER_REASSIGNMENT_AND_EXPLICIT_TASK_HANDOFF_IMPLEMENTED / HTTP_PG16_AND_CHROMIUM_ACCEPTANCE_GREEN / BROAD_SOURCE_TREE_RED / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G414 — Local Admin full-suite baseline and contract reconciliation (2026-12-26)
+
+**Exact baseline result**
+- Issue #217 required running the unchanged Local Admin `npm test` command at base SHA `f70a8094ca0e18c2755ce65b504c9c53c90cd872`.
+- A temporary draft PR #220 was opened against a temporary base branch at exactly that SHA. The head changed only temporary trigger files; the test workflow checked out the exact base source. PR #220 is now CLOSED / UNMERGED and both trigger files were removed.
+- Baseline Local Admin job `160722548251`, run `51982672884`: **140 tests / 74 pass / 64 fail / 2 skipped**. Syntax check passed. The 64 failures were therefore present on the exact requested base; they cannot be labelled new regressions from PR #219.
+
+**Current full-suite result**
+- Candidate code head `601240638192338e245fd7b1686b57b4e7d45451`, Source Tree run `51982113927`, Local Admin full-suite log from job `160720874658`: **181 tests / 132 pass / 47 fail / 2 skipped**.
+- Test inventory changed (+41 cases), so the 64 → 47 difference is not a one-to-one test comparison.
+- Current 47 failures: 45 cases in `crm-ui-request-sequence.test.mjs`, plus `finance-overview-request-sequence.test.mjs` and `finance-payment-execution-boundary.test.mjs`.
+- The request-sequence failures predominantly depend on exact legacy `app.js` function/source markers. The authenticated first-slice workspace uses `crm-ui.js` and its own request state. The Finance panel/operations are not approved first-slice runtime features; do not add them to satisfy static source tests.
+- The dedicated auth/BFF workflow on the later docs-only head `3c8b317001b83399f276aa11874497c79c1f3b8a` runs only `auth-ui-contract.test.mjs` and `event-core-auth-proxy.test.mjs`; job `160721991388` passed **22/22**. This focused result is not the full Local Admin suite.
+
+**Classification and research**
+- Full report: `docs/development/KEY_OS_LOCAL_ADMIN_TEST_CONTRACT_RECONCILIATION_2026-12-26.md`.
+- Confirmed baseline suite categories from Issue #217: CRM request sequence 49; auth UI 4; record-tab deep link 4; marketing attribution 2; BFF HTTP 1; catalogue sequence 1; Finance overview 1; Finance payment boundary 1; lead list sequence 1.
+- E2E Testing Patterns skill pinned at `wshobson/agents` commit `6bd882757248cbe78282d8625b61fec169bf3045`: ADOPT behavior-first tests, deterministic waits, isolated browser contexts and stable accessible selectors; no dependency added.
+- Existing `first-agency-browser.mjs` is the primary compatible donor. NextCRM patterns remain method-only; Atomic CRM/Twenty code not adopted.
+- Issue #217 updated with the baseline and current evidence; it remains OPEN pending test-inventory reconciliation. No runtime, migration, test assertion or CI gate was changed during this research pass.
+
+**Release boundary**
+- Focused first-slice CRM/BFF, Chromium, manager task-handoff HTTP/PostgreSQL and CRM fast contracts remain green at the verified code head.
+- Broad Local Admin full suite remains red; broad Source Tree remains red. No tests were deleted, skipped, weakened, filtered or quarantined.
+- PR #219 remains OPEN / DRAFT / UNMERGED; `main` unchanged. No production migration or deployment.
+
+**G414 result: ISSUE217_BASELINE_CONFIRMED / CURRENT_FULL_LOCAL_ADMIN_47_FAIL_2_SKIP / ACTIVE_FIRST_SLICE_FOCUSED_GATES_GREEN / NO_RUNTIME_CHANGE / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G415 — first-agency employee provisioning and credential lifecycle acceptance (2026-12-26)
+
+**Owner-approved credential contract**
+- Native individual KEY OS employee accounts; immutable assigned username; administrator-only provisioning; one-time activation/reset credential; employee creates and owns the permanent password; administrator never sees the final password.
+- Argon2id password hashing; common/compromised-password rejection; shared login rate limiting; opaque server-side sessions; MFA deferred for all roles in the first slice.
+- No external SSO, public self-registration, shared/default passwords or administrator-visible permanent passwords.
+
+**Exact candidate evidence — tested code head `601240638192338e245fd7b1686b57b4e7d45451`**
+- Employee credential lifecycle + PostgreSQL 16 browser acceptance job `160720874774`: **SUCCESS**.
+  - Employee provisioning, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding.
+  - Real Event Core HTTP server + isolated PostgreSQL 16 browser journey.
+  - **10 agents provisioned and activated through the manager CLI.**
+  - Provisioned agent authenticated through real Event Core HTTP login, session, principal and CSRF path.
+  - Admin-only CLI provisioning, employee-owned activation, HIBP fail-closed retry and secret non-disclosure.
+- Agent provisioning focused tests Node 22.23.4 / 24 / 26: **SUCCESS** (jobs `160720874634`, `160720874753`, `160720874757`).
+- Opaque session resolver unit + PostgreSQL 16 Node 22.23.4 / 24 / 26: **SUCCESS** (jobs `160720874765`, `160720874645`, `160720874854`).
+- Local Admin PostgreSQL 16 Node 22.23.4 / 24 / 26: **SUCCESS** (jobs `160720874638`, `160720874694`, `160720874786`).
+- Native Argon2id runtime Node 22.23.4 / 24 / 26: **SUCCESS** (jobs `160720874719`, `160720874627`, `160720874672`).
+- CRM UI/BFF contract job `160720874796`: **SUCCESS** (56/56 UI contract tests, 5/5 focused request-sequence tests, 91/91 Event Core command/HTTP tests).
+- First-agency Chromium job `160720874662`: **SUCCESS**.
+- Password-only auth/BFF workflow on later docs-only head: job `160721991388`, **22/22 PASS**.
+
+**Operational boundary**
+- Tested provisioning uses administrator CLI and employee-owned one-time activation. No email/SMS relay was exercised or required by this approved CLI handoff; automated delivery is a separate integration if later requested.
+- Numeric idle/absolute session expiry values remain unset.
+- HTTPS/TLS termination, exact Origin allowlist, proxy hops/header stripping, direct listener reachability and network exposure remain NOT_RUN.
+- No production credentials, customer PII, production migration, deployment or external route probe was used.
+- Issue #46 updated with these exact results and remains OPEN because deployment/session-operational gates remain.
+- Broad Source Tree and full Local Admin suite remain red for the separately inventoried deferred/legacy contract families. Focused first-slice acceptance is not production readiness.
+
+**G415 result: TEN_AGENT_PROVISIONING_AND_EMPLOYEE_ACTIVATION_PG16_ACCEPTANCE_GREEN / AUTH_SESSION_AND_ARGON2ID_FOCUSED_GATES_GREEN / DEPLOYMENT_BOUNDARY_NOT_VERIFIED / ISSUE46_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G416 — buyer requirements, explainable matching and shortlist acceptance expansion (2026-12-26)
+
+**Implementation and control boundary**
+- Authenticated first-agency CRM now exposes buyer requirements and matching only for purchase leads; requirements retain explicit unknowns (including mortgage preference) and distinguish buyer-stated budget/preference from financial approval or probability of purchase.
+- Matching output explains criterion-level match/mismatch/unknown states and data coverage; it does not reserve inventory or assert availability.
+- Shortlist add/update remains an explicit, separately authorized command. The Event Core repository enforces assigned-lead scope for agents, agency scope for managers, active requirement checks, inventory revalidation, transactional writes and audit evidence.
+- Local Admin BFF allowlists only the bounded GET/POST/PATCH routes. No parallel data store or browser-side persistence was introduced.
+- Browser acceptance harness was extended with buyer requirement submission, matching display and shortlist add/status-change assertions. Its success marker now names these covered flows.
+
+**Exact CI evidence at code head a21594c3fa56247b417111e17d72c1fd70078014**
+- KEY OS fast feedback run 51984265865: **SUCCESS**. Impact detection, provisioning fast contracts Node 22.23.4 / 24 / 26, CRM fast contracts Node 22.23.4 / 24 / 26, combined parallel runner and developer-container configuration all completed successfully.
+- Local Admin authentication UI run 51984265834: **SUCCESS**.
+- First CRM cycle integration compatibility audit run 51984265772: **SUCCESS**; its canonical Event Core/contact/assignment proof job completed successfully.
+- CRM buyer-matching UI contract is included in the CRM fast lane; Event Core buyer-matching repository tests and HTTP authorization/command contracts are included in the focused CRM contracts.
+- The standalone Chromium browser acceptance script was modified, but **NOT_RUN** by the above workflows. Its Playwright import is not declared in the Local Admin package lock; do not treat the script edits as executed browser evidence.
+- KEY OS committed source tree CI run 51984265847 was still **PENDING with no jobs created** at the last status read. No full source-tree result is claimed.
+
+**Release boundary**
+- Full Local Admin suite remains red at the previously inventoried baseline (47 failures / 2 skips); this bounded buyer-matching work does not close Issue #217 or justify restoring deferred Finance, documents, calendar or legacy shell runtime.
+- Broad Source Tree remains unverified for this head while its workflow is pending. Previously documented legacy/contract failures remain open until fresh run evidence says otherwise.
+- PR #219 remains OPEN / DRAFT / UNMERGED; main unchanged. No production migration or deployment.
+
+**G416 result: BUYER_MATCHING_AND_SHORTLIST_IMPLEMENTED / FOCUSED_CRM_FAST_FEEDBACK_GREEN / CHROMIUM_BUYER_MATCHING_NOT_RUN / SOURCE_TREE_CI_PENDING / ISSUE217_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+### G417 — shortlist mutation navigation-race fix and exact-head acceptance (2026-12-26)
+
+**Defect and correction**
+- Review of the Buyer Matching UI found that shortlist add and status-update handlers could receive a successful response after the user navigated to another lead. The handlers then started a stale reload for the old lead, incrementing the shared request sequence and potentially leaving the newly selected lead's matching panel in its loading state.
+- crmAddBuyerProperty and crmUpdateBuyerShortlistStatus now capture selectedLeadRequestSequence, require the same selected lead and view === 'leads' after the mutation, and suppress stale success/error projections.
+- Added a focused UI contract test for both mutation handlers. No server permissions, persistence semantics, inventory rules, or status transitions changed.
+- Commits: a6f6190585458e153530962c802b85a972385209 (UI fix); 7f2c9ab5c3407b8bd0532da911297fef8f31e3ab (contract test and current PR head).
+
+**Exact-head evidence — 7f2c9ab5c3407b8bd0532da911297fef8f31e3ab**
+- Fast Feedback run 51991997187: SUCCESS; all CRM and provisioning focused lanes, combined runner and developer-container check passed.
+- Local Admin authentication UI run 51991997206: SUCCESS.
+- First CRM cycle integration compatibility audit run 51991997175: SUCCESS.
+- Source Tree run 51991997159: FAILURE. First-agency Chromium acceptance, CRM UI/BFF contract acceptance, employee credential lifecycle + PostgreSQL browser acceptance, Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, migration runner PostgreSQL 16 acceptance, provisioning, session resolver and Argon2id jobs passed. The three broad source-integrity/unit/build matrix jobs (Node 22.23.4, 24 and 26) failed on existing deferred/legacy contract drift in deal-document/deal-scope, object-capability/metadata and legacy UI request-sequence/finance test families. No test was weakened, removed, skipped or quarantined.
+- First-agency Chromium job 160752153210: SUCCESS. This harness uses a controlled fake upstream; it proves the browser workflow and BFF navigation/command wiring, not real PostgreSQL persistence for buyer requirements or shortlist.
+- CRM UI/BFF contract job 160752153173: SUCCESS; buyer-matching route, CSRF, named write-capability and HTTP response contracts passed. Fast Feedback includes the added stale-shortlist-mutation regression test.
+- PR #219 remains OPEN / DRAFT / UNMERGED; main unchanged. No production migration or deployment.
+
+**Remaining Buyer Matching release boundary**
+- The current GET /api/crm/leads/:id/buyer-matching route checks agent/manager role and relies on the repository's transactional assigned-lead / agency scope, but it does not invoke a named read action. The existing authorization trace explicitly leaves the mapping open: reuse lead.read.assigned / lead.read.agency, or require a distinct buyer_matching.read capability. No grant was added without owner direction.
+- Real PostgreSQL SQL/JS parity and shortlist held-showing evidence acceptance are not established by the fake-upstream Chromium job. Do not mark Buyer Matching production-ready or inventory-reservation capable.
+- The shortlist UI exposes proposed/presented/interested/rejected/removed, while the repository validates the allowed values and applies special guards to interested/presented but does not enforce a complete predecessor/transition graph. The product transition matrix remains an owner decision; the current browser fixture's proposed → interested path is not proof of the full lifecycle.
+- The broad Source Tree failure is not a reason to expand legacy Finance, deal documents, calendar or old shell UI into the first-agency runtime.
+
+**G417 result: SHORTLIST_NAVIGATION_RACE_FIXED / FAST_FEEDBACK_GREEN / AUTH_UI_GREEN / CRM_COMPATIBILITY_GREEN / FIRST_AGENCY_BROWSER_GREEN_WITH_FAKE_UPSTREAM / PG_PROVISIONING_AND_FIRST_SLICE_GATES_GREEN / BROAD_SOURCE_TREE_3_OF_3_RED_ON_DEFERRED_CONTRACT_DRIFT / BUYER_MATCHING_READ_POLICY_DECISION_OPEN / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**

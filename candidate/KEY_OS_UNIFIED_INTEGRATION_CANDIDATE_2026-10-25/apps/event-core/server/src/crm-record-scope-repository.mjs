@@ -52,6 +52,42 @@ const FIELD_COLUMNS = Object.freeze({
   deals: { booked_at:'r.booked_at', project_ref:'r.project_ref', property_ref:'r.property_ref', booking_agent_id:'r.booking_agent_id', created_at:'r.created_at' },
   interactions: { occurred_at:'r.occurred_at', channel:'r.channel', direction:'r.direction', outcome:'r.outcome' }
 });
+export const CRM_RECORD_QUERY_FIELDS = Object.freeze(Object.fromEntries(
+  Object.entries(FIELD_COLUMNS).map(([objectKey, fields]) => [objectKey, Object.freeze(Object.keys(fields))])
+));
+export const CRM_RECORD_QUERY_LIMITS = Object.freeze({
+  maxLimit: 100,
+  maxOffset: 10000,
+  maxFilters: 8,
+  maxSorts: 3,
+  maxCustomColumns: 30,
+  maxRelatedColumns: 30
+});
+import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from './crm-filter-group.mjs';
+const QUERY_FILTER_OPERATORS = Object.freeze(['eq','contains','empty','not_empty']);
+const CRM_QUERY_EXTENSIONS = Object.freeze({
+  customFields: Object.freeze({columns:true,filters:true}),
+  relatedFields: Object.freeze({columns:true,filters:'nested_only',sorts:true,groupBy:true})
+});
+export const CRM_RECORD_QUERY_CAPABILITIES = Object.freeze(Object.fromEntries(
+  Object.entries(CRM_RECORD_QUERY_FIELDS).map(([objectKey, fields]) => [objectKey, Object.freeze({
+    fields: Object.freeze({
+      columns: fields,
+      filters: fields,
+      sorts: fields,
+      groupBy: fields
+    }),
+    filterModes: Object.freeze(['flat','nested']),
+    flatFilterOperators: QUERY_FILTER_OPERATORS,
+    nestedFilterGroups: Object.freeze({
+      logicalOperators: FILTER_GROUP_LOGICAL_OPERATORS,
+      filterOperators: FILTER_GROUP_FILTER_OPERATORS,
+      limits: FILTER_GROUP_LIMITS
+    }),
+    extensions: CRM_QUERY_EXTENSIONS,
+    limits: CRM_RECORD_QUERY_LIMITS
+  })])
+));
 function relatedValueExpression(field, objectKey, principal, values) {
   const match=field.match(RELATED_SORT_FIELD);
   if(!match) return null;

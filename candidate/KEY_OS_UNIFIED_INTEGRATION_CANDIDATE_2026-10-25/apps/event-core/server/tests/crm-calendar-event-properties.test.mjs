@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const migration = await readFile(new URL('sql/057_calendar_event_properties.sql', root), 'utf8');
+const migration = await readFile(new URL('sql/deferred/pr151/057_calendar_event_properties.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
 const http = await readFile(new URL('src/crm-http.mjs', root), 'utf8');
 const catalog = await readFile(new URL('src/real-estate-catalog-repository.mjs', root), 'utf8');

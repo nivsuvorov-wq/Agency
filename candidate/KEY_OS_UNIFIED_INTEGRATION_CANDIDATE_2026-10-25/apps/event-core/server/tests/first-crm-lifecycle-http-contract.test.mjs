@@ -14,7 +14,7 @@ const agentCookie = '__Host-key_os_session=' + 'A'.repeat(43);
 const csrf = 'C'.repeat(43);
 
 test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scoped repository contracts', async t => {
-  const state = { lead: null, assigneeId: null, task: null, interaction: null, timeline: [] };
+  const state = { lead: null, assigneeId: null, task: null, interaction: null, qualificationAudit: [], timeline: [] };
   const principalByCookie = new Map([
     [managerCookie, { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) }],
     [agentCookie, { userId: agentId, role: 'agent', active: true, authMethod: 'server-session', sessionIdHash: 'b'.repeat(64) }]
@@ -26,6 +26,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   };
   const authorizeAction = async (principal, action) => {
     if (action === 'lead.create') return principal.role === 'manager';
+    if (action === 'lead.qualification.update') return ['agent', 'manager'].includes(principal.role);
     if (action === 'interaction.record_and_followup') return principal.role === 'agent';
     if (action === 'task.status.complete') return principal.role === 'agent';
     if (action === 'lead.read.assigned') return principal.role === 'agent';
@@ -53,7 +54,8 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
       assert.equal(command.principal.userId, managerId);
       state.lead = {
         lead_id: leadId, contact_id: contactId, source: command.source,
-        channel: command.channel, status: command.status || 'new'
+        channel: command.channel, status: command.status || 'new',
+        qualification_status: 'pending', disqualification_reason: ''
       };
       state.timeline.push({
         event_id: 'audit:' + leadId, event_type: 'lead.created.manual',
@@ -86,6 +88,30 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
         { event_id: 'audit:' + taskId, event_type: 'task.created', title: 'Создана задача' }
       );
       return { duplicate: false, interactionId, taskId };
+    },
+    async updateLeadQualification(command) {
+      if (!state.lead || command.leadId !== leadId) return null;
+      if (command.role === 'agent' && state.assigneeId !== command.actorId) return null;
+      const before = {
+        qualificationStatus: state.lead.qualification_status,
+        disqualificationReason: state.lead.disqualification_reason
+      };
+      if (before.qualificationStatus === command.qualificationStatus &&
+          before.disqualificationReason === command.disqualificationReason) {
+        return { lead_id: leadId, qualification_status: before.qualificationStatus, disqualification_reason: before.disqualificationReason, changed: false };
+      }
+      state.lead.qualification_status = command.qualificationStatus;
+      state.lead.disqualification_reason = command.disqualificationReason;
+      state.qualificationAudit.push({ actorId: command.actorId, before, after: {
+        qualificationStatus: command.qualificationStatus,
+        disqualificationReason: command.disqualificationReason
+      }, requestId: command.requestId });
+      return {
+        lead_id: leadId,
+        qualification_status: state.lead.qualification_status,
+        disqualification_reason: state.lead.disqualification_reason,
+        changed: true
+      };
     }
   };
   const taskRepository = {
@@ -102,17 +128,10 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
       return state.task;
     }
   };
-  const timelineRepository = {
-    async listLeadTimeline(principal, id) {
-      assert.equal(principal.userId, agentId);
-      if (id !== leadId || state.assigneeId !== agentId) return { items: [], hasMore: false, nextCursor: null };
-      return { items: [...state.timeline].reverse(), hasMore: false, nextCursor: null };
-    }
-  };
   const crmHandler = createCrmHttpHandler({
     resolvePrincipal, authorizeAction, verifyMutationRequest,
     leadRepository, taskRepository, manualLeadRepository,
-    assignmentRuntime, crmRepository, timelineRepository
+    assignmentRuntime, crmRepository
   });
   const eventCore = createKeyHttpServer({
     ingress: async () => ({ status: 202, body: { ok: true } }),
@@ -156,7 +175,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   const created = await request(managerSession, '/api/crm/leads', 'POST', {
     requestId: 'acceptance-lead-001',
     contact: { name: 'Synthetic client', phone: '+70000000000', email: 'synthetic@example.test' },
-    source: 'acceptance', channel: 'website', interest: 'Synthetic property inquiry', status: 'new'
+    requestType: 'purchase', source: 'acceptance', channel: 'website', interest: 'Synthetic property inquiry'
   });
   assert.equal(created.status, 201);
   assert.deepEqual((await created.json()).item, { duplicate: false, leadId, contactId });
@@ -169,6 +188,23 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   assert.equal((await assigned.json()).item.assigneeId, agentId);
 
   const agentSession = await login('agent.one');
+  const disqualified = await request(agentSession, '/api/crm/leads/' + leadId + '/qualification', 'PATCH', {
+    qualificationStatus: 'disqualified',
+    disqualificationReason: 'Запрос не соответствует профилю агентства'
+  });
+  assert.equal(disqualified.status, 200);
+  assert.equal((await disqualified.json()).item.qualification_status, 'disqualified');
+  assert.equal(state.lead.status, 'new', 'qualification must not mutate operational lead status');
+  assert.equal(state.qualificationAudit.length, 1);
+  const corrected = await request(managerSession, '/api/crm/leads/' + leadId + '/qualification', 'PATCH', {
+    qualificationStatus: 'qualified',
+    disqualificationReason: ''
+  });
+  assert.equal(corrected.status, 200);
+  assert.equal((await corrected.json()).item.qualification_status, 'qualified');
+  assert.equal(state.lead.disqualification_reason, '');
+  assert.equal(state.lead.status, 'new', 'manager correction must also preserve operational status');
+  assert.equal(state.qualificationAudit.length, 2);
   const interaction = await request(agentSession, '/api/crm/leads/' + leadId + '/interactions', 'POST', {
     idempotencyKey: 'acceptance-interaction-001', channel: 'phone', direction: 'outbound',
     occurredAt: '2026-12-12T10:00:00.000Z', outcome: 'connected', notes: 'Synthetic acceptance interaction',
@@ -181,10 +217,8 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   assert.equal(completed.status, 200);
   assert.equal((await completed.json()).item.status, 'completed');
 
+  // Interaction-history GET remains unmounted until owner decision D-09 closes.
   const timeline = await request(agentSession, '/api/crm/leads/' + leadId + '/timeline');
-  assert.equal(timeline.status, 200);
-  const timelineBody = await timeline.json();
-  assert.deepEqual(timelineBody.items.map(item => item.event_type), [
-    'task.status_changed', 'task.created', 'interaction.recorded', 'lead.assigned', 'lead.created.manual'
-  ]);
+  assert.equal(timeline.status, 404);
+  assert.deepEqual(await timeline.json(), { error: 'not_found' });
 });

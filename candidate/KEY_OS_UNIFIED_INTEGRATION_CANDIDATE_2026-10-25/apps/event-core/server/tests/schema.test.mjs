@@ -24,13 +24,22 @@ test('provider identity is derived from the verified route, not payload fields',
 });
 
 
-test('repository serializes submissions and contact identity keys, refusing cross-contact auto-merge', async () => {
-  const source = await readFile(new URL('../src/repository.mjs', import.meta.url), 'utf8');
-  assert.match(source, /pg_advisory_xact_lock\(hashtextextended\(\$1, 0\)\)/);
-  assert.match(source, /identityLocks\.sort\(\)/);
-  assert.match(source, /KEY_CONTACT_IDENTITY_CONFLICT/);
-  assert.match(source, /phoneContact\.id !== emailContact\.id/);
-  assert.match(source, /ON CONFLICT \(provider, submission_id\) DO NOTHING/);
+test('provider and manual intake serialize identity keys through the shared review-safe command', async () => {
+  const provider = await readFile(new URL('../src/repository.mjs', import.meta.url), 'utf8');
+  const manual = await readFile(new URL('../src/manual-lead-repository.mjs', import.meta.url), 'utf8');
+  const identity = await readFile(new URL('../src/contact-identity-intake.mjs', import.meta.url), 'utf8');
+  assert.match(provider, /prepareContactIdentityIntake\(client/);
+  assert.match(manual, /prepareContactIdentityIntake\(client/);
+  assert.match(provider, /createContactIdentityReviewCase\(client/);
+  assert.match(manual, /createContactIdentityReviewCase\(client/);
+  assert.match(identity, /pg_advisory_xact_lock\(hashtextextended\(\$1, 0\)\)/);
+  assert.match(identity, /keys\.sort\(\)/);
+  assert.match(identity, /key_contact_points/);
+  assert.match(identity, /createProvisionalContact/);
+  assert.match(provider, /ON CONFLICT \(provider, submission_id\) DO NOTHING/);
+  assert.match(provider, /providerSubmissionPayloadHash/);
+  assert.match(manual, /requestHash/);
+  assert.doesNotMatch(provider, /phoneContact\.id !== emailContact\.id/);
 });
 
 test('task status mutations require an audit ledger migration', async () => {
@@ -100,4 +109,19 @@ test('deal creation writes an identifier-only audit event and confirmed deals ar
   assert.match(migration, /BEFORE TRUNCATE ON key_deals/i);
   assert.match(migration, /ERRCODE = '55000'/i);
   assert.doesNotMatch(migration, /NEW\.contact_id\s*\).*name|NEW\.notes|NEW\.phone|NEW\.email/i);
+});
+
+
+test('contact identity migration backfills canonical points and preserves legacy unique indexes', async () => {
+  const migration = await readSql('../sql/026_contact_identity_review.sql');
+  const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
+  assert.ok(manifest.migrations.includes('026_contact_identity_review.sql'));
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS key_contact_points/i);
+  assert.match(migration, /INSERT INTO key_contact_points[\s\S]*FROM key_contacts/i);
+  assert.match(migration, /CREATE OR REPLACE VIEW key_contact_identity_roots/i);
+  assert.match(migration, /CREATE OR REPLACE VIEW key_contact_identity_point_values/i);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS key_contact_identity_review_cases/i);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS key_contact_identity_review_candidates/i);
+  assert.doesNotMatch(migration, /DROP INDEX[^;]*(?:phone_key|email)/i);
+  assert.doesNotMatch(migration, /DROP COLUMN[^;]*(?:phone|email)/i);
 });

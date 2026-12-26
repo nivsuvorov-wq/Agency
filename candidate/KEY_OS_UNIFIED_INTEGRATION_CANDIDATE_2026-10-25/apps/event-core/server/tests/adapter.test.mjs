@@ -63,3 +63,32 @@ test('identity conflicts are returned as non-retryable 409 responses', async () 
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'contact_identity_conflict', retryable: false });
 });
+
+test('provider submission idempotency conflicts are non-retryable 409 responses', async () => {
+  const body = JSON.stringify(sample); const secret = 'test-secret';
+  const handler = createIngressHandler({
+    repository: { async acceptLead() {
+      const error = new Error('provider_submission_idempotency_conflict');
+      error.code = 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT';
+      throw error;
+    } },
+    providerSecrets: { 'form-test': secret }
+  });
+  const signature = createHmac('sha256', secret).update(body).digest('hex');
+  const response = await handler({ provider: 'form-test', rawBody: body, headers: { 'x-key-signature': signature } });
+  assert.equal(response.status, 409);
+  assert.deepEqual(response.body, { error: 'submission_idempotency_conflict', retryable: false });
+});
+
+
+test('provider adapter characterization: trims/lowercases but does not validate identifier syntax', () => {
+  const lead = normalizeExternalLead({
+    formSubmissionId: 'syntax-characterization',
+    phone: 'letters-only',
+    email: '  NOT-AN-EMAIL  '
+  }, 'form-test');
+  assert.equal(lead.contact.phone, 'letters-only');
+  assert.equal(lead.contact.email, 'not-an-email');
+  // This is the current adapter boundary, not an approved validation policy.
+  // The downstream identity normalizer may still reject an unnormalizable phone.
+});

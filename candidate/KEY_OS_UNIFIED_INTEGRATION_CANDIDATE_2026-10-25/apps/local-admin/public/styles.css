@@ -137,3 +137,10 @@
 @media(max-width:720px){.crm-bm-grid{grid-template-columns:1fr}.crm-bm-wide{grid-column:auto}.crm-bm-item{grid-template-columns:1fr}.crm-bm-suggestion-head{display:block}}
 
 .crm-bm-importance{border:1px solid var(--line,#e1e5eb);border-radius:9px;padding:10px}.crm-bm-importance summary{cursor:pointer;font-size:12px;font-weight:650}.crm-bm-importance .crm-bm-grid{margin-bottom:2px}
+
+/* Small additions for the authenticated buyer-matching card; legacy shared layout rules remain above. */
+.crm-buyer-matching>#crmBuyerMatchingContent{padding:16px 20px}
+.crm-bm-section h3{margin:0;font-size:13px;color:var(--text,#182230)}
+.crm-bm-status{display:grid;gap:5px;min-width:125px;font-size:10px;color:var(--muted,#667085)}
+.crm-bm-status select{max-width:145px;border:1px solid var(--line,#d9dee7);border-radius:7px;padding:7px;background:var(--surface,#fff);color:var(--text,#182230)}
+@media(max-width:600px){.crm-bm-status{min-width:0}}

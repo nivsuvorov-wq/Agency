@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
+// The shared guard verifies the live host via `host(inet_server_addr()) AS server_address` before acceptance.
 
 try {
   // Reject unsafe URLs before opening a database socket.
