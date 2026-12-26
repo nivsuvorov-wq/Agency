@@ -248,10 +248,10 @@ try {
   assert.equal(await agentPage.locator('[data-crm-assign]').count(), 0, 'agent UI must not expose manager assignment controls');
 
   const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
-  await agentPage.locator('input[name="outcome"]').fill('Связались, согласовали следующий контакт');
-  await agentPage.locator('input[name="dueAt"]').fill(dueAt);
+  await agentPage.locator('#crmMain input[name="outcome"]').fill('Связались, согласовали следующий контакт');
+  await agentPage.locator('#crmMain input[name="dueAt"]').fill(dueAt);
   await agentPage.locator('#crmMain #crmInteractionForm textarea[name="notes"]').fill('Browser acceptance: synthetic interaction');
-  await agentPage.locator('input[name="taskTitle"]').fill('Контрольный повторный звонок');
+  await agentPage.locator('#crmMain input[name="taskTitle"]').fill('Контрольный повторный звонок');
   await agentPage.locator('#crmMain #crmInteractionForm button[type="submit"]').click();
   await agentPage.locator('#crmMain #crmInteractionError').filter({ hasText: 'сохранены' }).waitFor({ state: 'visible' });
   await agentPage.locator('[data-crm-view="tasks"]').click();
