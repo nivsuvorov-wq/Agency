@@ -235,7 +235,7 @@ jobs:
           fi
           node scripts/dev/analyze-test-diagnostics.mjs "$RUNNER_TEMP/key-os-diagnostics" | tee "$RUNNER_TEMP/ci-failure-analysis.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload grouped CI failure report
-        if: always() && hashFiles('${{ runner.temp }}/ci-failure-analysis.md') != ''
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: key-os-failure-analysis-${{ github.sha }}
