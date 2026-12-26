@@ -329,7 +329,7 @@ try {
       requestId: randomUUID()
     });
     if (response.status !== 200 || !/^[A-Za-z0-9_-]{43}$/.test(response.body?.csrfToken || '')) {
-      throw new Error('provisioned_account_login_failed');
+      throw new Error('provisioned_account_login_failed: status=' + response.status + ' error=' + String(response.body?.error || 'none'));
     }
     const cookies = response.headers['set-cookie'];
     const sessionCookie = Array.isArray(cookies)
