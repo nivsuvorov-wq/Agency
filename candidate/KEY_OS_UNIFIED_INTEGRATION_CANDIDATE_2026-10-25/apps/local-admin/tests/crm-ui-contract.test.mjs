@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = relative => readFile(resolve(here, relative), 'utf8');
+const [index, auth, workspace] = await Promise.all([
+  read('../public/index.html'),
+  read('../public/auth-ui.js'),
+  read('../public/crm-ui.js')
+]);
+
+test('Event Core authenticated sessions mount the CRM workspace, not the synthetic demo shell', () => {
+  assert.match(index, /id="crmWorkspace" class="crm-workspace" hidden/);
+  assert.match(index, /href="\/crm\.css"/);
+  assert.match(index, /src="\/crm-ui\.js"/);
+  assert.match(auth, /document\.querySelector\('\.app-shell'\)\?\.setAttribute\('hidden', ''\)/);
+  assert.match(auth, /auth\$\('#crmWorkspace'\)\?\.removeAttribute\('hidden'\)/);
+  assert.match(auth, /keyos:authenticated/);
+});
+
+test('first-slice CRM navigation and reads are role-scoped through Event Core endpoints', () => {
+  assert.match(workspace, /\/api\/crm\/me/);
+  assert.match(workspace, /\/api\/crm\/leads\?/);
+  assert.match(workspace, /\/api\/crm\/tasks\?/);
+  assert.match(workspace, /crmState\.user\.role === 'manager'/);
+  assert.match(workspace, /Агент видит только назначенные ему лиды/);
+  assert.match(workspace, /\/api\/crm\/contacts\//);
+});
+
+test('agent interaction command records an employee-owned follow-up with an idempotency key', () => {
+  assert.match(workspace, /\/interactions/);
+  assert.match(workspace, /idempotencyKey: crypto\.randomUUID\(\)/);
+  assert.match(workspace, /assignedTo: crmState\.user\.id/);
+  assert.match(workspace, /nextTask:/);
+  assert.match(workspace, /x-csrf-token/);
+});
+
+test('manager assignment refuses to move a lead while open tasks lack an explicit handoff', () => {
+  assert.match(workspace, /\/assignment/);
+  assert.match(workspace, /if \(tasks\.length\)/);
+  assert.match(workspace, /Передача задач должна быть согласована отдельно/);
+  assert.match(workspace, /taskHandoffs: \[\]/);
+});
+
+test('task completion uses the named status endpoint and never permits reopening from the UI', () => {
+  assert.match(workspace, /\/status/);
+  assert.match(workspace, /status: 'completed'/);
+  assert.match(workspace, /task\.status === 'open'/);
+  assert.doesNotMatch(workspace, /status: 'open'\s*\}\)/);
+});
+
+test('CRM requests are same-origin, no-store, and escape all API-provided text before HTML rendering', () => {
+  assert.match(workspace, /cache: 'no-store'/);
+  assert.match(workspace, /credentials: 'same-origin'/);
+  assert.match(workspace, /const crmEscape = value => String\(value \?\? ''\)/);
+  assert.match(workspace, /crmEscape\(lead\.source/);
+  assert.match(workspace, /crmEscape\(task\.title/);
+});
