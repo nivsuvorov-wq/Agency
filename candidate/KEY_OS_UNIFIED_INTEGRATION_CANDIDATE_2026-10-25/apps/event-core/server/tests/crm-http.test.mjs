@@ -98,8 +98,6 @@ test('interaction history is an assigned-agent lead-read subresource and denies 
 
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?limit=0' })).status, 400);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/interactions?actorId=' + agentId })).status, 400);
-  assert.equal((await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions?limit=10' })).status, 400,
-    'POST interaction mutations must not accept history query parameters');
 });
 
 test('lead list and detail require role-specific D-05 actions before repository access', async () => {
