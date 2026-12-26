@@ -670,6 +670,145 @@ async function assertTaskStatusAuditAtomicity() {
   await client.query('DROP FUNCTION key_test_fail_audit_insert()');
 }
 
+async function assertLeadQualificationAtomicity() {
+  const contact = await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('Qualification Test Contact', '+7 999 555-66-77', 'qualification-contact@example.test') RETURNING id`
+  );
+  const actors = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ('qualification-agent@example.test', 'Qualification Agent', 'agent'),
+            ('qualification-manager@example.test', 'Qualification Manager', 'manager'),
+            ('qualification-former-agent@example.test', 'Former Qualification Agent', 'agent')
+     RETURNING id`
+  );
+  const contactId = contact.rows[0].id;
+  const agentId = actors.rows[0].id;
+  const managerId = actors.rows[1].id;
+  const formerAgentId = actors.rows[2].id;
+  const leadId = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, status, qualification_status,
+        disqualification_reason, responsible_id, responsible_user_id)
+     VALUES ($1,$2,'qualification-test',$3,now(),'in_progress','pending','',$4::text,$4::uuid)`,
+    [leadId, contactId, `qualification-${randomUUID()}`, agentId]
+  );
+
+  const repository = createCrmRepository(scopedPool(freshSchema));
+  const disqualificationReason = 'Запрос не соответствует профилю агентства';
+  const changed = await repository.updateLeadQualification({
+    leadId, actorId: agentId, role: 'agent',
+    qualificationStatus: 'disqualified', disqualificationReason,
+    requestId: 'acceptance-qualification-agent-1'
+  });
+  assert.equal(changed.changed, true);
+  assert.equal(changed.qualification_status, 'disqualified');
+  assert.equal(changed.disqualification_reason, disqualificationReason);
+
+  const persisted = await client.query(
+    `SELECT status, qualification_status, disqualification_reason
+       FROM key_leads WHERE lead_id=$1`,
+    [leadId]
+  );
+  assert.equal(persisted.rows[0].status, 'in_progress',
+    'qualification mutation must not change the operational lead status');
+  assert.equal(persisted.rows[0].qualification_status, 'disqualified');
+  assert.equal(persisted.rows[0].disqualification_reason, disqualificationReason);
+
+  const audit = await client.query(
+    `SELECT actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id
+       FROM key_audit_events WHERE entity_id=$1 ORDER BY id`,
+    [leadId]
+  );
+  assert.equal(audit.rowCount, 1, 'qualification change must append exactly one audit event');
+  assert.equal(audit.rows[0].actor_id, agentId);
+  assert.equal(audit.rows[0].event_type, 'lead.qualification_changed');
+  assert.equal(audit.rows[0].entity_type, 'lead');
+  assert.deepEqual(audit.rows[0].before_state, {
+    qualificationStatus: 'pending', disqualificationReason: ''
+  });
+  assert.deepEqual(audit.rows[0].after_state, {
+    qualificationStatus: 'disqualified', disqualificationReason
+  });
+  assert.equal(audit.rows[0].request_id, 'acceptance-qualification-agent-1');
+
+  const formerAgentResult = await repository.updateLeadQualification({
+    leadId, actorId: formerAgentId, role: 'agent',
+    qualificationStatus: 'qualified', disqualificationReason: '',
+    requestId: 'acceptance-qualification-former-agent'
+  });
+  assert.equal(formerAgentResult, null, 'former assignee must not change a lead qualification');
+  const auditAfterDenied = await client.query(
+    'SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [leadId]
+  );
+  assert.equal(auditAfterDenied.rows[0].n, 1, 'denied former-agent command must not append audit');
+
+  const corrected = await repository.updateLeadQualification({
+    leadId, actorId: managerId, role: 'manager',
+    qualificationStatus: 'qualified', disqualificationReason: '',
+    requestId: 'acceptance-qualification-manager-1'
+  });
+  assert.equal(corrected.changed, true);
+  assert.equal(corrected.qualification_status, 'qualified');
+  assert.equal(corrected.disqualification_reason, '');
+
+  const managerAudit = await client.query(
+    `SELECT actor_id, before_state, after_state, request_id
+       FROM key_audit_events WHERE entity_id=$1 ORDER BY id`,
+    [leadId]
+  );
+  assert.equal(managerAudit.rowCount, 2, 'manager correction must append a second audit event');
+  assert.equal(managerAudit.rows[1].actor_id, managerId);
+  assert.deepEqual(managerAudit.rows[1].before_state, {
+    qualificationStatus: 'disqualified', disqualificationReason
+  });
+  assert.deepEqual(managerAudit.rows[1].after_state, {
+    qualificationStatus: 'qualified', disqualificationReason: ''
+  });
+  assert.equal(managerAudit.rows[1].request_id, 'acceptance-qualification-manager-1');
+
+  const beforeNoOp = managerAudit.rowCount;
+  const noOp = await repository.updateLeadQualification({
+    leadId, actorId: managerId, role: 'manager',
+    qualificationStatus: 'qualified', disqualificationReason: '',
+    requestId: 'acceptance-qualification-manager-noop'
+  });
+  assert.equal(noOp.changed, false);
+  const afterNoOp = await client.query(
+    'SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [leadId]
+  );
+  assert.equal(afterNoOp.rows[0].n, beforeNoOp, 'same-state retry must not append another audit event');
+
+  await client.query(`
+    CREATE FUNCTION key_test_fail_lead_qualification_audit() RETURNS trigger LANGUAGE plpgsql AS $function$
+    BEGIN
+      IF NEW.event_type = 'lead.qualification_changed' THEN
+        RAISE EXCEPTION 'forced lead qualification audit failure';
+      END IF;
+      RETURN NEW;
+    END; $function$;
+    CREATE TRIGGER key_test_fail_lead_qualification_audit
+      BEFORE INSERT ON key_audit_events
+      FOR EACH ROW EXECUTE FUNCTION key_test_fail_lead_qualification_audit();
+  `);
+  await assert.rejects(repository.updateLeadQualification({
+    leadId, actorId: managerId, role: 'manager',
+    qualificationStatus: 'pending', disqualificationReason: '',
+    requestId: 'acceptance-qualification-audit-failure'
+  }), /forced lead qualification audit failure/);
+  const afterAuditFailure = await client.query(
+    'SELECT qualification_status, disqualification_reason FROM key_leads WHERE lead_id=$1',
+    [leadId]
+  );
+  assert.equal(afterAuditFailure.rows[0].qualification_status, 'qualified',
+    'audit failure must roll back qualification status');
+  assert.equal(afterAuditFailure.rows[0].disqualification_reason, '',
+    'audit failure must roll back qualification reason');
+  await client.query('DROP TRIGGER key_test_fail_lead_qualification_audit ON key_audit_events');
+  await client.query('DROP FUNCTION key_test_fail_lead_qualification_audit()');
+}
+
 async function assertAuditLedgerAppendOnly() {
   const existing = await client.query(
     `SELECT id FROM key_audit_events ORDER BY id DESC LIMIT 1`
@@ -2134,6 +2273,7 @@ try {
   await assertContactScope();
   await assertLeadScopeIsolation();
   await assertTaskStatusAuditAtomicity();
+  await assertLeadQualificationAtomicity();
   await assertAuditLedgerAppendOnly();
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
