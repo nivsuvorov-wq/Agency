@@ -97,7 +97,7 @@ try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
     const finalMigrationPath = path.join(rollbackFixtureDir, '026_contact_identity_review.sql');
     const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
-    const rollbackSql = finalMigrationSql.replace(/\\s*COMMIT;\\s*$/i, '\\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\\nCOMMIT;\\n');
+    const rollbackSql = finalMigrationSql.replace(/\s*COMMIT;\s*$/i, '\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\nCOMMIT;\n');
     if (rollbackSql === finalMigrationSql) throw new Error('Could not insert rollback failure inside the final migration transaction.');
     await writeFile(finalMigrationPath, rollbackSql, 'utf8');
     try {
