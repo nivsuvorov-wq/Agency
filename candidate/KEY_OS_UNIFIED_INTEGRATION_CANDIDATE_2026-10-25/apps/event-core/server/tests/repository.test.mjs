@@ -33,8 +33,9 @@ function providerRequestHash(value) {
   })).digest('hex');
 }
 
-function providerPool({ matches = [], prior = null } = {}) {
+function providerPool({ matches = [], prior = null, insertConflict = false, racePrior = null } = {}) {
   const calls = [];
+  let leadInsertAttempted = false;
   const client = {
     async query(sql, values = []) {
       const text = String(sql);
@@ -47,7 +48,10 @@ function providerPool({ matches = [], prior = null } = {}) {
       if (text.includes('SELECT roots.root_id AS contact_id')) return { rowCount: matches.length, rows: matches };
       if (text.includes('INSERT INTO key_contacts')) return { rowCount: 1, rows: [{ id: 'a8b0d1e2-1234-4234-9234-123456789abc' }] };
       if (text.includes('INSERT INTO key_contact_points')) return { rowCount: 1, rows: [] };
-      if (text.includes('INSERT INTO key_leads')) return { rowCount: 1, rows: [{ lead_id: values[0] }] };
+      if (text.includes('INSERT INTO key_leads')) {
+        leadInsertAttempted = true;
+        return insertConflict ? { rowCount: 0, rows: [] } : { rowCount: 1, rows: [{ lead_id: values[0] }] };
+      }
       if (text.includes('INSERT INTO key_contact_identity_review_cases')) return { rowCount: 1, rows: [{ id: 'c8b0d1e2-1234-4234-9234-123456789abc' }] };
       if (text.includes('INSERT INTO key_contact_identity_review_candidates')) return { rowCount: 1, rows: [] };
       throw new Error('Unexpected SQL: ' + text);
@@ -120,6 +124,19 @@ test('provider reuse of a submission ID with changed payload conflicts before id
   await assert.rejects(createLeadRepository(pool).acceptLead(changed),
     error => error.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT');
   assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_contacts')), false);
+  assert.equal(calls.at(-1).sql, 'ROLLBACK');
+});
+
+test('provider unique-key race verifies the winning payload hash before returning duplicate', async () => {
+  const original = lead();
+  const changed = lead({ contact: { ...original.contact, name: 'Concurrent changed payload' } });
+  const { calls, pool } = providerPool({
+    insertConflict: true,
+    racePrior: { lead_id: original.leadId, request_hash: providerRequestHash(original) }
+  });
+  await assert.rejects(createLeadRepository(pool).acceptLead(changed),
+    error => error.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT');
+  assert.ok(calls.some(call => call.sql.includes('SELECT lead_id, raw_metadata->>')));
   assert.equal(calls.at(-1).sql, 'ROLLBACK');
 });
 
