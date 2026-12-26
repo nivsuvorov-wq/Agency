@@ -47,6 +47,54 @@ function validDate(value, name) {
  */
 export function createCrmRepository(pool) {
   return {
+    async listInteractionsForAssignedLead({ leadId: leadIdValue, actorId: actorIdValue, limit = 50 }) {
+      const leadId = requiredUuid(leadIdValue, 'lead_id');
+      const actorId = requiredUuid(actorIdValue, 'actor_id');
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw badInput('invalid_interaction_limit');
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const lead = await client.query(
+          'SELECT lead_id, responsible_user_id FROM key_leads WHERE lead_id=$1 FOR SHARE',
+          [leadId]
+        );
+        if (!lead.rowCount || String(lead.rows[0].responsible_user_id || '').toLowerCase() !== actorId) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const actor = await client.query(
+          'SELECT id FROM key_users WHERE id=$1 AND active=true',
+          [actorId]
+        );
+        if (!actor.rowCount) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const result = await client.query(
+          `SELECT id, channel, direction, occurred_at, outcome, notes, created_at
+             FROM key_interactions
+            WHERE lead_id=$1
+            ORDER BY occurred_at DESC, id DESC
+            LIMIT $2`,
+          [leadId, limit]
+        );
+        await client.query('COMMIT');
+        return result.rows.map(row => ({
+          id: row.id,
+          channel: row.channel,
+          direction: row.direction,
+          occurredAt: row.occurred_at,
+          outcome: row.outcome,
+          notes: row.notes,
+          createdAt: row.created_at
+        }));
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
     async recordInteractionAndCreateTask(command) {
       const contactId = requiredUuid(command.contactId, 'contact_id');
       const actorId = requiredUuid(command.actorId, 'actor_id');
