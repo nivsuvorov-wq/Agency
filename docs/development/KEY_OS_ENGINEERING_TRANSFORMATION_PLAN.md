@@ -1,7 +1,7 @@
 # KEY OS — Engineering Transformation Plan
 
-**Status:** Active engineering strategy; subordinate to Release Control.  
-**Purpose:** reduce the time and risk required to deliver verified capabilities through mature component reuse, validated engineering skills and measured recursive improvement.
+**Status:** REFERENCE ONLY; subordinate to Release Control and the concise [Engineering Guide](KEY_OS_ENGINEERING_GUIDE.md).  
+**Purpose:** preserve strategy, donor-evaluation rationale and recursive-improvement background. Do not load this document during routine implementation; the Engineering Guide is the operational standard. Release Control remains the sole work-order authority.
 
 ## 1. Authority
 
