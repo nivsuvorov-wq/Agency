@@ -8334,3 +8334,18 @@ Review these metrics at a release checkpoint, not after every tiny commit. Do no
 - The diagnostics workflow now provides bounded failure excerpts and downloadable artifacts; use those artifacts for subsequent analysis rather than loading full raw logs. No tests were removed, skipped, weakened, filtered or quarantined. No changes to `main`.
 
 **G341 exit result: MARKETING_SPEND_DECIMAL_VALIDATION_FIXED_AND_CI_CONFIRMED / TWO_EXISTING_TESTS_PASS / FIRST_SLICE_CRM_UI_CHROMIUM_PROVISIONING_POSTGRES_PASS / BROAD_MATRIX_65_EVENT_CORE_PLUS_47_LOCAL_ADMIN_FAILURES / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
+
+
+### G342 — calendar idempotency failure traced to an unimplemented deferred feature (2026-12-26)
+
+- Inspected the bounded Node 24 diagnostics artifact from source-tree run #51931832306. The Event Core server suite contains five failing calendar idempotency contracts: create replay/serialization, update replay before optimistic-version rejection, attendance/response replay, HTTP 200 on create replay, and UI retry-key retention.
+- Compared the tests with the exact PR-head source `e7e027a7c4397c93e2ea2047107abb47c9fcbbc8`:
+  - `crm-calendar-event-repository.mjs` accepts `requestId` for create/update/attendance/response but only writes it as audit correlation. It has no `findPriorCommand`, `storeCommandResult`, payload fingerprint, advisory lock or replay branch.
+  - Migration 074 exists only under `sql/deferred/pr154/`; it is not an active migration in the canonical migration path. The required ledger table therefore cannot safely be assumed to exist.
+  - `crm-calendar-event-idempotency.test.mjs` also expects calendar HTTP and retry UI wiring in `crm-http.mjs` and legacy `local-admin/public/app.js`; the inspected current files do not contain those expected handlers/helpers.
+- This is not a Node failure and not a single typo. It is a partially authored feature contract whose schema activation, repository transaction logic, HTTP route behavior and UI integration are not present together. Adding only repository helpers would make runtime behavior depend on a table that is not activated; activating migration 074 alone would not complete the feature.
+- Safe disposition for the current 10-agent first-slice MVP: keep calendar command idempotency **DEFERRED / NOT PART OF THE ACTIVE FIRST-SLICE RELEASE**. Preserve all five tests and migration 074 unchanged. Do not move a deferred migration into the canonical chain or expose incomplete routes as a quick CI fix. When calendar scheduling is explicitly brought into the product slice, implement migration + repository + HTTP + UI + PostgreSQL acceptance as one vertical feature.
+- The diagnostic also confirms the two marketing-spend decimal tests pass after G341. Remaining allocation tests are a separate unimplemented feature. No production code or tests were changed in G342; no tests were removed, skipped, weakened, filtered or quarantined.
+- PR #219 remains Draft/Open/Unmerged; base remains `72a5102943efe884ea0528a8b697bed54ad03550`; `main` unchanged.
+
+**G342 exit result: CALENDAR_IDEMPOTENCY_FAILURE_ROOT_CAUSE_IDENTIFIED / DEFERRED_MIGRATION_AND_INCOMPLETE_HTTP_UI_CONTRACT / PRESERVE_TESTS / NO_UNSAFE_PARTIAL_IMPLEMENTATION / PR219_DRAFT / MAIN_UNCHANGED / NOT_PRODUCTION_READY.**
