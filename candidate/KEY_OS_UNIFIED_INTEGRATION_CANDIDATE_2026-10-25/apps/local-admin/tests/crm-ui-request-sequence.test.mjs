@@ -673,3 +673,18 @@ test('showing editor does not focus a detached modal after a newer modal replace
   const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
   assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
 });
+
+
+test('Buyer Matching shows external availability source and verification timestamp on suggestions and shortlist items', () => {
+  const start = appSource.indexOf('function renderBuyerMatchingPanel(');
+  const end = appSource.indexOf('\nasync function loadLeadReassignmentPreview', start);
+  assert.notEqual(start, -1, 'Buyer Matching panel renderer must exist');
+  assert.notEqual(end, -1, 'Buyer Matching panel renderer boundary must exist');
+  const panel = appSource.slice(start, end);
+  assert.match(panel, /availabilitySummary/);
+  assert.match(panel, /source_label/);
+  assert.match(panel, /source_kind/);
+  assert.match(panel, /availability_checked_at/);
+  assert.match(panel, /crm-bm-availability/);
+  assert.match(panel, /не бронь и не резерв/);
+});
