@@ -228,3 +228,26 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 **Current exposure:** none through the first-slice runtime because the repository is not composed, `/api/crm/search` is not recognized by Event Core HTTP, BFF has no allowlist pattern and Local Admin has no authenticated caller. Do not describe the dormant SQL as a current privacy breach; classify it as a pre-activation blocker.
 
 **Required before activation:** named read action, approved per-role/per-object scope, result-field minimization, no free-text note projection absent explicit policy, FIELD-05 decision for both developer contact display and searchability, plus route/BFF/UI and negative-test parity. No field or permission changed; static review only; tests not run.
+
+## Current-main field/projection reconciliation — 2026-12-27 (main 380b5a6d)
+
+This addendum supersedes the older G137 claim that the mounted contact-detail route is missing a D-05 named action. D-08 is an approved repository-level visibility invariant, not a new named action; no contact.read.via_assigned_lead grant is authorized.
+
+| Active projection | Current field boundary |
+|---|---|
+| Agent lead list/detail | Contact name/phone/email only inside the agent's assigned-lead scope. |
+| Manager lead list/detail | Agency-wide lead fields; no linked contact phone/email projection. |
+| Agent task list/detail | D-07-visible tasks only. Task title/status/due date/priority/assignment fields remain; unused free-text key_tasks.description was removed by PR #299. |
+| Manager lead relations | Contact fields remain null and task summaries are empty after PR #293. Manager lead visibility does not grant task or contact visibility. |
+| Agent lead relations | Task summaries only for tasks assigned to the agent or linked to a lead for which that agent is currently responsible. |
+| Manager reassignment preview | Task ID, current assignee, due date, priority and assignment version only. No task title or description. |
+| Manager activity read | Event ID/type, static event title, channel, direction, outcome, task status, occurred-at and actor display name. No interaction notes, task descriptions or contact phone/email. |
+| Contact identity review | Protected manager-only collision workflow; full phone/email is limited to contacts participating in the collision/merge record. Raw values do not enter audit metadata. |
+
+The generic global-search, generic record-scope and generic lead-relations source modules remain uncomposed and unrouted. Their older broad manager projections are pre-activation blockers, not current first-slice exposure. The Event Core contact-detail route is not forwarded by the Local Admin BFF; its D-08 repository predicate remains in force.
+
+### UI rendering review
+
+Static current-main inspection found dynamic values passed through the shared HTML-escaping helper before innerHTML templates; auth-ui.js uses text nodes/text content for credential and session UI. Local Admin responses set default-src self, script-src self, style-src self, base-uri none, form-action self, frame-ancestors none, nosniff, no-referrer, DENY framing and no-store. This is source review, not a browser XSS/security certification.
+
+No additional live PII/free-text projection mismatch was found in the reviewed first-slice routes after PR #293 and PR #299. No schema, permission or field policy was changed by this review.
