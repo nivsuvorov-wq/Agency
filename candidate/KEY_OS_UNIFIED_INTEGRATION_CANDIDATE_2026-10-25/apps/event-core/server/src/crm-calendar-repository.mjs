@@ -46,7 +46,8 @@ export function createCrmCalendarRepository(pool) {
            FROM key_tasks AS t
            JOIN key_leads AS l ON l.lead_id = t.lead_id
            LEFT JOIN key_users AS u ON u.id = t.assigned_to
-           LEFT JOIN key_contacts AS c ON c.id = t.contact_id
+           LEFT JOIN key_contact_identity_roots AS identity_roots ON identity_roots.id = t.contact_id
+           LEFT JOIN key_contacts AS c ON c.id = identity_roots.root_id
            WHERE t.due_at IS NOT NULL
              AND t.due_at >= $1::date
              AND t.due_at < ($2::date + interval '1 day')
@@ -61,7 +62,8 @@ export function createCrmCalendarRepository(pool) {
            FROM key_interactions AS i
            JOIN key_leads AS l ON l.lead_id = i.lead_id
            LEFT JOIN key_users AS u ON u.id = i.actor_id
-           LEFT JOIN key_contacts AS c ON c.id = i.contact_id
+           LEFT JOIN key_contact_identity_roots AS identity_roots ON identity_roots.id = i.contact_id
+           LEFT JOIN key_contacts AS c ON c.id = identity_roots.root_id
            WHERE i.occurred_at IS NOT NULL
              AND i.occurred_at >= $1::date
              AND i.occurred_at < ($2::date + interval '1 day')
@@ -76,7 +78,8 @@ export function createCrmCalendarRepository(pool) {
            FROM key_deals AS d
            JOIN key_leads AS l ON l.lead_id = d.lead_id
            LEFT JOIN key_users AS u ON u.id = d.booking_agent_id
-           LEFT JOIN key_contacts AS c ON c.id = l.contact_id
+           LEFT JOIN key_contact_identity_roots AS identity_roots ON identity_roots.id = l.contact_id
+           LEFT JOIN key_contacts AS c ON c.id = identity_roots.root_id
            WHERE d.booked_at IS NOT NULL
              AND d.booked_at >= $1::date
              AND d.booked_at < ($2::date + interval '1 day')

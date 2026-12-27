@@ -142,27 +142,42 @@ test('saved views reject recursive fields outside the object allowlist', async (
   }), /invalid_filter_field/);
 });
 
-test('manager scope remains mandatory AND when nested filters use OR', async () => {
+test('manager generic contact records are denied outside the protected review workflow', async () => {
   const calls = [];
   const manager = { ...principal, role: 'manager' };
   const repository = createCrmRecordScopeRepository({
     async query(sql, values) {
       calls.push({ sql, values });
       return /COUNT\(DISTINCT/.test(sql)
-        ? { rows: [{ total_count: 1 }] }
-        : { rows: [{ id: 'c1' }] };
+        ? { rows: [{ total_count: 0 }] }
+        : { rows: [] };
     }
   });
-  await repository.list(manager, 'contacts', {
+  await assert.rejects(repository.list(manager, 'contacts', {
     filterGroups: {
       operator: 'or',
       filters: [{ field: 'name', op: 'eq', value: 'Иван' }],
       groups: [{ operator: 'and', filters: [{ field: 'email', op: 'contains', value: '@example' }], groups: [] }]
     },
     filters: [], customColumns: []
+  }), { status: 403 });
+  assert.equal(calls.length, 0, 'manager contact PII must be denied before any generic query');
+});
+
+test('agent contact record scope resolves identity roots and versioned contact points', async () => {
+  const calls = [];
+  const repository = createCrmRecordScopeRepository({
+    async query(sql, values) {
+      calls.push({ sql, values });
+      return /COUNT\(DISTINCT/.test(sql) ? { rows: [{ total_count: 1 }] } : { rows: [{ id: 'contact-root' }] };
+    }
   });
-  assert.match(calls[0].sql, /u\.id=\$1::uuid AND u\.role='manager' AND u\.active=true\) AND \(\(/);
-  assert.deepEqual(calls[0].values, [userId, 'Иван', '@example']);
+  await repository.list(principal, 'contacts', { filters: [], customColumns: [] });
+  assert.match(calls[0].sql, /key_contact_identity_roots roots/);
+  assert.match(calls[0].sql, /key_contact_identity_point_values phone_points/);
+  assert.match(calls[0].sql, /key_contact_identity_point_values email_points/);
+  assert.match(calls[0].sql, /lr.root_id=r.id/);
+  assert.doesNotMatch(calls[0].sql, /r\.phone|r\.email/);
 });
 
 

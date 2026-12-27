@@ -299,3 +299,32 @@ test('lead operational status mutation is forwarded only through the protected C
   assert.equal((await proxy({ method: 'PATCH', url: url + '?force=true', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 400);
   assert.equal(calls.length, 1, 'unsupported method/query must never reach Event Core');
 });
+
+
+test('contact identity review routes are narrowly allowlisted and mutation routes require CSRF', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [], item: {} }), { status: 200 });
+  }});
+  const caseId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const eventId = 'e8b0d1e2-1234-4234-9234-123456789abc';
+  const listPath = '/api/crm/contact-identity/reviews?limit=20';
+  const list = await proxy({ method: 'GET', url: listPath, headers: { cookie: sessionCookie } });
+  assert.equal(list.status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + listPath);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/contact-identity/reviews?role=agent', headers: { cookie: sessionCookie } })).status, 400);
+  const mergeListPath = '/api/crm/contact-identity/merge-events?limit=20';
+  assert.equal((await proxy({ method: 'GET', url: mergeListPath, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787' + mergeListPath);
+  const mergePath = '/api/crm/contact-identity/reviews/' + caseId + '/merge';
+  const body = { requestId: '018f47a2-7f10-7a11-8b12-9c13d4e5f678', survivorContactId: 'd8b0d1e2-1234-4234-9234-123456789abc' };
+  assert.equal((await proxy({ method: 'POST', url: mergePath, headers: { cookie: sessionCookie }, body })).status, 403);
+  const merged = await proxy({ method: 'POST', url: mergePath, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body });
+  assert.equal(merged.status, 200);
+  assert.equal(calls[2].url, 'http://127.0.0.1:8787' + mergePath);
+  const unmergePath = '/api/crm/contact-identity/merge-events/' + eventId + '/unmerge';
+  assert.equal((await proxy({ method: 'POST', url: unmergePath, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { requestId: body.requestId } })).status, 200);
+  assert.equal(calls.length, 4);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/contact-identity/reviews/unknown', headers: { cookie: sessionCookie } })).status, 404);
+});

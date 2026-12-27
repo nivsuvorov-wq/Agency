@@ -17,12 +17,20 @@ test('canonical contact schema retains global phone and email uniqueness', async
   assert.match(source, /key_contacts_email_uq/);
 });
 
-test('legacy writer and contact-point writer remain separate identity paths', async () => {
-  const legacy = await readFile(new URL('src/repository.mjs', candidate), 'utf8');
-  const modern = await readFile(new URL('../../contact-identity-review/src/repository.mjs', import.meta.url), 'utf8');
-  assert.match(legacy, /phone_key/);
-  assert.match(modern, /key_contact_points/);
-  assert.doesNotMatch(legacy, /key_contact_points/);
+test('provider and manager manual intake share the canonical contact-point identity boundary', async () => {
+  const provider = await readFile(new URL('src/repository.mjs', candidate), 'utf8');
+  const manual = await readFile(new URL('src/manual-lead-repository.mjs', candidate), 'utf8');
+  const identity = await readFile(new URL('src/contact-identity-intake.mjs', candidate), 'utf8');
+  for (const writer of [provider, manual]) {
+    assert.match(writer, /prepareContactIdentityIntake/);
+    assert.match(writer, /createContactIdentityReviewCase/);
+    assert.match(writer, /await prepareContactIdentityIntake\(client/);
+    assert.match(writer, /await createContactIdentityReviewCase\(client/);
+    assert.doesNotMatch(writer, /phone_key|contactConflicts/);
+  }
+  assert.match(identity, /FROM key_contact_points/);
+  assert.match(identity, /normalization_version='ru-v1'/);
+  assert.match(identity, /normalization_version='email-v1'/);
 });
 
 test('task status writes remain assignee-scoped and task-locked, separate from lead-owner read scope', async () => {

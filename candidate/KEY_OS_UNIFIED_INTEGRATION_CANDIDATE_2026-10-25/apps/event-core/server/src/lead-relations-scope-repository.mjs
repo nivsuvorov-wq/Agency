@@ -25,16 +25,26 @@ export function createLeadRelationsScopeRepository(pool) {
       if (!UUID.test(leadId || '')) throw denied();
 
       const values = principal.role === 'agent' ? [leadId, principal.userId] : [leadId];
+      const contactValues = [leadId, principal.userId, principal.role];
       const leadScope = principal.role === 'agent'
         ? 'AND l.responsible_user_id = $2::uuid'
         : '';
       const contactQuery = pool.query(
-        `SELECT c.id, c.name, c.phone, c.email, c.created_at, c.updated_at
+        `SELECT c.id,
+                CASE WHEN $3='agent' THEN c.name ELSE NULL END AS name,
+                CASE WHEN $3='agent' THEN COALESCE(phone_points.display_values[1],'') ELSE NULL END AS phone,
+                CASE WHEN $3='agent' THEN COALESCE(email_points.display_values[1],'') ELSE NULL END AS email,
+                c.created_at, c.updated_at
          FROM key_leads AS l
-         JOIN key_contacts AS c ON c.id = l.contact_id
+         JOIN key_contact_identity_roots roots ON roots.id=l.contact_id
+         JOIN key_contacts AS c ON c.id=roots.root_id
+         LEFT JOIN key_contact_identity_point_values phone_points
+           ON phone_points.contact_id=roots.root_id AND phone_points.kind='phone'
+         LEFT JOIN key_contact_identity_point_values email_points
+           ON email_points.contact_id=roots.root_id AND email_points.kind='email'
          WHERE l.lead_id = $1::uuid ${leadScope}
          LIMIT 1`,
-        values
+        contactValues
       );
       const interactionQuery = pool.query(
         `SELECT i.id, i.channel, i.direction, i.outcome, i.notes,

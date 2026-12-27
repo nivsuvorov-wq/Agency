@@ -174,3 +174,22 @@
 #employeeProvisionPanel .auth-form {
   margin-top: 12px;
 }
+
+/* MVP-05 manager-only contact identity review workspace */
+.crm-contact-identity-case,
+.crm-contact-identity-merge { display: grid; gap: 16px; margin-top: 14px; }
+.crm-contact-identity-participants { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.crm-contact-identity-participant,
+.crm-contact-identity-participants > article { min-width: 0; padding: 12px 14px; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; background: var(--surface-subtle, #fafafa); }
+.crm-contact-identity-participant strong,
+.crm-contact-identity-participants > article strong { display: block; margin-bottom: 5px; }
+.crm-contact-identity-participant small,
+.crm-contact-identity-participants > article small { display: block; line-height: 1.5; overflow-wrap: anywhere; }
+.crm-contact-identity-case .crm-catalog-field { max-width: 520px; }
+.crm-contact-identity-case .crm-create-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.crm-contact-identity-case .crm-hint,
+.crm-contact-identity-merge .crm-hint { margin: 0; }
+@media (max-width: 680px) {
+  .crm-contact-identity-case .crm-create-actions { align-items: stretch; flex-direction: column; }
+  .crm-contact-identity-case .crm-create-actions .primary-button { width: 100%; }
+}

@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createLeadRelationsScopeRepository } from '../src/lead-relations-scope-repository.mjs';
+
+const leadId = 'b8b0d1e2-1234-4234-9234-123456789abc';
+const userId = 'a8b0d1e2-1234-4234-9234-123456789abc';
+
+function harness(role) {
+  const calls = [];
+  const pool = {
+    async query(sql, values) {
+      calls.push({ sql: String(sql), values });
+      if (String(sql).includes('SELECT c.id')) {
+        return { rows: [{ id: 'd8b0d1e2-1234-4234-9234-123456789abc',
+          name: role === 'agent' ? 'Assigned contact' : null,
+          phone: role === 'agent' ? '+7 900 000-00-01' : null,
+          email: role === 'agent' ? 'assigned@example.test' : null }] };
+      }
+      return { rows: [] };
+    }
+  };
+  return { calls, repository: createLeadRelationsScopeRepository(pool) };
+}
+
+test('agent lead relations resolve canonical contact points and keep all query scopes assigned', async () => {
+  const { calls, repository } = harness('agent');
+  const result = await repository.getLeadRelations({ userId, role: 'agent', active: true }, leadId);
+  assert.equal(result.contact.phone, '+7 900 000-00-01');
+  assert.equal(result.contact.email, 'assigned@example.test');
+  assert.match(calls[0].sql, /key_contact_identity_roots roots/);
+  assert.match(calls[0].sql, /key_contact_identity_point_values phone_points/);
+  assert.match(calls[0].sql, /key_contact_identity_point_values email_points/);
+  assert.match(calls[0].sql, /l\.responsible_user_id = \$2::uuid/);
+  assert.deepEqual(calls[0].values, [leadId, userId, 'agent']);
+  assert.deepEqual(calls.slice(1).map(call => call.values), [[leadId, userId], [leadId, userId], [leadId, userId]]);
+});
+
+test('manager lead relations do not expose contact name, phone or email', async () => {
+  const { calls, repository } = harness('manager');
+  const result = await repository.getLeadRelations({ userId, role: 'manager', active: true }, leadId);
+  assert.equal(result.contact.name, null);
+  assert.equal(result.contact.phone, null);
+  assert.equal(result.contact.email, null);
+  assert.match(calls[0].sql, /CASE WHEN \$3='agent' THEN c\.name ELSE NULL END/);
+  assert.match(calls[0].sql, /CASE WHEN \$3='agent' THEN COALESCE\(phone_points/);
+  assert.deepEqual(calls[0].values, [leadId, userId, 'manager']);
+  assert.deepEqual(calls.slice(1).map(call => call.values), [[leadId], [leadId], [leadId]]);
+});

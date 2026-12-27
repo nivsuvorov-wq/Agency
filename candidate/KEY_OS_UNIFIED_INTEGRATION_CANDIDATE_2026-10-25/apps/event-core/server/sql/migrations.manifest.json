@@ -27,6 +27,7 @@
     "024_buyer_matching.sql",
     "025_buyer_matching_v2_requirement_metadata.sql",
     "026_lead_lifecycle_version.sql",
-    "027_employee_temporary_password_first_login.sql"
+    "027_employee_temporary_password_first_login.sql",
+    "028_contact_identity_review.sql"
   ]
 }

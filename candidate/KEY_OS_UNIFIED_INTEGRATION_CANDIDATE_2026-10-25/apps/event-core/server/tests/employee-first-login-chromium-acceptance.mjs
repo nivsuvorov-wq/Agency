@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPostgresAuthSessionStore } from '../src/auth-session-store.mjs';
 import { readFirstSliceRuntimeConfig } from '../src/first-slice-runtime-config.mjs';
+import { prepareContactIdentityIntake, createContactIdentityReviewCase } from '../src/contact-identity-intake.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const eventCoreRoot = path.resolve(here, '..');
@@ -47,6 +48,120 @@ async function stopChild(child) {
     delay(4000)
   ]);
   if (child.exitCode === null) child.kill('SIGKILL');
+}
+
+async function assertContactIdentityReviewBrowser(client, page, managerId) {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const existingContactId = randomUUID();
+  const leadId = randomUUID();
+  const phone = '+7 (900) 000-00-01';
+  const email = 'contact-review-chromium-' + suffix + '@example.test';
+  let provisionalContactId;
+  let reviewCaseId;
+
+  await client.query('BEGIN');
+  try {
+    await client.query(
+      'INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\'\',\'\')',
+      [existingContactId, 'Existing collision contact']
+    );
+    await client.query(
+      'INSERT INTO key_contact_points (contact_id,kind,display_value,normalized_value,normalization_version,is_primary) VALUES ($1::uuid,\'phone\',$2,\'9000000001\',\'ru-v1\',true)',
+      [existingContactId, phone]
+    );
+    const prepared = await prepareContactIdentityIntake(client, {
+      name: 'New provisional collision contact',
+      phone,
+      email
+    });
+    assert.equal(prepared.matches.length, 1, 'fixture must create one explicit phone collision');
+    assert.equal(prepared.matches[0].contact_id, existingContactId);
+    provisionalContactId = prepared.contactId;
+    await client.query(
+      'INSERT INTO key_leads (lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_user_id) VALUES ($1,$2,\'contact-review-chromium\',$3,now(),\'Chromium contact review\',\'Проверка конфликта\',\'purchase\',$4)',
+      [leadId, provisionalContactId, 'contact-review-' + suffix, managerId]
+    );
+    const review = await createContactIdentityReviewCase(client, {
+      leadId,
+      provisionalContactId,
+      matches: prepared.matches
+    });
+    assert.ok(review?.id, 'fixture must create a manager review case');
+    reviewCaseId = review.id;
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  }
+
+  await page.goto('https://localhost:' + new URL(page.url()).port + '/', { waitUntil: 'domcontentloaded' });
+  const reviewNav = page.locator('[data-crm-view="contactReviews"]');
+  await reviewNav.waitFor({ state: 'visible', timeout: 20000 });
+  await reviewNav.click();
+  const survivorSelect = page.locator('[data-identity-survivor="' + reviewCaseId + '"]');
+  await survivorSelect.waitFor({ state: 'visible', timeout: 20000 });
+  const caseCard = page.locator('.crm-contact-identity-case').filter({ has: survivorSelect });
+  const caseText = await caseCard.innerText();
+  assert.match(caseText, /Existing collision contact/);
+  assert.match(caseText, /New provisional collision contact/);
+  assert.match(caseText, /\+7 \(900\) 000-00-01/);
+  await survivorSelect.selectOption(existingContactId);
+
+  page.on('dialog', dialog => dialog.accept());
+  const mergePath = '/api/crm/contact-identity/reviews/' + reviewCaseId + '/merge';
+  const mergeResponsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === mergePath && response.request().method() === 'POST'
+  );
+  await page.locator('[data-identity-merge="' + reviewCaseId + '"]').click();
+  const mergeResponse = await mergeResponsePromise;
+  assert.equal(mergeResponse.status(), 201, 'manager merge request must succeed');
+  const merged = await client.query(
+    'SELECT id,source_contact_id,target_contact_id FROM key_contact_merge_events WHERE review_case_id=$1::uuid AND action=\'merged\' ORDER BY created_at,id',
+    [reviewCaseId]
+  );
+  assert.equal(merged.rowCount, 1, 'browser merge must create one active alias event');
+  const mergeEventId = merged.rows[0].id;
+  assert.equal(merged.rows[0].source_contact_id, provisionalContactId);
+  assert.equal(merged.rows[0].target_contact_id, existingContactId);
+  const preserved = await client.query(
+    'SELECT c.id,c.merged_into_contact_id,l.contact_id FROM key_contacts c JOIN key_leads l ON l.lead_id=$1::uuid WHERE c.id=$2::uuid',
+    [leadId, provisionalContactId]
+  );
+  assert.equal(preserved.rowCount, 1);
+  assert.equal(preserved.rows[0].merged_into_contact_id, existingContactId);
+  assert.equal(preserved.rows[0].contact_id, provisionalContactId, 'merge must preserve the lead original FK');
+  await page.locator('[data-identity-unmerge="' + mergeEventId + '"]').waitFor({ state: 'visible', timeout: 20000 });
+  const unmergePath = '/api/crm/contact-identity/merge-events/' + mergeEventId + '/unmerge';
+  const unmergeResponsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === unmergePath && response.request().method() === 'POST'
+  );
+  await page.locator('[data-identity-unmerge="' + mergeEventId + '"]').click();
+  const unmergeResponse = await unmergeResponsePromise;
+  assert.equal(unmergeResponse.status(), 201, 'manager unmerge request must succeed');
+  await survivorSelect.waitFor({ state: 'visible', timeout: 20000 });
+  const reversed = await client.query(
+    'SELECT id,action,reverses_event_id FROM key_contact_merge_events WHERE review_case_id=$1::uuid ORDER BY created_at,id',
+    [reviewCaseId]
+  );
+  assert.deepEqual(reversed.rows.map(row => row.action), ['merged','unmerged']);
+  assert.equal(reversed.rows[1].reverses_event_id, mergeEventId);
+  const audit = await client.query(
+    'SELECT event_type,entity_type,entity_id,before_state,after_state FROM key_audit_events WHERE entity_type=\'contact_identity_merge\' AND entity_id=ANY($1::uuid[]) ORDER BY occurred_at,entity_id',
+    [[mergeEventId, reversed.rows[1].id]]
+  );
+  assert.equal(audit.rowCount, 2, 'merge and unmerge must each append an audit event');
+  assert.deepEqual(audit.rows.map(row => row.event_type).sort(), ['contact.identity.merged','contact.identity.unmerged']);
+  const auditText = JSON.stringify(audit.rows);
+  for (const secret of [phone,email,'Existing collision contact','New provisional collision contact']) {
+    assert.equal(auditText.includes(secret), false, 'audit must exclude contact PII');
+  }
+  const afterUnmerge = await client.query(
+    'SELECT c.merged_into_contact_id,l.contact_id FROM key_contacts c JOIN key_leads l ON l.lead_id=$1::uuid WHERE c.id=$2::uuid',
+    [leadId, provisionalContactId]
+  );
+  assert.equal(afterUnmerge.rows[0].merged_into_contact_id, null);
+  assert.equal(afterUnmerge.rows[0].contact_id, provisionalContactId, 'unmerge must preserve original lead FK');
+  console.log('PASS: Chromium manager contact collision review → explicit survivor merge → preserved original FK → compensating unmerge and reopened review');
 }
 
 async function assertBuyerMatchingBrowser(client, page, employeeId) {
@@ -171,9 +286,14 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
   };
 
   const adminId = randomUUID();
+  const managerId = randomUUID();
   await client.query(
     'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
     [adminId, 'mvp03-chromium-admin-' + adminId + '@example.test', 'MVP-03 Chromium Admin', 'admin']
+  );
+  await client.query(
+    'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
+    [managerId, 'mvp05-chromium-manager-' + managerId + '@example.test', 'MVP-05 Chromium Manager', 'manager']
   );
   const sessionStore = createPostgresAuthSessionStore({
     pool,
@@ -185,12 +305,18 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     requestId: randomUUID(),
     expectedRole: 'admin'
   });
+  const managerSession = await sessionStore.issueSession({
+    userId: managerId,
+    requestId: randomUUID(),
+    expectedRole: 'manager'
+  });
 
   const eventCoreLogs = [];
   const localAdminLogs = [];
   let eventCore;
   let localAdmin;
   let browser;
+  let managerContext;
   let reverseProxy;
   let tlsDirectory;
   try {
@@ -308,6 +434,29 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     const temporaryPassword = (await adminPage.locator('#temporaryPasswordValue').textContent()).trim();
     assert.match(temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
 
+    managerContext = await browser.newContext({ ignoreHTTPSErrors: true });
+    await managerContext.addCookies([
+      {
+        name: '__Host-key_os_session',
+        value: managerSession.sessionToken,
+        url: baseUrl,
+        secure: true,
+        httpOnly: true,
+        sameSite: 'Lax'
+      },
+      {
+        name: '__Host-key_os_csrf',
+        value: managerSession.csrfToken,
+        url: baseUrl,
+        secure: true,
+        httpOnly: false,
+        sameSite: 'Strict'
+      }
+    ]);
+    const managerPage = await managerContext.newPage();
+    await managerPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await managerPage.locator('[data-crm-view="contactReviews"]').waitFor({ state: 'visible', timeout: 20000 });
+
     const employeeContext = await browser.newContext({ ignoreHTTPSErrors: true });
     const employeePage = await employeeContext.newPage();
     await employeePage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
@@ -358,6 +507,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     assert.equal(employeeUser.rowCount, 1);
     const employeeId = employeeUser.rows[0].id;
     await assertBuyerMatchingBrowser(client, employeePage, employeeId);
+    await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]
@@ -417,6 +567,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
 
     console.log('PASS: Chromium first-login UI, admin-only provisioning, temporary-password one-time display, no pre-change session, permanent-password login, reissue revocation and no-secret browser storage/audit');
     await adminContext.close();
+    await managerContext?.close();
     await employeeContext.close();
     await oldPasswordContext.close();
     await reissuedContext.close();

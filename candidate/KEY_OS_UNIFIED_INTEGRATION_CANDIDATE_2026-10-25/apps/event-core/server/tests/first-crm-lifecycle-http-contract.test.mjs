@@ -29,6 +29,8 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
     if (action === 'interaction.record_and_followup') return principal.role === 'agent';
     if (action === 'task.status.complete') return principal.role === 'agent';
     if (action === 'lead.read.assigned') return principal.role === 'agent';
+    if (action === 'lead.read.agency') return principal.role === 'manager';
+    if (action === 'interaction.read.agency') return principal.role === 'manager';
     if (action === 'task.read.visible') return principal.role === 'agent';
     return false;
   };
@@ -79,13 +81,18 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
     async recordInteractionAndCreateTask(command) {
       assert.equal(command.leadId, leadId);
       assert.equal(command.actorId, agentId);
-      state.interaction = { id: interactionId, leadId, notes: command.notes };
+      state.interaction = { id: interactionId, leadId, notes: command.notes, channel: command.channel, direction: command.direction };
       state.task = { id: taskId, leadId, assigned_to: command.nextTask.assignedTo, title: command.nextTask.title, status: 'open' };
       state.timeline.push(
         { event_id: 'interaction:' + interactionId, event_type: 'interaction.recorded', title: 'Взаимодействие' },
         { event_id: 'audit:' + taskId, event_type: 'task.created', title: 'Создана задача' }
       );
       return { duplicate: false, interactionId, taskId };
+    },
+    async listLeadInteractionsForManager(principal, id) {
+      assert.equal(principal.userId, managerId);
+      assert.equal(id, leadId);
+      return state.interaction ? [state.interaction] : [];
     }
   };
   const taskRepository = {
@@ -102,17 +109,10 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
       return state.task;
     }
   };
-  const timelineRepository = {
-    async listLeadTimeline(principal, id) {
-      assert.equal(principal.userId, agentId);
-      if (id !== leadId || state.assigneeId !== agentId) return { items: [], hasMore: false, nextCursor: null };
-      return { items: [...state.timeline].reverse(), hasMore: false, nextCursor: null };
-    }
-  };
   const crmHandler = createCrmHttpHandler({
     resolvePrincipal, authorizeAction, verifyMutationRequest,
     leadRepository, taskRepository, manualLeadRepository,
-    assignmentRuntime, crmRepository, timelineRepository
+    assignmentRuntime, crmRepository
   });
   const eventCore = createKeyHttpServer({
     ingress: async () => ({ status: 202, body: { ok: true } }),
@@ -155,8 +155,9 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   const managerSession = await login('manager.one');
   const created = await request(managerSession, '/api/crm/leads', 'POST', {
     requestId: 'acceptance-lead-001',
+    requestType: 'purchase',
     contact: { name: 'Synthetic client', phone: '+70000000000', email: 'synthetic@example.test' },
-    source: 'acceptance', channel: 'website', interest: 'Synthetic property inquiry', status: 'new'
+    source: 'acceptance', channel: 'website', interest: 'Synthetic property inquiry'
   });
   assert.equal(created.status, 201);
   assert.deepEqual((await created.json()).item, { duplicate: false, leadId, contactId });
@@ -181,10 +182,8 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   assert.equal(completed.status, 200);
   assert.equal((await completed.json()).item.status, 'completed');
 
-  const timeline = await request(agentSession, '/api/crm/leads/' + leadId + '/timeline');
-  assert.equal(timeline.status, 200);
-  const timelineBody = await timeline.json();
-  assert.deepEqual(timelineBody.items.map(item => item.event_type), [
-    'task.status_changed', 'task.created', 'interaction.recorded', 'lead.assigned', 'lead.created.manual'
-  ]);
+  const interactions = await request(managerSession, '/api/crm/leads/' + leadId + '/interactions');
+  assert.equal(interactions.status, 200);
+  const interactionsBody = await interactions.json();
+  assert.deepEqual(interactionsBody.items.map(item => item.id), [interactionId]);
 });

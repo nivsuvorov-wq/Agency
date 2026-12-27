@@ -58,7 +58,8 @@ export function createCrmCalendarEventRepository(pool){
       COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.status) ORDER BY pr.name,p.unit_number,p.id)
         FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=e.id),'[]'::jsonb) AS properties
      FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
-     LEFT JOIN key_contacts c ON c.id=e.contact_id LEFT JOIN key_users u ON u.id=e.created_by
+     LEFT JOIN key_contact_identity_roots identity_roots ON identity_roots.id=e.contact_id
+     LEFT JOIN key_contacts c ON c.id=identity_roots.root_id LEFT JOIN key_users u ON u.id=e.created_by
      LEFT JOIN key_users ru ON ru.id=e.responsible_agent_id
      WHERE e.starts_at >= $1::timestamptz AND e.starts_at < $2::timestamptz AND ${scope}
      ORDER BY e.starts_at,e.id LIMIT 500`,[a,b,principal.userId,assigneeId]);

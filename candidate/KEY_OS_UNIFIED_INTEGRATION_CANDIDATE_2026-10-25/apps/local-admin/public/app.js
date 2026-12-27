@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -465,11 +465,81 @@ function renderLeadStatusPanel(selected) {
   return detail;
 }
 
+async function loadContactIdentityReviews() {
+  const state = crmState.contactIdentityReview;
+  if (crmState.view !== 'contactReviews' || crmState.user?.role !== 'manager') return;
+  const sequence = ++state.requestSequence;
+  state.loading = true; state.error = '';
+  renderCrmWorkspace();
+  const isCurrent = () => sequence === state.requestSequence && crmState.view === 'contactReviews' && crmState.user?.role === 'manager';
+  try {
+    const [cases, merges] = await Promise.all([
+      crmRequest('/api/crm/contact-identity/reviews?limit=50'),
+      crmRequest('/api/crm/contact-identity/merge-events?limit=50')
+    ]);
+    if (!isCurrent()) return;
+    state.cases = Array.isArray(cases.items) ? cases.items : [];
+    state.merges = Array.isArray(merges.items) ? merges.items : [];
+  } catch (error) {
+    if (isCurrent()) state.error = error.message;
+  } finally {
+    if (isCurrent()) { state.loading = false; renderCrmWorkspace(); }
+  }
+}
+
+function renderContactIdentityReviewWorkspace() {
+  const manager = crmState.user?.role === 'manager';
+  const state = crmState.contactIdentityReview;
+  if (!manager) return '<div class="crm-workspace"><section class="crm-panel"><h2>Нет доступа</h2><p>Разбор конфликтов контактов доступен только менеджеру.</p></section></div>';
+  const cases = state.cases.map(item => {
+    const options = [];
+    for (const participant of item.participants || []) {
+      if (!options.some(option => option.id === participant.canonicalContactId)) {
+        options.push({ id: participant.canonicalContactId, label: (participant.name || 'Контакт') + ((participant.phones || [participant.phone]).filter(Boolean).join(', ') ? ' · ' + (participant.phones || [participant.phone]).filter(Boolean).join(', ') : '') + ((participant.emails || [participant.email]).filter(Boolean).join(', ') ? ' · ' + (participant.emails || [participant.email]).filter(Boolean).join(', ') : '') + (participant.provisional ? ' · новый запрос' : '') });
+      }
+    }
+    const participants = (item.participants || []).map(participant =>
+      '<article class="crm-contact-identity-participant"><strong>' + esc(participant.name || 'Контакт') +
+      (participant.provisional ? ' <span class="crm-muted">· новый запрос</span>' : '') + '</strong>' +
+      '<small>Телефон: ' + esc((participant.phones || [participant.phone]).filter(Boolean).join(', ') || 'Не указан') + ' · Email: ' + esc((participant.emails || [participant.email]).filter(Boolean).join(', ') || 'Не указан') +
+      (participant.matchedKinds?.length ? ' · Совпадение: ' + esc(participant.matchedKinds.join(', ')) : '') + '</small></article>'
+    ).join('');
+    return '<article class="crm-panel crm-contact-identity-case"><div class="crm-panel-heading"><div><p class="eyebrow">КОНФЛИКТ ИДЕНТИЧНОСТИ</p><h2>Review case</h2><small class="crm-muted">' +
+      esc(item.caseId) + ' · лид ' + esc(item.leadId) + ' · ' + esc(fmtDate(item.createdAt, true)) +
+      '</small></div><span class="crm-lead-status">Открыт</span></div><div class="crm-contact-identity-participants">' + participants +
+      '</div><label class="crm-catalog-field"><span>Сохраняемый контакт</span><select data-identity-survivor="' + esc(item.caseId) + '">' +
+      options.map(option => '<option value="' + esc(option.id) + '">' + esc(option.label) + '</option>').join('') +
+      '</select></label><div class="crm-create-actions"><button type="button" class="primary-button" data-identity-merge="' + esc(item.caseId) + '">Объединить контакты</button>' +
+      '<p class="crm-hint">Объединение создаёт alias-связи. Контакты и исходные связи не удаляются и не переписываются.</p></div></article>';
+  }).join('');
+  const merges = state.merges.map(item =>
+    '<article class="crm-panel crm-contact-identity-merge"><div class="crm-panel-heading"><div><p class="eyebrow">АКТИВНОЕ ОБЪЕДИНЕНИЕ</p><h3>' +
+    esc(item.sourceContact.name || 'Исходный контакт') + ' → ' + esc(item.targetContact.name || 'Сохраняемый контакт') +
+    '</h3><small class="crm-muted">' + esc(item.mergeEventId) + ' · ' + esc(fmtDate(item.createdAt, true)) + '</small></div>' +
+    '<button type="button" class="outline-button" data-identity-unmerge="' + esc(item.mergeEventId) + '">Отменить объединение</button></div>' +
+    '<div class="crm-contact-identity-participants"><article><strong>Исходный контакт</strong><small>Телефон: ' + esc((item.sourceContact.phones || [item.sourceContact.phone]).filter(Boolean).join(', ') || 'Не указан') +
+    ' · Email: ' + esc((item.sourceContact.emails || [item.sourceContact.email]).filter(Boolean).join(', ') || 'Не указан') + '</small></article><article><strong>Сохраняемый контакт</strong><small>Телефон: ' +
+    esc((item.targetContact.phones || [item.targetContact.phone]).filter(Boolean).join(', ') || 'Не указан') + ' · Email: ' + esc((item.targetContact.emails || [item.targetContact.email]).filter(Boolean).join(', ') || 'Не указан') + '</small></article></div>' +
+    '<p class="crm-hint">Отмена снимает только эту alias-связь. Исходные записи остаются на своих контактах; история объединения сохраняется.</p></article>'
+  ).join('');
+  return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Конфликты контактов</h1><p class="crm-muted">Менеджер · защищённый разбор идентичности и история объединений</p></div>' +
+    '<button class="outline-button" type="button" data-identity-refresh ' + (state.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="contactReviews" class="active">Конфликты контактов</button></nav>' +
+    (state.error ? '<div class="crm-error" role="alert">' + esc(state.error) + '</div>' : '') +
+    (state.loading && !state.cases.length && !state.merges.length ? '<section class="crm-panel"><p>Загружаем review cases…</p></section>' : '') +
+    '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">ТРЕБУЮТ РЕШЕНИЯ</p><h2>Открытые конфликты</h2></div><span class="crm-muted">' + state.cases.length + '</span></div>' +
+    (cases || '<p class="crm-empty">Открытых конфликтов нет.</p>') + '</section>' +
+    '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">ИСТОРИЯ</p><h2>Активные объединения</h2></div><span class="crm-muted">' + state.merges.length + '</span></div>' +
+    (merges || '<p class="crm-empty">Активных объединений нет.</p>') + '</section>' +
+    '<footer class="crm-footer">Контактные данные показываются только менеджеру внутри конкретного review case. Аудит и история не содержат PII.</footer></div>';
+}
+
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
   if (!root) return;
   if (crmState.view === 'catalog') { root.innerHTML = renderRealEstateCatalogWorkspace(); return; }
+  if (crmState.view === 'contactReviews') { root.innerHTML = renderContactIdentityReviewWorkspace(); return; }
   const agent = crmState.user?.role === 'agent';
   const manager = crmState.user?.role === 'manager';
   const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
@@ -556,7 +626,7 @@ function renderCrmWorkspace() {
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
     '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button></nav>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button>' + (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
@@ -624,6 +694,8 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
   crmState.relations.loading = false;
   crmState.buyerMatching.requestSequence += 1;
   crmState.buyerMatching.loading = false;
+  crmState.contactIdentityReview.requestSequence += 1;
+  crmState.contactIdentityReview.loading = false;
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
@@ -713,7 +785,11 @@ async function loadCrmWorkspace() {
   try {
     const identity = await crmRequest('/api/crm/me');
     crmState.user = identity.user;
-    if (!crmState.user?.role === 'manager') {
+    const reviewState = crmState.contactIdentityReview;
+    reviewState.requestSequence += 1;
+    reviewState.loading = false; reviewState.cases = []; reviewState.merges = []; reviewState.error = ''; reviewState.pendingRequests = {};
+    if (crmState.user?.role !== 'manager' && crmState.view === 'contactReviews') invalidateCrmWorkspaceReadRequests('leads');
+    if (!['manager','agent'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
     } else {
       await loadCrmLeads({ append: false, render: false });
@@ -747,13 +823,16 @@ async function loadCrmWorkspace() {
     if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+    if (crmState.view === 'contactReviews' && crmState.user?.role === 'manager') loadContactIdentityReviews();
   }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
   if (!crmState.user) return;
-  crmState.view = history.state?.crmView === 'catalog' ? 'catalog' : 'leads';
+  const requestedView = history.state?.crmView;
+  crmState.view = requestedView === 'catalog' || (requestedView === 'contactReviews' && crmState.user?.role === 'manager') ? requestedView : 'leads';
   if (crmState.view === 'catalog') { renderCrmWorkspace(); loadRealEstateCatalog(); return; }
+  if (crmState.view === 'contactReviews') { renderCrmWorkspace(); loadContactIdentityReviews(); return; }
   restoreCrmWorkspaceUrlState();
   renderCrmWorkspace();
   if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
@@ -763,10 +842,13 @@ window.addEventListener('popstate', () => {
 document.addEventListener('click', event => {
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
-    const nextView=viewButton.dataset.crmView==='catalog'?'catalog':'leads';
+    const requestedView=viewButton.dataset.crmView;
+    const nextView=['catalog','contactReviews'].includes(requestedView)?requestedView:'leads';
+    if (nextView === 'contactReviews' && crmState.user?.role !== 'manager') return;
     invalidateCrmWorkspaceReadRequests(nextView);
-    if (nextView === 'catalog') writeCrmWorkspaceUrlState(); else writeCrmUrlState();
-    if(crmState.view==='catalog')loadRealEstateCatalog();
+    writeCrmWorkspaceUrlState();
+    if(nextView==='catalog')loadRealEstateCatalog();
+    else if(nextView==='contactReviews')loadContactIdentityReviews();
     else renderCrmWorkspace();
     return;
   }
@@ -840,7 +922,64 @@ document.addEventListener('submit', async event => {
 });
 
 
+document.addEventListener('change', event => {
+  const survivorSelect = event.target.closest('[data-identity-survivor]');
+  if (survivorSelect) delete crmState.contactIdentityReview.pendingRequests[survivorSelect.dataset.identitySurvivor];
+});
+
 document.addEventListener('click', async event => {
+  if (event.target.closest('[data-auth-logout]')) {
+    const state = crmState.contactIdentityReview;
+    state.requestSequence += 1; state.loading = false; state.cases = []; state.merges = []; state.error = ''; state.pendingRequests = {};
+    return;
+  }
+  const identityRefresh = event.target.closest('[data-identity-refresh]');
+  if (identityRefresh) { loadContactIdentityReviews(); return; }
+  const mergeButton = event.target.closest('[data-identity-merge]');
+  if (mergeButton) {
+    if (crmState.user?.role !== 'manager') return;
+    const caseId = mergeButton.dataset.identityMerge;
+    const select = document.querySelector('[data-identity-survivor="' + caseId + '"]');
+    const survivorContactId = select?.value;
+    if (!survivorContactId) { toast('Выберите сохраняемый контакт.', 'error'); return; }
+    if (!window.confirm('Объединить участников этого конфликта в выбранный контакт? Исходные записи и связи сохранятся.')) return;
+    const state = crmState.contactIdentityReview;
+    const requestId = state.pendingRequests[caseId] || (state.pendingRequests[caseId] = crypto.randomUUID());
+    mergeButton.disabled = true;
+    try {
+      await crmRequest('/api/crm/contact-identity/reviews/' + encodeURIComponent(caseId) + '/merge', {
+        method: 'POST', body: { requestId, survivorContactId }
+      });
+      delete state.pendingRequests[caseId];
+      toast('Контакты объединены. Исходные записи сохранены.');
+      await loadContactIdentityReviews();
+    } catch (error) {
+      toast(error.message, 'error');
+      mergeButton.disabled = false;
+    }
+    return;
+  }
+  const unmergeButton = event.target.closest('[data-identity-unmerge]');
+  if (unmergeButton) {
+    if (crmState.user?.role !== 'manager') return;
+    const mergeEventId = unmergeButton.dataset.identityUnmerge;
+    if (!window.confirm('Отменить только эту alias-связь? История объединения останется в аудите.')) return;
+    const state = crmState.contactIdentityReview, key = 'unmerge:' + mergeEventId;
+    const requestId = state.pendingRequests[key] || (state.pendingRequests[key] = crypto.randomUUID());
+    unmergeButton.disabled = true;
+    try {
+      await crmRequest('/api/crm/contact-identity/merge-events/' + encodeURIComponent(mergeEventId) + '/unmerge', {
+        method: 'POST', body: { requestId }
+      });
+      delete state.pendingRequests[key];
+      toast('Объединение отменено. История сохранена.');
+      await loadContactIdentityReviews();
+    } catch (error) {
+      toast(error.message, 'error');
+      unmergeButton.disabled = false;
+    }
+    return;
+  }
   if (event.target.closest('[data-crm-load-more-leads]')) { loadCrmLeads({ append: true }); return; }
   const recordTab = event.target.closest('[data-crm-record-tab]');
   if (recordTab) {
