@@ -127,11 +127,21 @@ async function assertContactIdentityReviewBrowser(client, page, managerId) {
   await page.locator('[data-identity-unmerge="' + mergeEventId + '"]').click();
   await survivorSelect.waitFor({ state: 'visible', timeout: 20000 });
   const reversed = await client.query(
-    'SELECT action,reverses_event_id FROM key_contact_merge_events WHERE review_case_id=$1::uuid ORDER BY created_at,id',
+    'SELECT id,action,reverses_event_id FROM key_contact_merge_events WHERE review_case_id=$1::uuid ORDER BY created_at,id',
     [reviewCaseId]
   );
   assert.deepEqual(reversed.rows.map(row => row.action), ['merged','unmerged']);
   assert.equal(reversed.rows[1].reverses_event_id, mergeEventId);
+  const audit = await client.query(
+    'SELECT event_type,entity_type,entity_id,before_state,after_state FROM key_audit_events WHERE entity_type=\'contact_identity_merge\' AND entity_id=ANY($1::uuid[]) ORDER BY occurred_at,entity_id',
+    [[mergeEventId, reversed.rows[1].id]]
+  );
+  assert.equal(audit.rowCount, 2, 'merge and unmerge must each append an audit event');
+  assert.deepEqual(audit.rows.map(row => row.event_type).sort(), ['contact.identity.merged','contact.identity.unmerged']);
+  const auditText = JSON.stringify(audit.rows);
+  for (const secret of [phone,email,'Existing collision contact','New provisional collision contact']) {
+    assert.equal(auditText.includes(secret), false, 'audit must exclude contact PII');
+  }
   const afterUnmerge = await client.query(
     'SELECT c.merged_into_contact_id,l.contact_id FROM key_contacts c JOIN key_leads l ON l.lead_id=$1::uuid WHERE c.id=$2::uuid',
     [leadId, provisionalContactId]
