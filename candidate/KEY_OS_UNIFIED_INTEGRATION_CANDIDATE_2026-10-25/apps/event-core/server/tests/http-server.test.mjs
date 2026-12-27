@@ -316,6 +316,15 @@ test('actual HTTP server enforces trusted principal, exact Origin, session-bound
     'x-csrf-token': csrfToken
   };
 
+  const forgedBody = await fetch(url, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ status: 'completed', actorId: managerId, role: 'admin' })
+  });
+  assert.equal(forgedBody.status, 400, 'client-supplied actor and role fields must be rejected');
+  assert.equal(writes, 0);
+  assert.equal(actionChecks, 0, 'invalid identity payload must be rejected before action authorization');
+
   const allowed = await fetch(url, {
     method: 'PATCH',
     headers: { ...headers, 'x-user-id': 'forged-admin', 'x-role': 'admin' },
