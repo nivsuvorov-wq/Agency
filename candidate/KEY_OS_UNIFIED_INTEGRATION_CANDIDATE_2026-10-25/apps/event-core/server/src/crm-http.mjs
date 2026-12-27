@@ -591,6 +591,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
+      if (error?.status === 404) return fail(404, 'not_found');
+      if (error?.status === 400 && error?.code?.startsWith?.('contact_identity_')) return fail(400, error.code);
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
       if (error?.code === 'KEY_CRM_VALIDATION_ERROR') {
         if (/status_|expected_lifecycle_version|operational_lead_status/.test(String(error?.message || ''))) return fail(400, error.message);
