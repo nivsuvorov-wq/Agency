@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0 }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -917,6 +917,53 @@ document.addEventListener('submit', async event => {
 
 
 document.addEventListener('click', async event => {
+  const identityRefresh = event.target.closest('[data-identity-refresh]');
+  if (identityRefresh) { loadContactIdentityReviews(); return; }
+  const mergeButton = event.target.closest('[data-identity-merge]');
+  if (mergeButton) {
+    if (crmState.user?.role !== 'manager') return;
+    const caseId = mergeButton.dataset.identityMerge;
+    const select = document.querySelector('[data-identity-survivor="' + caseId + '"]');
+    const survivorContactId = select?.value;
+    if (!survivorContactId) { toast('Выберите сохраняемый контакт.', 'error'); return; }
+    if (!window.confirm('Объединить участников этого конфликта в выбранный контакт? Исходные записи и связи сохранятся.')) return;
+    const state = crmState.contactIdentityReview;
+    const requestId = state.pendingRequests[caseId] || (state.pendingRequests[caseId] = crypto.randomUUID());
+    mergeButton.disabled = true;
+    try {
+      await crmRequest('/api/crm/contact-identity/reviews/' + encodeURIComponent(caseId) + '/merge', {
+        method: 'POST', body: { requestId, survivorContactId }
+      });
+      delete state.pendingRequests[caseId];
+      toast('Контакты объединены. Исходные записи сохранены.');
+      await loadContactIdentityReviews();
+    } catch (error) {
+      toast(error.message, 'error');
+      mergeButton.disabled = false;
+    }
+    return;
+  }
+  const unmergeButton = event.target.closest('[data-identity-unmerge]');
+  if (unmergeButton) {
+    if (crmState.user?.role !== 'manager') return;
+    const mergeEventId = unmergeButton.dataset.identityUnmerge;
+    if (!window.confirm('Отменить только эту alias-связь? История объединения останется в аудите.')) return;
+    const state = crmState.contactIdentityReview, key = 'unmerge:' + mergeEventId;
+    const requestId = state.pendingRequests[key] || (state.pendingRequests[key] = crypto.randomUUID());
+    unmergeButton.disabled = true;
+    try {
+      await crmRequest('/api/crm/contact-identity/merge-events/' + encodeURIComponent(mergeEventId) + '/unmerge', {
+        method: 'POST', body: { requestId }
+      });
+      delete state.pendingRequests[key];
+      toast('Объединение отменено. История сохранена.');
+      await loadContactIdentityReviews();
+    } catch (error) {
+      toast(error.message, 'error');
+      unmergeButton.disabled = false;
+    }
+    return;
+  }
   if (event.target.closest('[data-crm-load-more-leads]')) { loadCrmLeads({ append: true }); return; }
   const recordTab = event.target.closest('[data-crm-record-tab]');
   if (recordTab) {
