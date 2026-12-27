@@ -28,6 +28,22 @@ async function assertActiveManager(client, actorId) {
   if (!result.rowCount || result.rows[0].role !== 'manager' || result.rows[0].active !== true) throw denied();
 }
 
+
+async function withTransaction(pool, work) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export function createContactIdentityReviewRepository(pool) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('transaction_capable_pool_required');
@@ -37,7 +53,9 @@ export function createContactIdentityReviewRepository(pool) {
     async listOpenCases(principal, { limit = 50 } = {}) {
       validateManager(principal);
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw denied();
-      const cases = await pool.query(
+      return withTransaction(pool, async client => {
+        await assertActiveManager(client, principal.userId);
+        const cases = await client.query(
         `SELECT id AS case_id,lead_id,provisional_contact_id,match_summary,created_at
            FROM key_contact_identity_review_cases
           WHERE status='open'
@@ -47,7 +65,7 @@ export function createContactIdentityReviewRepository(pool) {
       );
       if (!cases.rowCount) return [];
       const caseIds = cases.rows.map(row => row.case_id);
-      const participants = await pool.query(
+      const participants = await client.query(
         `WITH participants AS (
            SELECT r.id AS review_case_id,r.provisional_contact_id AS contact_id,
                   true AS is_provisional,ARRAY[]::text[] AS matched_kinds
@@ -102,13 +120,16 @@ export function createContactIdentityReviewRepository(pool) {
           email: row.emails?.[0] || ''
         });
       }
-      return [...byId.values()];
+        return [...byId.values()];
+      });
     },
 
     async listActiveMerges(principal, { limit = 50 } = {}) {
       validateManager(principal);
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw denied();
-      const result = await pool.query(
+      return withTransaction(pool, async client => {
+        await assertActiveManager(client, principal.userId);
+        const result = await client.query(
         `SELECT merged.id AS merge_event_id,merged.review_case_id,merged.source_contact_id,
                 merged.target_contact_id,merged.created_at,
                 source.name AS source_name,target.name AS target_name,
@@ -134,13 +155,14 @@ export function createContactIdentityReviewRepository(pool) {
           LIMIT $1`,
         [limit]
       );
-      return result.rows.map(row => ({
+        return result.rows.map(row => ({
         mergeEventId: row.merge_event_id,
         reviewCaseId: row.review_case_id,
         sourceContact: { id: row.source_contact_id, name: row.source_name || '', phones: row.source_phones || [], emails: row.source_emails || [], phone: row.source_phones?.[0] || '', email: row.source_emails?.[0] || '' },
         targetContact: { id: row.target_contact_id, name: row.target_name || '', phones: row.target_phones || [], emails: row.target_emails || [], phone: row.target_phones?.[0] || '', email: row.target_emails?.[0] || '' },
         createdAt: row.created_at
-      }));
+        }));
+      });
     },
 
     async mergeReviewCase(principal, command) {
