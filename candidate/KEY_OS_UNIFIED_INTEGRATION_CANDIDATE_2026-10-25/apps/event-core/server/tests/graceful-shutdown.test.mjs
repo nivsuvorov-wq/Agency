@@ -69,7 +69,7 @@ test('still drains HTTP and closes the pool when stopping background work fails'
   const shutdown = createGracefulShutdown({
     server: {
       listening: true,
-      close() { events.push('server.close'); }
+      close(callback) { events.push('server.close'); callback(); }
     },
     pool: { async end() { events.push('pool.end'); } },
     stopBackground() {
