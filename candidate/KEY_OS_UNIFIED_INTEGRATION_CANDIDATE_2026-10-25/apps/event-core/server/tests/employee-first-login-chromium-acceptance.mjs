@@ -924,8 +924,12 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     assert.equal(managerSessionBeforeLogout.rows[0].count, 1);
     await managerPage.reload({ waitUntil: 'domcontentloaded' });
     await managerPage.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
-    assert.equal(await managerPage.locator('#authScreen').isVisible(), false,
-      'reload must restore the authenticated workspace from the server session');
+    assert.equal(await managerPage.locator('#loginForm').isVisible(), false,
+      'reload must not restore the unauthenticated login form');
+    assert.equal(await managerPage.locator('#authScreen').isVisible(), true,
+      'the authenticated account panel remains available after session restoration');
+    assert.equal(await managerPage.locator('.app-shell').isVisible(), true,
+      'reload must restore the protected workspace from the server session');
     const restoredCsrf = await managerPage.evaluate(() => window.KEYOS_AUTH?.getCsrfToken() || null);
     assert.match(restoredCsrf || '', /^[A-Za-z0-9_-]{43}$/,
       'reload must rehydrate the in-memory CSRF token from the readable synchronizer cookie');
