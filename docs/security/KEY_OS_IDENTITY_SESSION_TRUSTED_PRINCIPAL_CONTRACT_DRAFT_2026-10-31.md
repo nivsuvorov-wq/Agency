@@ -5,7 +5,7 @@
 **Scope:** one agency, one legal entity; Event Core is the sole CRM backend/API/persistence owner (D-01). Local Admin is a client only.  
 **Purpose:** define a provider-neutral security contract that can be implemented and tested without prematurely selecting an identity vendor.
 
- > Historical proposal text below preserves the 2026-10-31 starting point. D-03/D-04 are now owner-approved and the active source boundary is recorded in the 2026-12-27 current-main addendum at the end. D-05 remains a separate authorization matrix; no production use is authorized.
+> Historical proposal text below preserves the 2026-10-31 starting point. D-03/D-04 are now owner-approved and the active source boundary is recorded in the 2026-12-27 current-main addendum at the end. D-05 remains a separate authorization matrix; no production use is authorized.
 
 ## 1. Executive decision boundary
 
