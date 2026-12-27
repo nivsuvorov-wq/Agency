@@ -13,6 +13,7 @@ import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgre
 import { assertBuyerMatchingSchema, assertBuyerMatchingV2Migration } from './buyer-matching-v2-postgres-assertions.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { assertPostgresBackupRestore } from './postgres-backup-restore-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -2697,6 +2698,13 @@ try {
   await assertRelationalIntegrityPreflightRollback();
   console.log('PASS: relational-integrity preflight reports IDs only and migration fails closed without changing source rows');
 
+  if (process.env.RUN_BACKUP_RESTORE_ACCEPTANCE === '1') {
+    await assertPostgresBackupRestore({
+      connectionString,
+      schema: freshSchema,
+      containerName: process.env.KEY_OS_POSTGRES_CONTAINER
+    });
+  }
   console.log('PostgreSQL acceptance: PASS');
 } catch (error) {
   console.error('PostgreSQL acceptance: FAIL');
