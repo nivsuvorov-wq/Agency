@@ -26,6 +26,17 @@ test('rejects payload without stable submission ID and contact channel', () => {
   assert.throws(() => normalizeExternalLead({ formSubmissionId: 'x' }, 'form'), /missing_contact_channel/);
 });
 
+test('provider intake trims/lowercases email but does not validate phone or email syntax', () => {
+  const lead = normalizeExternalLead({
+    formSubmissionId: 'identity-characterization-001',
+    name: 'Test Person',
+    phone: 'letters-only',
+    email: '  NOT-AN-EMAIL  '
+  }, 'form');
+  assert.equal(lead.contact.phone, 'letters-only');
+  assert.equal(lead.contact.email, 'not-an-email');
+});
+
 test('verifies HMAC signature', () => {
   const body = JSON.stringify(sample); const secret = 'test-secret';
   const signature = createHmac('sha256', secret).update(body).digest('hex');
