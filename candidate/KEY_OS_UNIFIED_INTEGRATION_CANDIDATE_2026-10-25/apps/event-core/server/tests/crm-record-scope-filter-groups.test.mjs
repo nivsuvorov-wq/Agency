@@ -153,17 +153,15 @@ test('manager generic contact records are denied outside the protected review wo
         : { rows: [] };
     }
   });
-  const result = await repository.list(manager, 'contacts', {
+  await assert.rejects(repository.list(manager, 'contacts', {
     filterGroups: {
       operator: 'or',
       filters: [{ field: 'name', op: 'eq', value: 'Иван' }],
       groups: [{ operator: 'and', filters: [{ field: 'email', op: 'contains', value: '@example' }], groups: [] }]
     },
     filters: [], customColumns: []
-  });
-  assert.equal(result.total, 0);
-  assert.match(calls[0].sql, /WHERE false AND \(\(/);
-  assert.deepEqual(calls[0].values, [userId, 'Иван', '@example']);
+  }), { status: 403 });
+  assert.equal(calls.length, 0, 'manager contact PII must be denied before any generic query');
 });
 
 test('agent contact record scope resolves identity roots and versioned contact points', async () => {
