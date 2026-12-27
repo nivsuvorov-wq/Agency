@@ -41,6 +41,61 @@ Use the repository's permitted merge method, pass the reviewed head SHA as an ex
 
 This delegation supersedes prior generic wording that required separate owner approval for each merge. It does not override task scope, explicit deferrals, acceptance gates, security constraints, or any separate restriction on tests, migrations, deployment, data access, branch deletion or history rewriting.
 
+## Engineering Operating Standard — owner-approved 2026-12-27
+
+This standard is binding for all subsequent KOS work. It optimizes elapsed time and cost per accepted user-facing capability; it does not relax correctness, security, privacy, data-integrity or release gates.
+
+### 1. Work decomposition and parallelism
+
+- The primary unit of delivery is one vertical user journey spanning the relevant UI → BFF/API → domain/Event Core → repository/database → audit/event trail → acceptance boundary.
+- Prefer 2–3 genuinely independent workstreams in parallel. Maximum concurrency is 5 only when file ownership, contracts and integration boundaries are demonstrably independent. Do not start parallel work merely to fill a quota.
+- One integrator owns task selection, contract reconciliation, integration, evidence and Release Control updates. Do not claim independent agents unless separate execution capacity actually exists.
+- Define file ownership and interface contracts before parallel implementation. Never allow concurrent writers to modify the same files.
+
+### 2. Branch and PR discipline
+
+- One functional vertical slice normally uses one branch and one PR, containing its related application, contract, test and necessary documentation changes.
+- Do not create a branch or PR per file, test, or tiny implementation step. Extend the existing active candidate when the change belongs to the same slice and ownership boundary.
+- Before creating a branch, reconcile the active Release Control item and existing open PRs/branches for overlapping scope. Reuse a suitable active branch; create a new branch only for a distinct, independently reviewable slice.
+- Keep PRs reviewable and bounded. Do not combine unrelated features merely to reduce PR count.
+
+### 3. Risk-based CI and test selection
+
+- **L0 — every change:** syntax, formatting/lint/type/schema checks where configured, changed-contract checks and the narrowest relevant unit tests.
+- **L1 — every functional PR:** affected component unit/integration tests, authorization and privacy-negative cases, and directly adjacent contract tests.
+- **L2 — by impact:** run the required integration path for changed boundaries (for example BFF/Event Core, disposable PostgreSQL, browser/Chromium, or supported runtime matrix). Select it from an explicit change-impact map; do not run unrelated stacks by habit.
+- **L3 — before release/pilot decisions:** broad regression, security/privacy, recovery/restore, operational readiness and the agreed end-to-end pilot acceptance set.
+- Security, authentication, authorization, privacy, migrations and data-integrity changes always retain their relevant negative and integration tests. Risk-based selection is not permission to skip, weaken, quarantine or relabel a failing test.
+- Do not rerun an unchanged failing workflow without a new code SHA or concrete infrastructure/transient-failure evidence. Never manually dispatch or rerun Actions where the existing safety boundary prohibits it.
+
+### 4. Automated CI failure diagnostics
+
+For each relevant failed run, produce one compact diagnostic record containing: tested commit SHA; workflow/job; failing test IDs/names; source/test file and line where available; assertion/error and stack trace; command/runtime; and comparison with the latest valid baseline for the same workflow, job and runtime.
+
+Classify each failure as **new**, **pre-existing**, **resolved**, **infrastructure/transient**, or **unclassified**. Compare exact failing test identities and relevant baseline SHA; do not call a failure unrelated based only on its subsystem name or changed-file intuition. Preserve unclassified failures as blockers to the claims they affect. Avoid repeatedly downloading full logs when a cached diagnostic for the same run/SHA is already complete.
+
+### 5. Documentation and evidence
+
+- This Release Control remains the sole source for active work order, status, blockers, decisions and next action.
+- Keep normative technical behavior in the relevant contract documents and verified execution evidence in the existing evidence register/Release Control.
+- Do not create parallel plans, duplicate status summaries or new process documents for information that belongs in these canonical locations. Historical archives remain traceability-only.
+- Update only the affected canonical record when a decision, implementation state or evidence changes; do not repeat broad audits or rewrite unrelated documentation.
+
+### 6. Delivery metrics and cost baseline
+
+Track these measures per completed vertical slice:
+- **Lead time:** elapsed time from the slice becoming the selected active implementation item to merge plus completion of its applicable acceptance gates.
+- **Rework rate:** share of completed slices requiring a corrective implementation cycle after their first integrated acceptance attempt; record the cause.
+- **First-pass acceptance rate:** completed slices passing all applicable L0–L2 gates on their first integrated acceptance attempt, divided by all completed slices in the measurement window.
+- **Cost per accepted slice:** model tokens when usage data is available, CI billable minutes, and elapsed engineering/tool time. Record unavailable components as unavailable; do not fabricate estimates or infer token usage from message count.
+- Establish the initial baseline from the next three completed vertical slices. Do not backfill historical metrics without source evidence. Use the measures to remove waste, not to justify weakening quality gates.
+
+### 7. Quality and release invariants
+
+No optimization overrides exact-SHA review, fail-closed authorization, independent repository/resource scope, privacy minimization, immutable audit requirements, disposable-database boundaries, or the existing restrictions on production access, migrations, deployment, Actions reruns and history/branch deletion. A slice is complete only when its user-facing outcome and applicable evidence are both present.
+
+---
+
 ## 1. Product objective
 
 Deliver one operational system for a single real-estate agency covering the complete buyer journey:
