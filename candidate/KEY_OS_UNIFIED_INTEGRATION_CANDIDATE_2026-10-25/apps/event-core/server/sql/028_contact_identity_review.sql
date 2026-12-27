@@ -174,19 +174,25 @@ BEGIN
       RAISE EXCEPTION 'contact_identity_review_not_open' USING ERRCODE='23514';
     END IF;
     IF NOT EXISTS (
-      SELECT 1 FROM key_contact_identity_review_cases r
-       WHERE r.id=NEW.review_case_id AND
-         (r.provisional_contact_id=NEW.source_contact_id OR EXISTS (
-           SELECT 1 FROM key_contact_identity_review_candidates c
-            WHERE c.review_case_id=r.id AND c.candidate_contact_id=NEW.source_contact_id
-         ))
+      SELECT 1 FROM (
+        SELECT r.provisional_contact_id AS contact_id
+          FROM key_contact_identity_review_cases r WHERE r.id=NEW.review_case_id
+        UNION
+        SELECT c.candidate_contact_id
+          FROM key_contact_identity_review_candidates c WHERE c.review_case_id=NEW.review_case_id
+      ) participants
+      JOIN key_contact_identity_roots roots ON roots.id=participants.contact_id
+      WHERE roots.root_id=NEW.source_contact_id
     ) OR NOT EXISTS (
-      SELECT 1 FROM key_contact_identity_review_cases r
-       WHERE r.id=NEW.review_case_id AND
-         (r.provisional_contact_id=NEW.target_contact_id OR EXISTS (
-           SELECT 1 FROM key_contact_identity_review_candidates c
-            WHERE c.review_case_id=r.id AND c.candidate_contact_id=NEW.target_contact_id
-         ))
+      SELECT 1 FROM (
+        SELECT r.provisional_contact_id AS contact_id
+          FROM key_contact_identity_review_cases r WHERE r.id=NEW.review_case_id
+        UNION
+        SELECT c.candidate_contact_id
+          FROM key_contact_identity_review_candidates c WHERE c.review_case_id=NEW.review_case_id
+      ) participants
+      JOIN key_contact_identity_roots roots ON roots.id=participants.contact_id
+      WHERE roots.root_id=NEW.target_contact_id
     ) THEN
       RAISE EXCEPTION 'contact_identity_merge_participant_required' USING ERRCODE='23514';
     END IF;
@@ -326,6 +332,10 @@ BEGIN
     END IF;
   ELSIF OLD.merged_into_contact_id IS DISTINCT FROM NEW.merged_into_contact_id THEN
     RAISE EXCEPTION 'contact_identity_merge_transition_invalid' USING ERRCODE='23514';
+  ELSIF OLD.merged_at IS DISTINCT FROM NEW.merged_at
+     OR OLD.merged_by IS DISTINCT FROM NEW.merged_by
+     OR OLD.active_merge_event_id IS DISTINCT FROM NEW.active_merge_event_id THEN
+    RAISE EXCEPTION 'contact_identity_merge_metadata_immutable' USING ERRCODE='23514';
   END IF;
   RETURN NEW;
 END;
