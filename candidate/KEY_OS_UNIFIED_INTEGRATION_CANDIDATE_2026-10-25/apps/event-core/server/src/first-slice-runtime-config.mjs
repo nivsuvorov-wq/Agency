@@ -135,8 +135,13 @@ export function createBffClientKeyResolver({ secret, now = () => Date.now() } = 
     const timestamp = headers['x-key-os-client-timestamp'];
     const signature = headers['x-key-os-client-signature'];
     const supplied = [address, timestamp, signature].some(value => value !== undefined);
-    if (!supplied) return resolveSocketClientKey(request);
     const peer = request.remoteAddress;
+    if (!supplied) {
+      if (secret && !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer)) {
+        throw new TypeError('bff_client_identity_peer_rejected');
+      }
+      return resolveSocketClientKey(request);
+    }
     if (!secret || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer)) {
       throw new TypeError('bff_client_identity_peer_rejected');
     }
