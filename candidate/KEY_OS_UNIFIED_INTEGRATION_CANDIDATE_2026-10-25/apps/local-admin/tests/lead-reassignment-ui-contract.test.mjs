@@ -67,3 +67,35 @@ test('reassignment retry keeps its idempotency key until form input changes', ()
   assert.match(appSource, /state\.requestId \|\| \(state\.requestId = crypto\.randomUUID\(\)\)/);
   assert.match(appSource, /event\.target\.form\?\.id === 'crmReassignmentForm'\) crmState\.reassignment\.requestId = null/);
 });
+
+test('manager workload loader is manager-only and ignores stale responses', () => {
+  const loader = sourceBetween('async function loadManagerWorkload', 'async function loadBuyerMatching');
+  assert.match(loader, /crmState\\.user\\?\\.role !== 'manager'/);
+  assert.match(loader, /crmRequest\\('\\/api\\/crm\\/workload'\\)/);
+  assert.match(loader, /requestSequence = \\+\\+state\\.requestSequence/);
+  assert.match(loader, /state\\.requestSequence !== requestSequence/);
+  assert.match(loader, /crmState\\.user\\?\\.role === 'manager'/);
+});
+
+test('manager workload panel renders aggregate counts without task-level details', () => {
+  const renderer = sourceBetween('function renderCrmWorkspace() {', 'const CRM_CATALOG_LABELS');
+  const workloadStart = renderer.indexOf('const workloadPanel = manager');
+  const workloadEnd = renderer.indexOf('root.innerHTML', workloadStart);
+  assert.notEqual(workloadStart, -1);
+  assert.notEqual(workloadEnd, -1);
+  const workloadMarkup = renderer.slice(workloadStart, workloadEnd);
+  assert.match(workloadMarkup, /workloadSummary\\.unassignedLeads/);
+  assert.match(workloadMarkup, /workloadSummary\\.inactiveOwnerLeads/);
+  assert.match(workloadMarkup, /agent\\.openTasks/);
+  assert.match(workloadMarkup, /agent\\.overdueTasks/);
+  assert.match(workloadMarkup, /agent\\.dueTodayTasks/);
+  assert.match(workloadMarkup, /workloadSummary\\.openTasksForInactiveOwners/);
+  assert.doesNotMatch(workloadMarkup, /task\\.(?:id|title|description)/);
+});
+
+test('workspace bootstrap loads workload for managers and invalidates it for agents', () => {
+  const bootstrap = sourceBetween('async function loadCrmWorkspace()', "window.addEventListener('keyos:authenticated'");
+  assert.match(bootstrap, /await loadManagerWorkload\\(\\{ render: false \\}\\)/);
+  assert.match(bootstrap, /crmState\\.workload\\.requestSequence \\+= 1/);
+  assert.match(bootstrap, /crmState\\.workload\\.summary = null/);
+});
