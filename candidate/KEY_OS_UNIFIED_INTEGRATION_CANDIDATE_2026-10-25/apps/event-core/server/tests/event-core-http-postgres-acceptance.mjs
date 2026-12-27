@@ -480,6 +480,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       headers: { cookie: managerSession.cookie }
     });
     assert.equal(workloadQueryDenied.status, 400, 'workload endpoint accepts no client-controlled query');
+    await pool.query("UPDATE key_tasks SET status='completed' WHERE id=ANY($1::uuid[])", [workloadTaskFixtures.map(fixture => fixture.id)]);
 
 
     const startStatus = await postJson(
