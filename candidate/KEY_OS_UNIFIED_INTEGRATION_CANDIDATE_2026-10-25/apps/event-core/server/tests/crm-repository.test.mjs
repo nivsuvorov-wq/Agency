@@ -437,7 +437,7 @@ test('lead relation read keeps D-07 agent scope and excludes task summaries from
   assert.equal(managerItem.contact_phone, null);
   assert.equal(managerItem.contact_email, null);
   assert.deepEqual(managerItem.tasks, []);
-  assert.match(managerCalls[0].sql, /WHERE l\.lead_id=\$1::uuid AND \(\$3='manager' OR l\.responsible_user_id=\$2::uuid\)/);
+  assert.match(managerCalls[0].sql, /WHERE l\.lead_id=\$1::uuid\s+AND \(\$3='manager' OR l\.responsible_user_id=\$2::uuid\)/);
   assert.match(managerCalls[0].sql, /WHERE t\.lead_id=l\.lead_id AND \$3='agent' AND \(t\.assigned_to=\$2::uuid OR l\.responsible_user_id=\$2::uuid\)/);
   assert.doesNotMatch(managerCalls[0].sql, /\$3='manager' OR t\.assigned_to/);
   assert.match(managerCalls[0].sql, /key_contact_identity_roots roots/);
