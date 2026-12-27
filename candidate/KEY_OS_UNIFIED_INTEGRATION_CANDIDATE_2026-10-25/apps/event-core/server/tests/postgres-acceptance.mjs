@@ -10,6 +10,7 @@ import { assertEmployeeFirstLoginChromiumAcceptance } from './employee-first-log
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
+import { assertBuyerMatchingSchema, assertBuyerMatchingV2Migration } from './buyer-matching-v2-postgres-assertions.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
@@ -2133,6 +2134,9 @@ try {
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  const buyerMatchingSchema = await assertBuyerMatchingSchema(client);
+  const buyerMatching = await assertBuyerMatchingV2Migration(client);
+  console.log('PASS: Buyer Matching schema and SQL/JS parity, source observations and shortlist availability guards', buyerMatchingSchema, buyerMatching);
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
   await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
   await assertPhoneUniqueness();
