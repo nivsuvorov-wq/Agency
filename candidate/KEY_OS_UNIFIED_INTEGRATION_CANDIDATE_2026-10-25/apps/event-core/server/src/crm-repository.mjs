@@ -414,6 +414,7 @@ export function createCrmRepository(pool) {
                 activity.task_status, activity.occurred_at, activity.actor_name
          FROM (
            SELECT
+             a.id AS sort_id,
              'audit:' || a.id::text AS event_id,
              a.event_type,
              CASE a.event_type
@@ -460,7 +461,7 @@ export function createCrmRepository(pool) {
              AND a.entity_id=$1::uuid
            ))
          ) AS activity
-         ORDER BY activity.occurred_at DESC, activity.event_id DESC
+         ORDER BY activity.occurred_at DESC, activity.sort_id DESC
          LIMIT $2`,
         [id, limit]
       );
