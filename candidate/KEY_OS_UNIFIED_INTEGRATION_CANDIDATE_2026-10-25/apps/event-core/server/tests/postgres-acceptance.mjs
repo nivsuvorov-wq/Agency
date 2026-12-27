@@ -51,6 +51,7 @@ const client = new Client({
 });
 const root = `keyos_it_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
 const freshSchema = `${root}_fresh`;
+const buyerMatchingSchemaName = `${root}_buyer_matching`;
 const legacySchema = `${root}_legacy`;
 const duplicateSchema = `${root}_dupes`;
 const phoneCollisionSchema = `${root}_phone_collisions`;
@@ -2139,6 +2140,12 @@ try {
   console.log('PASS: Buyer Matching schema and SQL/JS parity on disposable PostgreSQL 16', { schema: buyerMatchingSchema, parity: buyerMatchingParity });
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
   await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
+  // Run the full Buyer Matching repository/SQL parity fixture in its own disposable schema.
+  await createSchema(buyerMatchingSchemaName);
+  const buyerMatchingParity = await assertBuyerMatchingV2Migration(client);
+  const buyerMatchingIsolatedSchema = await assertBuyerMatchingSchema(client);
+  console.log('PASS: Buyer Matching isolated PostgreSQL 16 schema and SQL/JS parity', { schema: buyerMatchingIsolatedSchema, parity: buyerMatchingParity });
+  await client.query(`SET search_path TO "${freshSchema}", public`);
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
