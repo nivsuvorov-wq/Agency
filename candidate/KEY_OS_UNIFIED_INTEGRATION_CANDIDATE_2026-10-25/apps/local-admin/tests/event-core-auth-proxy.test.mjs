@@ -135,6 +135,13 @@ test('CRM GET routes forward session cookie and only approved query parameters',
   assert.equal(calls[0].options.body, undefined);
   assert.equal(calls[0].options.headers.origin, 'https://crm.local');
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/leads?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+
+  const workload = await proxy({ method: 'GET', url: '/api/crm/workload', headers: { cookie: sessionCookie } });
+  assert.equal(workload.status, 200);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787/api/crm/workload');
+  assert.equal(calls[1].options.headers.cookie, sessionCookie);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/workload?limit=1', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/workload', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken } })).status, 405);
 });
 
 test('CRM mutations require session cookie and in-memory CSRF token', async () => {
