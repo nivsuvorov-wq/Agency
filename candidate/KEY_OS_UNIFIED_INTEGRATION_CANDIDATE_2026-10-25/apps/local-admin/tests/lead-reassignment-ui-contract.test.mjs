@@ -99,3 +99,10 @@ test('workspace bootstrap loads workload for managers and invalidates it for age
   assert.ok(bootstrap.includes('crmState.workload.requestSequence += 1'));
   assert.ok(bootstrap.includes('crmState.workload.summary = null'));
 });
+
+test('logout invalidates pending manager workload and clears aggregate data', () => {
+  const clickHandler = sourceBetween("document.addEventListener('click', async event => {", 'const identityRefresh');
+  assert.ok(clickHandler.includes('crmState.workload.requestSequence += 1'));
+  assert.ok(clickHandler.includes('crmState.workload.summary = null'));
+  assert.ok(clickHandler.includes('crmState.workload.loading = false'));
+});
