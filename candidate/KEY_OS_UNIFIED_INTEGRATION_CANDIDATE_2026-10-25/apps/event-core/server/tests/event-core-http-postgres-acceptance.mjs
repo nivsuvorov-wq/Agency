@@ -470,14 +470,14 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       nextTask: { ...interactionPayload.nextTask, title: 'HTTP handoff acceptance follow-up' }
     };
     const handoffCreated = await postJson(
-      baseUrl, \`/api/crm/leads/\${assignedLeadId}/interactions\`, handoffInteraction,
+      baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, handoffInteraction,
       { cookie: agentSession.cookie, csrf: agentSession.csrf }
     );
     assert.equal(handoffCreated.response.status, 201);
     const handoffTaskId = handoffCreated.payload?.item?.taskId;
     assert.ok(handoffTaskId);
 
-    const previewResponse = await fetch(baseUrl + \`/api/crm/leads/\${assignedLeadId}/assignment\`, {
+    const previewResponse = await fetch(baseUrl + `/api/crm/leads/${assignedLeadId}/assignment`, {
       headers: { cookie: managerSession.cookie }
     });
     assert.equal(previewResponse.status, 200);
@@ -504,7 +504,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       }]
     };
     const incompleteHandoff = await postJson(
-      baseUrl, \`/api/crm/leads/\${assignedLeadId}/assignment\`,
+      baseUrl, `/api/crm/leads/${assignedLeadId}/assignment`,
       { ...handoffCommand, requestId: handoffCommand.requestId + '-incomplete', taskHandoffs: [] },
       { cookie: managerSession.cookie, csrf: managerSession.csrf }
     );
@@ -512,7 +512,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(incompleteHandoff.payload?.error, 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
 
     const handoff = await postJson(
-      baseUrl, \`/api/crm/leads/\${assignedLeadId}/assignment\`, handoffCommand,
+      baseUrl, `/api/crm/leads/${assignedLeadId}/assignment`, handoffCommand,
       { cookie: managerSession.cookie, csrf: managerSession.csrf }
     );
     assert.equal(handoff.response.status, 201);
@@ -520,17 +520,17 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.equal(handoff.payload?.item?.leadVersion, 2);
 
     const replayHandoff = await postJson(
-      baseUrl, \`/api/crm/leads/\${assignedLeadId}/assignment\`, handoffCommand,
+      baseUrl, `/api/crm/leads/${assignedLeadId}/assignment`, handoffCommand,
       { cookie: managerSession.cookie, csrf: managerSession.csrf }
     );
     assert.equal(replayHandoff.response.status, 200);
     assert.equal(replayHandoff.payload?.item?.duplicate, true);
 
-    const oldOwnerLead = await fetch(baseUrl + \`/api/crm/leads/\${assignedLeadId}\`, {
+    const oldOwnerLead = await fetch(baseUrl + `/api/crm/leads/${assignedLeadId}`, {
       headers: { cookie: agentSession.cookie }
     });
     assert.equal(oldOwnerLead.status, 404);
-    const newOwnerLead = await fetch(baseUrl + \`/api/crm/leads/\${assignedLeadId}\`, {
+    const newOwnerLead = await fetch(baseUrl + `/api/crm/leads/${assignedLeadId}`, {
       headers: { cookie: otherAgentSession.cookie }
     });
     assert.equal(newOwnerLead.status, 200);
