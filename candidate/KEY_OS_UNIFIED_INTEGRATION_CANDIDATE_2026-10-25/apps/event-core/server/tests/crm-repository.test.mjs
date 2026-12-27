@@ -393,23 +393,27 @@ test('CRM command rejects malformed resource UUIDs before opening a database con
 });
 
 
-test('manager lead timeline read is scoped to one lead and bounded by limit', async () => {
+test('manager lead activity projection is scoped and allowlists event families and fields', async () => {
   const calls = [];
   const pool = {
     async query(sql, values) {
       calls.push({ sql: String(sql), values });
-      return { rows: [{ id: 'interaction-1', channel: 'phone', direction: 'outbound', outcome: 'connected' }] };
+      return { rows: [{ event_id: 'audit:1', event_type: 'interaction.recorded', title: 'Взаимодействие зафиксировано', channel: 'phone', direction: 'outbound', outcome: 'connected', task_status: null, actor_name: 'Manager' }] };
     }
   };
   const repository = createCrmRepository(pool);
   const manager = { userId: 'c8b0d1e2-1234-4234-9234-123456789abc', role: 'manager', active: true };
   const items = await repository.listLeadInteractionsForManager(manager, 'b8b0d1e2-1234-4234-9234-123456789abc', { limit: 25 });
   assert.equal(items.length, 1);
-  assert.equal(Object.hasOwn(items[0], 'notes'), false, 'free-text interaction notes remain write-only pending content/retention policy');
+  assert.deepEqual(Object.keys(items[0]).sort(), ['actor_name', 'channel', 'direction', 'event_id', 'event_type', 'occurred_at', 'outcome', 'task_status', 'title']);
+  assert.equal(Object.hasOwn(items[0], 'notes'), false);
   assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
-  assert.doesNotMatch(calls[0].sql, /i\.notes/);
-  assert.match(calls[0].sql, /WHERE i\.lead_id=\$1::uuid/);
-  assert.match(calls[0].sql, /ORDER BY i\.occurred_at DESC, i\.id DESC/);
+  assert.doesNotMatch(calls[0].sql, /i\\.notes|u\\.email|after_state->>?'(?:notes|title|description)'/);
+  assert.match(calls[0].sql, /key_audit_events/);
+  for (const event of ['interaction.recorded','task.created','task.reassigned','task.status_changed','lead.assigned','lead.reassigned']) {
+    assert.ok(calls[0].sql.includes(event), 'query includes '+event);
+  }
+  assert.match(calls[0].sql, /ORDER BY activity\\.occurred_at DESC, activity\\.event_id DESC/);
   await assert.rejects(
     repository.listLeadInteractionsForManager({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
     error => error.status === 403
