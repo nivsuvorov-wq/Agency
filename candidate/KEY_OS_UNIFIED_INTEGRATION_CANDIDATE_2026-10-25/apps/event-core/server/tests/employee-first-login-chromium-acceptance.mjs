@@ -622,7 +622,9 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   );
   await form.locator('button[type="submit"]').click();
   let response = await responsePromise;
-  assert.ok(response.status() >= 200 && response.status() < 300, 'manager must create a developer through the catalog UI');
+  const responseBody = await response.text();
+  assert.ok(response.status() >= 200 && response.status() < 300,
+    'manager must create a developer through the catalog UI; HTTP ' + response.status() + '; response=' + responseBody.slice(0, 2000));
 
   const developer = await client.query(
     'SELECT id,created_by,status FROM key_developers WHERE name=$1',
