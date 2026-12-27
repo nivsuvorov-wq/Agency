@@ -225,13 +225,37 @@ BEGIN
     END IF;
     IF EXISTS (
       SELECT 1 FROM key_contact_merge_events e
+      JOIN key_contacts source ON source.id=e.source_contact_id
        WHERE e.review_case_id=NEW.id AND e.action='merged'
          AND (e.actor_id<>NEW.resolved_by
            OR e.request_id<>NEW.resolution_request_id
            OR e.request_hash<>selected_event.request_hash
-           OR e.target_contact_id<>NEW.survivor_contact_id)
+           OR e.target_contact_id<>NEW.survivor_contact_id
+           OR source.active_merge_event_id IS DISTINCT FROM e.id
+           OR source.merged_into_contact_id IS DISTINCT FROM e.target_contact_id)
     ) THEN
       RAISE EXCEPTION 'contact_identity_review_merge_command_inconsistent' USING ERRCODE='23514';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM (
+        SELECT DISTINCT roots.root_id
+          FROM (
+            SELECT r.provisional_contact_id AS contact_id
+              FROM key_contact_identity_review_cases r WHERE r.id=NEW.id
+            UNION
+            SELECT c.candidate_contact_id
+              FROM key_contact_identity_review_candidates c WHERE c.review_case_id=NEW.id
+          ) participants
+          JOIN key_contact_identity_roots roots ON roots.id=participants.contact_id
+      ) participant_roots
+      WHERE participant_roots.root_id<>NEW.survivor_contact_id
+        AND NOT EXISTS (
+          SELECT 1 FROM key_contact_merge_events e
+           WHERE e.review_case_id=NEW.id AND e.action='merged'
+             AND e.source_contact_id=participant_roots.root_id
+        )
+    ) THEN
+      RAISE EXCEPTION 'contact_identity_review_participants_not_fully_merged' USING ERRCODE='23514';
     END IF;
   ELSIF OLD.status='merged' AND NEW.status='open' THEN
     IF NEW.resolved_by IS NOT NULL OR NEW.resolved_at IS NOT NULL
