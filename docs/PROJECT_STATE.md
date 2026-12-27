@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (PR #259 manager activity read merged to `main` at `36d6b9c3016d32cc7ac46653758e68f341be920b`; PR #252 contact identity convergence remains merged at `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`; D-09A approved, broader D-09 remains partially open; MVP-05 remains sole ACTIVE workstream). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (PR #259 manager activity read merged to `main` at `36d6b9c3016d32cc7ac46653758e68f341be920b`; PR #252 contact identity convergence remains merged at `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`; D-09A approved, broader D-09 remains partially open; MVP-05 remains sole ACTIVE workstream; PR #261 is the current DRAFT candidate for the assignment-preview action mismatch). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
