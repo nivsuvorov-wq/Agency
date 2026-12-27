@@ -309,6 +309,8 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
   const retainedTaskRecipient = form.locator('select[name="taskRecipient_' + retainedTask.rows[0].id + '"]');
   await taskRecipient.waitFor({ state: 'visible', timeout: 20000 });
   await retainedTaskRecipient.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await form.locator('select[name^="taskRecipient_"]').count(), 2,
+    'preview must render exactly one recipient selector for each open task');
   assert.equal(await form.locator('select[name="targetAgentId"] option[value="' + newAgentId + '"]').count(), 1,
     'manager reassignment UI must offer the active target agent');
   for (const recipient of [taskRecipient, retainedTaskRecipient]) {
