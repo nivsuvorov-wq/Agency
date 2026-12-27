@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCrmHttpHandler, createAuthenticatedCrmHttpHandler } from '../src/crm-http.mjs';
+import { createFirstSliceActionAuthorizer } from '../src/authz.mjs';
 
 const agentId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const otherId = 'c8b0d1e2-1234-4234-9234-123456789abc';
@@ -21,7 +22,7 @@ function harness(overrides = {}) {
     ...overrides.leadRepository
   };
   const contactRepository = {
-    async getContactForAssignedLead(p, id) { calls.push(['contact-get', p.userId, id]); return id === leadId ? { id, name: 'Client' } : null; },
+    async getContactForAssignedLead(p, id) { calls.push(['contact-get', p.userId, id]); return id === contactId ? { id, name: 'Client' } : null; },
     ...overrides.contactRepository
   };
   const taskRepository = {
@@ -34,7 +35,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency', 'contact.read.via_assigned_lead', 'task.read.visible'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -156,11 +157,70 @@ test('manager workload requires both manager actions before returning aggregate 
 
 test('contact detail is delegated to the contact-scoped repository; listing/search remains disabled', async () => {
   const { handler, calls } = harness();
-  const response = await handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` });
+  const response = await handler({ method: 'GET', url: `/api/crm/contacts/${contactId}` });
   assert.equal(response.status, 200);
-  assert.deepEqual(calls.at(-1), ['contact-get', agentId, leadId]);
+  assert.deepEqual(calls.at(-1), ['contact-get', agentId, contactId]);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts' })).status, 404);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts/not-a-uuid' })).status, 400);
+});
+
+test('contact and task reads require their approved D-05 actions before scoped repository access', async () => {
+  const sequence = [];
+  const allowed = harness({
+    authorizeAction: async (p, action, resource) => {
+      sequence.push(['action', p.role, action, resource]);
+      return true;
+    },
+    contactRepository: {
+      async getContactForAssignedLead(_p, id) { sequence.push(['contact-repository', id]); return { id }; }
+    },
+    taskRepository: {
+      async listAssignedTasks() { sequence.push(['task-list-repository']); return []; },
+      async getAssignedTask(_p, id) { sequence.push(['task-detail-repository', id]); return { id }; }
+    }
+  });
+  assert.equal((await allowed.handler({ method: 'GET', url: `/api/crm/contacts/${contactId}` })).status, 200);
+  assert.equal((await allowed.handler({ method: 'GET', url: '/api/crm/tasks' })).status, 200);
+  assert.equal((await allowed.handler({ method: 'GET', url: `/api/crm/tasks/${taskId}` })).status, 200);
+  assert.deepEqual(sequence, [
+    ['action', 'agent', 'contact.read.via_assigned_lead', { resourceType: 'contact', resourceId: contactId }],
+    ['contact-repository', contactId],
+    ['action', 'agent', 'task.read.visible', undefined],
+    ['task-list-repository'],
+    ['action', 'agent', 'task.read.visible', { resourceType: 'task', resourceId: taskId }],
+    ['task-detail-repository', taskId]
+  ]);
+
+  for (const authorizeAction of [null, async () => false, async () => { throw new Error('policy_unavailable'); }]) {
+    let repositoryCalls = 0;
+    const denied = harness({
+      authorizeAction,
+      contactRepository: { async getContactForAssignedLead() { repositoryCalls++; throw new Error('must_not_read'); } },
+      taskRepository: {
+        async listAssignedTasks() { repositoryCalls++; throw new Error('must_not_read'); },
+        async getAssignedTask() { repositoryCalls++; throw new Error('must_not_read'); }
+      }
+    });
+    assert.equal((await denied.handler({ method: 'GET', url: `/api/crm/contacts/${contactId}` })).status, 403);
+    assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/tasks' })).status, 403);
+    assert.equal((await denied.handler({ method: 'GET', url: `/api/crm/tasks/${taskId}` })).status, 403);
+    assert.equal(repositoryCalls, 0);
+  }
+
+  let managerRepositoryCalls = 0;
+  const manager = harness({
+    resolvePrincipal: async () => ({ ...principal, role: 'manager' }),
+    authorizeAction: createFirstSliceActionAuthorizer(),
+    contactRepository: { async getContactForAssignedLead() { managerRepositoryCalls++; throw new Error('must_not_read'); } },
+    taskRepository: {
+      async listAssignedTasks() { managerRepositoryCalls++; throw new Error('must_not_read'); },
+      async getAssignedTask() { managerRepositoryCalls++; throw new Error('must_not_read'); }
+    }
+  });
+  assert.equal((await manager.handler({ method: 'GET', url: `/api/crm/contacts/${contactId}` })).status, 403);
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/tasks' })).status, 403);
+  assert.equal((await manager.handler({ method: 'GET', url: `/api/crm/tasks/${taskId}` })).status, 403);
+  assert.equal(managerRepositoryCalls, 0);
 });
 
 test('status mutation fails closed when host CSRF/Origin guard is not configured or rejects the request', async () => {
