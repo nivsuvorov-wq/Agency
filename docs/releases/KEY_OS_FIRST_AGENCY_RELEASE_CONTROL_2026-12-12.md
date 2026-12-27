@@ -219,6 +219,17 @@ Normal GitHub squash merge succeeded; post-merge verification confirms `main` is
 Product remains INTERNAL_ONLY / NOT_PRODUCTION_READY. No production DB/data, shared migrations or deployment. |
 
 
+
+PR #273 (`test/mvp05-http-lead-handoff-acceptance-2026-12-27`) is MERGED by squash into `main` at `a95853af5a187792637b147f87b8c1d85894c08d` from exact validated head `6574d95f813f3a62c15740271e770c77401a5281`. Test-only: adds HTTP + PostgreSQL 16 acceptance for manager reassignment with an exact open-task handoff set. It verifies preview versions, rejection of incomplete handoff without partial mutation, atomic lead/task transfer to another active agent, former-owner scope revocation, new-owner visibility, idempotent replay, persisted assignment versions and both audit events. No application source or schema changed.
+
+Focused evidence on validated code head:
+- Source Tree run `52160564115`: Event Core PostgreSQL 16 acceptance PASS on Node 22.23.4, 24 and 26; all three logs include the new HTTP handoff acceptance PASS. Node 22.23.4 also ran the existing Chromium first-agency journey and all existing browser scenarios passed; that browser suite does not yet exercise the reassignment handoff UI itself.
+- Native Argon2id and opaque session resolver jobs PASS across the tested Node versions.
+- Broad Source Tree and Local Admin PostgreSQL jobs remain RED on inherited Local Admin source-marker/Finance/Marketing contracts and deferred Event Core domains outside this PR's single changed test file. Preserve these failures; do not weaken or skip tests.
+- Normal GitHub squash merge succeeded; post-merge verification confirms `main` is exactly `a95853af5a187792637b147f87b8c1d85894c08d`. No manual Actions dispatch/rerun or required-check bypass.
+
+Next active action: add Chromium acceptance for the existing manager reassignment UI using a lead with an open task; verify the previewed exact task set, explicit task recipient selection, committed lead/task ownership, assignment versions, audit events and former-owner visibility revocation. Keep this as the next MVP-05 vertical slice; do not reopen unrelated legacy CI failures or deferred Finance/calendar/deal/marketing scope.
+
 ## 3C. Historical inventory workstream — paused / superseded
 
 **State:** `PAUSED / NOT CURRENT WORK ORDER`.
