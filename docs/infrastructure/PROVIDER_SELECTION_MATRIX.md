@@ -1,15 +1,19 @@
 # KEY OS — Provider Selection Matrix
 
-**Status:** Railway is the owner's preferred platform candidate; technical, legal and commercial acceptance remain open.  
-**Date:** 2026-11-01.
+**Status:** Railway is approved only for isolated synthetic-data staging. Production provider selection and technical, legal and commercial acceptance remain open.  
+**Status updated:** 2026-12-28. **Public provider documentation reviewed:** 2026-11-01.
 
 ## 1. Selection rule
 
 Do not choose from headline price alone. The selected platform must support the actual Event Core runtime, secure identity/session boundaries, tested recovery, data export and legal requirements. A/B failure domains and C backup credentials must remain independent. A Railway region or Railway-managed HA cluster alone does not provide provider-level independence.
 
-## 2. Preferred candidate: Railway
+## 2. Staging candidate: Railway (synthetic data only)
 
-Owner preference: Railway.
+**Owner approval — 2026-12-28:** Railway may be used for an isolated non-production staging proof of concept with synthetic data only. This is not a production-provider selection.
+
+**Cost boundary:** no paid plan, paid resource, subscription or billable usage is authorized. Stop before any charge and obtain separate explicit cost approval.
+
+**Data boundary:** do not place real client, employee, contact, lead, deal, financial, identity or other personal/confidential data in this staging environment. Use staging-only secrets and synthetic fixtures; never use production credentials or production databases.
 
 Official public documentation reviewed 2026-11-01:
 
