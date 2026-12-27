@@ -1,3 +1,12 @@
+const RATE_LIMIT_REQUIRED = [
+  'KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET',
+  'KEY_OS_LOGIN_RATE_WINDOW_SECONDS',
+  'KEY_OS_LOGIN_RATE_MAX_ATTEMPTS',
+  'KEY_OS_LOGIN_RATE_BLOCK_SECONDS',
+  'KEY_OS_LOGIN_RATE_RETENTION_SECONDS',
+  'KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE',
+];
+
 const REQUIRED = [
   'KEY_OS_ALLOWED_ORIGINS',
   'KEY_OS_ARGON2_MEMORY_COST_KIB',
@@ -5,12 +14,7 @@ const REQUIRED = [
   'KEY_OS_ARGON2_PARALLELISM',
   'KEY_OS_ARGON2_HASH_LENGTH',
   'KEY_OS_ARGON2_SALT_LENGTH',
-  'KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET',
-  'KEY_OS_LOGIN_RATE_WINDOW_SECONDS',
-  'KEY_OS_LOGIN_RATE_MAX_ATTEMPTS',
-  'KEY_OS_LOGIN_RATE_BLOCK_SECONDS',
-  'KEY_OS_LOGIN_RATE_RETENTION_SECONDS',
-  'KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE',
+  ...RATE_LIMIT_REQUIRED,
   'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS',
   'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS',
   'KEY_OS_LOGIN_MAX_BODY_BYTES',
@@ -32,6 +36,34 @@ function positiveInteger(env, key, { min = 1, max = Number.MAX_SAFE_INTEGER } = 
     throw new TypeError('invalid_runtime_config:' + key);
   }
   return value;
+}
+
+/**
+ * Reads only the shared login-limiter policy. The one-shot maintenance command
+ * uses this parser without requiring unrelated Argon2, Origin or session settings.
+ * No rate-limit security values are defaulted.
+ */
+export function readLoginRateLimitPolicy(env = process.env) {
+  if (!env || typeof env !== 'object') throw new TypeError('runtime_environment_required');
+  for (const key of RATE_LIMIT_REQUIRED) requiredString(env, key);
+
+  const hmacSecret = requiredString(env, 'KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET');
+  if (Buffer.byteLength(hmacSecret, 'utf8') < 32) {
+    throw new TypeError('invalid_runtime_config:KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET');
+  }
+
+  const policy = Object.freeze({
+    hmacSecret,
+    windowSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_WINDOW_SECONDS', { max: 86400 }),
+    maxAttempts: positiveInteger(env, 'KEY_OS_LOGIN_RATE_MAX_ATTEMPTS', { max: 1000 }),
+    blockSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_BLOCK_SECONDS', { max: 604800 }),
+    retentionSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_RETENTION_SECONDS', { min: 2, max: 2592000 }),
+    pruneBatchSize: positiveInteger(env, 'KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE', { max: 10000 })
+  });
+  if (policy.retentionSeconds <= policy.windowSeconds + policy.blockSeconds) {
+    throw new TypeError('invalid_runtime_config:KEY_OS_LOGIN_RATE_RETENTION_SECONDS');
+  }
+  return policy;
 }
 
 /**
@@ -59,11 +91,6 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
     throw new TypeError('invalid_runtime_config:KEY_OS_ALLOWED_ORIGINS');
   }
 
-  const hmacSecret = requiredString(env, 'KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET');
-  if (Buffer.byteLength(hmacSecret, 'utf8') < 32) {
-    throw new TypeError('invalid_runtime_config:KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET');
-  }
-
   const argon2Parameters = Object.freeze({
     memoryCostKiB: positiveInteger(env, 'KEY_OS_ARGON2_MEMORY_COST_KIB', { min: 8, max: 1048576 }),
     timeCost: positiveInteger(env, 'KEY_OS_ARGON2_TIME_COST', { max: 10 }),
@@ -75,17 +102,7 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
     throw new TypeError('invalid_runtime_config:KEY_OS_ARGON2_MEMORY_COST_KIB');
   }
 
-  const rateLimitPolicy = Object.freeze({
-    hmacSecret,
-    windowSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_WINDOW_SECONDS', { max: 86400 }),
-    maxAttempts: positiveInteger(env, 'KEY_OS_LOGIN_RATE_MAX_ATTEMPTS', { max: 1000 }),
-    blockSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_BLOCK_SECONDS', { max: 604800 }),
-    retentionSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_RETENTION_SECONDS', { min: 2, max: 2592000 }),
-    pruneBatchSize: positiveInteger(env, 'KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE', { max: 10000 })
-  });
-  if (rateLimitPolicy.retentionSeconds <= rateLimitPolicy.windowSeconds + rateLimitPolicy.blockSeconds) {
-    throw new TypeError('invalid_runtime_config:KEY_OS_LOGIN_RATE_RETENTION_SECONDS');
-  }
+  const rateLimitPolicy = readLoginRateLimitPolicy(env);
 
   const sessionPolicy = Object.freeze({
     idleTimeoutSeconds: positiveInteger(env, 'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS', { min: 60, max: 2592000 }),
