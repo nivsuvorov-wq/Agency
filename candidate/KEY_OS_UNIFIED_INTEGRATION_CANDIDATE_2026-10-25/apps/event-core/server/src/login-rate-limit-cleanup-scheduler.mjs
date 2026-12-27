@@ -29,17 +29,14 @@ export function createLoginRateLimitCleanupScheduler({
 
   const run = () => {
     if (stopped || activeRun) return Promise.resolve(false);
-    activeRun = (async () => {
-      try {
-        await cleanup();
-        return true;
-      } catch {
+    activeRun = Promise.resolve()
+      .then(() => cleanup())
+      .then(() => true)
+      .catch(() => {
         try { onError(); } catch {}
         return false;
-      } finally {
-        activeRun = null;
-      }
-    })();
+      })
+      .finally(() => { activeRun = null; });
     return activeRun;
   };
 
