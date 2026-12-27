@@ -18,10 +18,16 @@ function parseCursor(value, kind) {
   return kind === 'lead' ? { receivedAt: timestamp, leadId: parts[1] } : { createdAt: timestamp, id: parts[1] };
 }
 
-async function canReadLead(principal, authorizeAction) {
+async function canReadLead(principal, authorizeAction, leadId = null) {
   const action = principal?.role === 'manager' ? 'lead.read.agency' : 'lead.read.assigned';
   try {
-    return typeof authorizeAction === 'function' && await authorizeAction(principal, action) === true;
+    if (typeof authorizeAction !== 'function' || await authorizeAction(principal, action) !== true) return false;
+    // Agent lead projections include contact name/phone/email, so contact visibility
+    // remains an independent D-05 capability in addition to assigned-lead scope.
+    if (principal?.role !== 'agent') return true;
+    return leadId
+      ? await authorizeAction(principal, 'contact.read.via_assigned_lead', { resourceType: 'lead', resourceId: leadId }) === true
+      : await authorizeAction(principal, 'contact.read.via_assigned_lead') === true;
   } catch {
     return false;
   }
@@ -430,7 +436,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (relationsMatch && method === 'GET') {
         if (!UUID.test(relationsMatch[1])) return fail(400, 'invalid_resource_id');
         if (url.search) return fail(400, 'invalid_query');
-        if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
+        if (!await canReadLead(principal, authorizeAction, relationsMatch[1])) return fail(403, 'forbidden');
+        if (principal.role === 'agent' && !await canReadTask(principal, authorizeAction)) return fail(403, 'forbidden');
         if (!crmRepository || typeof crmRepository.listLeadRelations !== 'function') return fail(404, 'not_found');
         const item = await crmRepository.listLeadRelations(principal, relationsMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
@@ -572,7 +579,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
-        if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
+        if (!await canReadLead(principal, authorizeAction, leadMatch[1])) return fail(403, 'forbidden');
         const item = principal.role === 'manager'
           ? await leadRepository.getLeadForManager(principal, leadMatch[1])
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
