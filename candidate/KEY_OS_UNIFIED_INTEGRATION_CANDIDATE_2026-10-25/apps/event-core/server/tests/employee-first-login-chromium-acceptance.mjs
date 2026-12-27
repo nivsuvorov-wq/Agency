@@ -89,6 +89,7 @@ async function assertBuyerMatchingBrowser(client, page, employeeId) {
     [propertyId, projectId, 'BROWSER-MATCH-' + suffix, employeeId]
   );
 
+  const baseUrl = new URL(page.url()).origin;
   await page.goto(baseUrl + '?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=matching', { waitUntil: 'domcontentloaded' });
   await page.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
   await page.locator('#buyerRequirementForm').waitFor({ state: 'visible', timeout: 20000 });
