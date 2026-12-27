@@ -52,3 +52,17 @@ test('contact review workspace is exposed only in manager navigation and is inva
   assert.match(app, /requestedView\)\?requestedView:'leads'/);
   assert.match(app, /nextView === 'contactReviews' && crmState\.user\?\.role !== 'manager'/);
 });
+
+
+test('protected review PII is cleared on logout and before a new authenticated session', () => {
+  const loader = sourceBetween('async function loadCrmWorkspace()', "window.addEventListener('keyos:authenticated'");
+  assert.match(loader, /reviewState\.cases = \[\]/);
+  assert.match(loader, /reviewState\.merges = \[\]/);
+  assert.match(loader, /reviewState\.pendingRequests = \{\}/);
+  assert.match(loader, /crmState\.user\?\.role !== 'manager'/);
+  assert.match(loader, /crmState\.view === 'contactReviews' && crmState\.user\?\.role === 'manager'/);
+  const handler = sourceBetween("document.addEventListener('click', async event => {\n  if (event.target.closest('[data-auth-logout]'))", "  const identityRefresh");
+  assert.match(handler, /state\.cases = \[\]/);
+  assert.match(handler, /state\.merges = \[\]/);
+  assert.match(handler, /state\.pendingRequests = \{\}/);
+});
