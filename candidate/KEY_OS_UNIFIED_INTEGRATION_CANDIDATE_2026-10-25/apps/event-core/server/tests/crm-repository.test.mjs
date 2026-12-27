@@ -411,6 +411,7 @@ test('manager lead timeline read is scoped to one lead and bounded by limit', as
   assert.match(calls[0].sql, /key_audit_events/);
   assert.match(calls[0].sql, /'interaction.recorded'/);
   assert.match(calls[0].sql, /'task.created'/);
+  assert.match(calls[0].sql, /'task.reassigned'/);
   assert.match(calls[0].sql, /'task.status_changed'/);
   assert.match(calls[0].sql, /'lead.assigned'/);
   assert.match(calls[0].sql, /'lead.reassigned'/);
