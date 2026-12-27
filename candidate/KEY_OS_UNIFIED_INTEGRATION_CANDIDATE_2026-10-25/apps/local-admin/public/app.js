@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -242,6 +242,27 @@ async function loadCrmLeads({ append = false, render = true } = {}) {
   } finally {
     if (loadSequence === crmLeadListLoadSequence) {
       crmState.loadingMoreLeads = false;
+      if (render) renderCrmWorkspace();
+    }
+  }
+}
+async function loadManagerWorkload({ render = true } = {}) {
+  const state = crmState.workload;
+  const requestSequence = ++state.requestSequence;
+  if (crmState.user?.role !== 'manager') {
+    state.summary = null; state.loading = false; state.error = '';
+    return;
+  }
+  state.loading = true; state.error = '';
+  try {
+    const result = await crmRequest('/api/crm/workload');
+    if (state.requestSequence !== requestSequence || crmState.user?.role !== 'manager') return;
+    state.summary = result.item || null;
+  } catch (error) {
+    if (state.requestSequence === requestSequence && crmState.user?.role === 'manager') state.error = error.message;
+  } finally {
+    if (state.requestSequence === requestSequence && crmState.user?.role === 'manager') {
+      state.loading = false;
       if (render) renderCrmWorkspace();
     }
   }
