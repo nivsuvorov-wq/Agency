@@ -168,6 +168,7 @@ test('edge mode accepts only the configured proxy host and signs the single forw
   const reservation = http.createServer();
   const appPort = await listen(reservation);
   await new Promise(resolve => reservation.close(resolve));
+  const publicOrigin = 'https://127.0.0.1:' + appPort;
   const edgeApp = spawn(process.execPath, [path.join(root, 'src', 'server.mjs')], {
     cwd: root,
     env: {
@@ -175,8 +176,8 @@ test('edge mode accepts only the configured proxy host and signs the single forw
       HOST: '127.0.0.1',
       PORT: String(appPort),
       KEY_EVENT_CORE_URL: 'http://127.0.0.1:' + upstreamPort,
-      KEY_EVENT_CORE_ORIGIN: 'https://127.0.0.1',
-      KEY_LOCAL_ADMIN_PUBLIC_ORIGIN: 'https://127.0.0.1',
+      KEY_EVENT_CORE_ORIGIN: publicOrigin,
+      KEY_LOCAL_ADMIN_PUBLIC_ORIGIN: publicOrigin,
       KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS: '127.0.0.1/32',
       KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET: secret
     },
@@ -185,7 +186,7 @@ test('edge mode accepts only the configured proxy host and signs the single forw
   let stderr = '';
   edgeApp.stderr.on('data', chunk => { stderr += chunk.toString(); });
   const url = 'http://127.0.0.1:' + appPort;
-  const ingressHeaders = { 'x-forwarded-for': '203.0.113.9' };
+  const ingressHeaders = { host: '127.0.0.1:' + appPort, 'x-forwarded-for': '203.0.113.9' };
   try {
     let ready = false;
     for (let i = 0; i < 100; i++) {
@@ -202,7 +203,7 @@ test('edge mode accepts only the configured proxy host and signs the single forw
     assert.equal(chainedAddress.status, 403);
     const login = await fetch(url + '/api/auth/login', {
       method: 'POST',
-      headers: { ...ingressHeaders, origin: 'https://127.0.0.1', 'content-type': 'application/json' },
+      headers: { ...ingressHeaders, origin: publicOrigin, 'content-type': 'application/json' },
       body: JSON.stringify({ username: 'agent.test', password: 'synthetic-password' })
     });
     assert.equal(login.status, 200);
