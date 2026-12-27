@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (PR #241 merged at `f3e8090da03be7ec255e8303bdf4d5880facde9d`; MVP-04 Buyer Matching focused PostgreSQL 16 + Chromium journey PASS; MVP-05 is the sole ACTIVE item). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (PR #241 merged; MVP-04 Buyer Matching focused PostgreSQL 16 + Chromium journey PASS; MVP-05 is the sole ACTIVE item; Issue #33 `ru-v1`/`email-v1` normalization approved). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
