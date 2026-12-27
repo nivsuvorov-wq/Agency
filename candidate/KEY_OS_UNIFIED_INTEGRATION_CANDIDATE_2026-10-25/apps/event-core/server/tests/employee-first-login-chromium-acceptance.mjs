@@ -49,6 +49,84 @@ async function stopChild(child) {
   if (child.exitCode === null) child.kill('SIGKILL');
 }
 
+async function assertBuyerMatchingBrowser(client, page, employeeId) {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const contactId = randomUUID();
+  const leadId = randomUUID();
+  const developerId = randomUUID();
+  const projectId = randomUUID();
+  const propertyId = randomUUID();
+  const phoneDigits = randomUUID().replace(/[^0-9]/g, '').slice(0, 7).padEnd(7, '0');
+
+  await client.query(
+    `INSERT INTO key_contacts(id,name,phone,email)
+     VALUES($1,'Buyer Matching Chromium Buyer',$2,$3)`,
+    [contactId, '+7 999 ' + phoneDigits, 'buyer-matching-chromium-' + suffix + '@example.test']
+  );
+  await client.query(
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_user_id)
+     VALUES($1,$2,'buyer-matching-chromium',$3,now(),'Chromium acceptance','Квартира в Воронеже','purchase',$4)`,
+    [leadId, contactId, 'buyer-matching-' + suffix, employeeId]
+  );
+  await client.query(
+    `INSERT INTO key_buyer_requirements(lead_id,city,budget_min,budget_max,rooms_min,rooms_max,area_min_sqm,area_max_sqm,created_by,updated_by)
+     VALUES($1,'Воронеж',5000000,8000000,2,2,60,70,$2,$2)`,
+    [leadId, employeeId]
+  );
+  await client.query(
+    `INSERT INTO key_developers(id,name,created_by,updated_by)
+     VALUES($1,$2,$3,$3)`,
+    [developerId, 'Buyer Matching Chromium Developer ' + suffix, employeeId]
+  );
+  await client.query(
+    `INSERT INTO key_projects(id,developer_id,name,city,created_by,updated_by)
+     VALUES($1,$2,$3,'Воронеж',$4,$4)`,
+    [projectId, developerId, 'Buyer Matching Chromium Project ' + suffix, employeeId]
+  );
+  await client.query(
+    `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,price_checked_at,created_by,updated_by)
+     VALUES($1,$2,$3,2,65,6500000,'RUB','available','developer','Buyer Matching Chromium fixture',now(),now(),$4,$4)`,
+    [propertyId, projectId, 'BROWSER-MATCH-' + suffix, employeeId]
+  );
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+  const leadRow = page.locator('[data-crm-open="' + leadId + '"]');
+  await leadRow.waitFor({ state: 'visible', timeout: 20000 });
+  await leadRow.click();
+  await page.locator('[data-crm-record-tab="matching"]').click();
+  await page.locator('#buyerRequirementForm').waitFor({ state: 'visible', timeout: 20000 });
+  await page.locator('#buyerRequirementForm input[name="city"]').fill('Воронеж');
+  await page.locator('#buyerRequirementForm input[name="budgetMax"]').fill('8000000');
+  await page.locator('#buyerRequirementForm button[type="submit"]').click();
+
+  const addButton = page.locator('[data-bm-add="' + propertyId + '"]');
+  await addButton.waitFor({ state: 'visible', timeout: 20000 });
+  const suggestionText = await page.locator('.crm-bm-suggestion').first().innerText();
+  assert.match(suggestionText, /Buyer Matching Chromium fixture/);
+  assert.match(suggestionText, /доступен по последней проверке/);
+  assert.match(suggestionText, /Это наблюдение, не бронь/);
+  assert.match(suggestionText, /BROWSER-MATCH-/);
+
+  await addButton.click();
+  await page.locator('.crm-bm-item').filter({ hasText: 'BROWSER-MATCH-' }).waitFor({ state: 'visible', timeout: 20000 });
+  const persisted = await client.query(
+    `SELECT si.status,si.position,p.external_availability,p.availability_checked_at,p.source_label
+     FROM key_buyer_shortlist_items si
+     JOIN key_buyer_requirements r ON r.id=si.requirement_id
+     JOIN key_properties p ON p.id=si.property_id
+     WHERE r.lead_id=$1 AND p.id=$2`,
+    [leadId, propertyId]
+  );
+  assert.equal(persisted.rowCount, 1, 'browser shortlist add must persist the selected property');
+  assert.equal(persisted.rows[0].status, 'proposed');
+  assert.equal(persisted.rows[0].position, 0);
+  assert.equal(persisted.rows[0].external_availability, 'available');
+  assert.ok(persisted.rows[0].availability_checked_at);
+  assert.equal(persisted.rows[0].source_label, 'Buyer Matching Chromium fixture');
+  console.log('PASS: Chromium agent buyer requirements → explainable external-availability suggestion → persisted shortlist');
+}
+
 export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, schemaName) {
   const { chromium } = await import('playwright');
   const eventCorePort = 43000 + (process.pid % 1000);
@@ -279,6 +357,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     );
     assert.equal(employeeUser.rowCount, 1);
     const employeeId = employeeUser.rows[0].id;
+    await assertBuyerMatchingBrowser(client, employeePage, employeeId);
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]
