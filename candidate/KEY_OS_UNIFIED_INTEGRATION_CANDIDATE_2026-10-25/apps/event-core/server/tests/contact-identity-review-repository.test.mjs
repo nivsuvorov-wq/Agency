@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createContactIdentityReviewRepository } from '../src/contact-identity-review-repository.mjs';
 
 const managerId = 'a8b0d1e2-1234-4234-9234-123456789abc';
@@ -9,6 +10,8 @@ const survivorId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 const mergeEventId = 'e8b0d1e2-1234-4234-9234-123456789abc';
 const unmergeEventId = 'f8b0d1e2-1234-4234-9234-123456789abc';
 const requestId = '018f47a2-7f10-7a11-8b12-9c13d4e5f678';
+const mergeHash = createHash('sha256').update(JSON.stringify({ action: 'merge', reviewCaseId: caseId, survivorContactId: survivorId })).digest('hex');
+const unmergeHash = createHash('sha256').update(JSON.stringify({ action: 'unmerge', mergeEventId })).digest('hex');
 const principal = { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) };
 
 function poolHarness({ prior = [], participants = [provisionalId, survivorId], original = null, remaining = 0 } = {}) {
@@ -89,7 +92,7 @@ test('merge selects only a participant, creates one alias event and preserves or
 });
 
 test('merge retries replay the original event without inserting another alias', async () => {
-  const pool = poolHarness({ prior: [{ id: mergeEventId, action: 'merged', request_hash: 'a'.repeat(64) }] });
+  const pool = poolHarness({ prior: [{ id: mergeEventId, action: 'merged', request_hash: mergeHash }] });
   const repo = createContactIdentityReviewRepository(pool);
   const result = await repo.mergeReviewCase(principal, { reviewCaseId: caseId, survivorContactId: survivorId, requestId });
   assert.equal(result.duplicate, true);
@@ -121,7 +124,7 @@ test('unmerge removes only the referenced active alias and records a compensatin
 });
 
 test('unmerge retry replays and a stale or already-reversed alias is rejected', async () => {
-  const prior = [{ id: unmergeEventId, action: 'unmerged', request_hash: 'a'.repeat(64) }];
+  const prior = [{ id: unmergeEventId, action: 'unmerged', request_hash: unmergeHash }];
   const retryPool = poolHarness({ prior });
   const repo = createContactIdentityReviewRepository(retryPool);
   const retry = await repo.unmergeContact(principal, { mergeEventId, requestId });
@@ -130,7 +133,6 @@ test('unmerge retry replays and a stale or already-reversed alias is rejected', 
 
   const stalePool = poolHarness({ original: { id: mergeEventId, review_case_id: caseId, source_contact_id: provisionalId, target_contact_id: survivorId, action: 'merged' } });
   const staleClient = stalePool.connect;
-  const stale = poolHarness({ original: { id: mergeEventId, review_case_id: caseId, source_contact_id: provisionalId, target_contact_id: survivorId, action: 'merged' } });
   const repoStale = createContactIdentityReviewRepository({
     async query() { throw new Error('unused'); },
     async connect() {
