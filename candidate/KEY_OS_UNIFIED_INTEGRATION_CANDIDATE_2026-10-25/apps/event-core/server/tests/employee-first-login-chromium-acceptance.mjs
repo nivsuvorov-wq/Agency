@@ -213,7 +213,6 @@ async function assertManagerTaskWorkloadBrowser(client, managerPage, agentPage, 
     COUNT(*) FILTER (WHERE t.status='open' AND t.due_at >= date_trunc('day', transaction_timestamp())
       AND t.due_at < date_trunc('day', transaction_timestamp()) + interval '1 day')::int AS due_today_tasks
     FROM key_tasks AS t JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id WHERE t.assigned_to=$1::uuid`, [agentId]);
-  const initialVersion = await client.query('SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
   const origin = new URL(managerPage.url()).origin;
   await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
   const panel = managerPage.locator('.crm-workload');
@@ -247,6 +246,7 @@ async function assertManagerInitialAssignmentBrowser(client, managerPage, manage
     (lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_id,responsible_user_id)
     VALUES ($1,$2,'initial-assignment-browser',$3,now(),'Chromium initial assignment','Unassigned buyer lead','purchase','',NULL)`,
     [leadId, contactId, 'initial-assignment-' + suffix]);
+  const initialVersion = await client.query('SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
   const origin = new URL(managerPage.url()).origin;
   await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
   const assignmentSelect = managerPage.locator('select[data-crm-assign="' + leadId + '"]');
