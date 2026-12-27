@@ -6,7 +6,7 @@ const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
 const RELATED_SORT_FIELD = /^relation:([a-z][a-z0-9_]{1,62})\.([a-z][a-z0-9_]{1,62})$/;
 const RELATED_SORT_OBJECTS = Object.freeze({
-  contacts:{table:'key_contacts',id:'id',fields:{name:'name',phone:'phone',email:'email',created_at:'created_at'},scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.contact_id=x.id AND sl.responsible_user_id=$1::uuid)"},
+  contacts:{table:'key_contacts',id:'id',fields:{name:'name',created_at:'created_at'},scope:"EXISTS(SELECT 1 FROM key_leads sl JOIN key_contact_identity_roots lr ON lr.id=sl.contact_id WHERE lr.root_id=x.id AND sl.responsible_user_id=$1::uuid)",managerScope:'false'},
   tasks:{table:'key_tasks',id:'id',fields:{title:'title',description:'description',status:'status',priority:'priority',due_at:'due_at',created_at:'created_at'},scope:"(x.assigned_to=$1::uuid OR EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$1::uuid))"},
   deals:{table:'key_deals',id:'id',fields:{booked_at:'booked_at',project_ref:'project_ref',property_ref:'property_ref',booking_agent_id:'booking_agent_id',created_at:'created_at'},scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$1::uuid)"},
   interactions:{table:'key_interactions',id:'id',fields:{occurred_at:'occurred_at',channel:'channel',direction:'direction',outcome:'outcome'},scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$1::uuid)"},
@@ -15,11 +15,11 @@ const RELATED_SORT_OBJECTS = Object.freeze({
 const OBJECTS = Object.freeze({
   contacts: {
     id: 'id', order: 'created_at',
-    select: 'r.id,r.name,r.phone,r.email,r.created_at,r.updated_at',
-    from: 'key_contacts r',
-    join: '',
-    scope: 'EXISTS (SELECT 1 FROM key_leads l WHERE l.contact_id=r.id AND l.responsible_user_id=$1::uuid)',
-    managerScope: 'EXISTS (SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role=\'manager\' AND u.active=true)'
+    select: "r.id,r.name,COALESCE(phone_points.display_values[1],'') AS phone,COALESCE(email_points.display_values[1],'') AS email,r.created_at,r.updated_at",
+    from: 'key_contacts r JOIN key_contact_identity_roots roots ON roots.id=r.id AND roots.root_id=r.id',
+    join: "LEFT JOIN key_contact_identity_point_values phone_points ON phone_points.contact_id=r.id AND phone_points.kind='phone' LEFT JOIN key_contact_identity_point_values email_points ON email_points.contact_id=r.id AND email_points.kind='email'",
+    scope: 'EXISTS (SELECT 1 FROM key_leads l JOIN key_contact_identity_roots lr ON lr.id=l.contact_id WHERE lr.root_id=r.id AND l.responsible_user_id=$1::uuid)',
+    managerScope: 'false'
   },
   tasks: {
     id: 'id', order: 'created_at',
@@ -47,7 +47,7 @@ const OBJECTS = Object.freeze({
   }
 });
 const FIELD_COLUMNS = Object.freeze({
-  contacts: { name:'r.name', phone:'r.phone', email:'r.email', created_at:'r.created_at' },
+  contacts: { name:'r.name', phone:'phone_points.display_values[1]', email:'email_points.display_values[1]', created_at:'r.created_at' },
   tasks: { title:'r.title', description:'r.description', status:'r.status', priority:'r.priority', due_at:'r.due_at', created_at:'r.created_at' },
   deals: { booked_at:'r.booked_at', project_ref:'r.project_ref', property_ref:'r.property_ref', booking_agent_id:'r.booking_agent_id', created_at:'r.created_at' },
   interactions: { occurred_at:'r.occurred_at', channel:'r.channel', direction:'r.direction', outcome:'r.outcome' }
@@ -62,7 +62,7 @@ function relatedValueExpression(field, objectKey, principal, values) {
     .filter(([,spec])=>Object.hasOwn(spec.fields,relatedField))
     .map(([relatedKey,spec])=>{
       const visibility=principal.role==='manager'
-        ? "EXISTS(SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role='manager' AND u.active=true)"
+        ? (spec.managerScope || "EXISTS(SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role='manager' AND u.active=true)")
         : spec.scope;
       const column='x.'+spec.fields[relatedField]+'::text';
       return "SELECT "+column+" AS related_value FROM key_record_relations rr "+
