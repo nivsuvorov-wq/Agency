@@ -1254,3 +1254,38 @@ No route, policy, permission, test, source or UI changed. No tests, Actions, HTT
 - D-06/D-07/A-24 manager reassignment UI is present in main through existing preview/command routes, with reason, explicit per-open-task recipient, expected versions, idempotency and stale-preview refresh. PR #216 remains Draft and unmerged; its UI behavior is a donor only.
 - A-48 catalogue request ownership and stale-response invalidation are present; the focused test now matches the current renderer/loader.
 - All tests remain authored/not-run; no negative-test result or acceptance state is upgraded. Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL, runtime, browser or deployment was executed.
+
+## Current-main L3 authorization reconciliation — 2026-12-27 (main 7b81f6b2)
+
+This addendum supersedes older G174/G256 statements about unmounted logout, untested session restoration, donor-only reassignment UI and the earlier Buyer Matching GET action gap. Historical negative-test specifications remain historical; they are not current route or test status.
+
+### D-05 named actions versus D-07/D-08 visibility
+
+- D-05 §9 keeps task and contact reads as separate approved visibility invariants: task visibility is D-07; contact visibility is D-08. They are not new named D-05 action grants. Do not add task.read.visible or contact.read.via_assigned_lead to the action map. Proposals #289 and #295 were closed unmerged; the repository-level predicates remain authoritative.
+- Buyer Matching GET uses the owner-approved lead.read.assigned / lead.read.agency decision from PR #241. No separate buyer_matching.read action is required.
+- D-05 lead collection/detail reads continue to require lead.read.assigned for agents or lead.read.agency for managers before repository access.
+
+### Current active route/role boundary
+
+- GET /api/crm/leads and lead detail: agent assigned-lead scope; manager agency-wide lead scope; named lead-read action plus independent repository scope.
+- GET /api/crm/tasks and task detail: agent-only D-07 scope (task assignee OR current responsible owner of the linked lead); manager is denied by the task repository. Task read does not grant task mutation. The row scope is implemented, but free-text task.title remains an open field-approval gate (TASK-FIELD-01); do not infer field approval from row visibility.
+- GET /api/crm/contacts/:id: Event Core route only; not in the Local Admin BFF allowlist. D-08 repository scope limits it to an agent with an assigned lead for that contact; there is no generic contact list/search route.
+- GET /api/crm/leads/:id/relations: agent receives D-07-visible task summaries; the task title is currently included and is subject to TASK-FIELD-01. Manager retains lead access but receives null contact PII and an empty task list (PR #293).
+- GET /api/crm/leads/:id/interactions: manager-only lead.activity.read.agency projection; POST is agent-only interaction.record_and_followup.
+- Assignment preview/commit: manager-only lead.assign / lead.reassign, mutation integrity, explicit recipient for each open task, expected versions and idempotency. Preview returns task ID, current assignee, due date, priority and assignment version only; no free-text title or description.
+- Workload and assignable-agent directory: manager-only; aggregate/work assignment data, not client contact detail.
+- Catalogue: agent/manager read and manager manage; Buyer Matching GET uses lead-read scope; requirement/shortlist writes use their approved named actions.
+- Contact identity review/merge/unmerge: manager-only protected workflow; contact PII is limited to collision participants and raw phone/email values are excluded from audit metadata.
+- Employee auth BFF: POST login, logout, first-login password change, employee provisioning and temporary-password reissue. Provision/reissue are admin-only. MFA, public activation/reset delivery and employee offboarding are not mounted.
+
+### Exact evidence and remaining truth
+
+- PR #293 manager task-visibility correction: reviewed head 641a0d1887b5b1fab8efe00bc384a785d8899503, merge 6aa21cc21623780e17542c6489c1c3ef64125054; focused lead-record/BFF/UI and Event Core/PostgreSQL acceptance runs 52164309709, 52164309730, 52164309766.
+- PR #297 bounded Argon2id/session/rate-limit configuration: reviewed head 859d4417c79a6a6b1f56dde2a3fe26599bc38b24, merge b0b7b083011b0ea95a7d5542bbd43b41e691b137; exact-head run 52164684006. Event Core PostgreSQL, opaque-session and native Argon2id jobs passed across Node 22/24/26; broad unit and Local Admin PostgreSQL suites remained red.
+- PR #299 task-description minimization: reviewed head 72d576f07604973a0ad47ae7408a76a74ead50da, merge a65a30ff8d0a3b6ec021cf9e6455252c9a79c97c. Agent task list/detail no longer select unused free-text key_tasks.description; task.title remains open under TASK-FIELD-01.
+- PR #300 employee credential actor validation/auth-contract repairs: reviewed head 637d2ca5647566a3a4e8436353180d382091c8aa, merge 30bb1964a1f648e5c727e60b56cf6aca2c80c146, run 52165233027.
+- PR #309 session restore/logout browser acceptance: reviewed head e548f348a7ceff3b68db2b0d9770b56c9f505cf8, merge 380b5a6d7bd2bf724d7bc5351c5c574f61b27160, run 52165894521. Event Core PostgreSQL acceptance passed on Node 22/24/26; Node 22 Chromium verified session restore, CSRF rehydration, logout, both-cookie clearing, protected-route denial, DB revocation and one audit event. Opaque-session and native Argon2id jobs passed on Node 22/24/26.
+- PR #314 recorded TASK-FIELD-01 as OPEN / OWNER PRIORITIZATION REQUIRED; head d990aa5b7dcaf508e6957824de5f4f8d202db1d5, merge/current main 7b81f6b2698add9eafdc6dda783f169058999fce. It is documentation-only; no task projection or UI change was made.
+- Post-merge main run 52166321431 (main 380b5a6d) confirms Event Core PostgreSQL acceptance, opaque-session tests and native Argon2id pass on Node 22/24/26. Broad Source Tree remains RED: 132 Local Admin/Event Core unit/contract failures and 51 Local Admin PostgreSQL/source-marker failures, matching the immediately preceding baseline; no assertions were weakened or skipped.
+
+The focused first-slice authorization and authentication evidence is not a full Gate A pass, full regression pass, production readiness or 10-agent pilot approval. Keep TASK-FIELD-01 and all inherited failures visible.
