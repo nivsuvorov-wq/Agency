@@ -9,7 +9,7 @@
 - **D-11:** CLOSED by owner approval on 2026-12-27 for MVP-04. Use `external_availability` solely as an external observation; matching requires last-known `available` plus `availability_checked_at`; expose source and check time; do not add internal lifecycle or imply reservation.
 - **MVP-04 implementation candidate:** PR #241 (OPEN / DRAFT) on branch `fix/mvp04-external-availability-contract-2026-12-27`. It adapts repository eligibility/projections, PostgreSQL fixtures and harness, SQL/JS assertions, and Local Admin display. PR #239 schema-only work is incorporated into #241 and is superseded.
 - **Acceptance:** Node tests, disposable PostgreSQL 16, browser acceptance and GitHub Actions are NOT_RUN for PR #241. Do not merge until the exact-head L0–L2 gates applicable to this slice pass. No production/shared DB, production migrations, deployment or real-client data.
-- **Remaining owner decisions:** Buyer Matching GET named-action mapping and shortlist predecessor-state transition graph. Do not infer or implement these policies.
+- **Remaining owner decisions:** shortlist predecessor-state transition graph and append-only feedback history. Buyer Matching GET authorization is OWNER APPROVED / SOURCE IMPLEMENTED in PR #241: agent → `lead.read.assigned`, manager → `lead.read.agency`; repository lead scope remains independently enforced.
 - **Safety boundary:** no manual GitHub Actions dispatch/rerun, prohibited check-run metadata queries, branch deletion or history rewriting.
 ---
 
