@@ -65,14 +65,18 @@ export function createContactIdentityReviewRepository(pool) {
          SELECT canonical.review_case_id,canonical.contact_id,canonical.root_id AS canonical_contact_id,
                 canonical.is_provisional,canonical.matched_kinds,
                 contact.name,
-                COALESCE(phone.display_values[1],'') AS phone,
-                COALESCE(email.display_values[1],'') AS email
+                COALESCE(phone.display_values,'{}'::text[]) AS phones,
+                COALESCE(email.display_values,'{}'::text[]) AS emails
            FROM canonical
-           JOIN key_contacts contact ON contact.id=canonical.root_id
-           LEFT JOIN key_contact_identity_point_values phone
-             ON phone.contact_id=canonical.root_id AND phone.kind='phone'
-           LEFT JOIN key_contact_identity_point_values email
-             ON email.contact_id=canonical.root_id AND email.kind='email'
+           JOIN key_contacts contact ON contact.id=canonical.contact_id
+           LEFT JOIN LATERAL (
+             SELECT array_agg(display_value ORDER BY is_primary DESC,created_at,id) AS display_values
+               FROM key_contact_points WHERE contact_id=canonical.contact_id AND kind='phone'
+           ) phone ON true
+           LEFT JOIN LATERAL (
+             SELECT array_agg(display_value ORDER BY is_primary DESC,created_at,id) AS display_values
+               FROM key_contact_points WHERE contact_id=canonical.contact_id AND kind='email'
+           ) email ON true
           ORDER BY canonical.review_case_id,canonical.is_provisional DESC,canonical.contact_id`,
         [caseIds]
       );
@@ -92,8 +96,10 @@ export function createContactIdentityReviewRepository(pool) {
           provisional: row.is_provisional === true,
           matchedKinds: row.matched_kinds || [],
           name: row.name || '',
-          phone: row.phone || '',
-          email: row.email || ''
+          phones: row.phones || [],
+          emails: row.emails || [],
+          phone: row.phones?.[0] || '',
+          email: row.emails?.[0] || ''
         });
       }
       return [...byId.values()];
@@ -106,21 +112,21 @@ export function createContactIdentityReviewRepository(pool) {
         `SELECT merged.id AS merge_event_id,merged.review_case_id,merged.source_contact_id,
                 merged.target_contact_id,merged.created_at,
                 source.name AS source_name,target.name AS target_name,
-                COALESCE(source_points.phone,'') AS source_phone,
-                COALESCE(source_points.email,'') AS source_email,
-                COALESCE(target_points.phone,'') AS target_phone,
-                COALESCE(target_points.email,'') AS target_email
+                COALESCE(source_points.phones,'{}'::text[]) AS source_phones,
+                COALESCE(source_points.emails,'{}'::text[]) AS source_emails,
+                COALESCE(target_points.phones,'{}'::text[]) AS target_phones,
+                COALESCE(target_points.emails,'{}'::text[]) AS target_emails
            FROM key_contact_merge_events merged
            JOIN key_contacts source ON source.id=merged.source_contact_id
            JOIN key_contacts target ON target.id=merged.target_contact_id
            LEFT JOIN LATERAL (
-             SELECT max(display_value) FILTER (WHERE kind='phone' AND is_primary) AS phone,
-                    max(display_value) FILTER (WHERE kind='email' AND is_primary) AS email
+             SELECT array_agg(display_value ORDER BY is_primary DESC,created_at,id) FILTER (WHERE kind='phone') AS phones,
+                    array_agg(display_value ORDER BY is_primary DESC,created_at,id) FILTER (WHERE kind='email') AS emails
                FROM key_contact_points WHERE contact_id=source.id
            ) source_points ON true
            LEFT JOIN LATERAL (
-             SELECT max(display_value) FILTER (WHERE kind='phone' AND is_primary) AS phone,
-                    max(display_value) FILTER (WHERE kind='email' AND is_primary) AS email
+             SELECT array_agg(display_value ORDER BY is_primary DESC,created_at,id) FILTER (WHERE kind='phone') AS phones,
+                    array_agg(display_value ORDER BY is_primary DESC,created_at,id) FILTER (WHERE kind='email') AS emails
                FROM key_contact_points WHERE contact_id=target.id
            ) target_points ON true
           WHERE merged.action='merged' AND source.active_merge_event_id=merged.id
