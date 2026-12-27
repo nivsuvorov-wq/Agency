@@ -100,7 +100,8 @@ async function assertContactIdentityReviewBrowser(client, page, managerId) {
   await reviewNav.click();
   const survivorSelect = page.locator('[data-identity-survivor="' + reviewCaseId + '"]');
   await survivorSelect.waitFor({ state: 'visible', timeout: 20000 });
-  const caseText = await page.locator('.crm-contact-identity-case').innerText();
+  const caseCard = page.locator('.crm-contact-identity-case').filter({ has: survivorSelect });
+  const caseText = await caseCard.innerText();
   assert.match(caseText, /Existing collision contact/);
   assert.match(caseText, /New provisional collision contact/);
   assert.match(caseText, /\+7 \(900\) 000-00-01/);
