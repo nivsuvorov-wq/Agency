@@ -1,6 +1,6 @@
 # KEY OS — contact identity MVP policy
 
-**Status:** OWNER-APPROVED POLICY CONTRACT (normalization, review access/PII boundary, merge/unmerge scope and semantics) / IMPLEMENTATION PENDING / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** OWNER-APPROVED POLICY CONTRACT (normalization, review access/PII boundary, merge/unmerge scope and semantics) / CANDIDATE IMPLEMENTATION IN PROGRESS / ACCEPTANCE NOT YET RUN / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-12-26  
 **Scope:** first-agency CRM MVP (up to 10 agents), Event Core only.  
 **Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. The Issue #33 collision-review invariants, Section 2 normalization contract, manager-only review access/PII boundary, and all merge/unmerge semantics in Section 4 are owner-approved (2026-12-27). This is an implementation contract, not production approval. Retention/deletion/legal-erasure duration remains deferred.
