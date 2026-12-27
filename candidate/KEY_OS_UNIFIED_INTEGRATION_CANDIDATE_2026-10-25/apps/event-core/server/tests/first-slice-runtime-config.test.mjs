@@ -98,7 +98,7 @@ test('BFF client identity signature is accepted only from loopback and is reques
     url: '/api/auth/login',
     headers: { 'x-key-os-client-address': '203.0.113.9', 'x-key-os-client-timestamp': timestamp }
   };
-  const canonical = ['key-os-client-identity-v1', timestamp, 'POST', request.url, '203.0.113.9'].join('\\n');
+  const canonical = ['key-os-client-identity-v1', timestamp, 'POST', request.url, '203.0.113.9'].join('\n');
   request.headers['x-key-os-client-signature'] = createHmac('sha256', secret).update(canonical).digest('hex');
   const resolve = createBffClientKeyResolver({ secret, now: () => now });
   assert.equal(await resolve(request), '203.0.113.9');
