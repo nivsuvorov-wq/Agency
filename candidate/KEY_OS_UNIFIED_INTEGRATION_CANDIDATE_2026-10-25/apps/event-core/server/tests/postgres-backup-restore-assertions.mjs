@@ -190,9 +190,9 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
       WHERE table_schema=$1 AND table_type='BASE TABLE'
         AND table_name = ANY($2::text[])
       ORDER BY table_name
-    `, [schema, ['key_users','key_contacts','key_leads','key_tasks','key_audit_events','key_user_credentials','key_employee_sessions']]);
+    `, [schema, ['key_users','key_contacts','key_leads','key_tasks','key_audit_events','key_user_credentials','key_sessions']]);
     assert.deepEqual(requiredTables.rows.map(row => row.table_name), [
-      'key_audit_events','key_contacts','key_employee_sessions','key_leads',
+      'key_audit_events','key_contacts','key_sessions','key_leads',
       'key_tasks','key_user_credentials','key_users'
     ], 'backup source must contain the migrated employee-auth and CRM core schema');
 
