@@ -25,8 +25,8 @@ function poolHarness({ prior = [], participants = [provisionalId, survivorId], o
       }
       if (String(sql).includes('WITH participants AS')) {
         return { rowCount: 2, rows: [
-          { review_case_id: caseId, contact_id: provisionalId, canonical_contact_id: provisionalId, is_provisional: true, matched_kinds: [], name: 'Incoming', phone: '+7 900 000-00-01', email: '' },
-          { review_case_id: caseId, contact_id: survivorId, canonical_contact_id: survivorId, is_provisional: false, matched_kinds: ['phone'], name: 'Existing', phone: '+7 900 000-00-01', email: 'existing@example.test' }
+          { review_case_id: caseId, contact_id: provisionalId, canonical_contact_id: provisionalId, is_provisional: true, matched_kinds: [], name: 'Incoming', phones: ['+7 900 000-00-01'], emails: [] },
+          { review_case_id: caseId, contact_id: survivorId, canonical_contact_id: survivorId, is_provisional: false, matched_kinds: ['phone'], name: 'Existing', phones: ['+7 900 000-00-01'], emails: ['existing@example.test'] }
         ] };
       }
       throw new Error('unexpected_pool_sql:' + sql);
