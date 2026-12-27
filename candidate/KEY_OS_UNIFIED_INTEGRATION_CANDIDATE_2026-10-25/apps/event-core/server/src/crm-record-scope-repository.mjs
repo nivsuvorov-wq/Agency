@@ -243,8 +243,8 @@ export function createCrmRecordScopeRepository(pool) {
         : 'l.responsible_user_id=$2::uuid';
       const result = await pool.query(`SELECT l.lead_id,l.contact_id,l.received_at,l.source,l.property,l.interest,l.status,l.responsible_user_id
         FROM key_leads l
-        JOIN key_contacts c ON c.id=l.contact_id
-        WHERE c.id=$1::uuid AND ${scope}
+        JOIN key_contact_identity_roots roots ON roots.id=l.contact_id
+        WHERE roots.root_id=$1::uuid AND ${scope}
         ORDER BY l.received_at DESC,l.lead_id DESC LIMIT 100`,[contactId,principal.userId]);
       return result.rows;
     },
