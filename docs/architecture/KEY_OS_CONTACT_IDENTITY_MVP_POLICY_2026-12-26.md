@@ -1,9 +1,9 @@
 # KEY OS — contact identity MVP policy
 
-**Status:** PARTIALLY OWNER-APPROVED (normalization and review access/PII boundary) / MERGE-UNMERGE POLICY PROPOSED / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** PARTIALLY OWNER-APPROVED (normalization, review access/PII boundary, and merge/unmerge inclusion in MVP-05) / MERGE-UNMERGE SEMANTICS PROPOSED / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-12-26  
 **Scope:** first-agency CRM MVP (up to 10 agents), Event Core only.  
-**Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. The Issue #33 collision-review invariants, Section 2 normalization contract, and manager-only review access/PII boundary in Section 4 are owner-approved (2026-12-27). Merge/unmerge details remain candidate proposals until separately accepted. Retention/deletion/legal-erasure duration is explicitly deferred and is not set by this MVP decision.
+**Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. The Issue #33 collision-review invariants, Section 2 normalization contract, manager-only review access/PII boundary in Section 4, and inclusion of explicit manager-controlled merge/unmerge in MVP-05 are owner-approved (2026-12-27). The exact merge/unmerge semantics below remain candidate proposals until separately accepted. Retention/deletion/legal-erasure duration is explicitly deferred and is not set by this MVP decision.
 
 ## 1. Identity invariant
 
@@ -39,7 +39,9 @@ Email version `email-v1` is trim + lowercase. Do not infer aliases or provider-s
 - Raw phone/email/name values are excluded from audit metadata, logs, traces and generic review summaries. Do not copy contact values into lock keys or operational telemetry.
 - This decision sets no retention/deletion/legal-erasure duration; that policy remains deferred and must not be inferred.
 
-**Merge/unmerge — PROPOSED / NOT OWNER-APPROVED:**
+**Merge/unmerge scope — OWNER APPROVED (2026-12-27); operation semantics — PROPOSED / NOT YET APPROVED:**
+
+Explicit manager-controlled merge and unmerge are included in MVP-05 and must be implemented as part of the Issue #33 collision-review workflow. This scope decision does not by itself approve survivor selection, relationship handling, compensation boundaries or audit/history semantics. The following bullets are a candidate design, not an approved contract:
 - A manager sees the provisional contact and all candidate contact points only inside the protected review workflow.
 - Resolution choices are explicit:
   - `distinct`: retain separate contacts and close the case;
@@ -65,4 +67,4 @@ Email version `email-v1` is trim + lowercase. Do not infer aliases or provider-s
 - Bulk merge of pre-existing contact clusters. MVP merge is a separately audited alias operation initiated from a review case; any bulk consolidation requires its own relationship and rollback review.
 - Real-data preflight, cutover pause/queue and production deployment.
 
-The merge/unmerge defaults above remain unapproved candidate behavior, not a claim of production approval. Keep Issue #33 open until the integrated implementation and all synthetic acceptance checks pass and the owner confirms the final policy for real-data use.
+The inclusion of merge/unmerge in MVP-05 is owner-approved. The specific alias/compensation defaults above remain unapproved candidate behavior until the remaining semantic decisions are settled; this is not production approval. Keep Issue #33 open until the integrated implementation and all synthetic acceptance checks pass and the owner confirms the final policy for real-data use.
