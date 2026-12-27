@@ -27,6 +27,15 @@ async function canReadLead(principal, authorizeAction) {
   }
 }
 
+async function canReadTask(principal, authorizeAction) {
+  if (principal?.role !== 'agent') return false;
+  try {
+    return typeof authorizeAction === 'function' && await authorizeAction(principal, 'task.read.visible') === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Framework-neutral CRM HTTP handler factory. The active Event Core entrypoint composes
  * this handler with the employee-auth runtime and scoped repositories over one canonical
@@ -554,6 +563,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (path === '/api/crm/tasks' && method === 'GET') {
+        if (!await canReadTask(principal, authorizeAction)) return fail(403, 'forbidden');
         const limit = parseLimit(url.searchParams.get('limit'));
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'task');
@@ -564,6 +574,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const taskMatch = path.match(/^\/api\/crm\/tasks\/([^/]+)(?:\/status)?$/);
       if (taskMatch && method === 'GET' && !path.endsWith('/status')) {
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!await canReadTask(principal, authorizeAction)) return fail(403, 'forbidden');
         const item = await taskRepository.getAssignedTask(principal, taskMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
