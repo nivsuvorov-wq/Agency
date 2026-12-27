@@ -30,7 +30,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
     if (action === 'task.status.complete') return principal.role === 'agent';
     if (action === 'lead.read.assigned') return principal.role === 'agent';
     if (action === 'lead.read.agency') return principal.role === 'manager';
-    if (action === 'interaction.read.agency') return principal.role === 'manager';
+    if (action === 'lead.activity.read.agency') return principal.role === 'manager';
     if (action === 'task.read.visible') return principal.role === 'agent';
     return false;
   };
@@ -73,7 +73,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
       assert.equal(command.leadId, leadId);
       assert.equal(command.targetAgentId, agentId);
       state.assigneeId = agentId;
-      state.timeline.push({ event_id: 'audit:assignment-1', event_type: 'lead.assigned', title: 'Лид назначен' });
+      state.timeline.push({ event_id: 'audit:assignment-1', event_type: 'lead.assigned', title: 'Лид назначен', actor_name: 'Manager', occurred_at: '2026-12-12T09:00:00.000Z' });
       return { duplicate: false, noOp: false, leadId, assigneeId: agentId, leadVersion: 2, changedTaskIds: [] };
     }
   };
@@ -84,15 +84,16 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
       state.interaction = { id: interactionId, leadId, notes: command.notes, channel: command.channel, direction: command.direction };
       state.task = { id: taskId, leadId, assigned_to: command.nextTask.assignedTo, title: command.nextTask.title, status: 'open' };
       state.timeline.push(
-        { event_id: 'interaction:' + interactionId, event_type: 'interaction.recorded', title: 'Взаимодействие' },
-        { event_id: 'audit:' + taskId, event_type: 'task.created', title: 'Создана задача' }
+        { event_id: 'audit:interaction-1', event_type: 'interaction.recorded', title: 'Взаимодействие зафиксировано', channel: 'phone', direction: 'outbound', outcome: 'connected', actor_name: 'Agent', occurred_at: '2026-12-12T10:00:00.000Z' },
+        { event_id: 'audit:' + taskId, event_type: 'task.created', title: 'Создана задача', task_status: 'open', actor_name: 'Agent', occurred_at: '2026-12-12T10:00:01.000Z' }
       );
       return { duplicate: false, interactionId, taskId };
     },
     async listLeadInteractionsForManager(principal, id) {
-      assert.equal(principal.userId, managerId);
-      assert.equal(id, leadId);
-      return state.interaction ? [state.interaction] : [];
+      assert.equal(principal.role, 'manager');
+      if (id !== leadId || !state.lead) return [];
+      const allowed = new Set(['lead.assigned', 'lead.reassigned', 'task.reassigned', 'interaction.recorded', 'task.created', 'task.status_changed']);
+      return state.timeline.filter(item => allowed.has(item.event_type)).reverse();
     }
   };
   const taskRepository = {
@@ -105,7 +106,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
     async updateAssignedTaskStatus(principal, id, status) {
       if (!state.task || state.task.id !== id || state.task.assigned_to !== principal.userId) return null;
       state.task.status = status;
-      state.timeline.push({ event_id: 'audit:task-status-1', event_type: 'task.status_changed', title: 'Изменён статус задачи', task_status: status });
+      state.timeline.push({ event_id: 'audit:task-status-1', event_type: 'task.status_changed', title: 'Изменён статус задачи', task_status: status, actor_name: 'Agent', occurred_at: '2026-12-12T10:05:00.000Z' });
       return state.task;
     }
   };
@@ -182,8 +183,13 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   assert.equal(completed.status, 200);
   assert.equal((await completed.json()).item.status, 'completed');
 
-  const interactions = await request(managerSession, '/api/crm/leads/' + leadId + '/interactions');
-  assert.equal(interactions.status, 200);
-  const interactionsBody = await interactions.json();
-  assert.deepEqual(interactionsBody.items.map(item => item.id), [interactionId]);
+  const activity = await request(managerSession, '/api/crm/leads/' + leadId + '/interactions');
+  assert.equal(activity.status, 200);
+  const activityBody = await activity.json();
+  assert.deepEqual(activityBody.items.map(item => item.event_type), [
+    'task.status_changed', 'task.created', 'interaction.recorded', 'lead.assigned'
+  ]);
+  assert.equal(Object.hasOwn(activityBody.items.find(item => item.event_type === 'interaction.recorded'), 'notes'), false);
+  assert.equal(Object.hasOwn(activityBody.items.find(item => item.event_type === 'task.created'), 'description'), false);
+  assert.equal(activityBody.items.find(item => item.event_type === 'task.created').task_status, 'open');
 });

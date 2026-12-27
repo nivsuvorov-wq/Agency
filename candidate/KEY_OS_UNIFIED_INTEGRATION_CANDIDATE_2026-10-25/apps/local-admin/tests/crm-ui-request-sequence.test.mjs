@@ -673,3 +673,28 @@ test('showing editor does not focus a detached modal after a newer modal replace
   const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
   assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
 });
+
+
+test('manager activity panel renders only the approved event projection', () => {
+  const start = appSource.indexOf('function renderLeadTimelinePanel(');
+  const end = appSource.indexOf('\nfunction renderLeadRelationsPanel', start);
+  assert.notEqual(start, -1, 'manager activity panel must exist in the active app bundle');
+  assert.notEqual(end, -1, 'manager activity panel boundary must exist');
+  const panel = appSource.slice(start, end);
+  for (const field of ['title', 'actor_name', 'occurred_at', 'channel', 'direction', 'outcome', 'task_status']) {
+    assert.ok(panel.includes('item.' + field), 'activity panel renders ' + field);
+  }
+  assert.match(panel, /Активность по лиду/);
+  assert.doesNotMatch(panel, /item\.(?:notes|contact_phone|contact_email|description|task_title|before_state|after_state)/);
+});
+
+test('manager activity loader is manager-only and reads the scoped lead endpoint', () => {
+  const start = appSource.indexOf('async function loadCrmLeadTimeline(');
+  const end = appSource.indexOf('\nfunction renderLeadTimelinePanel', start);
+  assert.notEqual(start, -1, 'manager activity loader must exist');
+  assert.notEqual(end, -1, 'manager activity loader boundary must exist');
+  const loader = appSource.slice(start, end);
+  assert.match(loader, /crmState\.user\?\.role !== 'manager'/);
+  assert.match(loader, /\/api\/crm\/leads\//);
+  assert.match(loader, /\/interactions/);
+});
