@@ -84,8 +84,13 @@ test('manager workload panel renders aggregate counts without task-level details
   assert.notEqual(workloadStart, -1);
   assert.notEqual(workloadEnd, -1);
   const workloadMarkup = renderer.slice(workloadStart, workloadEnd);
+  assert.ok(workloadMarkup.includes('workloadSummary.totalLeads'));
   assert.ok(workloadMarkup.includes('workloadSummary.unassignedLeads'));
   assert.ok(workloadMarkup.includes('workloadSummary.inactiveOwnerLeads'));
+  assert.ok(workloadMarkup.includes('agent.total'));
+  assert.ok(workloadMarkup.includes('agent.active'));
+  assert.ok(workloadMarkup.includes('agent.qualified'));
+  assert.ok(workloadMarkup.includes('agent.closed'));
   assert.ok(workloadMarkup.includes('agent.openTasks'));
   assert.ok(workloadMarkup.includes('agent.overdueTasks'));
   assert.ok(workloadMarkup.includes('agent.dueTodayTasks'));
