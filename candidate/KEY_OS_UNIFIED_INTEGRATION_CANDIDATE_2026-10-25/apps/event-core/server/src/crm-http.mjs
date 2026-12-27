@@ -245,7 +245,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if ([...url.searchParams.keys()].some(key => key !== 'limit')) return fail(400, 'invalid_query');
           if (principal.role !== 'manager' || !await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
           let timelineAllowed = false;
-          try { timelineAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'interaction.read.agency', { resourceType: 'lead', resourceId: interactionMatch[1] }) === true; }
+          try { timelineAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.activity.read.agency', { resourceType: 'lead', resourceId: interactionMatch[1] }) === true; }
           catch { timelineAllowed = false; }
           if (!timelineAllowed) return fail(403, 'forbidden');
           if (!crmRepository || typeof crmRepository.listLeadInteractionsForManager !== 'function') return fail(404, 'not_found');
