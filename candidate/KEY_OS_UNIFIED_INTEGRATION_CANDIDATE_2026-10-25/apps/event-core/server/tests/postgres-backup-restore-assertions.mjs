@@ -209,6 +209,7 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
     });
     assert.ok(archiveList.includes(`TABLE DATA ${schema} key_users`), 'archive must contain the migrated employee table data');
     assert.ok(archiveList.includes(`TABLE DATA ${schema} key_tasks`), 'archive must contain the CRM task table data');
+    assert.ok(archiveList.includes('SCHEMA - public'), 'archive must contain the public schema');
 
     await adminPool.query(`CREATE DATABASE ${quoteIdentifier(targetDatabase)} TEMPLATE template0`);
     databaseCreated = true;
@@ -220,6 +221,8 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
     });
     try {
       await assertConnectedTarget(targetIdentityPool, targetDatabase);
+      // pg_dump carries the source public schema; remove the template0 copy to avoid a duplicate on restore.
+      await targetIdentityPool.query('DROP SCHEMA IF EXISTS public CASCADE');
     } finally {
       await targetIdentityPool.end();
     }
