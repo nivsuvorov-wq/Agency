@@ -352,10 +352,12 @@ test('trusted edge resolver accepts one canonical client IP only from configured
   assert.throws(() => resolve({ ...request, socket: { remoteAddress: '198.51.100.4' } }), /untrusted_edge_peer/);
   assert.throws(() => resolve({ ...request, headers: { 'x-forwarded-for': '203.0.113.9, 198.51.100.4' } }), /forwarded_client_address_invalid/);
   assert.throws(() => resolve({ ...request, rawHeaders: ['x-forwarded-for', '203.0.113.9', 'x-forwarded-for', '198.51.100.4'] }), /forwarded_client_address_ambiguous/);
-  assert.throws(() => createTrustedEdgeClientAddressResolver({
-    publicOrigin: 'https://crm.example.test',
-    trustedProxyCidrs: '0.0.0.0/0'
-  }), /trusted_edge_cidrs_invalid/);
+  for (const trustedProxyCidrs of ['0.0.0.0/0', '10.0.0.0/16', 'fd00::/48']) {
+    assert.throws(() => createTrustedEdgeClientAddressResolver({
+      publicOrigin: 'https://crm.example.test',
+      trustedProxyCidrs
+    }), /trusted_edge_cidrs_invalid/);
+  }
 });
 
 test('BFF signs the trusted edge client address for rate-limited authentication requests', async () => {
