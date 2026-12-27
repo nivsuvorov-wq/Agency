@@ -35,7 +35,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -48,7 +48,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path.startsWith('/api/crm/contact-identity/');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -161,6 +161,57 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
+      const identityReviewList = path === '/api/crm/contact-identity/reviews';
+      const identityMergeMatch = path.match(/^\\/api\\/crm\\/contact-identity\\/reviews\\/([^/]+)\\/merge$/);
+      const identityUnmergeMatch = path.match(/^\\/api\\/crm\\/contact-identity\\/merge-events\\/([^/]+)\\/unmerge$/);
+      if (identityReviewList || identityMergeMatch || identityUnmergeMatch) {
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        let reviewAllowed = false;
+        try {
+          reviewAllowed = typeof authorizeAction === 'function' &&
+            await authorizeAction(principal, 'contact.identity.review.agency') === true;
+        } catch { reviewAllowed = false; }
+        if (!reviewAllowed) return fail(403, 'forbidden');
+        if (!contactIdentityReviewRepository) return fail(404, 'not_found');
+
+        if (identityReviewList) {
+          if (method !== 'GET') return fail(405, 'method_not_allowed');
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => key !== 'limit') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          const limit = parseLimit(url.searchParams.get('limit'));
+          if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
+          const items = await contactIdentityReviewRepository.listOpenCases(principal, { limit });
+          return json(200, { items, limit });
+        }
+
+        if (url.search) return fail(400, 'invalid_query');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            typeof body.requestId !== 'string' || !UUID.test(body.requestId)) return fail(400, 'invalid_contact_identity_command');
+
+        if (identityMergeMatch) {
+          if (!UUID.test(identityMergeMatch[1] || '') || Object.keys(body).some(key => !['requestId','survivorContactId'].includes(key)) ||
+              !UUID.test(body.survivorContactId || '')) return fail(400, 'invalid_contact_identity_command');
+          const result = await contactIdentityReviewRepository.mergeReviewCase(principal, {
+            reviewCaseId: identityMergeMatch[1], survivorContactId: body.survivorContactId, requestId: body.requestId
+          });
+          return json(result.duplicate ? 200 : 201, { item: result });
+        }
+        if (!UUID.test(identityUnmergeMatch[1] || '') || Object.keys(body).some(key => key !== 'requestId')) {
+          return fail(400, 'invalid_contact_identity_command');
+        }
+        const result = await contactIdentityReviewRepository.unmergeContact(principal, {
+          mergeEventId: identityUnmergeMatch[1], requestId: body.requestId
+        });
+        return json(result.duplicate ? 200 : 201, { item: result });
+      }
+
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
@@ -554,7 +605,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
   return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, authorizeAction, verifyMutationRequest });
 }
