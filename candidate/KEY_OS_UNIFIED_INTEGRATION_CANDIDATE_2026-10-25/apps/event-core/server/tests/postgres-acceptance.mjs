@@ -590,15 +590,15 @@ async function assertContactIdentityMergeUnmerge() {
   const firstEvent = eventRows.rows[0];
   const firstUnmergeRequestId = randomUUID();
   unmergeRequestIds.set(firstEvent.id, firstUnmergeRequestId);
-  const firstUndo = await repository.unmergeContact(principal, { mergeEventId: firstEvent.id, requestId: firstUnmergeRequestId });
-  assert.equal(firstUndo.reviewCaseReopened, false, 'case remains merged while another alias is active');
-  const firstSource = await client.query('SELECT merged_into_contact_id FROM key_contacts WHERE id=$1::uuid', [firstEvent.source_contact_id]);
-  assert.equal(firstSource.rows[0].merged_into_contact_id, null, 'unmerge clears only the referenced source alias');
   const secondEvent = eventRows.rows[1];
   const secondUnmergeRequestId = randomUUID();
   unmergeRequestIds.set(secondEvent.id, secondUnmergeRequestId);
-  const secondUndo = await repository.unmergeContact(principal, { mergeEventId: secondEvent.id, requestId: secondUnmergeRequestId });
-  assert.equal(secondUndo.reviewCaseReopened, true, 'case reopens after all alias relationships are compensated');
+  const [firstUndo, secondUndo] = await Promise.all([
+    repository.unmergeContact(principal, { mergeEventId: firstEvent.id, requestId: firstUnmergeRequestId }),
+    repository.unmergeContact(principal, { mergeEventId: secondEvent.id, requestId: secondUnmergeRequestId })
+  ]);
+  assert.deepEqual([firstUndo.reviewCaseReopened, secondUndo.reviewCaseReopened].sort(), [false, true],
+    'concurrent unmerges serialize and exactly the final reversal reopens the case');
 
   const restored = await client.query(
     'SELECT id,merged_into_contact_id,active_merge_event_id FROM key_contacts WHERE id=ANY($1::uuid[])',
@@ -646,6 +646,23 @@ async function assertContactIdentityMergeUnmerge() {
 
   const mergeRetry = await repository.mergeReviewCase(principal, { reviewCaseId, survivorContactId: survivorId, requestId: mergeRequestId });
   assert.equal(mergeRetry.duplicate, true, 'merge retries replay the original immutable events');
+  const secondMerge = await repository.mergeReviewCase(principal, {
+    reviewCaseId, survivorContactId: survivorId, requestId: randomUUID()
+  });
+  assert.equal(secondMerge.duplicate, false, 'a new merge command can follow a fully compensated merge');
+  assert.equal(secondMerge.mergeEventIds.length, 2);
+  const [secondCycleUndoA, secondCycleUndoB] = await Promise.all(secondMerge.mergeEventIds.map(mergeEventId =>
+    repository.unmergeContact(principal, { mergeEventId, requestId: randomUUID() })
+  ));
+  assert.deepEqual([secondCycleUndoA.reviewCaseReopened, secondCycleUndoB.reviewCaseReopened].sort(), [false, true],
+    'the second concurrent compensation also reopens exactly once');
+  const finalCase = await client.query('SELECT status FROM key_contact_identity_review_cases WHERE id=$1::uuid', [reviewCaseId]);
+  assert.equal(finalCase.rows[0].status, 'open', 'the review case remains reusable after repeated merge/unmerge cycles');
+  const finalAudit = await client.query(
+    "SELECT count(*)::int AS n FROM key_audit_events WHERE event_type IN ('contact.merged','contact.unmerged') AND entity_id=ANY($1::uuid[])",
+    [[sourceBId, provisionalId]]
+  );
+  assert.equal(finalAudit.rows[0].n, 8, 'all merge and unmerge cycles append immutable audit events');
   for (const [eventId, requestId] of unmergeRequestIds) {
     const retry = await repository.unmergeContact(principal, { mergeEventId: eventId, requestId });
     assert.equal(retry.duplicate, true, 'unmerge retries replay the original compensating event');
