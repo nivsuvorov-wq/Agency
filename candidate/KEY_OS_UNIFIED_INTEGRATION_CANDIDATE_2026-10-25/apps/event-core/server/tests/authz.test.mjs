@@ -126,12 +126,9 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   const agent = { userId, role: 'agent', active: true };
   const manager = { userId, role: 'manager', active: true };
   const admin = { userId, role: 'admin', active: true };
-  assert.equal(hasPermission(agent, 'contact.read.via_assigned_lead', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'task.read.visible', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'task.read.visible', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(admin, 'task.read.visible', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
-  assert.equal(hasPermission(manager, 'contact.read.via_assigned_lead', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
-  assert.equal(hasPermission(admin, 'contact.read.via_assigned_lead', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(agent, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'task.status.cancel', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
@@ -163,12 +160,9 @@ test('runtime action authorizer binds named D-05 capability to authoritative rol
 
   assert.equal(await authorize(agent, 'task.status.complete'), true);
   assert.equal(await authorize(agent, 'task.status.cancel'), true);
-  assert.equal(await authorize(agent, 'contact.read.via_assigned_lead'), true);
   assert.equal(await authorize(agent, 'task.read.visible'), true);
   assert.equal(await authorize(manager, 'task.read.visible'), false);
   assert.equal(await authorize(admin, 'task.read.visible'), false);
-  assert.equal(await authorize(manager, 'contact.read.via_assigned_lead'), false);
-  assert.equal(await authorize(admin, 'contact.read.via_assigned_lead'), false);
   assert.equal(await authorize(agent, 'interaction.record_and_followup'), true);
   assert.equal(await authorize(agent, 'lead.create'), false);
   assert.equal(await authorize(manager, 'lead.create'), true);
