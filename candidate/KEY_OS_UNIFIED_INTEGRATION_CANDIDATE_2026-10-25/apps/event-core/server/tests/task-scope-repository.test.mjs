@@ -16,6 +16,7 @@ test('owner-approved task read predicate is executor OR current lead owner', asy
   assert.match(captured.sql, /JOIN key_leads AS l ON l\.lead_id = t\.lead_id/);
   assert.match(captured.sql, /\(t\.assigned_to = \$1::uuid OR l\.responsible_user_id = \$1::uuid\)/);
   assert.match(captured.sql, /ORDER BY t\.created_at DESC, t\.id DESC/);
+  assert.doesNotMatch(captured.sql, /t\.description/, 'unused free text must not be returned by task list reads');
   assert.match(captured.sql, /\(t\.created_at, t\.id\) < \(\$3::timestamptz, \$4::uuid\)/);
   assert.deepEqual(captured.values, [agentId, 20, before.createdAt, taskId]);
 });
@@ -26,6 +27,7 @@ test('single task read applies the same OR visibility rule', async () => {
   const row = await repo.getAssignedTask(principal, taskId);
   assert.equal(row.id, taskId);
   assert.match(captured.sql, /\(t\.assigned_to = \$2::uuid OR l\.responsible_user_id = \$2::uuid\)/);
+  assert.doesNotMatch(captured.sql, /t\.description/, 'unused free text must not be returned by task detail reads');
   assert.deepEqual(captured.values, [taskId, agentId]);
 });
 
