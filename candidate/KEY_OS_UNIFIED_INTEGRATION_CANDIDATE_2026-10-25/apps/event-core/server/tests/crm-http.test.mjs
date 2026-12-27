@@ -187,6 +187,7 @@ test('contact detail requires its named D-05 action before scoped repository acc
 
   const manager = harness({
     resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => false,
     contactRepository: {
       async getContactForAssignedLead() { throw new Error('manager_must_not_read_contact'); }
     }
