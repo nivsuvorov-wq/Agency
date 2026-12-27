@@ -1,35 +1,35 @@
 {
   "schema_version": 1,
-  "snapshot_date": "2026-12-25",
+  "snapshot_date": "2026-12-27",
   "repository": "nivsuvorov-wq/Agency",
   "branch": "main",
-  "audited_commit": "f686ed53d0138931e0cf74c9ff3b7bbf9ee096a0",
+  "audited_commit": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c",
   "repository_visibility": "PUBLIC",
   "product_status": "INTERNAL_PRODUCT",
   "release_status": "NOT_PRODUCTION_READY",
   "inventory": {
-    "tracked_files": 918,
+    "tracked_files": 958,
     "tree_truncated": false,
-    "candidate_files": 559,
-    "event_core_files": 465,
-    "local_admin_files": 74,
-    "event_core_server_source_modules": 130,
-    "event_core_server_test_files": 147,
+    "candidate_files": 578,
+    "event_core_files": 481,
+    "local_admin_files": 77,
+    "event_core_server_source_modules": 134,
+    "event_core_server_test_files": 156,
     "event_core_sql_files": 100,
-    "docs_files": 253,
+    "docs_files": 272,
     "archive_files": 29,
     "spike_files": 36,
     "internal_release_files": 12,
     "root_cfo_ui_files": 4,
     "root_finance_source_files": 4,
     "root_finance_test_files": 5,
-    "active_event_core_migrations": 27,
-    "github_directory_files": 8,
-    "github_workflow_files": 7,
+    "active_event_core_migrations": 28,
+    "github_directory_files": 10,
+    "github_workflow_files": 9,
     "root_files": 8,
     "local_admin_source_modules": 8,
     "local_admin_test_files": 20,
-    "audited_commit": "72e5ef21f75249964b3e4886cd75f3002c5bab97"
+    "audited_commit": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c"
   },
   "canonical_paths": {
     "event_core": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
@@ -47,7 +47,7 @@
   },
   "active_migrations": {
     "first": 1,
-    "last": 27,
+    "last": 28,
     "not_applied_or_verified": true,
     "not_auto_run_on_server_start": true
   },
@@ -152,11 +152,11 @@
     },
     {
       "id": "crm_leads_tasks_assignment_interactions",
-      "status": "SOURCE_MOUNTED_PARTIAL_NOT_ACCEPTED",
+      "status": "SOURCE_MOUNTED; CONTACT_IDENTITY_ISSUE33_FOCUSED_L0_L2_PASS; BROAD_L3_PARTIAL; NOT_PRODUCTION_READY",
       "catalog_section": "§4.2",
       "evidence_register": {
-        "acceptance_scope": "Gate A matrix; route/action evidence is static only",
-        "acceptance_status": "NOT_RUN",
+        "acceptance_scope": "MVP-05 Issue #33 contact identity convergence vertical slice; other CRM manager/agent operations remain separately scoped.",
+        "acceptance_status": "ISSUE33_FOCUSED_L0_L2_PASS; BROAD_SOURCE_TREE_AND_LOCAL_ADMIN_PG_FAIL_ON_UNRELATED_LEGACY_CONTRACTS",
         "docs": [
           [
             "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
@@ -176,6 +176,13 @@
           ]
         ],
         "prs": [
+          {
+            "number": 252,
+            "status": "MERGED",
+            "merge_sha": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c",
+            "tested_application_test_sha": "3c4ac921a63b717bb62b0ca9497ab73434039222",
+            "scope": "Canonical contact identity convergence: shared transactional provider/manual intake, manager-only review, non-destructive alias merge, compensating unmerge, canonical reader projections and Local Admin UI."
+          },
           {
             "number": 209,
             "status": "CLOSED_UNMERGED_DONOR",
@@ -208,7 +215,14 @@
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-assignment-repository.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-scope-repository.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/task-scope-repository.mjs",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/contact-scope-repository.mjs"
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/contact-scope-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/contact-identity-intake.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/contact-identity-review-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-relations-scope-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-global-search-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/028_contact_identity_review.sql",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs"
         ],
         "acceptance_matrix_checks": [
           "A-14",
@@ -225,10 +239,10 @@
           "A-47"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "D-05 lead-read action enforcement and D-06/D-07/A-24 manager reassignment UI are source-present on current main. Focused CRM HTTP and lead-reassignment-ui-contract tests are authored, NOT_RUN; Gate A/runtime/browser acceptance remains NOT_RUN. PR #213's D-05 hunk is redundant and PR #216's reassignment UI is superseded/overlapping with main; keep both unmerged and reconcile unique deltas. Interaction history remains D-09 deferred; contact route remains out of scope/404.",
-        "evidence_status": "D05_ACTION_AND_MANAGER_REASSIGNMENT_UI_SOURCE_PRESENT; FOCUSED_TESTS_AUTHORED_NOT_RUN; LEGACY_TEST_DRIFT_REMAINS; ACCEPTANCE NOT UPGRADED",
-        "candidate_ci_status": "CI_FAILED_ON_CANDIDATE_HEADS; MAIN_GATE_A_NOT_RUN",
+        "pr_disposition_checked_at": "2026-12-27",
+        "next_blocker": "Issue #33 is complete. D-09 activity/audit policy remains OPEN; manager activity-read PR #245 is Draft, mergeable=false and 141 commits behind current main. Reconcile its claimed lead.activity.read.agency owner approval with canonical policy before implementing or merging. Broad Source Tree and Local Admin PostgreSQL legacy contracts remain failed outside the contact identity slice.",
+        "evidence_status": "PR252_MERGED; ISSUE33_FOCUSED_L0_L2_PASS; POSTGRES16_NODE22_24_26_PASS; CHROMIUM_MANAGER_MERGE_UNMERGE_PII_FREE_AUDIT_PASS; BROAD_L3_PARTIAL",
+        "candidate_ci_status": "FOCUSED_MVP05_WORKFLOWS_PASS; BROAD_SOURCE_TREE_AND_LOCAL_ADMIN_POSTGRESQL_FAIL_ON_UNRELATED_LEGACY_CONTRACTS",
         "test_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-scope-repository.test.mjs",
@@ -238,7 +252,14 @@
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-list-request-sequence.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-ui-request-sequence.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-record-tab-deep-link.test.mjs",
-          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-reassignment-ui-contract.test.mjs"
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-reassignment-ui-contract.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-identity-intake.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-identity-review-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-identity-review-http.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-relations-scope-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-first-login-chromium-acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/contact-identity-review-ui.test.mjs"
         ],
         "d05_source_status": "IMPLEMENTED_ON_MAIN_TESTS_AUTHORED_NOT_RUN",
         "source_blob_current": "e4670d6472adf7686ddc0856ed75f70adf0ee569",
@@ -246,12 +267,74 @@
       }
     },
     {
+      "id": "contact_identity_review",
+      "status": "MERGED_ON_MAIN_FOCUSED_L0_L2_PASS_BROAD_L3_PARTIAL_NOT_PRODUCTION_READY",
+      "catalog_section": "§4.2.1 / §5",
+      "evidence_register": {
+        "acceptance_scope": "MVP-05 Issue #33: versioned contact points, provider/manual intake convergence, manager-only collision review, alias merge/unmerge, canonical reader projections and Local Admin workflow.",
+        "acceptance_status": "FOCUSED_L0_L2_PASS; POSTGRESQL16_NODE22_24_26_PASS; CHROMIUM_MANAGER_REVIEW_MERGE_UNMERGE_PII_FREE_AUDIT_PASS; BROAD_L3_PARTIAL",
+        "docs": [
+          [
+            "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
+            "§4.2.1"
+          ],
+          [
+            "docs/architecture/KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md",
+            "Owner-approved policy and implementation boundary"
+          ],
+          [
+            "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md",
+            "MVP-05 Issue #33 completion evidence"
+          ]
+        ],
+        "prs": [
+          {
+            "number": 252,
+            "status": "MERGED",
+            "merge_sha": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c",
+            "tested_application_test_sha": "3c4ac921a63b717bb62b0ca9497ab73434039222",
+            "scope": "Canonical contact identity convergence vertical slice."
+          }
+        ],
+        "source_paths": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/contact-identity-intake.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/contact-identity-review-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-relations-scope-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-global-search-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/028_contact_identity_review.sql",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs"
+        ],
+        "test_paths": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-identity-intake.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-identity-review-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-identity-review-http.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/contact-scope-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-relations-scope-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/employee-first-login-chromium-acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/contact-identity-review-ui.test.mjs"
+        ],
+        "owner_policy": {
+          "phone_normalization": "ru-v1: ASCII digits only; if exactly 11 digits begin with 7 or 8, remove the first digit; otherwise retain digits unchanged.",
+          "email_normalization": "email-v1: trim surrounding whitespace and lowercase.",
+          "review_access": "Manager-only via contact.identity.review.agency; agents cannot enumerate review cases/candidates; PII limited to participating contacts in the protected case.",
+          "merge_unmerge": "Explicit manager-selected survivor; non-destructive alias; compensating unmerge reverses only referenced alias relation; original rows/FKs retained; append-only PII-free audit.",
+          "retention": "Deferred; no duration approved."
+        },
+        "post_merge_main_sha": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c",
+        "next_blocker": "No Issue #33 blocker. Retention/legal-erasure policy remains deferred; broad legacy regression suites remain red outside this slice. No production cutover, shared DB migration, real client PII, index retirement or deployment.",
+        "evidence_status": "MERGED_AND_POST_MERGE_MAIN_VERIFIED; SYNTHETIC_ACCEPTANCE_PASS",
+        "candidate_ci_status": "FOCUSED_WORKFLOWS_PASS; BROAD_LEGACY_SUITES_FAIL_OUTSIDE_SLICE"
+      }
+    },
+    {
       "id": "buyer_purchase_manual_intake",
-      "status": "SOURCE_MOUNTED_PARTIAL_PROVIDER_E2E_NOT_ACCEPTED",
+      "status": "SOURCE_MOUNTED; SHARED_CONTACT_IDENTITY_BOUNDARY_FOCUSED_ACCEPTED; EXTERNAL_PROVIDER_WEBHOOK_DELIVERY_E2E_NOT_CLAIMED",
       "catalog_section": "§4.3",
       "evidence_register": {
-        "acceptance_scope": "Gate A matrix; provider ingress E2E is separate",
-        "acceptance_status": "NOT_RUN; PROVIDER_E2E_NOT_ACCEPTED",
+        "acceptance_scope": "Manual and provider intake share the approved Issue #33 identity boundary; external provider delivery/webhook transport acceptance remains separate.",
+        "acceptance_status": "CONTACT_IDENTITY_PROVIDER_MANUAL_INTAKE_FOCUSED_PASS; EXTERNAL_PROVIDER_DELIVERY_E2E_NOT_CLAIMED",
         "docs": [
           [
             "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
@@ -267,6 +350,13 @@
           ]
         ],
         "prs": [
+          {
+            "number": 252,
+            "status": "MERGED",
+            "merge_sha": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c",
+            "tested_application_test_sha": "3c4ac921a63b717bb62b0ca9497ab73434039222",
+            "scope": "Shared transactional contact identity intake for provider and manager manual writers; collision review and alias lifecycle."
+          },
           {
             "number": 160,
             "status": "MERGED",
@@ -288,7 +378,7 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-14",
-        "next_blocker": "The historical candidate CI invalid_unsupported_fields failure is corrected in main's PostgreSQL fixture by commit f238be1480589d7c6c3572c4c5f1d609fb904371; no test or PostgreSQL run occurred after correction. A-19–A-22 remain NOT_RUN. Provider/webhook ingress E2E remains separately unaccepted.",
+        "next_blocker": "Issue #33 contact identity convergence is accepted. External provider/webhook delivery and duplicate-delivery transport E2E remain separate from this vertical slice.",
         "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
         "candidate_ci_status": "HISTORICAL_FAIL_ON_OLD_PR_HEADS; MAIN_TEST_FIXTURE_CORRECTED_TEST_ONLY; MAIN_ACCEPTANCE_NOT_RUN",
         "test_paths": [
@@ -1000,12 +1090,11 @@
     "ci_observed_commit": "ecc23b9c5ac5b27cbe8db4f7fecd78703f6a531e"
   },
   "next_work_order": [
-    "Release Control remains the sole task-order authority. G260 refreshed the live branch inventory and identified PR #218 as a previously unrecorded first-ten-agent local provisioning candidate.",
-    "PR #218 remains OPEN/DRAFT/UNMERGED. Its purpose is local manager-authenticated provisioning of individual agent accounts without a public provisioning endpoint or email dependency. Preserve it as an MVP candidate; do not merge until the remaining owner choices for login identifier, initial provisioning and activation/reset lifecycle are settled and provisioning-specific acceptance is complete. The native employee-account model itself is already OWNER-DECIDED.",
-    "PR #218's description reports overall CI failure, Local Admin acceptance failures, package-lock checksum failure and no end-to-end provisioning acceptance. Its reported separate Event Core PostgreSQL and Argon2id checks have not been independently rerun in this work.",
-    "Next product validation, only after explicit authorization: use a disposable local PostgreSQL database; provision one agent; verify activation and agent login; then verify manager lead assignment and agent interaction/task update. Never use production credentials or data.",
-    "Existing PR dispositions: #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as donor provenance only. PR #218 KEEP DRAFT / MVP-CANDIDATE / VALIDATION REQUIRED.",
-    "Gate A A-01–A-49 remains NOT RUN on main. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY."
+    "Release Control remains the sole active work-order authority. MVP-05 is still active; Issue #33 contact identity convergence is complete and PR #252 is merged on main.",
+    "Next candidate is manager activity-read PR #245, but it is Draft, mergeable=false and 141 commits behind current main. Its claimed `lead.activity.read.agency` owner approval is not independently recorded in the canonical D-05/D-09 policy.",
+    "Reconcile the PR #245 action name, allowlisted event projection, PII boundary and D-09 activity/audit policy. Do not merge or transplant the stale branch. If a distinct owner decision is needed, obtain only that decision before implementation.",
+    "After policy reconciliation, rebase only unique deltas onto a fresh branch from current main and run focused HTTP, disposable PostgreSQL 16 and authenticated Chromium acceptance.",
+    "Broad Source Tree and Local Admin PostgreSQL suites remain failed on unrelated inherited contracts. Preserve failures; do not weaken tests. No production/shared DB, real client PII, deployment or index retirement."
   ],
   "buyer_matching_access_policy": {
     "owner_approved": true,
@@ -1050,9 +1139,20 @@
     "acceptance_matrix_checks": "IDs refer to Gate A matrix rows. An empty array means the capability is outside Gate A; it is not implicitly accepted or tested."
   },
   "current_main_reconciliation": {
-    "audited_commit": "f686ed53d0138931e0cf74c9ff3b7bbf9ee096a0",
-    "mainline_merge_commit": "b6681b8cfafb1d1744c2ad120d2dc7727b3cf848",
+    "audited_commit": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c",
+    "mainline_merge_commit": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c",
     "merged_prs": [
+      {
+        "number": 252,
+        "state": "CLOSED_MERGED",
+        "head_ref": "feat/mvp05-contact-identity-convergence-2026-12-27",
+        "head_sha": "e5e60de05d134ffc5466dbb809386c00f77cb501",
+        "merge_sha": "7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c",
+        "commits": 135,
+        "changed_files": 46,
+        "tested_application_test_sha": "3c4ac921a63b717bb62b0ca9497ab73434039222",
+        "focused_acceptance": "PASS"
+      },
       {
         "number": 160,
         "state": "CLOSED_MERGED",
@@ -1081,15 +1181,17 @@
     ],
     "migration_state": {
       "manifest": "migrations.manifest.json",
-      "sequence": "001-025",
+      "sequence": "001-028",
       "crm_history_migration": "020_crm_history_integrity.sql",
       "real_estate_catalog_migration": "023_real_estate_catalog.sql",
       "pr168_donor_020_catalog_migration": "absent_replaced_by_023",
       "migration_runner": "src/migration-runner.mjs",
       "command": "npm run migrate",
       "migration_023_registered": true,
-      "migration_applied_state": "UNKNOWN_NOT_VERIFIED",
-      "postgres16_acceptance": "AUTHORED_NOT_RUN"
+      "migration_applied_state": "DISPOSABLE_POSTGRES16_ACCEPTANCE_PASS; SHARED_PRODUCTION_UNKNOWN",
+      "postgres16_acceptance": "PASS_DISPOSABLE_ONLY_NODE22_24_26",
+      "migration_028_registered": true,
+      "migration_028_name": "028_contact_identity_review.sql"
     },
     "source_state": {
       "employee_auth": "LOGIN_AND_LOGOUT_HTTP_HANDLERS_SOURCE_MOUNTED; SESSION_RESTORE_USES_SESSION_BOUND_CSRF_BOOTSTRAP_AND_AUTHENTICATED_ME_CHECK",
@@ -1104,16 +1206,20 @@
       "mfa": "DEFERRED_FOR_ALL_ROLES_BY_OWNER_DECISION; /api/auth/mfa/* RETURNS 404 mfa_deferred",
       "auth_runtime_configuration": "REQUIRED_EXPLICIT_VALUES; .env.example CONTAINS LOCAL PLACEHOLDERS ONLY; PRODUCTION VALUES NOT APPROVED",
       "manager_reassignment_ui": "SOURCE_PRESENT; EXISTING_PREVIEW_COMMAND_API; EXPLICIT_TASK_HANDOFF; BROWSER_ACCEPTANCE_NOT_RUN",
-      "catalogue_request_ownership": "SOURCE_PRESENT; IMMUTABLE_REQUEST_SNAPSHOT_AND_SEQUENCE_INVALIDATION; FOCUSED_TEST_AUTHORED_NOT_RUN"
+      "catalogue_request_ownership": "SOURCE_PRESENT; IMMUTABLE_REQUEST_SNAPSHOT_AND_SEQUENCE_INVALIDATION; FOCUSED_TEST_AUTHORED_NOT_RUN",
+      "contact_identity": "PR252_MERGED; VERSIONED_CONTACT_POINTS; SHARED_TRANSACTIONAL_PROVIDER_MANUAL_INTAKE; MANAGER_ONLY_REVIEW_MERGE_UNMERGE; CANONICAL_READ_PROJECTIONS; FOCUSED_L0_L2_PASS",
+      "contact_identity_review": "MANAGER_ONLY_CONTACT_IDENTITY_REVIEW_ROUTES_AND_LOCAL_ADMIN_UI_MOUNTED; CHROMIUM_MERGE_UNMERGE_AND_PII_FREE_AUDIT_PASS",
+      "real_client_data": "NOT_ACCESSED",
+      "deployment": "NOT_ACCESSED"
     },
     "acceptance": {
-      "node_tests": "NOT_RUN",
-      "postgresql": "NOT_RUN",
-      "browser_e2e": "NOT_RUN",
-      "github_actions": "NOT_RUN",
+      "node_tests": "FOCUSED_CONTACT_IDENTITY_AND_CRM_CONTRACTS_PASS; BROAD_SOURCE_TREE_FAILS_ON_UNRELATED_LEGACY_CONTRACTS",
+      "postgresql": "EVENT_CORE_DISPOSABLE_POSTGRES16_PASS_NODE22_24_26; LOCAL_ADMIN_BROAD_POSTGRESQL_SUITE_FAILS_ON_LEGACY_UI_CONTRACTS",
+      "browser_e2e": "FOCUSED_CHROMIUM_MANAGER_CONTACT_REVIEW_MERGE_UNMERGE_AND_PII_FREE_AUDIT_PASS",
+      "github_actions": "PR252_FOCUSED_WORKFLOWS_PASS; BROAD_SOURCE_TREE_AND_LOCAL_ADMIN_POSTGRESQL_SUITES_REMAIN_FAILED",
       "production_runtime": "NOT_ACCESSED",
       "deployment": "NOT_ACCESSED",
-      "auth_login_and_crm_runtime": "SOURCE_MOUNTED_NOT_RUNTIME_ACCEPTED"
+      "auth_login_and_crm_runtime": "FOCUSED_MVP05_L0_L2_PASS; BROAD_L3_PARTIAL; NOT_PRODUCTION_READY"
     }
   },
   "application_source_baseline": "fddd19701a41068b49a26817a152bf54bed7c2a2",
