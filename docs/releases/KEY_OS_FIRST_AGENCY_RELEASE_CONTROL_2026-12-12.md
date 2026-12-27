@@ -370,6 +370,15 @@ This archive is for traceability only. It is not a second Release Control and mu
 | Next action | Wait for automatic exact-head focused auth UI + Chromium/PostgreSQL workflows. Require the browser log to print `PASS: Chromium agent buyer requirements → explainable external-availability suggestion → persisted shortlist`; also confirm Node 22 Event Core PostgreSQL pass. Do not mark the journey accepted or merge until those exact-head results exist. Preserve broad inherited Local Admin/Source Tree failures. |
 
 
+
+### Owner decision — manager activity read permission (2026-12-27)
+
+- Approved named action: `lead.activity.read.agency`, manager only, read-only.
+- Scope: activity for leads within the single agency, including interaction channel/direction/outcome and minimal metadata for assignment/reassignment, interaction recorded, follow-up task created and task status changed.
+- Excluded: free-text notes, contact personal data, task titles/descriptions, raw audit before/after payloads, and all mutation rights.
+- The prior `interaction.read.agency` name is superseded; no compatibility alias is retained. The action is checked before repository access, while the repository independently validates manager identity and constrains SQL to the target lead and approved event types.
+- Acceptance requires positive manager read, agent/admin/unknown-role denial, missing/throwing policy denial before SQL, SQL field/event allowlist assertions, and browser rendering of the minimal activity feed. This decision does not approve broader audit browsing or change retention semantics.
+
 ### MVP-04 merge and MVP-05 activation — 2026-12-27
 
 | Field | Current record |
