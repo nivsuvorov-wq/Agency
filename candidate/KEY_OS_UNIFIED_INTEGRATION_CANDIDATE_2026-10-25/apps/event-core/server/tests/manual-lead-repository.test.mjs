@@ -118,6 +118,8 @@ test('requires explicit purchase type, usable contact identity and trusted manag
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, requestType: 'sale' }), /invalid_request_type/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, requestType: undefined }), /invalid_request_type/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, contact: { name: 'No identifier' } }), /invalid_contact_phone_or_email/);
+  await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, contact: { ...command.contact, phone: '1234' } }), /invalid_contact_phone/);
+  await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, contact: { ...command.contact, email: 'not-an-email' } }), /invalid_contact_email/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, status: 'new' }), /invalid_unsupported_fields/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, principal: { ...command.principal, role: 'agent' } }), error => error.status === 403);
   const inactivePool = poolHarness({ managerActive: false });
