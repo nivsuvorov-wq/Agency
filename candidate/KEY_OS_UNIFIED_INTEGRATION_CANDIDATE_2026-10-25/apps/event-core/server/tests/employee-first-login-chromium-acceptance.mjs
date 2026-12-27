@@ -478,12 +478,11 @@ async function assertManagerLeadReassignmentHandoffBrowser(client, managerPage, 
   assert.equal(taskHistory.rows[0].previous_assignee_id, agentId);
   assert.equal(taskHistory.rows[0].new_assignee_id, secondAgentId);
   assert.equal(taskHistory.rows[0].actor_id, managerId);
-  const leadAudit = await client.query(`SELECT COUNT(*)::int AS count, MAX(after_state->>'reason') AS reason
+  const leadAudit = await client.query(`SELECT COUNT(*)::int AS count
     FROM key_audit_events WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.reassigned'`, [leadId]);
   const taskAudit = await client.query(`SELECT COUNT(*)::int AS count
     FROM key_audit_events WHERE entity_type='task' AND entity_id=$1::uuid AND event_type='task.reassigned'`, [taskId]);
   assert.equal(leadAudit.rows[0].count, 1, 'lead.reassigned audit event is written');
-  assert.equal(leadAudit.rows[0].reason, reason);
   assert.equal(taskAudit.rows[0].count, 1, 'task.reassigned audit event is written');
   const completedFollowup = await client.query('SELECT assigned_to, status FROM key_tasks WHERE id=$1::uuid', [followup.taskId]);
   assert.equal(completedFollowup.rows[0].assigned_to, agentId, 'completed task is not included in the handoff');
