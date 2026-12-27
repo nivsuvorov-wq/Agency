@@ -108,6 +108,13 @@ test('shortlist presentation revalidates active requirement and external availab
   assert.ok(repository.includes("['presented','interested'].includes(data.status)"));
   assert.ok(repository.includes("requirement.rows[0].status!=='active'"));
   assert.ok(repository.includes("p.external_availability='available' AND p.availability_checked_at IS NOT NULL"));
+  const addStart = repository.indexOf('async addProperty(');
+  const suggestStart = repository.indexOf('async suggest(', addStart);
+  const addProperty = repository.slice(addStart, suggestStart);
+  assert.ok(addProperty.includes('JOIN key_projects pr'));
+  assert.ok(addProperty.includes('JOIN key_developers d'));
+  assert.ok(addProperty.includes("pr.status IN ('active','completed') AND d.status='active'"));
+  assert.ok(addProperty.includes('FOR SHARE OF p,pr,d'));
   assert.ok(repository.includes('p.source_kind AS availability_source_kind'));
   assert.ok(repository.includes('p.source_label AS availability_source_label'));
   assert.ok(repository.includes('p.availability_checked_at'));
