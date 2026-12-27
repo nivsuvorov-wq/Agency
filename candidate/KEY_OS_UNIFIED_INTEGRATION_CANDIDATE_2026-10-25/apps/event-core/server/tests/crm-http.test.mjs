@@ -912,6 +912,16 @@ test('manager activity read fails closed before lead or activity repository acce
     const response = await denied.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions` });
     assert.equal(response.status, 403);
   }
+  for (const role of ['agent', 'admin', 'unknown']) {
+    const deniedRole = harness({
+      resolvePrincipal: async () => ({ userId: otherId, role, active: true }),
+      authorizeAction: async () => true,
+      leadRepository: { async getLeadForManager() { throw new Error('lead_repository_must_not_be_called'); } },
+      crmRepository: { async listLeadInteractionsForManager() { throw new Error('activity_repository_must_not_be_called'); } }
+    });
+    const response = await deniedRole.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions` });
+    assert.equal(response.status, 403);
+  }
 });
 
 test('lead relations endpoint delegates to role-scoped repository for agents and managers', async () => {
