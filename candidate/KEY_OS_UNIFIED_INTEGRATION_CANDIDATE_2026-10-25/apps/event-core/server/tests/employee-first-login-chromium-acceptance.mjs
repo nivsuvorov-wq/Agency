@@ -213,6 +213,7 @@ async function assertManagerTaskWorkloadBrowser(client, managerPage, agentPage, 
     COUNT(*) FILTER (WHERE t.status='open' AND t.due_at >= date_trunc('day', transaction_timestamp())
       AND t.due_at < date_trunc('day', transaction_timestamp()) + interval '1 day')::int AS due_today_tasks
     FROM key_tasks AS t JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id WHERE t.assigned_to=$1::uuid`, [agentId]);
+  const initialVersion = await client.query('SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
   const origin = new URL(managerPage.url()).origin;
   await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
   const panel = managerPage.locator('.crm-workload');
@@ -255,7 +256,7 @@ async function assertManagerInitialAssignmentBrowser(client, managerPage, manage
   const lead = await client.query('SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
   assert.equal(lead.rowCount, 1);
   assert.equal(lead.rows[0].responsible_user_id, agentId, 'manager inline assignment must persist the selected active agent');
-  assert.equal(Number(lead.rows[0].assignment_version), 1, 'initial assignment increments the assignment version once');
+  assert.equal(Number(lead.rows[0].assignment_version), Number(initialVersion.rows[0].assignment_version) + 1, 'initial assignment increments the previewed assignment version once');
   const audit = await client.query(`SELECT COUNT(*)::int AS count, MAX(after_state->>'responsibleUserId') AS assigned_to
     FROM key_audit_events
     WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.assigned'`, [leadId]);
