@@ -156,3 +156,15 @@ The owner-approved identity model still requires administrator-provisioned accou
 - The six inherited auth-specific unit failures (malformed credential actor, three stale lifecycle SQL fixtures, logout Set-Cookie assertion, and HTTP task-status request body) were cleared. Broad Event Core unit failures reduced from 139 to 132 relative to the preceding baseline, with no new failing test IDs; unrelated/deferred-domain failures remain. Local Admin unit/contract and PostgreSQL acceptance remain red and are not represented as passed.
 - PR #300 was merged normally; GitHub confirmed `merged: true`, merge commit `30bb1964a1f648e5c727e60b56cf6aca2c80c146`, and the live `main` ref resolves to that SHA.
 
+
+
+## Current-main session restore/logout acceptance — 2026-12-27
+
+**Current main:** `380b5a6d7bd2bf724d7bc5351c5c574f61b27160`. This addendum extends the exact-head evidence in the preceding PR #300 section; it does not change the approved lifecycle boundary.
+
+- PR #309 exact head `e548f348a7ceff3b68db2b0d9770b56c9f505cf8`, run `52165894521`, verifies in real Chromium that an authenticated manager session survives a page reload, the login form stays hidden, the protected CRM shell returns, and the in-memory CSRF token is rehydrated from and matches the host-only CSRF bootstrap cookie.
+- The same browser acceptance logs out from that restored session and verifies the protected workspace is hidden, both `__Host-key_os_session` and `__Host-key_os_csrf` cookies are cleared, `GET /api/crm/me` returns 401, PostgreSQL records zero active/one revoked manager session, and exactly one `auth.session.revoked` audit event exists. The log then records `PostgreSQL acceptance: PASS`.
+- Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26; opaque session resolver PostgreSQL tests and native Argon2id runtime passed on Node 22/24/26. The canonical actor UUID guard, strict request-body identity rejection and runtime configuration bounds are already in main through PRs #297 and #300.
+- Broad regression remains red: the 132 unit/contract failure IDs and 51 Local Admin PostgreSQL/source-marker failure IDs on PR #309 are identical to the immediately preceding main baseline. No new failure IDs were introduced by the test-only PR; this is not full repository acceptance.
+
+The product lifecycle remains limited to administrator-issued temporary password → employee-created permanent password → normal login. Employee deactivation/offboarding still has no active HTTP/BFF route and `auth.employee.deactivate` remains absent from the first-slice action map; activation/reset delivery handlers remain unmounted. MFA remains deferred for every first-slice role. Event Core's default listener is loopback, but its `HOST` override, TLS termination, proxy topology and direct-listener reachability are not accepted deployment controls. No production secret/configuration, migration, database, mail relay, backup/restore or failover was exercised. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
