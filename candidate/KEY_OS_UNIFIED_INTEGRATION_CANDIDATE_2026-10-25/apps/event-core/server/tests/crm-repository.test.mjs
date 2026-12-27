@@ -407,9 +407,14 @@ test('manager lead timeline read is scoped to one lead and bounded by limit', as
   assert.equal(items.length, 1);
   assert.equal(Object.hasOwn(items[0], 'notes'), false, 'free-text interaction notes remain write-only pending content/retention policy');
   assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
-  assert.doesNotMatch(calls[0].sql, /i\.notes/);
-  assert.match(calls[0].sql, /WHERE i\.lead_id=\$1::uuid/);
-  assert.match(calls[0].sql, /ORDER BY i\.occurred_at DESC, i\.id DESC/);
+  assert.doesNotMatch(calls[0].sql, /i\.notes|u\.email|after_state->>?'(?:notes|title|description)'/);
+  assert.match(calls[0].sql, /key_audit_events/);
+  assert.match(calls[0].sql, /'interaction.recorded'/);
+  assert.match(calls[0].sql, /'task.created'/);
+  assert.match(calls[0].sql, /'task.status_changed'/);
+  assert.match(calls[0].sql, /'lead.assigned'/);
+  assert.match(calls[0].sql, /'lead.reassigned'/);
+  assert.match(calls[0].sql, /ORDER BY activity\.occurred_at DESC, activity\.event_id DESC/);
   await assert.rejects(
     repository.listLeadInteractionsForManager({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
     error => error.status === 403
