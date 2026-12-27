@@ -10,6 +10,7 @@ import { assertEmployeeFirstLoginChromiumAcceptance } from './employee-first-log
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
+import { assertBuyerMatchingSchema } from './buyer-matching-v2-postgres-assertions.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
@@ -2133,6 +2134,7 @@ try {
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  const buyerMatchingSchema = await assertBuyerMatchingSchema(client);
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
   await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
   await assertPhoneUniqueness();
@@ -2161,6 +2163,7 @@ try {
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
   await assertEventCoreHttpPostgresAcceptance({ pool: scopedPool(freshSchema) });
+  console.log('PASS: Buyer Matching migrations 024-025 schema, metadata constraints and idempotent reapplication', buyerMatchingSchema);
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle, employee first-login provisioning lifecycle and shared login rate limiting');
 
   await createSchema(bootstrapSchema);
