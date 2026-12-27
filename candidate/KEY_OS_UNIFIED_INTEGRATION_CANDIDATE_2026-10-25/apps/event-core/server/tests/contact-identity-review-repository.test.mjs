@@ -52,6 +52,7 @@ function poolHarness({ prior = [], participants = [provisionalId, survivorId], o
           if (text.includes('SELECT id,merged_into_contact_id FROM key_contacts')) return { rowCount: participants.length, rows: participants.map(id => ({ id, merged_into_contact_id: null })) };
           if (text.includes('INSERT INTO key_contact_merge_events') && text.includes("'merged'")) return { rowCount: 1, rows: [{ id: mergeEventId }] };
           if (text.includes('INSERT INTO key_contact_merge_events') && text.includes("'unmerged'")) return { rowCount: 1, rows: [{ id: unmergeEventId }] };
+          if (text.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
           if (text.includes('UPDATE key_contacts') && text.includes('SET merged_into_contact_id=$2')) return { rowCount: 1, rows: [{ id: provisionalId }] };
           if (text.includes('UPDATE key_contacts') && text.includes('SET merged_into_contact_id=NULL')) return { rowCount: 1, rows: [{ id: provisionalId }] };
           if (text.includes('UPDATE key_contact_identity_review_cases') && text.includes("SET status='merged'")) return { rowCount: 1, rows: [] };
@@ -104,6 +105,14 @@ test('merge selects only a participant, creates one alias event and preserves or
   const pointer = sql.find(call => call.sql.includes('UPDATE key_contacts') && call.sql.includes('SET merged_into_contact_id=$2'));
   assert.deepEqual(pointer.values.slice(0, 4), [provisionalId, survivorId, managerId, mergeEventId]);
   assert.ok(sql.some(call => call.sql.includes("SET status='merged'")));
+  const audit = sql.filter(call => call.sql.includes('INSERT INTO key_audit_events'));
+  assert.equal(audit.length, 1, 'merge must append one audit event for its alias');
+  assert.equal(audit[0].values[1], mergeEventId);
+  assert.deepEqual(JSON.parse(audit[0].values[2]), {
+    reviewCaseId: caseId, sourceContactId: provisionalId, targetContactId: survivorId
+  });
+  assert.equal(JSON.stringify(audit).includes('+7 900 000-00-01'), false);
+  assert.equal(JSON.stringify(audit).includes('existing@example.test'), false);
   assert.equal(sql.at(-1).sql, 'COMMIT');
   assert.ok(!JSON.stringify(sql.map(call => call.values)).includes('+7 900 000-00-01'));
 });
@@ -137,6 +146,17 @@ test('unmerge removes only the referenced active alias and records a compensatin
   const clear = sql.find(call => call.sql.includes('SET merged_into_contact_id=NULL'));
   assert.deepEqual(clear.values, [provisionalId, mergeEventId]);
   assert.ok(sql.some(call => call.sql.includes("SET status='open'")));
+  const audit = sql.filter(call => call.sql.includes('INSERT INTO key_audit_events'));
+  assert.equal(audit.length, 1, 'unmerge must append one compensating audit event');
+  assert.equal(audit[0].values[1], unmergeEventId);
+  assert.deepEqual(JSON.parse(audit[0].values[2]), {
+    reviewCaseId: caseId,
+    sourceContactId: provisionalId,
+    targetContactId: survivorId,
+    reversesEventId: mergeEventId
+  });
+  assert.equal(JSON.stringify(audit).includes('+7 900 000-00-01'), false);
+  assert.equal(JSON.stringify(audit).includes('existing@example.test'), false);
   assert.equal(sql.at(-1).sql, 'COMMIT');
 });
 
