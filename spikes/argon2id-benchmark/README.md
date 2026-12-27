@@ -6,7 +6,7 @@ This benchmark measures the current explicit Argon2id candidate on GitHub-hosted
 
 The benchmark reports:
 - sequential hash and verify p50/p95 latency;
-- concurrent verify batch latency and throughput at concurrency 1, 2 and 4;
+- concurrent verify batch latency and throughput at concurrency 1, 2, 4, 8 and 10;
 - peak process RSS and process CPU time;
 - Node version, OS and architecture.
 
