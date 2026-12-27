@@ -11,6 +11,7 @@ const validEnv = () => ({
   KEY_STAGING_DATA_CLASSIFICATION: 'synthetic',
   DATABASE_URL: 'postgresql://staging:secret@postgres.railway.internal:5432/keyos_staging',
   KEY_STAGING_DATABASE_NAME: 'keyos_staging',
+  KEY_STAGING_ALLOWED_EMAILS: 'agent@example.com',
   FORM_WEBHOOK_SECRET: 'f'.repeat(40),
   INTERNAL_API_TOKEN: 'i'.repeat(40),
   KEY_OS_BFF_CLIENT_IDENTITY_SECRET: secret,
@@ -63,6 +64,12 @@ test('runtime environments are exact-origin bound and keep both app processes lo
   assert.equal(localAdmin.KEY_EVENT_CORE_ORIGIN, origin);
   assert.equal(localAdmin.KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS, '127.0.0.1/32');
   assert.equal(localAdmin.KEY_EVENT_CORE_URL, 'http://127.0.0.1:8787');
+  assert.equal(localAdmin.DATABASE_URL, undefined);
+  assert.equal(localAdmin.INTERNAL_API_TOKEN, undefined);
+  assert.equal(localAdmin.KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET, undefined);
+  assert.equal(localAdmin.KEY_STAGING_ALLOWED_EMAILS, undefined);
+  assert.equal(eventCore.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET, undefined);
+  assert.equal(eventCore.KEY_STAGING_ALLOWED_EMAILS, undefined);
 });
 
 test('runtime fails closed for non-synthetic data, public database, mismatched secrets and stale origins', () => {
@@ -73,6 +80,10 @@ test('runtime fails closed for non-synthetic data, public database, mismatched s
   assert.throws(() => buildStagingEnvironments(publicDb, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const mismatch = validEnv(); mismatch.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET = 'x'.repeat(48);
   assert.throws(() => buildStagingEnvironments(mismatch, origin), /staging_bff_identity_secrets_must_match_and_be_32_bytes/);
+  const sslDisabled = validEnv(); sslDisabled.PGSSL = 'disable';
+  assert.throws(() => buildStagingEnvironments(sslDisabled, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
+  const dbNameMismatch = validEnv(); dbNameMismatch.KEY_STAGING_DATABASE_NAME = 'keyos_production';
+  assert.throws(() => buildStagingEnvironments(dbNameMismatch, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const staleOrigin = validEnv(); staleOrigin.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN = 'https://old.trycloudflare.com';
   assert.throws(() => buildStagingEnvironments(staleOrigin, origin), /staging_config_mismatch/);
   const missingPolicy = validEnv(); delete missingPolicy.KEY_OS_ARGON2_TIME_COST;
