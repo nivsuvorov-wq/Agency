@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS key_contact_points (
     length(trim(display_value)) > 0 AND length(trim(normalized_value)) > 0
   ),
   CONSTRAINT key_contact_points_version_nonempty CHECK (length(trim(normalization_version)) > 0),
+  CONSTRAINT key_contact_points_version_contract CHECK (
+    (kind='phone' AND normalization_version='ru-v1') OR (kind='email' AND normalization_version='email-v1')
+  ),
   CONSTRAINT key_contact_points_contact_kind_value_uq UNIQUE (contact_id,kind,normalized_value)
 );
 
