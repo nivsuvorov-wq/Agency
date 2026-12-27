@@ -431,6 +431,9 @@ test('lead relation read enforces assignment for agents and hides contact PII fr
   assert.equal(item.contact_phone, null);
   assert.match(calls[0].sql, /\$3='manager' OR l\.responsible_user_id=\$2::uuid/);
   assert.match(calls[0].sql, /t\.assigned_to=\$2::uuid/);
+  assert.match(calls[0].sql, /key_contact_identity_roots roots/);
+  assert.match(calls[0].sql, /key_contact_identity_point_values phone_points/);
+  assert.match(calls[0].sql, /key_contact_identity_point_values email_points/);
   assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', manager.userId, 'manager']);
   await assert.rejects(
     repository.listLeadRelations({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
