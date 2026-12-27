@@ -41,6 +41,7 @@ function poolHarness({ prior = [], participants = [provisionalId, survivorId], o
           if (text.includes('SELECT id,role,active FROM key_users')) return { rowCount: 1, rows: [{ id: managerId, role: 'manager', active: true }] };
           if (text.includes('FROM key_contact_identity_review_cases') && text.includes("status='open'")) return { rowCount: 1, rows: [{ case_id: caseId, lead_id: 'lead-1', provisional_contact_id: provisionalId, status: 'open', match_summary: { phoneMatches: 1, emailMatches: 1, candidateCount: 1 }, created_at: '2026-12-27T00:00:00Z' }] };
           if (text.includes('WITH participants AS')) return { rowCount: 2, rows: [{ review_case_id: caseId, contact_id: provisionalId, canonical_contact_id: provisionalId, is_provisional: true, matched_kinds: [], name: 'Incoming', phones: ['+7 900 000-00-02'], emails: ['incoming@example.test'] }, { review_case_id: caseId, contact_id: survivorId, canonical_contact_id: survivorId, is_provisional: false, matched_kinds: ['email','phone'], name: 'Existing', phones: ['+7 900 000-00-01'], emails: ['existing@example.test'] }] };
+          if (text.includes('FROM key_contact_merge_events merged') && text.includes('source.active_merge_event_id=merged.id')) return { rowCount: 1, rows: [{ merge_event_id: mergeEventId, review_case_id: caseId, source_contact_id: provisionalId, target_contact_id: survivorId, source_name: 'Incoming', source_phones: ['+7 900 000-00-02'], source_emails: ['incoming@example.test'], target_name: 'Existing', target_phones: ['+7 900 000-00-01'], target_emails: ['existing@example.test'], created_at: '2026-12-27T00:00:00Z' }] };
           if (text.includes('SELECT id,action,request_hash FROM key_contact_merge_events')) return { rowCount: prior.length, rows: prior };
           if (text.includes('SELECT id,provisional_contact_id,status')) return { rowCount: 1, rows: [{ id: caseId, provisional_contact_id: provisionalId, status: 'open' }] };
           if (text.includes('SELECT DISTINCT roots.root_id AS contact_id')) return { rowCount: participants.length, rows: participants.map(contact_id => ({ contact_id })) };
@@ -152,4 +153,20 @@ test('unmerge retry replays and a stale or already-reversed alias is rejected', 
     }
   });
   await assert.rejects(repoStale.unmergeContact(principal, { mergeEventId, requestId }), error => error.status === 409);
+});
+
+
+test('active merge PII is read only after an active-manager check in the same transaction', async () => {
+  const pool = poolHarness();
+  const repo = createContactIdentityReviewRepository(pool);
+  const items = await repo.listActiveMerges(principal, { limit: 50 });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].sourceContact.name, 'Incoming');
+  assert.equal(items[0].targetContact.name, 'Existing');
+  const clientCalls = pool.calls.filter(call => call.kind === 'client');
+  assert.equal(clientCalls[0].sql, 'BEGIN');
+  const activeManagerIndex = clientCalls.findIndex(call => call.sql.includes('FROM key_users'));
+  const piiReadIndex = clientCalls.findIndex(call => call.sql.includes('FROM key_contact_merge_events merged'));
+  assert.ok(activeManagerIndex >= 0 && activeManagerIndex < piiReadIndex);
+  assert.equal(clientCalls.at(-1).sql, 'COMMIT');
 });
