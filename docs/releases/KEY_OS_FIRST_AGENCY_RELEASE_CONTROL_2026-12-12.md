@@ -349,6 +349,18 @@ MVP-05 exit checkpoint — 2026-12-27: the required core CRM journeys are now re
 
 
 
+### MVP-06 PR #316 operational-gate reconciliation — 2026-12-27
+
+| Field | Current record |
+|---|---|
+| Current main | PR #316 is MERGED. The live `main` ref resolves to exact merge commit `28d0817d2584187cbddd2883aa570976ec9f747c`; GitHub reports PR #316 merged at 2026-12-27T20:33:36Z. |
+| Implemented gate | Event Core now owns bounded login-rate-limit cleanup: one immediate pass after listen, then every 60 minutes; overlapping runs are suppressed; errors are logged without database details; the unreferenced timer is stopped during shutdown. The existing configured prune batch size and PostgreSQL `FOR UPDATE SKIP LOCKED` behavior remain in force. |
+| Focused evidence | The rate-limiter design record identifies scheduler unit tests and Event Core PostgreSQL 16 acceptance as passing on exact PR #316 head `8462a043f1b1ec2434c81eedf6c483fb19d5e1fd`, with Node 22.23.4/24/26 coverage; native Argon2id and opaque-session PostgreSQL checks also passed on those runtimes. This is focused evidence, not broad regression acceptance. |
+| Broad regression | Post-merge Source Tree run `52167594411` on exact main SHA `28d0817d2584187cbddd2883aa570976ec9f747c` is RED: Local Admin unit/contract, Event Core server unit/contract and Local Admin PostgreSQL acceptance steps failed. The individual failing test identities and baseline comparison have not been established in this record. Classify these failures as UNCLASSIFIED for now; do not attribute them to PR #316 or call them inherited without exact test-level comparison. Do not rerun the unchanged workflow absent a new SHA or concrete transient-failure evidence. |
+| Remaining operational gates | Cleanup scheduling is source-implemented and focused-tested. Production HMAC secret provisioning/rotation, production rate-limit thresholds, target-topology trusted-client-key derivation, monitoring/alerting, and operational ownership remain unapproved / NOT_RUN. |
+| Next action | Resolve the target request-path topology before implementing any trusted-proxy/client-key behavior: (1) browser → HTTPS edge → Event Core API directly, with Local Admin UI served separately; or (2) browser → HTTPS edge → Local Admin BFF → private Event Core. Until an owner decision selects one, retain loopback/private-only boundaries, ignore forwarding headers, and do not implement public-origin or trusted-proxy support. The existing audit `KEY_OS_TRUSTED_PROXY_AND_LOGIN_RATE_LIMITING_GAP_2026-12-11.md` is the design constraint. |
+| Safety | No production configuration, public exposure, proxy trust, production database, migration, deployment, backup/restore or failover was performed. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. |
+
 ### MVP-06 TASK-FIELD-01 — task title field approval — 2026-12-27
 
 | Field | Current record |
