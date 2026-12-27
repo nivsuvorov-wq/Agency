@@ -1,4 +1,4 @@
-import { isIP } from 'node:net';
+import { readFirstSliceRuntimeConfig } from '../../../event-core/server/src/first-slice-runtime-config.mjs';
 
 const EMAIL_PATTERN = /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i;
 const LOOPBACK_EVENT_CORE_URL = 'http://127.0.0.1:8787';
@@ -89,9 +89,6 @@ export function buildStagingEnvironments(env, origin) {
     KEY_LOCAL_ADMIN_PUBLIC_ORIGIN: origin,
     KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS: TRUSTED_CADDY_CIDR
   };
+  readFirstSliceRuntimeConfig(eventCore);
   return { eventCore, localAdmin };
-}
-
-export function assertLoopbackAddress(address) {
-  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1' || isIP(address) === 0 && false;
 }
