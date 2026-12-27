@@ -99,6 +99,44 @@ export function createContactIdentityReviewRepository(pool) {
       return [...byId.values()];
     },
 
+    async listActiveMerges(principal, { limit = 50 } = {}) {
+      validateManager(principal);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw denied();
+      const result = await pool.query(
+        `SELECT merged.id AS merge_event_id,merged.review_case_id,merged.source_contact_id,
+                merged.target_contact_id,merged.created_at,
+                source.name AS source_name,target.name AS target_name,
+                COALESCE(source_points.phone,'') AS source_phone,
+                COALESCE(source_points.email,'') AS source_email,
+                COALESCE(target_points.phone,'') AS target_phone,
+                COALESCE(target_points.email,'') AS target_email
+           FROM key_contact_merge_events merged
+           JOIN key_contacts source ON source.id=merged.source_contact_id
+           JOIN key_contacts target ON target.id=merged.target_contact_id
+           LEFT JOIN LATERAL (
+             SELECT max(display_value) FILTER (WHERE kind='phone' AND is_primary) AS phone,
+                    max(display_value) FILTER (WHERE kind='email' AND is_primary) AS email
+               FROM key_contact_points WHERE contact_id=source.id
+           ) source_points ON true
+           LEFT JOIN LATERAL (
+             SELECT max(display_value) FILTER (WHERE kind='phone' AND is_primary) AS phone,
+                    max(display_value) FILTER (WHERE kind='email' AND is_primary) AS email
+               FROM key_contact_points WHERE contact_id=target.id
+           ) target_points ON true
+          WHERE merged.action='merged' AND source.active_merge_event_id=merged.id
+          ORDER BY merged.created_at DESC,merged.id DESC
+          LIMIT $1`,
+        [limit]
+      );
+      return result.rows.map(row => ({
+        mergeEventId: row.merge_event_id,
+        reviewCaseId: row.review_case_id,
+        sourceContact: { id: row.source_contact_id, name: row.source_name || '', phone: row.source_phone || '', email: row.source_email || '' },
+        targetContact: { id: row.target_contact_id, name: row.target_name || '', phone: row.target_phone || '', email: row.target_email || '' },
+        createdAt: row.created_at
+      }));
+    },
+
     async mergeReviewCase(principal, command) {
       validateManager(principal);
       const actorId = principal.userId;
