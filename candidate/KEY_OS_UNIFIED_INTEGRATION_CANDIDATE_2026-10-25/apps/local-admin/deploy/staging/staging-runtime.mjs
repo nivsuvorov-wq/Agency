@@ -53,9 +53,13 @@ export function buildStagingEnvironments(env, origin) {
   const databaseUrl = required(env, 'DATABASE_URL');
   let database;
   try { database = new URL(databaseUrl); } catch { throw new TypeError('staging_database_url_invalid'); }
+  const databaseName = decodeURIComponent(database.pathname.replace(/^\\//, ''));
+  const declaredDatabaseName = required(env, 'KEY_STAGING_DATABASE_NAME');
   if (!['postgres:', 'postgresql:'].includes(database.protocol) ||
-      !database.hostname.endsWith('.railway.internal') || !database.pathname || database.pathname === '/') {
-    throw new TypeError('staging_database_must_use_railway_private_network');
+      !database.hostname.endsWith('.railway.internal') || !databaseName ||
+      databaseName !== declaredDatabaseName || !/(?:staging|synthetic)/i.test(databaseName) ||
+      env.PGSSL === 'disable' || database.searchParams.get('sslmode')?.toLowerCase() === 'disable') {
+    throw new TypeError('staging_database_must_be_named_synthetic_and_use_railway_private_network');
   }
 
   required(env, 'FORM_WEBHOOK_SECRET');
