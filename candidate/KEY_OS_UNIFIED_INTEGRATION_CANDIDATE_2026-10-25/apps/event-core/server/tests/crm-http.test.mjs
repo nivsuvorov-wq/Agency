@@ -430,6 +430,53 @@ test('manager lead routes use manager-wide reads, including unassigned leads', a
   assert.equal((await manager.handler({ method: 'POST', url: '/api/crm/leads' })).status, 404);
 });
 
+test('manager workload requires both lead-read and assignment actions before aggregate access', async () => {
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const summary = { totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 0, openTasksForInactiveOwners: 0, agents: [] };
+  const actionChecks = [];
+  let reads = 0;
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => {
+      actionChecks.push(action);
+      return ['lead.read.agency', 'lead.assign'].includes(action);
+    },
+    leadRepository: {
+      async getManagerWorkloadSummary(principal) {
+        reads += 1;
+        assert.equal(principal.userId, managerId);
+        return summary;
+      }
+    }
+  });
+  const response = await manager.handler({ method: 'GET', url: '/api/crm/workload' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { item: summary });
+  assert.deepEqual(actionChecks, ['lead.read.agency', 'lead.assign']);
+  assert.equal(reads, 1);
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/workload?limit=10' })).status, 400);
+  assert.equal((await manager.handler({ method: 'POST', url: '/api/crm/workload' })).status, 405);
+
+  const agent = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'agent', active: true }),
+    leadRepository: { async getManagerWorkloadSummary() { throw new Error('agent_must_not_read'); } }
+  });
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403);
+
+  for (const authorizeAction of [
+    async (_principal, action) => action === 'lead.read.agency',
+    async (_principal, action) => action === 'lead.assign',
+    async () => { throw new Error('policy_unavailable'); }
+  ]) {
+    const denied = harness({
+      resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+      authorizeAction,
+      leadRepository: { async getManagerWorkloadSummary() { throw new Error('denied_manager_must_not_read'); } }
+    });
+    assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403);
+  }
+});
+
 test('invalid query/resource IDs are rejected and database errors are masked', async () => {
   const broken = harness({ leadRepository: { async listAssignedLeads() { throw new Error('SQL password leaked'); } } });
   assert.equal((await broken.handler({ method: 'GET', url: '/api/crm/leads?limit=1000' })).status, 400);
