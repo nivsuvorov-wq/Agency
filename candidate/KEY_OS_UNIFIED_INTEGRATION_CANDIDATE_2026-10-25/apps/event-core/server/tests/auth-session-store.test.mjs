@@ -263,7 +263,7 @@ test('CSRF restoration cookie is host-only, readable by same-origin UI and clear
   const token = 'B'.repeat(43);
   const cookie = serializeCsrfTokenCookie(token, '2026-11-02T04:00:00.000Z');
   assert.match(cookie, /^__Host-key_os_csrf=/);
-  assert.match(cookie, /; Path=\\//);
+  assert.match(cookie, /; Path=\//);
   assert.match(cookie, /; Secure/);
   assert.match(cookie, /; SameSite=Strict/);
   assert.doesNotMatch(cookie, /HttpOnly|; Domain=/i);
