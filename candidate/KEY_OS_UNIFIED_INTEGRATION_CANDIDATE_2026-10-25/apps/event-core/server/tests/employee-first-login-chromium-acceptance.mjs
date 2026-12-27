@@ -596,7 +596,6 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 2);
   assert.equal(await agentPage.locator('#crmLeadStatusForm').count(), 0, 'agent cannot reopen a closed lead');
   const reopenReason = 'Reopened by manager after new buyer contact';
-  const managerOrigin = new URL(managerPage.url()).origin;
   await managerPage.goto(managerOrigin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=actions', { waitUntil: 'domcontentloaded' });
   const reopenForm = managerPage.locator('#crmLeadStatusForm');
   await reopenForm.waitFor({ state: 'visible', timeout: 20000 });
