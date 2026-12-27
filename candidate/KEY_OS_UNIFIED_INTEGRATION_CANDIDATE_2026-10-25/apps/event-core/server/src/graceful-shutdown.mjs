@@ -16,9 +16,10 @@ export function createGracefulShutdown({ server, pool, stopBackground = () => {}
   let shutdownPromise = null;
   return function shutdown() {
     if (shutdownPromise) return shutdownPromise;
+    let backgroundStopError = null;
+    try { stopBackground(); }
+    catch (error) { backgroundStopError = error; }
     shutdownPromise = new Promise((resolve, reject) => {
-      try { stopBackground(); }
-      catch (error) { reject(error); return; }
       if (server.listening === false) {
         resolve();
         return;
@@ -28,7 +29,9 @@ export function createGracefulShutdown({ server, pool, stopBackground = () => {}
       } catch (error) {
         reject(error);
       }
-    }).then(() => pool.end());
+    }).then(() => pool.end()).then(() => {
+      if (backgroundStopError) throw backgroundStopError;
+    });
     return shutdownPromise;
   };
 }
