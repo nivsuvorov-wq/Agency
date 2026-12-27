@@ -82,6 +82,8 @@ test('runtime fails closed for non-synthetic data, public database, mismatched s
   assert.throws(() => buildStagingEnvironments(mismatch, origin), /staging_bff_identity_secrets_must_match_and_be_32_bytes/);
   const sslDisabled = validEnv(); sslDisabled.PGSSL = 'disable';
   assert.throws(() => buildStagingEnvironments(sslDisabled, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
+  const sslModeDisabled = validEnv(); sslModeDisabled.PGSSLMODE = 'disable';
+  assert.throws(() => buildStagingEnvironments(sslModeDisabled, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const dbNameMismatch = validEnv(); dbNameMismatch.KEY_STAGING_DATABASE_NAME = 'keyos_production';
   assert.throws(() => buildStagingEnvironments(dbNameMismatch, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const staleOrigin = validEnv(); staleOrigin.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN = 'https://old.trycloudflare.com';
