@@ -398,7 +398,7 @@ test('manager lead timeline read is scoped to one lead and bounded by limit', as
   const pool = {
     async query(sql, values) {
       calls.push({ sql: String(sql), values });
-      return { rows: [{ id: 'interaction-1', channel: 'phone', direction: 'outbound', outcome: 'connected' }] };
+      return { rows: [{ event_id: 'audit:1', event_type: 'interaction.recorded', title: 'Взаимодействие зафиксировано', channel: 'phone', direction: 'outbound', outcome: 'connected', task_status: null, actor_name: 'Manager' }] };
     }
   };
   const repository = createCrmRepository(pool);
