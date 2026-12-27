@@ -187,7 +187,16 @@ Focused evidence on validated code head:
 - PostgreSQL 16 acceptance and transactional assignment/task-handoff checks — PASS.
 - Broad Source Tree remains RED on inherited legacy Local Admin source-marker/Finance tests and deferred Event Core suites. No new initial-assignment failure identified. Preserve inherited failures; do not weaken or skip tests.
 
-Normal GitHub squash merge succeeded; post-merge verification confirms `main` is exactly the merge commit. No manual Actions dispatch/rerun or required-check bypass. Next active candidate: PR #267 OPEN / DRAFT (`test/mvp05-agent-task-completion-2026-12-27`), code head `4114d452a370fa74ba522d081a4c36fa2a1b7035`. It adds Chromium acceptance for the existing agent task workflow after manager assignment: task appears in the assigned agent's task list → agent completes it → task status/version and one `task.status_changed` audit event persist → manager workload aggregate refreshes without exposing task details. It also adds focused UI contracts for agent-only task loading and open-task actions. Test-only; no application code changes. Focused Chromium, PostgreSQL 16 and route/UI checks pending. Keep Draft until exact-head acceptance completes. PR #219 remains donor-only; do not merge it wholesale. Do not reactivate deferred Finance, calendar, deal or marketing scope.
+Normal GitHub squash merge succeeded; post-merge verification confirms `main` is exactly the merge commit. No manual Actions dispatch/rerun or required-check bypass. Next active candidate: PR #267 (`test/mvp05-agent-task-completion-2026-12-27`), validated code head `4114d452a370fa74ba522d081a4c36fa2a1b7035`; current PR head is a documentation-only descendant. It adds Chromium acceptance for the existing agent task workflow after manager assignment: task appears in the assigned agent's task list → agent completes it → task status/version and one `task.status_changed` audit event persist → manager workload aggregate refreshes without exposing task details. It also adds focused UI contracts for agent-only task loading and open-task actions. Test-only; no application code changes.
+
+Focused evidence on validated code head:
+- Event Core/PostgreSQL 16/Local Admin + Chromium acceptance: run `52147665289`, job `161251009514` — PASS. Browser log confirms `PASS: Chromium agent task list → completion → task.status_changed audit → refreshed manager workload aggregate`; PostgreSQL acceptance PASS.
+- Lead record URL/BFF/UI contracts: run `52147641649`, job `161250932573` — PASS, 37/37 UI contracts including the new agent-task cases.
+- Local Admin auth proxy/UI: run `52147641677`, job `161250932848` — PASS.
+- Event Core PostgreSQL 16 acceptance from committed source: run `52147641661`, Node 22/24/26 jobs `161250932912`, `161250933028`, `161250932917` — PASS.
+- Broad Source Tree remains RED on inherited Local Admin source-marker/Finance tests and deferred Event Core regression/server suites. Local Admin PostgreSQL acceptance remains RED on the same legacy Local Admin suite. New agent task tests and focused acceptance pass. Preserve inherited failures; do not weaken or skip tests.
+
+PR #267 is ready for normal review/merge subject to existing GitHub protections. No manual Actions dispatch/rerun or required-check bypass. PR #219 remains donor-only; do not merge it wholesale. Do not reactivate deferred Finance, calendar, deal or marketing scope.
 
 Product remains INTERNAL_ONLY / NOT_PRODUCTION_READY. No production DB/data, shared migrations or deployment. |
 
