@@ -676,3 +676,12 @@ The developer/project/property catalogue is source-wired through Event Core HTTP
 The engineering feedback system is part of the repository's delivery architecture, not a product runtime subsystem. Its canonical operating contract is Developer Feedback Loop (../development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md). It governs L0 static preflight, L1 focused contracts, L2 affected integration acceptance and L3 full regression; dependency-aware test selection; isolated parallel lanes; CI orchestration; failure classification/analysis; and evidence/metrics retention.
 
 Existing implementation surfaces include scripts/dev/test-fast.sh, detect-test-impact.mjs, analyze-test-diagnostics.mjs, their contract tests, collect-ci-diagnostics.sh, .github/workflows/key-os-fast-feedback.yml and source-tree CI. Do not create competing runners or analyzers. The presence of these files is not proof that all dependencies are mapped or that all parallel test environments are isolated. Validate capability against current source and exact-run evidence. Process tooling must not become a second source of task order: Release Control remains authoritative. No change to CRM runtime boundaries, product scope, production status or release gates is implied by this engineering standard.
+
+
+## 6G. MVP-05 manager activity read — owner-approved (2026-12-27)
+
+- Manager-only, read-only action `lead.activity.read.agency` for agency leads.
+- Allowlisted events: `lead.assigned`, `lead.reassigned`, `task.reassigned`, `interaction.recorded`, `task.created`, `task.status_changed`.
+- Expose event type/title/time, actor display name, interaction channel/direction/outcome and task status only. Exclude free-text notes, contact PII, task titles/descriptions and raw audit before/after JSON. No mutation rights.
+- Authorization before repository access; repository independently checks manager identity, lead scope and event/field allowlist. `interaction.read.agency` is superseded without alias.
+- D-09 remains partially open: external events and broader activity/audit retention are not decided. Candidate implementation requires exact-head tests and acceptance.
