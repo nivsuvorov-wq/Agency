@@ -70,11 +70,11 @@ test('reassignment retry keeps its idempotency key until form input changes', ()
 
 test('manager workload loader is manager-only and ignores stale responses', () => {
   const loader = sourceBetween('async function loadManagerWorkload', 'async function loadBuyerMatching');
-  assert.match(loader, /crmState\\.user\\?\\.role !== 'manager'/);
-  assert.match(loader, /crmRequest\\('\\/api\\/crm\\/workload'\\)/);
-  assert.match(loader, /requestSequence = \\+\\+state\\.requestSequence/);
-  assert.match(loader, /state\\.requestSequence !== requestSequence/);
-  assert.match(loader, /crmState\\.user\\?\\.role === 'manager'/);
+  assert.ok(loader.includes("crmState.user?.role !== 'manager'"));
+  assert.ok(loader.includes("crmRequest('/api/crm/workload')"));
+  assert.ok(loader.includes('const requestSequence = ++state.requestSequence'));
+  assert.ok(loader.includes('state.requestSequence !== requestSequence'));
+  assert.ok(loader.includes("crmState.user?.role === 'manager'"));
 });
 
 test('manager workload panel renders aggregate counts without task-level details', () => {
@@ -84,18 +84,18 @@ test('manager workload panel renders aggregate counts without task-level details
   assert.notEqual(workloadStart, -1);
   assert.notEqual(workloadEnd, -1);
   const workloadMarkup = renderer.slice(workloadStart, workloadEnd);
-  assert.match(workloadMarkup, /workloadSummary\\.unassignedLeads/);
-  assert.match(workloadMarkup, /workloadSummary\\.inactiveOwnerLeads/);
-  assert.match(workloadMarkup, /agent\\.openTasks/);
-  assert.match(workloadMarkup, /agent\\.overdueTasks/);
-  assert.match(workloadMarkup, /agent\\.dueTodayTasks/);
-  assert.match(workloadMarkup, /workloadSummary\\.openTasksForInactiveOwners/);
-  assert.doesNotMatch(workloadMarkup, /task\\.(?:id|title|description)/);
+  assert.ok(workloadMarkup.includes('workloadSummary.unassignedLeads'));
+  assert.ok(workloadMarkup.includes('workloadSummary.inactiveOwnerLeads'));
+  assert.ok(workloadMarkup.includes('agent.openTasks'));
+  assert.ok(workloadMarkup.includes('agent.overdueTasks'));
+  assert.ok(workloadMarkup.includes('agent.dueTodayTasks'));
+  assert.ok(workloadMarkup.includes('workloadSummary.openTasksForInactiveOwners'));
+  assert.doesNotMatch(workloadMarkup, /task\.(?:id|title|description)/);
 });
 
 test('workspace bootstrap loads workload for managers and invalidates it for agents', () => {
   const bootstrap = sourceBetween('async function loadCrmWorkspace()', "window.addEventListener('keyos:authenticated'");
-  assert.match(bootstrap, /await loadManagerWorkload\\(\\{ render: false \\}\\)/);
-  assert.match(bootstrap, /crmState\\.workload\\.requestSequence \\+= 1/);
-  assert.match(bootstrap, /crmState\\.workload\\.summary = null/);
+  assert.ok(bootstrap.includes('await loadManagerWorkload({ render: false })'));
+  assert.ok(bootstrap.includes('crmState.workload.requestSequence += 1'));
+  assert.ok(bootstrap.includes('crmState.workload.summary = null'));
 });
