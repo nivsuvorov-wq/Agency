@@ -439,15 +439,16 @@
           "A-48"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-25",
+        "pr_disposition_checked_at": "2026-12-27",
         "next_blocker": "D-11 is CLOSED by owner approval on 2026-12-27: use key_properties.external_availability only as a last-reported external observation; require availability_checked_at; expose source and check time; do not add internal lifecycle or imply reservation. PR #241 is the current adaptation candidate: Buyer Matching repository eligibility/projections, PostgreSQL fixtures and harness, SQL/JS assertions, and Local Admin source/time rendering. Exact-head disposable PostgreSQL 16, SQL/JS parity and browser acceptance remain NOT_RUN; Gate A remains NOT_RUN. Buyer Matching GET named-action mapping and shortlist predecessor-state graph remain OPEN owner-policy questions; AP-01 held-showing positive path remains deferred.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
+        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; D11_OWNER_APPROVED; PR241_CANDIDATE_NOT_MERGED; ACCEPTANCE NOT UPGRADED",
         "candidate_ci_status": "PR_241_LOCAL_TESTS_AND_POSTGRESQL16_NOT_RUN; D11_POLICY_APPROVED_SOURCE_ADAPTATION_PENDING; MAIN_GATE_A_NOT_RUN",
         "test_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-repository.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-explainer.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-evaluator.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-sql-parity.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-postgres-assertions.mjs"
         ]
       }
