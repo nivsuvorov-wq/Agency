@@ -405,18 +405,59 @@ export function createCrmRepository(pool) {
 
     async listLeadInteractionsForManager(principal, leadId, { limit = 50 } = {}) {
       if (!principal || principal.active !== true || principal.role !== 'manager' ||
-          !UUID.test(principal.userId || '')) throw forbidden('manager_interaction_read_required');
+          !UUID.test(principal.userId || '')) throw forbidden('manager_activity_read_required');
       const id = requiredUuid(leadId, 'lead_id');
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw badInput('invalid_limit');
       const result = await pool.query(
-        `SELECT i.id, i.channel, i.direction, i.outcome,
-                i.occurred_at, i.created_at, i.actor_id,
-                COALESCE(NULLIF(u.display_name, ''), u.email) AS actor_name
-         FROM key_interactions i
-         JOIN key_leads l ON l.lead_id=i.lead_id
-         JOIN key_users u ON u.id=i.actor_id
-         WHERE i.lead_id=$1::uuid
-         ORDER BY i.occurred_at DESC, i.id DESC
+        `SELECT activity.event_id, activity.event_type, activity.title,
+                activity.channel, activity.direction, activity.outcome,
+                activity.task_status, activity.occurred_at, activity.actor_name
+         FROM (
+           SELECT
+             'audit:' || a.id::text AS event_id,
+             a.event_type,
+             CASE a.event_type
+               WHEN 'interaction.recorded' THEN 'Взаимодействие зафиксировано'
+               WHEN 'task.created' THEN 'Создана задача'
+               WHEN 'task.reassigned' THEN 'Задача переназначена'
+               WHEN 'task.status_changed' THEN 'Изменён статус задачи'
+               WHEN 'lead.assigned' THEN 'Лид назначен'
+               WHEN 'lead.reassigned' THEN 'Лид переназначен'
+             END AS title,
+             i.channel,
+             i.direction,
+             i.outcome,
+             CASE WHEN a.entity_type='task' AND a.event_type IN ('task.created', 'task.status_changed')
+               THEN COALESCE(a.after_state->>'status', t.status)
+               ELSE NULL::text
+             END AS task_status,
+             a.occurred_at,
+             COALESCE(NULLIF(u.display_name, ''), 'Сотрудник') AS actor_name
+           FROM key_audit_events a
+           LEFT JOIN key_interactions i
+             ON a.entity_type='interaction'
+            AND a.event_type='interaction.recorded'
+            AND i.id=a.entity_id
+           LEFT JOIN key_tasks t
+             ON a.entity_type='task'
+            AND a.event_type IN ('task.created', 'task.reassigned', 'task.status_changed')
+            AND t.id=a.entity_id
+           LEFT JOIN key_users u ON u.id=a.actor_id
+           WHERE (
+             a.entity_type='interaction'
+             AND a.event_type='interaction.recorded'
+             AND i.lead_id=$1::uuid
+           ) OR (
+             a.entity_type='task'
+             AND a.event_type IN ('task.created', 'task.reassigned', 'task.status_changed')
+             AND t.lead_id=$1::uuid
+           ) OR (
+             a.entity_type='lead'
+             AND a.event_type IN ('lead.assigned', 'lead.reassigned')
+             AND a.entity_id=$1::uuid
+           )
+         ) AS activity
+         ORDER BY activity.occurred_at DESC, activity.event_id DESC
          LIMIT $2`,
         [id, limit]
       );
