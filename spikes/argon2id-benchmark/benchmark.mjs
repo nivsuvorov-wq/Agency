@@ -15,7 +15,7 @@ const password = 'KEY-OS-synthetic-argon2-benchmark-only';
 const warmupCount = 2;
 const sequentialSamples = 8;
 const concurrentBatchCount = 3;
-const concurrencyLevels = [1, 2, 4];
+const concurrencyLevels = [1, 2, 4, 8, 10];
 
 function percentile(values, percentileValue) {
   const sorted = [...values].sort((a, b) => a - b);
