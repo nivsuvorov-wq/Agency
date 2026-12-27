@@ -1,3 +1,6 @@
+import { createHmac } from 'node:crypto';
+import { isIP, BlockList } from 'node:net';
+
 const AUTH_ROUTES = new Map([
   ['/api/auth/login', new Set(['POST'])],
   ['/api/auth/logout', new Set(['POST'])],
@@ -33,6 +36,62 @@ const CRM_ROUTES = [
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const SAFE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
+function normalizeIp(value) {
+  if (typeof value !== 'string') return null;
+  const address = value.trim();
+  if (isIP(address) === 4) return address;
+  const mapped = address.match(/^::ffff:(\\d+\\.\\d+\\.\\d+\\.\\d+)$/i);
+  if (mapped && isIP(mapped[1]) === 4) return mapped[1];
+  return isIP(address) === 6 ? address.toLowerCase() : null;
+}
+
+export function createTrustedEdgeClientAddressResolver({ publicOrigin, trustedProxyCidrs } = {}) {
+  let origin;
+  try { origin = new URL(publicOrigin); } catch { throw new TypeError('public_origin_invalid'); }
+  if (origin.protocol !== 'https:' || origin.origin !== publicOrigin || origin.pathname !== '/' ||
+      origin.search || origin.hash || origin.username || origin.password) {
+    throw new TypeError('public_origin_must_be_exact_https_origin');
+  }
+  if (typeof trustedProxyCidrs !== 'string' || !trustedProxyCidrs.trim()) {
+    throw new TypeError('trusted_edge_cidrs_required');
+  }
+  const blockList = new BlockList();
+  const entries = trustedProxyCidrs.split(',').map(value => value.trim());
+  if (!entries.length || entries.some(value => !value)) throw new TypeError('trusted_edge_cidrs_invalid');
+  for (const entry of entries) {
+    const parts = entry.split('/');
+    if (parts.length !== 2) throw new TypeError('trusted_edge_cidrs_invalid');
+    const address = normalizeIp(parts[0]);
+    const prefix = Number(parts[1]);
+    const family = address ? isIP(address) : 0;
+    if (!family || !/^\\d+$/.test(parts[1]) || !Number.isInteger(prefix) ||
+        prefix < 1 || prefix > (family === 4 ? 32 : 128)) {
+      throw new TypeError('trusted_edge_cidrs_invalid');
+    }
+    blockList.addSubnet(address, prefix, family === 4 ? 'ipv4' : 'ipv6');
+  }
+  return function resolveTrustedEdgeClientAddress(request = {}) {
+    const peer = normalizeIp(request.socket?.remoteAddress);
+    const family = peer ? isIP(peer) : 0;
+    if (!peer || !blockList.check(peer, family === 4 ? 'ipv4' : 'ipv6')) {
+      throw new TypeError('untrusted_edge_peer');
+    }
+    const raw = request.rawHeaders;
+    if (!Array.isArray(raw)) throw new TypeError('forwarded_client_address_required');
+    let occurrences = 0;
+    for (let i = 0; i < raw.length; i += 2) {
+      if (String(raw[i]).toLowerCase() === 'x-forwarded-for') occurrences += 1;
+    }
+    if (occurrences !== 1) throw new TypeError('forwarded_client_address_ambiguous');
+    const forwarded = request.headers?.['x-forwarded-for'];
+    const clientAddress = normalizeIp(forwarded);
+    if (!clientAddress || forwarded !== clientAddress) {
+      throw new TypeError('forwarded_client_address_invalid');
+    }
+    return clientAddress;
+  };
+}
+
 function configurationUrl(value, label, { httpsOnly = false } = {}) {
   if (typeof value !== 'string' || !value.trim()) throw new TypeError(label + '_required');
   let url;
@@ -66,6 +125,7 @@ function resolveCrmRoute(pathname, method) {
 export function createEventCoreAuthProxy({
   eventCoreUrl,
   eventCoreOrigin,
+  clientIdentitySecret = null,
   fetchImpl = globalThis.fetch,
   timeoutMs = 10000,
   maxRequestBytes = 16384,
@@ -80,6 +140,10 @@ export function createEventCoreAuthProxy({
   if (origin.protocol !== 'https:' || origin.origin !== eventCoreOrigin || origin.pathname !== '/' ||
       origin.search || origin.hash || origin.username || origin.password) {
     throw new TypeError('event_core_origin_must_be_https_origin');
+  }
+  if (clientIdentitySecret !== null &&
+      (typeof clientIdentitySecret !== 'string' || Buffer.byteLength(clientIdentitySecret, 'utf8') < 32)) {
+    throw new TypeError('event_core_client_identity_secret_min_32_bytes_required');
   }
   if (typeof fetchImpl !== 'function') throw new TypeError('event_core_fetch_required');
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 30000) throw new TypeError('event_core_timeout_invalid');
@@ -143,6 +207,18 @@ export function createEventCoreAuthProxy({
 
     const headers = { origin: eventCoreOrigin };
     if (body !== undefined) headers['content-type'] = 'application/json';
+    const rateLimitedAuthRoute = target.pathname === '/api/auth/login' ||
+      target.pathname === '/api/auth/first-login/change' ||
+      target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue;
+    if (clientIdentitySecret && rateLimitedAuthRoute) {
+      const clientKey = normalizeIp(request.trustedClientKey);
+      if (!clientKey) return { status: 503, body: { error: 'trusted_client_identity_unavailable' }, headers: {} };
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const canonical = ['key-os-client-identity-v1', timestamp, method, target.pathname + target.search, clientKey].join('\\n');
+      headers['x-key-os-client-address'] = clientKey;
+      headers['x-key-os-client-timestamp'] = timestamp;
+      headers['x-key-os-client-signature'] = createHmac('sha256', clientIdentitySecret).update(canonical, 'utf8').digest('hex');
+    }
     if (typeof cookie === 'string' && cookie.length <= 8192) headers.cookie = cookie;
     if (typeof csrf === 'string' && SAFE_TOKEN.test(csrf)) headers['x-csrf-token'] = csrf;
 
