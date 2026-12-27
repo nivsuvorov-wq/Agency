@@ -224,6 +224,13 @@ export async function assertBuyerMatchingV2Migration(client) {
 
   const secondShortlist = await repository.addProperty(principal, leadId, fixture[1].id);
   await client.query("UPDATE key_properties SET external_availability='unavailable',availability_checked_at=now() WHERE id=$1", [fixture[1].id]);
+  const unavailableSuggestions = await repository.suggest(principal, leadId, { limit: 10 });
+  assert.ok(!unavailableSuggestions.items.some(item => item.id === fixture[1].id),
+    'unavailable external observations must be excluded from suggestions');
+  await assert.rejects(
+    repository.addProperty(principal, leadId, fixture[1].id),
+    error => error?.message === 'property_not_available'
+  );
   await assert.rejects(
     repository.updateItem(principal, leadId, secondShortlist.item.id, { status: 'presented' }),
     error => error?.message === 'property_not_available'
