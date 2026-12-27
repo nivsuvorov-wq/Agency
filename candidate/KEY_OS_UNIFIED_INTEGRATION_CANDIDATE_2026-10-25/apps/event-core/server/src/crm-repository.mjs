@@ -427,7 +427,7 @@ export function createCrmRepository(pool) {
              i.channel,
              i.direction,
              i.outcome,
-             CASE WHEN a.entity_type='task'
+             CASE WHEN a.entity_type='task' AND a.event_type IN ('task.created', 'task.status_changed')
                THEN COALESCE(a.after_state->>'status', t.status)
                ELSE NULL::text
              END AS task_status,
