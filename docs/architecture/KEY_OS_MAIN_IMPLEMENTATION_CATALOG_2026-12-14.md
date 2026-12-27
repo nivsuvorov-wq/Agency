@@ -108,6 +108,8 @@
 
 Важная граница: contact repository присутствует в композиции, но текущий CRM HTTP handler явно отвечает `404` на `GET /api/crm/contacts`; самостоятельный полноценный contacts workspace/API не подтверждён.
 
+**MVP-05 manager workload gap (current main):** the current lead-scope repository exposes scoped lead list/detail methods but no manager aggregate; current `crm-http.mjs` and the Local Admin BFF have no `/api/crm/workload` route. The authenticated manager workspace therefore has no server-side per-agent task counts. A narrow candidate branch `feat/mvp05-manager-task-workload-aggregate-2026-12-27` is porting the bounded aggregate into the current-main `app.js` UI; it is not merged or runtime-accepted yet. See the active Release Control checkpoint for exact scope and test state.
+
 ### 4.3 Buyer purchase intake
 
 **SOURCE + MOUNTED / PARTIAL**
