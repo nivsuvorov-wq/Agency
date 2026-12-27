@@ -311,6 +311,54 @@ async function assertAgentTaskCompletionBrowser(client, managerPage, agentPage, 
   assert.equal((await workload.innerText()).includes(title), false, 'manager workload remains aggregate-only after agent task completion');
   console.log('PASS: Chromium agent task list → completion → task.status_changed audit → refreshed manager workload aggregate');
 }
+async function assertAgentInteractionFollowupBrowser(client, managerPage, agentPage, managerId, agentId, { leadId, contactId }) {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const outcome = 'Chromium follow-up outcome ' + suffix;
+  const notes = 'PRIVATE_NOTES_MUST_NOT_LEAK_' + suffix;
+  const taskTitle = 'Agent follow-up task ' + suffix;
+  const due = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const pad = value => String(value).padStart(2, '0');
+  const dueLocal = [due.getFullYear(), pad(due.getMonth() + 1), pad(due.getDate())].join('-') + 'T' + pad(due.getHours()) + ':' + pad(due.getMinutes());
+  const agentOrigin = new URL(agentPage.url()).origin;
+  await agentPage.goto(agentOrigin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=actions', { waitUntil: 'domcontentloaded' });
+  const form = agentPage.locator('#crmInteractionForm');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  await form.locator('select[name="channel"]').selectOption('phone');
+  await form.locator('select[name="direction"]').selectOption('outbound');
+  await form.locator('input[name="outcome"]').fill(outcome);
+  await form.locator('textarea[name="notes"]').fill(notes);
+  await form.locator('input[name="dueAt"]').fill(dueLocal);
+  await form.locator('input[name="taskTitle"]').fill(taskTitle);
+  await form.locator('button[type="submit"]').click();
+  const taskCard = agentPage.locator('.crm-task').filter({ hasText: taskTitle });
+  await taskCard.waitFor({ state: 'visible', timeout: 20000 });
+  const interaction = await client.query(`SELECT id, channel, direction, outcome, notes, actor_id
+    FROM key_interactions WHERE lead_id=$1::uuid AND actor_id=$2::uuid AND outcome=$3`, [leadId, agentId, outcome]);
+  assert.equal(interaction.rowCount, 1, 'agent interaction is recorded once');
+  assert.equal(interaction.rows[0].channel, 'phone');
+  assert.equal(interaction.rows[0].direction, 'outbound');
+  assert.equal(interaction.rows[0].notes, notes, 'interaction notes persist for the owning workflow');
+  const task = await client.query(`SELECT id, title, assigned_to, created_by, status, due_at
+    FROM key_tasks WHERE lead_id=$1::uuid AND title=$2`, [leadId, taskTitle]);
+  assert.equal(task.rowCount, 1, 'follow-up task is created atomically with the interaction');
+  assert.equal(task.rows[0].assigned_to, agentId, 'follow-up task is assigned to the acting agent');
+  assert.equal(task.rows[0].created_by, agentId);
+  assert.equal(task.rows[0].status, 'open');
+  assert.ok(new Date(task.rows[0].due_at).getTime() > Date.now(), 'follow-up due date is persisted in the future');
+  const interactionAudit = await client.query(`SELECT COUNT(*)::int AS count FROM key_audit_events
+    WHERE entity_type='interaction' AND entity_id=$1::uuid AND event_type='interaction.recorded'`, [interaction.rows[0].id]);
+  const taskAudit = await client.query(`SELECT COUNT(*)::int AS count FROM key_audit_events
+    WHERE entity_type='task' AND entity_id=$1::uuid AND event_type='task.created'`, [task.rows[0].id]);
+  assert.equal(interactionAudit.rows[0].count, 1, 'interaction.recorded audit event is written');
+  assert.equal(taskAudit.rows[0].count, 1, 'task.created audit event is written');
+  const managerOrigin = new URL(managerPage.url()).origin;
+  await managerPage.goto(managerOrigin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=timeline', { waitUntil: 'domcontentloaded' });
+  await managerPage.getByText(outcome, { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  const managerText = await managerPage.locator('body').innerText();
+  assert.equal(managerText.includes(notes), false, 'manager activity projection must not expose interaction notes');
+  assert.equal(managerText.includes(taskTitle), false, 'manager activity projection must not expose task titles');
+  console.log('PASS: Chromium agent interaction + follow-up task → task list, atomic persistence and audit; manager timeline shows outcome without notes or task title');
+}
 async function assertBuyerMatchingBrowser(client, page, employeeId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const contactId = randomUUID();
@@ -658,6 +706,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const initialAssignment = await assertManagerInitialAssignmentBrowser(client, managerPage, managerId, employeeId);
     await assertAgentTaskCompletionBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
+    await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]

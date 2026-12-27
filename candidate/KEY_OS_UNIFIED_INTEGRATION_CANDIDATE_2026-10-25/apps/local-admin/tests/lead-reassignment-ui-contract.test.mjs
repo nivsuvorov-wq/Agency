@@ -139,3 +139,23 @@ test('agent task status action posts the selected terminal state and reloads the
   assert.ok(handler.includes("method: 'PATCH', body: { status }"));
   assert.ok(handler.includes('await loadCrmWorkspace()'));
 });
+
+test('agent lead actions include the required interaction and next-task form', () => {
+  const renderer = sourceBetween('function renderCrmWorkspace() {', 'const CRM_CATALOG_LABELS');
+  assert.ok(renderer.includes('if (agent) interaction = \'<form id="crmInteractionForm"'));
+  assert.ok(renderer.includes('name="channel"'));
+  assert.ok(renderer.includes('name="direction"'));
+  assert.ok(renderer.includes('name="dueAt" type="datetime-local" required'));
+  assert.ok(renderer.includes('name="taskTitle" required'));
+});
+
+test('agent interaction submission persists an idempotent interaction and next task, then reloads the workspace', () => {
+  const handler = sourceBetween("if (form.id !== 'crmInteractionForm') return;", "if (form.id !== 'crmLeadStatusForm') return;");
+  assert.ok(handler.includes('new FormData(form)'));
+  assert.ok(handler.includes("new Date(data.get('dueAt'))"));
+  assert.ok(handler.includes("crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions'"));
+  assert.ok(handler.includes('idempotencyKey'));
+  assert.ok(handler.includes("nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' }"));
+  assert.ok(handler.includes("toast('Взаимодействие и следующая задача сохранены атомарно.')"));
+  assert.ok(handler.includes('await loadCrmWorkspace()'));
+});
