@@ -16,22 +16,27 @@ export function createGracefulShutdown({ server, pool, stopBackground = () => {}
   let shutdownPromise = null;
   return function shutdown() {
     if (shutdownPromise) return shutdownPromise;
-    let backgroundStopError = null;
-    try { stopBackground(); }
-    catch (error) { backgroundStopError = error; }
-    shutdownPromise = new Promise((resolve, reject) => {
-      if (server.listening === false) {
-        resolve();
-        return;
-      }
+    shutdownPromise = (async () => {
+      let backgroundStopError = null;
       try {
-        server.close(error => error ? reject(error) : resolve());
+        await stopBackground();
       } catch (error) {
-        reject(error);
+        backgroundStopError = error;
       }
-    }).then(() => pool.end()).then(() => {
+
+      if (server.listening !== false) {
+        await new Promise((resolve, reject) => {
+          try {
+            server.close(error => error ? reject(error) : resolve());
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }
+
+      await pool.end();
       if (backgroundStopError) throw backgroundStopError;
-    });
+    })();
     return shutdownPromise;
   };
 }
