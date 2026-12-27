@@ -1254,3 +1254,30 @@ No route, policy, permission, test, source or UI changed. No tests, Actions, HTT
 - D-06/D-07/A-24 manager reassignment UI is present in main through existing preview/command routes, with reason, explicit per-open-task recipient, expected versions, idempotency and stale-preview refresh. PR #216 remains Draft and unmerged; its UI behavior is a donor only.
 - A-48 catalogue request ownership and stale-response invalidation are present; the focused test now matches the current renderer/loader.
 - All tests remain authored/not-run; no negative-test result or acceptance state is upgraded. Gate A A-01–A-49 remains NOT RUN. No Actions, PostgreSQL, SQL, runtime, browser or deployment was executed.
+
+
+## Current-main L3 role/resource-scope and acceptance reconciliation — 2026-12-27
+
+**Current main:** `380b5a6d7bd2bf724d7bc5351c5c574f61b27160`. This addendum supersedes earlier NOT_RUN/source-only statements for the specific acceptance items listed below; it does not convert the remaining broad regression suite to PASS.
+
+### Authorization composition checked
+
+- The first-slice named-action map has 20 keys. Lead collection/detail reads use `lead.read.assigned` for agents and `lead.read.agency` for managers. Manager workload/assignment and activity reads retain their separate manager actions; task status and interaction writes retain agent-only actions and request-integrity checks.
+- Agent task list/detail routes are BFF-allowlisted but remain independently restricted by the Event Core repository to an active agent and the D-07 predicate: task assignee OR current responsible agent of the linked lead. The manager lead-relations projection contains no task summaries and no contact PII.
+- The standalone contact-detail route is not in the Local Admin BFF allowlist. Its repository remains agent-only and requires a currently assigned linked lead. No contact list/search route is exposed.
+- `contact.read.via_assigned_lead` is a record-scope/read-primitive label, not an approved named-action row. `task.read.visible` is the D-07 visibility invariant, not a separate D-05 named action. PR #310 proposed adding both to the named-action map and was closed unmerged; do not treat that proposal as accepted policy.
+- PR #299 removed the unused free-text `key_tasks.description` from both agent task list/detail projections. Task title and workflow fields used by the UI remain.
+- Local Admin uses an explicit BFF allowlist, validates the configured Origin for non-GET requests, accepts only loopback peers/hosts and requires a loopback Event Core upstream. Event Core defaults to loopback, but its `HOST` override is not constrained by source; direct-listener/TLS/proxy/header-stripping evidence remains a deployment gate.
+
+### Exact-head test evidence
+
+- PR #300 merged canonical credential actor UUID validation and corrected auth lifecycle/HTTP fixtures. PR #309 merged additional negative UUID coverage, strict forged-body rejection, logout cookie-name assertions and Chromium session restore/logout acceptance.
+- PR #309 exact head `e548f348a7ceff3b68db2b0d9770b56c9f505cf8`, run `52165894521`: Event Core PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26. Node 22 log records Chromium manager session restoration after reload, CSRF-token rehydration, logout, clearing both host-only cookies, protected `/api/crm/me` returning 401, database session revocation and exactly one audit event, followed by `PostgreSQL acceptance: PASS`. Opaque session resolver PostgreSQL tests and native Argon2id runtime PASS on Node 22/24/26.
+- The exact-head broad Source Tree failures match the immediately preceding main baseline: 132 unit/contract failure IDs and 51 Local Admin PostgreSQL/source-marker failure IDs, with no new or fixed IDs in PR #309. These remain open inherited/deferred-domain failures; no assertions were skipped or weakened.
+
+### Open negative-test/release gates
+
+- Employee deactivation/offboarding is not a mounted HTTP/BFF capability; `auth.employee.deactivate` is absent from the action map. Temporary-password reissue is not account deactivation. Keep offboarding blocked pending owner approval.
+- Activation/reset delivery handlers are unmounted. MFA is deferred for every first-slice role.
+- Disaster recovery remains draft/non-executable: no provider/account topology, independent backups/WAL/PITR, recovery compute, DNS/control plane, accountable operational roster or break-glass procedure is approved. RPO ≤60 minutes and RTO ≤4 hours remain proposed targets; no restore/failover exercise occurred.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No production configuration, migration, database, deployment, backup/restore or failover was performed.
