@@ -36,10 +36,12 @@ test('cleanup runs immediately and hourly, with an unreferenced timer cleared on
   assert.equal(timers.delay, 60 * 60 * 1000);
   assert.equal(timers.unrefed, true);
 
-  assert.equal(await timers.callback(), true);
+  assert.equal(await timers.callback(), undefined);
+  // Let the timer-triggered async run settle before checking the call count.
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls, 2);
-  scheduler.stop();
-  scheduler.stop();
+  await scheduler.stop();
+  await scheduler.stop();
   assert.equal(timers.cleared, true);
   assert.equal(await scheduler.run(), false);
 });
@@ -62,7 +64,34 @@ test('cleanup runs never overlap when a previous bounded prune is still active',
   assert.equal(calls, 1);
   release();
   assert.equal(await first, true);
-  scheduler.stop();
+  await scheduler.stop();
+});
+
+test('stop waits for an in-flight cleanup before allowing its pool owner to close', async () => {
+  const timers = fakeTimers();
+  const events = [];
+  let release;
+  const scheduler = createLoginRateLimitCleanupScheduler({
+    cleanup: () => new Promise(resolve => {
+      events.push('cleanup.start');
+      release = () => { events.push('cleanup.finish'); resolve(); };
+    }),
+    setIntervalImpl: timers.setInterval,
+    clearIntervalImpl: timers.clearInterval
+  });
+
+  const initial = scheduler.initialRun;
+  const stopped = scheduler.stop();
+  let stopResolved = false;
+  void stopped.then(() => { stopResolved = true; });
+  await Promise.resolve();
+  assert.equal(stopResolved, false);
+  assert.deepEqual(events, ['cleanup.start']);
+  release();
+  assert.equal(await initial, true);
+  await stopped;
+  assert.equal(stopResolved, true);
+  assert.deepEqual(events, ['cleanup.start', 'cleanup.finish']);
 });
 
 test('cleanup failures are sanitized and retried on the next interval', async () => {
@@ -77,10 +106,11 @@ test('cleanup failures are sanitized and retried on the next interval', async ()
   });
 
   assert.equal(await scheduler.initialRun, false);
-  assert.equal(await timers.callback(), false);
+  await timers.callback();
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls, 2);
   assert.equal(reported, 2);
-  scheduler.stop();
+  await scheduler.stop();
 });
 
 test('cleanup scheduler rejects invalid intervals and missing cleanup dependencies', () => {
