@@ -148,7 +148,7 @@ test('manager generic contact records are denied outside the protected review wo
   const repository = createCrmRecordScopeRepository({
     async query(sql, values) {
       calls.push({ sql, values });
-      return /COUNT\(DISTINCT/.test(sql) ? { rows: [{ total_count: 0 }] } : { rows: [] };
+      return /COUNT\(DISTINCT/.test(sql)
         ? { rows: [{ total_count: 0 }] }
         : { rows: [] };
     }
@@ -171,7 +171,7 @@ test('agent contact record scope resolves identity roots and versioned contact p
   const repository = createCrmRecordScopeRepository({
     async query(sql, values) {
       calls.push({ sql, values });
-      return /COUNT\(DISTINCT/.test(sql) ? { rows: [{ total_count: 0 }] } : { rows: [] };
+      return /COUNT\(DISTINCT/.test(sql) ? { rows: [{ total_count: 1 }] } : { rows: [{ id: 'contact-root' }] };
     }
   });
   await repository.list(principal, 'contacts', { filters: [], customColumns: [] });
