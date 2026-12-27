@@ -319,17 +319,17 @@ test('actual HTTP server enforces trusted principal, exact Origin, session-bound
   const allowed = await fetch(url, {
     method: 'PATCH',
     headers: { ...headers, 'x-user-id': 'forged-admin', 'x-role': 'admin' },
-    body: JSON.stringify({ status: 'done' })
+    body: JSON.stringify({ status: 'completed' })
   });
   assert.equal(allowed.status, 200);
-  assert.deepEqual(await allowed.json(), { item: { id: taskId, status: 'done' } });
+  assert.deepEqual(await allowed.json(), { item: { id: taskId, status: 'completed' } });
   assert.equal(writes, 1);
   assert.equal(actionChecks, 1);
 
   const forgedBodyIdentity = await fetch(url, {
     method: 'PATCH',
     headers,
-    body: JSON.stringify({ status: 'done', actorId: managerId, role: 'admin' })
+    body: JSON.stringify({ status: 'completed', actorId: managerId, role: 'admin' })
   });
   assert.equal(forgedBodyIdentity.status, 400, 'task status command must reject caller-supplied identity fields');
   assert.equal(writes, 1);
@@ -338,7 +338,7 @@ test('actual HTTP server enforces trusted principal, exact Origin, session-bound
   const badOrigin = await fetch(url, {
     method: 'PATCH',
     headers: { ...headers, origin: 'https://crm.example.test.attacker.invalid' },
-    body: JSON.stringify({ status: 'done' })
+    body: JSON.stringify({ status: 'completed' })
   });
   assert.equal(badOrigin.status, 403);
   assert.equal(writes, 1);
@@ -347,7 +347,7 @@ test('actual HTTP server enforces trusted principal, exact Origin, session-bound
   const badCsrf = await fetch(url, {
     method: 'PATCH',
     headers: { ...headers, 'x-csrf-token': 'C'.repeat(43) },
-    body: JSON.stringify({ status: 'done' })
+    body: JSON.stringify({ status: 'completed' })
   });
   assert.equal(badCsrf.status, 403);
   assert.equal(writes, 1);
@@ -356,7 +356,7 @@ test('actual HTTP server enforces trusted principal, exact Origin, session-bound
   const managerMutation = await fetch(url, {
     method: 'PATCH',
     headers,
-    body: JSON.stringify({ status: 'done' })
+    body: JSON.stringify({ status: 'completed' })
   });
   assert.equal(managerMutation.status, 403, 'manager lead-read must not grant task status mutation');
   assert.equal(writes, 1);
@@ -364,7 +364,7 @@ test('actual HTTP server enforces trusted principal, exact Origin, session-bound
   const invalidSession = await fetch(url, {
     method: 'PATCH',
     headers: { ...headers, cookie: '__Host-key_os_session=invalid' },
-    body: JSON.stringify({ status: 'done' })
+    body: JSON.stringify({ status: 'completed' })
   });
   assert.equal(invalidSession.status, 401);
   assert.equal(writes, 1);
