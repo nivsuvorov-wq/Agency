@@ -24,7 +24,8 @@ export function createLeadRelationsScopeRepository(pool) {
       validatePrincipal(principal);
       if (!UUID.test(leadId || '')) throw denied();
 
-      const values = [leadId, principal.userId, principal.role];
+      const values = principal.role === 'agent' ? [leadId, principal.userId] : [leadId];
+      const contactValues = [leadId, principal.userId, principal.role];
       const leadScope = principal.role === 'agent'
         ? 'AND l.responsible_user_id = $2::uuid'
         : '';
