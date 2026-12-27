@@ -40,10 +40,14 @@ function poolHarness({ prior = [], participants = [provisionalId, survivorId], o
           if (text.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
           if (text.includes('SELECT id,role,active FROM key_users')) return { rowCount: 1, rows: [{ id: managerId, role: 'manager', active: true }] };
           if (text.includes('FROM key_contact_identity_review_cases') && text.includes("status='open'")) return { rowCount: 1, rows: [{ case_id: caseId, lead_id: 'lead-1', provisional_contact_id: provisionalId, status: 'open', match_summary: { phoneMatches: 1, emailMatches: 1, candidateCount: 1 }, created_at: '2026-12-27T00:00:00Z' }] };
+          if (text.includes('SELECT DISTINCT roots.root_id AS contact_id')) return {
+            rowCount: participants.length, rows: participants.map(contact_id => ({ contact_id }))
+          };
           if (text.includes('WITH participants AS')) return { rowCount: 2, rows: [{ review_case_id: caseId, contact_id: provisionalId, canonical_contact_id: provisionalId, is_provisional: true, matched_kinds: [], name: 'Incoming', phones: ['+7 900 000-00-02'], emails: ['incoming@example.test'] }, { review_case_id: caseId, contact_id: survivorId, canonical_contact_id: survivorId, is_provisional: false, matched_kinds: ['email','phone'], name: 'Existing', phones: ['+7 900 000-00-01'], emails: ['existing@example.test'] }] };
           if (text.includes('FROM key_contact_merge_events merged') && text.includes('source.active_merge_event_id=merged.id')) return { rowCount: 1, rows: [{ merge_event_id: mergeEventId, review_case_id: caseId, source_contact_id: provisionalId, target_contact_id: survivorId, source_name: 'Incoming', source_phones: ['+7 900 000-00-02'], source_emails: ['incoming@example.test'], target_name: 'Existing', target_phones: ['+7 900 000-00-01'], target_emails: ['existing@example.test'], created_at: '2026-12-27T00:00:00Z' }] };
           if (text.includes('SELECT id,action,request_hash FROM key_contact_merge_events')) return { rowCount: prior.length, rows: prior };
           if (text.includes('SELECT id,provisional_contact_id,status')) return { rowCount: 1, rows: [{ id: caseId, provisional_contact_id: provisionalId, status: 'open' }] };
+          if (text.includes('SELECT id,status FROM key_contact_identity_review_cases')) return { rowCount: 1, rows: [{ id: caseId, status: 'merged' }] };
           if (text.includes('SELECT DISTINCT roots.root_id AS contact_id')) return { rowCount: participants.length, rows: participants.map(contact_id => ({ contact_id })) };
           if (text.includes('SELECT id,merged_into_contact_id FROM key_contacts')) return { rowCount: participants.length, rows: participants.map(id => ({ id, merged_into_contact_id: null })) };
           if (text.includes('INSERT INTO key_contact_merge_events') && text.includes("'merged'")) return { rowCount: 1, rows: [{ id: mergeEventId }] };
@@ -79,7 +83,13 @@ test('review queue returns full PII only through the manager-scoped case workflo
   assert.ok(clientCalls.findIndex(call => call.sql.includes('FROM key_users')) < clientCalls.findIndex(call => call.sql.includes('FROM key_contact_identity_review_cases')));
   assert.equal(clientCalls.at(-1).sql, 'COMMIT');
   let calls = 0;
-  const deniedRepo = createContactIdentityReviewRepository({ async query() { calls++; } });
+  const deniedRepo = createContactIdentityReviewRepository({
+    async query() { calls++; },
+    async connect() {
+      calls++;
+      return { async query() { calls++; return { rowCount: 0, rows: [] }; }, release() {} };
+    }
+  });
   await assert.rejects(deniedRepo.listOpenCases({ ...principal, role: 'agent' }), error => error.status === 403);
   assert.equal(calls, 0);
 });
