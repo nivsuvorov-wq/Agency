@@ -62,6 +62,30 @@ Owner-approved pattern for a future isolated Railway synthetic-data staging envi
 
 Quick Tunnel email authentication requires `cloudflared` >= 2026.9.2 and interactive browser access; it has no uptime guarantee, supports at most 200 in-flight requests and does not support SSE. See the canonical Release Control for the operational gates and evidence.
 
+### Staging container preparation — code only, not deployment approval
+
+A staging-only container definition and fail-closed launcher are provided in this candidate workspace:
+
+- Build context: this candidate directory.
+- Dockerfile: `Dockerfile.staging`.
+- Entrypoint: `apps/local-admin/deploy/staging/entrypoint.mjs`.
+- Runtime policy/parser tests: `apps/local-admin/tests/staging-runtime.test.mjs`.
+- The image pins Node 22.23.4, Caddy 2.11.8 and cloudflared 2026.9.2. The Quick Tunnel command always receives exact `--allowed-mail` values; wildcard domains are rejected.
+- The launcher starts Caddy, obtains exactly one generated `https://*.trycloudflare.com` origin, then starts Event Core and Local Admin with exact-origin equality and loopback-only listeners. It refuses stale origin overrides, mismatched BFF identity secrets, missing security settings, non-synthetic data classification and non-private Railway database hosts.
+- Event Core and Local Admin share one container; Event Core remains at `127.0.0.1:8787`, Local Admin at `127.0.0.1:4173`, Caddy at `127.0.0.1:8080`. The image declares no exposed port and the launcher does not bind to Railway's public `PORT`. Do not create a Railway public domain.
+- The launcher does not run migrations, bootstrap employees, seed CRM data, or write production data. It only checks that Local Admin reports its Event Core auth proxy enabled before printing the temporary URL.
+
+Required runtime configuration (supply through the staging platform's secret/environment mechanism; never commit values):
+
+- `KEY_STAGING_DATA_CLASSIFICATION=synthetic`.
+- `KEY_STAGING_ALLOWED_EMAILS`: comma-separated exact email addresses; no wildcard/domain-wide entries.
+- `DATABASE_URL`: PostgreSQL URL whose host is a Railway private-network `.railway.internal` hostname and whose database is an isolated synthetic staging database.
+- `FORM_WEBHOOK_SECRET`, `INTERNAL_API_TOKEN`.
+- `KEY_OS_BFF_CLIENT_IDENTITY_SECRET` and `KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET`: same value, at least 32 bytes.
+- All mandatory Event Core first-slice policy values: `KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET`, `KEY_OS_ARGON2_MEMORY_COST_KIB`, `KEY_OS_ARGON2_TIME_COST`, `KEY_OS_ARGON2_PARALLELISM`, `KEY_OS_ARGON2_HASH_LENGTH`, `KEY_OS_ARGON2_SALT_LENGTH`, `KEY_OS_LOGIN_RATE_WINDOW_SECONDS`, `KEY_OS_LOGIN_RATE_MAX_ATTEMPTS`, `KEY_OS_LOGIN_RATE_BLOCK_SECONDS`, `KEY_OS_LOGIN_RATE_RETENTION_SECONDS`, `KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE`, `KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS`, `KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS`, and `KEY_OS_LOGIN_MAX_BODY_BYTES`.
+
+No security-sensitive defaults are supplied. In particular, the previously measured Argon2id parameters remain UNAPPROVED for deployment; provide only values explicitly approved for this isolated staging environment. The container build and unit tests do not authorize creating a Railway service, database, tunnel, volume, public domain, paid resource or deployment. Before deployment, verify the Railway workspace tier/credits and outbound port 7844, confirm the exact email allowlist and synthetic database, and enforce the no-billable cost boundary. Do not run migrations until a separate disposable-database migration acceptance has been authorized.
+
 ## Проверки и ограничения
 
 - Тесты Local Admin находятся в `tests/`.
