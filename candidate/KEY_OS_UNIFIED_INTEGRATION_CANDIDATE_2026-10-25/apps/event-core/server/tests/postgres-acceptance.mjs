@@ -1387,9 +1387,18 @@ async function assertCrmInteractionTaskAtomicity() {
   );
   const managerPrincipal = { userId: manager.rows[0].id, role: 'manager', active: true };
   const timeline = await repository.listLeadInteractionsForManager(managerPrincipal, leadId, { limit: 10 });
-  assert.equal(timeline.length, 1, 'manager timeline read returns the interaction for the scoped lead');
-  assert.equal(timeline[0].actor_name, 'CRM Agent');
-  assert.equal(Object.hasOwn(timeline[0], 'notes'), false, 'timeline must not expose free-text notes pending content/retention policy');
+  assert.equal(timeline.length, 2, 'manager activity projection returns the interaction and task audit events for the scoped lead');
+  assert.deepEqual(timeline.map(item => item.event_type).sort(), ['interaction.recorded', 'task.created']);
+  for (const item of timeline) {
+    assert.equal(item.actor_name, 'CRM Agent');
+    assert.deepEqual(Object.keys(item).sort(), ['actor_name', 'channel', 'direction', 'event_id', 'event_type', 'occurred_at', 'outcome', 'task_status', 'title']);
+    assert.equal(Object.hasOwn(item, 'notes'), false, 'activity projection must not expose free-text notes');
+    assert.equal(Object.hasOwn(item, 'contact_phone'), false, 'activity projection must not expose contact PII');
+    assert.equal(Object.hasOwn(item, 'description'), false, 'activity projection must not expose task descriptions');
+  }
+  assert.equal(timeline.find(item => item.event_type === 'task.created').task_status, 'open');
+  const unrelatedLeadActivity = await repository.listLeadInteractionsForManager(managerPrincipal, randomUUID(), { limit: 10 });
+  assert.deepEqual(unrelatedLeadActivity, [], 'repository must independently scope activity to an existing lead');
   const managerRelations = await repository.listLeadRelations(managerPrincipal, leadId);
   assert.equal(managerRelations.contact_id, contactId);
   assert.equal(managerRelations.contact_name, null, 'manager relation view must not expose contact PII');
