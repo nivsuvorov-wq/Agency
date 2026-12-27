@@ -92,18 +92,18 @@ export async function assertBuyerMatchingV2Migration(client) {
   const developerId = randomUUID();
   const projectId = randomUUID();
   await client.query(
-    `INSERT INTO key_developers(id,name,created_by) VALUES($1,'Buyer Matching Parity Developer',$2)`,
+    `INSERT INTO key_developers(id,name,created_by,updated_by) VALUES($1,'Buyer Matching Parity Developer',$2,$2)`,
     [developerId, actorId]
   );
   await client.query(
-    `INSERT INTO key_projects(id,developer_id,name,city,created_by)
-     VALUES($1,$2,'Buyer Matching Parity Project','Воронеж',$3)`,
+    `INSERT INTO key_projects(id,developer_id,name,city,created_by,updated_by)
+     VALUES($1,$2,'Buyer Matching Parity Project','Воронеж',$3,$3)`,
     [projectId, developerId, actorId]
   );
   const nearMatchProjectId = randomUUID();
   await client.query(
-    `INSERT INTO key_projects(id,developer_id,name,city,created_by)
-     VALUES($1,$2,'Buyer Matching Near Match Project','Липецк',$3)`,
+    `INSERT INTO key_projects(id,developer_id,name,city,created_by,updated_by)
+     VALUES($1,$2,'Buyer Matching Near Match Project','Липецк',$3,$3)`,
     [nearMatchProjectId, developerId, actorId]
   );
   const fixture = [
@@ -114,8 +114,8 @@ export async function assertBuyerMatchingV2Migration(client) {
   ];
   for (const item of fixture) {
     await client.query(
-      `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,created_by)
-       VALUES($1,$2,$3,2,70,$4,$5,'available','developer','Buyer Matching fixture',now(),$6)`,
+      `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,created_by,updated_by)
+       VALUES($1,$2,$3,2,70,$4,$5,'available','developer','Buyer Matching fixture',now(),$6,$6)`,
       [item.id, item.city === 'Липецк' ? nearMatchProjectId : projectId, item.unit, item.price, item.currency ?? 'RUB', actorId]
     );
   }
