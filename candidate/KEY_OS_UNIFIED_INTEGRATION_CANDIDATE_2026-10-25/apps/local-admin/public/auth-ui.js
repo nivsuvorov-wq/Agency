@@ -92,7 +92,7 @@ async function showAuthenticated(data, user) {
   auth$('#authScreen').hidden = false;
   auth$('#authenticatedUser').textContent = user.displayName || user.username || 'Сотрудник';
   auth$('#employeeProvisionPanel').hidden = user.role !== 'admin';
-  document.querySelector('.app-shell')?.setAttribute('hidden', '');
+  document.querySelector('.app-shell')?.removeAttribute('hidden');
   hideTemporaryPassword();
   window.dispatchEvent(new CustomEvent('keyos:authenticated', {
     detail: { userId: user.id, role: user.role }
