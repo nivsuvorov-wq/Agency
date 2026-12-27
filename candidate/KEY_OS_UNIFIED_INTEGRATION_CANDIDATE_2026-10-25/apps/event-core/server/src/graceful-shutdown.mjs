@@ -1,0 +1,34 @@
+/**
+ * Stop background work, drain the HTTP listener, then close the shared database pool.
+ * Repeated SIGTERM/SIGINT notifications share one shutdown operation.
+ */
+export function createGracefulShutdown({ server, pool, stopBackground = () => {} } = {}) {
+  if (!server || typeof server.close !== 'function') {
+    throw new TypeError('http_server_close_required');
+  }
+  if (!pool || typeof pool.end !== 'function') {
+    throw new TypeError('database_pool_end_required');
+  }
+  if (typeof stopBackground !== 'function') {
+    throw new TypeError('background_stop_callback_required');
+  }
+
+  let shutdownPromise = null;
+  return function shutdown() {
+    if (shutdownPromise) return shutdownPromise;
+    shutdownPromise = new Promise((resolve, reject) => {
+      try { stopBackground(); }
+      catch (error) { reject(error); return; }
+      if (server.listening === false) {
+        resolve();
+        return;
+      }
+      try {
+        server.close(error => error ? reject(error) : resolve());
+      } catch (error) {
+        reject(error);
+      }
+    }).then(() => pool.end());
+    return shutdownPromise;
+  };
+}
