@@ -64,27 +64,42 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
     throw new TypeError('invalid_runtime_config:KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET');
   }
 
+  const argon2Parameters = Object.freeze({
+    memoryCostKiB: positiveInteger(env, 'KEY_OS_ARGON2_MEMORY_COST_KIB', { min: 8, max: 1048576 }),
+    timeCost: positiveInteger(env, 'KEY_OS_ARGON2_TIME_COST', { max: 10 }),
+    parallelism: positiveInteger(env, 'KEY_OS_ARGON2_PARALLELISM', { max: 16 }),
+    hashLength: positiveInteger(env, 'KEY_OS_ARGON2_HASH_LENGTH', { min: 16, max: 128 }),
+    saltLength: positiveInteger(env, 'KEY_OS_ARGON2_SALT_LENGTH', { min: 16, max: 128 })
+  });
+  if (argon2Parameters.memoryCostKiB < 8 * argon2Parameters.parallelism) {
+    throw new TypeError('invalid_runtime_config:KEY_OS_ARGON2_MEMORY_COST_KIB');
+  }
+
+  const rateLimitPolicy = Object.freeze({
+    hmacSecret,
+    windowSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_WINDOW_SECONDS', { max: 86400 }),
+    maxAttempts: positiveInteger(env, 'KEY_OS_LOGIN_RATE_MAX_ATTEMPTS', { max: 1000 }),
+    blockSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_BLOCK_SECONDS', { max: 604800 }),
+    retentionSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_RETENTION_SECONDS', { min: 2, max: 2592000 }),
+    pruneBatchSize: positiveInteger(env, 'KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE', { max: 10000 })
+  });
+  if (rateLimitPolicy.retentionSeconds <= rateLimitPolicy.windowSeconds + rateLimitPolicy.blockSeconds) {
+    throw new TypeError('invalid_runtime_config:KEY_OS_LOGIN_RATE_RETENTION_SECONDS');
+  }
+
+  const sessionPolicy = Object.freeze({
+    idleTimeoutSeconds: positiveInteger(env, 'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS', { min: 60, max: 2592000 }),
+    absoluteLifetimeSeconds: positiveInteger(env, 'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS', { min: 300, max: 31536000 })
+  });
+  if (sessionPolicy.idleTimeoutSeconds > sessionPolicy.absoluteLifetimeSeconds) {
+    throw new TypeError('invalid_runtime_config:KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS');
+  }
+
   return Object.freeze({
     allowedOrigins: Object.freeze(allowedOrigins),
-    argon2Parameters: Object.freeze({
-      memoryCostKiB: positiveInteger(env, 'KEY_OS_ARGON2_MEMORY_COST_KIB'),
-      timeCost: positiveInteger(env, 'KEY_OS_ARGON2_TIME_COST'),
-      parallelism: positiveInteger(env, 'KEY_OS_ARGON2_PARALLELISM'),
-      hashLength: positiveInteger(env, 'KEY_OS_ARGON2_HASH_LENGTH', { min: 16 }),
-      saltLength: positiveInteger(env, 'KEY_OS_ARGON2_SALT_LENGTH', { min: 16 })
-    }),
-    rateLimitPolicy: Object.freeze({
-      hmacSecret,
-      windowSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_WINDOW_SECONDS'),
-      maxAttempts: positiveInteger(env, 'KEY_OS_LOGIN_RATE_MAX_ATTEMPTS'),
-      blockSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_BLOCK_SECONDS'),
-      retentionSeconds: positiveInteger(env, 'KEY_OS_LOGIN_RATE_RETENTION_SECONDS'),
-      pruneBatchSize: positiveInteger(env, 'KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE', { max: 10000 })
-    }),
-    sessionPolicy: Object.freeze({
-      idleTimeoutSeconds: positiveInteger(env, 'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS', { max: 31536000 }),
-      absoluteLifetimeSeconds: positiveInteger(env, 'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS', { max: 31536000 })
-    }),
+    argon2Parameters,
+    rateLimitPolicy,
+    sessionPolicy,
     maxLoginBodyBytes: positiveInteger(env, 'KEY_OS_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 })
   });
 }
