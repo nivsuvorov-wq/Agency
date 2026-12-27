@@ -427,6 +427,81 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   assert.equal(audit.rows[2].reason, reopenReason);
   console.log('PASS: Chromium lead lifecycle → agent starts work, close blocked by open task, close after completion, manager reopens with reason and versioned audit');
 }
+async function assertManagerLeadReassignmentHandoffBrowser(client, managerPage, agentPage, managerId, agentId, assignment, followup) {
+  const { leadId, contactId } = assignment;
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const secondAgentId = randomUUID();
+  const secondAgentName = 'Chromium E2E Agent B ' + suffix;
+  await client.query(`INSERT INTO key_users (id,email,display_name,role,active)
+    VALUES ($1,$2,$3,'agent',true)`,
+    [secondAgentId, 'chromium-agent-b-' + suffix + '@example.test', secondAgentName]);
+  const interaction = await client.query(`INSERT INTO key_interactions
+    (contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at)
+    VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+    [contactId, leadId, agentId, 'manager-handoff-' + suffix]);
+  const task = await client.query(`INSERT INTO key_tasks
+    (contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status)
+    VALUES ($1,$2,$3,$4,$5,$6,now() + interval '1 day','open')
+    RETURNING id, assignment_version`,
+    [contactId, leadId, interaction.rows[0].id, 'HANDOFF_TASK_SECRET_' + suffix, agentId, agentId]);
+  const taskId = task.rows[0].id;
+  const taskTitle = 'HANDOFF_TASK_SECRET_' + suffix;
+  const initialLead = await client.query('SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  const reason = 'Manager handoff after workload balancing';
+  const managerOrigin = new URL(managerPage.url()).origin;
+  await managerPage.goto(managerOrigin + '/', { waitUntil: 'domcontentloaded' });
+  const openPanel = managerPage.locator('button[data-crm-reassign="' + leadId + '"]');
+  await openPanel.waitFor({ state: 'visible', timeout: 20000 });
+  await openPanel.click();
+  const form = managerPage.locator('#crmReassignmentForm');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  await form.locator('select[name="targetAgentId"]').selectOption(secondAgentId);
+  await form.locator('select[name="taskRecipient_' + taskId + '"]').selectOption(secondAgentId);
+  await form.locator('input[name="reason"]').fill(reason);
+  await form.locator('button[type="submit"]').click();
+  await form.waitFor({ state: 'detached', timeout: 20000 });
+  const lead = await client.query('SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(lead.rows[0].responsible_user_id, secondAgentId, 'manager reassignment persists the new lead owner');
+  assert.equal(Number(lead.rows[0].assignment_version), Number(initialLead.rows[0].assignment_version) + 1);
+  const handedOffTask = await client.query('SELECT assigned_to, status, assignment_version FROM key_tasks WHERE id=$1::uuid', [taskId]);
+  assert.equal(handedOffTask.rows[0].assigned_to, secondAgentId, 'open task is handed to the explicitly selected recipient');
+  assert.equal(handedOffTask.rows[0].status, 'open', 'task remains open after handoff');
+  assert.equal(Number(handedOffTask.rows[0].assignment_version), Number(task.rows[0].assignment_version) + 1);
+  const leadHistory = await client.query(`SELECT previous_assignee_id, new_assignee_id, actor_id, reason
+    FROM key_lead_assignments WHERE lead_id=$1::uuid ORDER BY assigned_at DESC, id DESC LIMIT 1`, [leadId]);
+  assert.equal(leadHistory.rows[0].previous_assignee_id, agentId);
+  assert.equal(leadHistory.rows[0].new_assignee_id, secondAgentId);
+  assert.equal(leadHistory.rows[0].actor_id, managerId);
+  assert.equal(leadHistory.rows[0].reason, reason);
+  const taskHistory = await client.query(`SELECT previous_assignee_id, new_assignee_id, actor_id
+    FROM key_task_assignments WHERE task_id=$1::uuid ORDER BY assigned_at DESC, id DESC LIMIT 1`, [taskId]);
+  assert.equal(taskHistory.rows[0].previous_assignee_id, agentId);
+  assert.equal(taskHistory.rows[0].new_assignee_id, secondAgentId);
+  assert.equal(taskHistory.rows[0].actor_id, managerId);
+  const leadAudit = await client.query(`SELECT COUNT(*)::int AS count, MAX(after_state->>'reason') AS reason
+    FROM key_audit_events WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.reassigned'`, [leadId]);
+  const taskAudit = await client.query(`SELECT COUNT(*)::int AS count
+    FROM key_audit_events WHERE entity_type='task' AND entity_id=$1::uuid AND event_type='task.reassigned'`, [taskId]);
+  assert.equal(leadAudit.rows[0].count, 1, 'lead.reassigned audit event is written');
+  assert.equal(leadAudit.rows[0].reason, reason);
+  assert.equal(taskAudit.rows[0].count, 1, 'task.reassigned audit event is written');
+  const completedFollowup = await client.query('SELECT assigned_to, status FROM key_tasks WHERE id=$1::uuid', [followup.taskId]);
+  assert.equal(completedFollowup.rows[0].assigned_to, agentId, 'completed task is not included in the handoff');
+  assert.equal(completedFollowup.rows[0].status, 'completed');
+  const agentOrigin = new URL(agentPage.url()).origin;
+  await agentPage.goto(agentOrigin + '/', { waitUntil: 'domcontentloaded' });
+  assert.equal(await agentPage.locator('.crm-task').filter({ hasText: taskTitle }).count(), 0, 'previous agent no longer sees the handed-off task');
+  await managerPage.goto(managerOrigin + '/', { waitUntil: 'domcontentloaded' });
+  const workload = managerPage.locator('.crm-workload');
+  await workload.waitFor({ state: 'visible', timeout: 20000 });
+  const newAgentCard = workload.locator('.crm-workload-agent').filter({ hasText: secondAgentName });
+  await newAgentCard.waitFor({ state: 'visible', timeout: 20000 });
+  const newAgentText = await newAgentCard.innerText();
+  assert.ok(newAgentText.includes('Лиды: 1'), 'manager workload reflects the new lead owner');
+  assert.ok(newAgentText.includes('Открытые задачи: 1'), 'manager workload reflects the handed-off open task');
+  assert.equal((await workload.innerText()).includes(taskTitle), false, 'manager workload remains aggregate-only');
+  console.log('PASS: Chromium manager lead reassignment + explicit task handoff → assignment history/audit, prior-agent task scope and refreshed manager workload');
+}
 async function assertBuyerMatchingBrowser(client, page, employeeId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const contactId = randomUUID();
@@ -776,6 +851,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertAgentTaskCompletionBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
+    await assertManagerLeadReassignmentHandoffBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment, followup);
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]
