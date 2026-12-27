@@ -67,3 +67,47 @@ test('reassignment retry keeps its idempotency key until form input changes', ()
   assert.match(appSource, /state\.requestId \|\| \(state\.requestId = crypto\.randomUUID\(\)\)/);
   assert.match(appSource, /event\.target\.form\?\.id === 'crmReassignmentForm'\) crmState\.reassignment\.requestId = null/);
 });
+
+test('manager workload loader is manager-only and ignores stale responses', () => {
+  const loader = sourceBetween('async function loadManagerWorkload', 'async function loadBuyerMatching');
+  assert.ok(loader.includes("crmState.user?.role !== 'manager'"));
+  assert.ok(loader.includes("crmRequest('/api/crm/workload')"));
+  assert.ok(loader.includes('const requestSequence = ++state.requestSequence'));
+  assert.ok(loader.includes('state.requestSequence !== requestSequence'));
+  assert.ok(loader.includes("crmState.user?.role === 'manager'"));
+});
+
+test('manager workload panel renders aggregate counts without task-level details', () => {
+  const renderer = sourceBetween('function renderCrmWorkspace() {', 'const CRM_CATALOG_LABELS');
+  const workloadStart = renderer.indexOf('const workloadPanel = manager');
+  const workloadEnd = renderer.indexOf('root.innerHTML', workloadStart);
+  assert.notEqual(workloadStart, -1);
+  assert.notEqual(workloadEnd, -1);
+  const workloadMarkup = renderer.slice(workloadStart, workloadEnd);
+  assert.ok(workloadMarkup.includes('workloadSummary.totalLeads'));
+  assert.ok(workloadMarkup.includes('workloadSummary.unassignedLeads'));
+  assert.ok(workloadMarkup.includes('workloadSummary.inactiveOwnerLeads'));
+  assert.ok(workloadMarkup.includes('agent.total'));
+  assert.ok(workloadMarkup.includes('agent.active'));
+  assert.ok(workloadMarkup.includes('agent.qualified'));
+  assert.ok(workloadMarkup.includes('agent.closed'));
+  assert.ok(workloadMarkup.includes('agent.openTasks'));
+  assert.ok(workloadMarkup.includes('agent.overdueTasks'));
+  assert.ok(workloadMarkup.includes('agent.dueTodayTasks'));
+  assert.ok(workloadMarkup.includes('workloadSummary.openTasksForInactiveOwners'));
+  assert.doesNotMatch(workloadMarkup, /task\.(?:id|title|description)/);
+});
+
+test('workspace bootstrap loads workload for managers and invalidates it for agents', () => {
+  const bootstrap = sourceBetween('async function loadCrmWorkspace()', "window.addEventListener('keyos:authenticated'");
+  assert.ok(bootstrap.includes('await loadManagerWorkload({ render: false })'));
+  assert.ok(bootstrap.includes('crmState.workload.requestSequence += 1'));
+  assert.ok(bootstrap.includes('crmState.workload.summary = null'));
+});
+
+test('logout invalidates pending manager workload and clears aggregate data', () => {
+  const clickHandler = sourceBetween("document.addEventListener('click', async event => {", 'const identityRefresh');
+  assert.ok(clickHandler.includes('crmState.workload.requestSequence += 1'));
+  assert.ok(clickHandler.includes('crmState.workload.summary = null'));
+  assert.ok(clickHandler.includes('crmState.workload.loading = false'));
+});

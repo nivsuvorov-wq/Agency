@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -242,6 +242,27 @@ async function loadCrmLeads({ append = false, render = true } = {}) {
   } finally {
     if (loadSequence === crmLeadListLoadSequence) {
       crmState.loadingMoreLeads = false;
+      if (render) renderCrmWorkspace();
+    }
+  }
+}
+async function loadManagerWorkload({ render = true } = {}) {
+  const state = crmState.workload;
+  const requestSequence = ++state.requestSequence;
+  if (crmState.user?.role !== 'manager') {
+    state.summary = null; state.loading = false; state.error = '';
+    return;
+  }
+  state.loading = true; state.error = '';
+  try {
+    const result = await crmRequest('/api/crm/workload');
+    if (state.requestSequence !== requestSequence || crmState.user?.role !== 'manager') return;
+    state.summary = result.item || null;
+  } catch (error) {
+    if (state.requestSequence === requestSequence && crmState.user?.role === 'manager') state.error = error.message;
+  } finally {
+    if (state.requestSequence === requestSequence && crmState.user?.role === 'manager') {
+      state.loading = false;
       if (render) renderCrmWorkspace();
     }
   }
@@ -629,6 +650,27 @@ function renderCrmWorkspace() {
         '</article>';
     }).join('') :
       '<p class="crm-empty">Назначенных задач пока нет.</p>') + '</section>' : '';
+  const workloadState = crmState.workload;
+  const workloadSummary = workloadState.summary;
+  const workloadAgents = Array.isArray(workloadSummary?.agents) ? workloadSummary.agents : [];
+  const workloadPanel = manager
+    ? '<section class="crm-panel crm-workload"><div class="crm-panel-heading"><div><p class="eyebrow">НАГРУЗКА КОМАНДЫ</p><h2>Задачи по агентам</h2></div></div>' +
+      (workloadState.loading ? '<p class="crm-empty">Загрузка сводки…</p>' :
+        workloadState.error ? '<p class="crm-error" role="alert">' + esc(workloadState.error) + '</p>' :
+        workloadSummary ? '<div class="crm-workload-summary"><p>Всего лидов: <strong>' + esc(workloadSummary.totalLeads) +
+          '</strong> · Нераспределённые: <strong>' + esc(workloadSummary.unassignedLeads) +
+          '</strong> · У неактивных владельцев: <strong>' + esc(workloadSummary.inactiveOwnerLeads) +
+          '</strong></p><div class="crm-workload-agents">' + workloadAgents.map(agent =>
+            '<article class="crm-workload-agent"><strong>' + esc(agent.displayName || 'Агент') + '</strong>' +
+            '<span>Лиды: ' + esc(agent.total) + ' · В работе: ' + esc(agent.active) +
+            ' · Квалифицировано: ' + esc(agent.qualified) + ' · Закрыто: ' + esc(agent.closed) + '</span>' +
+            '<span>Открытые задачи: ' + esc(agent.openTasks) + '</span>' +
+            '<span>Просрочено: ' + esc(agent.overdueTasks) + '</span>' +
+            '<span>Срок сегодня: ' + esc(agent.dueTodayTasks) + '</span></article>'
+          ).join('') + '</div><p class="crm-hint">Открытые задачи у неактивных и других владельцев: <strong>' +
+          esc(workloadSummary.openTasksForInactiveOwners) + '</strong>. Показываются только агрегированные количества, без содержимого задач.</p></div>' :
+          '<p class="crm-empty">Сводка нагрузки недоступна.</p>') + '</section>'
+    : '';
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
     '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
@@ -638,6 +680,7 @@ function renderCrmWorkspace() {
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
     (agent ? '<article><span>Мои задачи</span><strong>' + crmState.tasks.length + '</strong></article>' : '') +
     '<article><span>Роль</span><strong>' + (manager ? 'Менеджер' : 'Агент') + '</strong></article></div>' +
+    workloadPanel +
     '<div class="crm-layout"><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
     crmState.leads.length + ' загружено</span></div>' + createForm + '<label class="crm-search"><span>Поиск по интересу или источнику</span><input id="crmLeadSearch" type="search" placeholder="Начните вводить…"></label>' +
     '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') +
@@ -802,7 +845,12 @@ async function loadCrmWorkspace() {
       if (crmState.user.role === 'manager') {
         const agents = await crmRequest('/api/crm/agents?limit=100');
         crmState.agents = Array.isArray(agents.items) ? agents.items : [];
-      } else crmState.agents = [];
+        await loadManagerWorkload({ render: false });
+      } else {
+        crmState.agents = [];
+        crmState.workload.requestSequence += 1;
+        crmState.workload.summary = null; crmState.workload.loading = false; crmState.workload.error = '';
+      }
       if (crmState.user.role === 'agent') {
         const tasks = await crmRequest('/api/crm/tasks?limit=50');
         crmState.tasks = Array.isArray(tasks.items) ? tasks.items : [];
@@ -937,6 +985,7 @@ document.addEventListener('click', async event => {
   if (event.target.closest('[data-auth-logout]')) {
     const state = crmState.contactIdentityReview;
     state.requestSequence += 1; state.loading = false; state.cases = []; state.merges = []; state.error = ''; state.pendingRequests = {};
+    crmState.workload.requestSequence += 1; crmState.workload.summary = null; crmState.workload.loading = false; crmState.workload.error = '';
     return;
   }
   const identityRefresh = event.target.closest('[data-identity-refresh]');

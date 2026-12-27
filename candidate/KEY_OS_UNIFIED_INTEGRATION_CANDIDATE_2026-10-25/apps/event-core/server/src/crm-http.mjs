@@ -46,7 +46,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     try { url = new URL(request?.url || '/', 'http://key-os.local'); }
     catch { return fail(400, 'invalid_request'); }
     const path = url.pathname;
-    const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
+    const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/workload' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
       path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path.startsWith('/api/crm/contact-identity/');
     if (!isCrmPath) return fail(404, 'not_found');
@@ -223,6 +223,21 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (path === '/api/crm/contacts') return fail(method === 'GET' ? 404 : 405, method === 'GET' ? 'not_found' : 'method_not_allowed');
+      if (path === '/api/crm/workload') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        let workloadAllowed = false;
+        try {
+          workloadAllowed = typeof authorizeAction === 'function' &&
+            await authorizeAction(principal, 'lead.read.agency') === true &&
+            await authorizeAction(principal, 'lead.assign') === true;
+        } catch { workloadAllowed = false; }
+        if (!workloadAllowed) return fail(403, 'forbidden');
+        if (typeof leadRepository.getManagerWorkloadSummary !== 'function') return fail(404, 'not_found');
+        const item = await leadRepository.getManagerWorkloadSummary(principal);
+        return json(200, { item });
+      }
       if (path === '/api/crm/leads' && method === 'GET') {
         if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
         const limit = parseLimit(url.searchParams.get('limit'));
