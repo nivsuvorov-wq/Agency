@@ -110,6 +110,14 @@ PR #263 adds the missing current-runtime vertical slice without transplanting PR
 - Local Admin BFF allows only the exact GET route. The browser requests it only for managers, invalidates the request when role changes, and discards stale responses.
 - The UI displays per-agent open, overdue and due-today counts plus aggregate unassigned/inactive-owner counts. It does not display task IDs, titles, descriptions, contact fields or notes.
 - The candidate adds route authorization tests, BFF proxy and HTTP integration tests, UI contract tests, and PostgreSQL fixtures that compare the aggregate with an independent SQL result. Fixtures cover overdue, due-today, completed, other-owner and unlinked tasks.
-- Exact candidate head at initial PR creation: `28696a614805788b6d2fad90d0a9d9a922421a86`; documentation reconciliation commits follow. Automatic exact-head checks are queued. No local or CI test pass is claimed yet.
+- Validated code head: `c123b7e4019165b7abe771d54bc98591f213c12c`.
+
+- Focused Event Core/PostgreSQL 16/Local Admin + Chromium acceptance: run `52145386770`, job `161243742156` — PASS. Browser coverage verifies manager workload display, per-agent counts, absence of task titles, and 403/no panel for an agent.
+- Scoped Event Core route + lead-record/BFF/UI contracts: run `52145386791` — PASS.
+- Local Admin auth proxy/UI tests: run `52145386833` — PASS.
+- Event Core PostgreSQL 16 acceptance from committed source: run `52145386780`, Node 22/24/26 jobs `161243713333`, `161243713163`, `161243713420` — PASS.
+- New manager workload UI/HTTP contract tests pass in Node 22/24/26 source-tree jobs. Broad Source Tree remains red on inherited legacy Local Admin source-marker/Finance tests and deferred Event Core regression/server suites. Local Admin PostgreSQL acceptance remains red on the same legacy Local Admin suite. Do not weaken or skip inherited failures.
+
+PR #263 is ready for normal review/merge subject to existing GitHub protections. No bypass or manual Actions rerun was used.
 
 Keep PR #263 Draft until focused HTTP/BFF/UI, PostgreSQL 16 and browser acceptance pass. Preserve inherited broad regression failures; do not skip or weaken tests.
