@@ -228,3 +228,16 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 **Current exposure:** none through the first-slice runtime because the repository is not composed, `/api/crm/search` is not recognized by Event Core HTTP, BFF has no allowlist pattern and Local Admin has no authenticated caller. Do not describe the dormant SQL as a current privacy breach; classify it as a pre-activation blocker.
 
 **Required before activation:** named read action, approved per-role/per-object scope, result-field minimization, no free-text note projection absent explicit policy, FIELD-05 decision for both developer contact display and searchability, plus route/BFF/UI and negative-test parity. No field or permission changed; static review only; tests not run.
+
+## Current-main task title projection finding — 2026-12-27 (G138)
+
+| Surface | Current projection / scope | Status | Classification |
+|---|---|---|---|
+| Agent task list/detail | Task ID, lead/contact IDs, assignee, status, due/priority metadata and free-text `title`; D-07 scope is task assignee OR current linked-lead owner | Routed through Event Core and Local Admin BFF; UI renders title | The title is free text and may contain personal/contact information. D-05 §4 excludes it from the candidate allowlist pending explicit privacy approval. |
+| Agent lead relations | Related task title/status/due metadata for the current lead scope | BFF route is allowlisted; UI renders title | A current lead owner can see the title of a task assigned to another agent. D-07 permits the row scope; it does not itself approve the free-text field. |
+| Manager lead relations | No task summaries after PR #293 | Current-main projection is minimized | No manager task-title visibility is inferred from agency-wide lead access. |
+| Task description | Removed from active agent task list/detail projection by PR #299 | Not returned in the current task read projection | The description-removal change does not approve the remaining title field. |
+
+**Policy mismatch:** D-05 §4 states that free-text task title/description are excluded until PII exposure is reviewed and approved. The current task repository still selects and returns `title`; the BFF forwards the response without a field mask; the UI displays it in task cards and lead-relation cards. The value is visible to the task assignee and current lead owner under D-07. No owner decision approving this field/scope was found.
+
+**Required owner decision:** either approve only the `task.title` field for the existing D-07 scope, or require its removal/replacement with a non-free-text task label in the API and UI. Until decided, do not widen the field projection or add new task readers. No source, field mask, permission or data was changed for this finding.
