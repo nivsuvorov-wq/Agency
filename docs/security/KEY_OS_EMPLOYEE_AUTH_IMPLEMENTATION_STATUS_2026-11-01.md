@@ -156,3 +156,28 @@ The owner-approved identity model still requires administrator-provisioned accou
 - The six inherited auth-specific unit failures (malformed credential actor, three stale lifecycle SQL fixtures, logout Set-Cookie assertion, and HTTP task-status request body) were cleared. Broad Event Core unit failures reduced from 139 to 132 relative to the preceding baseline, with no new failing test IDs; unrelated/deferred-domain failures remain. Local Admin unit/contract and PostgreSQL acceptance remain red and are not represented as passed.
 - PR #300 was merged normally; GitHub confirmed `merged: true`, merge commit `30bb1964a1f648e5c727e60b56cf6aca2c80c146`, and the live `main` ref resolves to that SHA.
 
+
+## Current-main employee authentication status — 2026-12-27 (main 380b5a6d)
+
+This addendum updates the PR #300 baseline below with the exact PR #309 browser acceptance.
+
+- Active Event Core composition mounts password login, first-login temporary-password change, administrator-only agent provisioning and temporary-password reissue, logout and the protected first-slice CRM handlers.
+- Approved user sequence remains administrator issues a temporary password → employee sets their own permanent password on first login → employee uses normal password login. The temporary password is shown once to the administrator UI; the employee's permanent password is created only by the employee.
+- Reload restoration reads the host-only, Secure, SameSite=Strict CSRF bootstrap cookie, calls authenticated GET /api/crm/me, and restores in-memory UI auth state only after the server confirms the session. The opaque session cookie remains host-only, Secure, HttpOnly and SameSite=Lax. Session and CSRF tokens are stored server-side as hashes; idle and absolute expiry are enforced.
+- Mutations require exact configured Origin, JSON content type and session-bound CSRF. Logout revokes only the current session, clears both cookies idempotently and writes the revocation audit event. Forged actor/role body fields are rejected before action authorization or repository writes; forged identity headers cannot override the trusted session principal.
+- PR #297 bounds runtime Argon2id, rate-limit and session configuration: Argon2 memory 8..1,048,576 KiB, time 1..10, parallelism 1..16, hash/salt length 16..128 bytes, memory >= 8 × parallelism, bounded rate-limit window/attempt/block/retention with retention > window + block, and bounded idle/absolute session lifetimes. No production values or defaults were introduced.
+- PR #300 validates canonical UUID actor IDs before the credential authorization adapter. PR #309 adds UUID version/variant negative coverage and browser session-restore/logout acceptance.
+
+### Exact PR #309 evidence
+
+Reviewed head e548f348a7ceff3b68db2b0d9770b56c9f505cf8, run 52165894521; merged at 380b5a6d7bd2bf724d7bc5351c5c574f61b27160. Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26. The Node 22 Chromium log records manager session restoration after reload, CSRF rehydration, logout, both-cookie clearing, protected-route denial, PostgreSQL session revocation and exactly one logout audit event; the same log records the first-login/provisioning/reissue browser journey PASS followed by PostgreSQL acceptance: PASS. Opaque session resolver PostgreSQL tests and native Argon2id runtime passed on Node 22/24/26.
+
+Post-merge main run 52166321431 confirms the focused Event Core PostgreSQL, opaque-session and native Argon2id jobs remain green on Node 22/24/26. Broad unit/contract and Local Admin PostgreSQL suites remain red on inherited/deferred failures; no full regression or production readiness is claimed.
+
+### Explicit lifecycle and deployment limits
+
+- Repository-level activation/reset and employee deactivation operations exist, but public activation/reset delivery handlers are not mounted. The active recovery path is administrator reissue of a temporary password.
+- Employee deactivation/offboarding is NOT an available product action: there is no active HTTP/BFF route and auth.employee.deactivate is absent from the first-slice action policy. Do not expose it without an owner-approved decision.
+- MFA remains explicitly deferred for every first-slice role; reserved MFA routes return 404.
+- Local Admin is loopback-only and its README prohibits tunnel/reverse-proxy publication. No 10-agent remote/multi-device pilot topology is approved. Event Core defaults to loopback but a non-loopback HOST override still requires explicit private-network/TLS/proxy review.
+- No production credentials, secrets, mail relay, provider, production database, production migration, backup/restore or failover was configured or exercised. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
