@@ -46,6 +46,7 @@ test('authenticated Event Core UI restores CSRF continuity but never reveals the
   assert.match(authUi, /fetch\('\/api\/crm\/me'/);
   assert.match(authUi, /authRequest\('\/api\/auth\/logout', \{\}, true\)/);
   assert.match(authUi, /\[data-auth-logout\]/);
+  assert.match(authUi, /document\.querySelector\('\.app-shell'\)\?\.removeAttribute\('hidden'\)/);
   assert.match(authUi, /document\.querySelector\('\.app-shell'\)\?\.setAttribute\('hidden', ''\)/);
   assert.match(appJs, /data-auth-logout/);
   assert.match(indexHtml, /data-auth-logout/);
