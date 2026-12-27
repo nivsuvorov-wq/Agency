@@ -242,3 +242,46 @@ The owner approved reusing the existing role-specific lead-read capabilities for
 - Buyer Matching write capabilities remain separate and unchanged.
 
 This is a source-level policy decision. Runtime, PostgreSQL and browser acceptance remain separate release gates; no broader read access is granted.
+
+
+## 21. Current-main implementation and L3 status — 2026-12-27
+
+**Current source:** `main` at `380b5a6d7bd2bf724d7bc5351c5c574f61b27160`. This status addendum supersedes earlier implementation/test-status statements in §§19–20 where they conflict with the current source and exact-head evidence. It does not change the owner-approved permission policy.
+
+### Current named-action map
+
+The active `KEY_OS_FIRST_SLICE_ACTION_POLICY` contains 20 named keys:
+
+- `lead.read.assigned`, `lead.read.agency`, `lead.create`, `lead.assign`, `lead.reassign`
+- `lead.status.start`, `lead.status.close`, `lead.status.reopen`
+- `interaction.record_and_followup`, `lead.activity.read.agency`
+- `task.status.complete`, `task.status.cancel`
+- `catalog.read`, `catalog.manage`
+- `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update`
+- `contact.identity.review.agency`
+- `auth.employee.provision`, `auth.employee.temporary_password.issue`
+
+The 13-key count in §19 is a superseded historical snapshot. No new named action is granted by this addendum. In particular:
+
+- `contact.read.via_assigned_lead` remains a record-scope/read-primitive label enforced by the agent-only contact repository for a currently assigned linked lead; it is not an approved named-action row. The standalone contact-detail route is not in the Local Admin BFF allowlist, and no contact list/search route is exposed.
+- `task.read.visible` remains the D-07 task-visibility invariant (assignee OR current responsible agent of the linked lead), enforced by the scoped task repository. It is not a separate D-05 named-action grant. Managers do not gain task visibility through agency-wide lead visibility; lead-relations responses contain no manager task summaries.
+- PR #310, which proposed adding these scope labels as named actions, was closed unmerged. Do not revive its action-map changes without a separate explicit owner decision.
+
+### Current mounted employee-auth workflow
+
+- Event Core mounts password login, first-login temporary-password change, administrator-only agent provisioning and temporary-password issue/reissue, logout and protected CRM handlers.
+- The first-slice account workflow is administrator-issued temporary password → employee-created permanent password → normal password login. The temporary password does not create a normal session.
+- Opaque session and CSRF tokens are stored as hashes; active employee state/role is authoritative; idle and absolute expiry are enforced. Session cookie is host-only, Secure, HttpOnly and SameSite=Lax. The readable CSRF bootstrap cookie is host-only, Secure and SameSite=Strict; mutations require exact configured HTTPS Origin, JSON content type and session-bound CSRF.
+- Local Admin is a loopback-only BFF with explicit route allowlists. It restores UI state only after authenticated `GET /api/crm/me` confirms the server session. It does not treat browser identity headers or body fields as authority.
+- Employee deactivation/offboarding is NOT an available product action: repository-level deactivation exists, but no HTTP/BFF route is mounted and `auth.employee.deactivate` is absent from the action map. Temporary-password reissue revokes existing sessions/credentials but does not deactivate the employee. Activation/reset delivery handlers are also unmounted. Keep these paths deferred until an owner-approved product decision.
+- MFA remains explicitly deferred for every first-slice role. Reserved MFA routes return 404; do not introduce a role exception.
+
+### Exact-head evidence
+
+- PR #297 bounded first-slice auth runtime configuration; PR #299 removed unused `key_tasks.description` from agent task list/detail projections; PR #300 added canonical credential actor UUID validation and corrected auth/HTTP contracts; PR #309 added browser session restoration/logout acceptance. All are merged into current main.
+- PR #309 exact head `e548f348a7ceff3b68db2b0d9770b56c9f505cf8`, run `52165894521`: Event Core PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; Node 22 Chromium evidence verifies session restore after reload, CSRF rehydration, logout, both cookie clears, protected-route 401, PostgreSQL session revocation and one audit event, followed by `PostgreSQL acceptance: PASS`. Opaque session resolver PostgreSQL tests and native Argon2id runtime PASS on Node 22/24/26.
+- Broad Source Tree and Local Admin acceptance remain red. The 132 unit/contract failure IDs and 51 Local Admin PostgreSQL/source-marker failure IDs match the immediately preceding main baseline exactly; PR #309 introduced no new failures. This is not a full repository regression pass.
+
+### Deployment and release boundary
+
+Event Core defaults `HOST` to `127.0.0.1`, while the Local Admin server refuses non-loopback binds and the BFF requires a loopback Event Core URL plus an exact configured HTTPS Origin. Event Core's `HOST` environment override is not itself constrained to loopback; direct-listener reachability, TLS termination, proxy topology and inbound-header stripping therefore remain unverified deployment gates. No production secret/configuration, migration, database, mail relay, backup/restore or failover was exercised. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; no 10-agent pilot is approved by this status update.
