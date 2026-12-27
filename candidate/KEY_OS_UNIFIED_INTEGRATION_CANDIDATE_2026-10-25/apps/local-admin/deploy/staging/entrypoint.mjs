@@ -81,16 +81,21 @@ function waitForTunnelOrigin(child, timeoutMs = 60000) {
   });
 }
 
-async function waitForLocalAdminAuthProxy() {
+async function waitForLocalAdminAuthProxy(origin) {
+  const publicHost = new URL(origin).host;
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
     try {
       const result = await new Promise((resolve, reject) => {
         const request = http.get({
           hostname: '127.0.0.1',
-          port: 4173,
+          port: 8080,
           path: '/api/runtime',
-          headers: { host: '127.0.0.1:4173' },
+          headers: {
+            host: publicHost,
+            'CF-Connecting-IP': '127.0.0.1',
+            'X-Forwarded-For': '203.0.113.99'
+          },
           timeout: 1000
         }, response => {
           const chunks = [];
@@ -137,7 +142,7 @@ async function main() {
   await waitForTcp('127.0.0.1', 8787, 'event_core');
 
   spawnChild('local-admin', process.execPath, ['src/server.mjs'], { cwd: localAdminDir, env: localAdmin });
-  await waitForLocalAdminAuthProxy();
+  await waitForLocalAdminAuthProxy(origin);
 
   console.log('Protected synthetic staging is ready at ' + origin);
   console.log('Access is restricted by Cloudflare email PIN and KEY OS employee authentication.');
