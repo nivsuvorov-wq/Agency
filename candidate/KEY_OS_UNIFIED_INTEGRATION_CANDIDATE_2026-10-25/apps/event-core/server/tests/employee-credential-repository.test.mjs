@@ -98,7 +98,7 @@ test('invalid token is rejected before password hashing', async () => {
 
 test('temporary-password provisioning hashes the generated secret and marks first-login state', async () => {
   const expiry = new Date('2026-12-27T12:00:00Z');
-  const pool = poolFor(async sql => {
+  const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
     if (sql.includes('pg_advisory_xact_lock')) return empty();
     if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: actorId, role: 'admin', active: true }], rowCount: 1 };
