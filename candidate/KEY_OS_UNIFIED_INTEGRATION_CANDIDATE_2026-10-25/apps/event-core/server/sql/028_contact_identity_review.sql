@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS key_contact_merge_events (
     OR
     (action='unmerged' AND reverses_event_id IS NOT NULL)
   ),
-  CONSTRAINT key_contact_merge_actor_request_uq UNIQUE (actor_id,request_id)
+  CONSTRAINT key_contact_merge_actor_request_source_action_uq UNIQUE (actor_id,request_id,source_contact_id,action)
 );
 
 DO $$
@@ -101,14 +101,15 @@ CREATE TABLE IF NOT EXISTS key_contact_identity_review_cases (
   resolved_by uuid REFERENCES key_users(id) ON DELETE RESTRICT,
   resolved_at timestamptz,
   resolution_request_id text,
+  survivor_contact_id uuid REFERENCES key_contacts(id) ON DELETE RESTRICT,
   merge_event_id uuid REFERENCES key_contact_merge_events(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT key_contact_review_resolution_shape CHECK (
     (status='open' AND resolved_by IS NULL AND resolved_at IS NULL
-      AND resolution_request_id IS NULL AND merge_event_id IS NULL)
+      AND resolution_request_id IS NULL AND survivor_contact_id IS NULL AND merge_event_id IS NULL)
     OR
     (status='merged' AND resolved_by IS NOT NULL AND resolved_at IS NOT NULL
-      AND resolution_request_id IS NOT NULL AND merge_event_id IS NOT NULL)
+      AND resolution_request_id IS NOT NULL AND survivor_contact_id IS NOT NULL AND merge_event_id IS NOT NULL)
   )
 );
 CREATE UNIQUE INDEX IF NOT EXISTS key_contact_review_resolution_request_uq
@@ -128,6 +129,18 @@ CREATE TABLE IF NOT EXISTS key_contact_identity_review_candidates (
 );
 CREATE INDEX IF NOT EXISTS key_contact_review_candidate_contact_idx
   ON key_contact_identity_review_candidates(candidate_contact_id,review_case_id);
+
+ALTER TABLE key_contact_merge_events
+  ADD COLUMN IF NOT EXISTS review_case_id uuid;
+DO $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_contact_merge_events_review_case_fk' AND conrelid='key_contact_merge_events'::regclass) THEN
+    ALTER TABLE key_contact_merge_events ADD CONSTRAINT key_contact_merge_events_review_case_fk
+      FOREIGN KEY (review_case_id) REFERENCES key_contact_identity_review_cases(id) ON DELETE RESTRICT;
+  END IF;
+END;
+$;
+ALTER TABLE key_contact_merge_events ALTER COLUMN review_case_id SET NOT NULL;
 
 CREATE OR REPLACE FUNCTION key_contact_merge_events_reject_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $$
