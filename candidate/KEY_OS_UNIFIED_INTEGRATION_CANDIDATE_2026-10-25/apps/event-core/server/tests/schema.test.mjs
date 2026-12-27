@@ -127,7 +127,7 @@ test('contact identity migration backfills canonical points and preserves legacy
   assert.match(migration, /AFTER INSERT ON key_contact_merge_events/i);
   assert.match(migration, /key_contact_merge_events_validate_insert/);
   assert.match(migration, /key_contacts_validate_merge_pointer_transition/);
-  assert.match(migration, /ALTER TABLE key_contact_merge_events ALTER COLUMN review_case_id SET NOT NULL/);
+  assert.match(migration, /review_case_id uuid NOT NULL REFERENCES key_contact_identity_review_cases/);
   assert.match(migration, /survivor_contact_id uuid REFERENCES key_contacts/);
   assert.match(migration, /resolution_request_id text CHECK/);
   assert.match(migration, /request_id text NOT NULL CHECK/);
