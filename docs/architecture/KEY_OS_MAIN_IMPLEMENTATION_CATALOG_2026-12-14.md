@@ -56,7 +56,7 @@
 | root `tests/` | 5 | Тесты root finance/CFO слоёв |
 | `.github/` | 8 (7 workflows + PR template) | Определения GitHub Actions |
 
-В Event Core дополнительно обнаружено: **130 server source modules**, **147 файлов в server/tests** (current repository inventory), **100 SQL-файлов** в current repository inventory. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist сейчас — 25 файлов из `server/sql/migrations.manifest.json`.
+В Event Core дополнительно обнаружено: **134 server source modules**, **156 файлов в server/tests**, **100 SQL-файлов** в current repository inventory. Последнее число включает preflight и deferred SQL. Исполняемый migration allowlist сейчас — 28 файлов из `server/sql/migrations.manifest.json` (snapshot после PR #252, main `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`).
 
 ### Канонические пути
 
@@ -92,7 +92,7 @@
 
 ### 4.2 CRM foundation: leads, contacts, tasks, interactions, assignment
 
-**SOURCE + MOUNTED / PARTIAL / NOT VERIFIED**
+**SOURCE + MOUNTED / CONTACT IDENTITY FOCUSED L0–L2 PASS / BROAD L3 PARTIAL**
 
 `first-slice-crm-runtime.mjs` соединяет:
 - lead scope repository;
@@ -104,15 +104,28 @@
 - employee directory repository;
 - real-estate catalogue repository.
 
-`crm-http.mjs` содержит handlers для identity `/api/crm/me`, assignable agents, leads, tasks, interactions/assignment и catalogue. Агентские и менеджерские scope/action checks реализованы в source, но не считать их принятыми без отрицательных HTTP/browser тестов на текущем commit.
+`crm-http.mjs` содержит handlers для identity `/api/crm/me`, assignable agents, leads, tasks, interactions/assignment, catalogue и отдельный manager-only contact identity review (`GET /api/crm/contact-identity/reviews`, merge, unmerge). Для review применяется server-side action `contact.identity.review.agency`; agents не могут перечислять review cases или candidate contacts. PR #252 focused Event Core/PostgreSQL 16/Chromium acceptance прошёл на exact tested head `3c4ac921a63b717bb62b0ca9497ab73434039222`.
 
-Важная граница: contact repository присутствует в композиции, но текущий CRM HTTP handler явно отвечает `404` на `GET /api/crm/contacts`; самостоятельный полноценный contacts workspace/API не подтверждён.
+Важная граница: `GET /api/crm/contacts` по-прежнему отвечает `404`; самостоятельный общий contacts list/detail workspace не реализован. Менеджер видит contact PII только в защищённом review case и только для участвующих в конкретном конфликте контактов.
+
+### 4.2.1 Contact identity collision review — MVP-05 / Issue #33
+
+**SOURCE + MOUNTED / FOCUSED L0–L2 PASS / BROAD L3 PARTIAL**
+
+PR #252 merged to main at `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`; tested application/test head `3c4ac921a63b717bb62b0ca9497ab73434039222`.
+
+- Migration `028_contact_identity_review.sql` adds versioned contact points (`ru-v1`, `email-v1`), review cases/candidates, alias roots, merge/unmerge event history and canonical identity projections. It is registered after migrations 001–027; legacy unique indexes remain in place.
+- Provider ingress and manager manual intake share `prepareContactIdentityIntake` and `createContactIdentityReviewCase` inside their write transactions. A phone/email match creates a provisional contact and review case; no silent attachment or automatic merge.
+- Manager-only review/merge/unmerge routes enforce `contact.identity.review.agency`. Full phone/email is visible only for participants in the specific case. Agents cannot enumerate review cases or candidate contacts.
+- Merge is non-destructive aliasing with explicit survivor selection. Unmerge is a compensating event for the exact alias relationship. Original contact rows and lead FKs are preserved; merge/unmerge audit events are append-only and exclude raw phone/email/name.
+- Focused unit/contracts, disposable PostgreSQL 16 on Node 22/24/26, Local Admin BFF/UI, first CRM cycle and Chromium manager review → merge → FK preservation → unmerge → reopened case + PII-free audit all PASS. Broad Source Tree and Local Admin PostgreSQL suites remain red on unrelated inherited contracts; this is not full L3 or production acceptance.
+- Retention/deletion/legal-erasure duration remains deferred. No production/shared database, real client data, index retirement or deployment.
 
 ### 4.3 Buyer purchase intake
 
 **SOURCE + MOUNTED / PARTIAL**
 
-`manual-lead-repository.mjs` и `POST /api/crm/leads` реализуют менеджерское создание заявки с обязательным `requestType = purchase`, контактом, источником, каналом и интересом. Внутри есть транзакция, idempotency по request ID, блокировки contact identity и защита от конфликтующего повторного запроса.
+`manual-lead-repository.mjs` и `POST /api/crm/leads` реализуют менеджерское создание заявки с обязательным `requestType = purchase`, контактом, источником, каналом и интересом. Внутри есть транзакция, idempotency по request ID, блокировки contact identity и общий transactional identity intake. Provider ingress использует ту же boundary; exact-head first CRM cycle compatibility audit прошёл на synthetic PostgreSQL 16.
 
 SQL migration `022_lead_request_type_purchase.sql` добавляет discriminator `request_type`, допускающий только `purchase` или NULL для старых записей. Legacy-строки не конвертируются автоматически.
 
@@ -208,14 +221,15 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 5. База данных и миграции
 
-Канонический список Event Core находится в `server/sql/migrations.manifest.json`: 001–027. Важные последние миграции:
+Канонический список Event Core находится в `server/sql/migrations.manifest.json`: 001–028. Важные последние миграции:
 - 021 — durable background job queue;
 - 022 — buyer purchase request discriminator;
 - 023 — developer/project/property catalogue;
 - 024 — buyer requirements и shortlist;
 - 025 — Buyer Matching v2 metadata (`property_type_explicit`, `criterion_importance`);
 - 026 — lead lifecycle versioning;
-- 027 — employee temporary password and first-login challenge lifecycle.
+- 027 — employee temporary password and first-login challenge lifecycle;
+- 028 — versioned contact points, manager-only identity review, alias merge/unmerge history and canonical contact identity projections.
 
 `migration-runner.mjs`:
 - требует отдельный `DATABASE_MIGRATION_URL`, не использует fallback на runtime `DATABASE_URL`;
@@ -226,7 +240,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 - применяет DDL и ledger row в одной транзакции;
 - не запускается автоматически при старте HTTP server.
 
-**Ни одна миграция не считается применённой по факту наличия SQL.** На дату этого аудита нет подтверждения выполнения миграций на disposable PostgreSQL 16 или production; production не трогали. Отложенные SQL в `server/sql/deferred/` не входят в активный manifest и не должны исполняться автоматически.
+**Ни одна миграция не считается применённой по факту наличия SQL.** Migration 028 была проверена на disposable PostgreSQL 16 (clean schema, legacy upgrade/backfill, collision/review/merge/unmerge/concurrency/idempotency and Chromium flow); это не подтверждает её применение к shared/production базе. Production не трогали. Отложенные SQL в `server/sql/deferred/` не входят в активный manifest и не должны исполняться автоматически.
 
 ## 6. Что реально готово, а что ещё нет
 
@@ -474,7 +488,9 @@ The contact repository is composed, but the current contact capability is narrow
 
 **Correct status:** contact repository = COMPOSED; direct Event Core detail = AGENT_ONLY / ASSIGNED_LEAD_SCOPED / MINIMIZED; contact list/search = NOT_IMPLEMENTED; Local Admin contact workspace/BFF = NOT_MOUNTED; manager direct contact detail = NOT_AVAILABLE; named action wiring = GAP_REQUIRES_RECONCILIATION. Do not count the historical contact browser/widget as current capability.
 
-### Contact identity / deduplication current-main reconciliation — 2026-12-24 (G131)
+### Contact identity / deduplication current-main reconciliation — historical snapshot 2026-12-24 (G131; superseded by PR #252)
+
+**Historical note:** the following table records the pre-implementation gap on main as of 2026-12-24. It is not the current runtime state; see §4.2.1 for the merged implementation and acceptance.
 
 | Surface | Current source state | Release interpretation |
 |---|---|---|
@@ -484,7 +500,7 @@ The contact repository is composed, but the current contact capability is narrow
 | Contact update | SQL update method exists in `crm-record-command-repository.mjs`; not composed/routed in current first slice; no shared collision review. | SOURCE ONLY / NOT MOUNTED. |
 | Review spike | Provisional contact, multi-valued contact points and all-candidate review case; isolated proof, no canonical migration/writer cutover. | KEEP AS PROOF, NOT SHIPPED. |
 
-CRM-04 = PARTIAL / INCONSISTENT / NOT RELEASE ACCEPTED. A-19–A-22 remain NOT RUN. No index retirement, auto-merge, dual-write, writer switch or production migration is authorized.
+Historical status as of 2026-12-24: CRM-04 = PARTIAL / INCONSISTENT / NOT RELEASE ACCEPTED. Superseded for the Issue #33 slice by PR #252. Legacy unique indexes remain; no production migration or index retirement is authorized.
 
 
 ### Current-main external form ingress boundary — 2026-12-24
