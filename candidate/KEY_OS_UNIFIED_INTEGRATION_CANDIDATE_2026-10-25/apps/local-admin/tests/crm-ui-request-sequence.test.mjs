@@ -677,7 +677,7 @@ test('showing editor does not focus a detached modal after a newer modal replace
 
 test('manager activity panel renders only the approved event projection', () => {
   const start = appSource.indexOf('function renderLeadTimelinePanel(');
-  const end = appSource.indexOf('\\nfunction renderLeadRelationsPanel', start);
+  const end = appSource.indexOf('\nfunction renderLeadRelationsPanel', start);
   assert.notEqual(start, -1, 'manager activity panel must exist in the active app bundle');
   assert.notEqual(end, -1, 'manager activity panel boundary must exist');
   const panel = appSource.slice(start, end);
@@ -685,16 +685,16 @@ test('manager activity panel renders only the approved event projection', () => 
     assert.ok(panel.includes('item.' + field), 'activity panel renders ' + field);
   }
   assert.match(panel, /Активность по лиду/);
-  assert.doesNotMatch(panel, /item\\.(?:notes|contact_phone|contact_email|description|task_title|before_state|after_state)/);
+  assert.doesNotMatch(panel, /item\.(?:notes|contact_phone|contact_email|description|task_title|before_state|after_state)/);
 });
 
 test('manager activity loader is manager-only and reads the scoped lead endpoint', () => {
   const start = appSource.indexOf('async function loadCrmLeadTimeline(');
-  const end = appSource.indexOf('\\nfunction renderLeadTimelinePanel', start);
+  const end = appSource.indexOf('\nfunction renderLeadTimelinePanel', start);
   assert.notEqual(start, -1, 'manager activity loader must exist');
   assert.notEqual(end, -1, 'manager activity loader boundary must exist');
   const loader = appSource.slice(start, end);
-  assert.match(loader, /crmState\\.user\\?\\.role !== 'manager'/);
-  assert.match(loader, /\\/api\\/crm\\/leads\\//);
-  assert.match(loader, /\\/interactions/);
+  assert.match(loader, /crmState\.user\?\.role !== 'manager'/);
+  assert.match(loader, /\/api\/crm\/leads\//);
+  assert.match(loader, /\/interactions/);
 });
