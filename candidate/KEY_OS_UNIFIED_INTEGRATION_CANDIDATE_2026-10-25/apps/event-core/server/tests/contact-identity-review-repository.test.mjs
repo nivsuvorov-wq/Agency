@@ -39,6 +39,8 @@ function poolHarness({ prior = [], participants = [provisionalId, survivorId], o
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(text)) return { rowCount: 0, rows: [] };
           if (text.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
           if (text.includes('SELECT id,role,active FROM key_users')) return { rowCount: 1, rows: [{ id: managerId, role: 'manager', active: true }] };
+          if (text.includes('FROM key_contact_identity_review_cases r') && text.includes("status='open'")) return { rowCount: 1, rows: [{ case_id: caseId, lead_id: 'lead-1', provisional_contact_id: provisionalId, status: 'open', match_summary: { phoneMatches: 1, emailMatches: 1, candidateCount: 1 }, created_at: '2026-12-27T00:00:00Z' }] };
+          if (text.includes('WITH participants AS')) return { rowCount: 2, rows: [{ review_case_id: caseId, contact_id: provisionalId, canonical_contact_id: provisionalId, is_provisional: true, matched_kinds: [], name: 'Incoming', phones: ['+7 900 000-00-02'], emails: ['incoming@example.test'] }, { review_case_id: caseId, contact_id: survivorId, canonical_contact_id: survivorId, is_provisional: false, matched_kinds: ['email','phone'], name: 'Existing', phones: ['+7 900 000-00-01'], emails: ['existing@example.test'] }] };
           if (text.includes('SELECT id,action,request_hash FROM key_contact_merge_events')) return { rowCount: prior.length, rows: prior };
           if (text.includes('SELECT id,provisional_contact_id,status')) return { rowCount: 1, rows: [{ id: caseId, provisional_contact_id: provisionalId, status: 'open' }] };
           if (text.includes('SELECT DISTINCT roots.root_id AS contact_id')) return { rowCount: participants.length, rows: participants.map(contact_id => ({ contact_id })) };
@@ -71,6 +73,10 @@ test('review queue returns full PII only through the manager-scoped case workflo
   assert.equal(items[0].participants.length, 2);
   assert.equal(items[0].participants[1].phone, '+7 900 000-00-01');
   assert.equal(items[0].participants[1].email, 'existing@example.test');
+  const clientCalls = pool.calls.filter(call => call.kind === 'client');
+  assert.equal(clientCalls[0].sql, 'BEGIN');
+  assert.ok(clientCalls.findIndex(call => call.sql.includes('FROM key_users')) < clientCalls.findIndex(call => call.sql.includes('FROM key_contact_identity_review_cases')));
+  assert.equal(clientCalls.at(-1).sql, 'COMMIT');
   let calls = 0;
   const deniedRepo = createContactIdentityReviewRepository({ async query() { calls++; } });
   await assert.rejects(deniedRepo.listOpenCases({ ...principal, role: 'agent' }), error => error.status === 403);
