@@ -583,14 +583,29 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   current = await client.query('SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
   assert.equal(current.rows[0].status, 'in_progress', 'failed close leaves lead status unchanged');
   assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 1, 'failed close does not advance lifecycle version');
+  const taskBeforeCompletion = await client.query(
+    "SELECT status, assignment_version FROM key_tasks WHERE id=$1::uuid AND assigned_to=$2::uuid",
+    [followup.taskId, agentId]
+  );
+  assert.equal(taskBeforeCompletion.rowCount, 1);
+  assert.equal(taskBeforeCompletion.rows[0].status, 'open', 'follow-up task remains open until the lead-close guard is exercised');
+  const taskVersionBeforeCompletion = Number(taskBeforeCompletion.rows[0].assignment_version);
   const taskCard = agentPage.locator('.crm-task').filter({ hasText: followup.taskTitle });
   await taskCard.waitFor({ state: 'visible', timeout: 20000 });
   const completeButton = taskCard.locator('button[data-crm-task-status="completed"]');
   await completeButton.waitFor({ state: 'visible', timeout: 20000 });
   await completeButton.click();
   await completeButton.waitFor({ state: 'detached', timeout: 20000 });
-  const completedTask = await client.query('SELECT status FROM key_tasks WHERE id=$1::uuid', [followup.taskId]);
+  const completedTask = await client.query('SELECT status, assignment_version FROM key_tasks WHERE id=$1::uuid', [followup.taskId]);
   assert.equal(completedTask.rows[0].status, 'completed', 'agent clears the blocking follow-up task');
+  assert.equal(Number(completedTask.rows[0].assignment_version), taskVersionBeforeCompletion + 1,
+    'task completion increments its assignment version once');
+  const taskAudit = await client.query(
+    "SELECT COUNT(*)::int AS count, MAX(after_state->>'status') AS status FROM key_audit_events WHERE entity_type='task' AND entity_id=$1::uuid AND event_type='task.status_changed'",
+    [followup.taskId]
+  );
+  assert.equal(taskAudit.rows[0].count, 1, 'task completion writes exactly one status audit event');
+  assert.equal(taskAudit.rows[0].status, 'completed');
   statusForm = agentPage.locator('#crmLeadStatusForm[data-current-status="in_progress"]');
   await statusForm.waitFor({ state: 'visible', timeout: 20000 });
   await statusForm.locator('input[name="reason"]').fill(closeReason);
@@ -997,7 +1012,6 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
-    await assertAgentTaskCompletionBrowser(client, managerPage, employeePage, employeeId, followup);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
     await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
 
