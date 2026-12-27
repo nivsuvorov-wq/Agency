@@ -361,6 +361,127 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     assert.ok(created.payload?.item?.taskId);
     const taskId = created.payload.item.taskId;
 
+    const workloadTaskFixtures = [];
+    async function insertWorkloadTask({ assigneeId, leadId, contactId, status = 'open', dueAt }) {
+      const interaction = await pool.query(
+        `INSERT INTO key_interactions
+           (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+         VALUES ($1, $2, $3, $4, 'phone', 'outbound', transaction_timestamp())
+         RETURNING id`,
+        [contactId, leadId, agentId, 'workload-interaction-' + randomUUID()]
+      );
+      const title = 'HTTP workload private task ' + randomUUID();
+      const task = await pool.query(
+        `INSERT INTO key_tasks
+           (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id`,
+        [contactId, leadId, interaction.rows[0].id, title, assigneeId, agentId, dueAt, status]
+      );
+      workloadTaskFixtures.push({ id: task.rows[0].id, title });
+    }
+    await pool.query('UPDATE key_users SET active=false WHERE id=$1', [otherAgentId]);
+    const dueTodayAt = await pool.query(
+      "SELECT (date_trunc('day', transaction_timestamp()) + interval '1 minute')::text AS due_at"
+    );
+    await insertWorkloadTask({
+      assigneeId: agentId, leadId: assignedLeadId, contactId: contactA.rows[0].id,
+      dueAt: new Date(Date.now() - 3600000).toISOString()
+    });
+    await insertWorkloadTask({
+      assigneeId: agentId, leadId: assignedLeadId, contactId: contactA.rows[0].id,
+      dueAt: dueTodayAt.rows[0].due_at
+    });
+    await insertWorkloadTask({
+      assigneeId: otherAgentId, leadId: otherLeadId, contactId: contactB.rows[0].id,
+      dueAt: new Date(Date.now() - 3600000).toISOString()
+    });
+    await insertWorkloadTask({
+      assigneeId: agentId, leadId: null, contactId: contactA.rows[0].id,
+      dueAt: new Date(Date.now() - 3600000).toISOString()
+    });
+    await insertWorkloadTask({
+      assigneeId: agentId, leadId: assignedLeadId, contactId: contactA.rows[0].id,
+      status: 'completed', dueAt: new Date(Date.now() - 3600000).toISOString()
+    });
+    await insertWorkloadTask({
+      assigneeId: agentId, leadId: assignedLeadId, contactId: contactA.rows[0].id,
+      status: 'cancelled', dueAt: new Date(Date.now() - 3600000).toISOString()
+    });
+
+    const managerWorkload = await fetch(baseUrl + '/api/crm/workload', {
+      headers: { cookie: managerSession.cookie }
+    });
+    assert.equal(managerWorkload.status, 200);
+    const workloadSummary = (await managerWorkload.json()).item;
+    assert.ok(workloadSummary);
+    const activeAgentWorkload = workloadSummary.agents.find(item => item.id === agentId);
+    assert.ok(activeAgentWorkload, 'active agent must appear in manager workload');
+    const expectedLeadCounts = await pool.query(
+      `SELECT COUNT(*)::int AS "totalLeads",
+              COUNT(*) FILTER (WHERE responsible_user_id IS NULL)::int AS "unassignedLeads",
+              COUNT(*) FILTER (
+                WHERE responsible_user_id IS NOT NULL
+                  AND NOT EXISTS (
+                    SELECT 1 FROM key_users AS owner
+                     WHERE owner.id=key_leads.responsible_user_id
+                       AND owner.role='agent' AND owner.active=true
+                  )
+              )::int AS "inactiveOwnerLeads"
+         FROM key_leads`
+    );
+    const expectedAgentTasks = await pool.query(
+      `SELECT COUNT(*)::int AS "openTasks",
+              COUNT(*) FILTER (WHERE t.due_at < transaction_timestamp())::int AS "overdueTasks",
+              COUNT(*) FILTER (
+                WHERE t.due_at >= date_trunc('day', transaction_timestamp())
+                  AND t.due_at < date_trunc('day', transaction_timestamp()) + interval '1 day'
+              )::int AS "dueTodayTasks"
+         FROM key_tasks AS t
+         JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id
+        WHERE t.assigned_to=$1 AND t.status='open'`,
+      [agentId]
+    );
+    const expectedInactiveTasks = await pool.query(
+      `SELECT COALESCE(SUM(owner_tasks.open_tasks), 0)::int AS n
+         FROM (
+           SELECT t.assigned_to, COUNT(*)::int AS open_tasks
+             FROM key_tasks AS t
+             JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id
+            WHERE t.status='open'
+            GROUP BY t.assigned_to
+         ) AS owner_tasks
+        WHERE NOT EXISTS (
+          SELECT 1 FROM key_users AS active_agent
+           WHERE active_agent.id=owner_tasks.assigned_to
+             AND active_agent.role='agent' AND active_agent.active=true
+        )`
+    );
+    assert.equal(workloadSummary.totalLeads, expectedLeadCounts.rows[0].totalLeads);
+    assert.equal(workloadSummary.unassignedLeads, expectedLeadCounts.rows[0].unassignedLeads);
+    assert.equal(workloadSummary.inactiveOwnerLeads, expectedLeadCounts.rows[0].inactiveOwnerLeads);
+    assert.equal(activeAgentWorkload.openTasks, expectedAgentTasks.rows[0].openTasks);
+    assert.equal(activeAgentWorkload.overdueTasks, expectedAgentTasks.rows[0].overdueTasks);
+    assert.equal(activeAgentWorkload.dueTodayTasks, expectedAgentTasks.rows[0].dueTodayTasks);
+    assert.equal(workloadSummary.openTasksForInactiveOwners, expectedInactiveTasks.rows[0].n);
+    assert.ok(activeAgentWorkload.openTasks >= 3, 'linked open tasks are counted by explicit assignee');
+    assert.ok(workloadSummary.openTasksForInactiveOwners >= 1, 'inactive task owners are included in a separate aggregate');
+    const workloadJson = JSON.stringify(workloadSummary);
+    for (const fixture of workloadTaskFixtures) {
+      assert.equal(workloadJson.includes(fixture.id), false, 'task IDs must not leave the aggregate');
+      assert.equal(workloadJson.includes(fixture.title), false, 'task titles must not leave the aggregate');
+    }
+    assert.doesNotMatch(workloadJson, /contact_phone|contact_email|description|lead_id/);
+    const agentWorkloadDenied = await fetch(baseUrl + '/api/crm/workload', {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(agentWorkloadDenied.status, 403, 'agents must not read manager workload');
+    const workloadQueryDenied = await fetch(baseUrl + '/api/crm/workload?limit=10', {
+      headers: { cookie: managerSession.cookie }
+    });
+    assert.equal(workloadQueryDenied.status, 400, 'workload endpoint accepts no client-controlled query');
+
+
     const startStatus = await postJson(
       baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
       { status: 'in_progress', expectedLifecycleVersion: 1 },
