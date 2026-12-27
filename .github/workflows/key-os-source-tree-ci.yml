@@ -63,6 +63,9 @@ jobs:
       - name: Build protected synthetic staging container
         if: matrix.node-version == '22.23.4'
         run: docker build --file "$CANDIDATE_ROOT/Dockerfile.staging" --tag key-os-protected-staging:ci "$CANDIDATE_ROOT"
+      - name: Verify pinned cloudflared email allowlist flag
+        if: matrix.node-version == '22.23.4'
+        run: docker run --rm --entrypoint cloudflared key-os-protected-staging:ci tunnel --help | grep -q -- '--allowed-mail'
       - name: Exercise protected staging Caddy header normalization
         if: matrix.node-version == '22.23.4'
         shell: bash
