@@ -982,6 +982,7 @@ document.addEventListener('click', async event => {
   if (event.target.closest('[data-auth-logout]')) {
     const state = crmState.contactIdentityReview;
     state.requestSequence += 1; state.loading = false; state.cases = []; state.merges = []; state.error = ''; state.pendingRequests = {};
+    crmState.workload.requestSequence += 1; crmState.workload.summary = null; crmState.workload.loading = false; crmState.workload.error = '';
     return;
   }
   const identityRefresh = event.target.closest('[data-identity-refresh]');
