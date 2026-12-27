@@ -419,6 +419,7 @@ export function createCrmRepository(pool) {
              CASE a.event_type
                WHEN 'interaction.recorded' THEN 'Взаимодействие зафиксировано'
                WHEN 'task.created' THEN 'Создана задача'
+               WHEN 'task.reassigned' THEN 'Задача переназначена'
                WHEN 'task.status_changed' THEN 'Изменён статус задачи'
                WHEN 'lead.assigned' THEN 'Лид назначен'
                WHEN 'lead.reassigned' THEN 'Лид переназначен'
@@ -439,7 +440,7 @@ export function createCrmRepository(pool) {
             AND i.id=a.entity_id
            LEFT JOIN key_tasks t
              ON a.entity_type='task'
-            AND a.event_type IN ('task.created', 'task.status_changed')
+            AND a.event_type IN ('task.created', 'task.reassigned', 'task.status_changed')
             AND t.id=a.entity_id
            LEFT JOIN key_users u ON u.id=a.actor_id
            WHERE (
@@ -448,7 +449,7 @@ export function createCrmRepository(pool) {
              AND i.lead_id=$1::uuid
            ) OR (
              a.entity_type='task'
-             AND a.event_type IN ('task.created', 'task.status_changed')
+             AND a.event_type IN ('task.created', 'task.reassigned', 'task.status_changed')
              AND t.lead_id=$1::uuid
            ) OR (
              a.entity_type='lead'
