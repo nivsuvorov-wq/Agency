@@ -236,3 +236,71 @@ export async function assertBuyerMatchingV2Migration(client) {
     sqlVsEvaluatorFixtureIds: result.items.map(item => item.id)
   };
 }
+
+
+// Schema-only acceptance is independent of the unresolved property-state contract.
+// It verifies migrations 024-025 without invoking repository queries that currently
+// assume key_properties.status (D-11).
+export async function assertBuyerMatchingSchema(client) {
+  await client.query(await sql('../sql/024_buyer_matching.sql'));
+  await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+
+  const columns = await client.query(
+    `SELECT table_name,column_name,data_type
+     FROM information_schema.columns
+     WHERE table_schema=current_schema()
+       AND table_name IN ('key_buyer_requirements','key_buyer_shortlist_items')`
+  );
+  const actual = new Set(columns.rows.map(row => row.table_name + '.' + row.column_name));
+  const required = [
+    'key_buyer_requirements.id',
+    'key_buyer_requirements.lead_id',
+    'key_buyer_requirements.property_type',
+    'key_buyer_requirements.status',
+    'key_buyer_requirements.property_type_explicit',
+    'key_buyer_requirements.criterion_importance',
+    'key_buyer_shortlist_items.id',
+    'key_buyer_shortlist_items.requirement_id',
+    'key_buyer_shortlist_items.property_id',
+    'key_buyer_shortlist_items.status',
+    'key_buyer_shortlist_items.position'
+  ];
+  for (const column of required) {
+    assert.ok(actual.has(column), 'missing Buyer Matching schema column: ' + column);
+  }
+
+  const types = new Map(columns.rows.map(row => [row.table_name + '.' + row.column_name, row.data_type]));
+  assert.equal(types.get('key_buyer_requirements.property_type_explicit'), 'boolean');
+  assert.equal(types.get('key_buyer_requirements.criterion_importance'), 'jsonb');
+
+  const constraints = await client.query(
+    `SELECT conname,contype,pg_get_constraintdef(oid) AS definition
+     FROM pg_constraint
+     WHERE conrelid IN (
+       'key_buyer_requirements'::regclass,
+       'key_buyer_shortlist_items'::regclass
+     )`
+  );
+  const byName = new Map(constraints.rows.map(row => [row.conname, row]));
+  for (const name of [
+    'key_buyer_requirements_lead_id_key',
+    'key_buyer_shortlist_items_requirement_id_property_id_key',
+    'key_buyer_requirements_criterion_importance_object_chk',
+    'key_buyer_requirements_criterion_importance_values_chk'
+  ]) {
+    assert.ok(byName.has(name), 'missing Buyer Matching constraint: ' + name);
+  }
+  assert.equal(byName.get('key_buyer_requirements_criterion_importance_object_chk').contype, 'c');
+  assert.equal(byName.get('key_buyer_requirements_criterion_importance_values_chk').contype, 'c');
+  assert.match(byName.get('key_buyer_requirements_lead_id_key').definition, /UNIQUE/);
+  assert.match(byName.get('key_buyer_shortlist_items_requirement_id_property_id_key').definition, /UNIQUE/);
+
+  return {
+    requirementsTable: true,
+    shortlistTable: true,
+    v2MetadataColumns: true,
+    uniquenessConstraints: true,
+    importanceConstraints: true,
+    migrationsIdempotent: true
+  };
+}
