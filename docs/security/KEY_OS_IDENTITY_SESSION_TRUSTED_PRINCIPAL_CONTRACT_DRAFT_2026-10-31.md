@@ -1,11 +1,11 @@
 # KEY OS — identity, session and trusted-principal contract (D-03 / D-04)
 
-**Status:** OWNER-APPROVED D-03/D-04 DECISIONS / LOGIN+FIRST-LOGIN+AGENT PROVISION+LOGOUT+SESSION RESTORE+CRM SOURCE MOUNTED / HASH-ONLY OPAQUE SESSION + CSRF/ORIGIN / L3 REVIEW PARTIAL / RUNTIME ACCEPTANCE PENDING / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** OWNER-APPROVED D-03/D-04 DECISIONS / LOGIN+FIRST-LOGIN+AGENT PROVISION+LOGOUT+SESSION RESTORE+CRM SOURCE MOUNTED / HASH-ONLY OPAQUE SESSION + CSRF/ORIGIN / BOUNDED L3 SOURCE REVIEW COMPLETE / DYNAMIC ACCEPTANCE PENDING / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-10-31  
 **Scope:** one agency, one legal entity; Event Core is the sole CRM backend/API/persistence owner (D-01). Local Admin is a client only.  
 **Purpose:** define a provider-neutral security contract that can be implemented and tested without prematurely selecting an identity vendor.
 
-> Historical proposal text below preserves the 2026-10-31 starting point. D-03/D-04 are now owner-approved and the active source boundary is recorded in the 2026-12-27 current-main addendum at the end. D-05 remains a separate authorization matrix; no production use is authorized.
+> Historical proposal text below preserves the 2026-10-31 starting point. D-03/D-04 are now owner-approved and the active source boundary is recorded in the 2026-12-28 current-main addendum at the end. D-05 remains a separate authorization matrix; no production use is authorized.
 
 ## 1. Executive decision boundary
 
