@@ -28,6 +28,31 @@ Official public documentation reviewed 2026-11-01:
 | Pricing | Pro subscription $20/month, including $20 resource usage credit; additional resource usage is billed when it exceeds included credit | Not a fixed total-cost estimate; model CPU, RAM, service egress, storage, bucket use and backups |
 | Availability | Pro plan advertises a 99.99% availability target; Railway says it does not currently publish a database uptime SLA | Do not treat plan availability target as a database SLA or proof of RTO |
 
+### Current ingress and no-cost-plan compatibility — reviewed 2026-12-28
+
+**Ingress trust limitation (blocking for the current PR #325 contract):**
+- Railway's public HTTP edge overwrites `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` before forwarding to the service.
+- Railway support confirms the service sees a changing proxy socket-peer address and Railway publishes no stable ingress source CIDRs. The observed `100.64.0.0/10` range is explicitly not a supported trust contract.
+- Railway does not provide an app-visible signed edge assertion, mTLS edge identity or edge-only ingress marker. Other services in the same project/environment can reach a service over private networking and send their own headers; the environment is the trust boundary.
+- The current KEY OS edge contract requires validating the immediate TCP peer against an explicit CIDR allowlist before trusting one canonical forwarding address. Therefore, do not configure Railway ingress using guessed/observed peer ranges or trust `X-Real-IP` alone. Railway's documented header sanitization is not equivalent to the current app's peer-authentication contract.
+- Railway Static Outbound IPs are outbound-only and require Pro; they cannot solve inbound edge-peer validation.
+- Private networking uses WireGuard tunnels and internal DNS, isolated by project/environment. The published contract does not promise a stable per-service source CIDR suitable for the current allowlist. Event Core's current BFF signature verifier also accepts the signed assertion only from its loopback peer, so separate Railway services need an explicitly reviewed transport/trust change.
+
+**No-cost tier constraints:**
+- The current Free plan is $0/month, requires no credit card and includes $5/month of resource-usage credits; workloads stop when the allowance is exhausted. It supports one project with up to three services, up to 1 vCPU / 0.5 GB RAM per service, one 0.5 GB volume and single-node database services.
+- Free services sleep after 5–10 minutes without outbound activity and wake on demand. This is suitable only for limited, intermittent synthetic smoke tests, not a continuously available 10-agent pilot.
+- Region selection is documented as a Trial capability, not a Free-plan guarantee; do not assume Free staging can be placed in Amsterdam.
+- Account eligibility, actual plan state, resource limits and a hard cost stop must be verified before creating any resource. No plan upgrade, paid feature, paid resource or billable overage is approved.
+
+**Disposition:** Railway remains approved only as a synthetic-data staging candidate. Staging deployment is **BLOCKED** until a no-cost deployment path and a fail-closed ingress trust design compatible with the owner-approved topology are demonstrated. Do not add a Railway deploy manifest or relax the current trust checks merely to make the platform deployable.
+
+Sources (reviewed 2026-12-28):
+- Public edge behavior: https://docs.railway.com/networking/edge-networking and https://docs.railway.com/networking/public-networking/specs-and-limits#technical-specifications
+- Private networking: https://docs.railway.com/networking/private-networking and https://docs.railway.com/networking/private-networking/how-it-works
+- Static outbound IPs: https://docs.railway.com/networking/static-outbound-ips
+- Free plan: https://docs.railway.com/pricing/free-plan
+- Railway support on ingress peer identity: https://station.railway.com/questions/how-should-an-http-service-verify-railwa-6ba6f7aa and https://station.railway.com/questions/is-100-64-0-0-10-the-documented-source-r-c8648416
+
 ### Important Railway Buckets limitations
 
 Railway documents these current characteristics:
