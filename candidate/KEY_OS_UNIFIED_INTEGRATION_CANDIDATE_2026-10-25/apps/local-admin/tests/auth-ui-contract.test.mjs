@@ -53,3 +53,18 @@ test('authenticated Event Core UI restores CSRF continuity but never reveals the
   assert.match(authUi, /SameSite=Strict/);
   assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
 });
+
+test('manager workload UI reads aggregate counts and never renders task or contact details', () => {
+  assert.match(appJs, /workloadSummary: null/);
+  assert.match(appJs, /crmRequest\('\/api\/crm\/workload'\)/);
+  assert.match(appJs, /crmState\.workloadSummary = workload\.item \|\| null/);
+  const start = appJs.indexOf('function renderManagerWorkloadPanel()');
+  const end = appJs.indexOf('function renderCrmWorkspace()', start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = appJs.slice(start, end);
+  assert.match(renderer, /agent\.openTasks/);
+  assert.match(renderer, /agent\.overdueTasks/);
+  assert.match(renderer, /agent\.dueTodayTasks/);
+  assert.doesNotMatch(renderer, /task\.id|task\.title|task\.description|contact_name|contact_phone|contact_email|lead_id/);
+});
+
