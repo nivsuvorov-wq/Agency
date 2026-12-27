@@ -69,7 +69,8 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
   const suffix = randomUUID();
   const usernames = {
     manager: 'http.manager.' + suffix.slice(0, 8),
-    agent: 'http.agent.' + suffix.slice(0, 8)
+    agent: 'http.agent.' + suffix.slice(0, 8),
+    otherAgent: 'http.other.' + suffix.slice(0, 8)
   };
 
   const users = await pool.query(
@@ -100,11 +101,14 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
        (user_id, username, provisioned_by, updated_by, idempotency_key, last_request_id)
      VALUES
        ($1, $2, $1, $1, $4, $5),
-       ($3, $6, $1, $1, $7, $8)`,
+       ($3, $6, $1, $1, $7, $8),
+       ($9, $10, $1, $1, $11, $12)`,
     [
       managerId, usernames.manager, agentId,
       'http-manager-provision-' + suffix, 'http-manager-request-' + suffix,
-      usernames.agent, 'http-agent-provision-' + suffix, 'http-agent-request-' + suffix
+      usernames.agent, 'http-agent-provision-' + suffix, 'http-agent-request-' + suffix,
+      otherAgentId, usernames.otherAgent,
+      'http-other-agent-provision-' + suffix, 'http-other-agent-request-' + suffix
     ]
   );
   // Provisioning creates an inactive credential record. Activation is a distinct,
@@ -115,7 +119,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
          version=version+1, updated_by=$2,
          last_request_id=last_request_id || ':activate'
      WHERE user_id = ANY($3::uuid[])`,
-    [passwordHash, managerId, [managerId, agentId]]
+    [passwordHash, managerId, [managerId, agentId, otherAgentId]]
   );
 
   const contactA = await pool.query(
@@ -203,6 +207,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
 
     const managerSession = await login(baseUrl, usernames.manager);
     const agentSession = await login(baseUrl, usernames.agent);
+    const otherAgentSession = await login(baseUrl, usernames.otherAgent);
 
     const agentMe = await fetch(baseUrl + '/api/crm/me', {
       headers: { cookie: agentSession.cookie }
@@ -457,7 +462,107 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     const listedTask = (await agentTaskList.json()).items.find(item => item.id === taskId);
     assert.equal(listedTask.status, 'completed');
 
-    console.log('PASS: Event Core Node HTTP + PostgreSQL login/session, cookie, MFA deferral, role scopes, CSRF/Origin rejection, CRM writes, lead lifecycle transitions, task transition and audit request IDs');
+    // End-to-end manager handoff: preview the exact open-task set, transfer the
+    // lead and task together, and verify that the former owner loses both scopes.
+    const handoffInteraction = {
+      ...interactionPayload,
+      idempotencyKey: 'http-handoff-interaction-' + suffix,
+      nextTask: { ...interactionPayload.nextTask, title: 'HTTP handoff acceptance follow-up' }
+    };
+    const handoffCreated = await postJson(
+      baseUrl, \`/api/crm/leads/\${assignedLeadId}/interactions\`, handoffInteraction,
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(handoffCreated.response.status, 201);
+    const handoffTaskId = handoffCreated.payload?.item?.taskId;
+    assert.ok(handoffTaskId);
+
+    const previewResponse = await fetch(baseUrl + \`/api/crm/leads/\${assignedLeadId}/assignment\`, {
+      headers: { cookie: managerSession.cookie }
+    });
+    assert.equal(previewResponse.status, 200);
+    const preview = (await previewResponse.json()).item;
+    assert.equal(preview.leadId, assignedLeadId);
+    assert.equal(preview.currentAssigneeId, agentId);
+    assert.equal(preview.leadVersion, 1);
+    assert.equal(preview.tasks.length, 1);
+    assert.equal(preview.tasks[0].taskId, handoffTaskId);
+    assert.equal(preview.tasks[0].assignedTo, agentId);
+    assert.equal(preview.tasks[0].taskVersion, 1);
+
+    const handoffCommand = {
+      targetAgentId: otherAgentId,
+      expectedCurrentAssigneeId: agentId,
+      expectedLeadVersion: preview.leadVersion,
+      requestId: 'http-manager-handoff-' + suffix,
+      reason: 'Coverage change',
+      taskHandoffs: [{
+        taskId: preview.tasks[0].taskId,
+        expectedAssigneeId: preview.tasks[0].assignedTo,
+        expectedVersion: preview.tasks[0].taskVersion,
+        newAssigneeId: otherAgentId
+      }]
+    };
+    const incompleteHandoff = await postJson(
+      baseUrl, \`/api/crm/leads/\${assignedLeadId}/assignment\`,
+      { ...handoffCommand, requestId: handoffCommand.requestId + '-incomplete', taskHandoffs: [] },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(incompleteHandoff.response.status, 409);
+    assert.equal(incompleteHandoff.payload?.error, 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
+
+    const handoff = await postJson(
+      baseUrl, \`/api/crm/leads/\${assignedLeadId}/assignment\`, handoffCommand,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(handoff.response.status, 201);
+    assert.equal(handoff.payload?.item?.assigneeId, otherAgentId);
+    assert.equal(handoff.payload?.item?.leadVersion, 2);
+
+    const replayHandoff = await postJson(
+      baseUrl, \`/api/crm/leads/\${assignedLeadId}/assignment\`, handoffCommand,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(replayHandoff.response.status, 200);
+    assert.equal(replayHandoff.payload?.item?.duplicate, true);
+
+    const oldOwnerLead = await fetch(baseUrl + \`/api/crm/leads/\${assignedLeadId}\`, {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(oldOwnerLead.status, 404);
+    const newOwnerLead = await fetch(baseUrl + \`/api/crm/leads/\${assignedLeadId}\`, {
+      headers: { cookie: otherAgentSession.cookie }
+    });
+    assert.equal(newOwnerLead.status, 200);
+
+    const oldOwnerTasks = await fetch(baseUrl + '/api/crm/tasks', {
+      headers: { cookie: agentSession.cookie }
+    });
+    assert.equal(oldOwnerTasks.status, 200);
+    assert.equal((await oldOwnerTasks.json()).items.some(item => item.id === handoffTaskId), false);
+    const newOwnerTasks = await fetch(baseUrl + '/api/crm/tasks', {
+      headers: { cookie: otherAgentSession.cookie }
+    });
+    assert.equal(newOwnerTasks.status, 200);
+    assert.equal((await newOwnerTasks.json()).items.some(item => item.id === handoffTaskId), true);
+
+    const persistedHandoff = await pool.query(
+      'SELECT l.responsible_user_id, l.assignment_version, t.assigned_to, t.assignment_version AS task_version FROM key_leads l JOIN key_tasks t ON t.lead_id=l.lead_id WHERE l.lead_id=$1 AND t.id=$2',
+      [assignedLeadId, handoffTaskId]
+    );
+    assert.equal(persistedHandoff.rowCount, 1);
+    assert.equal(persistedHandoff.rows[0].responsible_user_id, otherAgentId);
+    assert.equal(Number(persistedHandoff.rows[0].assignment_version), 2);
+    assert.equal(persistedHandoff.rows[0].assigned_to, otherAgentId);
+    assert.equal(Number(persistedHandoff.rows[0].task_version), 2);
+
+    const handoffAudit = await pool.query(
+      'SELECT event_type FROM key_audit_events WHERE request_id=$1 ORDER BY event_type',
+      [handoffCommand.requestId]
+    );
+    assert.deepEqual(handoffAudit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned']);
+
+    console.log('PASS: Event Core HTTP + PostgreSQL auth, CRM scopes, lead/task lifecycle, manager reassignment, open-task handoff, idempotent replay, former-owner revocation and audit');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
