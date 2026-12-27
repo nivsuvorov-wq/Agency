@@ -49,6 +49,32 @@ test('first-slice runtime config rejects weak secrets, invalid origins and unsaf
   const invalidNumber = validEnv();
   invalidNumber.KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS = '0';
   assert.throws(() => readFirstSliceRuntimeConfig(invalidNumber), /SESSION_IDLE_TIMEOUT_SECONDS/);
+
+  const excessiveMemory = validEnv();
+  excessiveMemory.KEY_OS_ARGON2_MEMORY_COST_KIB = '1048577';
+  assert.throws(() => readFirstSliceRuntimeConfig(excessiveMemory), /KEY_OS_ARGON2_MEMORY_COST_KIB/);
+
+  const excessiveTime = validEnv();
+  excessiveTime.KEY_OS_ARGON2_TIME_COST = '11';
+  assert.throws(() => readFirstSliceRuntimeConfig(excessiveTime), /KEY_OS_ARGON2_TIME_COST/);
+
+  const excessiveParallelism = validEnv();
+  excessiveParallelism.KEY_OS_ARGON2_PARALLELISM = '17';
+  assert.throws(() => readFirstSliceRuntimeConfig(excessiveParallelism), /KEY_OS_ARGON2_PARALLELISM/);
+
+  const invalidMemoryRatio = validEnv();
+  invalidMemoryRatio.KEY_OS_ARGON2_MEMORY_COST_KIB = '8';
+  invalidMemoryRatio.KEY_OS_ARGON2_PARALLELISM = '2';
+  assert.throws(() => readFirstSliceRuntimeConfig(invalidMemoryRatio), /KEY_OS_ARGON2_MEMORY_COST_KIB/);
+
+  const invalidRateRetention = validEnv();
+  invalidRateRetention.KEY_OS_LOGIN_RATE_RETENTION_SECONDS = '360';
+  assert.throws(() => readFirstSliceRuntimeConfig(invalidRateRetention), /KEY_OS_LOGIN_RATE_RETENTION_SECONDS/);
+
+  const invalidSessionOrder = validEnv();
+  invalidSessionOrder.KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS = '3600';
+  invalidSessionOrder.KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS = '1800';
+  assert.throws(() => readFirstSliceRuntimeConfig(invalidSessionOrder), /KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS/);
 });
 
 test('trusted login client key uses socket peer address and ignores forwarding headers', async () => {
