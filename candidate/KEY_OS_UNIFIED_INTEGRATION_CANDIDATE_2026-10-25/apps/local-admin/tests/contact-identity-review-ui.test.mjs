@@ -36,7 +36,7 @@ test('manager review workspace exposes only case participants and active merge h
 });
 
 test('manager merge and unmerge actions use opaque idempotency keys and explicit confirmation', () => {
-  const handler = sourceBetween("document.addEventListener('click', async event => {\n  const identityRefresh", "  if (event.target.closest('[data-crm-load-more-leads]'))");
+  const handler = sourceBetween("document.addEventListener('click', async event => {", "  if (event.target.closest('[data-crm-load-more-leads]'))");
   assert.match(handler, /window\.confirm/);
   assert.match(handler, /state\.pendingRequests\[caseId\] \|\| \(state\.pendingRequests\[caseId\] = crypto\.randomUUID\(\)\)/);
   assert.match(handler, /contact-identity\/reviews\/' \+ encodeURIComponent\(caseId\) \+ '\/merge/);
