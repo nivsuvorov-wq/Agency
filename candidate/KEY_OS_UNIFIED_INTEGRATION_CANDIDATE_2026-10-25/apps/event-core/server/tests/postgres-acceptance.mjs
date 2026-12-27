@@ -979,12 +979,12 @@ async function assertLeadScopeIsolation() {
   assert.equal(agentBWorkload.openTasks, 1, 'task counts follow the explicit assignee, not lead ownership');
   const independent = await client.query(
     `SELECT assigned_to AS agent_id,
-            COUNT(*) FILTER (WHERE status='open')::int AS open_tasks,
-            COUNT(*) FILTER (WHERE status='open' AND due_at < transaction_timestamp())::int AS overdue_tasks,
+            COUNT(*) FILTER (WHERE t.status='open')::int AS open_tasks,
+            COUNT(*) FILTER (WHERE t.status='open' AND t.due_at < transaction_timestamp())::int AS overdue_tasks,
             COUNT(*) FILTER (
-              WHERE status='open'
-                AND due_at >= date_trunc('day', transaction_timestamp())
-                AND due_at < date_trunc('day', transaction_timestamp()) + interval '1 day'
+              WHERE t.status='open'
+                AND t.due_at >= date_trunc('day', transaction_timestamp())
+                AND t.due_at < date_trunc('day', transaction_timestamp()) + interval '1 day'
             )::int AS due_today_tasks
        FROM key_tasks AS t
        JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id
