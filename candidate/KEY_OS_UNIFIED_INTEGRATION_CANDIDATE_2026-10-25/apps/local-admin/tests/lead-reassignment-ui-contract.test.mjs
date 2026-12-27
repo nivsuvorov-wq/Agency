@@ -121,3 +121,21 @@ test('manager inline assignment previews an unassigned lead and commits its expe
   assert.ok(changeHandler.includes('expectedLeadVersion: preview.item.leadVersion'));
   assert.ok(changeHandler.includes("toast('Лид назначен агенту.')"));
 });
+
+test('agent workspace loads assigned tasks and renders completion/cancellation actions only for open tasks', () => {
+  const renderer = sourceBetween("const tasks = agent ? '<section class=\"crm-panel crm-tasks\"", 'const workloadState');
+  assert.ok(renderer.includes('data-crm-task-status=\"completed\"'));
+  assert.ok(renderer.includes('data-crm-task-status=\"cancelled\"'));
+  assert.ok(renderer.includes("task.status === 'open'"));
+  const bootstrap = sourceBetween('async function loadCrmWorkspace()', "window.addEventListener('keyos:authenticated'");
+  assert.ok(bootstrap.includes("crmRequest('/api/crm/tasks?limit=50')"));
+  assert.ok(bootstrap.includes("if (crmState.user.role === 'agent')"));
+});
+
+test('agent task status action posts the selected terminal state and reloads the workspace', () => {
+  const handler = sourceBetween("const taskAction = event.target.closest('[data-crm-task-status]')", "const open = event.target.closest('[data-crm-open]')");
+  assert.ok(handler.includes("['completed', 'cancelled'].includes(status)"));
+  assert.ok(handler.includes("crmRequest('/api/crm/tasks/' + encodeURIComponent(taskId) + '/status'"));
+  assert.ok(handler.includes("method: 'PATCH', body: { status }"));
+  assert.ok(handler.includes('await loadCrmWorkspace()'));
+});
