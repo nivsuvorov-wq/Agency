@@ -421,27 +421,46 @@ test('manager lead activity projection is scoped and allowlists event families a
   );
 });
 
-test('lead relation read enforces assignment for agents and hides contact PII from managers', async () => {
-  const calls = [];
-  const pool = {
+test('lead relation read keeps D-07 agent scope and excludes task summaries from managers', async () => {
+  const leadId = 'b8b0d1e2-1234-4234-9234-123456789abc';
+  const managerCalls = [];
+  const managerPool = {
     async query(sql, values) {
-      calls.push({ sql: String(sql), values });
+      managerCalls.push({ sql: String(sql), values });
       return { rows: [{ lead_id: values[0], contact_id: 'f8b0d1e2-1234-4234-9234-123456789abc', contact_name: null, contact_phone: null, contact_email: null, tasks: [] }] };
     }
   };
-  const repository = createCrmRepository(pool);
+  const managerRepository = createCrmRepository(managerPool);
   const manager = { userId: 'c8b0d1e2-1234-4234-9234-123456789abc', role: 'manager', active: true };
-  const item = await repository.listLeadRelations(manager, 'b8b0d1e2-1234-4234-9234-123456789abc');
-  assert.equal(item.contact_name, null);
-  assert.equal(item.contact_phone, null);
-  assert.match(calls[0].sql, /\$3='manager' OR l\.responsible_user_id=\$2::uuid/);
-  assert.match(calls[0].sql, /t\.assigned_to=\$2::uuid/);
-  assert.match(calls[0].sql, /key_contact_identity_roots roots/);
-  assert.match(calls[0].sql, /key_contact_identity_point_values phone_points/);
-  assert.match(calls[0].sql, /key_contact_identity_point_values email_points/);
-  assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', manager.userId, 'manager']);
+  const managerItem = await managerRepository.listLeadRelations(manager, leadId);
+  assert.equal(managerItem.contact_name, null);
+  assert.equal(managerItem.contact_phone, null);
+  assert.equal(managerItem.contact_email, null);
+  assert.deepEqual(managerItem.tasks, []);
+  assert.match(managerCalls[0].sql, /WHERE l\.lead_id=\$1::uuid AND \(\$3='manager' OR l\.responsible_user_id=\$2::uuid\)/);
+  assert.match(managerCalls[0].sql, /WHERE t\.lead_id=l\.lead_id AND \$3='agent' AND \(t\.assigned_to=\$2::uuid OR l\.responsible_user_id=\$2::uuid\)/);
+  assert.doesNotMatch(managerCalls[0].sql, /\$3='manager' OR t\.assigned_to/);
+  assert.match(managerCalls[0].sql, /key_contact_identity_roots roots/);
+  assert.match(managerCalls[0].sql, /key_contact_identity_point_values phone_points/);
+  assert.match(managerCalls[0].sql, /key_contact_identity_point_values email_points/);
+  assert.deepEqual(managerCalls[0].values, [leadId, manager.userId, 'manager']);
+
+  const agentCalls = [];
+  const agentPool = {
+    async query(sql, values) {
+      agentCalls.push({ sql: String(sql), values });
+      return { rows: [{ lead_id: values[0], contact_id: 'f8b0d1e2-1234-4234-9234-123456789abc', contact_name: 'Agent contact', contact_phone: '+79001234567', contact_email: 'agent-contact@example.test', tasks: [{ id: 'task-1', title: 'Follow up', status: 'open' }] }] };
+    }
+  };
+  const agentRepository = createCrmRepository(agentPool);
+  const agent = { userId: 'a8b0d1e2-1234-4234-9234-123456789abc', role: 'agent', active: true };
+  const agentItem = await agentRepository.listLeadRelations(agent, leadId);
+  assert.equal(agentItem.tasks.length, 1);
+  assert.match(agentCalls[0].sql, /WHERE t\.lead_id=l\.lead_id AND \$3='agent' AND \(t\.assigned_to=\$2::uuid OR l\.responsible_user_id=\$2::uuid\)/);
+  assert.deepEqual(agentCalls[0].values, [leadId, agent.userId, 'agent']);
+
   await assert.rejects(
-    repository.listLeadRelations({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
+    managerRepository.listLeadRelations({ userId: manager.userId, role: 'admin', active: true }, leadId),
     error => error.status === 403
   );
 });
