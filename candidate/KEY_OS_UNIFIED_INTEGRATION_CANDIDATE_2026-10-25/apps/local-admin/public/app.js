@@ -424,8 +424,8 @@ async function loadCrmLeadRelations(leadId) {
 }
 function renderLeadTimelinePanel(lead) {
   const state = crmState.timeline;
-  if (state.leadId !== lead.lead_id || state.loading) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-empty">Загружаем историю…</p></section>';
-  if (state.error) return '<section class="crm-panel"><h3>История взаимодействий</h3><p class="crm-error" role="alert">' + esc(state.error) + '</p><button type="button" class="outline-button" data-crm-timeline-refresh>Повторить</button></section>';
+  if (state.leadId !== lead.lead_id || state.loading) return '<section class="crm-panel"><h3>Активность по лиду</h3><p class="crm-empty">Загружаем историю…</p></section>';
+  if (state.error) return '<section class="crm-panel"><h3>Активность по лиду</h3><p class="crm-error" role="alert">' + esc(state.error) + '</p><button type="button" class="outline-button" data-crm-timeline-refresh>Повторить</button></section>';
   const items = state.items.map(item => {
     const heading = item.title || [item.channel, item.direction].filter(Boolean).join(' · ') || 'Событие';
     const details = [item.channel, item.direction].filter(Boolean).join(' · ');
@@ -434,8 +434,8 @@ function renderLeadTimelinePanel(lead) {
       (item.outcome ? '<p>' + esc(item.outcome) + '</p>' : '') +
       (item.task_status ? '<p>Статус задачи: ' + esc(item.task_status) + '</p>' : '') + '</article>';
   }).join('');
-  return '<section class="crm-panel crm-timeline"><div class="crm-panel-heading"><h3>История взаимодействий</h3><button type="button" class="outline-button" data-crm-timeline-refresh>Обновить</button></div>' +
-    (items || '<p class="crm-empty">Взаимодействий пока нет.</p>') + '</section>';
+  return '<section class="crm-panel crm-timeline"><div class="crm-panel-heading"><h3>Активность по лиду</h3><button type="button" class="outline-button" data-crm-timeline-refresh>Обновить</button></div>' +
+    (items || '<p class="crm-empty">Событий пока нет.</p>') + '</section>';
 }
 function renderLeadRelationsPanel(lead) {
   const state = crmState.relations;
