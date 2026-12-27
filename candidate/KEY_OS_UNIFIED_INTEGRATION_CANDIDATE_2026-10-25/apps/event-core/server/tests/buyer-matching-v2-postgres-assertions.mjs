@@ -223,6 +223,21 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query("UPDATE key_buyer_requirements SET status='active' WHERE id=$1", [requirementId]);
 
   const secondShortlist = await repository.addProperty(principal, leadId, fixture[1].id);
+
+  // Manual shortlist insertion must enforce the same project/developer eligibility as suggestions.
+  await client.query("UPDATE key_projects SET status='paused' WHERE id=$1", [projectId]);
+  await assert.rejects(
+    repository.addProperty(principal, leadId, fixture[2].id),
+    error => error?.message === 'property_not_available'
+  );
+  await client.query("UPDATE key_projects SET status='active' WHERE id=$1", [projectId]);
+  await client.query("UPDATE key_developers SET status='inactive' WHERE id=$1", [developerId]);
+  await assert.rejects(
+    repository.addProperty(principal, leadId, fixture[3].id),
+    error => error?.message === 'property_not_available'
+  );
+  await client.query("UPDATE key_developers SET status='active' WHERE id=$1", [developerId]);
+
   await client.query("UPDATE key_properties SET external_availability='unavailable',availability_checked_at=now() WHERE id=$1", [fixture[1].id]);
   const unavailableSuggestions = await repository.suggest(principal, leadId, { limit: 10 });
   assert.ok(!unavailableSuggestions.items.some(item => item.id === fixture[1].id),
