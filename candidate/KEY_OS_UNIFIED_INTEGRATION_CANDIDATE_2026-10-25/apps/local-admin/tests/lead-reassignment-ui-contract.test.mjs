@@ -159,3 +159,20 @@ test('agent interaction submission persists an idempotent interaction and next t
   assert.ok(handler.includes("toast('Взаимодействие и следующая задача сохранены атомарно.')"));
   assert.ok(handler.includes('await loadCrmWorkspace()'));
 });
+
+test('lead status UI exposes only role-appropriate forward transitions and requires reasons for close/reopen', () => {
+  const renderer = sourceBetween('function renderLeadStatusPanel(selected) {', 'async function loadContactIdentityReviews()');
+  assert.ok(renderer.includes("selected.status === 'new' ? 'in_progress' : selected.status === 'in_progress' ? 'closed' : (manager ? 'in_progress' : '')"));
+  assert.ok(renderer.includes("const reasonRequired = nextStatus === 'closed' || selected.status === 'closed'"));
+  assert.ok(renderer.includes('data-current-status='));
+  assert.ok(renderer.includes('data-lifecycle-version='));
+  assert.ok(renderer.includes('reasonRequired ? \'required\' : \'\''));
+});
+
+test('lead status submission sends the expected lifecycle version and rejects missing close/reopen reasons', () => {
+  const handler = sourceBetween("if (form.id !== 'crmLeadStatusForm') return;", '\n});');
+  assert.ok(handler.includes('expectedLifecycleVersion: version'));
+  assert.ok(handler.includes("if ((status === 'closed' || currentStatus === 'closed') && !reason)"));
+  assert.ok(handler.includes("['new', 'in_progress', 'closed'].includes(currentStatus)"));
+  assert.ok(handler.includes('await loadCrmWorkspace()'));
+});
