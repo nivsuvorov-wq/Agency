@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (D-11 and Buyer Matching GET authorization approved; PR #241 tested application/test head `3af99239e7152e00aff6367630d4c10400ba9269`; focused PostgreSQL 16 + Chromium Buyer Matching journey PASS; broad legacy suites remain red). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (D-11 and Buyer Matching GET authorization approved; PR #241 exact current/tested head `04e70b52027d3e782c6b63aa3f6da7913d3166a4`; focused PostgreSQL 16 + Chromium Buyer Matching journey PASS; broad legacy suites remain red). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
