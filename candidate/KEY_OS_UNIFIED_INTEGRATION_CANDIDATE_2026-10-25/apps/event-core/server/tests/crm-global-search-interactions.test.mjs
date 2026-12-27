@@ -7,7 +7,7 @@ const repository = await readFile(new URL('src/crm-global-search-repository.mjs'
 const ui = await readFile(new URL('../../local-admin/public/app.js', root), 'utf8');
 
 test('global search includes canonical interactions under the lead visibility predicate', () => {
-  assert.match(repository, /SELECT 'interaction'::text,i\\.id,i\\.lead_id/);
+  assert.match(repository, /SELECT 'interaction'::text,i\.id,i\.lead_id/);
   assert.match(repository, /FROM key_interactions i/);
   assert.match(repository, /l\.responsible_user_id=\$3::uuid/);
   assert.match(repository, /i\.notes/);
