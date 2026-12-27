@@ -460,19 +460,14 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
   console.log('PASS: Chromium manager lead reassignment UI → two-task preview → mixed recipient handoff/no-op → versions, audit and former/new owner visibility');
 }
 
-async function assertAgentTaskCompletionBrowser(client, managerPage, agentPage, managerId, agentId, { leadId, contactId }) {
-  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
-  const title = 'AGENT_TASK_COMPLETION_SECRET_' + suffix;
-  const interaction = await client.query(`INSERT INTO key_interactions
-    (contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at)
-    VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
-    [contactId, leadId, managerId, 'agent-task-completion-' + suffix]);
-  const task = await client.query(`INSERT INTO key_tasks
-    (contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status)
-    VALUES ($1,$2,$3,$4,$5,$6,now() + interval '1 day','open')
-    RETURNING id, assignment_version`,
-    [contactId, leadId, interaction.rows[0].id, title, agentId, managerId]);
-  const taskId = task.rows[0].id;
+async function assertAgentTaskCompletionBrowser(client, managerPage, agentPage, agentId, followup) {
+  const { taskId, taskTitle: title } = followup;
+  const task = await client.query(
+    "SELECT id, assignment_version FROM key_tasks WHERE id=$1::uuid AND assigned_to=$2::uuid AND status='open'",
+    [taskId, agentId]
+  );
+  assert.equal(task.rowCount, 1, 'the agent must complete the follow-up task created through the interaction form');
+  const taskVersion = Number(task.rows[0].assignment_version);
   const agentOrigin = new URL(agentPage.url()).origin;
   await agentPage.goto(agentOrigin + '/', { waitUntil: 'domcontentloaded' });
   const taskCard = agentPage.locator('.crm-task').filter({ hasText: title });
@@ -483,7 +478,7 @@ async function assertAgentTaskCompletionBrowser(client, managerPage, agentPage, 
   await completeButton.waitFor({ state: 'detached', timeout: 20000 });
   const completed = await client.query('SELECT status, assignment_version FROM key_tasks WHERE id=$1::uuid', [taskId]);
   assert.equal(completed.rows[0].status, 'completed', 'agent completion must persist the terminal task status');
-  assert.equal(Number(completed.rows[0].assignment_version), Number(task.rows[0].assignment_version) + 1, 'completion increments task assignment version once');
+  assert.equal(Number(completed.rows[0].assignment_version), taskVersion + 1, 'completion increments task assignment version once');
   const audit = await client.query(`SELECT COUNT(*)::int AS count, MAX(after_state->>'status') AS status
     FROM key_audit_events WHERE entity_type='task' AND entity_id=$1::uuid AND event_type='task.status_changed'`, [taskId]);
   assert.equal(audit.rows[0].count, 1, 'agent completion writes one task.status_changed audit event');
@@ -628,11 +623,6 @@ async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, co
   const projectId = randomUUID();
   const propertyId = randomUUID();
   await client.query(
-    `INSERT INTO key_buyer_requirements(lead_id,city,budget_min,budget_max,rooms_min,rooms_max,area_min_sqm,area_max_sqm,created_by,updated_by)
-     VALUES($1,'Воронеж',5000000,8000000,2,2,60,70,$2,$2)`,
-    [leadId, employeeId]
-  );
-  await client.query(
     `INSERT INTO key_developers(id,name,created_by,updated_by)
      VALUES($1,$2,$3,$3)`,
     [developerId, 'Buyer Matching Chromium Developer ' + suffix, employeeId]
@@ -656,8 +646,27 @@ async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, co
   await page.locator('[data-crm-record-tab="matching"]').click();
   await page.locator('#buyerRequirementForm').waitFor({ state: 'visible', timeout: 20000 });
   await page.locator('#buyerRequirementForm input[name="city"]').fill('Воронеж');
+  await page.locator('#buyerRequirementForm input[name="budgetMin"]').fill('5000000');
   await page.locator('#buyerRequirementForm input[name="budgetMax"]').fill('8000000');
+  await page.locator('#buyerRequirementForm input[name="roomsMin"]').fill('2');
+  await page.locator('#buyerRequirementForm input[name="roomsMax"]').fill('2');
+  await page.locator('#buyerRequirementForm input[name="areaMinSqm"]').fill('60');
+  await page.locator('#buyerRequirementForm input[name="areaMaxSqm"]').fill('70');
   await page.locator('#buyerRequirementForm button[type="submit"]').click();
+
+  const savedRequirement = await client.query(
+    "SELECT city,budget_min,budget_max,rooms_min,rooms_max,area_min_sqm,area_max_sqm,created_by FROM key_buyer_requirements WHERE lead_id=$1::uuid",
+    [leadId]
+  );
+  assert.equal(savedRequirement.rowCount, 1, 'buyer requirements must be created through the agent UI');
+  assert.equal(savedRequirement.rows[0].city, 'Воронеж');
+  assert.equal(Number(savedRequirement.rows[0].budget_min), 5000000);
+  assert.equal(Number(savedRequirement.rows[0].budget_max), 8000000);
+  assert.equal(Number(savedRequirement.rows[0].rooms_min), 2);
+  assert.equal(Number(savedRequirement.rows[0].rooms_max), 2);
+  assert.equal(Number(savedRequirement.rows[0].area_min_sqm), 60);
+  assert.equal(Number(savedRequirement.rows[0].area_max_sqm), 70);
+  assert.equal(savedRequirement.rows[0].created_by, employeeId);
 
   const addButton = page.locator('[data-bm-add="' + propertyId + '"]');
   await addButton.waitFor({ state: 'visible', timeout: 20000 });
@@ -976,8 +985,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertBuyerMatchingBrowser(client, employeePage, employeeId, initialAssignment);
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
-    await assertAgentTaskCompletionBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
+    await assertAgentTaskCompletionBrowser(client, managerPage, employeePage, employeeId, followup);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
     await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
 
