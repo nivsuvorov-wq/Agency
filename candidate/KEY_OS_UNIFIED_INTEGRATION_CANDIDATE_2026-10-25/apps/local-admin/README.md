@@ -44,7 +44,23 @@ npm start
 - `KEY_EVENT_CORE_URL` — loopback Event Core URL;
 - `KEY_EVENT_CORE_ORIGIN` — точный Origin, который BFF передаёт upstream.
 
-Обе переменные обязательны вместе. Event Core URL ограничен loopback; upstream origin проверяется отдельно. В proxy mode demo API отключается. Использовать только локальную тестовую среду с synthetic data и тестовыми credentials. Не публиковать Local Admin через tunnel или reverse proxy.
+Обе переменные обязательны вместе. Event Core URL ограничен loopback; upstream origin проверяется отдельно. В proxy mode demo API отключается. Использовать только локальную тестовую среду с synthetic data и тестовыми credentials.
+
+### Approved synthetic-staging ingress pattern — 2026-12-28
+
+Owner-approved pattern for a future isolated Railway synthetic-data staging environment:
+
+`Cloudflare Quick Tunnel (mandatory exact-email one-time PIN allowlist) → Caddy → Local Admin BFF → loopback Event Core`.
+
+- All four processes must share one isolated service/container for the first staging proof so Local Admin sees Caddy as a loopback peer and Event Core continues to see its signed BFF identity only from loopback.
+- Never expose the Railway-generated public domain directly. The protected Quick Tunnel is the only browser ingress.
+- `cloudflared` must start with one or more exact `--allowed-mail` values on every run; wildcard domains and an empty allowlist are forbidden. Email addresses are runtime configuration only, never Git content or logs.
+- Caddy must delete client-provided `X-Forwarded-For` and set one value from `CF-Connecting-IP`. Local Admin's existing immediate-peer CIDR check and raw-header/single-IP validation remain enabled; no code path may trust XFF without that loopback peer check.
+- The Quick Tunnel hostname changes on restart. The launcher must discover the HTTPS hostname before starting Local Admin/Event Core and set the exact same origin in Local Admin public-origin, Event Core origin and Event Core allowed-origin configuration. No wildcard Origin.
+- Quick Tunnel email PIN is an outer browser-access gate only; it does not replace KEY OS employee login/session/CSRF authorization.
+- This is an approved implementation pattern, not a deployment approval. Railway account tier, remaining credits, outbound TCP/UDP 7844, exact allowed email addresses, current runtime readiness and no-billable cost boundary must be verified first. No Railway resource or tunnel is currently created. Synthetic data only; no production or real client data.
+
+Quick Tunnel email authentication requires `cloudflared` >= 2026.9.2 and interactive browser access; it has no uptime guarantee, supports at most 200 in-flight requests and does not support SSE. See the canonical Release Control for the operational gates and evidence.
 
 ## Проверки и ограничения
 
