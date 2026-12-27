@@ -865,7 +865,7 @@ test('manager-only lead interaction timeline checks named permission and lead sc
     resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
     authorizeAction: async (_principal, action) => {
       sequence.push(['authorize', action]);
-      return ['lead.read.agency', 'interaction.read.agency'].includes(action);
+      return ['lead.read.agency', 'lead.activity.read.agency'].includes(action);
     },
     leadRepository: {
       async getLeadForManager(_principal, id) { sequence.push(['lead', id]); return id === unassignedLeadId ? { lead_id: id } : null; }
@@ -879,11 +879,11 @@ test('manager-only lead interaction timeline checks named permission and lead sc
   });
   const response = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions?limit=20` });
   assert.equal(response.status, 200);
-  assert.deepEqual(Object.keys(response.body.items[0]).sort(), ['actor_id', 'actor_name', 'channel', 'created_at', 'direction', 'id', 'occurred_at', 'outcome']);
+  assert.deepEqual(Object.keys(response.body.items[0]).sort(), ['actor_name', 'channel', 'direction', 'event_id', 'event_type', 'occurred_at', 'outcome', 'task_status', 'title']);
   assert.equal(Object.hasOwn(response.body.items[0], 'notes'), false);
   assert.deepEqual(sequence, [
     ['authorize', 'lead.read.agency'],
-    ['authorize', 'interaction.read.agency'],
+    ['authorize', 'lead.activity.read.agency'],
     ['lead', unassignedLeadId],
     ['timeline', unassignedLeadId, { limit: 20 }]
   ]);
