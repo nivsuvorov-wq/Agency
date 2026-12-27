@@ -89,6 +89,7 @@ async function assertBuyerMatchingBrowser(client, page, employeeId) {
     [propertyId, projectId, 'BROWSER-MATCH-' + suffix, employeeId]
   );
 
+  await page.locator('[data-crm-refresh]:not([disabled])').waitFor({ state: 'visible', timeout: 20000 });
   await page.locator('[data-crm-refresh]').click();
   const leadRow = page.locator('[data-crm-open="' + leadId + '"]');
   await leadRow.waitFor({ state: 'visible', timeout: 20000 });
