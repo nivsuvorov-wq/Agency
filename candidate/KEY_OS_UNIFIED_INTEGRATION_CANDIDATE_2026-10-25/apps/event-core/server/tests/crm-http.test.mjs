@@ -68,7 +68,10 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
 test('lead list and detail require role-specific D-05 actions before repository access', async () => {
   const agentSequence = [];
   const agent = harness({
-    authorizeAction: async (p, action) => { agentSequence.push(['action', p.role, action]); return action === 'lead.read.assigned'; },
+    authorizeAction: async (p, action, resource) => {
+      agentSequence.push(['action', p.role, action, resource]);
+      return action === 'lead.read.assigned' || action === 'contact.read.via_assigned_lead';
+    },
     leadRepository: {
       async listAssignedLeads() { agentSequence.push(['repository', 'list']); return []; },
       async getAssignedLead() { agentSequence.push(['repository', 'detail']); return { lead_id: leadId }; }
@@ -77,14 +80,18 @@ test('lead list and detail require role-specific D-05 actions before repository 
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads' })).status, 200);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 200);
   assert.deepEqual(agentSequence, [
-    ['action', 'agent', 'lead.read.assigned'], ['repository', 'list'],
-    ['action', 'agent', 'lead.read.assigned'], ['repository', 'detail']
+    ['action', 'agent', 'lead.read.assigned', undefined],
+    ['action', 'agent', 'contact.read.via_assigned_lead', undefined],
+    ['repository', 'list'],
+    ['action', 'agent', 'lead.read.assigned', undefined],
+    ['action', 'agent', 'contact.read.via_assigned_lead', { resourceType: 'lead', resourceId: leadId }],
+    ['repository', 'detail']
   ]);
 
   const managerSequence = [];
   const manager = harness({
     resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
-    authorizeAction: async (p, action) => { managerSequence.push(['action', p.role, action]); return action === 'lead.read.agency'; },
+    authorizeAction: async (p, action, resource) => { managerSequence.push(['action', p.role, action, resource]); return action === 'lead.read.agency'; },
     leadRepository: {
       async listAllLeadsForManager() { managerSequence.push(['repository', 'list']); return []; },
       async getLeadForManager() { managerSequence.push(['repository', 'detail']); return { lead_id: unassignedLeadId }; }
@@ -93,8 +100,8 @@ test('lead list and detail require role-specific D-05 actions before repository 
   assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads' })).status, 200);
   assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + unassignedLeadId })).status, 200);
   assert.deepEqual(managerSequence, [
-    ['action', 'manager', 'lead.read.agency'], ['repository', 'list'],
-    ['action', 'manager', 'lead.read.agency'], ['repository', 'detail']
+    ['action', 'manager', 'lead.read.agency', undefined], ['repository', 'list'],
+    ['action', 'manager', 'lead.read.agency', undefined], ['repository', 'detail']
   ]);
 
   for (const authorizeAction of [null, async () => false, async () => { throw new Error('policy_unavailable'); }]) {
@@ -105,6 +112,18 @@ test('lead list and detail require role-specific D-05 actions before repository 
     assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/leads' })).status, 403);
     assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 403);
   }
+
+  let contactRepositoryCalls = 0;
+  const deniedContact = harness({
+    authorizeAction: async (_principal, action) => action === 'lead.read.assigned',
+    leadRepository: {
+      async listAssignedLeads() { contactRepositoryCalls++; return []; },
+      async getAssignedLead() { contactRepositoryCalls++; return { lead_id: leadId }; }
+    }
+  });
+  assert.equal((await deniedContact.handler({ method: 'GET', url: '/api/crm/leads' })).status, 403);
+  assert.equal((await deniedContact.handler({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 403);
+  assert.equal(contactRepositoryCalls, 0, 'lead read must not expose contact fields without the separate contact action');
 });
 
 test('manager workload requires both manager actions before returning aggregate counts', async () => {
@@ -1032,18 +1051,39 @@ test('manager activity read fails closed before lead or activity repository acce
   }
 });
 
-test('lead relations endpoint delegates to role-scoped repository for agents and managers', async () => {
+test('lead relations require independent lead, contact and task actions for agents; manager gets no linked task/contact data', async () => {
+  const agentSequence = [];
   const agent = harness({
+    authorizeAction: async (p, action, resource) => { agentSequence.push(['action', p.role, action, resource]); return true; },
     crmRepository: {
-      async listLeadRelations(p, id) { return { lead_id: id, contact_name: p.role === 'agent' ? 'Client' : null, tasks: [] }; }
+      async listLeadRelations(p, id) {
+        agentSequence.push(['repository', id]);
+        return { lead_id: id, contact_name: 'Client', tasks: [{ id: taskId, title: 'Call client' }] };
+      }
     }
   });
   const agentResponse = await agent.handler({ method: 'GET', url: `/api/crm/leads/${leadId}/relations` });
   assert.equal(agentResponse.status, 200);
   assert.equal(agentResponse.body.item.contact_name, 'Client');
+  assert.equal(agentResponse.body.item.tasks[0].id, taskId);
+  assert.deepEqual(agentSequence, [
+    ['action', 'agent', 'lead.read.assigned', undefined],
+    ['action', 'agent', 'contact.read.via_assigned_lead', { resourceType: 'lead', resourceId: leadId }],
+    ['action', 'agent', 'task.read.visible', undefined],
+    ['repository', leadId]
+  ]);
+
+  let deniedRepositoryCalls = 0;
+  const deniedAgent = harness({
+    authorizeAction: async (_p, action) => action !== 'task.read.visible',
+    crmRepository: { async listLeadRelations() { deniedRepositoryCalls++; throw new Error('must_not_read'); } }
+  });
+  assert.equal((await deniedAgent.handler({ method: 'GET', url: `/api/crm/leads/${leadId}/relations` })).status, 403);
+  assert.equal(deniedRepositoryCalls, 0);
 
   const manager = harness({
     resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: createFirstSliceActionAuthorizer(),
     crmRepository: {
       async listLeadRelations(p, id) { return { lead_id: id, contact_name: null, tasks: [] }; }
     }
@@ -1051,6 +1091,7 @@ test('lead relations endpoint delegates to role-scoped repository for agents and
   const managerResponse = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/relations` });
   assert.equal(managerResponse.status, 200);
   assert.equal(managerResponse.body.item.contact_name, null);
+  assert.deepEqual(managerResponse.body.item.tasks, []);
 });
 
 test('lead list returns a stable cursor for the next scoped page', async () => {
