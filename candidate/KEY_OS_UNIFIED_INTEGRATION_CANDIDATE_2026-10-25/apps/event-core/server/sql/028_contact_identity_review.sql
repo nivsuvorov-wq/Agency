@@ -199,6 +199,57 @@ FROM key_contact_points points
 JOIN key_contact_identity_roots roots ON roots.id=points.contact_id
 GROUP BY roots.root_id,points.kind;
 
+CREATE OR REPLACE FUNCTION key_contact_identity_review_cases_guard_transition()
+RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  selected_event key_contact_merge_events%ROWTYPE;
+BEGIN
+  IF OLD.lead_id IS DISTINCT FROM NEW.lead_id
+     OR OLD.provisional_contact_id IS DISTINCT FROM NEW.provisional_contact_id
+     OR OLD.match_summary IS DISTINCT FROM NEW.match_summary
+     OR OLD.created_at IS DISTINCT FROM NEW.created_at THEN
+    RAISE EXCEPTION 'contact_identity_review_case_immutable_fields' USING ERRCODE='23514';
+  END IF;
+
+  IF OLD.status='open' AND NEW.status='merged' THEN
+    SELECT * INTO selected_event
+      FROM key_contact_merge_events
+     WHERE id=NEW.merge_event_id
+       AND review_case_id=NEW.id
+       AND action='merged'
+       AND actor_id=NEW.resolved_by
+       AND request_id=NEW.resolution_request_id
+       AND target_contact_id=NEW.survivor_contact_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'contact_identity_review_merge_event_required' USING ERRCODE='23514';
+    END IF;
+  ELSIF OLD.status='merged' AND NEW.status='open' THEN
+    IF NEW.resolved_by IS NOT NULL OR NEW.resolved_at IS NOT NULL
+       OR NEW.resolution_request_id IS NOT NULL OR NEW.survivor_contact_id IS NOT NULL
+       OR NEW.merge_event_id IS NOT NULL THEN
+      RAISE EXCEPTION 'contact_identity_review_reopen_shape_invalid' USING ERRCODE='23514';
+    END IF;
+    IF EXISTS (
+      SELECT 1
+        FROM key_contact_merge_events merged
+        JOIN key_contacts source ON source.id=merged.source_contact_id
+       WHERE merged.review_case_id=OLD.id
+         AND merged.action='merged'
+         AND source.active_merge_event_id=merged.id
+    ) THEN
+      RAISE EXCEPTION 'contact_identity_review_has_active_merges' USING ERRCODE='23514';
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'contact_identity_review_transition_invalid' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS key_contact_identity_review_cases_guard_transition_trigger ON key_contact_identity_review_cases;
+CREATE TRIGGER key_contact_identity_review_cases_guard_transition_trigger
+  BEFORE UPDATE ON key_contact_identity_review_cases
+  FOR EACH ROW EXECUTE FUNCTION key_contact_identity_review_cases_guard_transition();
+
 CREATE OR REPLACE FUNCTION key_contact_merge_events_validate_insert()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
