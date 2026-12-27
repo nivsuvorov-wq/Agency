@@ -34,9 +34,15 @@ CREATE INDEX IF NOT EXISTS key_contact_points_identity_lookup_idx
 -- global uniqueness constraint: family identifiers may belong to multiple people.
 INSERT INTO key_contact_points
   (contact_id,kind,display_value,normalized_value,normalization_version,is_primary)
-SELECT id,'phone',phone,phone_key,'ru-v1',true
+SELECT id,'phone',phone,
+       CASE WHEN length(digits.value)=11 AND left(digits.value,1) IN ('7','8')
+            THEN substring(digits.value FROM 2) ELSE digits.value END,
+       'ru-v1',true
 FROM key_contacts
-WHERE phone_key IS NOT NULL AND trim(phone) <> ''
+CROSS JOIN LATERAL (
+  SELECT regexp_replace(phone,'[^0-9]','','g') AS value
+) AS digits
+WHERE digits.value <> ''
 ON CONFLICT (contact_id,kind,normalized_value) DO NOTHING;
 
 INSERT INTO key_contact_points
