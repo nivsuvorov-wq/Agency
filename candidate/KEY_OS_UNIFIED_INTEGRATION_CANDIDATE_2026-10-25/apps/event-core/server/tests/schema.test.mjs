@@ -125,6 +125,17 @@ test('contact identity migration backfills canonical points and preserves legacy
   assert.match(migration, /CREATE TABLE IF NOT EXISTS key_contact_merge_events/i);
   assert.match(migration, /BEFORE UPDATE OR DELETE ON key_contact_merge_events/i);
   assert.match(migration, /AFTER INSERT ON key_contact_merge_events/i);
+  assert.match(migration, /key_contact_merge_events_validate_insert/);
+  assert.match(migration, /key_contacts_validate_merge_pointer_transition/);
+  assert.match(migration, /review_case_id uuid NOT NULL/);
+  assert.match(migration, /survivor_contact_id uuid REFERENCES key_contacts/);
+  assert.match(migration, /resolution_request_id text CHECK/);
+  assert.match(migration, /request_id text NOT NULL CHECK/);
+  const auditStart = migration.indexOf('CREATE OR REPLACE FUNCTION key_contact_merge_events_append_audit()');
+  const auditEnd = migration.indexOf('$;', auditStart) + 3;
+  const mergeAudit = migration.slice(auditStart, auditEnd);
+  assert.doesNotMatch(mergeAudit, /NEW\\.(?:phone|email|name)/);
+  assert.match(migration, /match_summary jsonb NOT NULL[\\s\\S]*phoneMatches[\\s\\S]*candidateCount/);
   assert.doesNotMatch(migration, /DROP INDEX[^;]*(?:phone_key|email)/i);
   assert.doesNotMatch(migration, /DROP COLUMN[^;]*(?:phone|email)/i);
   assert.doesNotMatch(migration, /DELETE FROM key_contacts|UPDATE key_leads/i);
