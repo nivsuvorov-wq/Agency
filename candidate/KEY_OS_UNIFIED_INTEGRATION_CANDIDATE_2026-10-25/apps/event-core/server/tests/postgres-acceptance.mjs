@@ -638,12 +638,15 @@ async function assertContactIdentityMergeUnmerge() {
   assert.equal((await repository.listActiveMerges(principal, { limit: 50 })).filter(item => item.reviewCaseId === reviewCaseId).length, 0);
 
   const audit = await client.query(
-    "SELECT event_type,after_state::text AS state FROM key_audit_events WHERE event_type IN ('contact.merged','contact.unmerged') AND entity_id=ANY($1::uuid[]) ORDER BY occurred_at,id",
+    "SELECT event_type,before_state::text AS before_state,after_state::text AS after_state FROM key_audit_events WHERE event_type IN ('contact.merged','contact.unmerged') AND entity_id=ANY($1::uuid[]) ORDER BY occurred_at,id",
     [[sourceBId, provisionalId]]
   );
   assert.equal(audit.rowCount, 4, 'each merge and compensating unmerge appends an immutable audit event');
-  assert.ok(audit.rows.every(row => !row.state.includes(phoneA) && !row.state.includes(phoneB) && !row.state.includes(emailA) && !row.state.includes(emailB)),
-    'merge and unmerge audit metadata contains no raw contact PII');
+  assert.ok(audit.rows.every(row => {
+    const metadata = row.before_state + row.after_state;
+    return !metadata.includes(phoneA) && !metadata.includes(phoneB) &&
+      !metadata.includes(emailA) && !metadata.includes(emailB);
+  }), 'merge and unmerge before/after audit metadata contains no raw contact PII');
 
   const mergeRetry = await repository.mergeReviewCase(principal, { reviewCaseId, survivorContactId: survivorId, requestId: mergeRequestId });
   assert.equal(mergeRetry.duplicate, true, 'merge retries replay the original immutable events');
