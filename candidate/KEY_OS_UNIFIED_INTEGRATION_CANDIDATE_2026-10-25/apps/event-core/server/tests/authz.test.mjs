@@ -209,3 +209,17 @@ test('contact identity collision review is a manager-only named action', async (
   assert.equal(await authorize(manager, 'contact.identity.review.agency'), true);
   assert.equal(await authorize(agent, 'contact.identity.review.agency'), false);
 });
+
+
+test('task read is an agent-only named action separate from task status mutation', async () => {
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  const admin = { userId, role: 'admin', active: true };
+  const authorize = createFirstSliceActionAuthorizer();
+  assert.deepEqual(KEY_OS_FIRST_SLICE_ACTION_POLICY['task.read.visible'], ['agent']);
+  assert.equal(await authorize(agent, 'task.read.visible'), true);
+  assert.equal(await authorize(manager, 'task.read.visible'), false);
+  assert.equal(await authorize(admin, 'task.read.visible'), false);
+  assert.equal(await authorize(agent, 'task.status.complete'), true);
+  assert.equal(await authorize(agent, 'task.status.cancel'), true);
+});
