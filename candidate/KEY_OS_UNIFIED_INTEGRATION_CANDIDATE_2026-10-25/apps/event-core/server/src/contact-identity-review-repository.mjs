@@ -275,6 +275,16 @@ export function createContactIdentityReviewRepository(pool) {
         );
         if (!original.rowCount) throw notFound();
         const merge = original.rows[0];
+        // Serialize all reversals belonging to one review case. Without this row lock,
+        // two concurrent unmerges can each observe the other's still-active alias and
+        // leave a fully reversed case incorrectly marked as merged.
+        const reviewCase = await client.query(
+          'SELECT id,status FROM key_contact_identity_review_cases WHERE id=$1::uuid FOR UPDATE',
+          [merge.review_case_id]
+        );
+        if (!reviewCase.rowCount || reviewCase.rows[0].status !== 'merged') {
+          throw conflict('contact_identity_merge_not_active');
+        }
         const source = await client.query(
           `SELECT id FROM key_contacts
             WHERE id=$1::uuid AND merged_into_contact_id=$2::uuid
