@@ -41,6 +41,8 @@ test('administrator-only provisioning displays the temporary password once and s
 test('authenticated Event Core UI restores CSRF continuity but never reveals the demo app shell', async () => {
   assert.match(authUi, /__Host-key_os_csrf/);
   assert.match(authUi, /async function restoreSession\(\)/);
+  assert.match(authUi, /window\.dispatchEvent\(new CustomEvent\('keyos:authenticated'/);
+  assert.match(appJs, /window\.addEventListener\('keyos:authenticated', loadCrmWorkspace\)/);
   assert.match(authUi, /fetch\('\/api\/crm\/me'/);
   assert.match(authUi, /authRequest\('\/api\/auth\/logout', \{\}, true\)/);
   assert.match(authUi, /\[data-auth-logout\]/);
