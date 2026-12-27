@@ -405,7 +405,7 @@ export function createCrmRepository(pool) {
 
     async listLeadInteractionsForManager(principal, leadId, { limit = 50 } = {}) {
       if (!principal || principal.active !== true || principal.role !== 'manager' ||
-          !UUID.test(principal.userId || '')) throw forbidden('manager_interaction_read_required');
+          !UUID.test(principal.userId || '')) throw forbidden('manager_activity_read_required');
       const id = requiredUuid(leadId, 'lead_id');
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw badInput('invalid_limit');
       const result = await pool.query(
