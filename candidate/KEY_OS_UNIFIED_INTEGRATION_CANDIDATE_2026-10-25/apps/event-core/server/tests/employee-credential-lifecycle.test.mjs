@@ -39,7 +39,7 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
   let storedHash;
   const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
-    if (sql.includes('FROM key_user_activation_tokens') && sql.includes('SELECT id')) {
+    if (sql.includes('FROM key_user_activation_tokens') && (sql.includes('SELECT id') || sql.includes('SELECT t.id'))) {
       assert.deepEqual(values.slice(-2), [tokenHash, 'activation']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation', role: 'agent' }], rowCount: 1 };
     }
@@ -72,11 +72,11 @@ test('password reset uses its own token purpose and revokes every active session
   const tokenHash = hash(rawToken);
   const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
-    if (sql.includes('FROM key_user_activation_tokens') && sql.includes('SELECT id')) {
+    if (sql.includes('FROM key_user_activation_tokens') && (sql.includes('SELECT id') || sql.includes('SELECT t.id'))) {
       assert.deepEqual(values.slice(-2), [tokenHash, 'password_reset']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'password_reset', role: 'agent' }], rowCount: 1 };
     }
-    if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
     if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: new Date('2026-10-30T10:00:00Z') }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_credentials')) return { rows: [{ user_id: userId }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };
@@ -94,6 +94,7 @@ test('password reset uses its own token purpose and revokes every active session
 test('employee offboarding revokes sessions and outstanding activation/reset tokens atomically', async () => {
   const pool = poolFor(async sql => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('pg_advisory_xact_lock')) return empty();
     if (sql.includes('WHERE id = ANY($1::uuid[])')) {
       return { rows: [{ id: adminId, role: 'admin', active: true }, { id: userId, role: 'agent', active: true }], rowCount: 2 };
     }
