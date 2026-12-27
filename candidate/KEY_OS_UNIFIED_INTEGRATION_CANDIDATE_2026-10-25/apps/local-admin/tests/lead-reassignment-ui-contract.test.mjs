@@ -150,7 +150,7 @@ test('agent lead actions include the required interaction and next-task form', (
 });
 
 test('agent interaction submission persists an idempotent interaction and next task, then reloads the workspace', () => {
-  const handler = sourceBetween("if (form.id !== 'crmInteractionForm') return;", "if (form.id !== 'crmCreateLeadForm') return;");
+  const handler = sourceBetween("if (form.id !== 'crmInteractionForm') return;", "if (form.id !== 'crmLeadStatusForm') return;");
   assert.ok(handler.includes('new FormData(form)'));
   assert.ok(handler.includes("new Date(data.get('dueAt'))"));
   assert.ok(handler.includes("crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions'"));
