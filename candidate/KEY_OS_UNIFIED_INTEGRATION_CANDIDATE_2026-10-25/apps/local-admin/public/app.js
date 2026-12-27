@@ -745,6 +745,7 @@ async function loadCrmWorkspace() {
     } else {
       await loadCrmLeads({ append: false, render: false });
       if (crmState.user.role === 'manager') {
+        crmState.workloadSummary = null;
         const [agents, workload] = await Promise.all([
           crmRequest('/api/crm/agents?limit=100'),
           crmRequest('/api/crm/workload')
