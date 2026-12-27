@@ -11,6 +11,7 @@ import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first-slice-runtime-config.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup-scheduler.mjs';
+import { createGracefulShutdown } from './graceful-shutdown.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -80,10 +81,16 @@ server.listen(port, host, () => {
   });
   console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, first-login password change, admin provisioning, deferred MFA route and CRM handlers mounted; hourly login rate-limit bucket cleanup scheduled; internal product, not production-ready, production use not approved)`);
 });
-const shutdown = async () => {
-  loginRateLimitCleanupScheduler?.stop();
-  server.close();
-  await pool.end();
-  process.exit(0);
+const shutdown = createGracefulShutdown({
+  server,
+  pool,
+  stopBackground: () => loginRateLimitCleanupScheduler?.stop()
+});
+const handleShutdownSignal = () => {
+  void shutdown().catch(() => {
+    console.error('KEY Event Core graceful shutdown failed');
+    process.exitCode = 1;
+  });
 };
-process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
+process.on('SIGTERM', handleShutdownSignal);
+process.on('SIGINT', handleShutdownSignal);
