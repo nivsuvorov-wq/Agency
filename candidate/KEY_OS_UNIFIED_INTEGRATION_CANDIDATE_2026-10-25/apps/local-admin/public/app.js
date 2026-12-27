@@ -829,7 +829,8 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
   if (!crmState.user) return;
-  crmState.view = ['catalog','contactReviews'].includes(history.state?.crmView) ? history.state.crmView : 'leads';
+  const requestedView = history.state?.crmView;
+  crmState.view = requestedView === 'catalog' || (requestedView === 'contactReviews' && crmState.user?.role === 'manager') ? requestedView : 'leads';
   if (crmState.view === 'catalog') { renderCrmWorkspace(); loadRealEstateCatalog(); return; }
   if (crmState.view === 'contactReviews') { renderCrmWorkspace(); loadContactIdentityReviews(); return; }
   restoreCrmWorkspaceUrlState();
