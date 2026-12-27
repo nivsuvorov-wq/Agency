@@ -219,14 +219,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (contactMatch && method === 'GET') {
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
         if (!contactRepository || typeof contactRepository.getContactForAssignedLead !== 'function') return fail(404, 'not_found');
-        let contactReadAllowed = false;
-        try {
-          contactReadAllowed = typeof authorizeAction === 'function' &&
-            await authorizeAction(principal, 'contact.read.via_assigned_lead', {
-              resourceType: 'contact', resourceId: contactMatch[1]
-            }) === true;
-        } catch { contactReadAllowed = false; }
-        if (!contactReadAllowed) return fail(403, 'forbidden');
         const item = await contactRepository.getContactForAssignedLead(principal, contactMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
