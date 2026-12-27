@@ -6,10 +6,10 @@ const notFound = () => Object.assign(new Error('not_found'), { code: 'not_found'
 const conflict = code => Object.assign(new Error(code), { code, status: 409 });
 
 function validateManager(principal) {
-  if (!principal || principal.active !== true || principal.role !== 'manager' || !UUID.test(principal.userId || '')) throw denied();
+  if (!principal || principal.active !== true || principal.role !== 'manager' || principal.authMethod !== 'server-session' || !UUID.test(principal.userId || '') || !/^[a-f0-9]{64}$/i.test(principal.sessionIdHash || '')) throw denied();
 }
 function validateRequestId(value) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > 200) {
+  if (typeof value !== 'string' || !UUID.test(value)) {
     throw Object.assign(new Error('invalid_request_id'), { code: 'invalid_request_id', status: 400 });
   }
   return value.trim();
