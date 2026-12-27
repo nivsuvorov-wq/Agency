@@ -82,3 +82,15 @@ The opening current-status note supersedes the original pre-mount stop condition
 - No limiter thresholds, HMAC production secret, proxy topology or maintenance schedule have been approved or provisioned. No tests, Actions, runtime, database, migration or deployment were run.
 
 **Disposition:** KEEP as the rate-limiter design and operations checklist. Treat original pre-mount wording as historical; keep production stop conditions.
+
+## Current-main one-shot cleanup command — 2026-12-27
+
+The Event Core package now exposes `npm run maintenance:login-rate-limit-cleanup`. It is a provider-neutral, one-shot maintenance command for a deployment scheduler; it is not started by the HTTP server and does not create its own timer.
+
+- It requires `DATABASE_URL` plus the six existing `KEY_OS_LOGIN_RATE_*` policy settings. The rate-limit policy parser is shared with the main runtime; no security thresholds or retention values are defaulted.
+- It invokes the existing `createPostgresLoginRateLimiter().pruneExpired()` implementation: one transaction, stale and unblocked rows only, bounded by `KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE`, with `FOR UPDATE SKIP LOCKED`.
+- Success logs only the deleted-row count. Failure exits non-zero with a sanitized error code; it never logs bucket hashes, usernames, client keys or connection details.
+- **Proposed cadence:** every 15 minutes. This is a technical proposal, not an approved production schedule. Accountable role: the designated Event Core service operator; the individual/operator roster is not assigned.
+- The command is not scheduled or deployed. A provider-neutral command does not establish a process supervisor, alerting, backup/restore or production readiness. Do not configure it against a shared or production database until the hosting topology, service operator and runtime policy are approved.
+
+The existing disposable PostgreSQL 16 acceptance assertion covers bounded cleanup. Exact-head execution evidence must be recorded separately; source/test presence is not a pass.
