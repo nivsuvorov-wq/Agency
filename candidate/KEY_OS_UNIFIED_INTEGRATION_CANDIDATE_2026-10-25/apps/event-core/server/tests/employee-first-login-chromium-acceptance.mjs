@@ -935,7 +935,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
       'reload must rehydrate the in-memory CSRF token from the readable synchronizer cookie');
     const csrfCookie = (await managerContext.cookies(baseUrl)).find(cookie => cookie.name === '__Host-key_os_csrf');
     assert.equal(restoredCsrf, csrfCookie?.value);
-    await managerPage.locator('[data-auth-logout]').click();
+    await managerPage.locator('[data-auth-logout]:visible').click();
     await managerPage.locator('#loginForm').waitFor({ state: 'visible', timeout: 20000 });
     assert.equal(await managerPage.locator('.app-shell').isVisible(), false,
       'logout must hide the protected workspace');
