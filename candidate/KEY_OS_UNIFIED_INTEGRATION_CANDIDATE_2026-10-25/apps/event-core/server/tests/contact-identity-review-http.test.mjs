@@ -11,6 +11,7 @@ function runtime(role = 'manager', { allowed = true, csrf = true } = {}) {
   const calls = [];
   const repository = {
     async listOpenCases(principal, options) { calls.push(['list', principal, options]); return [{ caseId, participants: [{ contactId, name: 'Synthetic', phone: '+7 900 000-00-01', email: 'synthetic@example.test' }] }]; },
+    async listActiveMerges(principal, options) { calls.push(['merges', principal, options]); return [{ mergeEventId: eventId }]; },
     async mergeReviewCase(principal, command) { calls.push(['merge', principal, command]); return { duplicate: false, ...command, mergeEventIds: [eventId] }; },
     async unmergeContact(principal, command) { calls.push(['unmerge', principal, command]); return { duplicate: false, ...command, unmergeEventId: eventId }; }
   };
@@ -37,6 +38,17 @@ test('only an authorized manager can enumerate contact collision cases', async (
   const unauthorized = runtime('manager', { allowed: false });
   assert.equal((await unauthorized.handler({ method: 'GET', url: '/api/crm/contact-identity/reviews' })).status, 403);
   assert.equal(unauthorized.calls.length, 0);
+});
+
+test('only the protected manager route lists active alias relationships for unmerge', async () => {
+  const manager = runtime();
+  const response = await manager.handler({ method: 'GET', url: '/api/crm/contact-identity/merge-events?limit=10' });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.items[0].mergeEventId, eventId);
+  assert.equal(manager.calls[0][0], 'merges');
+  const agent = runtime('agent');
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/contact-identity/merge-events' })).status, 403);
+  assert.equal(agent.calls.length, 0);
 });
 
 test('manager merge endpoint validates CSRF, UUID command fields and exact request shape', async () => {
