@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFirstSliceRuntimeConfig, resolveSocketClientKey } from '../src/first-slice-runtime-config.mjs';
+import { readFirstSliceRuntimeConfig, readLoginRateLimitPolicy, resolveSocketClientKey } from '../src/first-slice-runtime-config.mjs';
 
 const validEnv = () => ({
   KEY_OS_ALLOWED_ORIGINS: 'https://crm.example.test',
@@ -18,6 +18,30 @@ const validEnv = () => ({
   KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS: '1800',
   KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS: '28800',
   KEY_OS_LOGIN_MAX_BODY_BYTES: '4096',
+});
+
+test('login rate-limit policy parser accepts only its six required settings and applies no defaults', () => {
+  const env = {
+    KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET: 'test-secret-with-more-than-thirty-two-bytes',
+    KEY_OS_LOGIN_RATE_WINDOW_SECONDS: '60',
+    KEY_OS_LOGIN_RATE_MAX_ATTEMPTS: '5',
+    KEY_OS_LOGIN_RATE_BLOCK_SECONDS: '300',
+    KEY_OS_LOGIN_RATE_RETENTION_SECONDS: '3600',
+    KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE: '500'
+  };
+  assert.deepEqual(readLoginRateLimitPolicy(env), {
+    hmacSecret: env.KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET,
+    windowSeconds: 60,
+    maxAttempts: 5,
+    blockSeconds: 300,
+    retentionSeconds: 3600,
+    pruneBatchSize: 500
+  });
+  assert.throws(() => readLoginRateLimitPolicy({ ...env, KEY_OS_LOGIN_RATE_RETENTION_SECONDS: '360' }),
+    /KEY_OS_LOGIN_RATE_RETENTION_SECONDS/);
+  assert.throws(() => readLoginRateLimitPolicy({ ...env, KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET: 'short' }),
+    /KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET/);
+  assert.throws(() => readLoginRateLimitPolicy({}), /missing_required_runtime_config/);
 });
 
 test('first-slice runtime config requires explicit security policy and applies no defaults', () => {
