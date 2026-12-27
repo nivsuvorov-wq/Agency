@@ -183,6 +183,60 @@ async function assertContactIdentityReviewBrowser(client, page, managerId) {
   console.log('PASS: Chromium manager lead activity timeline → scoped audit event rendered with actor and timestamp, without contact PII');
 }
 
+async function assertManagerTaskWorkloadBrowser(client, managerPage, agentPage, managerId, agentId) {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const contactId = randomUUID(), agentLeadId = randomUUID(), managerLeadId = randomUUID(), unassignedLeadId = randomUUID();
+  const secretTaskTitle = 'WORKLOAD_TASK_SECRET_' + suffix;
+  await client.query('INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\'\',\'\')', [contactId, 'Manager workload browser contact ' + suffix]);
+  await client.query(`INSERT INTO key_leads
+    (lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_id,responsible_user_id)
+    VALUES
+      ($1,$4,'manager-workload-browser',$5,now(),'Chromium workload','Agent lead','purchase',$6::text,$6::uuid),
+      ($2,$4,'manager-workload-browser',$7,now(),'Chromium workload','Manager-owned lead','purchase',$8::text,$8::uuid),
+      ($3,$4,'manager-workload-browser',$9,now(),'Chromium workload','Unassigned lead','purchase','',NULL)`,
+    [agentLeadId, managerLeadId, unassignedLeadId, contactId, 'agent-' + suffix, agentId, 'manager-' + suffix, managerId, 'unassigned-' + suffix]);
+  const due = await client.query(`SELECT transaction_timestamp() - interval '1 hour' AS overdue_due, transaction_timestamp() + interval '1 day' AS future_due`);
+  const addTask = async (leadId, assignedTo, title, dueAt) => {
+    const interaction = await client.query(`INSERT INTO key_interactions
+      (contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at)
+      VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+      [contactId, leadId, managerId, 'workload-browser-' + randomUUID()]);
+    await client.query(`INSERT INTO key_tasks
+      (contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status)
+      VALUES ($1,$2,$3,$4,$5,$6,$7::timestamptz,'open')`,
+      [contactId, leadId, interaction.rows[0].id, title, assignedTo, managerId, dueAt]);
+  };
+  await addTask(agentLeadId, agentId, secretTaskTitle, due.rows[0].overdue_due);
+  await addTask(managerLeadId, managerId, 'INACTIVE_OWNER_TASK_SECRET_' + suffix, due.rows[0].future_due);
+  const expected = await client.query(`SELECT COUNT(*) FILTER (WHERE status='open')::int AS open_tasks,
+    COUNT(*) FILTER (WHERE status='open' AND due_at < transaction_timestamp())::int AS overdue_tasks,
+    COUNT(*) FILTER (WHERE status='open' AND due_at >= date_trunc('day', transaction_timestamp())
+      AND due_at < date_trunc('day', transaction_timestamp()) + interval '1 day')::int AS due_today_tasks
+    FROM key_tasks AS t JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id WHERE t.assigned_to=$1::uuid`, [agentId]);
+  const origin = new URL(managerPage.url()).origin;
+  await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+  const panel = managerPage.locator('.crm-workload');
+  await panel.waitFor({ state: 'visible', timeout: 20000 });
+  const agentCard = panel.locator('.crm-workload-agent').filter({ hasText: 'Chromium E2E Agent' });
+  await agentCard.waitFor({ state: 'visible', timeout: 20000 });
+  const cardText = await agentCard.innerText();
+  assert.ok(cardText.includes('Открытые задачи: ' + expected.rows[0].open_tasks));
+  assert.ok(cardText.includes('Просрочено: ' + expected.rows[0].overdue_tasks));
+  assert.ok(cardText.includes('Срок сегодня: ' + expected.rows[0].due_today_tasks));
+  const panelText = await panel.innerText();
+  assert.match(panelText, /Всего лидов:/);
+  assert.match(panelText, /Нераспределённые:/);
+  assert.match(panelText, /У неактивных владельцев:/);
+  assert.match(panelText, /Открытые задачи у неактивных и других владельцев:/);
+  assert.equal(panelText.includes(secretTaskTitle), false, 'manager workload UI must not expose task titles');
+  const agentStatus = await agentPage.evaluate(async () => {
+    const response = await fetch('/api/crm/workload', { credentials: 'same-origin' });
+    return response.status;
+  });
+  assert.equal(agentStatus, 403, 'agent workload endpoint must be denied');
+  assert.equal(await agentPage.locator('.crm-workload').count(), 0, 'agent UI must not render manager workload');
+  console.log('PASS: Chromium manager workload → aggregate lead/task counts, due buckets and inactive-owner totals; task details hidden and agent denied');
+}
 async function assertBuyerMatchingBrowser(client, page, employeeId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const contactId = randomUUID();
@@ -527,6 +581,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     const employeeId = employeeUser.rows[0].id;
     await assertBuyerMatchingBrowser(client, employeePage, employeeId);
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
+    await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]
