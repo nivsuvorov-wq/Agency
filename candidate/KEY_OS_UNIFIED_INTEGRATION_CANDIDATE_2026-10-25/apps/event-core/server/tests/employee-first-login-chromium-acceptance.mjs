@@ -237,32 +237,108 @@ async function assertManagerTaskWorkloadBrowser(client, managerPage, agentPage, 
   assert.equal(await agentPage.locator('.crm-workload').count(), 0, 'agent UI must not render manager workload');
   console.log('PASS: Chromium manager workload → aggregate lead/task counts, due buckets and inactive-owner totals; task details hidden and agent denied');
 }
-async function assertManagerInitialAssignmentBrowser(client, managerPage, managerId, agentId) {
+async function assertManagerInitialAssignmentBrowser(client, managerPage, agentPage, otherAgentPage, managerId, agentId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
-  const contactId = randomUUID(), leadId = randomUUID();
-  await client.query('INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\'\',\'\')',
-    [contactId, 'Initial assignment browser contact ' + suffix]);
-  await client.query(`INSERT INTO key_leads
-    (lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_id,responsible_user_id)
-    VALUES ($1,$2,'initial-assignment-browser',$3,now(),'Chromium initial assignment','Unassigned buyer lead','purchase','',NULL)`,
-    [leadId, contactId, 'initial-assignment-' + suffix]);
-  const initialVersion = await client.query('SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
-  const origin = new URL(managerPage.url()).origin;
-  await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+  const contactName = 'Chromium manager-created buyer ' + suffix;
+  const contactEmail = 'manager-created-' + suffix + '@example.test';
+  const phoneDigits = randomUUID().replace(/[^0-9]/g, '').slice(0, 7).padEnd(7, '0');
+
+  await managerPage.locator('[data-crm-view="leads"]').click();
+  await managerPage.locator('[data-crm-create-toggle]').waitFor({ state: 'visible', timeout: 20000 });
+  await managerPage.locator('[data-crm-create-toggle]').click();
+  const form = managerPage.locator('#crmCreateLeadForm');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  await form.locator('input[name="name"]').fill(contactName);
+  await form.locator('input[name="phone"]').fill('+7 999 ' + phoneDigits);
+  await form.locator('input[name="email"]').fill(contactEmail);
+  await form.locator('input[name="source"]').fill('Chromium manager manual intake');
+  await form.locator('select[name="channel"]').selectOption('phone');
+  await form.locator('input[name="interest"]').fill('Покупка квартиры в Воронеже, бюджет 5–8 млн рублей');
+
+  const createResponsePromise = managerPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/leads' &&
+    response.request().method() === 'POST'
+  );
+  await form.locator('button[type="submit"]').click();
+  const createResponse = await createResponsePromise;
+  assert.equal(createResponse.status(), 201, 'manager UI must create the lead through the authenticated BFF');
+  const createdPayload = await createResponse.json();
+  assert.equal(createdPayload?.item?.duplicate, false);
+  const leadId = createdPayload?.item?.leadId;
+  const contactId = createdPayload?.item?.contactId;
+  assert.match(leadId || '', /^[0-9a-f-]{36}$/i);
+  assert.match(contactId || '', /^[0-9a-f-]{36}$/i);
+  await form.waitFor({ state: 'hidden', timeout: 20000 });
+
+  const created = await client.query(
+    `SELECT l.lead_id,l.contact_id,l.provider,l.request_type,l.status,l.source,l.interest,c.name,c.email
+     FROM key_leads l JOIN key_contacts c ON c.id=l.contact_id
+     WHERE l.lead_id=$1::uuid`,
+    [leadId]
+  );
+  assert.equal(created.rowCount, 1, 'manager-created lead and contact must persist');
+  assert.equal(created.rows[0].provider, 'manual');
+  assert.equal(created.rows[0].request_type, 'purchase');
+  assert.equal(created.rows[0].status, 'new');
+  assert.equal(created.rows[0].source, 'Chromium manager manual intake');
+  assert.equal(created.rows[0].interest, 'Покупка квартиры в Воронеже, бюджет 5–8 млн рублей');
+  assert.equal(created.rows[0].name, contactName);
+  assert.equal(created.rows[0].email, contactEmail);
+
+  const createdAudit = await client.query(
+    `SELECT COUNT(*)::int AS count, MAX(actor_id::text) AS actor_id
+     FROM key_audit_events
+     WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.created.manual'`,
+    [leadId]
+  );
+  assert.equal(createdAudit.rows[0].count, 1, 'manual lead creation must write one audit event');
+  assert.equal(createdAudit.rows[0].actor_id, managerId, 'lead creation audit must identify the manager');
+
+  const agentBeforeAssignment = await agentPage.evaluate(async id =>
+    (await fetch('/api/crm/leads/' + encodeURIComponent(id), { credentials: 'same-origin' })).status,
+  leadId);
+  const otherAgentBeforeAssignment = await otherAgentPage.evaluate(async id =>
+    (await fetch('/api/crm/leads/' + encodeURIComponent(id), { credentials: 'same-origin' })).status,
+  leadId);
+  assert.equal(agentBeforeAssignment, 404, 'an unassigned lead must not be visible to an agent');
+  assert.equal(otherAgentBeforeAssignment, 404, 'an unassigned lead must not be visible to another agent');
+
+  const initialVersion = await client.query(
+    'SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]
+  );
   const assignmentSelect = managerPage.locator('select[data-crm-assign="' + leadId + '"]');
   await assignmentSelect.waitFor({ state: 'visible', timeout: 20000 });
   await assignmentSelect.selectOption(agentId);
   await managerPage.locator('button[data-crm-reassign="' + leadId + '"]').waitFor({ state: 'visible', timeout: 20000 });
-  const lead = await client.query('SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+
+  const lead = await client.query(
+    'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]
+  );
   assert.equal(lead.rowCount, 1);
-  assert.equal(lead.rows[0].responsible_user_id, agentId, 'manager inline assignment must persist the selected active agent');
-  assert.equal(Number(lead.rows[0].assignment_version), Number(initialVersion.rows[0].assignment_version) + 1, 'initial assignment increments the previewed assignment version once');
-  const audit = await client.query(`SELECT COUNT(*)::int AS count, MAX(after_state->>'responsibleUserId') AS assigned_to
-    FROM key_audit_events
-    WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.assigned'`, [leadId]);
+  assert.equal(lead.rows[0].responsible_user_id, agentId, 'manager assignment must persist the selected active agent');
+  assert.equal(Number(lead.rows[0].assignment_version), Number(initialVersion.rows[0].assignment_version) + 1,
+    'initial assignment increments the previewed assignment version once');
+  const audit = await client.query(
+    `SELECT COUNT(*)::int AS count, MAX(after_state->>'responsibleUserId') AS assigned_to
+     FROM key_audit_events
+     WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.assigned'`,
+    [leadId]
+  );
   assert.equal(audit.rows[0].count, 1, 'initial assignment writes one lead.assigned audit event');
-  assert.equal(audit.rows[0].assigned_to, agentId, 'audit records the selected responsible agent');
-  console.log('PASS: Chromium manager inline initial assignment → preview, commit, persisted owner and lead.assigned audit');
+  assert.equal(audit.rows[0].assigned_to, agentId, 'assignment audit records the selected agent');
+
+  const agentAfterAssignment = await agentPage.evaluate(async id => {
+    const response = await fetch('/api/crm/leads/' + encodeURIComponent(id), { credentials: 'same-origin' });
+    return { status: response.status, item: response.ok ? (await response.json()).item : null };
+  }, leadId);
+  assert.equal(agentAfterAssignment.status, 200, 'the assigned agent must gain access to the lead');
+  assert.equal(agentAfterAssignment.item?.lead_id, leadId);
+  const otherAgentAfterAssignment = await otherAgentPage.evaluate(async id =>
+    (await fetch('/api/crm/leads/' + encodeURIComponent(id), { credentials: 'same-origin' })).status,
+  leadId);
+  assert.equal(otherAgentAfterAssignment, 404, 'a different agent must remain denied after assignment');
+
+  console.log('PASS: Chromium manager UI creates lead/contact → audit → assigns lead → assigned agent access / other-agent denial');
   return { leadId, contactId };
 }
 
@@ -546,25 +622,11 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   assert.equal(audit.rows[2].reason, reopenReason);
   console.log('PASS: Chromium lead lifecycle → agent starts work, close blocked by open task, close after completion, manager reopens with reason and versioned audit');
 }
-async function assertBuyerMatchingBrowser(client, page, employeeId) {
+async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, contactId }) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
-  const contactId = randomUUID();
-  const leadId = randomUUID();
   const developerId = randomUUID();
   const projectId = randomUUID();
   const propertyId = randomUUID();
-  const phoneDigits = randomUUID().replace(/[^0-9]/g, '').slice(0, 7).padEnd(7, '0');
-
-  await client.query(
-    `INSERT INTO key_contacts(id,name,phone,email)
-     VALUES($1,'Buyer Matching Chromium Buyer',$2,$3)`,
-    [contactId, '+7 999 ' + phoneDigits, 'buyer-matching-chromium-' + suffix + '@example.test']
-  );
-  await client.query(
-    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_user_id)
-     VALUES($1,$2,'buyer-matching-chromium',$3,now(),'Chromium acceptance','Квартира в Воронеже','purchase',$4)`,
-    [leadId, contactId, 'buyer-matching-' + suffix, employeeId]
-  );
   await client.query(
     `INSERT INTO key_buyer_requirements(lead_id,city,budget_min,budget_max,rooms_min,rooms_max,area_min_sqm,area_max_sqm,created_by,updated_by)
      VALUES($1,'Воронеж',5000000,8000000,2,2,60,70,$2,$2)`,
@@ -908,10 +970,12 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     );
     assert.equal(employeeUser.rowCount, 1);
     const employeeId = employeeUser.rows[0].id;
-    await assertBuyerMatchingBrowser(client, employeePage, employeeId);
+    const initialAssignment = await assertManagerInitialAssignmentBrowser(
+      client, managerPage, employeePage, handoffAgentPage, managerId, employeeId
+    );
+    await assertBuyerMatchingBrowser(client, employeePage, employeeId, initialAssignment);
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
-    const initialAssignment = await assertManagerInitialAssignmentBrowser(client, managerPage, managerId, employeeId);
     await assertAgentTaskCompletionBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
