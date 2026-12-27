@@ -2136,8 +2136,7 @@ try {
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
   const buyerMatchingSchema = await assertBuyerMatchingSchema(client);
-  const buyerMatchingParity = await assertBuyerMatchingV2Migration(client);
-  console.log('PASS: Buyer Matching schema and SQL/JS parity on disposable PostgreSQL 16', { schema: buyerMatchingSchema, parity: buyerMatchingParity });
+  console.log('PASS: Buyer Matching schema migrations 024–025 are idempotent', buyerMatchingSchema);
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
   await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
   // Run the full Buyer Matching repository/SQL parity fixture in its own disposable schema.
