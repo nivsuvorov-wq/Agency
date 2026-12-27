@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { buildStagingEnvironments, parseAllowedEmails, resolveQuickTunnelOrigin } from './staging-runtime.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -124,8 +124,6 @@ async function shutdown(exitCode = 0) {
 
 async function main() {
   const allowedEmails = parseAllowedEmails(process.env.KEY_STAGING_ALLOWED_EMAILS);
-  const { readFirstSliceRuntimeConfig } = await import(pathToFileURL(path.join(eventCoreDir, 'src/first-slice-runtime-config.mjs')).href);
-
   const caddy = spawnChild('caddy', 'caddy', ['run', '--config', caddyfile, '--adapter', 'caddyfile']);
   await waitForTcp('127.0.0.1', 8080, 'caddy');
 
@@ -135,8 +133,6 @@ async function main() {
   const origin = await waitForTunnelOrigin(cloudflared);
 
   const { eventCore, localAdmin } = buildStagingEnvironments(process.env, origin);
-  readFirstSliceRuntimeConfig(eventCore);
-
   spawnChild('event-core', process.execPath, ['src/server.mjs'], { cwd: eventCoreDir, env: eventCore });
   await waitForTcp('127.0.0.1', 8787, 'event_core');
 
