@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { release as osKernelRelease } from 'node:os';
 import { createArgon2idAdapter } from '../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/argon2id-adapter.mjs';
 
 // Reference candidate only. These values are explicit in the current auth-config
@@ -89,7 +90,7 @@ try {
       node: process.version,
       platform: process.platform,
       architecture: process.arch,
-      osRelease: process.release?.name
+      osKernelRelease: osKernelRelease()
     },
     parameters,
     workload: {
