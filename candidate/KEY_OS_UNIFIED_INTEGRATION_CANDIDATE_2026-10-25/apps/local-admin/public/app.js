@@ -787,7 +787,7 @@ async function loadCrmWorkspace() {
     crmState.user = identity.user;
     const reviewState = crmState.contactIdentityReview;
     reviewState.requestSequence += 1;
-    reviewState.cases = []; reviewState.merges = []; reviewState.error = ''; reviewState.pendingRequests = {};
+    reviewState.loading = false; reviewState.cases = []; reviewState.merges = []; reviewState.error = ''; reviewState.pendingRequests = {};
     if (crmState.user?.role !== 'manager' && crmState.view === 'contactReviews') invalidateCrmWorkspaceReadRequests('leads');
     if (!['manager','agent'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
@@ -930,7 +930,7 @@ document.addEventListener('change', event => {
 document.addEventListener('click', async event => {
   if (event.target.closest('[data-auth-logout]')) {
     const state = crmState.contactIdentityReview;
-    state.requestSequence += 1; state.cases = []; state.merges = []; state.error = ''; state.pendingRequests = {};
+    state.requestSequence += 1; state.loading = false; state.cases = []; state.merges = []; state.error = ''; state.pendingRequests = {};
     return;
   }
   const identityRefresh = event.target.closest('[data-identity-refresh]');
