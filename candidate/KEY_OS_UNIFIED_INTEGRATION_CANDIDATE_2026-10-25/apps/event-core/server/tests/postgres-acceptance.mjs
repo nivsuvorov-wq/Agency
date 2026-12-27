@@ -437,8 +437,13 @@ async function assertIdentityConflictDoesNotMerge() {
   await client.query(
     `INSERT INTO key_contact_points
        (contact_id,kind,display_value,normalized_value,normalization_version,is_primary)
-     SELECT id,'phone',phone,phone_key,'ru-v1',true FROM key_contacts
-      WHERE id=ANY($1::uuid[])
+     SELECT id,'phone',phone,
+            CASE WHEN length(digits.value)=11 AND left(digits.value,1) IN ('7','8')
+                 THEN substring(digits.value FROM 2) ELSE digits.value END,
+            'ru-v1',true
+       FROM key_contacts
+       CROSS JOIN LATERAL (SELECT regexp_replace(phone,'[^0-9]','','g') AS value) digits
+      WHERE id=ANY($1::uuid[]) AND digits.value <> ''
      ON CONFLICT (contact_id,kind,normalized_value) DO NOTHING`,
     [existing.rows.map(row => row.id)]
   );
