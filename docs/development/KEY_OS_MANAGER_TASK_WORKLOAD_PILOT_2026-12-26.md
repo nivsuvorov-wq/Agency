@@ -1,8 +1,8 @@
 # KEY OS — manager task workload pilot
 
 **Date:** 2026-12-26  
-**Status:** IMPLEMENTED / FOCUSED ACCEPTANCE VERIFIED — broad Source Tree regression gate remains red  
-**Branch:** `feat/agent-provisioning-clean-main` / PR #219  
+**Status:** Repository aggregate and SQL contract are present on `main`; HTTP/BFF/UI integration is active in PR #263. Exact-head acceptance is pending.  
+**Active candidate:** PR #263 / `feat/mvp05-manager-workload-2026-12-27`. PR #219 remains an unmerged donor branch; do not merge it wholesale.  
 **Scope:** first agency, 10 agents
 
 ## 1. Evidence-based gap
@@ -13,13 +13,13 @@ This is a bounded first-agency operational gap, not a request to activate the de
 
 ## 2. Current source ownership
 
-- Event Core HTTP: `apps/event-core/server/src/crm-http.mjs`, manager-only `GET /api/crm/workload`.
-- Event Core aggregate repository: `apps/event-core/server/src/lead-scope-repository.mjs`, `getManagerWorkloadSummary(principal)`.
-- Task visibility/mutation policy: `apps/event-core/server/src/task-scope-repository.mjs`.
-- Local Admin workload rendering/loading: `apps/local-admin/public/crm-ui.js`.
+- Current-main Event Core aggregate: `apps/event-core/server/src/lead-scope-repository.mjs`, `getManagerWorkloadSummary(principal)`; repository SQL contract tests are in `tests/lead-scope-repository.test.mjs`.
+- Current-main Event Core HTTP handler: `apps/event-core/server/src/crm-http.mjs`; PR #263 adds the manager-only `GET /api/crm/workload` route and checks `lead.read.agency` plus `lead.assign` before repository access.
+- Current-main Local Admin BFF: `apps/local-admin/src/event-core-auth-proxy.mjs` and `src/server.mjs`; PR #263 adds the exact queryless GET allowlist and forwarding route.
+- Current-main authenticated UI: `apps/local-admin/public/app.js`; PR #263 adds manager-only loading, stale-response protection and aggregate-only rendering. The historical `crm-ui.js` path from PR #219 is not present in the current runtime.
 - Task table: active migration `003_crm_interactions_tasks.sql`; `key_tasks` has `assigned_to`, `lead_id`, `due_at`, `status` and timestamps.
 
-No new permission framework, task endpoint, task mutation or migration is required for this aggregate.
+No new permission framework, task-list endpoint, task mutation or migration is required for this aggregate.
 
 ## 3. Proposed behavior
 
@@ -73,9 +73,9 @@ Accept only if:
 PR #219 stays Draft/Open/Unmerged. `main` remains unchanged. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 
-## 8. Implementation and verification result
+## 8. Historical PR #219 implementation and acceptance (donor evidence only)
 
-Implemented on PR #219 without adding a route, migration, permission, dependency or task-level read capability.
+The PR #219 branch implemented a broader workload view and reported focused acceptance. PR #219 remains unmerged; its UI and HTTP integration are donor evidence only and must not be assumed to exist on current `main`.
 
 - `lead-scope-repository.mjs`: the existing manager summary now uses one SQL statement with a `task_counts` CTE joined to current leads. It groups by `key_tasks.assigned_to`, counts only open tasks, and calculates overdue and current-day counts against PostgreSQL transaction time. Active-agent rows receive `openTasks`, `overdueTasks` and `dueTodayTasks`; a separate `openTasksForInactiveOwners` total captures open linked tasks whose assignee is not an active agent.
 - The task aggregate does not select task IDs, titles, descriptions, interaction notes, contact fields or lead IDs. The existing lead summary fields and manager authorization remain intact.
@@ -99,4 +99,17 @@ Implemented on PR #219 without adding a route, migration, permission, dependency
   - Migration runner PostgreSQL 16 acceptance — **PASS**.
 - Broad Source Tree remains a release blocker. No tests were removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
 
-**Decision:** ACCEPT the manager task workload as a focused first-agency MVP capability on the draft branch. Do not equate focused acceptance with full release readiness. PR #219 remains Draft/Open/Unmerged; `main` remains unchanged; product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+**Historical disposition:** PR #219 reported acceptance on its own branch, but it remains Draft/Open/Unmerged and is not the current integration target. Current `main` contains the aggregate method and repository tests only. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## 9. Current integration candidate — PR #263
+
+PR #263 adds the missing current-runtime vertical slice without transplanting PR #219:
+
+- Event Core `GET /api/crm/workload` is manager-only, queryless and requires both existing `lead.read.agency` and `lead.assign` actions before the aggregate repository call.
+- Local Admin BFF allows only the exact GET route. The browser requests it only for managers, invalidates the request when role changes, and discards stale responses.
+- The UI displays per-agent open, overdue and due-today counts plus aggregate unassigned/inactive-owner counts. It does not display task IDs, titles, descriptions, contact fields or notes.
+- The candidate adds route authorization tests, BFF proxy and HTTP integration tests, UI contract tests, and PostgreSQL fixtures that compare the aggregate with an independent SQL result. Fixtures cover overdue, due-today, completed, other-owner and unlinked tasks.
+- Exact candidate head at initial PR creation: `28696a614805788b6d2fad90d0a9d9a922421a86`; documentation reconciliation commits follow. Automatic exact-head checks are queued. No local or CI test pass is claimed yet.
+
+Keep PR #263 Draft until focused HTTP/BFF/UI, PostgreSQL 16 and browser acceptance pass. Preserve inherited broad regression failures; do not skip or weaken tests.
