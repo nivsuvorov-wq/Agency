@@ -63,6 +63,8 @@ test('prepares a new provisional contact and preserves every phone/email collisi
 
   const lookup = client.calls.find(call => call.sql.includes('SELECT roots.root_id AS contact_id'));
   assert.deepEqual(lookup.values, ['9991234567', 'buyer@example.test']);
+  assert.match(lookup.sql, /normalization_version='ru-v1'/);
+  assert.match(lookup.sql, /normalization_version='email-v1'/);
   const contactInsert = client.calls.find(call => call.sql.includes('INSERT INTO key_contacts'));
   assert.match(contactInsert.sql, /VALUES \(\$1,'','',/);
   assert.deepEqual(contactInsert.values.slice(0, 1), ['New enquiry']);
@@ -74,6 +76,8 @@ test('prepares a new provisional contact and preserves every phone/email collisi
     ['+7 (999) 123-45-67', '9991234567'],
     ['Buyer@Example.test', 'buyer@example.test']
   ]);
+  assert.ok(points.some(call => call.values.includes('ru-v1')));
+  assert.ok(points.some(call => call.values.includes('email-v1')));
 });
 
 test('creates a separate provisional contact even when no existing identity matches', async () => {
