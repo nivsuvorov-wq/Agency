@@ -79,7 +79,8 @@ Required runtime configuration (supply through the staging platform's secret/env
 
 - `KEY_STAGING_DATA_CLASSIFICATION=synthetic`.
 - `KEY_STAGING_ALLOWED_EMAILS`: comma-separated exact email addresses; no wildcard/domain-wide entries.
-- `DATABASE_URL`: PostgreSQL URL whose host is a Railway private-network `.railway.internal` hostname and whose database is an isolated synthetic staging database.
+- `DATABASE_URL`: PostgreSQL URL whose host is a Railway private-network `.railway.internal` hostname and whose database is an isolated synthetic staging database; SSL disable is rejected.
+- `KEY_STAGING_DATABASE_NAME`: exact database name from `DATABASE_URL`; it must include `staging` or `synthetic` (for example, `keyos_staging`).
 - `FORM_WEBHOOK_SECRET`, `INTERNAL_API_TOKEN`.
 - `KEY_OS_BFF_CLIENT_IDENTITY_SECRET` and `KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET`: same value, at least 32 bytes.
 - All mandatory Event Core first-slice policy values: `KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET`, `KEY_OS_ARGON2_MEMORY_COST_KIB`, `KEY_OS_ARGON2_TIME_COST`, `KEY_OS_ARGON2_PARALLELISM`, `KEY_OS_ARGON2_HASH_LENGTH`, `KEY_OS_ARGON2_SALT_LENGTH`, `KEY_OS_LOGIN_RATE_WINDOW_SECONDS`, `KEY_OS_LOGIN_RATE_MAX_ATTEMPTS`, `KEY_OS_LOGIN_RATE_BLOCK_SECONDS`, `KEY_OS_LOGIN_RATE_RETENTION_SECONDS`, `KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE`, `KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS`, `KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS`, and `KEY_OS_LOGIN_MAX_BODY_BYTES`.
