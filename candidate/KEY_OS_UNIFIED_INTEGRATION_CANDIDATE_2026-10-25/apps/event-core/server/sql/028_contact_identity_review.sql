@@ -230,6 +230,10 @@ BEGIN
       SELECT 1 FROM key_contact_merge_events e
       JOIN key_contacts source ON source.id=e.source_contact_id
        WHERE e.review_case_id=NEW.id AND e.action='merged'
+         AND NOT EXISTS (
+           SELECT 1 FROM key_contact_merge_events reversal
+            WHERE reversal.action='unmerged' AND reversal.reverses_event_id=e.id
+         )
          AND (e.actor_id<>NEW.resolved_by
            OR e.request_id<>NEW.resolution_request_id
            OR e.request_hash<>selected_event.request_hash
