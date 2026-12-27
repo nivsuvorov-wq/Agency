@@ -64,3 +64,5 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 
 ## Do not load by default
 Historical audits, branch inventories, CI logs, donor research, skill manuals, detailed API/security matrices, full source manifest, and historical decision rationale. Retrieve only the exact item needed for the active task.
+
+- **MVP-05 active verification:** PR #267 OPEN / DRAFT (`test/mvp05-agent-task-completion-2026-12-27`) adds Chromium acceptance for manager assignment → agent task list → agent completion → audited status/version update → refreshed manager workload aggregate. Test-only; exact-head focused acceptance pending. See Release Control for the single active action.
