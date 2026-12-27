@@ -100,3 +100,12 @@ Implemented on PR #219 without adding a route, migration, permission, dependency
 - Broad Source Tree remains a release blocker. No tests were removed, skipped, weakened, filtered or quarantined; no CI gate was removed.
 
 **Decision:** ACCEPT the manager task workload as a focused first-agency MVP capability on the draft branch. Do not equate focused acceptance with full release readiness. PR #219 remains Draft/Open/Unmerged; `main` remains unchanged; product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## 9. Current-main port status — 2026-12-27
+
+PR #219 remains a broad Draft donor on an old base; its workload implementation and focused acceptance are evidence for the selected contract, not authority to merge the accumulated PR. Current main does not contain the manager workload aggregate or /api/crm/workload route.
+
+A narrow port is in progress on branch feat/mvp05-manager-task-workload-aggregate-2026-12-27, based on current main. It adapts the repository aggregate and manager authorization gate, adds the explicit BFF GET allowlist, and renders counts in the existing authenticated app.js workspace rather than importing PR #219's separate crm-ui.js application. It adds repository, HTTP, BFF, UI and real PostgreSQL HTTP acceptance tests.
+
+**Current candidate state:** tests authored, NOT_RUN; no PR exists until the exact diff is reviewed. No migration, permission, dependency, task-level endpoint, production data or deployment is introduced. The exact active state and next action are recorded only in Release Control.
