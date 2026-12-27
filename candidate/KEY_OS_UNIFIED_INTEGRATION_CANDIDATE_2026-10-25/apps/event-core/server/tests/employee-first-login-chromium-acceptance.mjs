@@ -287,6 +287,15 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
     VALUES ($1,$2,$3,$4,$5,$6,now() + interval '1 day','open')
     RETURNING id, assignment_version`,
     [contactId, leadId, interaction.rows[0].id, taskTitle, formerAgentId, managerId]);
+  const retainedInteraction = await client.query(`INSERT INTO key_interactions
+    (contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at)
+    VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+    [contactId, leadId, managerId, 'chromium-handoff-retained-interaction-' + suffix]);
+  const retainedTask = await client.query(`INSERT INTO key_tasks
+    (contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status)
+    VALUES ($1,$2,$3,$4,$5,$6,now() + interval '1 day','open')
+    RETURNING id, assignment_version`,
+    [contactId, leadId, retainedInteraction.rows[0].id, 'CHROMIUM_HANDOFF_RETAINED_TASK_' + suffix, newAgentId, managerId]);
   const before = await client.query(
     'SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid',
     [leadId]
@@ -301,15 +310,24 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
   const form = managerPage.locator('#crmReassignmentForm');
   await form.waitFor({ state: 'visible', timeout: 20000 });
   const taskRecipient = form.locator('select[name="taskRecipient_' + task.rows[0].id + '"]');
+  const retainedTaskRecipient = form.locator('select[name="taskRecipient_' + retainedTask.rows[0].id + '"]');
   await taskRecipient.waitFor({ state: 'visible', timeout: 20000 });
+  await retainedTaskRecipient.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await form.locator('select[name^="taskRecipient_"]').count(), 2,
+    'preview must render exactly one recipient selector for each open task');
   assert.equal(await form.locator('select[name="targetAgentId"] option[value="' + newAgentId + '"]').count(), 1,
     'manager reassignment UI must offer the active target agent');
-  assert.equal(await taskRecipient.locator('option[value="' + newAgentId + '"]').count(), 1,
-    'task recipient selector must offer the active target agent');
-  assert.ok((await form.innerText()).includes(task.rows[0].id), 'preview must show the exact open task');
+  for (const recipient of [taskRecipient, retainedTaskRecipient]) {
+    assert.equal(await recipient.locator('option[value="' + newAgentId + '"]').count(), 1,
+      'every open task recipient selector must offer the active target agent');
+  }
+  const previewText = await form.innerText();
+  assert.ok(previewText.includes(task.rows[0].id), 'preview must show the first open task');
+  assert.ok(previewText.includes(retainedTask.rows[0].id), 'preview must show the second open task');
   await form.locator('select[name="targetAgentId"]').selectOption(newAgentId);
   await form.locator('input[name="reason"]').fill('Coverage handoff verified in Chromium');
   await taskRecipient.selectOption(newAgentId);
+  await retainedTaskRecipient.selectOption(newAgentId);
   await form.locator('button[type="submit"]').click();
   await form.waitFor({ state: 'detached', timeout: 20000 });
 
@@ -321,11 +339,20 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
   assert.equal(Number(persisted.rows[0].assignment_version), Number(before.rows[0].assignment_version) + 1);
   assert.equal(persisted.rows[0].assigned_to, newAgentId);
   assert.equal(Number(persisted.rows[0].task_version), Number(task.rows[0].assignment_version) + 1);
-  const audit = await client.query(
-    'SELECT event_type FROM key_audit_events WHERE entity_id=ANY($1::uuid[]) ORDER BY event_type',
-    [[leadId, task.rows[0].id]]
+  const retainedTaskState = await client.query(
+    'SELECT assigned_to, assignment_version FROM key_tasks WHERE id=$1::uuid',
+    [retainedTask.rows[0].id]
   );
-  assert.deepEqual(audit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned']);
+  assert.equal(retainedTaskState.rowCount, 1);
+  assert.equal(retainedTaskState.rows[0].assigned_to, newAgentId);
+  assert.equal(Number(retainedTaskState.rows[0].assignment_version), Number(retainedTask.rows[0].assignment_version),
+    'task retained by its existing active owner must not increment its assignment version');
+  const audit = await client.query(
+    'SELECT event_type, entity_id FROM key_audit_events WHERE entity_id=ANY($1::uuid[]) ORDER BY event_type, entity_id',
+    [[leadId, task.rows[0].id, retainedTask.rows[0].id]]
+  );
+  assert.deepEqual(audit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned'],
+    'only the lead and actually transferred task must emit reassignment audit events');
 
   const formerOwnerLead = await formerOwnerPage.evaluate(async id => {
     const response = await fetch('/api/crm/leads/' + encodeURIComponent(id), { credentials: 'same-origin' });
@@ -345,14 +372,16 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
     return response.status;
   }, leadId);
   assert.equal(newOwnerLead, 200, 'new owner must gain lead visibility');
-  const newOwnerTasks = await newOwnerPage.evaluate(async id => {
+  const newOwnerTasks = await newOwnerPage.evaluate(async ids => {
     const response = await fetch('/api/crm/tasks?limit=50', { credentials: 'same-origin' });
     const body = await response.json();
-    return { status: response.status, contains: body.items?.some(item => item.id === id) === true };
-  }, task.rows[0].id);
+    const visibleIds = new Set((body.items ?? []).map(item => item.id));
+    return { status: response.status, transferredVisible: visibleIds.has(ids.transferred), retainedVisible: visibleIds.has(ids.retained) };
+  }, { transferred: task.rows[0].id, retained: retainedTask.rows[0].id });
   assert.equal(newOwnerTasks.status, 200);
-  assert.equal(newOwnerTasks.contains, true, 'new owner must gain task visibility');
-  console.log('PASS: Chromium manager lead reassignment UI → exact open-task preview → explicit task recipient → atomic transfer, versions, audit and former/new owner visibility');
+  assert.equal(newOwnerTasks.transferredVisible, true, 'new owner must gain transferred task visibility');
+  assert.equal(newOwnerTasks.retainedVisible, true, 'new owner must retain visibility of its pre-existing task');
+  console.log('PASS: Chromium manager lead reassignment UI → two-task preview → mixed recipient handoff/no-op → versions, audit and former/new owner visibility');
 }
 
 async function assertAgentTaskCompletionBrowser(client, managerPage, agentPage, managerId, agentId, { leadId, contactId }) {
