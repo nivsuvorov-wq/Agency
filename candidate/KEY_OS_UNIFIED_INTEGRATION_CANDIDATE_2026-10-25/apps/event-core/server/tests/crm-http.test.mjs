@@ -873,7 +873,7 @@ test('manager-only lead interaction timeline checks named permission and lead sc
     crmRepository: {
       async listLeadInteractionsForManager(_principal, id, options) {
         sequence.push(['timeline', id, options]);
-        return [{ id: 'interaction-1', channel: 'phone', direction: 'outbound', outcome: 'connected', occurred_at: '2026-12-26T10:00:00.000Z', created_at: '2026-12-26T10:00:00.000Z', actor_id: otherId, actor_name: 'Manager' }];
+        return [{ event_id: 'audit:1', event_type: 'interaction.recorded', title: 'Взаимодействие зафиксировано', channel: 'phone', direction: 'outbound', outcome: 'connected', task_status: null, occurred_at: '2026-12-26T10:00:00.000Z', actor_name: 'Manager' }];
       }
     }
   });
