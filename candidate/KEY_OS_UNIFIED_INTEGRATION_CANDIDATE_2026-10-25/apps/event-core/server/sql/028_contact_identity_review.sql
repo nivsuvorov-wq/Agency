@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS key_contact_merge_events (
   target_contact_id uuid NOT NULL REFERENCES key_contacts(id) ON DELETE RESTRICT,
   actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   action text NOT NULL CHECK (action IN ('merged','unmerged')),
-  request_id text NOT NULL CHECK (request_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+  request_id text NOT NULL CHECK (request_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'),
   request_hash char(64) NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}$'),
   reverses_event_id uuid UNIQUE REFERENCES key_contact_merge_events(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -116,7 +116,8 @@ CREATE TABLE IF NOT EXISTS key_contact_identity_review_cases (
   ),
   resolved_by uuid REFERENCES key_users(id) ON DELETE RESTRICT,
   resolved_at timestamptz,
-  resolution_request_id text CHECK (resolution_request_id IS NULL OR resolution_request_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12} uuid REFERENCES key_contacts(id) ON DELETE RESTRICT,
+  resolution_request_id text CHECK (resolution_request_id IS NULL OR resolution_request_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'),
+  survivor_contact_id uuid REFERENCES key_contacts(id) ON DELETE RESTRICT,
   merge_event_id uuid REFERENCES key_contact_merge_events(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT key_contact_review_resolution_shape CHECK (
@@ -147,14 +148,14 @@ CREATE INDEX IF NOT EXISTS key_contact_review_candidate_contact_idx
 
 ALTER TABLE key_contact_merge_events
   ADD COLUMN IF NOT EXISTS review_case_id uuid;
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_contact_merge_events_review_case_fk' AND conrelid='key_contact_merge_events'::regclass) THEN
     ALTER TABLE key_contact_merge_events ADD CONSTRAINT key_contact_merge_events_review_case_fk
       FOREIGN KEY (review_case_id) REFERENCES key_contact_identity_review_cases(id) ON DELETE RESTRICT;
   END IF;
 END;
-$;
+$$;
 ALTER TABLE key_contact_merge_events ALTER COLUMN review_case_id SET NOT NULL;
 
 CREATE OR REPLACE FUNCTION key_contact_merge_events_validate_insert()
@@ -233,7 +234,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_contact_merge_events_validate_insert_trigger ON key_contact_merge_events;
 CREATE TRIGGER key_contact_merge_events_validate_insert_trigger
   BEFORE INSERT ON key_contact_merge_events
@@ -348,7 +349,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_contacts_validate_merge_pointer_transition_trigger ON key_contacts;
 CREATE TRIGGER key_contacts_validate_merge_pointer_transition_trigger
   BEFORE UPDATE OF merged_into_contact_id,merged_at,merged_by,active_merge_event_id ON key_contacts
@@ -453,14 +454,14 @@ CREATE INDEX IF NOT EXISTS key_contact_review_candidate_contact_idx
 
 ALTER TABLE key_contact_merge_events
   ADD COLUMN IF NOT EXISTS review_case_id uuid;
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_contact_merge_events_review_case_fk' AND conrelid='key_contact_merge_events'::regclass) THEN
     ALTER TABLE key_contact_merge_events ADD CONSTRAINT key_contact_merge_events_review_case_fk
       FOREIGN KEY (review_case_id) REFERENCES key_contact_identity_review_cases(id) ON DELETE RESTRICT;
   END IF;
 END;
-$;
+$$;
 ALTER TABLE key_contact_merge_events ALTER COLUMN review_case_id SET NOT NULL;
 
 CREATE OR REPLACE FUNCTION key_contact_merge_events_validate_insert()
@@ -539,7 +540,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_contact_merge_events_validate_insert_trigger ON key_contact_merge_events;
 CREATE TRIGGER key_contact_merge_events_validate_insert_trigger
   BEFORE INSERT ON key_contact_merge_events
@@ -654,7 +655,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_contacts_validate_merge_pointer_transition_trigger ON key_contacts;
 CREATE TRIGGER key_contacts_validate_merge_pointer_transition_trigger
   BEFORE UPDATE OF merged_into_contact_id,merged_at,merged_by,active_merge_event_id ON key_contacts
@@ -711,14 +712,14 @@ CREATE INDEX IF NOT EXISTS key_contact_review_candidate_contact_idx
 
 ALTER TABLE key_contact_merge_events
   ADD COLUMN IF NOT EXISTS review_case_id uuid;
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_contact_merge_events_review_case_fk' AND conrelid='key_contact_merge_events'::regclass) THEN
     ALTER TABLE key_contact_merge_events ADD CONSTRAINT key_contact_merge_events_review_case_fk
       FOREIGN KEY (review_case_id) REFERENCES key_contact_identity_review_cases(id) ON DELETE RESTRICT;
   END IF;
 END;
-$;
+$$;
 ALTER TABLE key_contact_merge_events ALTER COLUMN review_case_id SET NOT NULL;
 
 CREATE OR REPLACE FUNCTION key_contact_merge_events_validate_insert()
@@ -797,7 +798,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_contact_merge_events_validate_insert_trigger ON key_contact_merge_events;
 CREATE TRIGGER key_contact_merge_events_validate_insert_trigger
   BEFORE INSERT ON key_contact_merge_events
@@ -912,7 +913,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_contacts_validate_merge_pointer_transition_trigger ON key_contacts;
 CREATE TRIGGER key_contacts_validate_merge_pointer_transition_trigger
   BEFORE UPDATE OF merged_into_contact_id,merged_at,merged_by,active_merge_event_id ON key_contacts
@@ -1017,14 +1018,14 @@ CREATE INDEX IF NOT EXISTS key_contact_review_candidate_contact_idx
 
 ALTER TABLE key_contact_merge_events
   ADD COLUMN IF NOT EXISTS review_case_id uuid;
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_contact_merge_events_review_case_fk' AND conrelid='key_contact_merge_events'::regclass) THEN
     ALTER TABLE key_contact_merge_events ADD CONSTRAINT key_contact_merge_events_review_case_fk
       FOREIGN KEY (review_case_id) REFERENCES key_contact_identity_review_cases(id) ON DELETE RESTRICT;
   END IF;
 END;
-$;
+$$;
 ALTER TABLE key_contact_merge_events ALTER COLUMN review_case_id SET NOT NULL;
 
 CREATE OR REPLACE FUNCTION key_contact_merge_events_validate_insert()
@@ -1103,7 +1104,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_contact_merge_events_validate_insert_trigger ON key_contact_merge_events;
 CREATE TRIGGER key_contact_merge_events_validate_insert_trigger
   BEFORE INSERT ON key_contact_merge_events
@@ -1218,7 +1219,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS key_contacts_validate_merge_pointer_transition_trigger ON key_contacts;
 CREATE TRIGGER key_contacts_validate_merge_pointer_transition_trigger
   BEFORE UPDATE OF merged_into_contact_id,merged_at,merged_by,active_merge_event_id ON key_contacts
