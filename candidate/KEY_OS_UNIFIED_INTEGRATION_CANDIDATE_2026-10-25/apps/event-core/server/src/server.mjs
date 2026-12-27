@@ -10,6 +10,7 @@ import { createEmployeeProvisionHttpHandler, employeeProvisionRateLimitSubject }
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { readFirstSliceRuntimeConfig, resolveSocketClientKey } from './first-slice-runtime-config.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
+import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup-scheduler.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -68,8 +69,16 @@ const server = createKeyHttpServer({
   mfaMaxBodyBytes: authConfig.maxLoginBodyBytes,
 });
 const port = Number(process.env.PORT || 8787);
-server.listen(port, host, () => console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, first-login password change, admin provisioning, deferred MFA route and CRM handlers mounted; internal product, not production-ready, production use not approved)`));
+let loginRateLimitCleanupScheduler = null;
+server.listen(port, host, () => {
+  loginRateLimitCleanupScheduler = createLoginRateLimitCleanupScheduler({
+    cleanup: authRuntime.cleanupExpiredLoginBuckets,
+    onError: () => console.error('KEY Event Core login rate-limit cleanup failed; retrying on next hourly interval')
+  });
+  console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, first-login password change, admin provisioning, deferred MFA route and CRM handlers mounted; hourly login rate-limit bucket cleanup scheduled; internal product, not production-ready, production use not approved)`);
+});
 const shutdown = async () => {
+  loginRateLimitCleanupScheduler?.stop();
   server.close();
   await pool.end();
   process.exit(0);
