@@ -162,8 +162,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: result });
       }
       const identityReviewList = path === '/api/crm/contact-identity/reviews';
-      const identityMergeMatch = path.match(/^\\/api\\/crm\\/contact-identity\\/reviews\\/([^/]+)\\/merge$/);
-      const identityUnmergeMatch = path.match(/^\\/api\\/crm\\/contact-identity\\/merge-events\\/([^/]+)\\/unmerge$/);
+      const identityMergeMatch = path.match(/^\/api\/crm\/contact-identity\/reviews\/([^/]+)\/merge$/);
+      const identityUnmergeMatch = path.match(/^\/api\/crm\/contact-identity\/merge-events\/([^/]+)\/unmerge$/);
       if (identityReviewList || identityMergeMatch || identityUnmergeMatch) {
         if (principal.role !== 'manager') return fail(403, 'forbidden');
         let reviewAllowed = false;
@@ -607,5 +607,5 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 /** Convenience constructor that wires the existing trusted-session contract. */
 export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, contactIdentityReviewRepository, authorizeAction, verifyMutationRequest });
 }
