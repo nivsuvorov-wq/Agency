@@ -54,7 +54,7 @@ test('closes the pool without calling close when the HTTP server is not listenin
   const shutdown = createGracefulShutdown({
     server: {
       listening: false,
-      close() { events.push('server.close'); }
+      close(callback) { events.push('server.close'); callback(); }
     },
     pool: { async end() { events.push('pool.end'); } },
     stopBackground() { events.push('background.stop'); }
@@ -64,7 +64,7 @@ test('closes the pool without calling close when the HTTP server is not listenin
   assert.deepEqual(events, ['background.stop', 'pool.end']);
 });
 
-test('does not close HTTP or the pool when stopping background work fails', async () => {
+test('still drains HTTP and closes the pool when stopping background work fails', async () => {
   const events = [];
   const shutdown = createGracefulShutdown({
     server: {
@@ -79,5 +79,5 @@ test('does not close HTTP or the pool when stopping background work fails', asyn
   });
 
   await assert.rejects(shutdown(), /background_stop_failed/);
-  assert.deepEqual(events, ['background.stop']);
+  assert.deepEqual(events, ['background.stop', 'server.close', 'pool.end']);
 });
