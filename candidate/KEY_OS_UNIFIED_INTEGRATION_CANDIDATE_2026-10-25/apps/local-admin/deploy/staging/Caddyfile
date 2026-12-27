@@ -9,8 +9,8 @@ http://127.0.0.1:8080 {
 
 	reverse_proxy 127.0.0.1:4173 {
 		# Caddy's upstream peer is Local Admin's trusted loopback edge.
-		# Replace, never append to, any client-provided forwarding identity.
-		header_up -X-Forwarded-For
+		# Setting a request header replaces all inbound values; it does not append.
+		# Use only Cloudflare's single-client identity, never the client-supplied XFF.
 		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
 
 		# No other client-supplied proxy identity is part of the trust contract.

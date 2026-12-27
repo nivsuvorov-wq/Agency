@@ -16,10 +16,9 @@ test('staging Caddy rejects requests without Cloudflare client identity', () => 
 });
 
 test('staging Caddy replaces rather than trusts or appends client X-Forwarded-For', () => {
-  const remove = caddyfile.indexOf('header_up -X-Forwarded-For');
   const replace = caddyfile.indexOf('header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}');
-  assert.ok(remove >= 0, 'must delete the inbound X-Forwarded-For header');
-  assert.ok(replace > remove, 'must set exactly one canonical value after deleting inbound XFF');
+  assert.ok(replace >= 0, 'must replace inbound X-Forwarded-For with the Cloudflare client identity');
+  assert.equal((caddyfile.match(/header_up X-Forwarded-For/g) || []).length, 1, 'exactly one XFF assignment is allowed');
   assert.match(caddyfile, /header_up -CF-Connecting-IP/);
   assert.match(caddyfile, /header_up -X-Real-IP/);
   assert.match(caddyfile, /header_up -X-Forwarded-Proto/);
