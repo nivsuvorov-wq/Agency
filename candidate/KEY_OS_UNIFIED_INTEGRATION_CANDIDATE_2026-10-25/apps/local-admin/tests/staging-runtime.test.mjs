@@ -15,7 +15,19 @@ const validEnv = () => ({
   KEY_OS_BFF_CLIENT_IDENTITY_SECRET: secret,
   KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET: secret,
   KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET: 'h'.repeat(48),
-  KEY_OS_ALLOWED_ORIGINS: 'https://existing.trycloudflare.com'
+  KEY_OS_ARGON2_MEMORY_COST_KIB: '65536',
+  KEY_OS_ARGON2_TIME_COST: '3',
+  KEY_OS_ARGON2_PARALLELISM: '2',
+  KEY_OS_ARGON2_HASH_LENGTH: '32',
+  KEY_OS_ARGON2_SALT_LENGTH: '16',
+  KEY_OS_LOGIN_RATE_WINDOW_SECONDS: '60',
+  KEY_OS_LOGIN_RATE_MAX_ATTEMPTS: '5',
+  KEY_OS_LOGIN_RATE_BLOCK_SECONDS: '300',
+  KEY_OS_LOGIN_RATE_RETENTION_SECONDS: '3600',
+  KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE: '500',
+  KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS: '1800',
+  KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS: '28800',
+  KEY_OS_LOGIN_MAX_BODY_BYTES: '4096'
 });
 
 test('email allowlist requires exact valid addresses and rejects wildcard domains', () => {
@@ -62,4 +74,6 @@ test('runtime fails closed for non-synthetic data, public database, mismatched s
   assert.throws(() => buildStagingEnvironments(mismatch, origin), /staging_bff_identity_secrets_must_match_and_be_32_bytes/);
   const staleOrigin = validEnv(); staleOrigin.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN = 'https://old.trycloudflare.com';
   assert.throws(() => buildStagingEnvironments(staleOrigin, origin), /staging_config_mismatch/);
+  const missingPolicy = validEnv(); delete missingPolicy.KEY_OS_ARGON2_TIME_COST;
+  assert.throws(() => buildStagingEnvironments(missingPolicy, origin), /missing_required_runtime_config:KEY_OS_ARGON2_TIME_COST/);
 });
