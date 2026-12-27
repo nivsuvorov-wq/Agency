@@ -859,13 +859,13 @@ test('closed-lead reopen uses the manager-only reopen action, not the start acti
 });
 
 
-test('manager-only lead interaction timeline checks named permission and lead scope before reading', async () => {
+test('manager-only lead activity checks named permission and lead scope before reading', async () => {
   const sequence = [];
   const manager = harness({
     resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
     authorizeAction: async (_principal, action) => {
       sequence.push(['authorize', action]);
-      return ['lead.read.agency', 'interaction.read.agency'].includes(action);
+      return ['lead.read.agency', 'lead.activity.read.agency'].includes(action);
     },
     leadRepository: {
       async getLeadForManager(_principal, id) { sequence.push(['lead', id]); return id === unassignedLeadId ? { lead_id: id } : null; }
@@ -873,20 +873,55 @@ test('manager-only lead interaction timeline checks named permission and lead sc
     crmRepository: {
       async listLeadInteractionsForManager(_principal, id, options) {
         sequence.push(['timeline', id, options]);
-        return [{ id: 'interaction-1', channel: 'phone', direction: 'outbound', outcome: 'connected', occurred_at: '2026-12-26T10:00:00.000Z', created_at: '2026-12-26T10:00:00.000Z', actor_id: otherId, actor_name: 'Manager' }];
+        return [{ event_id: 'audit:1', event_type: 'interaction.recorded', title: 'Взаимодействие зафиксировано', channel: 'phone', direction: 'outbound', outcome: 'connected', task_status: null, occurred_at: '2026-12-26T10:00:00.000Z', actor_name: 'Manager' }];
       }
     }
   });
   const response = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions?limit=20` });
   assert.equal(response.status, 200);
-  assert.deepEqual(Object.keys(response.body.items[0]).sort(), ['actor_id', 'actor_name', 'channel', 'created_at', 'direction', 'id', 'occurred_at', 'outcome']);
+  assert.deepEqual(Object.keys(response.body.items[0]).sort(), ['actor_name', 'channel', 'direction', 'event_id', 'event_type', 'occurred_at', 'outcome', 'task_status', 'title']);
   assert.equal(Object.hasOwn(response.body.items[0], 'notes'), false);
   assert.deepEqual(sequence, [
     ['authorize', 'lead.read.agency'],
-    ['authorize', 'interaction.read.agency'],
+    ['authorize', 'lead.activity.read.agency'],
     ['lead', unassignedLeadId],
     ['timeline', unassignedLeadId, { limit: 20 }]
   ]);
+});
+
+test('manager activity read fails closed before lead or activity repository access', async () => {
+  for (const authorizeAction of [
+    null,
+    async (_principal, action) => action === 'lead.read.agency',
+    async (_principal, action) => action === 'lead.read.agency' || action === 'interaction.read.agency',
+    async (_principal, action) => {
+      if (action === 'lead.activity.read.agency') throw new Error('policy_unavailable');
+      return action === 'lead.read.agency';
+    }
+  ]) {
+    const denied = harness({
+      resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+      authorizeAction,
+      leadRepository: {
+        async getLeadForManager() { throw new Error('lead_repository_must_not_be_called'); }
+      },
+      crmRepository: {
+        async listLeadInteractionsForManager() { throw new Error('activity_repository_must_not_be_called'); }
+      }
+    });
+    const response = await denied.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions` });
+    assert.equal(response.status, 403);
+  }
+  for (const role of ['agent', 'admin', 'unknown']) {
+    const deniedRole = harness({
+      resolvePrincipal: async () => ({ userId: otherId, role, active: true }),
+      authorizeAction: async () => true,
+      leadRepository: { async getLeadForManager() { throw new Error('lead_repository_must_not_be_called'); } },
+      crmRepository: { async listLeadInteractionsForManager() { throw new Error('activity_repository_must_not_be_called'); } }
+    });
+    const response = await deniedRole.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions` });
+    assert.equal(response.status, 403);
+  }
 });
 
 test('lead relations endpoint delegates to role-scoped repository for agents and managers', async () => {
