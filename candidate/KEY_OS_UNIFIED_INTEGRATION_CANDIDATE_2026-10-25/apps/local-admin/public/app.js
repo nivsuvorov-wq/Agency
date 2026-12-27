@@ -272,14 +272,22 @@ function renderBuyerMatchingPanel(lead) {
   const importanceSelect = (key,label,fallback) => '<label class="crm-bm-field"><span>'+label+'</span><select name="importance_'+key+'">'+
     [['required','Обязательно'],['preferred','Желательно'],['informational','Для информации']].map(([value,title])=>'<option value="'+value+'" '+((importance[key]||fallback)===value?'selected':'')+'>'+title+'</option>').join('')+'</select></label>';
   const field = (name,label,value,type='text',attrs='') => '<label class="crm-bm-field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
+  const availabilitySummary = item => {
+    const sourceNames = { manual: 'ручной ввод', nmarket_pro: 'NMarket Pro', developer: 'застройщик', partner: 'партнёр', other: 'другой источник' };
+    const source = item.source_label || sourceNames[item.source_kind] || 'источник не указан';
+    const checkedAt = item.availability_checked_at ? new Date(item.availability_checked_at) : null;
+    const checked = checkedAt && Number.isFinite(checkedAt.getTime()) ? checkedAt.toLocaleString('ru-RU') : 'время проверки не указано';
+    const stateLabel = item.property_availability === 'available' ? 'доступен по данным источника' : item.property_availability === 'unavailable' ? 'недоступен по данным источника' : 'доступность неизвестна';
+    return 'Внешняя доступность: '+stateLabel+' · источник: '+source+' · проверено: '+checked;
+  };
   const shortlist = state.shortlist.map(item =>
-    '<article class="crm-bm-item"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div>'+
+    '<article class="crm-bm-item"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small><small class="crm-bm-availability">'+esc(availabilitySummary(item))+'</small></div>'+
     '<select data-bm-shortlist-status="'+esc(item.id)+'"><option value="proposed" '+(item.status==='proposed'?'selected':'')+'>Предложен</option><option value="presented" '+(item.status==='presented'?'selected':'')+'>Показан</option><option value="interested" '+(item.status==='interested'?'selected':'')+'>Интересен</option><option value="rejected" '+(item.status==='rejected'?'selected':'')+'>Отказ</option><option value="removed" '+(item.status==='removed'?'selected':'')+'>Убрать</option></select></article>'
   ).join('');
   const suggestions = state.suggestions.map(item => {
     const m=item.matchingV2||{}, disposition={qualified:'Подходит',needs_review:'Нужна проверка',near_match:'Есть расхождение'}[m.disposition]||'Нет оценки';
     const criteria=(m.criteria||[]).map(c=>'<li><span>'+esc(c.label)+'</span><strong>'+esc(c.status==='match'?'Совпадает':c.status==='mismatch'?'Не совпадает':c.status==='unsupported'?'Нет данных в каталоге':'Не проверено')+'</strong><small>'+esc(c.explanation)+'</small></li>').join('');
-    return '<article class="crm-bm-suggestion"><div class="crm-bm-suggestion-head"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small></div><span class="crm-bm-disposition">'+esc(disposition)+'</span></div>'+
+    return '<article class="crm-bm-suggestion"><div class="crm-bm-suggestion-head"><div><strong>'+esc(item.project_name||'ЖК')+' · '+esc(item.unit_number||'Объект')+'</strong><small>'+esc(item.developer_name||'Застройщик')+' · '+esc(item.city||'Город не указан')+' · '+esc(item.price==null?'Цена не указана':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB'))+'</small><small class="crm-bm-availability">'+esc(availabilitySummary(item))+'</small></div><span class="crm-bm-disposition">'+esc(disposition)+'</span></div>'+
     '<p class="crm-hint">Покрытие критериев поиска: '+esc(m.coveragePercent??0)+'% · Соответствие предпочтениям: '+esc(m.preferenceScore==null?'—':m.preferenceScore+'%')+' · Уверенность данных: '+esc(m.dataConfidence||'недостаточно')+'</p>'+
     '<p class="crm-hint">Проценты показывают соответствие критериям подбора, а не финансовую готовность или вероятность покупки.</p>'+
     '<details><summary>Почему объект в подборе</summary><ul>'+criteria+'</ul></details><button type="button" class="outline-button" data-bm-add="'+esc(item.id)+'">Добавить в shortlist</button></article>';
@@ -306,7 +314,7 @@ function renderBuyerMatchingPanel(lead) {
     '<button class="primary-button" type="submit">Сохранить требования и пересчитать подбор</button></form>'+
     '<div class="crm-bm-section"><h4>Shortlist · '+state.shortlist.length+'</h4>'+(shortlist||'<p class="crm-empty">В shortlist пока нет объектов.</p>')+'</div>'+
     '<div class="crm-bm-section"><h4>Предложения каталога · '+state.suggestions.length+'</h4>'+(suggestions||'<p class="crm-empty">Нет кандидатов. Заполните требования или проверьте каталог застройщика.</p>')+'</div>'+
-    '<p class="crm-hint">Подбор объяснимый: неизвестные и неподдерживаемые критерии не считаются совпадением. Это рекомендация, не подтверждение доступности квартиры.</p></section>';
+    '<p class="crm-hint">Подбор объяснимый: неизвестные и неподдерживаемые критерии не считаются совпадением. Доступность — внешнее наблюдение на указанное время, не бронь и не резерв.</p></section>';
 }
 async function loadLeadReassignmentPreview(leadId) {
   const state = {
