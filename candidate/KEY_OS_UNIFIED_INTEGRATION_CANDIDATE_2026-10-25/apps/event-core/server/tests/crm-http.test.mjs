@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency', 'contact.read.via_assigned_lead'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -154,13 +154,46 @@ test('manager workload requires both manager actions before returning aggregate 
   assert.equal((await manager.handler({ method: 'POST', url: '/api/crm/workload' })).status, 405);
 });
 
-test('contact detail is delegated to the contact-scoped repository; listing/search remains disabled', async () => {
-  const { handler, calls } = harness();
-  const response = await handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` });
+test('contact detail requires its named D-05 action before scoped repository access; listing/search remains disabled', async () => {
+  const sequence = [];
+  const allowed = harness({
+    authorizeAction: async (p, action, resource) => {
+      sequence.push(['action', p.role, action, resource]);
+      return action === 'contact.read.via_assigned_lead';
+    },
+    contactRepository: {
+      async getContactForAssignedLead(p, id) {
+        sequence.push(['repository', p.userId, id]);
+        return { id, name: 'Client' };
+      }
+    }
+  });
+  const response = await allowed.handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` });
   assert.equal(response.status, 200);
-  assert.deepEqual(calls.at(-1), ['contact-get', agentId, leadId]);
-  assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts' })).status, 404);
-  assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts/not-a-uuid' })).status, 400);
+  assert.deepEqual(sequence, [
+    ['action', 'agent', 'contact.read.via_assigned_lead', { resourceType: 'contact', resourceId: leadId }],
+    ['repository', agentId, leadId]
+  ]);
+
+  for (const authorizeAction of [null, async () => false, async () => { throw new Error('policy_unavailable'); }]) {
+    const denied = harness({
+      authorizeAction,
+      contactRepository: {
+        async getContactForAssignedLead() { throw new Error('repository_must_not_be_called'); }
+      }
+    });
+    assert.equal((await denied.handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` })).status, 403);
+  }
+
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    contactRepository: {
+      async getContactForAssignedLead() { throw new Error('manager_must_not_read_contact'); }
+    }
+  });
+  assert.equal((await manager.handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` })).status, 403);
+  assert.equal((await allowed.handler({ method: 'GET', url: '/api/crm/contacts' })).status, 404);
+  assert.equal((await allowed.handler({ method: 'GET', url: '/api/crm/contacts/not-a-uuid' })).status, 400);
 });
 
 test('status mutation fails closed when host CSRF/Origin guard is not configured or rejects the request', async () => {
