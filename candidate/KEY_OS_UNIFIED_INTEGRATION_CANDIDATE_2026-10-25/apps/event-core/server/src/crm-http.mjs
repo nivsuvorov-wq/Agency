@@ -162,9 +162,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: result });
       }
       const identityReviewList = path === '/api/crm/contact-identity/reviews';
+      const identityMergeList = path === '/api/crm/contact-identity/merge-events';
       const identityMergeMatch = path.match(/^\/api\/crm\/contact-identity\/reviews\/([^/]+)\/merge$/);
       const identityUnmergeMatch = path.match(/^\/api\/crm\/contact-identity\/merge-events\/([^/]+)\/unmerge$/);
-      if (identityReviewList || identityMergeMatch || identityUnmergeMatch) {
+      if (identityReviewList || identityMergeList || identityMergeMatch || identityUnmergeMatch) {
         if (principal.role !== 'manager') return fail(403, 'forbidden');
         let reviewAllowed = false;
         try {
@@ -174,13 +175,15 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!reviewAllowed) return fail(403, 'forbidden');
         if (!contactIdentityReviewRepository) return fail(404, 'not_found');
 
-        if (identityReviewList) {
+        if (identityReviewList || identityMergeList) {
           if (method !== 'GET') return fail(405, 'method_not_allowed');
           const keys = [...url.searchParams.keys()];
           if (keys.some(key => key !== 'limit') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
           const limit = parseLimit(url.searchParams.get('limit'));
           if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
-          const items = await contactIdentityReviewRepository.listOpenCases(principal, { limit });
+          const items = identityReviewList
+            ? await contactIdentityReviewRepository.listOpenCases(principal, { limit })
+            : await contactIdentityReviewRepository.listActiveMerges(principal, { limit });
           return json(200, { items, limit });
         }
 
