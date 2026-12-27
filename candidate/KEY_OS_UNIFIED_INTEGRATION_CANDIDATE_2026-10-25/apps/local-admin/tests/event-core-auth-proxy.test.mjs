@@ -152,6 +152,24 @@ test('CRM mutations require session cookie and in-memory CSRF token', async () =
   assert.deepEqual(JSON.parse(calls[0].options.body), body);
 });
 
+
+test('manager workload summary GET is explicitly allowlisted without query parameters', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ item: { totalLeads: 2, unassignedLeads: 1, inactiveOwnerLeads: 0, openTasksForInactiveOwners: 0, agents: [] } }), { status: 200 });
+  }});
+  const result = await proxy({ method: 'GET', url: '/api/crm/workload', headers: { cookie: sessionCookie } });
+  assert.equal(result.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/workload');
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/workload?limit=10', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/workload', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
+  assert.equal(calls.length, 1, 'unsupported query and methods must not reach Event Core');
+});
+
 test('assignment routes and task routes are allowlisted; unknown CRM paths are not', async () => {
   let calls = 0;
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => { calls += 1; return new Response(JSON.stringify({ item: {} }), { status: 200 }); }});
