@@ -349,6 +349,18 @@ MVP-05 exit checkpoint — 2026-12-27: the required core CRM journeys are now re
 
 
 
+### MVP-06 TASK-FIELD-01 — task title field approval — 2026-12-27
+
+| Field | Current record |
+|---|---|
+| Finding | Current agent task list/detail repository projection still selects and returns free-text `task.title`. Local Admin BFF allowlists `/api/crm/tasks`, `/api/crm/tasks/:id` and `/api/crm/leads/:id/relations` without a field mask; `app.js` renders the title in task cards and lead-relation cards. |
+| Existing privacy policy | D-05 §4's candidate task-read allowlist excludes free-text title and description until PII exposure is reviewed and approved. PR #299 removed `description` from active agent task list/detail projections; it did not remove `title`. |
+| Record scope | D-07 independently limits task rows to the task assignee OR the current owner of the linked lead. The manager lead-relations projection contains no task summaries after PR #293. This row scope does not itself approve free-text title visibility. |
+| Exposure | Both the task assignee and current lead owner can see the title. A title may contain personal/contact information. No owner decision approving this field/scope was found in the current decision register. |
+| State | OPEN / OWNER PRIORITIZATION REQUIRED. No application code, response projection, UI or permission was changed. Do not infer approval from the existence of task creation or task execution. |
+| Decision required | Approve `task.title` for the existing D-07 scope only, or direct that the free-text title be removed/replaced in the API and UI. The decision must explicitly cover visibility to the current lead owner when a different agent is assigned the task. |
+| Relation to active work | This field decision is a separate pilot privacy gate. Continue non-production recovery/operational work from the current MVP-06 next action where independent; do not change task title exposure before owner resolution. |
+
 ## 3C. Historical inventory workstream — paused / superseded
 
 **State:** `PAUSED / NOT CURRENT WORK ORDER`.
