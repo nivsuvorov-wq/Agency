@@ -1,11 +1,11 @@
 # KEY OS — identity, session and trusted-principal contract (D-03 / D-04)
 
-**Status:** OWNER-APPROVED D-03/D-04 DECISIONS / LOGIN+FIRST-LOGIN+AGENT PROVISION+LOGOUT+SESSION RESTORE+CRM SOURCE MOUNTED / HASH-ONLY OPAQUE SESSION + CSRF/ORIGIN / L3 REVIEW PARTIAL / RUNTIME ACCEPTANCE PENDING / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** OWNER-APPROVED D-03/D-04 DECISIONS / LOGIN+FIRST-LOGIN+AGENT PROVISION+LOGOUT+SESSION RESTORE+CRM SOURCE MOUNTED / HASH-ONLY OPAQUE SESSION + CSRF/ORIGIN / BOUNDED L3 SOURCE REVIEW COMPLETE / DYNAMIC ACCEPTANCE PENDING / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-10-31  
 **Scope:** one agency, one legal entity; Event Core is the sole CRM backend/API/persistence owner (D-01). Local Admin is a client only.  
 **Purpose:** define a provider-neutral security contract that can be implemented and tested without prematurely selecting an identity vendor.
 
-> Historical proposal text below preserves the 2026-10-31 starting point. D-03/D-04 are now owner-approved and the active source boundary is recorded in the 2026-12-27 current-main addendum at the end. D-05 remains a separate authorization matrix; no production use is authorized.
+> Historical proposal text below preserves the 2026-10-31 starting point. D-03/D-04 are now owner-approved and the active source boundary is recorded in the 2026-12-28 current-main addendum at the end. D-05 remains a separate authorization matrix; no production use is authorized.
 
 ## 1. Executive decision boundary
 
@@ -336,3 +336,43 @@ The separate 2026-12-24 employee-provisioning/activation gap remains unchanged: 
 
 Continue the role/resource-scope and route-composition review across Event Core HTTP handlers, named-action policy, scoped repositories and Local Admin BFF allowlists. Reuse the D-05/D-07 task visibility correction and the agent task-description minimization change; verify there are no other unused PII/free-text projections or role/route mismatches. Keep offboarding unexposed until separately approved.
 
+
+
+## Current-main L3 role/resource-scope and route-composition review — 2026-12-28
+
+**Reviewed main:** `0ad50c1b504d273ca7e3051ed022b1235e1da54e` (the only later commit from the previously recorded main was the documentation-only Railway account preflight). This is a bounded static source review, not runtime, browser, PostgreSQL or production acceptance.
+
+### Authentication and request integrity
+
+- Revalidated the active Event Core path: `employee-login-runtime.mjs` composes password login, first-login password change, logout, principal resolution, session mutation verification and the first-slice action authorizer; `http-server.mjs` dispatches those handlers and the CRM handler.
+- Session and CSRF secrets are 32-byte random opaque values; only SHA-256 hashes are persisted. The session cookie is host-only, Secure, HttpOnly, Path=/, SameSite=Lax; the CSRF bootstrap cookie is host-only, Secure, Path=/, SameSite=Strict and intentionally readable by the same-origin UI. The UI restores only in-memory CSRF state after the server confirms the session through `GET /api/crm/me`.
+- Each protected request resolves the session and re-reads the active employee row and current role. Unknown/inactive users and unknown roles fail closed. Browser-supplied actor, role or permission values do not construct the principal.
+- Mutations require an exact configured HTTPS Origin, JSON content type and session-bound CSRF hash. Session idle and absolute expiry are independently enforced. Logout revokes only the current session and clears both cookies.
+- Trusted edge mode remains fail-closed: Local Admin binds to loopback, validates the configured edge peer and one canonical forwarded client address, then signs the BFF-to-Event-Core client identity. Event Core accepts that assertion only from its loopback BFF peer. No production edge values or secrets are configured by this review.
+
+### Role, action and record-scope crosswalk
+
+- The current first-slice action policy contains 20 explicit capabilities. Admin and operations are recognized principal roles but receive no routine CRM action grants.
+- Lead collection/detail reads require `lead.read.assigned` for agents or `lead.read.agency` for managers before repository access; repository SQL independently enforces assigned-lead versus agency-wide scope.
+- Buyer Matching GET reuses the same owner-approved lead-read action and retains its independent purchase-lead repository scope. Buyer Matching mutations keep their separate named actions and transactional repository checks.
+- Task list/detail remains agent-only. SQL requires task assignee OR current owner of the linked lead. Manager lead-relations responses contain no task summaries; contact name/phone/email are null for managers. Task `title` is still projected and rendered to the task assignee and current lead owner; **TASK-FIELD-01 remains OPEN for owner decision**. No field visibility was changed.
+- Manager activity read is restricted to the agency-scoped lead and named `lead.activity.read.agency` action. Its projection is structured (event type/title, channel, direction, outcome, task status, time and actor display name); interaction free-text notes are not selected.
+- Contact detail is agent-only and independently scoped to a currently assigned lead. It is not in the Local Admin BFF allowlist; generic contacts list/search is not mounted. Manager contact PII remains unavailable outside the manager-only contact-identity collision-review workflow.
+- Contact identity review/merge/unmerge is manager-only under `contact.identity.review.agency`; transactional repository rules preserve source records and audit history.
+- Catalogue read is agent/manager; management is manager-only. Developer phone/email remain present in catalogue projections for both roles; **FIELD-05 remains an owner policy decision**. This review did not mask or expand those fields.
+- No generic global-search, notification, calendar, finance, deal or employee-deactivation route was inferred from dormant repositories or historical matrices.
+
+### BFF and route-composition reconciliation
+
+- The active Local Admin BFF allowlist was compared with the Local Admin server's forwarding gate and Event Core HTTP dispatch. The mounted auth and CRM routes align for the first-slice surface reviewed. Contact detail is intentionally Event-Core-only and is not forwarded by Local Admin; no generic contacts collection route is exposed.
+- With the Event Core proxy enabled, Local Admin's local-demo API is disabled rather than used as a fallback. The BFF forwards only explicit paths/methods/query keys, passes cookies and CSRF without persisting them, and does not forward browser identity headers.
+- No new role/record-scope bypass or active BFF/Event Core route mismatch was identified in the reviewed source. This is a source finding only; it is not a claim that every route has passed current exact-head HTTP/browser/SQL negative acceptance.
+
+### Lifecycle and acceptance boundary
+
+- Available mounted employee actions remain login, first-login password change, admin agent provisioning, admin temporary-password reissue and logout/session restore.
+- Activation/reset delivery handlers and employee deactivation/offboarding are not mounted in the HTTP/BFF product surface. Repository-level deactivation/revocation code does not make offboarding an available product action. Do not add or expose it without the separately required owner decision.
+- MFA remains deferred for every first-slice role.
+- Existing focused evidence remains as recorded in Release Control (including PR #300 auth/session PostgreSQL and runtime checks, PR #309 Chromium session-restore/logout acceptance, and the later Event Core PostgreSQL checks). No tests or workflows were rerun for this static review; broad L3 regression remains failed on its documented baseline set.
+
+**Disposition:** bounded source review COMPLETE; dynamic/security acceptance NOT RUN by this review. Keep TASK-FIELD-01 and FIELD-05 open. Continue the remaining MVP-06 recovery and operational gates only with approved non-production evidence. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
