@@ -138,8 +138,8 @@ test('contact identity migration backfills canonical points and preserves legacy
   const auditStart = migration.indexOf('CREATE OR REPLACE FUNCTION key_contact_merge_events_append_audit()');
   const auditEnd = migration.indexOf('$;', auditStart) + 3;
   const mergeAudit = migration.slice(auditStart, auditEnd);
-  assert.doesNotMatch(mergeAudit, /NEW\\.(?:phone|email|name)/);
-  assert.match(migration, /match_summary jsonb NOT NULL[\\s\\S]*phoneMatches[\\s\\S]*candidateCount/);
+  assert.doesNotMatch(mergeAudit, /NEW\.(?:phone|email|name)/);
+  assert.match(migration, /match_summary jsonb NOT NULL[\s\S]*phoneMatches[\s\S]*candidateCount/);
   assert.doesNotMatch(migration, /DROP INDEX[^;]*(?:phone_key|email)/i);
   assert.doesNotMatch(migration, /DROP COLUMN[^;]*(?:phone|email)/i);
   assert.doesNotMatch(migration, /DELETE FROM key_contacts|UPDATE key_leads/i);
