@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency', 'task.read.visible'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -103,6 +103,58 @@ test('lead list and detail require role-specific D-05 actions before repository 
     } });
     assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/leads' })).status, 403);
     assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/leads/' + leadId })).status, 403);
+  }
+});
+
+
+test('task list and detail require the agent-only task.read.visible action before scoped repository access', async () => {
+  const sequence = [];
+  const agent = harness({
+    authorizeAction: async (p, action) => {
+      sequence.push(['action', p.role, action]);
+      return action === 'task.read.visible';
+    },
+    taskRepository: {
+      async listAssignedTasks(p, options) { sequence.push(['repository', 'list', p.userId, options]); return [{ id: taskId }]; },
+      async getAssignedTask(p, id) { sequence.push(['repository', 'detail', p.userId, id]); return { id }; }
+    }
+  });
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/tasks?limit=30' })).status, 200);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/tasks/' + taskId })).status, 200);
+  assert.deepEqual(sequence, [
+    ['action', 'agent', 'task.read.visible'],
+    ['repository', 'list', agentId, { limit: 30, before: null }],
+    ['action', 'agent', 'task.read.visible'],
+    ['repository', 'detail', agentId, taskId]
+  ]);
+
+  for (const authorizeAction of [null, async () => false, async () => { throw new Error('policy_unavailable'); }]) {
+    let repositoryCalls = 0;
+    const denied = harness({
+      authorizeAction,
+      taskRepository: {
+        async listAssignedTasks() { repositoryCalls++; throw new Error('must_not_read'); },
+        async getAssignedTask() { repositoryCalls++; throw new Error('must_not_read'); }
+      }
+    });
+    assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/tasks?limit=30' })).status, 403);
+    assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/tasks/' + taskId })).status, 403);
+    assert.equal(repositoryCalls, 0);
+  }
+
+  for (const role of ['manager', 'admin', 'operations', 'unknown']) {
+    let repositoryCalls = 0;
+    const denied = harness({
+      resolvePrincipal: async () => ({ userId: otherId, role, active: true }),
+      authorizeAction: async () => true,
+      taskRepository: {
+        async listAssignedTasks() { repositoryCalls++; throw new Error('must_not_read'); },
+        async getAssignedTask() { repositoryCalls++; throw new Error('must_not_read'); }
+      }
+    });
+    assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/tasks?limit=30' })).status, 403);
+    assert.equal((await denied.handler({ method: 'GET', url: '/api/crm/tasks/' + taskId })).status, 403);
+    assert.equal(repositoryCalls, 0);
   }
 });
 
