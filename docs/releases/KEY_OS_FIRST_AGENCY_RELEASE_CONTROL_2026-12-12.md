@@ -4,11 +4,13 @@
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file alone controls work order, acceptance gates, blockers and release status. `docs/PROJECT_STATE.md` is a compact navigation summary, not a competing plan.
-- **Current workstream:** `MVP-04 — Core buyer workflow` is the sole ACTIVE item. Current main is `a58c95f8f09c8dd9902dd74fd2810964070859a0` (after PR #238). MVP-01–MVP-03 are complete; MVP-03 focused L0–L2 evidence is recorded below.
-- **Latest merges:** PR #235 (MVP-03) merged at `fe4287751e82ba40a59a7daff91689a179d951a9`; PR #236 (catalog/state checkpoint) at `89ac77c7de08721a49ba400858c3cfe6e7b0ddca`; PR #238 (D-11 blocker clarification) at current main `a58c95f8f09c8dd9902dd74fd2810964070859a0`.
-- **MVP-04 candidate:** PR #239 adds schema-only PostgreSQL acceptance for migrations 024–025. It remains OPEN / DRAFT at head `f3087db7f5bd6018c70b1ef251b5ef2dfc47a1bc`; PostgreSQL 16 acceptance and all other tests remain NOT_RUN. Do not merge until the disposable PostgreSQL 16 harness has actually passed on that exact head.
-- **Owner decisions still open:** D-11 property-state semantics (`external_availability` versus a separate lifecycle field); named authorization mapping for Buyer Matching GET; shortlist transition graph. Do not infer or implement any of these policies.
-- **Safety boundary:** no production/shared database, production migrations, deployment, real-client data, manual GitHub Actions dispatch/rerun, prohibited check-run metadata queries, branch deletion or history rewriting.
+- **Current workstream:** `MVP-04 — Core buyer workflow` is the sole ACTIVE item. Current main at candidate creation: `932f7ec6904b72190ccaf3aa123b8f8f7de5ec35` (PR #240 docs reconciliation). MVP-01–MVP-03 are complete.
+- **Latest merges:** PR #235 (MVP-03) at `fe4287751e82ba40a59a7daff91689a179d951a9`; PR #236 at `89ac77c7de08721a49ba400858c3cfe6e7b0ddca`; PR #238 at `a58c95f8f09c8dd9902dd74fd2810964070859a0`; PR #240 (control reconciliation) at `932f7ec6904b72190ccaf3aa123b8f8f7de5ec35`.
+- **D-11:** CLOSED by owner approval on 2026-12-27 for MVP-04. Use `external_availability` solely as an external observation; matching requires last-known `available` plus `availability_checked_at`; expose source and check time; do not add internal lifecycle or imply reservation.
+- **MVP-04 implementation candidate:** PR #241 (OPEN / DRAFT) on branch `fix/mvp04-external-availability-contract-2026-12-27`. It adapts repository eligibility/projections, PostgreSQL fixtures and harness, SQL/JS assertions, and Local Admin display. PR #239 schema-only work is incorporated into #241 and is superseded.
+- **Acceptance:** Node tests, disposable PostgreSQL 16, browser acceptance and GitHub Actions are NOT_RUN for PR #241. Do not merge until the exact-head L0–L2 gates applicable to this slice pass. No production/shared DB, production migrations, deployment or real-client data.
+- **Remaining owner decisions:** Buyer Matching GET named-action mapping and shortlist predecessor-state transition graph. Do not infer or implement these policies.
+- **Safety boundary:** no manual GitHub Actions dispatch/rerun, prohibited check-run metadata queries, branch deletion or history rewriting.
 ---
 
 # KEY OS — Release Control
@@ -327,4 +329,20 @@ A continuation response must resume the single MVP-04 action above; do not reope
 The append-only session checkpoints, completed G-task reports, historical PR/branch inventories and their original evidence are preserved verbatim in [KEY OS Release Control History Archive](archive/KEY_OS_RELEASE_CONTROL_HISTORY_2026-12-26.md).
 
 This archive is for traceability only. It is not a second Release Control and must never be used to select the next task without reconciliation against the current operational snapshot, this ordered backlog and live repository state.
+
+
+
+### MVP-04 D-11 implementation checkpoint — 2026-12-27
+
+| Field | Current record |
+|---|---|
+| Owner decision | **D-11 CLOSED / APPROVED FOR MVP-04.** Use `external_availability` as an external observation only. Suggestions and shortlist eligibility require `available` and non-null `availability_checked_at`. Show `source_label` (fallback `source_kind`) and check timestamp. No freshness TTL is inferred; no internal property lifecycle, reservation or guarantee is introduced. |
+| Source changes | `buyer-matching-repository.mjs` now projects external availability/source/check time for shortlist and suggestions; `suggest`, `addProperty` and `updateItem` use the approved external-observation contract. No `key_properties.status` reference remains in this repository. |
+| Local Admin | Buyer Matching suggestions and shortlist now render the external observation, source and checked timestamp with explicit non-reservation wording. |
+| PostgreSQL fixtures | Corrected the stale metadata migration path from 062 to active 025; fixture rows now populate catalogue `created_by`/`updated_by`, `availability_checked_at` and `price_checked_at`; fixtures verify source/time projection and fail-closed behavior when the observation becomes unavailable. |
+| Schema / harness | Incorporated PR #239 schema assertions into the consolidated candidate, expanded them to migration-023 observation fields and timestamp constraints, and wired both schema and repository SQL/JS parity assertions into the guarded PostgreSQL acceptance harness. |
+| Candidate | PR #241 OPEN / DRAFT; branch `fix/mvp04-external-availability-contract-2026-12-27`; based on main `932f7ec6904b72190ccaf3aa123b8f8f7de5ec35`. PR #239 is superseded by the consolidated candidate and should be closed unmerged after transfer is verified. |
+| Verification | Source read-back and diff inspection only. No Node test, disposable PostgreSQL 16, browser acceptance or GitHub Actions run. Local container has no repository checkout, PostgreSQL client or Docker runtime. All related acceptance remains NOT_RUN. |
+| Remaining blockers | Buyer Matching GET named-action mapping and shortlist predecessor-state graph remain owner-policy gaps. Held-showing positive path remains deferred with calendar; existing fail-closed guard is unchanged. |
+| Next action | Complete the exact-head static review of PR #241, close superseded PR #239 after confirming the schema work is present, and keep #241 Draft until disposable PostgreSQL 16 and focused L0–L2 evidence are produced. |
 
