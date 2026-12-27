@@ -946,6 +946,66 @@ async function assertLeadScopeIsolation() {
     'manager must see the unassigned queue');
   assert.equal((await repository.getLeadForManager(managerPrincipal, unassignedLead)).lead_id, unassignedLead,
     'manager must be able to open an unassigned lead by ID');
+
+  const addWorkloadTask = async ({ linkedLeadId, assignedTo, status = 'open', dueSql }) => {
+    const interaction = await client.query(
+      `INSERT INTO key_interactions
+         (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+       VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+      [contactId, linkedLeadId, managerPrincipal.userId, 'workload-' + randomUUID()]
+    );
+    await client.query(
+      `INSERT INTO key_tasks
+         (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at, status)
+       VALUES ($1,$2,$3,'Workload fixture',$4,$5,${dueSql},$6)`,
+      [contactId, linkedLeadId, interaction.rows[0].id, assignedTo, managerPrincipal.userId, status]
+    );
+  };
+  await addWorkloadTask({ linkedLeadId: leadA, assignedTo: actorA, dueSql: "now() - interval '1 hour'" });
+  await addWorkloadTask({
+    linkedLeadId: leadA, assignedTo: actorA,
+    dueSql: "date_trunc('day', transaction_timestamp()) + interval '1 day' - interval '1 microsecond'"
+  });
+  await addWorkloadTask({ linkedLeadId: leadA, assignedTo: actorA, status: 'completed', dueSql: "now() - interval '2 days'" });
+  await addWorkloadTask({ linkedLeadId: leadB, assignedTo: actorB, dueSql: "now() + interval '1 day'" });
+  await addWorkloadTask({ linkedLeadId: leadB, assignedTo: managerPrincipal.userId, dueSql: "now() + interval '1 day'" });
+  await addWorkloadTask({ linkedLeadId: null, assignedTo: managerPrincipal.userId, dueSql: "now() + interval '1 day'" });
+
+  const workload = await repository.getManagerWorkloadSummary(managerPrincipal);
+  const agentAWorkload = workload.agents.find(agent => agent.id === actorA);
+  const agentBWorkload = workload.agents.find(agent => agent.id === actorB);
+  assert.equal(agentAWorkload.openTasks, 2, 'only linked open tasks assigned to agent A are counted');
+  assert.equal(agentAWorkload.dueTodayTasks, 1, 'today boundary is calculated in the database session timezone');
+  assert.equal(agentBWorkload.openTasks, 1, 'task counts follow the explicit assignee, not lead ownership');
+  const independent = await client.query(
+    `SELECT assigned_to AS agent_id,
+            COUNT(*) FILTER (WHERE status='open')::int AS open_tasks,
+            COUNT(*) FILTER (WHERE status='open' AND due_at < transaction_timestamp())::int AS overdue_tasks,
+            COUNT(*) FILTER (
+              WHERE status='open'
+                AND due_at >= date_trunc('day', transaction_timestamp())
+                AND due_at < date_trunc('day', transaction_timestamp()) + interval '1 day'
+            )::int AS due_today_tasks
+       FROM key_tasks AS t
+       JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id
+      WHERE t.assigned_to = ANY($1::uuid[])
+      GROUP BY assigned_to`,
+    [[actorA, actorB]]
+  );
+  for (const agent of [agentAWorkload, agentBWorkload]) {
+    const direct = independent.rows.find(row => row.agent_id === agent.id);
+    assert.ok(direct, 'independent aggregate must include the fixture agent');
+    assert.equal(agent.openTasks, direct.open_tasks);
+    assert.equal(agent.overdueTasks, direct.overdue_tasks);
+    assert.equal(agent.dueTodayTasks, direct.due_today_tasks);
+  }
+  assert.equal(workload.openTasksForInactiveOwners, 1,
+    'linked open tasks assigned to a non-agent owner are aggregated separately; unlinked tasks are excluded');
+  assert.deepEqual(Object.keys(workload).sort(),
+    ['agents', 'inactiveOwnerLeads', 'openTasksForInactiveOwners', 'totalLeads', 'unassignedLeads']);
+  assert.ok(workload.agents.every(agent =>
+    !Object.hasOwn(agent, 'taskId') && !Object.hasOwn(agent, 'title') && !Object.hasOwn(agent, 'description')),
+  'manager workload must not expose task-level fields');
 }
 
 async function assertTaskStatusAuditAtomicity() {
