@@ -191,3 +191,33 @@ Both processes require `DATABASE_URL` and use the same `PGSSL` behavior as Event
 The worker registry currently contains only `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is a separate periodic routine. It does not register `crm.workflow.trigger.dispatch.v1` or `crm.workflow.execute.v1`. The scheduler only materializes due recurring schedules into queue jobs; it is not the outbox dispatcher or workflow step runner. Both entrypoints log lifecycle/poll events and handle SIGTERM/SIGINT in source, but no health/readiness endpoint, metrics export, alert delivery, process supervisor or accepted deployment manifest is established by this source/document review.
 
 **Disposition:** source entrypoints exist; package scripts are absent; deployment/supervision and operational acceptance remain NOT ESTABLISHED. Do not start these processes against a shared or production database as part of inventory work.
+
+
+## Current-main first-slice runtime bounds and auth/BFF correction — 2026-12-27
+
+**Current source:** `main` at `380b5a6d7bd2bf724d7bc5351c5c574f61b27160`. This addendum supersedes the older positive-integer-only Argon2/rate/session bounds and the 2026-12-24 statement that the BFF auth allowlist exposes login only. It remains a source-derived contract, not a deployment approval or a ready-to-copy environment file.
+
+### Required first-slice auth configuration
+
+The active parser requires all 15 values listed in the 2026-12-24 reconciliation, supplies no security-sensitive defaults and validates:
+
+- `KEY_OS_ALLOWED_ORIGINS`: unique, exact HTTPS origins; no paths or trailing-slash variants.
+- `KEY_OS_ARGON2_MEMORY_COST_KIB`: integer 8–1,048,576 and at least 8 × configured parallelism.
+- `KEY_OS_ARGON2_TIME_COST`: integer 1–10; `KEY_OS_ARGON2_PARALLELISM`: integer 1–16.
+- `KEY_OS_ARGON2_HASH_LENGTH` and `KEY_OS_ARGON2_SALT_LENGTH`: integer 16–128.
+- `KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET`: at least 32 UTF-8 bytes.
+- `KEY_OS_LOGIN_RATE_WINDOW_SECONDS`: 1–86,400; `KEY_OS_LOGIN_RATE_MAX_ATTEMPTS`: 1–1,000; `KEY_OS_LOGIN_RATE_BLOCK_SECONDS`: 1–604,800.
+- `KEY_OS_LOGIN_RATE_RETENTION_SECONDS`: 2–2,592,000 and strictly greater than window + block; `KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE`: 1–10,000.
+- `KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS`: 60–2,592,000; `KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS`: 300–31,536,000; idle timeout must not exceed absolute lifetime.
+- `KEY_OS_LOGIN_MAX_BODY_BYTES`: 256–65,536.
+
+These are validation bounds, not approved operating values. Argon2 parameters, rate thresholds, session lifetimes and HMAC-secret rotation still require target-host benchmarking and owner/operations approval. MFA variables in the historical §2 table are not part of this active 15-variable runtime; MFA is deferred for all first-slice roles.
+
+### Current auth/BFF route and network boundary
+
+- Local Admin's BFF allowlists the active login, first-login, admin provisioning/temporary-password reissue, logout and supported CRM route families. It does not expose MFA, standalone contact list/search or offboarding routes. Cookies/CSRF are forwarded for the allowed routes; browser identity headers are not treated as authority.
+- Local Admin validates the configured Origin for non-GET requests, accepts only loopback peer/host connections and requires a loopback Event Core upstream URL plus an exact configured HTTPS Origin.
+- Event Core defaults `HOST` to `127.0.0.1`, but the `HOST` environment override is not itself constrained to loopback. The exact reverse-proxy/TLS termination, inbound-header stripping and direct-listener reachability must be proven for the selected topology before exposure. No trusted forwarding-header/client-IP resolver exists; the login rate limiter trusts the TCP peer only.
+- The first-slice session/CSRF and logout browser acceptance is now proven on PR #309 exact head `e548f348a7ceff3b68db2b0d9770b56c9f505cf8`, run `52165894521`: Event Core PostgreSQL 16 acceptance PASS on Node 22/24/26; Chromium session restore, CSRF rehydration, logout, both cookie clears, DB revocation and audit PASS. Opaque session resolver and native Argon2id runtime tests also pass on Node 22/24/26.
+
+No production values have been selected or provisioned. No TLS proxy, public Event Core listener, production secret, backup, restore, DNS or failover configuration is accepted by this document. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
