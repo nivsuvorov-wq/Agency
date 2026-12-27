@@ -155,6 +155,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
   const managerSession = await login('manager.one');
   const created = await request(managerSession, '/api/crm/leads', 'POST', {
     requestId: 'acceptance-lead-001',
+    requestType: 'purchase',
     contact: { name: 'Synthetic client', phone: '+70000000000', email: 'synthetic@example.test' },
     source: 'acceptance', channel: 'website', interest: 'Synthetic property inquiry', status: 'new'
   });
