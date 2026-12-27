@@ -65,7 +65,7 @@ export function createTrustedEdgeClientAddressResolver({ publicOrigin, trustedPr
     const prefix = Number(parts[1]);
     const family = address ? isIP(address) : 0;
     if (!family || !/^\d+$/.test(parts[1]) || !Number.isInteger(prefix) ||
-        prefix < (family === 4 ? 16 : 32) || prefix > (family === 4 ? 32 : 128)) {
+        prefix < (family === 4 ? 24 : 64) || prefix > (family === 4 ? 32 : 128)) {
       throw new TypeError('trusted_edge_cidrs_invalid');
     }
     blockList.addSubnet(address, prefix, family === 4 ? 'ipv4' : 'ipv6');
