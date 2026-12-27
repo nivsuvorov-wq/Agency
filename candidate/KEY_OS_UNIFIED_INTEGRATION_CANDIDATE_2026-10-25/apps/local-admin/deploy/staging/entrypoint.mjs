@@ -129,6 +129,8 @@ async function shutdown(exitCode = 0) {
 
 async function main() {
   const allowedEmails = parseAllowedEmails(process.env.KEY_STAGING_ALLOWED_EMAILS);
+  // Validate all static credentials, database classification and Event Core policy before opening any public tunnel.
+  buildStagingEnvironments(process.env, 'https://preflight.trycloudflare.com');
   const tunnelProcessEnv = {
     PATH: process.env.PATH || '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
     HOME: process.env.HOME || '/home/node',
