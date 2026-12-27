@@ -44,7 +44,7 @@ export function createLeadRelationsScopeRepository(pool) {
            ON email_points.contact_id=roots.root_id AND email_points.kind='email'
          WHERE l.lead_id = $1::uuid ${leadScope}
          LIMIT 1`,
-        values
+        contactValues
       );
       const interactionQuery = pool.query(
         `SELECT i.id, i.channel, i.direction, i.outcome, i.notes,
