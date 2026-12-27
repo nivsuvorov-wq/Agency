@@ -1462,7 +1462,7 @@ async function assertCrmInteractionTaskAtomicity() {
   const managerRelations = await repository.listLeadRelations(managerPrincipal, leadId);
   assert.equal(managerRelations.contact_id, contactId);
   assert.equal(managerRelations.contact_name, null, 'manager relation view must not expose contact PII');
-  assert.equal(managerRelations.tasks.length, 1);
+  assert.deepEqual(managerRelations.tasks, [], 'manager lead visibility must not grant task visibility under D-05');
   const agentRelations = await repository.listLeadRelations({ userId: actorId, role: 'agent', active: true }, leadId);
   assert.equal(agentRelations.contact_name, 'CRM Slice Contact');
   assert.equal(agentRelations.tasks.length, 1, 'agent sees tasks assigned to that agent');
