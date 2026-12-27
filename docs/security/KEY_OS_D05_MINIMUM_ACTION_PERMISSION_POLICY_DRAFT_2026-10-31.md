@@ -165,6 +165,7 @@ This section supersedes conflicting proposed/open labels in the earlier draft. I
 
 ### Approved first-slice mutation capabilities
 - `interaction.record_and_followup`: agent only, on a lead currently assigned to the trusted actor; follow-up task assigned to that actor only. Repository must lock/revalidate current lead ownership in the same transaction before contact access or any interaction/task/audit write.
+The former unapproved `interaction.read.agency` label is superseded; no compatibility alias is retained.
 - `lead.activity.read.agency`: manager-only, read-only activity projection for any lead in the agency. It exposes interaction channel/direction/outcome and only the allowlisted audit event metadata for `lead.assigned`, `lead.reassigned`, `interaction.recorded`, `task.created` and `task.status_changed`. It excludes free-text notes, contact PII, task titles/descriptions and audit before/after JSON. The repository scopes by lead and allowlisted event family; no mutation permission follows from this read capability.
 - `task.status.complete`: current task assignee only, from `open` to `completed`.
 - `task.status.cancel`: current task assignee only, from `open` to `cancelled`.
