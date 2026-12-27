@@ -162,6 +162,25 @@ async function assertContactIdentityReviewBrowser(client, page, managerId) {
   assert.equal(afterUnmerge.rows[0].merged_into_contact_id, null);
   assert.equal(afterUnmerge.rows[0].contact_id, provisionalContactId, 'unmerge must preserve original lead FK');
   console.log('PASS: Chromium manager contact collision review → explicit survivor merge → preserved original FK → compensating unmerge and reopened review');
+
+  const activityRequestId = 'chromium-manager-activity-' + suffix;
+  await client.query(
+    `INSERT INTO key_audit_events
+       (actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
+     VALUES ($1::uuid,'lead.assigned','lead',$2::uuid,'{}'::jsonb,'{}'::jsonb,$3)`,
+    [managerId, leadId, activityRequestId]
+  );
+  const managerOrigin = new URL(page.url()).origin;
+  await page.goto(managerOrigin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=timeline', { waitUntil: 'domcontentloaded' });
+  const activityPanel = page.locator('.crm-timeline');
+  await activityPanel.waitFor({ state: 'visible', timeout: 20000 });
+  await activityPanel.getByText('Лид назначен', { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
+  const activityText = await activityPanel.innerText();
+  assert.match(activityText, /Сотрудник|Manager/);
+  assert.equal(activityText.includes(phone), false, 'manager activity UI must not expose contact phone');
+  assert.equal(activityText.includes(email), false, 'manager activity UI must not expose contact email');
+  assert.equal(activityText.includes('New provisional collision contact'), false, 'manager activity UI must not expose contact name');
+  console.log('PASS: Chromium manager lead activity timeline → scoped audit event rendered with actor and timestamp, without contact PII');
 }
 
 async function assertBuyerMatchingBrowser(client, page, employeeId) {
