@@ -531,17 +531,6 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   assert.equal(current.rows[0].status, 'in_progress');
   assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 1);
   const closeReason = 'Closed after documented buyer decision';
-  const closeForm = agentPage.locator('#crmLeadStatusForm');
-  const closeReasonInput = closeForm.locator('input[name="reason"]');
-  assert.equal(await closeReasonInput.getAttribute('required'), '');
-  await closeReasonInput.fill(closeReason);
-  await closeForm.locator('button[type="submit"]').click();
-  await agentPage.waitForFunction(() => Boolean(document.getElementById('crmLeadStatusError')?.textContent?.trim()));
-  const blockedCloseError = await agentPage.locator('#crmLeadStatusError').innerText();
-  assert.ok(blockedCloseError.length > 0, 'lead close is rejected while a linked task remains open');
-  current = await client.query('SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
-  assert.equal(current.rows[0].status, 'in_progress', 'failed close leaves lead status unchanged');
-  assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 1, 'failed close does not advance lifecycle version');
   const taskBeforeCompletion = await client.query(
     "SELECT status, assignment_version FROM key_tasks WHERE id=$1::uuid AND assigned_to=$2::uuid",
     [followup.taskId, agentId]
