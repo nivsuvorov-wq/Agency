@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFirstSliceRuntimeConfig, resolveSocketClientKey } from '../src/first-slice-runtime-config.mjs';
+import { readFirstSliceRuntimeConfig, resolveSocketClientKey, createBffClientKeyResolver } from '../src/first-slice-runtime-config.mjs';
 
 const validEnv = () => ({
   KEY_OS_ALLOWED_ORIGINS: 'https://crm.example.test',
@@ -85,4 +85,43 @@ test('trusted login client key uses socket peer address and ignores forwarding h
   await assert.rejects(resolveSocketClientKey({
     headers: { 'x-forwarded-for': '203.0.113.99' }
   }), /trusted_socket_peer_address_required/);
+});
+
+test('BFF client identity signature is accepted only from loopback and is request-bound', async () => {
+  const { createHmac } = await import('node:crypto');
+  const secret = 'bff-client-identity-test-secret-at-least-32-bytes';
+  const now = 1766865600000;
+  const timestamp = String(Math.floor(now / 1000));
+  const request = {
+    remoteAddress: '127.0.0.1',
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: { 'x-key-os-client-address': '203.0.113.9', 'x-key-os-client-timestamp': timestamp }
+  };
+  const canonical = ['key-os-client-identity-v1', timestamp, 'POST', request.url, '203.0.113.9'].join('\n');
+  request.headers['x-key-os-client-signature'] = createHmac('sha256', secret).update(canonical).digest('hex');
+  const resolve = createBffClientKeyResolver({ secret, now: () => now });
+  assert.equal(await resolve(request), '203.0.113.9');
+  await assert.rejects(resolve({ ...request, remoteAddress: '198.51.100.10' }), /peer_rejected/);
+  await assert.rejects(resolve({ ...request, url: '/api/auth/employees' }), /signature_invalid/);
+  await assert.rejects(resolve({ ...request, headers: { ...request.headers, 'x-key-os-client-timestamp': String(Number(timestamp) - 60) } }), /expired/);
+});
+
+test('partial or unsigned client identity metadata cannot override the socket peer', async () => {
+  const resolve = createBffClientKeyResolver({ secret: 'bff-client-identity-test-secret-at-least-32-bytes' });
+  await assert.rejects(resolve({
+    remoteAddress: '127.0.0.1',
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: { 'x-key-os-client-address': '203.0.113.9' }
+  }), /invalid/);
+  assert.equal(await resolve({ remoteAddress: '127.0.0.1', headers: {} }), '127.0.0.1');
+});
+
+test('when BFF identity is configured, unsigned requests are accepted only from loopback', async () => {
+  const resolve = createBffClientKeyResolver({
+    secret: 'bff-client-identity-test-secret-at-least-32-bytes'
+  });
+  assert.equal(await resolve({ remoteAddress: '127.0.0.1', headers: {} }), '127.0.0.1');
+  await assert.rejects(resolve({ remoteAddress: '198.51.100.10', headers: {} }), /peer_rejected/);
 });

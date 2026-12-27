@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
+import { createHmac } from 'node:crypto';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let appProcess;
@@ -148,5 +149,87 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     }
     if (upstream) await new Promise(resolve => upstream.close(resolve));
     if (temp) await rm(temp, { recursive: true, force: true });
+  }
+});
+
+
+test('edge mode accepts only the configured proxy host and signs the single forwarded client IP', async () => {
+  const edgeTemp = await mkdtemp(path.join(os.tmpdir(), 'key-os-edge-proxy-'));
+  const secret = 'edge-bff-client-identity-secret-at-least-32-bytes';
+  const upstreamRequests = [];
+  const edgeUpstream = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    upstreamRequests.push({ method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(chunks).toString('utf8') });
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true }));
+  });
+  const upstreamPort = await listen(edgeUpstream);
+  const reservation = http.createServer();
+  const appPort = await listen(reservation);
+  await new Promise(resolve => reservation.close(resolve));
+  const publicOrigin = 'https://127.0.0.1:' + appPort;
+  const edgeApp = spawn(process.execPath, [path.join(root, 'src', 'server.mjs')], {
+    cwd: root,
+    env: {
+      ...process.env,
+      HOST: '127.0.0.1',
+      PORT: String(appPort),
+      KEY_EVENT_CORE_URL: 'http://127.0.0.1:' + upstreamPort,
+      KEY_EVENT_CORE_ORIGIN: publicOrigin,
+      KEY_LOCAL_ADMIN_PUBLIC_ORIGIN: publicOrigin,
+      KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS: '127.0.0.1/32',
+      KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET: secret
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let stderr = '';
+  edgeApp.stderr.on('data', chunk => { stderr += chunk.toString(); });
+  const url = 'http://127.0.0.1:' + appPort;
+  const ingressHeaders = { host: '127.0.0.1:' + appPort, 'x-forwarded-for': '203.0.113.9' };
+  try {
+    let ready = false;
+    for (let i = 0; i < 100; i++) {
+      try {
+        const response = await fetch(url + '/api/runtime', { headers: ingressHeaders });
+        if (response.ok) { ready = true; break; }
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.equal(ready, true, stderr);
+    const wrongOrigin = await fetch(url + '/api/runtime', { headers: { ...ingressHeaders, origin: 'https://attacker.example' } });
+    assert.equal(wrongOrigin.status, 403);
+    const chainedAddress = await fetch(url + '/api/runtime', { headers: { ...ingressHeaders, 'x-forwarded-for': '203.0.113.9, 198.51.100.4' } });
+    assert.equal(chainedAddress.status, 403);
+    const login = await fetch(url + '/api/auth/login', {
+      method: 'POST',
+      headers: { ...ingressHeaders, origin: publicOrigin, 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'agent.test', password: 'synthetic-password' })
+    });
+    assert.equal(login.status, 200);
+    assert.equal(upstreamRequests.length, 1);
+    const forwarded = upstreamRequests[0].headers;
+    assert.equal(forwarded['x-key-os-client-address'], '203.0.113.9');
+    const canonical = [
+      'key-os-client-identity-v1',
+      forwarded['x-key-os-client-timestamp'],
+      'POST',
+      '/api/auth/login',
+      '203.0.113.9'
+    ].join('\n');
+    assert.equal(
+      forwarded['x-key-os-client-signature'],
+      createHmac('sha256', secret).update(canonical, 'utf8').digest('hex')
+    );
+    assert.equal(forwarded['x-forwarded-for'], undefined, 'raw forwarding headers must not cross the BFF boundary');
+  } catch (error) {
+    throw new Error(stderr ? error.message + '\n' + stderr : error.message);
+  } finally {
+    if (edgeApp && edgeApp.exitCode === null) {
+      edgeApp.kill('SIGTERM');
+      await Promise.race([once(edgeApp, 'exit'), new Promise(resolve => setTimeout(resolve, 1000))]);
+    }
+    await new Promise(resolve => edgeUpstream.close(resolve));
+    await rm(edgeTemp, { recursive: true, force: true });
   }
 });

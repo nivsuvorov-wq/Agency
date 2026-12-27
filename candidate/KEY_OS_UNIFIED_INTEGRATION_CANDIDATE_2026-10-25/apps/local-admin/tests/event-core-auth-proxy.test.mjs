@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEventCoreAuthProxy } from '../src/event-core-auth-proxy.mjs';
+import { createEventCoreAuthProxy, createTrustedEdgeClientAddressResolver } from '../src/event-core-auth-proxy.mjs';
+import { createHmac } from 'node:crypto';
 
 const config = { eventCoreUrl: 'http://127.0.0.1:8787', eventCoreOrigin: 'https://crm.local' };
 const sessionCookie = '__Host-key_os_session=' + 'S'.repeat(43);
@@ -334,4 +335,59 @@ test('contact identity review routes are narrowly allowlisted and mutation route
   assert.equal((await proxy({ method: 'POST', url: unmergePath, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { requestId: body.requestId } })).status, 200);
   assert.equal(calls.length, 4);
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/contact-identity/reviews/unknown', headers: { cookie: sessionCookie } })).status, 404);
+});
+
+
+test('trusted edge resolver accepts one canonical client IP only from configured proxy peers', () => {
+  const resolve = createTrustedEdgeClientAddressResolver({
+    publicOrigin: 'https://crm.example.test',
+    trustedProxyCidrs: '127.0.0.1/32'
+  });
+  const request = {
+    socket: { remoteAddress: '127.0.0.1' },
+    rawHeaders: ['x-forwarded-for', '203.0.113.9'],
+    headers: { 'x-forwarded-for': '203.0.113.9' }
+  };
+  assert.equal(resolve(request), '203.0.113.9');
+  assert.throws(() => resolve({ ...request, socket: { remoteAddress: '198.51.100.4' } }), /untrusted_edge_peer/);
+  assert.throws(() => resolve({ ...request, headers: { 'x-forwarded-for': '203.0.113.9, 198.51.100.4' } }), /forwarded_client_address_invalid/);
+  assert.throws(() => resolve({ ...request, rawHeaders: ['x-forwarded-for', '203.0.113.9', 'x-forwarded-for', '198.51.100.4'] }), /forwarded_client_address_ambiguous/);
+  for (const trustedProxyCidrs of ['0.0.0.0/0', '10.0.0.0/16', 'fd00::/48']) {
+    assert.throws(() => createTrustedEdgeClientAddressResolver({
+      publicOrigin: 'https://crm.example.test',
+      trustedProxyCidrs
+    }), /trusted_edge_cidrs_invalid/);
+  }
+});
+
+test('BFF signs the trusted edge client address for rate-limited authentication requests', async () => {
+  const secret = 'bff-client-identity-test-secret-at-least-32-bytes';
+  let captured;
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    clientIdentitySecret: secret,
+    fetchImpl: async (url, options) => {
+      captured = { url: String(url), options };
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+  });
+  const result = await proxy({
+    method: 'POST',
+    url: '/api/auth/login',
+    trustedClientKey: '203.0.113.9',
+    body: { username: 'agent.test', password: 'test-password' }
+  });
+  assert.equal(result.status, 200);
+  const headers = captured.options.headers;
+  assert.equal(headers['x-key-os-client-address'], '203.0.113.9');
+  assert.match(headers['x-key-os-client-timestamp'], /^\d{10}$/);
+  const canonical = [
+    'key-os-client-identity-v1',
+    headers['x-key-os-client-timestamp'],
+    'POST',
+    '/api/auth/login',
+    '203.0.113.9'
+  ].join('\n');
+  const expected = createHmac('sha256', secret).update(canonical, 'utf8').digest('hex');
+  assert.equal(headers['x-key-os-client-signature'], expected);
 });

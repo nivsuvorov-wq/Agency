@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { LocalJsonRepository } from './repositories/local-json-repository.mjs';
 import { KeyOsService } from './application/key-os-service.mjs';
 import { parseListOptions } from './application/list-pagination.mjs';
-import { createEventCoreAuthProxy } from './event-core-auth-proxy.mjs';
+import { createEventCoreAuthProxy, createTrustedEdgeClientAddressResolver } from './event-core-auth-proxy.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -18,10 +18,34 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT m
 const hasEventCoreUrl = Boolean(process.env.KEY_EVENT_CORE_URL);
 const hasEventCoreOrigin = Boolean(process.env.KEY_EVENT_CORE_ORIGIN);
 if (hasEventCoreUrl !== hasEventCoreOrigin) throw new Error('Set both KEY_EVENT_CORE_URL and KEY_EVENT_CORE_ORIGIN, or neither.');
+const edgeConfigPresent = Boolean(process.env.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN || process.env.KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS);
+if (Boolean(process.env.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN) !== Boolean(process.env.KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS)) {
+  throw new Error('Set both KEY_LOCAL_ADMIN_PUBLIC_ORIGIN and KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS for edge mode.');
+}
+const publicOrigin = process.env.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN || null;
+if (edgeConfigPresent && process.env.KEY_EVENT_CORE_ORIGIN !== publicOrigin) {
+  throw new Error('Edge mode requires KEY_EVENT_CORE_ORIGIN to equal KEY_LOCAL_ADMIN_PUBLIC_ORIGIN.');
+}
+const resolveEdgeClientAddress = edgeConfigPresent
+  ? createTrustedEdgeClientAddressResolver({
+      publicOrigin,
+      trustedProxyCidrs: process.env.KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS
+    })
+  : null;
+if (edgeConfigPresent && (!process.env.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET ||
+    Buffer.byteLength(process.env.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET, 'utf8') < 32)) {
+  throw new Error('Edge mode requires KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET with at least 32 bytes.');
+}
 const eventCoreAuthProxy = hasEventCoreUrl ? createEventCoreAuthProxy({
   eventCoreUrl: process.env.KEY_EVENT_CORE_URL,
-  eventCoreOrigin: process.env.KEY_EVENT_CORE_ORIGIN
+  eventCoreOrigin: process.env.KEY_EVENT_CORE_ORIGIN,
+  ...(process.env.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET
+    ? { clientIdentitySecret: process.env.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET }
+    : {})
 }) : null;
+if (edgeConfigPresent && !eventCoreAuthProxy) {
+  throw new Error('Edge mode requires the Event Core authentication proxy.');
+}
 
 let service = null;
 if (!eventCoreAuthProxy) {
@@ -52,11 +76,17 @@ async function readJson(req, max = 64 * 1024) {
   return parsed;
 }
 
-function isLocalRequest(req, url) {
+function resolveIncomingClientAddress(req, url) {
+  if (resolveEdgeClientAddress) {
+    if (url.host.toLowerCase() !== new URL(publicOrigin).host.toLowerCase()) return null;
+    try { return resolveEdgeClientAddress(req); } catch { return null; }
+  }
   const hostname = url.hostname.toLowerCase();
-  if (!allowedHosts.has(hostname)) return false;
+  if (!allowedHosts.has(hostname)) return null;
   const remote = req.socket.remoteAddress || '';
-  return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1'
+    ? remote
+    : null;
 }
 async function api(req, res, url) {
   const method = req.method || 'GET';
@@ -106,14 +136,15 @@ const server = http.createServer(async (req, res) => {
   try {
     const hostHeader = String(req.headers.host || '');
     const url = new URL(req.url || '/', `http://${hostHeader || '127.0.0.1'}`);
-    if (!isLocalRequest(req, url)) return send(res, 403, { error: 'local_only' });
+    const trustedClientKey = resolveIncomingClientAddress(req, url);
+    if (!trustedClientKey) return send(res, 403, { error: 'local_only' });
     if (req.headers.origin) {
       let origin;
       try { origin = new URL(req.headers.origin); }
       catch { return send(res, 403, { error: 'origin_not_allowed' }); }
       const trustedProxyOrigin = eventCoreAuthProxy &&
         origin.protocol === 'https:' &&
-        origin.origin === process.env.KEY_EVENT_CORE_ORIGIN &&
+        origin.origin === (publicOrigin || process.env.KEY_EVENT_CORE_ORIGIN) &&
         origin.pathname === '/' && !origin.search && !origin.hash &&
         !origin.username && !origin.password;
       const localSameOrigin = !eventCoreAuthProxy &&
@@ -138,6 +169,7 @@ const server = http.createServer(async (req, res) => {
           method,
           url: url.pathname + url.search,
           headers: req.headers,
+          trustedClientKey,
           ...(body !== undefined ? { body } : {})
         });
         return send(res, result.status, result.body, result.headers);

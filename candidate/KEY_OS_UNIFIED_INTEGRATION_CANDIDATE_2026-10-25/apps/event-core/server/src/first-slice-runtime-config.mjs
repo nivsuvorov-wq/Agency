@@ -1,3 +1,6 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
+
 const REQUIRED = [
   'KEY_OS_ALLOWED_ORIGINS',
   'KEY_OS_ARGON2_MEMORY_COST_KIB',
@@ -115,4 +118,50 @@ export async function resolveSocketClientKey(request) {
     throw new TypeError('trusted_socket_peer_address_required');
   }
   return address;
+}
+
+/**
+ * Verifies the Local Admin BFF's request-bound client-address assertion.
+ * Unsigned requests retain the direct socket peer key for loopback development.
+ * Any partial/invalid assertion fails closed; only the local BFF peer is accepted.
+ */
+export function createBffClientKeyResolver({ secret, now = () => Date.now() } = {}) {
+  if (secret !== undefined && (typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32)) {
+    throw new TypeError('bff_client_identity_secret_min_32_bytes_required');
+  }
+  return async function resolveBffClientKey(request = {}) {
+    const headers = request.headers || {};
+    const address = headers['x-key-os-client-address'];
+    const timestamp = headers['x-key-os-client-timestamp'];
+    const signature = headers['x-key-os-client-signature'];
+    const supplied = [address, timestamp, signature].some(value => value !== undefined);
+    const peer = request.remoteAddress;
+    if (!supplied) {
+      if (secret && !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer)) {
+        throw new TypeError('bff_client_identity_peer_rejected');
+      }
+      return resolveSocketClientKey(request);
+    }
+    if (!secret || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer)) {
+      throw new TypeError('bff_client_identity_peer_rejected');
+    }
+    if (typeof address !== 'string' || isIP(address) === 0 ||
+        typeof timestamp !== 'string' || !/^\d{10}$/.test(timestamp) ||
+        typeof signature !== 'string' || !/^[a-f0-9]{64}$/.test(signature)) {
+      throw new TypeError('bff_client_identity_invalid');
+    }
+    const age = Math.abs(Math.floor(now() / 1000) - Number(timestamp));
+    if (age > 30) throw new TypeError('bff_client_identity_expired');
+    if (typeof request.method !== 'string' || typeof request.url !== 'string' ||
+        !request.url.startsWith('/') || request.url.includes('#')) {
+      throw new TypeError('bff_client_identity_request_invalid');
+    }
+    const canonical = ['key-os-client-identity-v1', timestamp, request.method.toUpperCase(), request.url, address].join('\n');
+    const expected = createHmac('sha256', secret).update(canonical, 'utf8').digest();
+    const actual = Buffer.from(signature, 'hex');
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+      throw new TypeError('bff_client_identity_signature_invalid');
+    }
+    return address;
+  };
 }
