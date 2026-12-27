@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (PR #241 merged at `f3e8090da03be7ec255e8303bdf4d5880facde9d`; MVP-04 Buyer Matching focused PostgreSQL 16 + Chromium journey PASS; MVP-05 is the sole ACTIVE item). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (MVP-04 Buyer Matching focused PostgreSQL 16 + Chromium journey PASS at `f3e8090da03be7ec255e8303bdf4d5880facde9d`; MVP-05 sole ACTIVE item; current-main baseline for manager-activity candidate `596bdb729f09ba346de5d24e69484b5b19c48f32`). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
@@ -53,6 +53,8 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 - **MVP-04 boundaries:** external availability is an observation, not a reservation. Agent/manager GET actions are `lead.read.assigned` / `lead.read.agency`, with repository scope independently enforced. Showing/feedback lifecycle, complete shortlist predecessor-state graph and append-only feedback history remain unapproved/unaccepted. Broad legacy Source Tree and Local Admin PostgreSQL suites remain failed and visible; focused slice PASS does not mean full regression or production readiness.
 - **PR #239:** CLOSED / UNMERGED; superseded by PR #241.
 - **Migration boundary:** migrations may be exercised only in isolated disposable test databases for the active slice. No production/shared database migration, deployment or real client data.
+
+- **MVP-05 implementation candidate:** `feat/mvp05-manager-activity-read-2026-12-27` implements the owner-approved `lead.activity.read.agency` action and a manager-safe allowlisted activity projection. Source/tests/docs are committed on the candidate branch; no Node tests, PostgreSQL acceptance or browser acceptance have been run. Keep the PR unmerged until exact-head evidence passes.
 - **MVP-05 selected vertical:** manager assigns/reassigns a purchase lead → assigned agent reads and updates it within role/resource scope → agent records an interaction and creates a follow-up task → manager verifies outcome and minimal audit evidence. The owner-approved manager read action is `lead.activity.read.agency`; it is read-only and excludes free-text notes, contact PII, task titles/descriptions and raw audit payloads. Contact identity convergence (Issue #33) is not the active vertical; retain its existing findings without expanding this slice.
 - **Current blocker:** owner policy decisions for versioned phone/email normalization, reviewer role/action and PII minimization/retention, and whether explicit merge/unmerge is in this MVP or a later separately gated operation. Existing indexes remain intact until replacement/backfill/cutover/rollback acceptance passes. Continue only non-policy source characterization until these decisions are approved; then implement and test the shared provider/manual intake path with synthetic data and disposable PostgreSQL 16.
 - **QA support:** PR #223 remains a separate QA/CI support candidate. Do not weaken inherited tests to make unrelated legacy workflows green.
