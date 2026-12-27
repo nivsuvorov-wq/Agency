@@ -889,6 +889,31 @@ test('manager-only lead interaction timeline checks named permission and lead sc
   ]);
 });
 
+test('manager activity read fails closed before lead or activity repository access', async () => {
+  for (const authorizeAction of [
+    null,
+    async (_principal, action) => action === 'lead.read.agency',
+    async (_principal, action) => action === 'lead.read.agency' || action === 'interaction.read.agency',
+    async (_principal, action) => {
+      if (action === 'lead.activity.read.agency') throw new Error('policy_unavailable');
+      return action === 'lead.read.agency';
+    }
+  ]) {
+    const denied = harness({
+      resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+      authorizeAction,
+      leadRepository: {
+        async getLeadForManager() { throw new Error('lead_repository_must_not_be_called'); }
+      },
+      crmRepository: {
+        async listLeadInteractionsForManager() { throw new Error('activity_repository_must_not_be_called'); }
+      }
+    });
+    const response = await denied.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions` });
+    assert.equal(response.status, 403);
+  }
+});
+
 test('lead relations endpoint delegates to role-scoped repository for agents and managers', async () => {
   const agent = harness({
     crmRepository: {
