@@ -124,3 +124,12 @@ test('shortlist presented status requires a linked completed showing with held a
   assert.ok(repositorySource.includes('shortlist_item_not_presented_at_held_showing'));
   assert.ok(repositorySource.includes('FOR SHARE OF e'));
 });
+
+
+test('Buyer Matching property eligibility uses sourced external availability and exposes provenance', () => {
+  assert.match(repositorySource, /p\.external_availability='available'/);
+  assert.doesNotMatch(repositorySource, /p\.status/);
+  assert.match(repositorySource, /p\.source_kind/);
+  assert.match(repositorySource, /p\.source_label/);
+  assert.match(repositorySource, /p\.availability_checked_at/);
+});
