@@ -9,7 +9,8 @@ import {
 const secret = 's'.repeat(48);
 const validEnv = () => ({
   KEY_STAGING_DATA_CLASSIFICATION: 'synthetic',
-  DATABASE_URL: 'postgresql://staging:secret@postgres.railway.internal:5432/keyos',
+  DATABASE_URL: 'postgresql://staging:secret@postgres.railway.internal:5432/keyos_staging',
+  KEY_STAGING_DATABASE_NAME: 'keyos_staging',
   FORM_WEBHOOK_SECRET: 'f'.repeat(40),
   INTERNAL_API_TOKEN: 'i'.repeat(40),
   KEY_OS_BFF_CLIENT_IDENTITY_SECRET: secret,
@@ -69,7 +70,7 @@ test('runtime fails closed for non-synthetic data, public database, mismatched s
   const wrongData = validEnv(); wrongData.KEY_STAGING_DATA_CLASSIFICATION = 'production';
   assert.throws(() => buildStagingEnvironments(wrongData, origin), /staging_synthetic_data_only/);
   const publicDb = validEnv(); publicDb.DATABASE_URL = 'postgresql://user:secret@db.example.com:5432/keyos';
-  assert.throws(() => buildStagingEnvironments(publicDb, origin), /staging_database_must_use_railway_private_network/);
+  assert.throws(() => buildStagingEnvironments(publicDb, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const mismatch = validEnv(); mismatch.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET = 'x'.repeat(48);
   assert.throws(() => buildStagingEnvironments(mismatch, origin), /staging_bff_identity_secrets_must_match_and_be_32_bytes/);
   const staleOrigin = validEnv(); staleOrigin.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN = 'https://old.trycloudflare.com';
