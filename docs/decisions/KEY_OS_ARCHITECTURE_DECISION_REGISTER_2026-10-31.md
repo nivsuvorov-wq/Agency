@@ -17,7 +17,7 @@
 | D-06 | Lead assignment lifecycle | PARTIALLY OWNER-DECIDED | Manager assigns/reassigns; initial reason optional, reassignment reason mandatory; same-agent no-op; atomic current state/history/audit | Lead routing |
 | D-07 | Task assignee, visibility and reassignment handoff | OWNER-DECIDED | Independent task assignee; task visible to assignee OR current lead owner; manager chooses each open task recipient during lead reassignment | Task schema/API |
 | D-08 | Contact identity and deduplication | PARTIALLY OWNER-DECIDED | Shared contact across leads/agents; normalized phone/email collision warns for manual review; merge manual only, never automatic | Contacts/PII |
-| D-09 | Activity, external events and audit | OPEN | Three separate contracts with different retention and permissions | History/integrations |
+| D-09 | Activity, external events and audit | PARTIALLY OWNER-DECIDED (2026-12-27) | Manager read-only lead activity projection approved; external-event and broader activity/audit retention contracts remain open | History/integrations |
 | D-10 | Audit immutability and retention | OPEN | Separate DB owner/migration role; app role append-only; allowlisted payloads and tested backup/retention | Sensitive writes |
 | D-11 | Developer/development/property catalog | CLOSED — OWNER DECISION 2026-12-27 (MVP-04) | Use `external_availability` only as an externally sourced observation; matching requires last-known `available` plus check timestamp; expose source/time; no internal property lifecycle or booking guarantee | Buyer Matching / catalogue |
 | D-12 | Voice transcription boundary | OPEN | Service token or explicitly trusted private proxy; no proxy-header trust until network/CSRF guard is proven | Voice feature |
@@ -150,6 +150,18 @@ Audit payloads should be allowlisted, not full-row snapshots by default. Sensiti
 
 **Immutability**
 A trigger is an accidental-mutation guard, not full immutability. The application DB role must not own the audit table and must not have UPDATE/DELETE/TRUNCATE. Migration/owner role must be separate and audited. Retention, backup and restore tests are required.
+
+### D-09A — Manager read-only lead activity projection
+
+**Owner decision — APPROVED 2026-12-27 for MVP-05.**
+
+Authorize the manager-only, read-only action `lead.activity.read.agency` for activity associated with leads in the single agency. This decision covers only the following allowlisted audit event families: `lead.assigned`, `lead.reassigned`, `task.reassigned`, `interaction.recorded`, `task.created`, and `task.status_changed`.
+
+The response may expose event type/title and timestamp, actor display name, interaction channel/direction/outcome, and task status. It must exclude free-text notes, contact personal data, task titles/descriptions, and raw audit before/after JSON. No mutation, general audit browsing, export, or broader activity access is granted.
+
+Authorization must be checked before repository access. The repository must independently enforce manager identity, target-lead scope, and the same event/field allowlist. Agent, administrator, unknown-role, missing-policy and policy-error paths deny by default. The former unapproved `interaction.read.agency` label is superseded; no compatibility alias is permitted.
+
+This is a bounded read projection over existing records. It does not decide activity/external-event retention, external provider semantics, audit retention, backup/restore, or broader audit access. Those parts of D-09 and D-10 remain OPEN.
 
 ### D-11 — Developer/development/property catalog
 
