@@ -66,7 +66,7 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
         cursorClause = 'AND (t.created_at, t.id) < ($3::timestamptz, $4::uuid)';
       }
       const result = await pool.query(
-        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, t.title, t.description,
+        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, t.title,
                 t.assigned_to, t.created_by, t.due_at, t.priority, t.status,
                 t.created_at, t.updated_at
          FROM key_tasks AS t
@@ -81,7 +81,7 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
       validatePrincipal(principal);
       validateTaskId(taskId);
       const result = await pool.query(
-        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, t.title, t.description,
+        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, t.title,
                 t.assigned_to, t.created_by, t.due_at, t.priority, t.status,
                 t.created_at, t.updated_at
          FROM key_tasks AS t
