@@ -2348,6 +2348,28 @@ try {
   console.log('PASS: Buyer Matching schema and SQL/JS parity, source observations and shortlist availability guards', buyerMatchingSchema, buyerMatching);
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
   await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
+  const legacyIdentityFixture = await client.query(
+    `INSERT INTO key_contacts (name,phone,email)
+     VALUES ('Identity Backfill Fixture','+7 (900) 444-55-66',' Identity.Backfill@Example.test ')
+     RETURNING id`
+  );
+  await client.query(await sql('../sql/028_contact_identity_review.sql'));
+  const backfilledIdentity = await client.query(
+    `SELECT kind,normalized_value,normalization_version
+       FROM key_contact_points WHERE contact_id=$1 ORDER BY kind`,
+    [legacyIdentityFixture.rows[0].id]
+  );
+  assert.deepEqual(backfilledIdentity.rows, [
+    { kind: 'email', normalized_value: 'identity.backfill@example.test', normalization_version: 'email-v1' },
+    { kind: 'phone', normalized_value: '9004445566', normalization_version: 'ru-v1' }
+  ], 'migration backfills versioned points without changing source contact identity');
+  const retainedIndexes = await client.query(
+    `SELECT indexname FROM pg_indexes WHERE schemaname=current_schema()
+      AND indexname IN ('key_contacts_phone_key_uq','key_contacts_email_uq') ORDER BY indexname`
+  );
+  assert.deepEqual(retainedIndexes.rows.map(row => row.indexname), ['key_contacts_email_uq','key_contacts_phone_key_uq'],
+    'legacy unique indexes remain during staged cutover');
+  console.log('PASS: contact identity migration backfills versioned points and retains legacy indexes');
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
