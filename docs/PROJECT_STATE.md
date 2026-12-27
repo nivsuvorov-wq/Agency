@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (post-MVP-03 merge). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (MVP-04 continuation; main `a58c95f8f09c8dd9902dd74fd2810964070859a0`). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
@@ -47,13 +47,15 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 
 ## Current repository/release pointers
 
-- **Active item:** MVP-04 — Core buyer workflow. Main is `fe4287751e82ba40a59a7daff91689a179d951a9`. Start from the exact current Buyer Matching source, schema and UI; do not reimplement PR #178.
-- **Completed:** MVP-03 employee provisioning and first-login. PR #235 merged at `fe4287751e82ba40a59a7daff91689a179d951a9`; product/test source head `4774e10d4e1950206912054d17bd247218da0c02`. Exact-head focused Event Core unit/contracts, isolated PostgreSQL 16, Chromium first-login, Local Admin BFF/UI, lead regressions and CRM compatibility checks passed. Event Core PostgreSQL, opaque session resolver and native Argon2id checks passed on Node 22/24/26. Migration 027 was exercised only on disposable PostgreSQL; no shared/production migration or deployment occurred.
-- **Known broad QA gaps:** Source Tree CI and Local Admin PostgreSQL/unit suites still report unrelated legacy finance/deal UI and Event Core workflow/deal failures. They remain visible; no checks were disabled or weakened. The product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
-- **Buyer Matching donor:** PR #178 merged at `f725d9b932b00126ba36fc9d2db1870830186aaf`. It connects repository, Event Core routes, Local Admin BFF and UI, but Node tests, SQL/JS metric parity, disposable PostgreSQL acceptance and browser/E2E were not run at merge time. Treat as source-wired, runtime-unverified until MVP-04 evidence is complete.
-- **MVP-04 scope:** Verify purchase-only buyer requirements → explainable matching → shortlist for agent and manager. Prove migrations 024–025 on disposable PostgreSQL 16, SQL/JS parity, ranking-before-LIMIT, role/resource scope, shortlist state transitions and held-showing fail-closed behavior; then browser acceptance. **D-11 owner decision is currently blocking property-state acceptance:** migration 023 defines `external_availability`, but Buyer Matching queries `key_properties.status`. Do not silently map these fields or add a lifecycle column without owner approval. PR #213 contains a broad donor with a bounded Buyer Matching correction; inspect only relevant files, do not merge wholesale.
-- **Migration boundary:** migration 027 and buyer migrations 024–025 may be exercised only in isolated disposable test databases for their active slices. No production/shared database migration, deployment or real client data.
-- **Next:** Inspect the exact current-main Buyer Matching repository, SQL 024–025, Event Core HTTP/BFF allowlists and Local Admin UI callers. Define the smallest missing acceptance cases and run focused L0–L2 tests.
+- **Active item:** MVP-04 — Core buyer workflow. Current main is `a58c95f8f09c8dd9902dd74fd2810964070859a0`. Verify the existing Buyer Matching vertical slice; do not reimplement PR #178.
+- **Completed:** MVP-03 employee provisioning and first-login. PR #235 merged at `fe4287751e82ba40a59a7daff91689a179d951a9`; focused L0–L2 evidence and migration 027 disposable-PostgreSQL boundary are recorded in Release Control.
+- **PR #239:** schema-only PostgreSQL acceptance for migrations 024–025; OPEN / DRAFT at `f3087db7f5bd6018c70b1ef251b5ef2dfc47a1bc`. No tests or PostgreSQL 16 run have been recorded for this head. Do not merge without exact-head disposable PostgreSQL 16 evidence.
+- **D-11:** OPEN. Migration 023 defines `key_properties.external_availability`; Buyer Matching source queries `key_properties.status`. Do not map these fields or add a lifecycle column without owner approval.
+- **Buyer Matching read authorization:** OPEN owner-policy mapping. GET is role- and repository-scope checked but has no named action. The owner must decide whether to reuse `lead.read.assigned` / `lead.read.agency` or define a separate capability; do not silently add a grant.
+- **Shortlist lifecycle:** status vocabulary and held-showing guard exist, but a full predecessor-state transition graph and append-only feedback history are not approved/implemented. Do not invent them.
+- **MVP-04 scope:** purchase-only buyer requirements → explainable matching → shortlist for agent and manager. Verify migrations 024–025 on disposable PostgreSQL 16, SQL/JS parity, ranking-before-LIMIT, role/resource scope, shortlist guards and Local Admin browser acceptance. Calendar/showing migrations and deal workflow remain out of scope.
+- **Migration boundary:** migrations may be exercised only in isolated disposable test databases for the active slice. No production/shared database migration, deployment or real client data.
+- **Next:** continue bounded source/test preparation; keep PR #239 Draft pending actual disposable PostgreSQL 16 execution. Resolve D-11 and Buyer Matching GET action mapping before full security/runtime acceptance.
 - **QA support:** PR #223 remains a separate QA/CI support candidate. Do not weaken inherited tests to make unrelated legacy workflows green.
 - **Roadmap:** Release Control's MVP fast track supersedes former Gate 0–5 sequencing. RC-0.4/0.5 remain non-blocking unless a concrete active slice requires a decision or migration review.
 - **Authority:** Release Control remains the sole backlog and status source. This file is a compact pointer, not a second plan.
