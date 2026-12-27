@@ -39,6 +39,10 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
   let storedHash;
   const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('SELECT t.id, t.user_id, u.role') && sql.includes('FROM key_user_activation_tokens')) {
+      assert.deepEqual(values, [tokenHash, sql.includes("'password_reset'") ? 'password_reset' : 'activation']);
+      return { rows: [{ id: tokenId, user_id: userId, role: 'agent' }], rowCount: 1 };
+    }
     if (sql.includes('FROM key_user_activation_tokens') && sql.includes('SELECT id')) {
       assert.deepEqual(values.slice(-2), [tokenHash, 'activation']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation', role: 'agent' }], rowCount: 1 };
@@ -100,6 +104,7 @@ test('employee offboarding revokes sessions and outstanding activation/reset tok
     if (sql.includes('UPDATE key_users SET active=false')) return empty();
     if (sql.includes('WITH changed AS')) return { rows: [{ entity_id: 'session-1' }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };
+    if (sql.includes('UPDATE key_user_auth_challenges')) return empty();
     if (sql.includes("auth.employee.deactivated")) return empty();
     throw new Error('unexpected_query');
   });
