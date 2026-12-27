@@ -684,4 +684,4 @@ Existing implementation surfaces include scripts/dev/test-fast.sh, detect-test-i
 - Allowlisted events: `lead.assigned`, `lead.reassigned`, `task.reassigned`, `interaction.recorded`, `task.created`, `task.status_changed`.
 - Expose event type/title/time, actor display name, interaction channel/direction/outcome and task status only. Exclude free-text notes, contact PII, task titles/descriptions and raw audit before/after JSON. No mutation rights.
 - Authorization before repository access; repository independently checks manager identity, lead scope and event/field allowlist. `interaction.read.agency` is superseded without alias.
-- D-09 remains partially open: external events and broader activity/audit retention are not decided. Candidate implementation requires exact-head tests and acceptance.
+- D-09 remains partially open: external events and broader activity/audit retention are not decided. PR #259 carries the fresh implementation; source/test snapshot `7e28503b797eeacfafefa43e45a68eb8aea47181`. Tests, PostgreSQL 16 and browser acceptance remain NOT RUN.
