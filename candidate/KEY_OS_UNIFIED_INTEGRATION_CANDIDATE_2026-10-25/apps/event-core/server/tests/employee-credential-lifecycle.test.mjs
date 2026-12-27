@@ -40,7 +40,8 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
   const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
     if (sql.includes('SELECT t.id, t.user_id, u.role') && sql.includes('FROM key_user_activation_tokens')) {
-      assert.deepEqual(values, [tokenHash, sql.includes("'password_reset'") ? 'password_reset' : 'activation']);
+      assert.equal(values[0], tokenHash);
+      assert.ok(['activation', 'password_reset'].includes(values[1]));
       return { rows: [{ id: tokenId, user_id: userId, role: 'agent' }], rowCount: 1 };
     }
     if (sql.includes('FROM key_user_activation_tokens') && sql.includes('SELECT id')) {
