@@ -690,7 +690,7 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   assert.equal(property.rows[0].project_id, projectId);
   assert.equal(Number(property.rows[0].rooms), 2);
   assert.equal(Number(property.rows[0].area_sqm), 65);
-  assert.equal(property.rows[0].price, '6500000');
+  assert.equal(Number(property.rows[0].price), 6500000);
   assert.equal(property.rows[0].external_availability, 'available');
   assert.equal(property.rows[0].source_label, 'Chromium manager-created catalog source');
   assert.ok(property.rows[0].availability_checked_at);
