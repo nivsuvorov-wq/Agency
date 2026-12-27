@@ -235,40 +235,49 @@ At exact head `a700668f46748854ede7b950b81d49d52b7ff1c8`, Fast Feedback, Local A
 Broad Source Tree remains red on all three Node versions due deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contracts. The exact-head logs reviewed do not show contact identity test failures. Do not weaken the broad gate or bring deferred features into the 10-agent MVP to clear it. No runtime validation policy, dependency, data migration semantics or cutover decision changed. Issue #33 stays open; PR #219 remains Draft; main unchanged.
 
 
-## 16. G405 — active writer and migration contract matrix
+## 16. G405 — current-main revalidation and branch provenance (2026-12-27)
 
-This matrix is the source-backed characterization of current behavior. It records what the code does; it does not approve those behaviors as the final identity policy.
+**Canonical source boundary:** current `main` commit `596bdb729f09ba346de5d24e69484b5b19c48f32`. The current-main source blobs listed below were fetched from that ref. This section supersedes the following earlier G405 text that incorrectly described the PR #219 candidate branch as the active main runtime.
 
-| Surface | Phone transform / validation | Email transform / validation | Persistence / consequence |
-|---|---|---|---|
-| SQL 001 | Generated `phone_key` strips every non-digit; unique partial index | Unique partial index on `lower(email)`, no trim | Legacy global uniqueness applies to raw phone digits and lowercased-but-untrimmed email |
-| Migration 007 | Strips non-digits; removes leading 7/8 only for 11-digit values | Unchanged | Russian key normalization; fails closed if the new key collides; not format validation |
-| Shared intake `contact-identity-intake.mjs` | `ru-v1` normalization; no country/format validation | `email-v1` trim + lowercase; no syntax validation | Writes canonical contact points and searches exact normalized keys |
-| Provider writer `repository.mjs` | Uses shared transform; no 5–20 guard | Uses shared transform; no email-shape guard | New provisional contact and points; does not write legacy identity columns |
-| Manual writer `manual-lead-repository.mjs` | Rejects normalized digit counts outside 5–20 | Rejects values not matching its basic email regex | Applies stricter pre-transaction intake guard, then uses shared transform |
-| Migration 026 | Backfills `phone_key` as `ru-v1` | Backfills `lower(trim(email)` as `email-v1` | Creates per-contact identity points; preserves contact rows and relationships; does not merge |
-| Legacy preflight | Reuses the shared phone transform | Reuses the shared email transform | Repeatable-read, read-only snapshot; counts, collision kind and opaque IDs only; `formatValidation: not_performed` |
+### Current-main active intake paths
 
-### Source and test provenance
+| Surface | Current-main implementation | Current behavior |
+|---|---|---|
+| Provider adapter `adapter.mjs` | `normalizeExternalLead` trims text and lowercases email; requires a submission ID and at least one contact channel | Does not validate phone length/format or email syntax |
+| Provider writer `repository.mjs::acceptLead` | Composed by `server.mjs` through `createLeadRepository(pool)` | Phone/email keys are locked in sorted order. One matching key silently reuses the matched contact and fills empty fields; differing name/phone/email values are copied into `key_leads.raw_metadata.contactConflicts`. If phone matches A and email matches B, returns a non-retryable identity conflict; no durable review case is written |
+| Manager manual writer `manual-lead-repository.mjs::createLead` | Composed by `first-slice-crm-runtime.mjs` | Uses the same RU 7/8 phone transform and trim/lowercase email transform, but adds a 5–20 digit phone guard and basic email-shape regex. Any phone or email match returns 409 before contact/lead/audit inserts; no durable review case is written |
+| Canonical schema | `001_init.sql` plus active migration `007_phone_key_ru_normalization.sql` | One phone/email column per contact; global unique phone-key and lower(email) indexes remain. Shared family identifiers cannot be represented across contacts |
+| First-slice reads | `lead-scope-repository.mjs`, `contact-scope-repository.mjs` | Agent lead/contact projections read `key_contacts` directly. Manager lead list/detail omit contact PII. No identity-review queue/read model is mounted |
 
-- Provider writer: `src/repository.mjs` blob `122339c864b6a6d74863073cc9274d85ab42f465`; characterization `tests/repository.test.mjs` blob `fe9e2367eea3b57fcd7ba42bcd04ba2fd560391b`.
-- Manual writer: `src/manual-lead-repository.mjs` blob `863fefc862b0a926919299962454628369f49088`; characterization `tests/manual-lead-repository.test.mjs` blob `a8caf0300cd243ebd3d3e0e9ccca84c20ce19a27`.
-- Shared transforms: `src/contact-identity-intake.mjs` blob `ef7fbadaa10bfe26d3b2ed3e504b7a7f468f7791`; tests `tests/contact-identity-intake.test.mjs` blob `fe3398bdd569815dfdc02824aac01ab45cdd6762`.
-- Preflight: `src/contact-identity-legacy-preflight.mjs` blob `f51ad0cfe755389245376a26d499f2ee89d49b8e`; unit tests blob `1a21727b8b5d1cae06ae4400a9aea96fb608c965`.
-- Schema/migrations: `001_init.sql` blob `6df653ed637988a958fd6bd32c424352bd6d041a`; `007_phone_key_ru_normalization.sql` blob `4e97d0fe500c69740d27df87de8567ea352ad379`; `026_contact_identity_review.sql` blob `ca2b976b647e7e2e0db2ab51f397ba3492c263c5`.
-- Real PostgreSQL acceptance: `tests/postgres-acceptance.mjs` blob `698a08611f490092c57980ce1717eaf143b6a72a`. Exact code head `a700668f46748854ede7b950b81d49d52b7ff1c8`: focused PG16 acceptance passed on Node 22.23.4, 24 and 26; Fast Feedback, auth UI and compatibility audit passed. Broad Source Tree remained red for unrelated deferred/legacy contract families.
+### Verified normalization and validation boundary
 
-### Decision
+- Both active writers normalize phone by retaining ASCII digits and removing the first digit only when the result is exactly 11 digits and begins with `7` or `8`. This is the current RU-oriented key transform, not an international phone validator and not owner-approved country/extension policy.
+- Both active writers trim and lowercase email before lookup. The database email unique index is `lower(email)` without `trim`; therefore legacy values with surrounding whitespace are not equivalent under the application lookup and database uniqueness rules.
+- Provider ingress accepts nonempty malformed phone/email strings at its adapter boundary. Manual intake rejects phone values outside 5–20 normalized digits and applies a basic email regex. These are current implementation differences, not a recommended final validation policy.
+- Provider conflict metadata can contain raw existing/submitted name, phone and email values. Manual creation audit metadata currently records identifiers and bounded business fields, not those raw identity values.
+- The read-only migration-007 preflight emits proposed phone keys, contact IDs, names and raw phone values. It is PII-bearing and was not executed in this characterization.
 
-There is no single canonical validator contract across current writers. Keep the divergence documented and tested. Do not silently impose the manual guard on provider ingress or relax the manual guard to match provider behavior. Do not mark normalized values valid. Owner approval is still required for phone country/default-region, extension and strictness rules, plus email syntax policy. Until then: no validator dependency, no cutover, no legacy-index retirement, no automatic merge. Issue #33 remains OPEN.
+### Test coverage on current main
 
+- `tests/repository.test.mjs` previously characterized provider phone-only reuse and PII-bearing `contactConflicts`; this checkpoint adds characterization for email-only reuse and phone-to-A/email-to-B conflict without a durable review candidate.
+- `tests/manual-lead-repository.test.mjs` previously covered phone-match rejection, idempotency and basic validation; this checkpoint adds email-only and cross-contact rejection plus explicit phone/email validation cases.
+- `tests/adapter.test.mjs` now records that provider normalization trims/lowercases email but does not validate phone/email syntax.
+- These tests document existing behavior only. They do not endorse silent provider attachment, the current validation split, or the absence of a review case as acceptable policy.
 
-## 16. G405 — active first-slice reader projection proof
+### PR #219 branch evidence is not current-main implementation
 
-The active first-slice runtime composes `createLeadScopeRepository` and `createContactScopeRepository`. Both read phone/email through `key_contact_identity_roots` + `key_contact_identity_point_values`, so the agent's lead list/detail and scoped contact read project contact points rather than legacy `key_contacts.phone/email` columns. Active writers are the signed provider webhook (`createLeadRepository`) and manager manual intake (`createManualLeadRepository`); both use shared contact identity intake and keep legacy identity columns blank.
+The following artifacts and the associated focused PostgreSQL/browser evidence belong to the separate PR #219 candidate branch, not the current main runtime: `contact-identity-intake.mjs`, `contact-identity-legacy-preflight.mjs`, `026_contact_identity_review.sql`, canonical contact-point readers/writers and the branch's manager review pilot. Current main's migration manifest instead contains `026_lead_lifecycle_version.sql` and `027_employee_temporary_password_first_login.sql`; importing the donor's migration 026 would collide with the active main migration number. PR #219 remains a broad Draft donor and must not be merged or cherry-picked wholesale.
 
-Added a PostgreSQL 16 end-to-end acceptance case for both writer paths: create lead, assign it to an agent, read through both active repositories, assert exact display phone/email and assert legacy columns remain blank. At code head `30660fc6554e5386af1ca7949f67f18dbfa693a4`, this proof passed on Node 22.23.4, 24 and 26; Fast Feedback and migration runner PG16 also passed.
+The earlier G405 statement that the active main writers/readers already use `key_contact_identity_roots` and `key_contact_identity_point_values` is therefore withdrawn. The PR #219 PostgreSQL 16 acceptance is candidate-branch evidence only; it does not prove current-main migration, runtime, BFF or UI integration.
 
-The broad Source Tree remains red on all three Node versions due deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contract failures. Exact-head logs reviewed do not show identity projection failures. Dormant/unmounted `lead-relations-scope-repository`, `crm-record-scope-repository`/`crm-filter-group-sql`, `crm-global-search-repository` and `crm-record-command-repository::updateContactDetails` still reference legacy contact columns. They are not composed by the current first-slice runtime and must be adapted before future activation. Local Admin has no contact-detail BFF route/workspace; current agent UI receives contact fields in lead detail, manager projections omit contact PII.
+### Source provenance
 
-This proves the active first-slice writer-to-reader path, not a global contacts cutover or a complete contacts workspace. Do not activate dormant readers, remove legacy indexes, enable auto-merge or claim owner-approved validation policy. PR #219 remains Draft; main unchanged; Issue #33 remains open.
+- Provider writer: `src/repository.mjs` blob `c512fb845d9ba6d7d9ba67f5a06d5c37389742bf`; adapter `src/adapter.mjs` blob `c200f84c7b9c43c468c487f22d5f1187560b9458`; server composition `src/server.mjs` blob `56a838595c6fca92a8432e9459db3c998ab4b101`.
+- Manual writer/runtime: `src/manual-lead-repository.mjs` blob `b5538af87fc2a8c50d901fa1c3fca3f4de2ce596`; `src/first-slice-crm-runtime.mjs` blob `c86e4663618bb48519ed4fb0397c5236093d2d3e`.
+- Read model: `src/lead-scope-repository.mjs` blob `a396e038a85c20ee549c83bf5db81d35b26e7552`; `src/contact-scope-repository.mjs` blob `f38cd2706bc135202a717a52a73814ac5be762f8`.
+- Schema: `sql/migrations.manifest.json` blob `2861caf54ff5df953113908bfd73c6698835baec`; `sql/001_init.sql` blob `6df653ed637988a958fd6bd32c424352bd6d041a`; `sql/007_phone_key_ru_normalization.sql` blob `4e97d0fe500c69740d27df87de8567ea352ad379`; PII-bearing read-only preflight blob `1b92ab7f078fbe75673cef0708d151d96032c88f`.
+- Existing tests: provider `tests/repository.test.mjs` blob `6650c453dcc5b92d5c45fb72d78fbb92e005432f`; manual `tests/manual-lead-repository.test.mjs` blob `fb49ac7c3021ce2a6066fb6ede509655afa06d84`. The current branch adds only test characterization and this documentation correction; no production source or schema is changed.
+
+### Decision boundary and next action
+
+Issue #33's no-silent-attachment/no-auto-merge/shared-identifier invariants remain owner-approved. The proposed `ru-v1`/`email-v1` policy, validation coverage, reviewer role/action, minimum PII and retention, and merge/unmerge scope remain **not owner-approved**. No contact schema, migration, index, production writer or route change is authorized by this checkpoint. Continue only after the owner confirms or revises those bounded policy decisions; then implement the integrated path on synthetic data and disposable PostgreSQL 16.
