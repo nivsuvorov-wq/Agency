@@ -495,7 +495,7 @@ function renderContactIdentityReviewWorkspace() {
     const options = [];
     for (const participant of item.participants || []) {
       if (!options.some(option => option.id === participant.canonicalContactId)) {
-        options.push({ id: participant.canonicalContactId, label: (participant.name || 'Контакт') + ((participant.phones || [participant.phone]).filter(Boolean).join(', ') ? ' · ' + (participant.phones || [participant.phone]).filter(Boolean).join(', ') : '') + (participant.provisional ? ' · новый запрос' : '') });
+        options.push({ id: participant.canonicalContactId, label: (participant.name || 'Контакт') + ((participant.phones || [participant.phone]).filter(Boolean).join(', ') ? ' · ' + (participant.phones || [participant.phone]).filter(Boolean).join(', ') : '') + ((participant.emails || [participant.email]).filter(Boolean).join(', ') ? ' · ' + (participant.emails || [participant.email]).filter(Boolean).join(', ') : '') + (participant.provisional ? ' · новый запрос' : '') });
       }
     }
     const participants = (item.participants || []).map(participant =>
