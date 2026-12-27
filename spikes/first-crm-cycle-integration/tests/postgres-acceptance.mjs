@@ -164,7 +164,7 @@ try {
      ORDER BY indexname`
   );
   assert.deepEqual(indexes.rows.map((row) => row.indexname), [
-    'key_contacts_email_key_uq',
+    'key_contacts_email_uq',
     'key_contacts_phone_key_uq'
   ]);
   const backfilled = await client.query(
