@@ -206,8 +206,8 @@ test('record scope groups by a related lead field with its own parameter list', 
   const calls=[];
   const repository=createCrmRecordScopeRepository({async query(sql,values){
     calls.push({sql,values});
-    if(/COUNT\(DISTINCT/.test(sql))return {rows:[{total_count:2}]};
     if(/GROUP BY 1/.test(sql))return {rows:[{group_key:'avito',group_count:2}]};
+    if(/COUNT\(DISTINCT/.test(sql))return {rows:[{total_count:2}]};
     return {rows:[{id:'task-1'}]};
   }});
   const result=await repository.list(principal,'tasks',{
