@@ -412,7 +412,7 @@
           {
             "number": 241,
             "status": "OPEN_DRAFT",
-            "scope": "bounded D-11 Option A implementation: external_availability observation eligibility, source/check timestamp projections, Local Admin display, schema and SQL/JS PostgreSQL acceptance harness; exact-head tests NOT_RUN"
+            "scope": "bounded D-11 Option A implementation: external_availability observation eligibility, source/check timestamp projections, Local Admin display, schema and SQL/JS PostgreSQL acceptance harness; exact head 47927cbe9c1c6f2cfd4508cb70c6a0e7f814e7d5; tests NOT_RUN"
           }
         ],
         "source_paths": [
