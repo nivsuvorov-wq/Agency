@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (PR #241 merged at `f3e8090da03be7ec255e8303bdf4d5880facde9d`; MVP-04 Buyer Matching focused PostgreSQL 16 + Chromium journey PASS; MVP-05 is the sole ACTIVE item). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (PR #241 merged at `f3e8090da03be7ec255e8303bdf4d5880facde9d`; MVP-05 manager workload aggregate is the selected active sub-slice on candidate branch `feat/mvp05-manager-task-workload-aggregate-2026-12-27`; tests authored, NOT_RUN). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
@@ -47,13 +47,14 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 
 ## Current repository/release pointers
 
-- **Active item:** MVP-05 — Core CRM integration and manager operations. Follow the single active Release Control action; do not reactivate MVP-04 or reimplement Buyer Matching.
+- **Active item:** MVP-05 — Core CRM integration and manager operations. Current sub-slice: manager-only workload aggregate; follow the single active Release Control action; do not reactivate MVP-04 or reimplement Buyer Matching.
 - **Completed:** MVP-03 employee provisioning and first-login (PR #235, `fe4287751e82ba40a59a7daff91689a179d951a9`) and MVP-04 core buyer workflow (PR #241, `f3e8090da03be7ec255e8303bdf4d5880facde9d`).
 - **MVP-04 focused evidence:** Agent purchase requirements → explainable external-availability match → persisted shortlist on disposable PostgreSQL 16 + Chromium. SQL/JS parity, role/resource scope and held-showing fail-closed guard passed. Exact tested application/test head: `04e70b52027d3e782c6b63aa3f6da7913d3166a4`. Event Core PostgreSQL acceptance and native Argon2id runtime passed on Node 22/24/26.
 - **MVP-04 boundaries:** external availability is an observation, not a reservation. Agent/manager GET actions are `lead.read.assigned` / `lead.read.agency`, with repository scope independently enforced. Showing/feedback lifecycle, complete shortlist predecessor-state graph and append-only feedback history remain unapproved/unaccepted. Broad legacy Source Tree and Local Admin PostgreSQL suites remain failed and visible; focused slice PASS does not mean full regression or production readiness.
 - **PR #239:** CLOSED / UNMERGED; superseded by PR #241.
 - **Migration boundary:** migrations may be exercised only in isolated disposable test databases for the active slice. No production/shared database migration, deployment or real client data.
-- **Next:** inspect existing current-main contact, interaction, task, lead reassignment/handoff, workload and audit paths against runtime composition, BFF/UI routes, contracts and tests. Select one bounded manager/agent vertical workflow with the largest user-visible gap; verify on disposable PostgreSQL and browser. Keep calendar, deal, finance and marketing outside MVP-05 unless a concrete dependency is proven.
+- **MVP-05 manager workload candidate:** current-main gap confirmed; the old PR #219 branch is a broad donor and is not merged wholesale. A narrow candidate branch adds a manager-only `/api/crm/workload` aggregate through Event Core, the explicit Local Admin BFF allowlist and the authenticated UI. It requires `lead.read.agency` + `lead.assign`, uses one SQL snapshot, and returns counts only. No migration or new permission. Tests are authored but NOT_RUN; no PR/acceptance is claimed yet.
+- **Next:** finish exact diff review and open the focused PR. Read automatic exact-head Fast Feedback, disposable PostgreSQL 16 and browser evidence before acceptance or merge. Preserve broad legacy failures and keep calendar, deal, finance and marketing outside MVP-05 unless a concrete dependency is proven.
 - **QA support:** PR #223 remains a separate QA/CI support candidate. Do not weaken inherited tests to make unrelated legacy workflows green.
 - **Roadmap:** Release Control's MVP fast track supersedes former Gate 0–5 sequencing. RC-0.4/0.5 remain non-blocking unless a concrete active slice requires a decision or migration review.
 - **Authority:** Release Control remains the sole backlog and status source. This file is a compact pointer, not a second plan.
