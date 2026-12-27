@@ -44,6 +44,7 @@ const { createLeadAssignmentRepository } = await import('../src/lead-assignment-
 const { createLeadScopeRepository } = await import('../src/lead-scope-repository.mjs');
 const { createManualLeadRepository } = await import('../src/manual-lead-repository.mjs');
 const { createEmployeeDirectoryRepository } = await import('../src/employee-directory-repository.mjs');
+const { createContactIdentityReviewRepository } = await import('../src/contact-identity-review-repository.mjs');
 const client = new Client({
   connectionString,
   ssl: process.env.PGSSL === 'disable' ? false : undefined,
@@ -487,6 +488,153 @@ async function assertIdentityConflictDoesNotMerge() {
   assert.deepEqual(contacts.rows.map(row => row.name).sort(), ['Identity A', 'Identity B']);
 }
 
+
+async function assertContactIdentityMergeUnmerge() {
+  const managerId = randomUUID();
+  await client.query(
+    "INSERT INTO key_users (id,email,display_name,role) VALUES ($1,$2,'Identity Review Manager','manager')",
+    [managerId, 'identity-review-manager-' + randomUUID() + '@example.test']
+  );
+  const principal = {
+    userId: managerId, role: 'manager', active: true,
+    authMethod: 'server-session', sessionIdHash: 'b'.repeat(64)
+  };
+  const provider = createLeadRepository(scopedPool(freshSchema));
+  const phoneA = '+7 (900) 444-10-01';
+  const emailA = 'identity-survivor-a@example.test';
+  const phoneB = '+7 (900) 444-10-02';
+  const emailB = 'identity-source-b@example.test';
+  const leadA = await provider.acceptLead(leadFixture({
+    provider: 'identity-merge-fixture', submissionId: 'identity-a-' + randomUUID(),
+    contact: { name: 'Identity Survivor A', phone: phoneA, email: emailA }
+  }));
+  const leadB = await provider.acceptLead(leadFixture({
+    provider: 'identity-merge-fixture', submissionId: 'identity-b-' + randomUUID(),
+    contact: { name: 'Identity Source B', phone: phoneB, email: emailB }
+  }));
+  const incoming = await provider.acceptLead(leadFixture({
+    provider: 'identity-merge-fixture', submissionId: 'identity-incoming-' + randomUUID(),
+    contact: { name: 'Incoming Collision', phone: phoneA, email: emailB }
+  }));
+  const contacts = await client.query(
+    'SELECT lead_id,contact_id FROM key_leads WHERE lead_id=ANY($1::uuid[])',
+    [[leadA.leadId, leadB.leadId, incoming.leadId]]
+  );
+  const contactByLead = new Map(contacts.rows.map(row => [row.lead_id, row.contact_id]));
+  const survivorId = contactByLead.get(leadA.leadId);
+  const sourceBId = contactByLead.get(leadB.leadId);
+  const provisionalId = contactByLead.get(incoming.leadId);
+  const review = await client.query(
+    'SELECT id FROM key_contact_identity_review_cases WHERE lead_id=$1::uuid',
+    [incoming.leadId]
+  );
+  assert.equal(review.rowCount, 1, 'phone-to-A plus email-to-B creates one protected review case');
+  const reviewCaseId = review.rows[0].id;
+  const candidates = await client.query(
+    'SELECT candidate_contact_id,matched_kinds FROM key_contact_identity_review_candidates WHERE review_case_id=$1::uuid ORDER BY candidate_contact_id',
+    [reviewCaseId]
+  );
+  assert.equal(candidates.rowCount, 2, 'both conflicting existing contacts remain candidates');
+  assert.deepEqual(candidates.rows.map(row => row.matched_kinds).sort((a,b) => a[0].localeCompare(b[0])), [['email'], ['phone']]);
+
+  const repository = createContactIdentityReviewRepository(scopedPool(freshSchema));
+  const queue = await repository.listOpenCases(principal, { limit: 50 });
+  const queued = queue.find(item => item.caseId === reviewCaseId);
+  assert.ok(queued, 'manager can enumerate the open case');
+  assert.equal(queued.participants.length, 3, 'review shows provisional contact and both matched candidates');
+  assert.ok(queued.participants.some(item => item.email === emailB), 'manager sees the candidate email inside this protected case');
+  const agentPrincipal = { userId: randomUUID(), role: 'agent', active: true, authMethod: 'server-session', sessionIdHash: 'c'.repeat(64) };
+  await assert.rejects(repository.listOpenCases(agentPrincipal), error => error.status === 403);
+  await assert.rejects(repository.listActiveMerges(agentPrincipal), error => error.status === 403);
+
+  const mergeRequestId = randomUUID();
+  const merged = await repository.mergeReviewCase(principal, {
+    reviewCaseId, survivorContactId: survivorId, requestId: mergeRequestId
+  });
+  assert.equal(merged.duplicate, false);
+  assert.equal(merged.mergeEventIds.length, 2, 'both non-survivor contacts become aliases of the selected survivor');
+  const activeMerges = (await repository.listActiveMerges(principal)).filter(item => item.reviewCaseId === reviewCaseId);
+  assert.equal(activeMerges.length, 2);
+  assert.ok(activeMerges.every(item => item.targetContact.id === survivorId));
+
+  const aliases = await client.query(
+    'SELECT id,merged_into_contact_id,active_merge_event_id FROM key_contacts WHERE id=ANY($1::uuid[]) ORDER BY id',
+    [[sourceBId, provisionalId]]
+  );
+  assert.equal(aliases.rowCount, 2);
+  assert.ok(aliases.rows.every(row => row.merged_into_contact_id === survivorId && row.active_merge_event_id));
+  const leadLinksBeforeUnmerge = await client.query(
+    'SELECT lead_id,contact_id FROM key_leads WHERE lead_id=ANY($1::uuid[]) ORDER BY lead_id',
+    [[leadA.leadId, leadB.leadId, incoming.leadId]]
+  );
+  assert.deepEqual(leadLinksBeforeUnmerge.rows.map(row => row.contact_id).sort(), [survivorId, sourceBId, provisionalId].sort(),
+    'merge does not rewrite any original lead foreign key');
+  const rootPoints = await client.query(
+    "SELECT display_values FROM key_contact_identity_point_values WHERE contact_id=$1::uuid AND kind='email'",
+    [survivorId]
+  );
+  assert.ok(rootPoints.rows[0].display_values.includes(emailB), 'canonical identity projection includes alias contact points');
+
+  const newLeadId = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads (lead_id,contact_id,provider,submission_id,received_at)
+     VALUES ($1::uuid,$2::uuid,'identity-merge-fixture',$3,now())`,
+    [newLeadId, survivorId, 'new-on-survivor-' + randomUUID()]
+  );
+
+  const eventRows = await client.query(
+    'SELECT id,source_contact_id,target_contact_id FROM key_contact_merge_events WHERE id=ANY($1::uuid[]) ORDER BY id',
+    [merged.mergeEventIds]
+  );
+  const unmergeRequestIds = new Map();
+  const firstEvent = eventRows.rows[0];
+  const firstUnmergeRequestId = randomUUID();
+  unmergeRequestIds.set(firstEvent.id, firstUnmergeRequestId);
+  const firstUndo = await repository.unmergeContact(principal, { mergeEventId: firstEvent.id, requestId: firstUnmergeRequestId });
+  assert.equal(firstUndo.reviewCaseReopened, false, 'case remains merged while another alias is active');
+  const firstSource = await client.query('SELECT merged_into_contact_id FROM key_contacts WHERE id=$1::uuid', [firstEvent.source_contact_id]);
+  assert.equal(firstSource.rows[0].merged_into_contact_id, null, 'unmerge clears only the referenced source alias');
+  const secondEvent = eventRows.rows[1];
+  const secondUnmergeRequestId = randomUUID();
+  unmergeRequestIds.set(secondEvent.id, secondUnmergeRequestId);
+  const secondUndo = await repository.unmergeContact(principal, { mergeEventId: secondEvent.id, requestId: secondUnmergeRequestId });
+  assert.equal(secondUndo.reviewCaseReopened, true, 'case reopens after all alias relationships are compensated');
+
+  const restored = await client.query(
+    'SELECT id,merged_into_contact_id,active_merge_event_id FROM key_contacts WHERE id=ANY($1::uuid[])',
+    [[sourceBId, provisionalId]]
+  );
+  assert.ok(restored.rows.every(row => row.merged_into_contact_id === null && row.active_merge_event_id === null));
+  const caseState = await client.query('SELECT status,survivor_contact_id,merge_event_id FROM key_contact_identity_review_cases WHERE id=$1::uuid', [reviewCaseId]);
+  assert.deepEqual(caseState.rows[0], { status: 'open', survivor_contact_id: null, merge_event_id: null });
+  const leadLinksAfterUnmerge = await client.query(
+    'SELECT lead_id,contact_id FROM key_leads WHERE lead_id=ANY($1::uuid[]) ORDER BY lead_id',
+    [[leadA.leadId, leadB.leadId, incoming.leadId]]
+  );
+  assert.deepEqual(leadLinksAfterUnmerge.rows.map(row => row.contact_id).sort(), [survivorId, sourceBId, provisionalId].sort(),
+    'unmerge preserves every original lead foreign key');
+  const newLeadLink = await client.query('SELECT contact_id FROM key_leads WHERE lead_id=$1::uuid', [newLeadId]);
+  assert.equal(newLeadLink.rows[0].contact_id, survivorId, 'new records written to the survivor remain there after unmerge');
+
+  const audit = await client.query(
+    "SELECT event_type,after_state::text AS state FROM key_audit_events WHERE event_type IN ('contact.merged','contact.unmerged') AND entity_id=ANY($1::uuid[]) ORDER BY occurred_at,id",
+    [[sourceBId, provisionalId]]
+  );
+  assert.equal(audit.rowCount, 4, 'each merge and compensating unmerge appends an immutable audit event');
+  assert.ok(audit.rows.every(row => !row.state.includes(phoneA) && !row.state.includes(phoneB) && !row.state.includes(emailA) && !row.state.includes(emailB)),
+    'merge and unmerge audit metadata contains no raw contact PII');
+
+  const mergeRetry = await repository.mergeReviewCase(principal, { reviewCaseId, survivorContactId: survivorId, requestId: mergeRequestId });
+  assert.equal(mergeRetry.duplicate, true, 'merge retries replay the original immutable events');
+  for (const [eventId, requestId] of unmergeRequestIds) {
+    const retry = await repository.unmergeContact(principal, { mergeEventId: eventId, requestId });
+    assert.equal(retry.duplicate, true, 'unmerge retries replay the original compensating event');
+  }
+  await assert.rejects(repository.unmergeContact(principal, { mergeEventId: firstEvent.id, requestId: randomUUID() }),
+    error => error.code === 'contact_identity_merge_not_active');
+  await assert.rejects(client.query('UPDATE key_contact_merge_events SET action=action WHERE id=$1::uuid', [firstEvent.id]),
+    /contact merge history is append-only/);
+}
 
 async function assertContactScope() {
   const contact = await client.query(
@@ -2382,6 +2530,7 @@ try {
   await assertConcurrentContactCreation();
   await assertConcurrentIdempotency();
   await assertIdentityConflictDoesNotMerge();
+  await assertContactIdentityMergeUnmerge();
   await assertCrmInteractionTaskAtomicity();
   await assertCrmInteractionReassignmentRace();
   await assertCrmRelationalIntegrity();
