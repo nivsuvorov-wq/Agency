@@ -7,7 +7,7 @@ const actorId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const contactId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 
-function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = false, managerActive = true } = {}) {
+function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = false, emailMatch = false, emailMatchId = contactId, managerActive = true } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -24,7 +24,9 @@ function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = 
           if (sql.includes('FROM key_contacts WHERE phone_key')) return identityMatch
             ? { rows: [{ id: contactId }], rowCount: 1 }
             : { rows: [], rowCount: 0 };
-          if (sql.includes('FROM key_contacts WHERE lower(email)')) return { rows: [], rowCount: 0 };
+          if (sql.includes('FROM key_contacts WHERE lower(email)')) return emailMatch
+            ? { rows: [{ id: emailMatchId }], rowCount: 1 }
+            : { rows: [], rowCount: 0 };
           if (sql.includes('INSERT INTO key_contacts')) return { rows: [{ id: contactId }], rowCount: 1 };
           if (sql.includes('INSERT INTO key_leads')) return { rows: [{ lead_id: leadId }], rowCount: 1 };
           if (sql.includes('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
@@ -87,6 +89,28 @@ test('existing phone/email identity is never auto-merged or duplicated', async (
   await assert.rejects(createManualLeadRepository(pool).createLead(command), error => error.code === 'KEY_CONTACT_IDENTITY_CONFLICT');
   assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_contacts')), false);
   assert.equal(pool.calls.at(-1).sql, 'ROLLBACK');
+});
+
+test('manual intake rejects email-only and phone-to-A/email-to-B matches without a review candidate', async () => {
+  const splitContactId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  for (const options of [
+    { emailMatch: true },
+    { identityMatch: true, emailMatch: true, emailMatchId: splitContactId }
+  ]) {
+    const pool = poolHarness(options);
+    await assert.rejects(
+      createManualLeadRepository(pool).createLead(command),
+      error => error.code === 'KEY_CONTACT_IDENTITY_CONFLICT'
+    );
+    assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_contacts')), false);
+    assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_leads')), false);
+    assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_audit_events')), false);
+    assert.equal(pool.calls.at(-1).sql, 'ROLLBACK');
+    if (options.emailMatch && options.identityMatch) {
+      assert.ok(pool.calls.some(call => call.sql.includes('FROM key_contacts WHERE phone_key')));
+      assert.ok(pool.calls.some(call => call.sql.includes('FROM key_contacts WHERE lower(email)')));
+    }
+  }
 });
 
 test('requires explicit purchase type, usable contact identity and trusted manager before opening transaction', async () => {
