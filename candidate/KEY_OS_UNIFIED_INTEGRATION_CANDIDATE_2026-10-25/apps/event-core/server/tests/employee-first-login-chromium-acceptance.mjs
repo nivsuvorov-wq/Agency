@@ -358,6 +358,74 @@ async function assertAgentInteractionFollowupBrowser(client, managerPage, agentP
   assert.equal(managerText.includes(notes), false, 'manager activity projection must not expose interaction notes');
   assert.equal(managerText.includes(taskTitle), false, 'manager activity projection must not expose task titles');
   console.log('PASS: Chromium agent interaction + follow-up task → task list, atomic persistence and audit; manager timeline shows outcome without notes or task title');
+  return { taskId: task.rows[0].id, taskTitle };
+}
+async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, agentId, assignment, followup) {
+  const { leadId } = assignment;
+  const initial = await client.query('SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(initial.rows[0].status, 'new', 'newly assigned lead starts in new state');
+  const initialVersion = Number(initial.rows[0].lifecycle_version);
+  const agentOrigin = new URL(agentPage.url()).origin;
+  await agentPage.goto(agentOrigin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=actions', { waitUntil: 'domcontentloaded' });
+  let statusForm = agentPage.locator('#crmLeadStatusForm');
+  await statusForm.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await statusForm.locator('input[name="status"]').inputValue(), 'in_progress');
+  await statusForm.locator('button[type="submit"]').click();
+  statusForm = agentPage.locator('#crmLeadStatusForm[data-current-status="in_progress"]');
+  await statusForm.waitFor({ state: 'visible', timeout: 20000 });
+  let current = await client.query('SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(current.rows[0].status, 'in_progress');
+  assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 1);
+  const closeReason = 'Closed after documented buyer decision';
+  const closeForm = agentPage.locator('#crmLeadStatusForm');
+  const closeReasonInput = closeForm.locator('input[name="reason"]');
+  assert.equal(await closeReasonInput.getAttribute('required'), '');
+  await closeReasonInput.fill(closeReason);
+  await closeForm.locator('button[type="submit"]').click();
+  await agentPage.waitForFunction(() => Boolean(document.getElementById('crmLeadStatusError')?.textContent?.trim()));
+  const blockedCloseError = await agentPage.locator('#crmLeadStatusError').innerText();
+  assert.ok(blockedCloseError.length > 0, 'lead close is rejected while a linked task remains open');
+  current = await client.query('SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(current.rows[0].status, 'in_progress', 'failed close leaves lead status unchanged');
+  assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 1, 'failed close does not advance lifecycle version');
+  const taskCard = agentPage.locator('.crm-task').filter({ hasText: followup.taskTitle });
+  await taskCard.waitFor({ state: 'visible', timeout: 20000 });
+  const completeButton = taskCard.locator('button[data-crm-task-status="completed"]');
+  await completeButton.waitFor({ state: 'visible', timeout: 20000 });
+  await completeButton.click();
+  await completeButton.waitFor({ state: 'detached', timeout: 20000 });
+  const completedTask = await client.query('SELECT status FROM key_tasks WHERE id=$1::uuid', [followup.taskId]);
+  assert.equal(completedTask.rows[0].status, 'completed', 'agent clears the blocking follow-up task');
+  statusForm = agentPage.locator('#crmLeadStatusForm[data-current-status="in_progress"]');
+  await statusForm.waitFor({ state: 'visible', timeout: 20000 });
+  await statusForm.locator('input[name="reason"]').fill(closeReason);
+  await statusForm.locator('button[type="submit"]').click();
+  await agentPage.locator('#crmLeadStatusForm').waitFor({ state: 'detached', timeout: 20000 });
+  current = await client.query('SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(current.rows[0].status, 'closed');
+  assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 2);
+  assert.equal(await agentPage.locator('#crmLeadStatusForm').count(), 0, 'agent cannot reopen a closed lead');
+  const reopenReason = 'Reopened by manager after new buyer contact';
+  const managerOrigin = new URL(managerPage.url()).origin;
+  await managerPage.goto(managerOrigin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=actions', { waitUntil: 'domcontentloaded' });
+  const reopenForm = managerPage.locator('#crmLeadStatusForm');
+  await reopenForm.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await reopenForm.locator('button[type="submit"]').innerText(), 'Повторно открыть лид');
+  const reopenInput = reopenForm.locator('input[name="reason"]');
+  assert.equal(await reopenInput.getAttribute('required'), '');
+  await reopenInput.fill(reopenReason);
+  await reopenForm.locator('button[type="submit"]').click();
+  await managerPage.locator('#crmLeadStatusForm[data-current-status="in_progress"]').waitFor({ state: 'visible', timeout: 20000 });
+  current = await client.query('SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(current.rows[0].status, 'in_progress', 'manager can reopen a closed lead');
+  assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 3);
+  const audit = await client.query(`SELECT after_state->>'status' AS status, after_state->>'reason' AS reason
+    FROM key_audit_events WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.status_changed'
+    ORDER BY occurred_at ASC, id ASC`, [leadId]);
+  assert.deepEqual(audit.rows.map(row => row.status), ['in_progress', 'closed', 'in_progress']);
+  assert.equal(audit.rows[1].reason, closeReason);
+  assert.equal(audit.rows[2].reason, reopenReason);
+  console.log('PASS: Chromium lead lifecycle → agent starts work, close blocked by open task, close after completion, manager reopens with reason and versioned audit');
 }
 async function assertBuyerMatchingBrowser(client, page, employeeId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
@@ -706,7 +774,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const initialAssignment = await assertManagerInitialAssignmentBrowser(client, managerPage, managerId, employeeId);
     await assertAgentTaskCompletionBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
-    await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
+    const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
+    await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]
