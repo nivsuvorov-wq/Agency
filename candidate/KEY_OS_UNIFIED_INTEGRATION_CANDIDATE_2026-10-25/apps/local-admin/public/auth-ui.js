@@ -94,6 +94,9 @@ async function showAuthenticated(data, user) {
   auth$('#employeeProvisionPanel').hidden = user.role !== 'admin';
   document.querySelector('.app-shell')?.setAttribute('hidden', '');
   hideTemporaryPassword();
+  window.dispatchEvent(new CustomEvent('keyos:authenticated', {
+    detail: { userId: user.id, role: user.role }
+  }));
 }
 
 function readCsrfCookie() {
