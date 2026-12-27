@@ -23,7 +23,11 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/buyer-requirement$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/shortlist$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/shortlist/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/catalog/(developers|projects|properties)/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() }
+  { pattern: new RegExp('^/api/crm/catalog/(developers|projects|properties)/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() },
+  { pattern: /^\/api\/crm\/contact-identity\/reviews$/, methods: new Set(['GET']), query: new Set(['limit']) },
+  { pattern: /^\/api\/crm\/contact-identity\/merge-events$/, methods: new Set(['GET']), query: new Set(['limit']) },
+  { pattern: new RegExp('^/api/crm/contact-identity/reviews/(' + CRM_UUID + ')/merge$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/contact-identity/merge-events/(' + CRM_UUID + ')/unmerge$'), methods: new Set(['POST']), query: new Set() }
   { pattern: /^\/api\/crm\/contact-identity\/reviews$/, methods: new Set(['GET']), query: new Set(['limit']) },
   { pattern: new RegExp('^/api/crm/contact-identity/reviews/(' + CRM_UUID + ')/merge$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/contact-identity/merge-events/(' + CRM_UUID + ')/unmerge$'), methods: new Set(['POST']), query: new Set() },
