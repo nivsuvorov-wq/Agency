@@ -157,7 +157,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
     requestId: 'acceptance-lead-001',
     requestType: 'purchase',
     contact: { name: 'Synthetic client', phone: '+70000000000', email: 'synthetic@example.test' },
-    source: 'acceptance', channel: 'website', interest: 'Synthetic property inquiry', status: 'new'
+    source: 'acceptance', channel: 'website', interest: 'Synthetic property inquiry'
   });
   assert.equal(created.status, 201);
   assert.deepEqual((await created.json()).item, { duplicate: false, leadId, contactId });
