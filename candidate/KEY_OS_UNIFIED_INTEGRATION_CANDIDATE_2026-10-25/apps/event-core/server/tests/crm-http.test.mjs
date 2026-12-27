@@ -106,6 +106,54 @@ test('lead list and detail require role-specific D-05 actions before repository 
   }
 });
 
+test('manager workload requires both manager actions before returning aggregate counts', async () => {
+  const managerId = otherId;
+  const sequence = [];
+  const summary = {
+    totalLeads: 12, unassignedLeads: 2, inactiveOwnerLeads: 1,
+    openTasksForInactiveOwners: 3,
+    agents: [{ id: agentId, displayName: 'Agent One', email: 'agent@example.test',
+      total: 4, active: 3, qualified: 2, closed: 1,
+      openTasks: 5, overdueTasks: 2, dueTodayTasks: 3 }]
+  };
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => { sequence.push(['action', action]); return true; },
+    leadRepository: {
+      async getManagerWorkloadSummary(principal) {
+        sequence.push(['repository', principal.userId]);
+        return summary;
+      }
+    }
+  });
+  const response = await manager.handler({ method: 'GET', url: '/api/crm/workload' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { item: summary });
+  assert.deepEqual(sequence, [
+    ['action', 'lead.read.agency'],
+    ['action', 'lead.assign'],
+    ['repository', managerId]
+  ]);
+
+  let repositoryCalls = 0;
+  const deniedManager = harness({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => action === 'lead.read.agency',
+    leadRepository: { async getManagerWorkloadSummary() { repositoryCalls++; return summary; } }
+  });
+  assert.equal((await deniedManager.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403);
+  assert.equal(repositoryCalls, 0);
+
+  const agent = harness({
+    authorizeAction: async () => { throw new Error('agent must be rejected before action policy'); },
+    leadRepository: { async getManagerWorkloadSummary() { repositoryCalls++; return summary; } }
+  });
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/workload' })).status, 403);
+  assert.equal(repositoryCalls, 0);
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/workload?limit=10' })).status, 400);
+  assert.equal((await manager.handler({ method: 'POST', url: '/api/crm/workload' })).status, 405);
+});
+
 test('contact detail is delegated to the contact-scoped repository; listing/search remains disabled', async () => {
   const { handler, calls } = harness();
   const response = await handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` });
