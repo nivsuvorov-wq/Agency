@@ -271,12 +271,17 @@ async function assertManagerInitialAssignmentBrowser(client, managerPage, agentP
   await form.waitFor({ state: 'hidden', timeout: 20000 });
 
   const created = await client.query(
-    `SELECT l.lead_id,l.contact_id,l.provider,l.request_type,l.status,l.source,l.interest,c.name,c.email
-     FROM key_leads l JOIN key_contacts c ON c.id=l.contact_id
+    `SELECT l.lead_id,l.contact_id,l.provider,l.request_type,l.status,l.source,l.interest,c.name,
+            email_point.display_value AS email
+     FROM key_leads l
+     JOIN key_contacts c ON c.id=l.contact_id
+     LEFT JOIN key_contact_points email_point
+       ON email_point.contact_id=c.id AND email_point.kind='email' AND email_point.is_primary=true
      WHERE l.lead_id=$1::uuid`,
     [leadId]
   );
   assert.equal(created.rowCount, 1, 'manager-created lead and contact must persist');
+  assert.equal(created.rows[0].contact_id, contactId);
   assert.equal(created.rows[0].provider, 'manual');
   assert.equal(created.rows[0].request_type, 'purchase');
   assert.equal(created.rows[0].status, 'new');
