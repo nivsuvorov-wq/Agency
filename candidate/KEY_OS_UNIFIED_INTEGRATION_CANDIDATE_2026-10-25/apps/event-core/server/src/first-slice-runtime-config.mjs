@@ -141,7 +141,7 @@ export function createBffClientKeyResolver({ secret, now = () => Date.now() } = 
       throw new TypeError('bff_client_identity_peer_rejected');
     }
     if (typeof address !== 'string' || isIP(address) === 0 ||
-        typeof timestamp !== 'string' || !/^\\d{10}$/.test(timestamp) ||
+        typeof timestamp !== 'string' || !/^\d{10}$/.test(timestamp) ||
         typeof signature !== 'string' || !/^[a-f0-9]{64}$/.test(signature)) {
       throw new TypeError('bff_client_identity_invalid');
     }
@@ -151,7 +151,7 @@ export function createBffClientKeyResolver({ secret, now = () => Date.now() } = 
         !request.url.startsWith('/') || request.url.includes('#')) {
       throw new TypeError('bff_client_identity_request_invalid');
     }
-    const canonical = ['key-os-client-identity-v1', timestamp, request.method.toUpperCase(), request.url, address].join('\\n');
+    const canonical = ['key-os-client-identity-v1', timestamp, request.method.toUpperCase(), request.url, address].join('\n');
     const expected = createHmac('sha256', secret).update(canonical, 'utf8').digest();
     const actual = Buffer.from(signature, 'hex');
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
