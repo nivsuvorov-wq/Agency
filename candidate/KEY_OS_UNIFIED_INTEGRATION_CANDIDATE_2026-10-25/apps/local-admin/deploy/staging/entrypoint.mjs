@@ -129,12 +129,18 @@ async function shutdown(exitCode = 0) {
 
 async function main() {
   const allowedEmails = parseAllowedEmails(process.env.KEY_STAGING_ALLOWED_EMAILS);
-  const caddy = spawnChild('caddy', 'caddy', ['run', '--config', caddyfile, '--adapter', 'caddyfile']);
+  const tunnelProcessEnv = {
+    PATH: process.env.PATH || '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+    HOME: process.env.HOME || '/home/node',
+    SSL_CERT_FILE: '/etc/ssl/certs/ca-certificates.crt',
+    NO_AUTOUPDATE: 'true'
+  };
+  const caddy = spawnChild('caddy', 'caddy', ['run', '--config', caddyfile, '--adapter', 'caddyfile'], { env: tunnelProcessEnv });
   await waitForTcp('127.0.0.1', 8080, 'caddy');
 
   const tunnelArgs = ['tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:8080', '--loglevel', 'info'];
   for (const email of allowedEmails) tunnelArgs.push('--allowed-mail', email);
-  const cloudflared = spawnChild('cloudflared', 'cloudflared', tunnelArgs);
+  const cloudflared = spawnChild('cloudflared', 'cloudflared', tunnelArgs, { env: tunnelProcessEnv });
   const origin = await waitForTunnelOrigin(cloudflared);
 
   const { eventCore, localAdmin } = buildStagingEnvironments(process.env, origin);
