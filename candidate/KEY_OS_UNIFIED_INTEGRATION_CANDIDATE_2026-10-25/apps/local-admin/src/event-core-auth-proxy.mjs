@@ -40,7 +40,7 @@ function normalizeIp(value) {
   if (typeof value !== 'string') return null;
   const address = value.trim();
   if (isIP(address) === 4) return address;
-  const mapped = address.match(/^::ffff:(\\d+\\.\\d+\\.\\d+\\.\\d+)$/i);
+  const mapped = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
   if (mapped && isIP(mapped[1]) === 4) return mapped[1];
   return isIP(address) === 6 ? address.toLowerCase() : null;
 }
@@ -64,7 +64,7 @@ export function createTrustedEdgeClientAddressResolver({ publicOrigin, trustedPr
     const address = normalizeIp(parts[0]);
     const prefix = Number(parts[1]);
     const family = address ? isIP(address) : 0;
-    if (!family || !/^\\d+$/.test(parts[1]) || !Number.isInteger(prefix) ||
+    if (!family || !/^\d+$/.test(parts[1]) || !Number.isInteger(prefix) ||
         prefix < 1 || prefix > (family === 4 ? 32 : 128)) {
       throw new TypeError('trusted_edge_cidrs_invalid');
     }
@@ -214,7 +214,7 @@ export function createEventCoreAuthProxy({
       const clientKey = normalizeIp(request.trustedClientKey);
       if (!clientKey) return { status: 503, body: { error: 'trusted_client_identity_unavailable' }, headers: {} };
       const timestamp = String(Math.floor(Date.now() / 1000));
-      const canonical = ['key-os-client-identity-v1', timestamp, method, target.pathname + target.search, clientKey].join('\\n');
+      const canonical = ['key-os-client-identity-v1', timestamp, method, target.pathname + target.search, clientKey].join('\n');
       headers['x-key-os-client-address'] = clientKey;
       headers['x-key-os-client-timestamp'] = timestamp;
       headers['x-key-os-client-signature'] = createHmac('sha256', clientIdentitySecret).update(canonical, 'utf8').digest('hex');
