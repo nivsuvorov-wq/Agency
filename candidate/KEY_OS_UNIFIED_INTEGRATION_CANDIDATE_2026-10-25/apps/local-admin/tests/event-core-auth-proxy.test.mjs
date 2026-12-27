@@ -137,6 +137,27 @@ test('CRM GET routes forward session cookie and only approved query parameters',
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/leads?role=manager', headers: { cookie: sessionCookie } })).status, 400);
 });
 
+test('manager workload is forwarded only as an authenticated query-free GET', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify({ item: { totalLeads: 2, agents: [] } }), { status: 200 });
+    }
+  });
+  const result = await proxy({ method: 'GET', url: '/api/crm/workload', headers: { cookie: sessionCookie } });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.item, { totalLeads: 2, agents: [] });
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/workload');
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/workload?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/workload', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken } })).status, 405);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/workload' })).status, 401);
+  assert.equal(calls.length, 1);
+});
+
 test('CRM mutations require session cookie and in-memory CSRF token', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => { calls.push({ url: String(url), options }); return new Response(JSON.stringify({ item: { id: leadId } }), { status: 201 }); }});
