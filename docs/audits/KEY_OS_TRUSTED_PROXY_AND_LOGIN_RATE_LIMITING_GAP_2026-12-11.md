@@ -46,3 +46,28 @@ Do not mix both models or forward client identity through an unreviewed header.
 ## Current-main status — 2026-12-24
 
 The loopback-only boundary described above remains in force on main: Event Core derives the login client key from the TCP peer address, ignores forwarded identity headers, and Local Admin requires a loopback Event Core upstream. No trusted public-edge/forwarded-client contract has been approved or implemented. Do not expose either service directly or weaken the loopback check. MFA remains owner-deferred; this gap is not permission to enable public access. Current product label: PUBLIC repository / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+## Owner-approved topology decision — 2026-12-27
+
+The owner selected **browser → trusted HTTPS edge/reverse proxy → Local Admin BFF → private Event Core**. The direct browser → Event Core API topology is not the selected first-agency path.
+
+### Required trust chain
+
+1. **Internet → edge:** the HTTPS edge is the only public ingress and terminates TLS. It must remove all inbound client-supplied forwarding and identity headers, then set one canonical client-address value.
+2. **Edge → Local Admin:** Local Admin must validate the immediate TCP peer against a narrow, explicitly configured edge-peer allowlist before consuming the canonical client address. Require one canonical IP value; reject missing, malformed, duplicate or chained forwarding values. Host/Origin values do not establish proxy trust.
+3. **Local Admin → Event Core:** Event Core remains on a private network and accepts application traffic only from the trusted BFF peer/network. The BFF replaces browser Origin with the exact configured public HTTPS origin. Forwarded client identity must use a separate authenticated BFF-to-Event-Core contract (request-bound signature or mutually authenticated transport); a plain custom header is never trusted.
+4. **Event Core login limiter:** preserve username, client-address and username/client-pair HMAC buckets. Acceptance must prove distinct users behind the same edge are not collapsed into one client bucket, while repeated attempts from one client/account remain bounded.
+5. **Browser security:** Local Admin validates only the exact configured public HTTPS Origin in edge mode. Preserve session cookies, CSRF checks, same-origin behavior and explicit route allowlists. No wildcard Origin, permissive CORS or public Event Core route.
+
+### Inputs still unresolved (must not be guessed)
+
+- Edge product/provider and exact trusted peer CIDRs.
+- Exact public hostname and HTTPS Origin.
+- Private BFF-to-Event-Core network boundary.
+- Selection and lifecycle for BFF-to-Event-Core authentication (request-bound signature with separately provisioned secret, or mutual TLS).
+- Health checks, timeouts, sanitized monitoring and operational ownership.
+
+### Implementation boundary
+
+The owner decision approves the architecture only. It does not approve any particular provider, hostname, CIDR, secret/certificate, production configuration or deployment. Keep the existing loopback/private-only source boundary until the trusted-peer and authenticated propagation contracts are implemented with negative tests. No forwarding header may be trusted merely because the request contains the approved public Origin.
+
