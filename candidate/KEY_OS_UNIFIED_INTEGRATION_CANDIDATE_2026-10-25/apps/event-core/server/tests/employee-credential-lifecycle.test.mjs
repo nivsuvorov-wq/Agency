@@ -55,7 +55,6 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
       return { rows: [{ user_id: userId }], rowCount: 1 };
     }
     if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };
-    if (sql.includes('UPDATE key_user_auth_challenges')) return { rows: [], rowCount: 0 };
     if (sql.includes('UPDATE key_user_auth_challenges')) return empty();
     if (sql.includes('WITH changed AS')) return empty();
     throw new Error('unexpected_query');
@@ -107,6 +106,7 @@ test('employee offboarding revokes sessions and outstanding activation/reset tok
     if (sql.includes('UPDATE key_users SET active=false')) return empty();
     if (sql.includes('WITH changed AS')) return { rows: [{ entity_id: 'session-1' }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };
+    if (sql.includes('UPDATE key_user_auth_challenges')) return { rows: [], rowCount: 0 };
     if (sql.includes("auth.employee.deactivated")) return empty();
     throw new Error('unexpected_query');
   });
