@@ -68,8 +68,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --detach --name key-os-caddy-header-test --network host \\
-            --volume "$GITHUB_WORKSPACE/$CANDIDATE_ROOT/apps/local-admin/deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro" \\
+          docker run --detach --name key-os-caddy-header-test --network host \
+            --volume "$GITHUB_WORKSPACE/$CANDIDATE_ROOT/apps/local-admin/deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2.11.8-alpine run --config /etc/caddy/Caddyfile --adapter caddyfile
           trap 'docker rm --force key-os-caddy-header-test >/dev/null 2>&1 || true' EXIT
           node "$CANDIDATE_ROOT/apps/local-admin/tests/staging-caddy.integration.mjs"
