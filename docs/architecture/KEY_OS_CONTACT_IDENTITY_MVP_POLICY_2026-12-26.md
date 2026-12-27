@@ -1,9 +1,9 @@
 # KEY OS — contact identity MVP policy
 
-**Status:** PROPOSED CANDIDATE POLICY / NOT OWNER-APPROVED / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** PARTIALLY OWNER-APPROVED (normalization only) / REMAINING POLICY PROPOSED / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-12-26  
 **Scope:** first-agency CRM MVP (up to 10 agents), Event Core only.  
-**Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. Only the explicit invariants in Issue #33 are owner-approved; the normalization, review-permission and merge/unmerge details below remain candidate proposals until separately accepted.
+**Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. The Issue #33 collision-review invariants and Section 2 normalization contract are owner-approved (2026-12-27). Review-permission, minimum PII/retention and merge/unmerge details remain candidate proposals until separately accepted.
 
 ## 1. Identity invariant
 
@@ -11,7 +11,7 @@ A normalized phone or email match is evidence for review, not proof of identity.
 
 Shared family phone/email values are valid and must be representable across different contacts.
 
-## 2. Versioned normalization defaults
+## 2. Versioned normalization contract — OWNER APPROVED 2026-12-27
 
 Use the existing canonical Event Core phone semantics as version `ru-v1` to avoid changing the established 001–007 contract:
 
@@ -20,7 +20,7 @@ Use the existing canonical Event Core phone semantics as version `ru-v1` to avoi
 - otherwise retain the digits unchanged;
 - do not infer international aliases, extensions, service-number equivalence or provider-specific transformations.
 
-Email version `email-v1` is trim + lowercase. Do not infer aliases or provider-specific equivalence. A non-empty value that cannot be normalized fails closed. Store the normalization version with each contact point so a later policy can be introduced through an explicit re-normalization plan.
+Email version `email-v1` is trim + lowercase. Do not infer aliases or provider-specific equivalence. These transforms define matching keys only; they do not validate contact data or establish identity. Do not infer international aliases, extensions, service-number equivalence or provider-specific transformations. Store the normalization version with each contact point so a later policy can be introduced through an explicit re-normalization plan.
 
 ## 3. Persistence and compatibility
 
@@ -30,9 +30,9 @@ Email version `email-v1` is trim + lowercase. Do not infer aliases or provider-s
 - The active first-slice lead/contact reads project contact values from the canonical contact identity group. Legacy/deferred readers remain outside this MVP contract and must not be newly exposed.
 - No raw phone/email/name values are copied into lead `raw_metadata`, review summaries, audit metadata, lock keys or logs.
 
-## 4. Review access and resolution
+## 4. Review access and resolution — PROPOSED / NOT OWNER-APPROVED
 
-- The review queue and resolution commands are manager-only. Agents cannot enumerate candidate contacts or review cases.
+- PROPOSED / NOT OWNER-APPROVED: the review queue and resolution commands are manager-only. Agents cannot enumerate candidate contacts or review cases.
 - A manager sees the provisional contact and all candidate contact points only inside the protected review workflow.
 - Resolution choices are explicit:
   - `distinct`: retain separate contacts and close the case;
