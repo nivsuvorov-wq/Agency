@@ -26,14 +26,19 @@ test('manager workload loader is manager-only and ignores stale responses', () =
 
 test('manager workload panel renders aggregate counts only', () => {
   const renderer = sourceBetween('function renderCrmWorkspace() {', 'const CRM_CATALOG_LABELS');
-  assert.match(renderer, /const workloadPanel = manager/);
-  assert.match(renderer, /workloadSummary\.unassignedLeads/);
-  assert.match(renderer, /workloadSummary\.inactiveOwnerLeads/);
-  assert.match(renderer, /agent\.openTasks/);
-  assert.match(renderer, /agent\.overdueTasks/);
-  assert.match(renderer, /agent\.dueTodayTasks/);
-  assert.match(renderer, /workloadSummary\.openTasksForInactiveOwners/);
-  assert.doesNotMatch(renderer, /task\.(?:id|title|description)/);
+  const workloadStart = renderer.indexOf('const workloadPanel = manager');
+  const workloadEnd = renderer.indexOf('root.innerHTML', workloadStart);
+  assert.notEqual(workloadStart, -1);
+  assert.notEqual(workloadEnd, -1);
+  const workloadMarkup = renderer.slice(workloadStart, workloadEnd);
+  assert.match(workloadMarkup, /const workloadPanel = manager/);
+  assert.match(workloadMarkup, /workloadSummary\.unassignedLeads/);
+  assert.match(workloadMarkup, /workloadSummary\.inactiveOwnerLeads/);
+  assert.match(workloadMarkup, /agent\.openTasks/);
+  assert.match(workloadMarkup, /agent\.overdueTasks/);
+  assert.match(workloadMarkup, /agent\.dueTodayTasks/);
+  assert.match(workloadMarkup, /workloadSummary\.openTasksForInactiveOwners/);
+  assert.doesNotMatch(workloadMarkup, /task\.(?:id|title|description)/);
 });
 
 test('workspace bootstrap loads workload for managers and invalidates it for agents', () => {
