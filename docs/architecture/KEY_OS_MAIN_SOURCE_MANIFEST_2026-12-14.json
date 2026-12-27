@@ -365,11 +365,11 @@
     },
     {
       "id": "buyer_requirements_matching",
-      "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN_NOT_ACCEPTED; TESTS_AUTHORED_NOT_RUN; MIGRATIONS_024_025_REGISTERED_NOT_APPLIED; D11_APPROVED_EXTERNAL_AVAILABILITY_ALIGNMENT_CANDIDATE_PR241",
+      "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN; PR241_MERGED; FOCUSED_L0_L2_ACCEPTED; GATE_A_PARTIAL; MIGRATIONS_024_025_TESTED_DISPOSABLE_ONLY",
       "catalog_section": "§4.5",
       "evidence_register": {
-        "acceptance_scope": "Gate A matrix; SQL/JS parity, PostgreSQL and browser acceptance remain NOT_RUN",
-        "acceptance_status": "NOT_RUN; MIGRATIONS_024_025_NOT_APPLIED",
+        "acceptance_scope": "PR #241 focused buyer requirements→explainable matching→persisted shortlist acceptance on exact head d191d0139b4af4a1e8968516d74bf76f8ea1b6bb; not blanket Gate A or L3 acceptance",
+        "acceptance_status": "FOCUSED_L0_L2_PASS; DISPOSABLE_POSTGRESQL16_SQL_JS_PARITY_AND_CHROMIUM_PASS; GATE_A_NOT_FULLY_EXECUTED; NO_PRODUCTION_MIGRATIONS",
         "docs": [
           [
             "docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md",
@@ -385,7 +385,7 @@
           ],
           [
             "docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md",
-            "PR #178 merged; PR #192 Draft; #209 overlap disposition"
+            "MVP-04 completion / PR #241 merged / MVP-05 active"
           ]
         ],
         "prs": [
@@ -411,8 +411,8 @@
           },
           {
             "number": 241,
-            "status": "OPEN_DRAFT",
-            "scope": "bounded D-11 Option A implementation: external_availability observation eligibility, source/check timestamp projections, Local Admin display, schema and SQL/JS PostgreSQL acceptance harness; latest application/test source commits 953b2ce2f70a07122e7c7ea56b5e370df3cb023b, 245dd5c2b46eec837afa6612167a097b74b30c2e and 52d7a5f94acb142cc5573ed832cffddf00bc8ed5; subsequent commits are documentation-only; tests NOT_RUN"
+            "status": "MERGED",
+            "scope": "approved D-11 external_availability contract, source/check-time projections, role-mapped Buyer Matching GET authorization and consistent suggestion/manual-add/update eligibility; exact tested head d191d0139b4af4a1e8968516d74bf76f8ea1b6bb; merge commit f3e8090da03be7ec255e8303bdf4d5880facde9d; focused disposable PostgreSQL 16, SQL/JS parity and authenticated Chromium buyer journey PASS; broad legacy L3 suites remain failed outside the focused slice"
           }
         ],
         "source_paths": [
@@ -440,9 +440,9 @@
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
         "pr_disposition_checked_at": "2026-12-27",
-        "next_blocker": "D-11 is CLOSED by owner approval on 2026-12-27: use key_properties.external_availability only as a last-reported external observation; require availability_checked_at; expose source and check time; do not add internal lifecycle or imply reservation. PR #241 is the current adaptation candidate: Buyer Matching repository eligibility/projections, PostgreSQL fixtures and harness, SQL/JS assertions, and Local Admin source/time rendering. Exact-head disposable PostgreSQL 16, SQL/JS parity and browser acceptance remain NOT_RUN; Gate A remains NOT_RUN. Buyer Matching GET named-action mapping and shortlist predecessor-state graph remain OPEN owner-policy questions; AP-01 held-showing positive path remains deferred.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; D11_OWNER_APPROVED; PR241_CANDIDATE_NOT_MERGED; ACCEPTANCE NOT UPGRADED",
-        "candidate_ci_status": "PR_241_LOCAL_TESTS_AND_POSTGRESQL16_NOT_RUN; D11_POLICY_APPROVED_SOURCE_ADAPTATION_PENDING; MAIN_GATE_A_NOT_RUN",
+        "next_blocker": "PR #241 is merged and the approved Buyer Matching requirements→matching→shortlist vertical slice has focused L0–L2 acceptance. D-11 and Buyer Matching GET authorization are closed/implemented. Gate A is not blanket accepted; broad legacy L3 suites remain failed. `presented` stays fail-closed without calendar-property evidence and a completed held showing. Shortlist predecessor-state graph and append-only feedback history remain deferred pending owner policy; calendar/showing positive path is outside MVP-04.",
+        "evidence_status": "PR241_MERGED; FOCUSED_L0_L2_ACCEPTED; GATE_A_PARTIAL; LEGACY_L3_FAILURES_PRESERVED",
+        "candidate_ci_status": "PR241_FOCUSED_AUTH_BFF_EVENT_CORE_POSTGRESQL16_SQL_JS_CHROMIUM_PASS; BROAD_SOURCE_TREE_AND_LOCAL_ADMIN_POSTGRESQL_FAIL_OUTSIDE_FOCUSED_SLICE",
         "test_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-repository.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-explainer.test.mjs",
