@@ -44,7 +44,7 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation', role: 'agent' }], rowCount: 1 };
     }
     if (sql.includes('SELECT id, role, active FROM key_users WHERE id=$1 FOR UPDATE')) return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
-    if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: values[0] === userId && sql.includes('FOR UPDATE') ? null : null }], rowCount: 1 };
+    if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: null }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_credentials')) {
       storedHash = values[1];
       assert.equal(values[0], userId);
