@@ -24,9 +24,10 @@ export function createCrmGlobalSearchRepository(pool) {
       const agent = principal.role === 'agent';
       const result = await pool.query(
         `WITH contact_identity AS (
-          SELECT roots.id AS contact_id,roots.root_id,contact.name,
-                 COALESCE(phone.display_values[1],'') AS phone,
-                 COALESCE(email.display_values[1],'') AS email,
+          SELECT roots.id AS contact_id,roots.root_id,
+                 CASE WHEN $2::boolean THEN contact.name END AS name,
+                 CASE WHEN $2::boolean THEN COALESCE(phone.display_values[1],'') END AS phone,
+                 CASE WHEN $2::boolean THEN COALESCE(email.display_values[1],'') END AS email,
                  contact.updated_at
             FROM key_contact_identity_roots roots
             JOIN key_contacts contact ON contact.id=roots.root_id
