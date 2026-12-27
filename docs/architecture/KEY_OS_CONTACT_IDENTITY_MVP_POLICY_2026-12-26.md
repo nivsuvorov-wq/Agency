@@ -1,6 +1,6 @@
 # KEY OS — contact identity MVP policy
 
-**Status:** OWNER-APPROVED POLICY CONTRACT (normalization, review access/PII boundary, merge/unmerge scope and semantics) / CANDIDATE IMPLEMENTATION IN PROGRESS / ACCEPTANCE NOT YET RUN / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** OWNER-APPROVED POLICY CONTRACT (normalization, review access/PII boundary, merge/unmerge scope and semantics) / CANDIDATE IMPLEMENTATION COMPLETE / FOCUSED SYNTHETIC ACCEPTANCE PASS / PR #252 MERGE PENDING / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-12-26  
 **Scope:** first-agency CRM MVP (up to 10 agents), Event Core only.  
 **Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. The Issue #33 collision-review invariants, Section 2 normalization contract, manager-only review access/PII boundary, and all merge/unmerge semantics in Section 4 are owner-approved (2026-12-27). This is an implementation contract, not production approval. Retention/deletion/legal-erasure duration remains deferred.
@@ -56,7 +56,7 @@ Explicit manager-controlled merge and unmerge are required parts of the Issue #3
 - The migration must be additive and idempotent: add contact-point/review/alias/history structures, backfill contact points, and retain legacy columns/indexes until all active readers/writers are cut over and rollback acceptance passes.
 - Register the migration in the canonical runner's fixed contiguous manifest and prove clean install, upgrade from current schema, idempotency and rollback behavior on disposable PostgreSQL 16.
 - Run a read-only identifier-only preflight against any restored dataset before a real cutover. It reports counts and opaque contact IDs only; it never chooses a survivor or merges records.
-- Acceptance uses synthetic data and disposable PostgreSQL 16 only. No production database, real client data, index retirement, deployment or PR merge is part of this work.
+- Acceptance uses synthetic data and disposable PostgreSQL 16 only. PR #252 is the isolated candidate integration path after exact-head focused acceptance. This does not authorize production/shared database migration, real client data, legacy index retirement or deployment.
 - The isolated contact identity proof remains provenance; production runtime behavior is accepted only after the canonical Event Core writer, manual intake writer, manager review API/BFF/UI and PostgreSQL migration tests all pass together.
 
 ## 6. Explicitly deferred
@@ -67,4 +67,4 @@ Explicit manager-controlled merge and unmerge are required parts of the Issue #3
 - Bulk merge of pre-existing contact clusters. MVP merge is a separately audited alias operation initiated from a review case; any bulk consolidation requires its own relationship and rollback review.
 - Real-data preflight, cutover pause/queue and production deployment.
 
-The merge/unmerge semantics above are owner-approved implementation requirements, not production approval. Keep Issue #33 open until the integrated implementation and all synthetic acceptance checks pass and the owner separately authorizes any real-data cutover.
+The merge/unmerge semantics above are owner-approved implementation requirements, not production approval. The candidate implementation and synthetic acceptance are complete in PR #252 at exact tested head `7596f2808a3623641f594b6f29d417748b46803c`; keep Issue #33 open until PR #252 is merged and post-merge `main` verification passes. Any real-data cutover remains separately unauthorized and requires its own approval.
