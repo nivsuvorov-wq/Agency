@@ -336,3 +336,19 @@ The separate 2026-12-24 employee-provisioning/activation gap remains unchanged: 
 
 Continue the role/resource-scope and route-composition review across Event Core HTTP handlers, named-action policy, scoped repositories and Local Admin BFF allowlists. Reuse the D-05/D-07 task visibility correction and the agent task-description minimization change; verify there are no other unused PII/free-text projections or role/route mismatches. Keep offboarding unexposed until separately approved.
 
+
+
+## Current-main exact browser/session acceptance — 2026-12-27
+
+**Current main:** `380b5a6d7bd2bf724d7bc5351c5c574f61b27160`. This addendum supersedes the earlier NOT RUN statements above for the specific current-main acceptance listed here.
+
+PR #309 exact head `e548f348a7ceff3b68db2b0d9770b56c9f505cf8`, run `52165894521`, proves in Chromium + disposable PostgreSQL 16 that:
+
+1. An authenticated manager session is restored after page reload only after the server confirms `GET /api/crm/me`; the login form stays hidden and the protected CRM shell returns.
+2. The UI rehydrates the in-memory CSRF token from the host-only readable bootstrap cookie and the values match exactly.
+3. Logout from the restored session clears both host-only cookies, hides the protected workspace, makes `/api/crm/me` return 401, revokes the PostgreSQL session and writes exactly one `auth.session.revoked` audit event.
+4. Node 22.23.4, 24 and 26 Event Core PostgreSQL 16 acceptance passed. Opaque session resolver PostgreSQL tests and native Argon2id runtime passed on all three Node versions.
+
+PR #300's canonical UUID actor guard and strict HTTP request-body identity rejection are already merged. The first-slice named-action map remains the owner-approved 20-key map; no `contact.read.via_assigned_lead` or `task.read.visible` action was added. Those remain repository record-scope/visibility constraints. Employee offboarding remains unmounted and unapproved; MFA remains deferred for all first-slice roles.
+
+Broad Source Tree failures remain unchanged from the immediately preceding main baseline (132 unit/contract IDs and 51 Local Admin PostgreSQL/source-marker IDs); this evidence does not establish full regression acceptance. Event Core's listener defaults to loopback, but the `HOST` override, TLS termination, proxy topology and direct-listener reachability remain deployment gates. No production config, migration, database, backup/restore or failover was exercised.
