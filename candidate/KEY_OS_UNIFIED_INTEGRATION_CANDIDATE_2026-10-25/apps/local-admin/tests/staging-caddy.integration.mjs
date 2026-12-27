@@ -85,7 +85,17 @@ try {
     assert.equal(forwarded.headers[name], undefined, name + ' must not reach Local Admin');
   }
 
-  console.log('PASS: Caddy rejects missing CF identity and overwrites forged/repeated client IP headers');
+  const duplicateCloudflareIdentity = await request({
+    'CF-Connecting-IP': ['198.51.100.42', '198.51.100.43'],
+    'X-Forwarded-For': '203.0.113.99'
+  });
+  assert.equal(duplicateCloudflareIdentity.status, 200);
+  const duplicateForwarded = JSON.parse(duplicateCloudflareIdentity.body).headers['x-forwarded-for'];
+  assert.equal(typeof duplicateForwarded, 'string');
+  assert.match(duplicateForwarded, /,/,
+    'repeated CF-Connecting-IP values must remain visibly non-canonical so Local Admin rejects them');
+
+  console.log('PASS: Caddy rejects missing CF identity, overwrites forged XFF and preserves duplicate CF identity as invalid chain');
 } finally {
   await new Promise(resolve => upstream.close(resolve));
 }
