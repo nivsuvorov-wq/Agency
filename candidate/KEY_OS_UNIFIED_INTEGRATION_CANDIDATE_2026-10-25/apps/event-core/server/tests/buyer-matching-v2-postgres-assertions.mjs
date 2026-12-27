@@ -10,7 +10,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query(await sql('../sql/001_init.sql'));
   await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
   await client.query(await sql('../sql/005_crm_audit_events.sql'));
-  await client.query(await sql('../sql/020_object_field_metadata.sql'));
+  await client.query(await sql('../sql/022_lead_request_type_purchase.sql'));
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
 
