@@ -223,6 +223,16 @@ BEGIN
     IF NOT FOUND THEN
       RAISE EXCEPTION 'contact_identity_review_merge_event_required' USING ERRCODE='23514';
     END IF;
+    IF EXISTS (
+      SELECT 1 FROM key_contact_merge_events e
+       WHERE e.review_case_id=NEW.id AND e.action='merged'
+         AND (e.actor_id<>NEW.resolved_by
+           OR e.request_id<>NEW.resolution_request_id
+           OR e.request_hash<>selected_event.request_hash
+           OR e.target_contact_id<>NEW.survivor_contact_id)
+    ) THEN
+      RAISE EXCEPTION 'contact_identity_review_merge_command_inconsistent' USING ERRCODE='23514';
+    END IF;
   ELSIF OLD.status='merged' AND NEW.status='open' THEN
     IF NEW.resolved_by IS NOT NULL OR NEW.resolved_at IS NOT NULL
        OR NEW.resolution_request_id IS NOT NULL OR NEW.survivor_contact_id IS NOT NULL
