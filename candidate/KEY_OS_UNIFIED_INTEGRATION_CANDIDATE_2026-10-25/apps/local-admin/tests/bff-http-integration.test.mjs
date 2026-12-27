@@ -71,6 +71,14 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ user: { id: 'agent-id', role: 'agent' } }));
     }
+    if (req.url === '/api/crm/workload' && req.method === 'GET') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43)) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'unauthorized' }));
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ item: { openTasksForInactiveOwners: 0, agents: [] } }));
+    }
     if (req.url === '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment' && req.method === 'GET') {
       if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43)) {
         res.writeHead(401, { 'content-type': 'application/json' });
@@ -207,6 +215,10 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
   assert.equal(me.status, 200);
   assert.deepEqual(await me.json(), { user: { id: 'agent-id', role: 'agent' } });
 
+  const workload = await fetch(base + '/api/crm/workload', { headers: { cookie } });
+  assert.equal(workload.status, 200);
+  assert.deepEqual(await workload.json(), { item: { openTasksForInactiveOwners: 0, agents: [] } });
+
   const assignmentUrl = base + '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment';
   const assignmentPreview = await fetch(assignmentUrl, { headers: { cookie } });
   assert.equal(assignmentPreview.status, 200);
@@ -270,6 +282,7 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
 
   assert.deepEqual(upstreamRequests.map(item => item.url), [
     '/api/auth/first-login/change', '/api/auth/login', '/api/auth/employees', '/api/auth/employees/new.agent/temporary-password', '/api/crm/me',
+    '/api/crm/workload',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
     '/api/auth/logout'
@@ -286,11 +299,13 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
   assert.deepEqual(upstreamRequests[3].body, {});
   assert.equal(upstreamRequests[4].cookie, cookie);
   assert.equal(upstreamRequests[5].method, 'GET');
-  assert.equal(upstreamRequests[5].cookie, cookie, JSON.stringify(upstreamRequests.map(({ url, method, cookie: forwardedCookie }) => ({ url, method, cookie: forwardedCookie }))));
-  assert.equal(upstreamRequests[6].method, 'POST');
+  assert.equal(upstreamRequests[5].cookie, cookie);
+  assert.equal(upstreamRequests[6].method, 'GET');
   assert.equal(upstreamRequests[6].cookie, cookie);
-  assert.equal(upstreamRequests[6].csrf, 'C'.repeat(43));
-  assert.deepEqual(upstreamRequests[6].body, assignmentPayload);
   assert.equal(upstreamRequests[7].method, 'POST');
-  assert.deepEqual(upstreamRequests[7].body, {});
+  assert.equal(upstreamRequests[7].cookie, cookie);
+  assert.equal(upstreamRequests[7].csrf, 'C'.repeat(43));
+  assert.deepEqual(upstreamRequests[7].body, assignmentPayload);
+  assert.equal(upstreamRequests[8].method, 'POST');
+  assert.deepEqual(upstreamRequests[8].body, {});
 });
