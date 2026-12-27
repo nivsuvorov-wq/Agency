@@ -58,7 +58,8 @@ export function buildStagingEnvironments(env, origin) {
   if (!['postgres:', 'postgresql:'].includes(database.protocol) ||
       !database.hostname.endsWith('.railway.internal') || !databaseName ||
       databaseName !== declaredDatabaseName || !/(?:staging|synthetic)/i.test(databaseName) ||
-      env.PGSSL === 'disable' || database.searchParams.get('sslmode')?.toLowerCase() === 'disable') {
+      env.PGSSL?.toLowerCase() === 'disable' || env.PGSSLMODE?.toLowerCase() === 'disable' ||
+      database.searchParams.get('sslmode')?.toLowerCase() === 'disable') {
     throw new TypeError('staging_database_must_be_named_synthetic_and_use_railway_private_network');
   }
 
