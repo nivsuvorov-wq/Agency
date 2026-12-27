@@ -403,6 +403,19 @@ Sources (Railway documentation and Railway support responses reviewed 2026-12-28
 - Free plan and limits: https://docs.railway.com/pricing/free-plan
 - Railway support confirms no stable ingress CIDRs or authenticated edge identity: https://station.railway.com/questions/how-should-an-http-service-verify-railwa-6ba6f7aa and https://station.railway.com/questions/is-100.64-0-0-10-the-documented-source-r-c8648416
 
+### MVP-06 Argon2id reference benchmark — PR #328
+
+| Field | Current record |
+|---|---|
+| Item / state | PR #328 adds a synthetic-only reference benchmark. Exact benchmark head `25d142280860cbc4f8948e8db6330077cbf047d7`; workflow run `52171310227` completed SUCCESS on Node 22.23.4, 24 and 26. The harness is merged only as reference tooling if/when PR #328 merges; it does not approve any parameter. |
+| Candidate measured | `memoryCostKiB=65536` (64 MiB), `timeCost=3`, `parallelism=2`, `hashLength=32`, `saltLength=16`. These values are copied from the current first-slice runtime-config fixture and remain unapproved for deployment. |
+| Runner | GitHub-hosted Ubuntu 22.04, x64, kernel `6.8.0-1077-azure`, Node 22.23.4 / 24.24.0 / 26.15.0. Eight sequential samples after two warmups; three batches at concurrency 1/2/4/8/10. Synthetic password and generated PHC only. |
+| Node 22.23.4 | Hash p50/p95: 72.70 / 93.36 ms. Verify p50/p95: 71.35 / 76.91 ms. Concurrent verify batch p50 at concurrency 1/2/4/8/10: 71.05 / 102.25 / 244.18 / 495.58 / 636.74 ms; throughput: 14.07 / 19.56 / 16.38 / 16.14 / 15.71 ops/s. Peak RSS: 312 MiB. |
+| Node 24.24.0 | Hash p50/p95: 80.98 / 97.05 ms. Verify p50/p95: 79.98 / 86.56 ms. Concurrent verify batch p50 at concurrency 1/2/4/8/10: 80.82 / 112.61 / 221.91 / 434.07 / 541.63 ms; throughput: 12.37 / 17.76 / 18.03 / 18.43 / 18.46 ops/s. Peak RSS: 308 MiB. |
+| Node 26.15.0 | Hash p50/p95: 82.78 / 96.54 ms. Verify p50/p95: 80.32 / 84.94 ms. Concurrent verify batch p50 at concurrency 1/2/4/8/10: 80.98 / 119.11 / 239.38 / 470.27 / 589.24 ms; throughput: 12.35 / 16.79 / 16.71 / 17.01 / 16.97 ops/s. Peak RSS: 311.8 MiB. |
+| Interpretation | On these shared CI runners, throughput plateaus around 16–19 ops/s as concurrency rises, while batch latency rises sharply at 8–10. This is a runner-specific reference observation only; small sample count, shared runner variability, unknown deployment CPU/memory limits and absent target-image testing prevent production conclusions. Peak RSS is not a production memory-sizing guarantee. |
+| Next action | Keep all Argon2id values UNAPPROVED. Once hosting image, architecture, CPU/memory limits and service topology are owner-selected, repeat benchmark on that target/staging environment with representative concurrent login load, then obtain explicit owner approval. Do not change runtime defaults or production secrets/configuration based on CI-runner numbers. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. |
+
 ### MVP-06 PR #316 operational-gate reconciliation — 2026-12-27
 
 | Field | Current record |
