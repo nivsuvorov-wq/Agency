@@ -25,23 +25,25 @@ export function createLoginRateLimitCleanupScheduler({
   if (typeof onError !== 'function') throw new TypeError('login_rate_limit_cleanup_error_handler_required');
 
   let stopped = false;
-  let running = false;
+  let activeRun = null;
 
-  const run = async () => {
-    if (stopped || running) return false;
-    running = true;
-    try {
-      await cleanup();
-      return true;
-    } catch {
-      try { onError(); } catch {}
-      return false;
-    } finally {
-      running = false;
-    }
+  const run = () => {
+    if (stopped || activeRun) return Promise.resolve(false);
+    activeRun = (async () => {
+      try {
+        await cleanup();
+        return true;
+      } catch {
+        try { onError(); } catch {}
+        return false;
+      } finally {
+        activeRun = null;
+      }
+    })();
+    return activeRun;
   };
 
-  const timer = setIntervalImpl(() => run(), intervalMs);
+  const timer = setIntervalImpl(() => { void run(); }, intervalMs);
   timer?.unref?.();
   const initialRun = run();
 
@@ -49,9 +51,11 @@ export function createLoginRateLimitCleanupScheduler({
     initialRun,
     run,
     stop() {
-      if (stopped) return;
       stopped = true;
       clearIntervalImpl(timer);
+      // A pool owner must not close PostgreSQL while an already-started prune
+      // is still using it. Repeated calls share the same in-flight promise.
+      return activeRun ?? Promise.resolve();
     }
   });
 }
