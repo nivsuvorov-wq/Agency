@@ -349,6 +349,19 @@ MVP-05 exit checkpoint — 2026-12-27: the required core CRM journeys are now re
 
 
 
+### MVP-06 owner topology decision — 2026-12-27
+
+| Field | Decision / contract |
+|---|---|
+| Owner decision | APPROVED: browser → trusted HTTPS edge/reverse proxy → Local Admin BFF → private Event Core. The alternative direct browser → Event Core path is rejected for this first-agency deployment. |
+| Public application boundary | Only the HTTPS edge is internet-facing. It terminates TLS and forwards browser traffic to Local Admin. Local Admin remains the sole browser-facing application/BFF and serves the CRM UI and its same-origin API. Event Core has no public route. |
+| Edge → BFF trust | The edge must strip all client-supplied forwarding and identity headers before setting its own canonical client-address metadata. Local Admin may consume that metadata only after validating the immediate TCP peer against an explicit, narrow trusted-edge address allowlist. Accept exactly one canonical client address; reject missing, malformed, duplicated or chained values. Never trust a browser-supplied forwarding header or infer trust from Host/Origin alone. |
+| BFF → Event Core trust | Event Core remains private and accepts application traffic only from the explicitly trusted Local Admin peer/network. The BFF must replace browser Origin with the exact configured HTTPS application origin, as it does today. Client-address propagation for login rate limiting requires a separate authenticated BFF-to-Event-Core contract (request-bound signature or mutually authenticated transport); a plain custom header is not trusted. Event Core must reject client-key metadata from every other peer and retain the direct socket peer as the fail-closed fallback only when the selected policy explicitly allows it. |
+| Rate-limit behavior | Preserve all three HMAC buckets: normalized username, trusted client address, and username/client pair. Verify independent employees behind one edge do not share one global client bucket, while repeated attempts from one client and against one account remain bounded. Do not change production thresholds or HMAC bucket secret as part of topology work. |
+| Origin / browser security | Local Admin accepts only the exact configured public HTTPS Origin for browser API requests in edge mode. Preserve session-cookie, CSRF, same-origin and route allowlist behavior. No wildcard origins, arbitrary forwarded host/proto, permissive CORS or public Event Core routes. |
+| Deployment parameters still required | The edge product/provider and exact peer CIDRs; public hostname/origin; private BFF↔Event Core network boundary; chosen BFF↔Event Core authentication mechanism and secret/certificate lifecycle; health checks, timeouts, logging/monitoring and operator ownership. These are deployment inputs, not inferred defaults. |
+| Implementation boundary | The owner has approved the request-path architecture, not a specific hosting provider, public hostname, proxy CIDR, secret value, certificate or production deployment. Keep current loopback/private-only behavior until these exact values and the authenticated propagation contract are implemented and tested. No production config, migration, deployment or real-client data access is authorized by this decision. |
+
 ### MVP-06 PR #316 operational-gate reconciliation — 2026-12-27
 
 | Field | Current record |
