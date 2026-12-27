@@ -170,7 +170,7 @@ test('lead status UI exposes only role-appropriate forward transitions and requi
 });
 
 test('lead status submission sends the expected lifecycle version and rejects missing close/reopen reasons', () => {
-  const handler = sourceBetween("if (form.id !== 'crmLeadStatusForm') return;", "document.addEventListener('click'");
+  const handler = sourceBetween("if (form.id !== 'crmLeadStatusForm') return;", '\n});');
   assert.ok(handler.includes('expectedLifecycleVersion: version'));
   assert.ok(handler.includes("if ((status === 'closed' || currentStatus === 'closed') && !reason)"));
   assert.ok(handler.includes("['new', 'in_progress', 'closed'].includes(currentStatus)"));
