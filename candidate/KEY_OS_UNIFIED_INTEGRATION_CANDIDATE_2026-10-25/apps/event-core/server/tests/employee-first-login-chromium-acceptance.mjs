@@ -89,9 +89,11 @@ async function assertBuyerMatchingBrowser(client, page, employeeId) {
     [propertyId, projectId, 'BROWSER-MATCH-' + suffix, employeeId]
   );
 
-  const baseUrl = new URL(page.url()).origin;
-  await page.goto(baseUrl + '?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=matching', { waitUntil: 'domcontentloaded' });
-  await page.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+  await page.locator('[data-crm-refresh]').click();
+  const leadRow = page.locator('[data-crm-open="' + leadId + '"]');
+  await leadRow.waitFor({ state: 'visible', timeout: 20000 });
+  await leadRow.click();
+  await page.locator('[data-crm-record-tab="matching"]').click();
   await page.locator('#buyerRequirementForm').waitFor({ state: 'visible', timeout: 20000 });
   await page.locator('#buyerRequirementForm input[name="city"]').fill('Воронеж');
   await page.locator('#buyerRequirementForm input[name="budgetMax"]').fill('8000000');
