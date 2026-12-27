@@ -501,7 +501,7 @@ function renderContactIdentityReviewWorkspace() {
     const participants = (item.participants || []).map(participant =>
       '<article class="crm-contact-identity-participant"><strong>' + esc(participant.name || 'Контакт') +
       (participant.provisional ? ' <span class="crm-muted">· новый запрос</span>' : '') + '</strong>' +
-      '<small>Телефон: ' + esc(participant.phone || 'Не указан') + ' · Email: ' + esc(participant.email || 'Не указан') +
+      '<small>Телефон: ' + esc((participant.phones || [participant.phone]).filter(Boolean).join(', ') || 'Не указан') + ' · Email: ' + esc((participant.emails || [participant.email]).filter(Boolean).join(', ') || 'Не указан') +
       (participant.matchedKinds?.length ? ' · Совпадение: ' + esc(participant.matchedKinds.join(', ')) : '') + '</small></article>'
     ).join('');
     return '<article class="crm-panel crm-contact-identity-case"><div class="crm-panel-heading"><div><p class="eyebrow">КОНФЛИКТ ИДЕНТИЧНОСТИ</p><h2>Review case</h2><small class="crm-muted">' +
@@ -517,9 +517,9 @@ function renderContactIdentityReviewWorkspace() {
     esc(item.sourceContact.name || 'Исходный контакт') + ' → ' + esc(item.targetContact.name || 'Сохраняемый контакт') +
     '</h3><small class="crm-muted">' + esc(item.mergeEventId) + ' · ' + esc(fmtDate(item.createdAt, true)) + '</small></div>' +
     '<button type="button" class="outline-button" data-identity-unmerge="' + esc(item.mergeEventId) + '">Отменить объединение</button></div>' +
-    '<div class="crm-contact-identity-participants"><article><strong>Исходный контакт</strong><small>Телефон: ' + esc(item.sourceContact.phone || 'Не указан') +
-    ' · Email: ' + esc(item.sourceContact.email || 'Не указан') + '</small></article><article><strong>Сохраняемый контакт</strong><small>Телефон: ' +
-    esc(item.targetContact.phone || 'Не указан') + ' · Email: ' + esc(item.targetContact.email || 'Не указан') + '</small></article></div>' +
+    '<div class="crm-contact-identity-participants"><article><strong>Исходный контакт</strong><small>Телефон: ' + esc((item.sourceContact.phones || [item.sourceContact.phone]).filter(Boolean).join(', ') || 'Не указан') +
+    ' · Email: ' + esc((item.sourceContact.emails || [item.sourceContact.email]).filter(Boolean).join(', ') || 'Не указан') + '</small></article><article><strong>Сохраняемый контакт</strong><small>Телефон: ' +
+    esc((item.targetContact.phones || [item.targetContact.phone]).filter(Boolean).join(', ') || 'Не указан') + ' · Email: ' + esc((item.targetContact.emails || [item.targetContact.email]).filter(Boolean).join(', ') || 'Не указан') + '</small></article></div>' +
     '<p class="crm-hint">Отмена снимает только эту alias-связь. Исходные записи остаются на своих контактах; история объединения сохраняется.</p></article>'
   ).join('');
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Конфликты контактов</h1><p class="crm-muted">Менеджер · защищённый разбор идентичности и история объединений</p></div>' +
