@@ -615,6 +615,26 @@ async function assertContactIdentityMergeUnmerge() {
     'unmerge preserves every original lead foreign key');
   const newLeadLink = await client.query('SELECT contact_id FROM key_leads WHERE lead_id=$1::uuid', [newLeadId]);
   assert.equal(newLeadLink.rows[0].contact_id, survivorId, 'new records written to the survivor remain there after unmerge');
+  const survivorEmails = await client.query(
+    "SELECT display_values FROM key_contact_identity_point_values WHERE contact_id=$1::uuid AND kind='email'",
+    [survivorId]
+  );
+  const sourceEmails = await client.query(
+    "SELECT display_values FROM key_contact_identity_point_values WHERE contact_id=$1::uuid AND kind='email'",
+    [sourceBId]
+  );
+  assert.ok(survivorEmails.rows[0].display_values.includes(emailA));
+  assert.ok(!survivorEmails.rows[0].display_values.includes(emailB), 'unmerge removes only the reversed alias identity points');
+  assert.ok(sourceEmails.rows[0].display_values.includes(emailB));
+  const preservedNames = await client.query(
+    'SELECT id,name FROM key_contacts WHERE id=ANY($1::uuid[])',
+    [[survivorId, sourceBId, provisionalId]]
+  );
+  const namesById = new Map(preservedNames.rows.map(row => [row.id, row.name]));
+  assert.equal(namesById.get(survivorId), 'Identity Survivor A');
+  assert.equal(namesById.get(sourceBId), 'Identity Source B');
+  assert.equal(namesById.get(provisionalId), 'Incoming Collision');
+  assert.equal((await repository.listActiveMerges(principal, { limit: 50 })).filter(item => item.reviewCaseId === reviewCaseId).length, 0);
 
   const audit = await client.query(
     "SELECT event_type,after_state::text AS state FROM key_audit_events WHERE event_type IN ('contact.merged','contact.unmerged') AND entity_id=ANY($1::uuid[]) ORDER BY occurred_at,id",
