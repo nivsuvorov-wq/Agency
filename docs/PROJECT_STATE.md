@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (D-11 approved; MVP-04 candidate PR #241 based on main `932f7ec6904b72190ccaf3aa123b8f8f7de5ec35`). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (D-11 and Buyer Matching GET authorization approved; PR #241 exact-head acceptance in progress at `3b1f257606c35f478740d52113c79b8e377ee931`, docs checkpoint added at `0204ec88108314b2eb297eca45995dccfa864e71`). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
@@ -49,14 +49,14 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 
 - **Active item:** MVP-04 — Core buyer workflow. Current main at candidate creation is `932f7ec6904b72190ccaf3aa123b8f8f7de5ec35`; verify the existing Buyer Matching vertical slice, do not reimplement PR #178.
 - **Completed:** MVP-03 employee provisioning and first-login. PR #235 merged at `fe4287751e82ba40a59a7daff91689a179d951a9`; focused L0–L2 evidence and migration 027 disposable-PostgreSQL boundary are recorded in Release Control.
-- **PR #241:** OPEN / DRAFT candidate aligning Buyer Matching with the approved D-11 external-observation contract; includes repository, UI, PostgreSQL fixture, SQL/JS parity and guarded harness changes. Tests and PostgreSQL 16 acceptance NOT_RUN.
+- **PR #241:** OPEN / DRAFT candidate aligning Buyer Matching with the approved D-11 external-observation contract; includes repository, UI, PostgreSQL fixture, SQL/JS parity, route authorization and guarded Chromium harness changes. Exact head `3b1f257606c35f478740d52113c79b8e377ee931` (45 ahead / 0 behind, 15 paths). On this head, Local Admin auth proxy/UI and lead-record BFF/UI + Event Core read-route contracts PASS; Event Core PostgreSQL 16 acceptance PASS on Node 24/26. Node 22 PostgreSQL/Chromium and focused acceptance are still running. Broad Local Admin PostgreSQL and Source Tree suites remain FAIL on inherited finance/deal/marketing/legacy regressions; these are not Buyer Matching passes and must not be hidden.
 - **PR #239:** CLOSED / UNMERGED; superseded by PR #241 after its schema assertions were transferred into the consolidated candidate.
 - **D-11:** CLOSED / OWNER APPROVED 2026-12-27. Use `key_properties.external_availability` only as an external observation; match only last-known `available` with `availability_checked_at`; display source and timestamp. No internal lifecycle field, freshness TTL, reservation or guarantee.
-- **Buyer Matching read authorization:** OWNER APPROVED / SOURCE IMPLEMENTED in PR #241. Agents use `lead.read.assigned`; managers use `lead.read.agency`. No new `buyer_matching.read` grant. The route fails closed before repository access when the action is missing, denied or throws; repository lead scope remains independent. Focused tests authored, NOT_RUN.
+- **Buyer Matching read authorization:** OWNER APPROVED / SOURCE IMPLEMENTED in PR #241. Agents use `lead.read.assigned`; managers use `lead.read.agency`. No new `buyer_matching.read` grant. The route fails closed before repository access when the action is missing, denied or throws; repository lead scope remains independent. Focused positive/negative route contracts PASS on the exact current head.
 - **Shortlist lifecycle:** accepted status vocabulary and held-showing guard exist; full predecessor-state transition graph and append-only feedback history are not approved/implemented. Do not invent them.
 - **MVP-04 scope:** purchase-only buyer requirements → explainable matching → shortlist for agent and manager. Verify migrations 024–025 on disposable PostgreSQL 16, SQL/JS parity, ranking-before-LIMIT, role/resource scope, shortlist guards and Local Admin browser acceptance. Calendar/showing migrations and deal workflow remain out of scope.
 - **Migration boundary:** migrations may be exercised only in isolated disposable test databases for the active slice. No production/shared database migration, deployment or real client data.
-- **Next:** keep PR #241 Draft until exact-head Node L0/L1, disposable PostgreSQL 16 L2 and Local Admin browser evidence pass. Buyer Matching GET read-action mapping is implemented; shortlist transition graph remains unapproved and must not be invented.
+- **Next:** keep PR #241 Draft until exact-head Node 22 + Chromium and focused PostgreSQL 16/browser evidence complete, then review required-check disposition and broad legacy failures before deciding readiness. Buyer Matching GET read-action mapping is implemented; shortlist transition graph remains unapproved and must not be invented.
 - **QA support:** PR #223 remains a separate QA/CI support candidate. Do not weaken inherited tests to make unrelated legacy workflows green.
 - **Roadmap:** Release Control's MVP fast track supersedes former Gate 0–5 sequencing. RC-0.4/0.5 remain non-blocking unless a concrete active slice requires a decision or migration review.
 - **Authority:** Release Control remains the sole backlog and status source. This file is a compact pointer, not a second plan.
