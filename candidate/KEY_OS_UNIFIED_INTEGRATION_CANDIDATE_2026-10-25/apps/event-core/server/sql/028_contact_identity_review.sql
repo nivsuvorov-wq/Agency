@@ -196,8 +196,8 @@ SELECT id,root_id FROM identity_tree;
 CREATE OR REPLACE VIEW key_contact_identity_point_values AS
 SELECT roots.root_id AS contact_id,
        points.kind,
-       array_agg(points.display_value ORDER BY points.is_primary DESC,points.created_at,points.id) AS display_values,
-       array_agg(points.normalized_value ORDER BY points.is_primary DESC,points.created_at,points.id) AS normalized_values
+       array_agg(points.display_value ORDER BY (points.contact_id=roots.root_id) DESC,points.is_primary DESC,points.created_at,points.id) AS display_values,
+       array_agg(points.normalized_value ORDER BY (points.contact_id=roots.root_id) DESC,points.is_primary DESC,points.created_at,points.id) AS normalized_values
 FROM key_contact_points points
 JOIN key_contact_identity_roots roots ON roots.id=points.contact_id
 GROUP BY roots.root_id,points.kind;
