@@ -785,7 +785,11 @@ async function loadCrmWorkspace() {
   try {
     const identity = await crmRequest('/api/crm/me');
     crmState.user = identity.user;
-    if (!crmState.user?.role === 'manager') {
+    const reviewState = crmState.contactIdentityReview;
+    reviewState.requestSequence += 1;
+    reviewState.cases = []; reviewState.merges = []; reviewState.error = ''; reviewState.pendingRequests = {};
+    if (crmState.user?.role !== 'manager' && crmState.view === 'contactReviews') invalidateCrmWorkspaceReadRequests('leads');
+    if (!['manager','agent'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
     } else {
       await loadCrmLeads({ append: false, render: false });
@@ -819,6 +823,7 @@ async function loadCrmWorkspace() {
     if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+    if (crmState.view === 'contactReviews' && crmState.user?.role === 'manager') loadContactIdentityReviews();
   }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
@@ -922,6 +927,11 @@ document.addEventListener('change', event => {
 });
 
 document.addEventListener('click', async event => {
+  if (event.target.closest('[data-auth-logout]')) {
+    const state = crmState.contactIdentityReview;
+    state.requestSequence += 1; state.cases = []; state.merges = []; state.error = ''; state.pendingRequests = {};
+    return;
+  }
   const identityRefresh = event.target.closest('[data-identity-refresh]');
   if (identityRefresh) { loadContactIdentityReviews(); return; }
   const mergeButton = event.target.closest('[data-identity-merge]');
