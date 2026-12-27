@@ -336,3 +336,21 @@ The separate 2026-12-24 employee-provisioning/activation gap remains unchanged: 
 
 Continue the role/resource-scope and route-composition review across Event Core HTTP handlers, named-action policy, scoped repositories and Local Admin BFF allowlists. Reuse the D-05/D-07 task visibility correction and the agent task-description minimization change; verify there are no other unused PII/free-text projections or role/route mismatches. Keep offboarding unexposed until separately approved.
 
+
+## Current-main trusted-principal and session evidence — 2026-12-27 (main 7b81f6b2)
+
+This addendum supersedes the PR #300-only evidence below.
+
+- The principal is reconstructed from the opaque server session plus the authoritative active employee row and role. Browser identity headers and request-body actor/role fields cannot select or override it.
+- Credential authorization validates actor IDs as canonical UUIDs (including version/variant); malformed values fail closed before the host authorization adapter is called.
+- Session and CSRF tokens are stored as hashes. The session cookie is host-only, Secure, HttpOnly and SameSite=Lax; the synchronizer/CSRF bootstrap cookie is host-only, Secure and SameSite=Strict and intentionally readable by same-origin UI code. The CSRF value is accepted only when bound to the active server session.
+- Mutations require exact configured HTTPS Origin, JSON content type and session-bound CSRF. Local Admin forwards only allowlisted routes and selected headers; it does not persist the session or CSRF tokens. Reload restoration requires authenticated GET /api/crm/me before in-memory UI auth state is restored.
+- Logout is idempotent for missing/expired sessions; a live session requires CSRF, revokes only that session, clears both cookies and records the revocation audit event.
+
+### Exact-head evidence
+
+PR #309 head e548f348a7ceff3b68db2b0d9770b56c9f505cf8, run 52165894521, merged to main at 380b5a6d7bd2bf724d7bc5351c5c574f61b27160. Node 22 Chromium verifies reload restoration, CSRF rehydration, logout, cookie clearing, protected-route denial and database revocation/audit; Event Core PostgreSQL acceptance passed on Node 22/24/26. Opaque-session PostgreSQL and native Argon2id jobs passed on Node 22/24/26. Post-merge main run 52166321431 retains those focused passes.
+
+The broad Source Tree run remains RED on the same inherited 132 unit/contract and 51 Local Admin PostgreSQL/source-marker failures. This is not a full L3, production, or pilot acceptance.
+
+Employee offboarding remains unexposed pending a separate owner-approved product decision. MFA remains deferred for all first-slice roles. No production secret, database, migration, provider, backup/restore, failover or deployment was exercised.
