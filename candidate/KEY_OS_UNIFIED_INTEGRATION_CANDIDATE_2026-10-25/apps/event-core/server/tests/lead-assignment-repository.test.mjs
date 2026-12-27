@@ -254,6 +254,31 @@ test('manager handoff preview returns only allowlisted open-task fields', async 
   assert.ok(!pool.calls.some((call) => /INSERT INTO key_audit_events|UPDATE key_tasks|UPDATE key_leads/.test(call.sql)));
 });
 
+
+test('initial assignment preview authorizes lead.assign for an unassigned lead', async () => {
+  const pool = fakePool((sql) => {
+    if (/SELECT id, role, active/.test(sql)) return { rows: [{ id: managerId, role: 'manager', active: true }], rowCount: 1 };
+    if (/SELECT lead_id, responsible_user_id, assignment_version/.test(sql)) {
+      return { rows: [{ lead_id: leadId, responsible_user_id: null, assignment_version: 1 }], rowCount: 1 };
+    }
+    if (/SELECT id, assigned_to, due_at, priority, assignment_version/.test(sql)) {
+      return { rows: [], rowCount: 0 };
+    }
+    return { rows: [], rowCount: 1 };
+  });
+  const seenActions = [];
+  const repo = createLeadAssignmentRepository(pool, {
+    ...policies,
+    authorize: async ({ action }) => { seenActions.push(action); return action === 'lead.assign'; }
+  });
+  const preview = await repo.previewLeadReassignment(principal, leadId);
+  assert.equal(preview.currentAssigneeId, null);
+  assert.equal(preview.leadVersion, 1);
+  assert.deepEqual(preview.tasks, []);
+  assert.deepEqual(seenActions, ['lead.assign']);
+  assert.ok(pool.calls.some((call) => call.sql === 'COMMIT'));
+});
+
 test('handoff preview denies non-managers and missing action permission', async () => {
   let connects = 0;
   const pool = { async connect() { connects++; throw new Error('unexpected connection'); } };
@@ -266,13 +291,16 @@ test('handoff preview denies non-managers and missing action permission', async 
 
   const deniedPool = fakePool((sql) => {
     if (/SELECT id, role, active/.test(sql)) return { rows: [{ id: managerId, role: 'manager', active: true }], rowCount: 1 };
+    if (/SELECT lead_id, responsible_user_id, assignment_version/.test(sql)) {
+      return { rows: [{ lead_id: leadId, responsible_user_id: agentA, assignment_version: 2 }], rowCount: 1 };
+    }
     return { rows: [], rowCount: 1 };
   });
   const deniedRepo = createLeadAssignmentRepository(deniedPool, {
     ...policies, authorize: async () => false
   });
   await assert.rejects(deniedRepo.previewLeadReassignment(principal, leadId), (error) => error.code === 'lead_assignment_permission_denied');
-  assert.ok(!deniedPool.calls.some((call) => /FROM key_leads|FROM key_tasks/.test(call.sql)));
+  assert.ok(!deniedPool.calls.some((call) => /FROM key_tasks/.test(call.sql)), 'permission denial must precede task reads');
 });
 
 
