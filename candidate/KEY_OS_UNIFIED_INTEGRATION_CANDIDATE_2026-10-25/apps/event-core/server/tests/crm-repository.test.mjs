@@ -405,6 +405,7 @@ test('manager lead timeline read is scoped to one lead and bounded by limit', as
   const manager = { userId: 'c8b0d1e2-1234-4234-9234-123456789abc', role: 'manager', active: true };
   const items = await repository.listLeadInteractionsForManager(manager, 'b8b0d1e2-1234-4234-9234-123456789abc', { limit: 25 });
   assert.equal(items.length, 1);
+  assert.deepEqual(Object.keys(items[0]).sort(), ['actor_name', 'channel', 'direction', 'event_id', 'event_type', 'occurred_at', 'outcome', 'task_status', 'title']);
   assert.equal(Object.hasOwn(items[0], 'notes'), false, 'free-text interaction notes remain write-only pending content/retention policy');
   assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
   assert.doesNotMatch(calls[0].sql, /i\.notes|u\.email|after_state->>?'(?:notes|title|description)'/);
