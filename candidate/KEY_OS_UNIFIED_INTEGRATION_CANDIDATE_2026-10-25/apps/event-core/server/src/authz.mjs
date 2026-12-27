@@ -145,6 +145,8 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'lead.status.reopen': Object.freeze(['manager']),
   'interaction.record_and_followup': Object.freeze(['agent']),
   'lead.activity.read.agency': Object.freeze(['manager']),
+  'contact.read.via_assigned_lead': Object.freeze(['agent']),
+  'task.read.visible': Object.freeze(['agent']),
   'task.status.complete': Object.freeze(['agent']),
   'task.status.cancel': Object.freeze(['agent']),
   'catalog.read': Object.freeze(['agent', 'manager']),
