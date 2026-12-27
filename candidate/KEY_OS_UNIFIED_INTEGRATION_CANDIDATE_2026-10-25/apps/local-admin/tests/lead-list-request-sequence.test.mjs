@@ -32,6 +32,22 @@ test('lead list loader snapshots cursor inputs and ignores stale responses', () 
   assert.match(appSource, /data-crm-load-more-leads/);
 });
 
+test('manager workload uses a separate stale-safe aggregate and never reads task details', () => {
+  const loader = sourceBetween('async function loadManagerWorkloadSummary()', 'async function loadCrmWorkspace()');
+  assert.match(loader, /const requestSequence = \+\+state\.requestSequence/);
+  assert.match(loader, /crmRequest\('\/api\/crm\/workload'\)/);
+  assert.match(loader, /requestSequence === state\.requestSequence && crmState\.user\?\.role === 'manager'/);
+  assert.match(loader, /if \(isCurrent\(\)\) state\.summary = result\.item/);
+
+  const renderer = sourceBetween('function renderManagerWorkloadPanel()', 'function renderCrmWorkspace()');
+  assert.match(renderer, /data-crm-workload-summary/);
+  assert.match(renderer, /data-crm-workload-agent/);
+  assert.match(renderer, /openTasks|overdueTasks|dueTodayTasks/);
+  assert.doesNotMatch(renderer, /task\.(?:id|title|description)|contact_name|contact_phone|contact_email/);
+  assert.match(appSource, /await loadManagerWorkloadSummary\(\)/);
+  assert.match(appSource, /data-crm-workload-refresh/);
+});
+
 test('lead reassignment requires an independent active-agent recipient choice for every open task', () => {
   const renderer = sourceBetween('function renderLeadReassignmentPanel(lead)', 'function renderCrmWorkspace()');
   assert.match(renderer, /targetAgents = crmState\.agents\.filter/);
