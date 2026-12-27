@@ -111,3 +111,13 @@ test('logout invalidates pending manager workload and clears aggregate data', ()
   assert.ok(clickHandler.includes('crmState.workload.summary = null'));
   assert.ok(clickHandler.includes('crmState.workload.loading = false'));
 });
+
+test('manager inline assignment previews an unassigned lead and commits its expected version', () => {
+  const changeHandler = sourceBetween("document.addEventListener('change', async event => {", "document.addEventListener('submit'");
+  assert.ok(changeHandler.includes("event.target.closest('[data-crm-assign]')"));
+  assert.ok(changeHandler.includes("const preview = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment')"));
+  assert.ok(changeHandler.includes('if (preview.item.currentAssigneeId || preview.item.tasks?.length)'));
+  assert.ok(changeHandler.includes('expectedCurrentAssigneeId: null'));
+  assert.ok(changeHandler.includes('expectedLeadVersion: preview.item.leadVersion'));
+  assert.ok(changeHandler.includes("toast('Лид назначен агенту.')"));
+});
