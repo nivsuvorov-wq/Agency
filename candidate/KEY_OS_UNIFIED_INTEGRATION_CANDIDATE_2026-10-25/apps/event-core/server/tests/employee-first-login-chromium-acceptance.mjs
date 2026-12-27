@@ -237,6 +237,32 @@ async function assertManagerTaskWorkloadBrowser(client, managerPage, agentPage, 
   assert.equal(await agentPage.locator('.crm-workload').count(), 0, 'agent UI must not render manager workload');
   console.log('PASS: Chromium manager workload → aggregate lead/task counts, due buckets and inactive-owner totals; task details hidden and agent denied');
 }
+async function assertManagerInitialAssignmentBrowser(client, managerPage, managerId, agentId) {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const contactId = randomUUID(), leadId = randomUUID();
+  await client.query('INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\'\',\'\')',
+    [contactId, 'Initial assignment browser contact ' + suffix]);
+  await client.query(`INSERT INTO key_leads
+    (lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_id,responsible_user_id)
+    VALUES ($1,$2,'initial-assignment-browser',$3,now(),'Chromium initial assignment','Unassigned buyer lead','purchase','',NULL)`,
+    [leadId, contactId, 'initial-assignment-' + suffix]);
+  const origin = new URL(managerPage.url()).origin;
+  await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+  const assignmentSelect = managerPage.locator('select[data-crm-assign="' + leadId + '"]');
+  await assignmentSelect.waitFor({ state: 'visible', timeout: 20000 });
+  await assignmentSelect.selectOption(agentId);
+  await managerPage.locator('button[data-crm-reassign="' + leadId + '"]').waitFor({ state: 'visible', timeout: 20000 });
+  const lead = await client.query('SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(lead.rowCount, 1);
+  assert.equal(lead.rows[0].responsible_user_id, agentId, 'manager inline assignment must persist the selected active agent');
+  assert.equal(Number(lead.rows[0].assignment_version), 1, 'initial assignment increments the assignment version once');
+  const audit = await client.query(`SELECT COUNT(*)::int AS count, MAX(after_state->>'responsibleUserId') AS assigned_to
+    FROM key_audit_events
+    WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.assigned'`, [leadId]);
+  assert.equal(audit.rows[0].count, 1, 'initial assignment writes one lead.assigned audit event');
+  assert.equal(audit.rows[0].assigned_to, agentId, 'audit records the selected responsible agent');
+  console.log('PASS: Chromium manager inline initial assignment → preview, commit, persisted owner and lead.assigned audit');
+}
 async function assertBuyerMatchingBrowser(client, page, employeeId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const contactId = randomUUID();
@@ -582,6 +608,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertBuyerMatchingBrowser(client, employeePage, employeeId);
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
+    await assertManagerInitialAssignmentBrowser(client, managerPage, managerId, employeeId);
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]
