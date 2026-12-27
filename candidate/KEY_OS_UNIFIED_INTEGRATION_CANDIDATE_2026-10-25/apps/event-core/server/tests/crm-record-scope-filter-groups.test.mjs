@@ -148,7 +148,7 @@ test('manager generic contact records are denied outside the protected review wo
   const repository = createCrmRecordScopeRepository({
     async query(sql, values) {
       calls.push({ sql, values });
-      return /COUNT\\(DISTINCT/.test(sql)
+      return /COUNT\(DISTINCT/.test(sql) ? { rows: [{ total_count: 0 }] } : { rows: [] };
         ? { rows: [{ total_count: 0 }] }
         : { rows: [] };
     }
@@ -162,7 +162,7 @@ test('manager generic contact records are denied outside the protected review wo
     filters: [], customColumns: []
   });
   assert.equal(result.total, 0);
-  assert.match(calls[0].sql, /WHERE false AND \\(\\(/);
+  assert.match(calls[0].sql, /WHERE false AND \(\(/);
   assert.deepEqual(calls[0].values, [userId, 'Иван', '@example']);
 });
 
@@ -171,7 +171,7 @@ test('agent contact record scope resolves identity roots and versioned contact p
   const repository = createCrmRecordScopeRepository({
     async query(sql, values) {
       calls.push({ sql, values });
-      return /COUNT\\(DISTINCT/.test(sql) ? { rows: [{ total_count: 1 }] } : { rows: [{ id: 'contact-root' }] };
+      return /COUNT\(DISTINCT/.test(sql) ? { rows: [{ total_count: 0 }] } : { rows: [] };
     }
   });
   await repository.list(principal, 'contacts', { filters: [], customColumns: [] });
@@ -179,7 +179,7 @@ test('agent contact record scope resolves identity roots and versioned contact p
   assert.match(calls[0].sql, /key_contact_identity_point_values phone_points/);
   assert.match(calls[0].sql, /key_contact_identity_point_values email_points/);
   assert.match(calls[0].sql, /lr.root_id=r.id/);
-  assert.doesNotMatch(calls[0].sql, /r\\.phone|r\\.email/);
+  assert.doesNotMatch(calls[0].sql, /r\.phone|r\.email/);
 });
 
 
