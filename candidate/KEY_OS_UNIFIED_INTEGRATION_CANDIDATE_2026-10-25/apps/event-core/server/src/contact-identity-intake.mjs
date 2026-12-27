@@ -74,8 +74,8 @@ export async function findContactIdentityMatches(client, { phoneKey = '', emailK
             array_agg(DISTINCT points.kind ORDER BY points.kind) AS matched_kinds
      FROM key_contact_points points
      JOIN key_contact_identity_roots roots ON roots.id=points.contact_id
-     WHERE ($1 <> '' AND points.kind='phone' AND points.normalized_value=$1)
-        OR ($2 <> '' AND points.kind='email' AND points.normalized_value=$2)
+     WHERE ($1 <> '' AND points.kind='phone' AND points.normalization_version='ru-v1' AND points.normalized_value=$1)
+        OR ($2 <> '' AND points.kind='email' AND points.normalization_version='email-v1' AND points.normalized_value=$2)
      GROUP BY roots.root_id
      ORDER BY roots.root_id`,
     [phoneKey, emailKey]
