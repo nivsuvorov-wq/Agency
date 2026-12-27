@@ -137,8 +137,8 @@ export function createContactIdentityReviewRepository(pool) {
       return result.rows.map(row => ({
         mergeEventId: row.merge_event_id,
         reviewCaseId: row.review_case_id,
-        sourceContact: { id: row.source_contact_id, name: row.source_name || '', phone: row.source_phone || '', email: row.source_email || '' },
-        targetContact: { id: row.target_contact_id, name: row.target_name || '', phone: row.target_phone || '', email: row.target_email || '' },
+        sourceContact: { id: row.source_contact_id, name: row.source_name || '', phones: row.source_phones || [], emails: row.source_emails || [], phone: row.source_phones?.[0] || '', email: row.source_emails?.[0] || '' },
+        targetContact: { id: row.target_contact_id, name: row.target_name || '', phones: row.target_phones || [], emails: row.target_emails || [], phone: row.target_phones?.[0] || '', email: row.target_emails?.[0] || '' },
         createdAt: row.created_at
       }));
     },
