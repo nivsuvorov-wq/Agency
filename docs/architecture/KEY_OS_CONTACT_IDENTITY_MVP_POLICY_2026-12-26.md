@@ -1,9 +1,9 @@
 # KEY OS — contact identity MVP policy
 
-**Status:** PARTIALLY OWNER-APPROVED (normalization only) / REMAINING POLICY PROPOSED / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** PARTIALLY OWNER-APPROVED (normalization and review access/PII boundary) / MERGE-UNMERGE POLICY PROPOSED / INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-12-26  
 **Scope:** first-agency CRM MVP (up to 10 agents), Event Core only.  
-**Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. The Issue #33 collision-review invariants and Section 2 normalization contract are owner-approved (2026-12-27). Review-permission, minimum PII/retention and merge/unmerge details remain candidate proposals until separately accepted.
+**Authority boundary:** this policy guides isolated candidate implementation and synthetic acceptance. It does not authorize applying migrations to a real database, importing real client PII, deploying, or merging PR #219. The Issue #33 collision-review invariants, Section 2 normalization contract, and manager-only review access/PII boundary in Section 4 are owner-approved (2026-12-27). Merge/unmerge details remain candidate proposals until separately accepted. Retention/deletion/legal-erasure duration is explicitly deferred and is not set by this MVP decision.
 
 ## 1. Identity invariant
 
@@ -30,16 +30,23 @@ Email version `email-v1` is trim + lowercase. Do not infer aliases or provider-s
 - The active first-slice lead/contact reads project contact values from the canonical contact identity group. Legacy/deferred readers remain outside this MVP contract and must not be newly exposed.
 - No raw phone/email/name values are copied into lead `raw_metadata`, review summaries, audit metadata, lock keys or logs.
 
-## 4. Review access and resolution — PROPOSED / NOT OWNER-APPROVED
+## 4. Review access and resolution
 
-- PROPOSED / NOT OWNER-APPROVED: the review queue and resolution commands are manager-only. Agents cannot enumerate candidate contacts or review cases.
+**Owner-approved access and PII boundary (2026-12-27):**
+- The review queue and resolution entry points are manager-only. Enforce server-side through the named permission `contact.identity.review.agency`.
+- Agents cannot enumerate review cases or candidate contacts.
+- Within the protected review workflow, the manager may see full phone/email only for contacts participating in that specific collision.
+- Raw phone/email/name values are excluded from audit metadata, logs, traces and generic review summaries. Do not copy contact values into lock keys or operational telemetry.
+- This decision sets no retention/deletion/legal-erasure duration; that policy remains deferred and must not be inferred.
+
+**Merge/unmerge — PROPOSED / NOT OWNER-APPROVED:**
 - A manager sees the provisional contact and all candidate contact points only inside the protected review workflow.
 - Resolution choices are explicit:
   - `distinct`: retain separate contacts and close the case;
   - `merge`: manager selects the survivor from the recorded candidate set; the provisional contact becomes an alias of that canonical contact.
-- Merge is an identity alias, not a destructive row merge. Preserve every contact, lead, interaction, task, deal, attribution value and original foreign key. Resolve the canonical identity through a recursive root mapping. This avoids rewriting immutable deal facts and keeps all historical relationships valid.
+- PROPOSED: merge is an identity alias, not a destructive row merge. Preserve every contact, lead, interaction, task, deal, attribution value and original foreign key. Resolve the canonical identity through a recursive root mapping. This avoids rewriting immutable deal facts and keeps all historical relationships valid.
 - No physical contact deletion, lead reassignment or automatic field overwrite occurs during merge. The selected survivor's display values remain primary; all contact points from merged aliases remain available in the canonical identity group.
-- Unmerge is a compensating command: clear the exact source-to-target alias pointer, preserve all rows and relationships, append a separate immutable merge-history event and audit event. New records written to the survivor remain there; the original source's records remain linked to the source contact. The action is manager-only and idempotent.
+- PROPOSED: unmerge is a compensating command: clear the exact source-to-target alias pointer, preserve all rows and relationships, append a separate immutable merge-history event and audit event. New records written to the survivor remain there; the original source's records remain linked to the source contact. The action is manager-only and idempotent (proposal only; not approved).
 - Merge/unmerge reasons are bounded reason codes, not free text, to avoid copying PII into audit records.
 
 ## 5. Migration and release safety
@@ -58,4 +65,4 @@ Email version `email-v1` is trim + lowercase. Do not infer aliases or provider-s
 - Bulk merge of pre-existing contact clusters. MVP merge is a separately audited alias operation initiated from a review case; any bulk consolidation requires its own relationship and rollback review.
 - Real-data preflight, cutover pause/queue and production deployment.
 
-These defaults are conservative candidate behavior, not a claim of production approval. Keep Issue #33 open until the integrated implementation and all synthetic acceptance checks pass and the owner confirms the final policy for real-data use.
+The merge/unmerge defaults above remain unapproved candidate behavior, not a claim of production approval. Keep Issue #33 open until the integrated implementation and all synthetic acceptance checks pass and the owner confirms the final policy for real-data use.
