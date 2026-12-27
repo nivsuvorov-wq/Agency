@@ -89,7 +89,7 @@ async function snapshotDatabase(pool) {
   for (const table of tables.rows) {
     const result = await pool.query(`
       SELECT count(*)::text AS row_count,
-        COALESCE(md5(string_agg(row_json, E'\\n' ORDER BY row_json)), md5('')) AS row_digest
+        COALESCE(md5(string_agg(row_json, E'\\\\n' ORDER BY row_json)), md5('')) AS row_digest
       FROM (
         SELECT to_jsonb(t)::text AS row_json
         FROM ${quoteIdentifier(table.table_schema)}.${quoteIdentifier(table.table_name)} AS t
@@ -150,7 +150,7 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
   }
 
   const sourceUrl = new URL(connectionString);
-  const sourceDatabase = decodeURIComponent(sourceUrl.pathname.replace(/^\//, ''));
+  const sourceDatabase = decodeURIComponent(sourceUrl.pathname.replace(/^\\//, ''));
   const sourceUser = decodeURIComponent(sourceUrl.username);
   if (sourceDatabase !== 'keyos_test' || sourceUser !== 'keyos_test' ||
       sourceUrl.hostname !== '127.0.0.1' || (sourceUrl.port && sourceUrl.port !== '5432')) {
@@ -192,7 +192,7 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
       ORDER BY table_name
     `, [schema, ['key_users','key_contacts','key_leads','key_tasks','key_audit_events','key_user_credentials','key_sessions']]);
     assert.deepEqual(requiredTables.rows.map(row => row.table_name), [
-      'key_audit_events','key_contacts','key_sessions','key_leads',
+      'key_audit_events','key_contacts','key_leads','key_sessions',
       'key_tasks','key_user_credentials','key_users'
     ], 'backup source must contain the migrated employee-auth and CRM core schema');
 
