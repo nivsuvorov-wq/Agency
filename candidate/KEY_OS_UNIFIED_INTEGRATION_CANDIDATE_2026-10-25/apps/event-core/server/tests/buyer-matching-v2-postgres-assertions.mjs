@@ -272,7 +272,8 @@ export async function assertBuyerMatchingSchema(client) {
     'key_properties.external_availability',
     'key_properties.source_kind',
     'key_properties.source_label',
-    'key_properties.availability_checked_at'
+    'key_properties.availability_checked_at',
+    'key_properties.price_checked_at'
   ];
   for (const column of required) {
     assert.ok(actual.has(column), 'missing Buyer Matching schema column: ' + column);
@@ -285,6 +286,7 @@ export async function assertBuyerMatchingSchema(client) {
   assert.equal(types.get('key_properties.source_kind'), 'text');
   assert.equal(types.get('key_properties.source_label'), 'text');
   assert.equal(types.get('key_properties.availability_checked_at'), 'timestamp with time zone');
+  assert.equal(types.get('key_properties.price_checked_at'), 'timestamp with time zone');
 
   const constraints = await client.query(
     `SELECT conname,contype,pg_get_constraintdef(oid) AS definition
@@ -310,6 +312,8 @@ export async function assertBuyerMatchingSchema(client) {
   assert.match(byName.get('key_buyer_shortlist_items_requirement_id_property_id_key').definition, /UNIQUE/);
   assert.ok(constraints.rows.some(row => row.contype === 'c' && row.definition.includes("external_availability = 'unknown'") && row.definition.includes('availability_checked_at IS NOT NULL')),
     'available/unavailable observations must require a check timestamp');
+  assert.ok(constraints.rows.some(row => row.contype === 'c' && row.definition.includes('price IS NULL') && row.definition.includes('price_checked_at IS NOT NULL')),
+    'non-null prices must require a price check timestamp');
 
   return {
     requirementsTable: true,
