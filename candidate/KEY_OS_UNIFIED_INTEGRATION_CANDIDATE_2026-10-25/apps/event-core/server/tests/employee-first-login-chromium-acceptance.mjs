@@ -265,6 +265,96 @@ async function assertManagerInitialAssignmentBrowser(client, managerPage, manage
   console.log('PASS: Chromium manager inline initial assignment → preview, commit, persisted owner and lead.assigned audit');
   return { leadId, contactId };
 }
+
+async function assertManagerLeadReassignmentBrowser(client, managerPage, formerOwnerPage, newOwnerPage, managerId, formerAgentId, newAgentId) {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const contactId = randomUUID(), leadId = randomUUID();
+  const taskTitle = 'CHROMIUM_HANDOFF_TASK_SECRET_' + suffix;
+  await client.query(
+    'INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\'\',\'\')',
+    [contactId, 'Chromium lead handoff contact ' + suffix]
+  );
+  await client.query(`INSERT INTO key_leads
+    (lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_id,responsible_user_id)
+    VALUES ($1,$2,'chromium-lead-handoff',$3,now(),'Chromium handoff','Handoff buyer lead','purchase',$4::text,$4::uuid)`,
+    [leadId, contactId, 'chromium-handoff-' + suffix, formerAgentId]);
+  const interaction = await client.query(`INSERT INTO key_interactions
+    (contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at)
+    VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+    [contactId, leadId, managerId, 'chromium-handoff-interaction-' + suffix]);
+  const task = await client.query(`INSERT INTO key_tasks
+    (contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status)
+    VALUES ($1,$2,$3,$4,$5,$6,now() + interval '1 day','open')
+    RETURNING id, assignment_version`,
+    [contactId, leadId, interaction.rows[0].id, taskTitle, formerAgentId, managerId]);
+  const before = await client.query(
+    'SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid',
+    [leadId]
+  );
+  assert.equal(Number(before.rows[0].assignment_version), 1);
+
+  const origin = new URL(managerPage.url()).origin;
+  await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+  const reassignButton = managerPage.locator('button[data-crm-reassign="' + leadId + '"]');
+  await reassignButton.waitFor({ state: 'visible', timeout: 20000 });
+  await reassignButton.click();
+  const form = managerPage.locator('#crmReassignmentForm');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  const taskRecipient = form.locator('select[name="taskRecipient_' + task.rows[0].id + '"]');
+  await taskRecipient.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await form.locator('select[name="targetAgentId"] option[value="' + newAgentId + '"]').count(), 1,
+    'manager reassignment UI must offer the active target agent');
+  assert.equal(await taskRecipient.locator('option[value="' + newAgentId + '"]').count(), 1,
+    'task recipient selector must offer the active target agent');
+  assert.ok((await form.innerText()).includes(task.rows[0].id), 'preview must show the exact open task');
+  await form.locator('select[name="targetAgentId"]').selectOption(newAgentId);
+  await form.locator('input[name="reason"]').fill('Coverage handoff verified in Chromium');
+  await taskRecipient.selectOption(newAgentId);
+  await form.locator('button[type="submit"]').click();
+  await form.waitFor({ state: 'detached', timeout: 20000 });
+
+  const persisted = await client.query(`SELECT l.responsible_user_id,l.assignment_version,t.assigned_to,t.assignment_version AS task_version
+    FROM key_leads l JOIN key_tasks t ON t.lead_id=l.lead_id
+    WHERE l.lead_id=$1::uuid AND t.id=$2::uuid`, [leadId, task.rows[0].id]);
+  assert.equal(persisted.rowCount, 1);
+  assert.equal(persisted.rows[0].responsible_user_id, newAgentId);
+  assert.equal(Number(persisted.rows[0].assignment_version), Number(before.rows[0].assignment_version) + 1);
+  assert.equal(persisted.rows[0].assigned_to, newAgentId);
+  assert.equal(Number(persisted.rows[0].task_version), Number(task.rows[0].assignment_version) + 1);
+  const audit = await client.query(
+    'SELECT event_type FROM key_audit_events WHERE entity_id=ANY($1::uuid[]) ORDER BY event_type',
+    [[leadId, task.rows[0].id]]
+  );
+  assert.deepEqual(audit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned']);
+
+  const formerOwnerLead = await formerOwnerPage.evaluate(async id => {
+    const response = await fetch('/api/crm/leads/' + encodeURIComponent(id), { credentials: 'same-origin' });
+    return response.status;
+  }, leadId);
+  assert.equal(formerOwnerLead, 404, 'former owner must lose lead visibility');
+  const formerOwnerTasks = await formerOwnerPage.evaluate(async id => {
+    const response = await fetch('/api/crm/tasks?limit=50', { credentials: 'same-origin' });
+    const body = await response.json();
+    return { status: response.status, contains: body.items?.some(item => item.id === id) === true };
+  }, task.rows[0].id);
+  assert.equal(formerOwnerTasks.status, 200);
+  assert.equal(formerOwnerTasks.contains, false, 'former owner must lose task visibility');
+
+  const newOwnerLead = await newOwnerPage.evaluate(async id => {
+    const response = await fetch('/api/crm/leads/' + encodeURIComponent(id), { credentials: 'same-origin' });
+    return response.status;
+  }, leadId);
+  assert.equal(newOwnerLead, 200, 'new owner must gain lead visibility');
+  const newOwnerTasks = await newOwnerPage.evaluate(async id => {
+    const response = await fetch('/api/crm/tasks?limit=50', { credentials: 'same-origin' });
+    const body = await response.json();
+    return { status: response.status, contains: body.items?.some(item => item.id === id) === true };
+  }, task.rows[0].id);
+  assert.equal(newOwnerTasks.status, 200);
+  assert.equal(newOwnerTasks.contains, true, 'new owner must gain task visibility');
+  console.log('PASS: Chromium manager lead reassignment UI → exact open-task preview → explicit task recipient → atomic transfer, versions, audit and former/new owner visibility');
+}
+
 async function assertAgentTaskCompletionBrowser(client, managerPage, agentPage, managerId, agentId, { leadId, contactId }) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const title = 'AGENT_TASK_COMPLETION_SECRET_' + suffix;
@@ -550,6 +640,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
 
   const adminId = randomUUID();
   const managerId = randomUUID();
+  const handoffAgentId = randomUUID();
   await client.query(
     'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
     [adminId, 'mvp03-chromium-admin-' + adminId + '@example.test', 'MVP-03 Chromium Admin', 'admin']
@@ -557,6 +648,10 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
   await client.query(
     'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
     [managerId, 'mvp05-chromium-manager-' + managerId + '@example.test', 'MVP-05 Chromium Manager', 'manager']
+  );
+  await client.query(
+    'INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,$3,$4,true)',
+    [handoffAgentId, 'mvp05-chromium-handoff-agent-' + handoffAgentId + '@example.test', 'Chromium Handoff Agent', 'agent']
   );
   const sessionStore = createPostgresAuthSessionStore({
     pool,
@@ -573,6 +668,11 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     requestId: randomUUID(),
     expectedRole: 'manager'
   });
+  const handoffAgentSession = await sessionStore.issueSession({
+    userId: handoffAgentId,
+    requestId: randomUUID(),
+    expectedRole: 'agent'
+  });
 
   const eventCoreLogs = [];
   const localAdminLogs = [];
@@ -580,6 +680,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
   let localAdmin;
   let browser;
   let managerContext;
+  let handoffAgentContext;
   let reverseProxy;
   let tlsDirectory;
   try {
@@ -720,6 +821,15 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await managerPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await managerPage.locator('[data-crm-view="contactReviews"]').waitFor({ state: 'visible', timeout: 20000 });
 
+    handoffAgentContext = await browser.newContext({ ignoreHTTPSErrors: true });
+    await handoffAgentContext.addCookies([
+      { name: '__Host-key_os_session', value: handoffAgentSession.sessionToken, url: baseUrl, secure: true, httpOnly: true, sameSite: 'Lax' },
+      { name: '__Host-key_os_csrf', value: handoffAgentSession.csrfToken, url: baseUrl, secure: true, httpOnly: false, sameSite: 'Strict' }
+    ]);
+    const handoffAgentPage = await handoffAgentContext.newPage();
+    await handoffAgentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await handoffAgentPage.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+
     const employeeContext = await browser.newContext({ ignoreHTTPSErrors: true });
     const employeePage = await employeeContext.newPage();
     await employeePage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
@@ -776,6 +886,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertAgentTaskCompletionBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
+    await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]
@@ -836,6 +947,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     console.log('PASS: Chromium first-login UI, admin-only provisioning, temporary-password one-time display, no pre-change session, permanent-password login, reissue revocation and no-secret browser storage/audit');
     await adminContext.close();
     await managerContext?.close();
+    await handoffAgentContext?.close();
     await employeeContext.close();
     await oldPasswordContext.close();
     await reissuedContext.close();

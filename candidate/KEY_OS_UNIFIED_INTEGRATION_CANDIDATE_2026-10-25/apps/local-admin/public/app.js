@@ -1052,6 +1052,7 @@ document.addEventListener('click', async event => {
   if (reassignButton) {
     const leadId = reassignButton.dataset.crmReassign;
     crmState.selectedLeadId = leadId;
+    crmState.recordTab = 'actions';
     if (crmState.buyerMatching.leadId !== leadId) loadBuyerMatching(leadId);
     await loadLeadReassignmentPreview(leadId);
     return;
