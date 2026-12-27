@@ -89,7 +89,7 @@ async function snapshotDatabase(pool) {
   for (const table of tables.rows) {
     const result = await pool.query(`
       SELECT count(*)::text AS row_count,
-        COALESCE(md5(string_agg(row_json, E'\\\\n' ORDER BY row_json)), md5('')) AS row_digest
+        COALESCE(md5(string_agg(row_json, E'\\n' ORDER BY row_json)), md5('')) AS row_digest
       FROM (
         SELECT to_jsonb(t)::text AS row_json
         FROM ${quoteIdentifier(table.table_schema)}.${quoteIdentifier(table.table_name)} AS t
