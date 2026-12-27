@@ -414,7 +414,7 @@ test('manager lead activity projection is scoped and allowlists event families a
   for (const event of ['interaction.recorded','task.created','task.reassigned','task.status_changed','lead.assigned','lead.reassigned']) {
     assert.ok(calls[0].sql.includes(event), 'query includes '+event);
   }
-  assert.match(calls[0].sql, /ORDER BY activity\.occurred_at DESC, activity\.event_id DESC/);
+  assert.match(calls[0].sql, /ORDER BY activity\.occurred_at DESC, activity\.sort_id DESC/);
   await assert.rejects(
     repository.listLeadInteractionsForManager({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
     error => error.status === 403
