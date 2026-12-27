@@ -410,6 +410,7 @@ test('manager lead activity projection is scoped and allowlists event families a
   assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
   assert.doesNotMatch(calls[0].sql, /i\.notes|u\.email|after_state->>?'(?:notes|title|description)'/);
   assert.match(calls[0].sql, /key_audit_events/);
+  assert.match(calls[0].sql, /EXISTS \\(\\s*SELECT 1 FROM key_leads scoped_lead/);
   for (const event of ['interaction.recorded','task.created','task.reassigned','task.status_changed','lead.assigned','lead.reassigned']) {
     assert.ok(calls[0].sql.includes(event), 'query includes '+event);
   }
