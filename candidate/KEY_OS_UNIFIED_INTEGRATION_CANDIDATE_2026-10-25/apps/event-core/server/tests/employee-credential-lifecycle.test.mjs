@@ -79,7 +79,7 @@ test('password reset uses its own token purpose and revokes every active session
       assert.deepEqual(values.slice(-2), [tokenHash, 'password_reset']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'password_reset', role: 'agent' }], rowCount: 1 };
     }
-    if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
     if (sql.includes('SELECT id, user_id, purpose') && sql.includes('FROM key_user_activation_tokens')) {
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'password_reset' }], rowCount: 1 };
     }
