@@ -574,6 +574,7 @@ async function assertContactIdentityMergeUnmerge() {
     [survivorId]
   );
   assert.ok(rootPoints.rows[0].display_values.includes(emailB), 'canonical identity projection includes alias contact points');
+  assert.equal(rootPoints.rows[0].display_values[0], emailA, 'the selected survivor contact keeps priority in canonical display projection');
 
   const newLeadId = randomUUID();
   await client.query(
