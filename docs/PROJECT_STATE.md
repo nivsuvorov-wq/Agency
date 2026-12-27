@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (PR #241 merged at `f3e8090da03be7ec255e8303bdf4d5880facde9d`; MVP-04 Buyer Matching focused PostgreSQL 16 + Chromium journey PASS; MVP-05 is the sole ACTIVE item). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (PR #241 merged at `f3e8090da03be7ec255e8303bdf4d5880facde9d`; PR #244 selected contact identity convergence as MVP-05 vertical at `596bdb729f09ba346de5d24e69484b5b19c48f32`; G406 current-main characterization is in progress). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
@@ -55,6 +55,7 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 - **Migration boundary:** migrations may be exercised only in isolated disposable test databases for the active slice. No production/shared database migration, deployment or real client data.
 - **MVP-05 selected vertical:** contact identity convergence (Issue #33). Current main has a provider/manual intake mismatch: provider ingress silently reuses a single matched contact and writes submitted identity conflicts into lead raw metadata; manager manual intake rejects any match. Shared family identifiers remain blocked by global unique indexes. The collision-safe contact-point helper and migration 026 in Draft PR #219 are not current-main runtime/schema and must not be copied wholesale.
 - **Current blocker:** owner policy decisions for versioned phone/email normalization, reviewer role/action and PII minimization/retention, and whether explicit merge/unmerge is in this MVP or a later separately gated operation. Existing indexes remain intact until replacement/backfill/cutover/rollback acceptance passes. Continue only non-policy source characterization until these decisions are approved; then implement and test the shared provider/manual intake path with synthetic data and disposable PostgreSQL 16.
+- **G406 characterization:** current main still uses the legacy provider/manual writers, single-value `key_contacts` columns and global unique indexes; PR #219 contact-point writer/reader evidence is branch-only. Test-only current-main characterization and correction of the pilot document's provenance are pending automatic PR checks. No production source, schema or indexes changed.
 - **QA support:** PR #223 remains a separate QA/CI support candidate. Do not weaken inherited tests to make unrelated legacy workflows green.
 - **Roadmap:** Release Control's MVP fast track supersedes former Gate 0–5 sequencing. RC-0.4/0.5 remain non-blocking unless a concrete active slice requires a decision or migration review.
 - **Authority:** Release Control remains the sole backlog and status source. This file is a compact pointer, not a second plan.
