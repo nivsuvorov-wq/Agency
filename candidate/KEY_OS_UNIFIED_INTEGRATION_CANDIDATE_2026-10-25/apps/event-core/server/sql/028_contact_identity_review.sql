@@ -148,6 +148,82 @@ END;
 $;
 ALTER TABLE key_contact_merge_events ALTER COLUMN review_case_id SET NOT NULL;
 
+CREATE OR REPLACE FUNCTION key_contact_merge_events_validate_insert()
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE
+  original_event key_contact_merge_events%ROWTYPE;
+  case_status text;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM key_users
+     WHERE id=NEW.actor_id AND role='manager' AND active=true
+  ) THEN
+    RAISE EXCEPTION 'contact_identity_manager_required' USING ERRCODE='42501';
+  END IF;
+
+  SELECT status INTO case_status
+    FROM key_contact_identity_review_cases
+   WHERE id=NEW.review_case_id
+   FOR UPDATE;
+  IF case_status IS NULL THEN
+    RAISE EXCEPTION 'contact_identity_review_case_not_found' USING ERRCODE='23503';
+  END IF;
+
+  IF NEW.action='merged' THEN
+    IF case_status <> 'open' THEN
+      RAISE EXCEPTION 'contact_identity_review_not_open' USING ERRCODE='23514';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM key_contact_identity_review_cases r
+       WHERE r.id=NEW.review_case_id AND
+         (r.provisional_contact_id=NEW.source_contact_id OR EXISTS (
+           SELECT 1 FROM key_contact_identity_review_candidates c
+            WHERE c.review_case_id=r.id AND c.candidate_contact_id=NEW.source_contact_id
+         ))
+    ) OR NOT EXISTS (
+      SELECT 1 FROM key_contact_identity_review_cases r
+       WHERE r.id=NEW.review_case_id AND
+         (r.provisional_contact_id=NEW.target_contact_id OR EXISTS (
+           SELECT 1 FROM key_contact_identity_review_candidates c
+            WHERE c.review_case_id=r.id AND c.candidate_contact_id=NEW.target_contact_id
+         ))
+    ) THEN
+      RAISE EXCEPTION 'contact_identity_merge_participant_required' USING ERRCODE='23514';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM key_contacts
+       WHERE id IN (NEW.source_contact_id,NEW.target_contact_id)
+         AND merged_into_contact_id IS NOT NULL
+    ) THEN
+      RAISE EXCEPTION 'contact_identity_participant_changed' USING ERRCODE='23514';
+    END IF;
+  ELSE
+    SELECT * INTO original_event
+      FROM key_contact_merge_events
+     WHERE id=NEW.reverses_event_id AND action='merged'
+       AND review_case_id=NEW.review_case_id
+       AND source_contact_id=NEW.source_contact_id
+       AND target_contact_id=NEW.target_contact_id;
+    IF NOT FOUND OR case_status <> 'merged' THEN
+      RAISE EXCEPTION 'contact_identity_merge_not_active' USING ERRCODE='23514';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM key_contacts
+       WHERE id=NEW.source_contact_id
+         AND merged_into_contact_id=NEW.target_contact_id
+         AND active_merge_event_id=original_event.id
+    ) THEN
+      RAISE EXCEPTION 'contact_identity_merge_not_active' USING ERRCODE='23514';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS key_contact_merge_events_validate_insert_trigger ON key_contact_merge_events;
+CREATE TRIGGER key_contact_merge_events_validate_insert_trigger
+  BEFORE INSERT ON key_contact_merge_events
+  FOR EACH ROW EXECUTE FUNCTION key_contact_merge_events_validate_insert();
+
 CREATE OR REPLACE FUNCTION key_contact_merge_events_reject_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -224,6 +300,40 @@ DROP TRIGGER IF EXISTS key_contacts_prevent_merge_cycle_trigger ON key_contacts;
 CREATE TRIGGER key_contacts_prevent_merge_cycle_trigger
   BEFORE UPDATE OF merged_into_contact_id ON key_contacts
   FOR EACH ROW EXECUTE FUNCTION key_contacts_prevent_merge_cycle();
+
+CREATE OR REPLACE FUNCTION key_contacts_validate_merge_pointer_transition()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF OLD.merged_into_contact_id IS NULL AND NEW.merged_into_contact_id IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM key_contact_merge_events
+       WHERE id=NEW.active_merge_event_id AND action='merged'
+         AND source_contact_id=NEW.id AND target_contact_id=NEW.merged_into_contact_id
+         AND actor_id=NEW.merged_by
+    ) THEN
+      RAISE EXCEPTION 'contact_identity_merge_event_required' USING ERRCODE='23514';
+    END IF;
+  ELSIF OLD.merged_into_contact_id IS NOT NULL AND NEW.merged_into_contact_id IS NULL THEN
+    IF NEW.merged_at IS NOT NULL OR NEW.merged_by IS NOT NULL OR NEW.active_merge_event_id IS NOT NULL THEN
+      RAISE EXCEPTION 'contact_identity_unmerge_metadata_invalid' USING ERRCODE='23514';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM key_contact_merge_events
+       WHERE action='unmerged' AND reverses_event_id=OLD.active_merge_event_id
+         AND source_contact_id=OLD.id AND target_contact_id=OLD.merged_into_contact_id
+    ) THEN
+      RAISE EXCEPTION 'contact_identity_unmerge_event_required' USING ERRCODE='23514';
+    END IF;
+  ELSIF OLD.merged_into_contact_id IS DISTINCT FROM NEW.merged_into_contact_id THEN
+    RAISE EXCEPTION 'contact_identity_merge_transition_invalid' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS key_contacts_validate_merge_pointer_transition_trigger ON key_contacts;
+CREATE TRIGGER key_contacts_validate_merge_pointer_transition_trigger
+  BEFORE UPDATE OF merged_into_contact_id,merged_at,merged_by,active_merge_event_id ON key_contacts
+  FOR EACH ROW EXECUTE FUNCTION key_contacts_validate_merge_pointer_transition();
 
 CREATE OR REPLACE VIEW key_contact_identity_roots AS
 WITH RECURSIVE identity_tree(id,root_id) AS (
