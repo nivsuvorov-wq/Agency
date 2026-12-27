@@ -287,11 +287,15 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
     VALUES ($1,$2,$3,$4,$5,$6,now() + interval '1 day','open')
     RETURNING id, assignment_version`,
     [contactId, leadId, interaction.rows[0].id, taskTitle, formerAgentId, managerId]);
+  const retainedInteraction = await client.query(`INSERT INTO key_interactions
+    (contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at)
+    VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+    [contactId, leadId, managerId, 'chromium-handoff-retained-interaction-' + suffix]);
   const retainedTask = await client.query(`INSERT INTO key_tasks
     (contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status)
     VALUES ($1,$2,$3,$4,$5,$6,now() + interval '1 day','open')
     RETURNING id, assignment_version`,
-    [contactId, leadId, interaction.rows[0].id, 'CHROMIUM_HANDOFF_RETAINED_TASK_' + suffix, newAgentId, managerId]);
+    [contactId, leadId, retainedInteraction.rows[0].id, 'CHROMIUM_HANDOFF_RETAINED_TASK_' + suffix, newAgentId, managerId]);
   const before = await client.query(
     'SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid',
     [leadId]
