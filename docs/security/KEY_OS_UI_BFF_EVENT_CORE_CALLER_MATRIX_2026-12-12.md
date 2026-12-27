@@ -444,3 +444,34 @@ Treat the current 15-pattern BFF route array, current crm-http, app.js and curre
 - Local Admin manager UI now calls the existing assignment preview/command routes for reassignment. Each open task requires an explicit recipient; reason, expected lead/task versions and idempotency are sent through the existing API. PR #216 was not merged; its UI behavior was ported to main.
 - Catalogue UI request ownership is now sequence-based with immutable filter/workspace snapshots; stale responses cannot publish state. The focused test is aligned with the actual renderer/loader.
 - Source and focused test files are present, but all focused tests remain NOT RUN. No browser, HTTP, PostgreSQL, Actions or production acceptance is claimed. Gate A A-01–A-49 remains NOT RUN.
+
+## Current-main Local Admin BFF and Event Core route reconciliation — 2026-12-27 (main 380b5a6d)
+
+The current Local Admin BFF uses an explicit allowlist; it is not a generic proxy.
+
+### Auth routes forwarded
+
+- POST /api/auth/login
+- POST /api/auth/logout
+- POST /api/auth/first-login/change
+- POST /api/auth/employees
+- POST /api/auth/employees/:id/temporary-password (temporary-password reissue pattern)
+
+### CRM routes forwarded
+
+- GET /api/crm/me, /api/crm/agents, /api/crm/workload, /api/crm/leads, lead detail, lead assignment preview, lead relations, lead interactions/activity, task list and task detail.
+- POST /api/crm/leads, lead assignment, lead interactions/follow-up, buyer requirement, shortlist, contact-identity merge and unmerge.
+- PATCH lead status, task status, catalogue records and shortlist records.
+- GET/POST catalogue collection routes; GET Buyer Matching; GET contact-identity review and merge-event lists.
+
+The Event Core contact-detail route is deliberately not in the BFF allowlist. Neither are global search, generic record/relations, attachments, calendar, workflow automation, deals, finance or marketing. Reserved MFA, public activation/reset delivery and offboarding routes are not forwarded.
+
+### Network and browser boundary
+
+- Local Admin binds only to loopback, checks the Host and TCP peer, validates the configured HTTPS Origin in proxy mode, and disables the local-demo API whenever the Event Core proxy is configured. The local demo repository is synthetic/local-only; it is not a fallback CRM backend.
+- Event Core upstream URL must be loopback; configured browser origin must be HTTPS. The proxy forwards only the allowlisted route and selected cookie/CSRF/idempotency headers; browser-supplied identity headers are not used to construct the principal.
+- Local Admin response headers include a restrictive self-only CSP, no framing, no referrer, no MIME sniffing and no-store.
+- Event Core defaults to 127.0.0.1; its HOST override is not universally restricted to loopback (the runtime safety guard is conditional on voice proxy-auth mode). Keep Event Core on a private interface and do not infer that the BFF allowlist protects a directly reachable Event Core listener. Direct-listener reachability, TLS, ingress and trusted proxy/network topology remain deployment gates.
+- Local Admin README explicitly prohibits publishing through a tunnel or reverse proxy. Therefore remote multi-device access for a 10-agent pilot is not approved or available under the current local-only operating contract.
+
+PR #309 exact-head run 52165894521 verified Chromium session restore/CSRF/logout and PostgreSQL revocation. Post-merge main run 52166321431 kept Event Core PostgreSQL, opaque-session and native Argon2id jobs green across Node 22/24/26. Broad Source Tree and Local Admin PostgreSQL remain red on inherited failures; no full route-matrix or production deployment acceptance is claimed.
