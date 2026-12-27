@@ -110,15 +110,16 @@ export async function assertBuyerMatchingV2Migration(client) {
     { id: randomUUID(), unit: 'MATCH-100', city: 'Воронеж', price: 7000000 },
     { id: randomUUID(), unit: 'MATCH-0', city: 'Воронеж', price: 9000000 },
     { id: randomUUID(), unit: 'MATCH-UNKNOWN', city: 'Воронеж', price: 7000000, currency: 'USD' },
-    { id: randomUUID(), unit: 'MATCH-NEAR', city: 'Липецк', price: 6000000 }
+    { id: randomUUID(), unit: 'MATCH-NEAR', city: 'Липецк', price: 6000000 },
+    { id: randomUUID(), unit: 'MATCH-UNAVAILABLE', city: 'Воронеж', price: 6500000, availability: 'unavailable' }
   ];
   for (const item of fixture) {
     await client.query(
       `INSERT INTO key_properties(
          id,project_id,unit_number,rooms,area_sqm,price,currency,
          external_availability,source_kind,source_label,availability_checked_at,created_by
-       ) VALUES($1,$2,$3,2,70,$4,$5,'available','developer','Parity fixture source',now(),$6)`,
-      [item.id, item.city === 'Липецк' ? nearMatchProjectId : projectId, item.unit, item.price, item.currency ?? 'RUB', actorId]
+       ) VALUES($1,$2,$3,2,70,$4,$5,$6,'developer','Parity fixture source',now(),$7)`,
+      [item.id, item.city === 'Липецк' ? nearMatchProjectId : projectId, item.unit, item.price, item.currency ?? 'RUB', item.availability ?? 'available', actorId]
     );
   }
   const repositoryClient = {
@@ -136,6 +137,8 @@ export async function assertBuyerMatchingV2Migration(client) {
     [fixture[0].id, fixture[1].id, fixture[2].id, fixture[3].id],
     'repository must preserve SQL canonical order: qualified score 100, qualified score 0, qualified unknown, near match'
   );
+  assert.equal(result.items.some(item => item.id === fixture[4].id), false,
+    'properties whose latest external availability is unavailable must not enter matching');
   assert.equal(result.items[0].property_availability, 'available');
   assert.equal(result.items[0].source_kind, 'developer');
   assert.equal(result.items[0].source_label, 'Parity fixture source');
@@ -194,7 +197,7 @@ export async function assertBuyerMatchingV2Migration(client) {
     }), actorId]
   )).rows[0].id;
   const mixed = await repository.suggest(principal, secondLeadId, { limit: 10 });
-  assert.equal(mixed.items.length, fixture.length);
+  assert.equal(mixed.items.length, fixture.length - 1, 'unavailable external observations must be excluded from every matching request');
   for (const item of mixed.items) {
     const expected = evaluateBuyerPropertyMatchV2(mixed.requirement, item);
     const actual = item.matchingV2SqlMetrics;
@@ -234,6 +237,12 @@ export async function assertBuyerMatchingV2Migration(client) {
     error => error?.message === 'property_not_available'
   );
   await client.query("UPDATE key_properties SET external_availability='available' WHERE id=$1", [fixture[1].id]);
+  await client.query("UPDATE key_properties SET external_availability='unavailable' WHERE id=$1", [fixture[2].id]);
+  await assert.rejects(
+    repository.addProperty(principal, leadId, fixture[2].id),
+    error => error?.message === 'property_not_available'
+  );
+  await client.query("UPDATE key_properties SET external_availability='available' WHERE id=$1", [fixture[2].id]);
 
   return {
     requirementId,
