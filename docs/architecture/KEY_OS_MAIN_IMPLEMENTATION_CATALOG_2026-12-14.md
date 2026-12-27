@@ -664,6 +664,6 @@ Existing implementation surfaces include scripts/dev/test-fast.sh, detect-test-i
 ## 6G. MVP-05 manager activity read — owner-approved candidate (2026-12-27)
 
 - Owner approved manager-only, read-only action `lead.activity.read.agency`; the previous unapproved `interaction.read.agency` name is superseded without an alias.
-- PR #245, branch `feat/mvp05-manager-activity-read-2026-12-27`, head `f1e2f1a2f412541de49dc5e00e1507a710c19fd7`, updates the Event Core action policy and manager GET route, projects only `lead.assigned`, `lead.reassigned`, `task.reassigned`, `interaction.recorded`, `task.created`, and `task.status_changed` audit events, and excludes notes, contact PII, task titles/descriptions and raw before/after JSON.
+- PR #245, branch `feat/mvp05-manager-activity-read-2026-12-27`, exact head tracked in PR #245 updates the Event Core action policy and manager GET route, projects only `lead.assigned`, `lead.reassigned`, `task.reassigned`, `interaction.recorded`, `task.created`, and `task.status_changed` audit events, and excludes notes, contact PII, task titles/descriptions and raw before/after JSON.
 - Local Admin manager history rendering now handles activity title, interaction channel/direction/outcome and task status. Focused HTTP, action-policy and SQL field/event allowlist tests are authored.
 - Status: CANDIDATE_SOURCE_IMPLEMENTED / TESTS_AUTHORED_NOT_RUN / POSTGRES_ACCEPTANCE_NOT_RUN / BROWSER_ACCEPTANCE_NOT_RUN. This is not current-main acceptance until the candidate is merged after exact-head evidence.
