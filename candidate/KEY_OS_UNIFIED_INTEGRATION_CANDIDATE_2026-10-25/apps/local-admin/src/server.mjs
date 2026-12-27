@@ -26,9 +26,6 @@ const publicOrigin = process.env.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN || null;
 if (edgeConfigPresent && process.env.KEY_EVENT_CORE_ORIGIN !== publicOrigin) {
   throw new Error('Edge mode requires KEY_EVENT_CORE_ORIGIN to equal KEY_LOCAL_ADMIN_PUBLIC_ORIGIN.');
 }
-if (edgeConfigPresent && process.env.KEY_EVENT_CORE_ORIGIN !== publicOrigin) {
-  throw new Error('Edge mode requires KEY_EVENT_CORE_ORIGIN to equal KEY_LOCAL_ADMIN_PUBLIC_ORIGIN.');
-}
 const resolveEdgeClientAddress = edgeConfigPresent
   ? createTrustedEdgeClientAddressResolver({
       publicOrigin,
