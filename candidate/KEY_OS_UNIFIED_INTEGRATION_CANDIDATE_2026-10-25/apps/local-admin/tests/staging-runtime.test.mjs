@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildStagingEnvironments,
+  parseAllowedEmails,
+  resolveQuickTunnelOrigin
+} from '../deploy/staging/staging-runtime.mjs';
+
+const secret = 's'.repeat(48);
+const validEnv = () => ({
+  KEY_STAGING_DATA_CLASSIFICATION: 'synthetic',
+  DATABASE_URL: 'postgresql://staging:secret@postgres.railway.internal:5432/keyos',
+  FORM_WEBHOOK_SECRET: 'f'.repeat(40),
+  INTERNAL_API_TOKEN: 'i'.repeat(40),
+  KEY_OS_BFF_CLIENT_IDENTITY_SECRET: secret,
+  KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET: secret,
+  KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET: 'h'.repeat(48),
+  KEY_OS_ALLOWED_ORIGINS: 'https://existing.trycloudflare.com'
+});
+
+test('email allowlist requires exact valid addresses and rejects wildcard domains', () => {
+  assert.deepEqual(parseAllowedEmails('Agent@example.com, owner+staging@example.org'), [
+    'agent@example.com', 'owner+staging@example.org'
+  ]);
+  assert.throws(() => parseAllowedEmails(''), /staging_email_allowlist_required/);
+  assert.throws(() => parseAllowedEmails('*@example.com'), /staging_email_allowlist_invalid/);
+  assert.throws(() => parseAllowedEmails('agent@example.com,agent@example.com'), /staging_email_allowlist_duplicate/);
+  assert.throws(() => parseAllowedEmails('agent@example.com,not-an-email'), /staging_email_allowlist_invalid/);
+});
+
+test('quick tunnel origin parser accepts one generated HTTPS trycloudflare origin only', () => {
+  assert.equal(
+    resolveQuickTunnelOrigin('INF Your quick Tunnel has been created! Visit it at https://quiet-sample.trycloudflare.com'),
+    'https://quiet-sample.trycloudflare.com'
+  );
+  assert.throws(() => resolveQuickTunnelOrigin('tunnel ready'), /quick_tunnel_origin_missing/);
+  assert.throws(() => resolveQuickTunnelOrigin('https://one.trycloudflare.com https://two.trycloudflare.com'), /quick_tunnel_origin_ambiguous/);
+  assert.throws(() => resolveQuickTunnelOrigin('https://example.com'), /quick_tunnel_origin_missing/);
+});
+
+test('runtime environments are exact-origin bound and keep both app processes loopback-only', () => {
+  const origin = 'https://new-staging.trycloudflare.com';
+  const { eventCore, localAdmin } = buildStagingEnvironments(validEnv(), origin);
+  assert.equal(eventCore.HOST, '127.0.0.1');
+  assert.equal(eventCore.PORT, '8787');
+  assert.equal(eventCore.KEY_OS_ALLOWED_ORIGINS, origin);
+  assert.equal(localAdmin.HOST, '127.0.0.1');
+  assert.equal(localAdmin.PORT, '4173');
+  assert.equal(localAdmin.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN, origin);
+  assert.equal(localAdmin.KEY_EVENT_CORE_ORIGIN, origin);
+  assert.equal(localAdmin.KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS, '127.0.0.1/32');
+  assert.equal(localAdmin.KEY_EVENT_CORE_URL, 'http://127.0.0.1:8787');
+});
+
+test('runtime fails closed for non-synthetic data, public database, mismatched secrets and stale origins', () => {
+  const origin = 'https://new-staging.trycloudflare.com';
+  const wrongData = validEnv(); wrongData.KEY_STAGING_DATA_CLASSIFICATION = 'production';
+  assert.throws(() => buildStagingEnvironments(wrongData, origin), /staging_synthetic_data_only/);
+  const publicDb = validEnv(); publicDb.DATABASE_URL = 'postgresql://user:secret@db.example.com:5432/keyos';
+  assert.throws(() => buildStagingEnvironments(publicDb, origin), /staging_database_must_use_railway_private_network/);
+  const mismatch = validEnv(); mismatch.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET = 'x'.repeat(48);
+  assert.throws(() => buildStagingEnvironments(mismatch, origin), /staging_bff_identity_secrets_must_match_and_be_32_bytes/);
+  const staleOrigin = validEnv(); staleOrigin.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN = 'https://old.trycloudflare.com';
+  assert.throws(() => buildStagingEnvironments(staleOrigin, origin), /staging_config_mismatch/);
+});
