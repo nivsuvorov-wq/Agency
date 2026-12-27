@@ -119,6 +119,10 @@ test('shortlist presentation revalidates active requirement and external availab
   assert.ok(postgresAssertions.includes("error?.message === 'property_not_available'"));
   assert.ok(postgresAssertions.includes("external_availability='unavailable',availability_checked_at=now()"));
   assert.ok(postgresAssertions.includes("availability_source_label === 'Buyer Matching fixture'"));
+  assert.ok(postgresAssertions.includes("received_at,request_type)"));
+  assert.ok(postgresAssertions.includes("now(),'purchase')"));
+  assert.ok(!postgresAssertions.includes("020_object_field_metadata.sql"));
+  assert.ok(!postgresAssertions.includes("062_buyer_matching_v2_requirement_metadata.sql"));
 });
 
 
