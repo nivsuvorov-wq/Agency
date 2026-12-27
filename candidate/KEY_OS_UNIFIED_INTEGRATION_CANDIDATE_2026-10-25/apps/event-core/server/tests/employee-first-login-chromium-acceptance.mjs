@@ -916,6 +916,47 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
     await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
+
+    const managerSessionBeforeLogout = await client.query(
+      'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
+      [managerId]
+    );
+    assert.equal(managerSessionBeforeLogout.rows[0].count, 1);
+    await managerPage.reload({ waitUntil: 'domcontentloaded' });
+    await managerPage.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+    assert.equal(await managerPage.locator('#authScreen').isVisible(), false,
+      'reload must restore the authenticated workspace from the server session');
+    const restoredCsrf = await managerPage.evaluate(() => window.KEYOS_AUTH?.getCsrfToken() || null);
+    assert.match(restoredCsrf || '', /^[A-Za-z0-9_-]{43}$/,
+      'reload must rehydrate the in-memory CSRF token from the readable synchronizer cookie');
+    const csrfCookie = (await managerContext.cookies(baseUrl)).find(cookie => cookie.name === '__Host-key_os_csrf');
+    assert.equal(restoredCsrf, csrfCookie?.value);
+    await managerPage.locator('[data-auth-logout]').click();
+    await managerPage.locator('#loginForm').waitFor({ state: 'visible', timeout: 20000 });
+    assert.equal(await managerPage.locator('.app-shell').isVisible(), false,
+      'logout must hide the protected workspace');
+    const managerCookiesAfterLogout = await managerContext.cookies(baseUrl);
+    assert.equal(managerCookiesAfterLogout.some(cookie => cookie.name === '__Host-key_os_session'), false);
+    assert.equal(managerCookiesAfterLogout.some(cookie => cookie.name === '__Host-key_os_csrf'), false);
+    const protectedAfterLogout = await managerPage.evaluate(async () =>
+      (await fetch('/api/crm/me', { credentials: 'same-origin', cache: 'no-store' })).status
+    );
+    assert.equal(protectedAfterLogout, 401, 'logout must revoke the server session, not only hide the UI');
+    const managerSessionAfterLogout = await client.query(
+      `SELECT count(*) FILTER (WHERE revoked_at IS NULL)::int AS active,
+              count(*) FILTER (WHERE revoked_at IS NOT NULL)::int AS revoked
+       FROM key_sessions WHERE user_id=$1`,
+      [managerId]
+    );
+    assert.deepEqual(managerSessionAfterLogout.rows[0], { active: 0, revoked: 1 });
+    const managerLogoutAudit = await client.query(
+      `SELECT COUNT(*)::int AS count FROM key_audit_events
+       WHERE actor_id=$1 AND entity_type='auth_session' AND event_type='auth.session.revoked'`,
+      [managerId]
+    );
+    assert.equal(managerLogoutAudit.rows[0].count, 1);
+    console.log('PASS: Chromium manager session restore after reload → CSRF rehydration → logout revocation, cookie clearing and protected-route denial');
+
     const activeBeforeReissue = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
       [employeeId]
