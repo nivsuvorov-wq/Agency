@@ -49,6 +49,9 @@ test('missing or malformed actor is denied without calling the host authorizer',
   });
   assert.equal(await policies.authorizeIssueActivationToken({ actor: null }), false);
   assert.equal(await policies.authorizeIssueActivationToken({ actor: { id: 'x', role: 'manager' } }), false);
+  assert.equal(await policies.authorizeIssueActivationToken({
+    actor: { id: '00000000-0000-0000-0000-000000000001', role: 'manager' }
+  }), false, 'UUID-shaped identifiers with an invalid version/variant are rejected');
   assert.equal(calls, 0);
 });
 
