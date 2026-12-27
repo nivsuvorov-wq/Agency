@@ -465,47 +465,6 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
   console.log('PASS: Chromium manager lead reassignment UI → two-task preview → mixed recipient handoff/no-op → versions, audit and former/new owner visibility');
 }
 
-async function assertAgentTaskCompletionBrowser(client, managerPage, agentPage, agentId, followup) {
-  const { taskId, taskTitle: title } = followup;
-  const task = await client.query(
-    "SELECT id, assignment_version FROM key_tasks WHERE id=$1::uuid AND assigned_to=$2::uuid AND status='open'",
-    [taskId, agentId]
-  );
-  assert.equal(task.rowCount, 1, 'the agent must complete the follow-up task created through the interaction form');
-  const taskVersion = Number(task.rows[0].assignment_version);
-  const agentOrigin = new URL(agentPage.url()).origin;
-  await agentPage.goto(agentOrigin + '/', { waitUntil: 'domcontentloaded' });
-  const taskCard = agentPage.locator('.crm-task').filter({ hasText: title });
-  await taskCard.waitFor({ state: 'visible', timeout: 20000 });
-  const completeButton = taskCard.locator('button[data-crm-task-status="completed"]');
-  await completeButton.waitFor({ state: 'visible', timeout: 20000 });
-  await completeButton.click();
-  await completeButton.waitFor({ state: 'detached', timeout: 20000 });
-  const completed = await client.query('SELECT status, assignment_version FROM key_tasks WHERE id=$1::uuid', [taskId]);
-  assert.equal(completed.rows[0].status, 'completed', 'agent completion must persist the terminal task status');
-  assert.equal(Number(completed.rows[0].assignment_version), taskVersion + 1, 'completion increments task assignment version once');
-  const audit = await client.query(`SELECT COUNT(*)::int AS count, MAX(after_state->>'status') AS status
-    FROM key_audit_events WHERE entity_type='task' AND entity_id=$1::uuid AND event_type='task.status_changed'`, [taskId]);
-  assert.equal(audit.rows[0].count, 1, 'agent completion writes one task.status_changed audit event');
-  assert.equal(audit.rows[0].status, 'completed');
-  const expected = await client.query(`SELECT COUNT(*) FILTER (WHERE t.status='open')::int AS open_tasks,
-    COUNT(*) FILTER (WHERE t.status='open' AND t.due_at < transaction_timestamp())::int AS overdue_tasks,
-    COUNT(*) FILTER (WHERE t.status='open' AND t.due_at >= date_trunc('day', transaction_timestamp())
-      AND t.due_at < date_trunc('day', transaction_timestamp()) + interval '1 day')::int AS due_today_tasks
-    FROM key_tasks AS t JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id WHERE t.assigned_to=$1::uuid`, [agentId]);
-  const managerOrigin = new URL(managerPage.url()).origin;
-  await managerPage.goto(managerOrigin + '/', { waitUntil: 'domcontentloaded' });
-  const workload = managerPage.locator('.crm-workload');
-  await workload.waitFor({ state: 'visible', timeout: 20000 });
-  const agentCard = workload.locator('.crm-workload-agent').filter({ hasText: 'Chromium E2E Agent' });
-  await agentCard.waitFor({ state: 'visible', timeout: 20000 });
-  const cardText = await agentCard.innerText();
-  assert.ok(cardText.includes('Открытые задачи: ' + expected.rows[0].open_tasks));
-  assert.ok(cardText.includes('Просрочено: ' + expected.rows[0].overdue_tasks));
-  assert.ok(cardText.includes('Срок сегодня: ' + expected.rows[0].due_today_tasks));
-  assert.equal((await workload.innerText()).includes(title), false, 'manager workload remains aggregate-only after agent task completion');
-  console.log('PASS: Chromium agent task list → completion → task.status_changed audit → refreshed manager workload aggregate');
-}
 async function assertAgentInteractionFollowupBrowser(client, managerPage, agentPage, managerId, agentId, { leadId, contactId }) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const outcome = 'Chromium follow-up outcome ' + suffix;
@@ -606,6 +565,27 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   );
   assert.equal(taskAudit.rows[0].count, 1, 'task completion writes exactly one status audit event');
   assert.equal(taskAudit.rows[0].status, 'completed');
+
+  const expectedWorkload = await client.query(`SELECT
+    COUNT(*) FILTER (WHERE t.status='open')::int AS open_tasks,
+    COUNT(*) FILTER (WHERE t.status='open' AND t.due_at < transaction_timestamp())::int AS overdue_tasks,
+    COUNT(*) FILTER (WHERE t.status='open' AND t.due_at >= date_trunc('day', transaction_timestamp())
+      AND t.due_at < date_trunc('day', transaction_timestamp()) + interval '1 day')::int AS due_today_tasks
+    FROM key_tasks AS t JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id
+    WHERE t.assigned_to=$1::uuid`, [agentId]);
+  const managerOrigin = new URL(managerPage.url()).origin;
+  await managerPage.goto(managerOrigin + '/', { waitUntil: 'domcontentloaded' });
+  const workload = managerPage.locator('.crm-workload');
+  await workload.waitFor({ state: 'visible', timeout: 20000 });
+  const agentCard = workload.locator('.crm-workload-agent').filter({ hasText: 'Chromium E2E Agent' });
+  await agentCard.waitFor({ state: 'visible', timeout: 20000 });
+  const workloadText = await agentCard.innerText();
+  assert.ok(workloadText.includes('Открытые задачи: ' + expectedWorkload.rows[0].open_tasks));
+  assert.ok(workloadText.includes('Просрочено: ' + expectedWorkload.rows[0].overdue_tasks));
+  assert.ok(workloadText.includes('Срок сегодня: ' + expectedWorkload.rows[0].due_today_tasks));
+  assert.equal((await workload.innerText()).includes(followup.taskTitle), false,
+    'manager sees aggregate workload for the same agent task, not its free-text title');
+
   statusForm = agentPage.locator('#crmLeadStatusForm[data-current-status="in_progress"]');
   await statusForm.waitFor({ state: 'visible', timeout: 20000 });
   await statusForm.locator('input[name="reason"]').fill(closeReason);
