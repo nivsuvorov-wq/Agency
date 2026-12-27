@@ -431,8 +431,8 @@ export function createCrmRepository(pool) {
       const result = await pool.query(
         `SELECT l.lead_id, l.contact_id,
                 CASE WHEN $3='agent' THEN c.name ELSE NULL END AS contact_name,
-                CASE WHEN $3='agent' THEN c.phone ELSE NULL END AS contact_phone,
-                CASE WHEN $3='agent' THEN c.email ELSE NULL END AS contact_email,
+                CASE WHEN $3='agent' THEN COALESCE(phone_points.display_values[1],'') ELSE NULL END AS contact_phone,
+                CASE WHEN $3='agent' THEN COALESCE(email_points.display_values[1],'') ELSE NULL END AS contact_email,
                 COALESCE((
                   SELECT json_agg(json_build_object(
                     'id', t.id, 'title', t.title, 'status', t.status,
@@ -441,7 +441,12 @@ export function createCrmRepository(pool) {
                   FROM key_tasks t WHERE t.lead_id=l.lead_id AND ($3='manager' OR t.assigned_to=$2::uuid)
                 ), '[]'::json) AS tasks
          FROM key_leads l
-         JOIN key_contacts c ON c.id=l.contact_id
+         JOIN key_contact_identity_roots roots ON roots.id=l.contact_id
+         JOIN key_contacts c ON c.id=roots.root_id
+         LEFT JOIN key_contact_identity_point_values phone_points
+           ON phone_points.contact_id=roots.root_id AND phone_points.kind='phone'
+         LEFT JOIN key_contact_identity_point_values email_points
+           ON email_points.contact_id=roots.root_id AND email_points.kind='email'
          WHERE l.lead_id=$1::uuid
            AND ($3='manager' OR l.responsible_user_id=$2::uuid)
          LIMIT 1`,
