@@ -32,4 +32,4 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Measure explicit Argon2id candidate
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: node ../../../../spikes/argon2id-benchmark/benchmark.mjs
+        run: node ../../../../../spikes/argon2id-benchmark/benchmark.mjs
