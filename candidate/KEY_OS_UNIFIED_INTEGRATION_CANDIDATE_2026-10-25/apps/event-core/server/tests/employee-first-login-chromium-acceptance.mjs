@@ -208,10 +208,10 @@ async function assertManagerTaskWorkloadBrowser(client, managerPage, agentPage, 
   };
   await addTask(agentLeadId, agentId, secretTaskTitle, due.rows[0].overdue_due);
   await addTask(managerLeadId, managerId, 'INACTIVE_OWNER_TASK_SECRET_' + suffix, due.rows[0].future_due);
-  const expected = await client.query(`SELECT COUNT(*) FILTER (WHERE status='open')::int AS open_tasks,
-    COUNT(*) FILTER (WHERE status='open' AND due_at < transaction_timestamp())::int AS overdue_tasks,
-    COUNT(*) FILTER (WHERE status='open' AND due_at >= date_trunc('day', transaction_timestamp())
-      AND due_at < date_trunc('day', transaction_timestamp()) + interval '1 day')::int AS due_today_tasks
+  const expected = await client.query(`SELECT COUNT(*) FILTER (WHERE t.status='open')::int AS open_tasks,
+    COUNT(*) FILTER (WHERE t.status='open' AND t.due_at < transaction_timestamp())::int AS overdue_tasks,
+    COUNT(*) FILTER (WHERE t.status='open' AND t.due_at >= date_trunc('day', transaction_timestamp())
+      AND t.due_at < date_trunc('day', transaction_timestamp()) + interval '1 day')::int AS due_today_tasks
     FROM key_tasks AS t JOIN key_leads AS linked_lead ON linked_lead.lead_id=t.lead_id WHERE t.assigned_to=$1::uuid`, [agentId]);
   const origin = new URL(managerPage.url()).origin;
   await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
