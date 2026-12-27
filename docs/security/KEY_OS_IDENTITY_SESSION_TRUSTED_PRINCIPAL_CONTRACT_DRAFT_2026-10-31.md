@@ -1,21 +1,21 @@
 # KEY OS — identity, session and trusted-principal contract (D-03 / D-04)
 
-**Status:** OWNER-APPROVED D-03/D-04 DECISIONS / LOGIN+CRM SOURCE MOUNTED; LOGOUT+SESSION RESTORE NOT WIRED / RUNTIME ACCEPTANCE PENDING / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
+**Status:** OWNER-APPROVED D-03/D-04 DECISIONS / LOGIN+FIRST-LOGIN+AGENT PROVISION+LOGOUT+SESSION RESTORE+CRM SOURCE MOUNTED / HASH-ONLY OPAQUE SESSION + CSRF/ORIGIN / L3 REVIEW PARTIAL / RUNTIME ACCEPTANCE PENDING / PUBLIC — INTERNAL_PRODUCT / NOT_PRODUCTION_READY  
 **Date:** 2026-10-31  
 **Scope:** one agency, one legal entity; Event Core is the sole CRM backend/API/persistence owner (D-01). Local Admin is a client only.  
 **Purpose:** define a provider-neutral security contract that can be implemented and tested without prematurely selecting an identity vendor.
 
-> This document does not select an identity provider, approve credential policy, define the full D-05 permission matrix, authorize production use, or claim that authentication is implemented.
+> Historical proposal text below preserves the 2026-10-31 starting point. D-03/D-04 are now owner-approved and the active source boundary is recorded in the 2026-12-27 current-main addendum at the end. D-05 remains a separate authorization matrix; no production use is authorized.
 
 ## 1. Executive decision boundary
 
-D-03 (identity/session authority) and D-04 (trusted principal) remain OPEN. Work can proceed on their interface and security invariants without knowing whether the agency already has Google Workspace, Microsoft 365, another corporate identity provider, or no existing provider.
+D-03 (identity/session authority) and D-04 (trusted principal) were OPEN when this proposal was drafted. Owner approval is recorded in section 12; current implementation and remaining boundaries are superseded by the dated addendum at the end.
 
 **Proposed invariant:** every protected Event Core CRM request resolves one active KEY OS employee from one server-side session authority. The identity provider, if any, proves authentication; KEY OS remains authoritative for the employee record, active/suspended state, application role, and application permissions.
 
 No UI, browser payload, URL parameter, inbound identity header, or Local Admin client state may assert the acting user, role, permission, or resource ownership.
 
-## 2. Verified current implementation boundary
+## 2. Verified current implementation boundary — historical snapshot (2026-10-31; superseded by current-main addendum)
 
 The inspected candidate source currently provides:
 - `authz.mjs`: fail-closed principal construction requiring injected trusted session resolution and authoritative user lookup; it rejects unknown/inactive users and separates invalid credentials (401) from dependency failure (503).
@@ -304,3 +304,35 @@ This addendum supersedes the earlier current-main statements in this document th
 - Focused tests are authored but NOT RUN. A-12/A-44/A-49 remain Gate A NOT RUN pending exact-SHA HTTP/browser evidence. This is source wiring, not runtime acceptance.
 
 The separate 2026-12-24 employee-provisioning/activation gap remains unchanged: provisioning, activation, reset, delivery, deactivation and offboarding are still not mounted/accepted. MFA remains deferred for every first-slice role.
+
+## Current-main L3 authentication boundary reconciliation — 2026-12-27
+
+**Current source:** `main` at `30bb1964a1f648e5c727e60b56cf6aca2c80c146`. This addendum supersedes the earlier 2026-10-31 and 2026-12-24 source-status claims in this document.
+
+### Verified active request path
+
+- Event Core is the authentication, session, employee and CRM authority. Active `server.mjs` composes the employee-login runtime and mounts password login, first-login temporary-password change, administrator-only agent provisioning/reissue, logout and protected CRM handlers.
+- Local Admin remains a client/BFF, not an identity authority. Its explicit allowlist forwards the supported auth and CRM routes, passes cookies/CSRF headers without storing them, and does not trust browser-supplied identity headers.
+- Session restoration is active: the UI reads the host-only CSRF bootstrap cookie, calls authenticated `GET /api/crm/me`, and restores only in-memory presentation state after server confirmation.
+- The trusted principal is reconstructed from the opaque server session plus the authoritative active employee row and role. No browser header, local storage value or request-body actor field can select the principal.
+- Session and CSRF tokens are stored as hashes; idle and absolute expiry are enforced. Session cookie is host-only, Secure, HttpOnly and SameSite=Lax. CSRF bootstrap cookie is host-only, Secure and SameSite=Strict; the CSRF token is checked against the active server session.
+- Mutations require exact HTTPS Origin, JSON content type and session-bound CSRF. Logout revokes only the current session and clears both cookies; password change/reissue and repository offboarding revoke applicable sessions as designed.
+
+### Current lifecycle boundary
+
+- The approved first-slice account workflow is administrator-created agent account → one-time temporary password → employee creates their own permanent password → normal login. The temporary password is never used to create a normal session.
+- MFA remains explicitly deferred for every first-slice role by owner decision; do not introduce a role exception.
+- Repository-level activation/reset and employee deactivation operations exist. PostgreSQL acceptance covers one-time token use, password-reset session revocation and atomic deactivation/token/session revocation. These are not all mounted product workflows: activation/reset delivery handlers are not in the active route/BFF allowlists.
+- Employee deactivation is NOT an available product action: there is no active HTTP/BFF deactivation route and `auth.employee.deactivate` is absent from the first-slice action policy. Do not enable either without an owner-approved product decision. Until then, offboarding remains a release/pilot gate.
+- No production configuration, migration, production database, deployment, mail relay, backup/restore or failover was exercised. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+### Exact-head evidence
+
+- PR #300 head `637d2ca5647566a3a4e8436353180d382091c8aa`, GitHub run `52165233027`: opaque session resolver unit + PostgreSQL 16 acceptance PASS on Node 22/24/26; native Argon2id runtime PASS on Node 22/24/26; Event Core PostgreSQL 16 acceptance PASS on Node 22/24/26.
+- The six inherited auth-specific unit failures were cleared without weakening assertions. Broad Event Core unit failures reduced from 139 to 132 against the preceding baseline, with no new failing test IDs. Remaining broad Local Admin/Event Core failures are not full regression acceptance.
+- PR #300 merged normally; GitHub confirmed `merged: true`, merge commit `30bb1964a1f648e5c727e60b56cf6aca2c80c146`, and `main` resolves to that exact SHA.
+
+### Next L3 boundary
+
+Continue the role/resource-scope and route-composition review across Event Core HTTP handlers, named-action policy, scoped repositories and Local Admin BFF allowlists. Reuse the D-05/D-07 task visibility correction and the agent task-description minimization change; verify there are no other unused PII/free-text projections or role/route mismatches. Keep offboarding unexposed until separately approved.
+
