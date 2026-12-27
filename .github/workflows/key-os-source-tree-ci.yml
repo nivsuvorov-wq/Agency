@@ -56,9 +56,9 @@ jobs:
       - name: Validate protected staging Caddyfile
         if: matrix.node-version == '22.23.4'
         run: |
-          docker run --rm \\
-            --volume "$GITHUB_WORKSPACE/$CANDIDATE_ROOT/apps/local-admin/deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro" \\
-            caddy:2.11.8-alpine \\
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE/$CANDIDATE_ROOT/apps/local-admin/deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.11.8-alpine \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Verify normalized release archive and source tree
         shell: bash
