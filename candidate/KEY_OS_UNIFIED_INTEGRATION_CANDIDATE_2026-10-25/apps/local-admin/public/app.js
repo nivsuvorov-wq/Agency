@@ -657,10 +657,13 @@ function renderCrmWorkspace() {
     ? '<section class="crm-panel crm-workload"><div class="crm-panel-heading"><div><p class="eyebrow">НАГРУЗКА КОМАНДЫ</p><h2>Задачи по агентам</h2></div></div>' +
       (workloadState.loading ? '<p class="crm-empty">Загрузка сводки…</p>' :
         workloadState.error ? '<p class="crm-error" role="alert">' + esc(workloadState.error) + '</p>' :
-        workloadSummary ? '<div class="crm-workload-summary"><p>Нераспределённые лиды: <strong>' + esc(workloadSummary.unassignedLeads) +
-          '</strong> · Лиды у неактивных владельцев: <strong>' + esc(workloadSummary.inactiveOwnerLeads) +
+        workloadSummary ? '<div class="crm-workload-summary"><p>Всего лидов: <strong>' + esc(workloadSummary.totalLeads) +
+          '</strong> · Нераспределённые: <strong>' + esc(workloadSummary.unassignedLeads) +
+          '</strong> · У неактивных владельцев: <strong>' + esc(workloadSummary.inactiveOwnerLeads) +
           '</strong></p><div class="crm-workload-agents">' + workloadAgents.map(agent =>
             '<article class="crm-workload-agent"><strong>' + esc(agent.displayName || 'Агент') + '</strong>' +
+            '<span>Лиды: ' + esc(agent.total) + ' · В работе: ' + esc(agent.active) +
+            ' · Квалифицировано: ' + esc(agent.qualified) + ' · Закрыто: ' + esc(agent.closed) + '</span>' +
             '<span>Открытые задачи: ' + esc(agent.openTasks) + '</span>' +
             '<span>Просрочено: ' + esc(agent.overdueTasks) + '</span>' +
             '<span>Срок сегодня: ' + esc(agent.dueTodayTasks) + '</span></article>'
