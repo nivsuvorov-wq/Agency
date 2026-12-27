@@ -238,23 +238,14 @@ BEGIN
     END IF;
     IF EXISTS (
       SELECT 1 FROM (
-        SELECT DISTINCT roots.root_id
-          FROM (
-            SELECT r.provisional_contact_id AS contact_id
-              FROM key_contact_identity_review_cases r WHERE r.id=NEW.id
-            UNION
-            SELECT c.candidate_contact_id
-              FROM key_contact_identity_review_candidates c WHERE c.review_case_id=NEW.id
-          ) participants
-          JOIN key_contact_identity_roots roots ON roots.id=participants.contact_id
-      ) participant_roots
-      WHERE participant_roots.root_id<>NEW.survivor_contact_id
-        AND NOT EXISTS (
-          SELECT 1 FROM key_contact_merge_events e
-           WHERE e.review_case_id=NEW.id AND e.action='merged'
-             AND e.source_contact_id=participant_roots.root_id
-        )
-    ) THEN
+        SELECT r.provisional_contact_id AS contact_id
+          FROM key_contact_identity_review_cases r WHERE r.id=NEW.id
+        UNION
+        SELECT c.candidate_contact_id
+          FROM key_contact_identity_review_candidates c WHERE c.review_case_id=NEW.id
+      ) participants
+      JOIN key_contact_identity_roots roots ON roots.id=participants.contact_id
+      WHERE roots.root_id<>NEW.survivor_contact_id    ) THEN
       RAISE EXCEPTION 'contact_identity_review_participants_not_fully_merged' USING ERRCODE='23514';
     END IF;
   ELSIF OLD.status='merged' AND NEW.status='open' THEN
