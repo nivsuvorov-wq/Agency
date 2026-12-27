@@ -107,6 +107,10 @@ export function createTochkaStatementImportPipeline({
     }
 
     const sourceIdentities = statement.transactions.map(row => row?.sourceIdentity);
+    if (sourceIdentities.some(value => typeof value !== 'string') ||
+        new Set(sourceIdentities).size !== sourceIdentities.length) {
+      throw invalid('invalid_or_duplicate_source_identity');
+    }
     for (const row of statement.transactions) {
       if (!row || typeof row.sourceTransactionId !== 'string' || !row.sourceTransactionId.trim() ||
           row.sourceIdentity !== 'tochka:' + statement.accountId + ':' + row.sourceTransactionId ||
@@ -120,11 +124,6 @@ export function createTochkaStatementImportPipeline({
       if (toMicros(row.amount, 'transaction_amount') <= 0n) throw invalid('invalid_import_transaction_amount');
       if (row.amountNat != null && toMicros(row.amountNat, 'transaction_amount_nat') <= 0n) throw invalid('invalid_import_transaction_amount_nat');
     }
-    if (sourceIdentities.some(value => typeof value !== 'string') ||
-        new Set(sourceIdentities).size !== sourceIdentities.length) {
-      throw invalid('invalid_or_duplicate_source_identity');
-    }
-
     const opening = toSignedMicros(statement.openingBalance, 'opening_balance');
     const closing = toSignedMicros(statement.closingBalance, 'closing_balance');
     const net = statement.transactions.reduce((total, row) => {
