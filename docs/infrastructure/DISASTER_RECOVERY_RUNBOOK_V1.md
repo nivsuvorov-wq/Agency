@@ -124,3 +124,23 @@ The original business-validation checklist is a future target, not a current-mai
 Until these gates are closed, the checklists in §§3–8 are planning prompts only. Do not execute failover, backup, restore, DNS, provider, credential or production-data operations based on this draft.
 
 **Current disposition:** KEEP AS FUTURE RECOVERY DESIGN / NOT APPROVED / NOT EXERCISED. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No provider, operational role, break-glass permission, RPO/RTO commitment or production procedure is approved by this addendum.
+
+
+## Current-main first-slice recovery boundary — 2026-12-27
+
+**Current main:** `380b5a6d7bd2bf724d7bc5351c5c574f61b27160`. This addendum updates the 2026-12-24 product-boundary statements above; it does not approve or make this runbook executable.
+
+### Current first-slice smoke-test boundary
+
+- Employee password login, first-login temporary-password change, administrator-only agent provisioning/reissue, session restoration and logout are mounted in Event Core/Local Admin. PR #309 exact head `e548f348a7ceff3b68db2b0d9770b56c9f505cf8`, run `52165894521`, proves Chromium session restore after reload, CSRF rehydration, logout, both cookie clears, protected-route denial, PostgreSQL session revocation and one audit event; Event Core PostgreSQL 16 acceptance passed on Node 22/24/26.
+- MFA remains explicitly deferred for every first-slice role. The historical checklist item “MFA and role restrictions remain enforced” must be read as role restrictions only; do not make MFA a recovery prerequisite or add a role exception.
+- Employee deactivation/offboarding is not a mounted HTTP/BFF capability. Repository-level deactivation tests do not make application offboarding available. Do not claim offboarding smoke-test acceptance until an owner-approved route/action and acceptance exist.
+- The current first-slice route surface does not expose Finance APIs, attachment/document storage routes or an audit reader/export route. Do not list these as testable recovery capabilities for this release. CRM task visibility follows D-07; manager lead-relations reads do not expose task summaries or contact PII.
+
+### Recovery readiness remains blocked
+
+The 2026-12-24 “not approved / not exercised” disposition remains current. No hosting/database/independent-backup/object-store/recovery-compute/DNS provider or account topology, WAL/PITR, file replication, on-call roster, break-glass procedure or accountable incident roles have been selected. RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not accepted objectives. No isolated backup/restore or failover exercise has been run. The old Local Admin PostgreSQL runbook is historical and is not the current Event Core recovery procedure.
+
+Event Core defaults to loopback but permits an environment `HOST` override; Local Admin is loopback-only and requires a loopback Event Core upstream plus exact HTTPS Origin. Direct-listener reachability, TLS termination, proxy topology and inbound-header stripping remain unverified. These must be resolved for a selected non-production topology before any rehearsal.
+
+**Current disposition:** KEEP AS FUTURE RECOVERY DESIGN / NOT APPROVED / NOT EXERCISED. Do not run backup, restore, failover, DNS, provider, credential or production-data operations based on this draft. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; no 10-agent pilot approval is implied.
