@@ -241,3 +241,32 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 **Policy mismatch:** D-05 §4 states that free-text task title/description are excluded until PII exposure is reviewed and approved. The current task repository still selects and returns `title`; the BFF forwards the response without a field mask; the UI displays it in task cards and lead-relation cards. The value is visible to the task assignee and current lead owner under D-07. No owner decision approving this field/scope was found.
 
 **Required owner decision:** either approve only the `task.title` field for the existing D-07 scope, or require its removal/replacement with a non-free-text task label in the API and UI. Until decided, do not widen the field projection or add new task readers. No source, field mask, permission or data was changed for this finding.
+
+## Current-main field/projection reconciliation — 2026-12-27 (main 7b81f6b2)
+
+This addendum incorporates G138 / TASK-FIELD-01 from PR #314. D-07 row visibility is implemented, but it does not approve free-text task.title.
+
+| Active projection | Current field boundary |
+|---|---|
+| Agent lead list/detail | Contact name/phone/email only inside the agent's assigned-lead scope. |
+| Manager lead list/detail | Agency-wide lead fields; no linked contact phone/email projection. |
+| Agent task list/detail | D-07-visible rows only. Task description is no longer returned after PR #299. Free-text task.title is still selected, returned and rendered; it may contain personal/contact information and is excluded by D-05 §4 pending owner approval. |
+| Agent lead relations | Related task title/status/due metadata is shown for the current lead scope. A current lead owner can see the title of a task assigned to another agent; D-07 row scope does not approve that free-text field. |
+| Manager lead relations | Contact fields remain null and task summaries are empty after PR #293. |
+| Manager reassignment preview | Task ID, current assignee, due date, priority and assignment version only. No task title or description. |
+| Manager activity read | Event ID/type, static event title, channel, direction, outcome, task status, occurred-at and actor display name. No interaction notes, task descriptions or contact phone/email. |
+| Contact identity review | Protected manager-only collision workflow; full phone/email is limited to contacts participating in the collision/merge record. Raw values do not enter audit metadata. |
+
+### TASK-FIELD-01 — OPEN / OWNER PRIORITIZATION REQUIRED
+
+D-05 §4 excludes free-text title and description until PII exposure is reviewed and approved. PR #299 removed description, but the current task repository still returns title; the Local Admin BFF forwards task list/detail and lead-relations responses without a field mask, and app.js renders the title. Under D-07, both the task assignee and current lead owner can see it. A title may contain personal/contact information.
+
+The owner must either approve task.title for the existing D-07 scope (including visibility to the current lead owner when a different agent is assigned), or direct removal/replacement with a non-free-text task label. Until that decision, do not widen task readers or infer field approval. No source, response projection, UI or permission was changed by this review.
+
+The generic global-search, generic record-scope and generic lead-relations source modules remain uncomposed and unrouted. Their older broad manager projections are pre-activation blockers, not current first-slice exposure. The Event Core contact-detail route is not forwarded by the Local Admin BFF; its D-08 repository predicate remains in force.
+
+### UI rendering review
+
+Static current-main inspection found dynamic values passed through the shared HTML-escaping helper before innerHTML templates; auth-ui.js uses text nodes/text content for credential and session UI. Local Admin responses set default-src self, script-src self, style-src self, base-uri none, form-action self, frame-ancestors none, nosniff, no-referrer, DENY framing and no-store. This is source review, not a browser XSS/security certification.
+
+No additional live PII/free-text projection mismatch was found beyond the explicit TASK-FIELD-01 gate. No schema, permission or field policy was changed by this review.
