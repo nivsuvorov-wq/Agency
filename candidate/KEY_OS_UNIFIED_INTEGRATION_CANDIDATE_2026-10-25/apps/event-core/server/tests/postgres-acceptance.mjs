@@ -216,10 +216,12 @@ async function assertRussianPhoneMigrationCollisionRollback() {
 }
 
 async function assertLeadIdempotency() {
+  const phoneSuffix = randomUUID().replace(/[^0-9]/g, '').slice(0, 7).padEnd(7, '0');
   const contact = await client.query(
     `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('Lead Contact', '+7 999 111-22-33', 'lead@example.test')
-     RETURNING id`
+     VALUES ('Lead Contact', $1, 'lead@example.test')
+     RETURNING id`,
+    [`+7 999 ${phoneSuffix}`]
   );
   const leadId = randomUUID();
   const values = [
