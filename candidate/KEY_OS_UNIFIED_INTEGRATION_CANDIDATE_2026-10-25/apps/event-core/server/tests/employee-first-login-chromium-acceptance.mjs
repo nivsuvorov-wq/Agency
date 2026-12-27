@@ -108,7 +108,13 @@ async function assertContactIdentityReviewBrowser(client, page, managerId) {
   await survivorSelect.selectOption(existingContactId);
 
   page.on('dialog', dialog => dialog.accept());
+  const mergePath = '/api/crm/contact-identity/reviews/' + reviewCaseId + '/merge';
+  const mergeResponsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === mergePath && response.request().method() === 'POST'
+  );
   await page.locator('[data-identity-merge="' + reviewCaseId + '"]').click();
+  const mergeResponse = await mergeResponsePromise;
+  assert.equal(mergeResponse.status(), 201, 'manager merge request must succeed');
   const merged = await client.query(
     'SELECT id,source_contact_id,target_contact_id FROM key_contact_merge_events WHERE review_case_id=$1::uuid AND action=\'merged\' ORDER BY created_at,id',
     [reviewCaseId]
@@ -125,7 +131,13 @@ async function assertContactIdentityReviewBrowser(client, page, managerId) {
   assert.equal(preserved.rows[0].merged_into_contact_id, existingContactId);
   assert.equal(preserved.rows[0].contact_id, provisionalContactId, 'merge must preserve the lead original FK');
   await page.locator('[data-identity-unmerge="' + mergeEventId + '"]').waitFor({ state: 'visible', timeout: 20000 });
+  const unmergePath = '/api/crm/contact-identity/merge-events/' + mergeEventId + '/unmerge';
+  const unmergeResponsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === unmergePath && response.request().method() === 'POST'
+  );
   await page.locator('[data-identity-unmerge="' + mergeEventId + '"]').click();
+  const unmergeResponse = await unmergeResponsePromise;
+  assert.equal(unmergeResponse.status(), 201, 'manager unmerge request must succeed');
   await survivorSelect.waitFor({ state: 'visible', timeout: 20000 });
   const reversed = await client.query(
     'SELECT id,action,reverses_event_id FROM key_contact_merge_events WHERE review_case_id=$1::uuid ORDER BY created_at,id',
