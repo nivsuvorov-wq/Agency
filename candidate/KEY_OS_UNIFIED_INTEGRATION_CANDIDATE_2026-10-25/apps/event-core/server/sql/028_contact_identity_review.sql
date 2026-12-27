@@ -174,6 +174,7 @@ BEGIN
       'action',NEW.action,
       'sourceContactId',NEW.source_contact_id,
       'targetContactId',NEW.target_contact_id,
+      'reviewCaseId',NEW.review_case_id,
       'mergeEventId',NEW.id,
       'reversesEventId',NEW.reverses_event_id
     ),
