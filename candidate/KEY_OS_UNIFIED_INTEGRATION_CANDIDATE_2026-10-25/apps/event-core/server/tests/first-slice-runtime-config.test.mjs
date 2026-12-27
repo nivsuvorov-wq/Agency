@@ -117,3 +117,11 @@ test('partial or unsigned client identity metadata cannot override the socket pe
   }), /invalid/);
   assert.equal(await resolve({ remoteAddress: '127.0.0.1', headers: {} }), '127.0.0.1');
 });
+
+test('when BFF identity is configured, unsigned requests are accepted only from loopback', async () => {
+  const resolve = createBffClientKeyResolver({
+    secret: 'bff-client-identity-test-secret-at-least-32-bytes'
+  });
+  assert.equal(await resolve({ remoteAddress: '127.0.0.1', headers: {} }), '127.0.0.1');
+  await assert.rejects(resolve({ remoteAddress: '198.51.100.10', headers: {} }), /peer_rejected/);
+});
