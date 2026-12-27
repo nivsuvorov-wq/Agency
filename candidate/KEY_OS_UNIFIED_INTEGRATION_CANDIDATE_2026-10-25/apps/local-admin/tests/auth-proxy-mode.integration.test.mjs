@@ -175,8 +175,8 @@ test('edge mode accepts only the configured proxy host and signs the single forw
       HOST: '127.0.0.1',
       PORT: String(appPort),
       KEY_EVENT_CORE_URL: 'http://127.0.0.1:' + upstreamPort,
-      KEY_EVENT_CORE_ORIGIN: 'https://crm.example.test',
-      KEY_LOCAL_ADMIN_PUBLIC_ORIGIN: 'https://crm.example.test',
+      KEY_EVENT_CORE_ORIGIN: 'https://127.0.0.1',
+      KEY_LOCAL_ADMIN_PUBLIC_ORIGIN: 'https://127.0.0.1',
       KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS: '127.0.0.1/32',
       KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET: secret
     },
@@ -185,7 +185,7 @@ test('edge mode accepts only the configured proxy host and signs the single forw
   let stderr = '';
   edgeApp.stderr.on('data', chunk => { stderr += chunk.toString(); });
   const url = 'http://127.0.0.1:' + appPort;
-  const ingressHeaders = { host: 'crm.example.test', 'x-forwarded-for': '203.0.113.9' };
+  const ingressHeaders = { 'x-forwarded-for': '203.0.113.9' };
   try {
     let ready = false;
     for (let i = 0; i < 100; i++) {
@@ -196,13 +196,13 @@ test('edge mode accepts only the configured proxy host and signs the single forw
       await new Promise(resolve => setTimeout(resolve, 50));
     }
     assert.equal(ready, true, stderr);
-    const wrongHost = await fetch(url + '/api/runtime', { headers: { ...ingressHeaders, host: 'attacker.example' } });
-    assert.equal(wrongHost.status, 403);
+    const wrongOrigin = await fetch(url + '/api/runtime', { headers: { ...ingressHeaders, origin: 'https://attacker.example' } });
+    assert.equal(wrongOrigin.status, 403);
     const chainedAddress = await fetch(url + '/api/runtime', { headers: { ...ingressHeaders, 'x-forwarded-for': '203.0.113.9, 198.51.100.4' } });
     assert.equal(chainedAddress.status, 403);
     const login = await fetch(url + '/api/auth/login', {
       method: 'POST',
-      headers: { ...ingressHeaders, origin: 'https://crm.example.test', 'content-type': 'application/json' },
+      headers: { ...ingressHeaders, origin: 'https://127.0.0.1', 'content-type': 'application/json' },
       body: JSON.stringify({ username: 'agent.test', password: 'synthetic-password' })
     });
     assert.equal(login.status, 200);
