@@ -196,3 +196,15 @@ test('interaction timeline read is a manager-only named action', async () => {
   assert.equal(await authorize({ userId, role: 'agent', active: true }, 'interaction.read.agency'), false);
   assert.deepEqual(KEY_OS_FIRST_SLICE_ACTION_POLICY['interaction.read.agency'], ['manager']);
 });
+
+
+test('contact identity collision review is a manager-only named action', async () => {
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  assert.deepEqual(KEY_OS_FIRST_SLICE_ACTION_POLICY['contact.identity.review.agency'], ['manager']);
+  assert.equal(hasPermission(manager, 'contact.identity.review.agency', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'contact.identity.review.agency', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  const authorize = createFirstSliceActionAuthorizer();
+  assert.equal(await authorize(manager, 'contact.identity.review.agency'), true);
+  assert.equal(await authorize(agent, 'contact.identity.review.agency'), false);
+});
