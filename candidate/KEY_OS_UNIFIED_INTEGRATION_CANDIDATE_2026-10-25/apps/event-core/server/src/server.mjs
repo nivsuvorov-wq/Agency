@@ -8,7 +8,7 @@ import { createEmployeeCredentialRuntime } from './employee-credential-runtime.m
 import { createEmployeeCredentialAuthorizationPolicies } from './employee-credential-authorization.mjs';
 import { createEmployeeProvisionHttpHandler, employeeProvisionRateLimitSubject } from './employee-provision-http.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
-import { readFirstSliceRuntimeConfig, resolveSocketClientKey, createBffClientKeyResolver } from './first-slice-runtime-config.mjs';
+import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first-slice-runtime-config.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup-scheduler.mjs';
 
@@ -23,9 +23,9 @@ assertSafeVoiceProxyBinding(host, process.env.VOICE_TRUST_PROXY_AUTH === 'true')
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true } });
 const repository = createLeadRepository(pool);
 const authConfig = readFirstSliceRuntimeConfig(process.env);
-const resolveTrustedClientKey = process.env.KEY_OS_BFF_CLIENT_IDENTITY_SECRET
-  ? createBffClientKeyResolver({ secret: process.env.KEY_OS_BFF_CLIENT_IDENTITY_SECRET })
-  : resolveSocketClientKey;
+const resolveTrustedClientKey = createBffClientKeyResolver({
+  secret: process.env.KEY_OS_BFF_CLIENT_IDENTITY_SECRET
+});
 const authRuntime = await createEmployeeLoginRuntime({
   pool,
   ...authConfig,
