@@ -46,6 +46,51 @@ test('manager lead list reads agency lead fields including unassigned leads but 
   assert.deepEqual(captured.values, [25]);
 });
 
+test('manager workload summary returns lead and task aggregates from one privacy-minimized query', async () => {
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const activeAgentId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  let captured;
+  const expected = {
+    totalLeads: 4,
+    unassignedLeads: 1,
+    inactiveOwnerLeads: 1,
+    openTasksForInactiveOwners: 2,
+    agents: [{
+      id: activeAgentId, displayName: 'Agent Two', email: 'agent2@example.test',
+      total: 2, active: 1, qualified: 1, closed: 1,
+      openTasks: 3, overdueTasks: 1, dueTodayTasks: 2
+    }]
+  };
+  const repo = createLeadScopeRepository({
+    async query(sql, values) { captured = { sql, values }; return { rows: [expected] }; }
+  });
+  assert.deepEqual(await repo.getManagerWorkloadSummary({ userId: managerId, role: 'manager', active: true }), expected);
+  assert.deepEqual(captured.values, [managerId]);
+  assert.match(captured.sql, /task_counts AS/);
+  assert.match(captured.sql, /JOIN key_leads AS linked_lead ON linked_lead\.lead_id\s*=\s*t\.lead_id/);
+  assert.match(captured.sql, /t\.assigned_to/);
+  assert.match(captured.sql, /t\.status='open'/);
+  assert.match(captured.sql, /transaction_timestamp\(\)/);
+  assert.match(captured.sql, /date_trunc\('day', transaction_timestamp\(\)\)/);
+  assert.match(captured.sql, /openTasksForInactiveOwners/);
+  assert.match(captured.sql, /jsonb_agg/);
+  assert.doesNotMatch(captured.sql, /key_contacts|contact_name|contact_phone|contact_email|\bt\.(?:id|title|description)\b/);
+});
+
+test('manager workload rejects non-manager and inactive principals before database access', async () => {
+  let calls = 0;
+  const repo = createLeadScopeRepository({ async query() { calls += 1; return { rows: [] }; } });
+  for (const candidate of [
+    principal,
+    { userId: agentId, role: 'admin', active: true },
+    { userId: agentId, role: 'manager', active: false },
+    { userId: 'not-a-uuid', role: 'manager', active: true }
+  ]) {
+    await assert.rejects(repo.getManagerWorkloadSummary(candidate), error => error.status === 403);
+  }
+  assert.equal(calls, 0);
+});
+
 test('manager can read a lead by ID regardless of assignment, with bounded identifier validation', async () => {
   let captured;
   const manager = { userId: agentId, role: 'manager', active: true };
