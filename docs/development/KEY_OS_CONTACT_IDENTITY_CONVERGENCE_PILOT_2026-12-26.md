@@ -272,3 +272,15 @@ Added a PostgreSQL 16 end-to-end acceptance case for both writer paths: create l
 The broad Source Tree remains red on all three Node versions due deferred deal-document, CRM catalogue/relation/page-layout and legacy Local Admin finance/object-view/record-loader/showing contract failures. Exact-head logs reviewed do not show identity projection failures. Dormant/unmounted `lead-relations-scope-repository`, `crm-record-scope-repository`/`crm-filter-group-sql`, `crm-global-search-repository` and `crm-record-command-repository::updateContactDetails` still reference legacy contact columns. They are not composed by the current first-slice runtime and must be adapted before future activation. Local Admin has no contact-detail BFF route/workspace; current agent UI receives contact fields in lead detail, manager projections omit contact PII.
 
 This proves the active first-slice writer-to-reader path, not a global contacts cutover or a complete contacts workspace. Do not activate dormant readers, remove legacy indexes, enable auto-merge or claim owner-approved validation policy. PR #219 remains Draft; main unchanged; Issue #33 remains open.
+
+### G405 current-main correction — 2026-12-27
+
+The preceding G405 reader paragraph describes the candidate state recorded on the PR #219 branch, not the live `main` tree. Re-fetch against current `main` confirms:
+
+- `server.mjs` composes provider ingress through `createLeadRepository(pool)`; `acceptLead` still reads/writes legacy `key_contacts.phone/email/phone_key` and retains the single-match auto-attach behavior.
+- `first-slice-crm-runtime.mjs` composes `createManualLeadRepository(pool)`; manual intake independently reads/writes the same legacy columns and rejects any phone/email match with 409.
+- Active `lead-scope-repository.mjs` and `contact-scope-repository.mjs` still read the legacy contact columns directly. Manager lead projections omit contact PII.
+- Current main migration manifest is 001–027: migration 026 is `026_lead_lifecycle_version.sql`; 027 is employee temporary-password first-login. PR #219's `026_contact_identity_review.sql` is therefore a numbering collision on its stale base, not an available migration to copy.
+- `crm-record-command-repository.updateContactDetails` remains dormant and has no active contact PATCH route.
+
+This correction supersedes the G405 statement only where it implies those contact-point readers/writers are already on `main`. Candidate-branch PostgreSQL proof is not current-main acceptance. Issue #33 remains OPEN; candidate normalization/reviewer/merge policy remains NOT OWNER-APPROVED. No code, schema, migration, index, runtime or production data was changed.
