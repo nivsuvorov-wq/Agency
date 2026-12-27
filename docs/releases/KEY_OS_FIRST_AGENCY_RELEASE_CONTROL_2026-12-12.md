@@ -502,6 +502,19 @@ This archive is for traceability only. It is not a second Release Control and mu
 | Implementation boundary | Contact identity convergence is integrated into main. Legacy unique indexes remain in place. The merged slice used synthetic data and disposable PostgreSQL 16 only; no production/shared DB migration, real-client data, deployment or index retirement occurred or is authorized. Any real-data cutover requires separate approval. |
 | Next action | PR #252 is already MERGED. Verified PR head `e5e60de05d134ffc5466dbb809386c00f77cb501`, merge commit `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`, and closed Issue #33. Focused Event Core + disposable PostgreSQL 16 + Chromium acceptance passed on tested application/test head `3c4ac921a63b717bb62b0ca9497ab73434039222`; broad regression remains red as recorded above. Do not repeat merge. The manager activity-read contract was subsequently approved under D-09A; implementation and acceptance are recorded in the current §3B action. |
 
+### MVP-06 L3 authentication and route/field review checkpoint — 2026-12-27
+
+| Field | Current record |
+|---|---|
+| Source baseline | `main` includes PR #300 employee-auth boundary hardening and PR #299 task-description minimization. PR #309 browser session-restore/logout acceptance is MERGED at `380b5a6d7bd2bf724d7bc5351c5c574f61b27160`. |
+| Authentication acceptance | Run `52165894521`, exact head `e548f348a7ceff3b68db2b0d9770b56c9f505cf8`: Event Core PostgreSQL 16 + Chromium PASS on Node 22.23.4, 24 and 26; Node 22 explicitly verifies restored manager session, CSRF cookie rehydration, logout revocation, both cookie clears and protected-route denial. Opaque session resolver PostgreSQL tests and native Argon2id runtime PASS on all three Node versions. |
+| Authentication boundaries | MFA remains deferred; activation/reset/deactivation HTTP routes are not mounted. Provisioning/reissue remain admin-only. No production config, real data, shared DB, migration or deployment acceptance. |
+| Route/BFF review | Current Local Admin proxy uses explicit auth/CRM route allowlists, trusted HTTPS origin and CSRF forwarding; Event Core retains independent role/action and repository scope. Contact detail is not BFF-exposed. D-07 task list/detail scope is enforced in the repository; manager lead-relations projection contains no task summaries. Do not create a D-05 `task.read.visible` action. |
+| Field minimization | PR #299 removed task descriptions. **TASK-FIELD-01 remains OPEN:** task title is still selected, returned through the BFF and rendered in agent task/lead-relation UI, while D-05 §4 excludes free-text title until explicit privacy approval. D-07 permits row visibility to task assignee/current lead owner but does not approve this field. |
+| Broad regression | Source Tree remains RED with the same 132 unit/contract failures and 51 Local Admin PostgreSQL/source-marker failures as the immediately preceding main baseline; no new failures in PR #309. This is focused L0–L2 evidence, not full L3 or pilot acceptance. |
+| State | Authentication/session sub-slice: DONE_SOURCE / FOCUSED L0–L2 PASS. Route/field review is PAUSED at TASK-FIELD-01 for owner prioritization. Overall MVP-06 and L3 remain ACTIVE. |
+| Next action | Obtain the owner decision for TASK-FIELD-01. Do not alter task title projection or UI until decided. Then resume the remaining role/resource-scope and route/BFF review, followed by recovery/operational gates using approved non-production evidence only. |
+
 ### MVP-04 exact-head buyer workflow acceptance — 2026-12-27
 
 | Field | Current record |
