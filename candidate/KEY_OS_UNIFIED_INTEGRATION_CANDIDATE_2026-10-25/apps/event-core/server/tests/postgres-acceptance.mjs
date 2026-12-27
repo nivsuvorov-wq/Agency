@@ -2012,6 +2012,10 @@ async function assertLeadAssignmentAtomicity() {
 
   // Initial assignment, exact replay, changed-payload conflict and same-agent no-op.
   const leadId = await makeLead('assignment-initial');
+  const initialPreview = await repository.previewLeadReassignment(managerPrincipal(managerA), leadId);
+  assert.equal(initialPreview.currentAssigneeId, null, 'unassigned lead preview must use the initial-assignment path');
+  assert.equal(initialPreview.leadVersion, 1);
+  assert.deepEqual(initialPreview.tasks, []);
   const initialCommand = {
     leadId, targetAgentId: agentA, expectedCurrentAssigneeId: null,
     expectedLeadVersion: 1, requestId: 'assignment-initial-command'
