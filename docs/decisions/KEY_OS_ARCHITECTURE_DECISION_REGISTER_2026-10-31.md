@@ -19,7 +19,7 @@
 | D-08 | Contact identity and deduplication | PARTIALLY OWNER-DECIDED | Shared contact across leads/agents; normalized phone/email collision warns for manual review; merge manual only, never automatic | Contacts/PII |
 | D-09 | Activity, external events and audit | OPEN | Three separate contracts with different retention and permissions | History/integrations |
 | D-10 | Audit immutability and retention | OPEN | Separate DB owner/migration role; app role append-only; allowlisted payloads and tested backup/retention | Sensitive writes |
-| D-11 | Developer/development/property catalog | OPEN | Canonical reference entities with source and verification timestamp; avoid free-text property identifiers | Property domain |
+| D-11 | Developer/development/property catalog | CLOSED — OWNER DECISION 2026-12-27 (MVP-04) | Use `external_availability` only as an externally sourced observation; matching requires last-known `available` plus check timestamp; expose source/time; no internal property lifecycle or booking guarantee | Buyer Matching / catalogue |
 | D-12 | Voice transcription boundary | OPEN | Service token or explicitly trusted private proxy; no proxy-header trust until network/CSRF guard is proven | Voice feature |
 | D-13 | External provider credential mapping | OPEN | Each provider credential maps server-side to this agency and allowed event types | Ingress |
 
@@ -153,8 +153,8 @@ A trigger is an accidental-mutation guard, not full immutability. The applicatio
 
 ### D-11 — Developer/development/property catalog
 
-**Recommendation**
-Represent developers, residential developments and properties as normalized entities with source, verification time, status and price/offer history. Leads should reference canonical property IDs, not use free-text values such as `K15` as the long-term key. Catalog data belongs to the one agency; preserve source provenance and verification time.
+**Owner decision — APPROVED FOR MVP-04 (2026-12-27)**
+Represent developers, developments and properties as normalized entities with canonical IDs and source provenance. For Buyer Matching, `key_properties.external_availability` is exclusively an externally sourced observation (`available`, `unavailable`, `unknown`), not an agency lifecycle state. Only properties whose latest recorded observation is `available` and has `availability_checked_at` may enter suggestions or be added/advanced in the shortlist. Expose `source_label` (falling back to `source_kind`) and `availability_checked_at` in shortlist and suggestion UI. Do not add a separate internal property lifecycle field or transition graph in MVP-04. Do not infer a freshness TTL: show the observation timestamp. This is not a reservation, booking, inventory lock or guarantee of availability. Internal lifecycle semantics are deferred beyond MVP-04.
 
 ### D-12 — Voice transcription
 

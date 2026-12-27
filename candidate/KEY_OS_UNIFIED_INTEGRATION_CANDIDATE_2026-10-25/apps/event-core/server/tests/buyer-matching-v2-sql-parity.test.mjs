@@ -103,16 +103,35 @@ test('whitespace-only city is excluded from searchable criteria count', async ()
   assert.ok(repository.includes("typeof r.city==='string'&&r.city.trim().length>0"));
 });
 
-test('shortlist presentation revalidates active requirement and canonical inventory state', async () => {
+test('shortlist presentation revalidates active requirement and external availability observation', async () => {
   const repository = await readFile(new URL('../src/buyer-matching-repository.mjs', import.meta.url), 'utf8');
   assert.ok(repository.includes("['presented','interested'].includes(data.status)"));
   assert.ok(repository.includes("requirement.rows[0].status!=='active'"));
-  assert.ok(repository.includes("p.status='available'"));
+  assert.ok(repository.includes("p.external_availability='available' AND p.availability_checked_at IS NOT NULL"));
+  const addStart = repository.indexOf('async addProperty(');
+  const suggestStart = repository.indexOf('async suggest(', addStart);
+  const addProperty = repository.slice(addStart, suggestStart);
+  assert.ok(addProperty.includes('JOIN key_projects pr'));
+  assert.ok(addProperty.includes('JOIN key_developers d'));
+  assert.ok(addProperty.includes("pr.status IN ('active','completed') AND d.status='active'"));
+  assert.ok(addProperty.includes('FOR SHARE OF p,pr,d'));
+  assert.ok(repository.includes('p.source_kind AS availability_source_kind'));
+  assert.ok(repository.includes('p.source_label AS availability_source_label'));
+  assert.ok(repository.includes('p.availability_checked_at'));
+  assert.ok(!repository.includes('p.status'));
   assert.ok(repository.includes("pr.status IN ('active','completed') AND d.status='active'"));
   assert.ok(repository.includes('FOR SHARE OF p,pr,d'));
   const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
   assert.ok(postgresAssertions.includes("error?.message === 'buyer_requirement_not_active'"));
   assert.ok(postgresAssertions.includes("error?.message === 'property_not_available'"));
+  assert.ok(postgresAssertions.includes("external_availability='unavailable',availability_checked_at=now()"));
+  assert.ok(postgresAssertions.includes('unavailable external observations must be excluded from suggestions'));
+  assert.ok(postgresAssertions.includes('repository.addProperty(principal, leadId, fixture[1].id)'));
+  assert.ok(postgresAssertions.includes("availability_source_label === 'Buyer Matching fixture'"));
+  assert.ok(postgresAssertions.includes("received_at,request_type)"));
+  assert.ok(postgresAssertions.includes("now(),'purchase')"));
+  assert.ok(!postgresAssertions.includes("020_object_field_metadata.sql"));
+  assert.ok(!postgresAssertions.includes("062_buyer_matching_v2_requirement_metadata.sql"));
 });
 
 

@@ -229,3 +229,15 @@ No tests, Actions, runtime, browser, PostgreSQL, migrations or deployment were e
 - Logout and browser session restoration are now source-wired in current main: `employee-login-runtime.mjs` returns the logout handler; `server.mjs` injects it; `http-server.mjs` dispatches `POST /api/auth/logout`; Local Admin BFF allowlists logout; `auth-ui.js` exposes sign-out and restores a live session after reload by reading the host-only `__Host-key_os_csrf` cookie and calling `GET /api/crm/me`. Login issues and logout clears the CSRF cookie. The opaque session cookie remains HttpOnly. Auth/session and browser contract tests are authored but NOT_RUN; no HTTP/browser/PostgreSQL/security acceptance is claimed. Credential provisioning/activation/reset delivery remains unmounted and MFA enrollment remains deferred.
 
 Named-action permission, request integrity, record scope, field projection and transaction invariants remain separate controls. No test, Actions, runtime, browser, PostgreSQL, migration or deployment acceptance was performed.
+
+
+## 20. Owner acceptance — Buyer Matching read authorization (2026-12-27)
+
+The owner approved reusing the existing role-specific lead-read capabilities for Buyer Matching GET. No new `buyer_matching.read` capability is introduced:
+- Agent: `lead.read.assigned`.
+- Manager: `lead.read.agency`.
+- Unsupported roles, absent/false/throwing authorization policy are denied before Buyer Matching repository access.
+- The repository's independent lead assignment/agency scope checks remain mandatory; this action check does not replace record-level authorization.
+- Buyer Matching write capabilities remain separate and unchanged.
+
+This is a source-level policy decision. Runtime, PostgreSQL and browser acceptance remain separate release gates; no broader read access is granted.

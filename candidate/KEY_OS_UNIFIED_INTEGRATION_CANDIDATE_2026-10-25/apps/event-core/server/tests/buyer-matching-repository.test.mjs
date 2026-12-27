@@ -149,7 +149,11 @@ test('shortlist cannot be marked presented without a completed held showing for 
     repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
     error => error.message === 'shortlist_item_not_presented_at_held_showing'
   );
-  assert.ok(pool.calls.some(call => call.sql.includes("e.event_purpose='showing' AND e.status='completed' AND e.attendance_result='held'")));
+  const evidenceQuery = pool.calls.find(call => call.sql.includes("e.event_purpose='showing'"));
+  assert.ok(evidenceQuery);
+  const normalizedSql = evidenceQuery.sql.replace(/\s+/g, ' ');
+  assert.match(normalizedSql, /e\.lead_id=\$1::uuid AND e\.event_purpose='showing' AND e\.status='completed' AND e\.attendance_result='held' AND ep\.property_id=\$2::uuid/);
+  assert.deepEqual(evidenceQuery.values, [leadId, 'f8b0d1e2-1234-4234-9234-123456789abc']);
 });
 
 test('shortlist presented state remains unavailable until calendar property evidence schema is installed', async () => {

@@ -387,3 +387,11 @@ Current main snapshot `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4` is 152 commits 
 - Live branch census: 243 refs. Open PR comparisons at G258 start: #213 70 ahead / 199 behind / 58 paths; #215 1 / 199 / 8; #216 8 / 199 / 2. All remain OPEN/DRAFT/UNMERGED.
 - PR dispositions unchanged: #213 KEEP DRAFT / REWORK-SPLIT; #215 PARK pending D-09; #216 KEEP DRAFT as superseded donor provenance only.
 - No test, CI, HTTP, PostgreSQL, browser or deployment evidence was produced. Gate A A-01–A-49 remains NOT RUN; no row is upgraded.
+
+
+## 13. Owner decision D-11 and Buyer Matching source alignment — 2026-12-27
+
+- **D-11 is CLOSED for MVP-04 by explicit owner approval.** Do not add an internal property lifecycle field. `key_properties.external_availability` is an external observation only; suggestions and shortlist eligibility require the latest value `available` and a non-null `availability_checked_at`. The UI must show source (`source_label`, falling back to `source_kind`) and check timestamp. No numeric freshness TTL is introduced; the timestamp is the freshness context. Availability is not a reservation or guarantee.
+- **Implementation candidate:** branch `fix/mvp04-external-availability-contract-2026-12-27` / PR #241 aligns Buyer Matching repository reads, suggestion filters, add/update guards, PostgreSQL fixtures, SQL/JS parity assertions and Local Admin rendering. The schema-only acceptance work from PR #239 is incorporated and expanded to assert the migration-023 observation fields/checks; the PostgreSQL harness now invokes both schema and repository parity assertions.
+- **Acceptance remains NOT RUN.** The current main at candidate creation is `932f7ec6904b72190ccaf3aa123b8f8f7de5ec35`; PR #241 is a candidate, not main acceptance. No PostgreSQL 16, Node test, browser acceptance or GitHub Actions run is claimed. Gate A A-35–A-43, A-46 and A-48 remain NOT RUN until exact-head disposable PostgreSQL and browser evidence is recorded.
+- **Remaining owner-policy gaps:** Buyer Matching GET named-action mapping and the shortlist predecessor-state transition graph remain OPEN. Existing role/resource checks and held-showing fail-closed guard are preserved; no new grant or transition rule is inferred. Calendar/showing positive path remains outside MVP-04.

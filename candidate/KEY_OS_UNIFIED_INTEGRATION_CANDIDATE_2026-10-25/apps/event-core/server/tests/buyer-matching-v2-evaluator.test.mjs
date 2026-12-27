@@ -189,7 +189,7 @@ test('unknown and unsupported required criteria do not count as evaluated matche
 });
 
 test('whitespace-only city is not an applicable matching criterion', () => {
-  const result = evaluateBuyerPropertyMatchV2({ city: '\\t  \\n' }, baseProperty);
+  const result = evaluateBuyerPropertyMatchV2({ city: '\t  \n' }, baseProperty);
   assert.equal(result.applicableCount, 0);
   assert.equal(result.disposition, 'needs_review');
 });

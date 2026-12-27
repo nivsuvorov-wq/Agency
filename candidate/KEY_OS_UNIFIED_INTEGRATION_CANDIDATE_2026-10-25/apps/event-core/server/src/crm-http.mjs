@@ -346,7 +346,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
         if (!buyerMatchingRepository) return fail(404, 'not_found');
-        if (!['agent', 'manager'].includes(principal.role)) return fail(403, 'forbidden');
+        const readAction = principal.role === 'manager' ? 'lead.read.agency' : 'lead.read.assigned';
+        let readAllowed = false;
+        try {
+          readAllowed = ['agent', 'manager'].includes(principal.role) &&
+            typeof authorizeAction === 'function' &&
+            await authorizeAction(principal, readAction) === true;
+        } catch { readAllowed = false; }
+        if (!readAllowed) return fail(403, 'forbidden');
         const leadId = buyerMatchingMatch[1];
         const [current, suggestions] = await Promise.all([
           buyerMatchingRepository.get(principal, leadId),

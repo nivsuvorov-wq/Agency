@@ -624,23 +624,53 @@ test('buyer intake rejects non-purchase request types and legacy seller/rental f
 });
 
 
-test('buyer matching read route passes trusted principal and returns requirement, shortlist and v2 suggestions', async () => {
+test('buyer matching read route requires role-mapped lead-read action before repository access', async () => {
   const calls = [];
   const buyerMatchingRepository = {
     async get(p, id) { calls.push(['get', p.userId, p.role, id]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'shortlist-1' }] }; },
     async suggest(p, id, options) { calls.push(['suggest', p.userId, p.role, id, options.limit]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'property-1', matchingV2: { disposition: 'qualified' } }] }; },
     async save() {}, async addProperty() {}, async updateItem() {}
   };
-  const agent = harness({ buyerMatchingRepository });
+  const authorizedActions = [];
+  const agent = harness({
+    buyerMatchingRepository,
+    authorizeAction: async (_principal, action) => { authorizedActions.push(action); return action === 'lead.read.assigned'; }
+  });
   const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
   assert.equal(response.status, 200);
   assert.equal(response.body.requirement.city, 'Воронеж');
   assert.equal(response.body.shortlist[0].id, 'shortlist-1');
   assert.equal(response.body.suggestions[0].matchingV2.disposition, 'qualified');
+  assert.deepEqual(authorizedActions, ['lead.read.assigned']);
   assert.deepEqual(calls, [['get', agentId, 'agent', leadId], ['suggest', agentId, 'agent', leadId, 20]]);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching?limit=500' })).status, 400);
+
+  const managerActions = [];
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    buyerMatchingRepository,
+    authorizeAction: async (_principal, action) => { managerActions.push(action); return action === 'lead.read.agency'; }
+  });
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' })).status, 200);
+  assert.deepEqual(managerActions, ['lead.read.agency']);
 });
 
+test('buyer matching read fails closed when mapped lead-read action is missing, denied or throws', async () => {
+  let repositoryCalls = 0;
+  const buyerMatchingRepository = {
+    async get() { repositoryCalls++; throw new Error('must_not_read'); },
+    async suggest() { repositoryCalls++; throw new Error('must_not_read'); }
+  };
+  for (const authorizeAction of [undefined, async () => false, async () => { throw new Error('policy_unavailable'); }]) {
+    const overrides = { buyerMatchingRepository };
+    if (authorizeAction) overrides.authorizeAction = authorizeAction;
+    else overrides.authorizeAction = null;
+    const denied = harness(overrides);
+    const response = await denied.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
+    assert.equal(response.status, 403);
+  }
+  assert.equal(repositoryCalls, 0);
+});
 test('buyer matching writes require CSRF verification and named capabilities', async () => {
   const calls = [];
   const buyerMatchingRepository = {

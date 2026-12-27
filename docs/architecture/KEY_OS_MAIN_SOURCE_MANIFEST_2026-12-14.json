@@ -365,7 +365,7 @@
     },
     {
       "id": "buyer_requirements_matching",
-      "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN_NOT_ACCEPTED; TESTS_AUTHORED_NOT_RUN; MIGRATIONS_024_025_REGISTERED_NOT_APPLIED; PROPERTY_STATE_SCHEMA_DRIFT_BLOCKED_D11_OPEN",
+      "status": "SOURCE_RUNTIME_HTTP_BFF_UI_IN_MAIN_NOT_ACCEPTED; TESTS_AUTHORED_NOT_RUN; MIGRATIONS_024_025_REGISTERED_NOT_APPLIED; D11_APPROVED_EXTERNAL_AVAILABILITY_ALIGNMENT_CANDIDATE_PR241",
       "catalog_section": "§4.5",
       "evidence_register": {
         "acceptance_scope": "Gate A matrix; SQL/JS parity, PostgreSQL and browser acceptance remain NOT_RUN",
@@ -408,6 +408,11 @@
             "number": 213,
             "status": "OPEN_DRAFT",
             "scope": "consolidated candidate contains schema-aligned property eligibility changes and AP-01 dependencies; 70 ahead / 25 behind / 58 changed paths at G244 comparison snapshot main f0b11980be3f1adf957733d3583a662ae609eac4; mergeable=false; not integrated"
+          },
+          {
+            "number": 241,
+            "status": "OPEN_DRAFT",
+            "scope": "bounded D-11 Option A implementation: external_availability observation eligibility, source/check timestamp projections, Local Admin display, schema and SQL/JS PostgreSQL acceptance harness; latest application/test source commits 953b2ce2f70a07122e7c7ea56b5e370df3cb023b, 245dd5c2b46eec837afa6612167a097b74b30c2e and 52d7a5f94acb142cc5573ed832cffddf00bc8ed5; subsequent commits are documentation-only; tests NOT_RUN"
           }
         ],
         "source_paths": [
@@ -434,15 +439,16 @@
           "A-48"
         ],
         "acceptance_boundary": "Listed Gate A checks only; every check remains NOT_RUN.",
-        "pr_disposition_checked_at": "2026-12-25",
-        "next_blocker": "D-11 property-state semantics remain OPEN. Current main Buyer Matching repository and PostgreSQL fixture use key_properties.status while active migration 023 defines external_availability only; clean-database PostgreSQL acceptance is blocked. #213 contains a candidate correction but remains open Draft; SQL/PostgreSQL parity and browser acceptance NOT_RUN; AP-01 held-showing positive path remains deferred. Candidate Event Core PostgreSQL CI fails before Buyer Matching assertions at the manual-lead acceptance fixture; this does not validate or invalidate the Buyer Matching query path. A-46 UI source displays assigned-lead requirements, suggestions and shortlist controls, but no dedicated Buyer Matching UI contract test exists. Buyer Matching PostgreSQL assertions are authored only; candidate CI fails earlier at manual-lead fixture setup and does not reach these assertions.",
-        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; ACCEPTANCE NOT UPGRADED",
-        "candidate_ci_status": "PR_213_POSTGRES_CI_BLOCKED_BEFORE_BUYER_MATCHING_BY_MANUAL_LEAD_FIXTURE; D-11 PROPERTY_STATE_SCHEMA_DRIFT_REMAINS_BLOCKING; MAIN_GATE_A_NOT_RUN",
+        "pr_disposition_checked_at": "2026-12-27",
+        "next_blocker": "D-11 is CLOSED by owner approval on 2026-12-27: use key_properties.external_availability only as a last-reported external observation; require availability_checked_at; expose source and check time; do not add internal lifecycle or imply reservation. PR #241 is the current adaptation candidate: Buyer Matching repository eligibility/projections, PostgreSQL fixtures and harness, SQL/JS assertions, and Local Admin source/time rendering. Exact-head disposable PostgreSQL 16, SQL/JS parity and browser acceptance remain NOT_RUN; Gate A remains NOT_RUN. Buyer Matching GET named-action mapping and shortlist predecessor-state graph remain OPEN owner-policy questions; AP-01 held-showing positive path remains deferred.",
+        "evidence_status": "SOURCE_AND_DOCUMENT_LINKAGE_RECONCILED; D11_OWNER_APPROVED; PR241_CANDIDATE_NOT_MERGED; ACCEPTANCE NOT UPGRADED",
+        "candidate_ci_status": "PR_241_LOCAL_TESTS_AND_POSTGRESQL16_NOT_RUN; D11_POLICY_APPROVED_SOURCE_ADAPTATION_PENDING; MAIN_GATE_A_NOT_RUN",
         "test_paths": [
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-repository.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-explainer.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-evaluator.test.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-sql-parity.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs",
           "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/buyer-matching-v2-postgres-assertions.mjs"
         ]
       }
@@ -1248,7 +1254,7 @@
     "out_of_scope": [
       "D-09",
       "D-10",
-      "D-11",
+      "property_lifecycle_state (deferred beyond MVP-04)",
       "A-28",
       "package-lock checksum reconciliation",
       "AP-01 migrations"

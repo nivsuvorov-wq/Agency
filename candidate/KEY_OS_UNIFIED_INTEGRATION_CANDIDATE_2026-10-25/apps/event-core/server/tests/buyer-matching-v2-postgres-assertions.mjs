@@ -10,7 +10,6 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query(await sql('../sql/001_init.sql'));
   await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
   await client.query(await sql('../sql/005_crm_audit_events.sql'));
-  await client.query(await sql('../sql/020_object_field_metadata.sql'));
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
 
@@ -27,8 +26,8 @@ export async function assertBuyerMatchingV2Migration(client) {
     [actorId, `buyer-matching-actor-${randomUUID()}@example.test`]
   );
   await client.query(
-    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
-     VALUES($1,$2,'buyer-matching-migration',$3,now())`,
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type)
+     VALUES($1,$2,'buyer-matching-migration',$3,now(),'purchase')`,
     [leadId, contactId, randomUUID()]
   );
   const requirementId = (await client.query(
@@ -37,7 +36,7 @@ export async function assertBuyerMatchingV2Migration(client) {
     [leadId, actorId]
   )).rows[0].id;
 
-  await client.query(await sql('../sql/062_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
   const legacy = await client.query(
     `SELECT property_type,property_type_explicit,criterion_importance
      FROM key_buyer_requirements WHERE id=$1`,
@@ -92,18 +91,18 @@ export async function assertBuyerMatchingV2Migration(client) {
   const developerId = randomUUID();
   const projectId = randomUUID();
   await client.query(
-    `INSERT INTO key_developers(id,name,created_by) VALUES($1,'Buyer Matching Parity Developer',$2)`,
+    `INSERT INTO key_developers(id,name,created_by,updated_by) VALUES($1,'Buyer Matching Parity Developer',$2,$2)`,
     [developerId, actorId]
   );
   await client.query(
-    `INSERT INTO key_projects(id,developer_id,name,city,created_by)
-     VALUES($1,$2,'Buyer Matching Parity Project','Воронеж',$3)`,
+    `INSERT INTO key_projects(id,developer_id,name,city,created_by,updated_by)
+     VALUES($1,$2,'Buyer Matching Parity Project','Воронеж',$3,$3)`,
     [projectId, developerId, actorId]
   );
   const nearMatchProjectId = randomUUID();
   await client.query(
-    `INSERT INTO key_projects(id,developer_id,name,city,created_by)
-     VALUES($1,$2,'Buyer Matching Near Match Project','Липецк',$3)`,
+    `INSERT INTO key_projects(id,developer_id,name,city,created_by,updated_by)
+     VALUES($1,$2,'Buyer Matching Near Match Project','Липецк',$3,$3)`,
     [nearMatchProjectId, developerId, actorId]
   );
   const fixture = [
@@ -114,8 +113,8 @@ export async function assertBuyerMatchingV2Migration(client) {
   ];
   for (const item of fixture) {
     await client.query(
-      `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,status,created_by)
-       VALUES($1,$2,$3,2,70,$4,$5,'available',$6)`,
+      `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,price_checked_at,created_by,updated_by)
+       VALUES($1,$2,$3,2,70,$4,$5,'available','developer','Buyer Matching fixture',now(),now(),$6,$6)`,
       [item.id, item.city === 'Липецк' ? nearMatchProjectId : projectId, item.unit, item.price, item.currency ?? 'RUB', actorId]
     );
   }
@@ -129,6 +128,10 @@ export async function assertBuyerMatchingV2Migration(client) {
   });
   const principal = { active: true, role: 'manager', userId: actorId };
   const result = await repository.suggest(principal, leadId, { limit: 10 });
+  assert.ok(result.items.every(item => item.property_status === 'available'));
+  assert.ok(result.items.every(item => item.availability_source_kind === 'developer'));
+  assert.ok(result.items.every(item => item.availability_source_label === 'Buyer Matching fixture'));
+  assert.ok(result.items.every(item => item.availability_checked_at), 'available observations must expose their check timestamp');
   assert.deepEqual(
     result.items.map(item => item.id),
     [fixture[0].id, fixture[1].id, fixture[2].id, fixture[3].id],
@@ -167,8 +170,8 @@ export async function assertBuyerMatchingV2Migration(client) {
   // A second requirement exercises mixed required mismatch + unknown + unsupported.
   const secondLeadId = randomUUID();
   await client.query(
-    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
-     VALUES($1,$2,'buyer-matching-parity',$3,now())`,
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type)
+     VALUES($1,$2,'buyer-matching-parity',$3,now(),'purchase')`,
     [secondLeadId, contactId, randomUUID()]
   );
   const secondRequirementId = (await client.query(
@@ -207,6 +210,9 @@ export async function assertBuyerMatchingV2Migration(client) {
 
   // Shortlist presentation must be revalidated against the live requirement and inventory.
   const firstShortlist = await repository.addProperty(principal, leadId, fixture[0].id);
+  const shortlistRead = await repository.get(principal, leadId);
+  assert.equal(shortlistRead.items[0].availability_source_label, 'Buyer Matching fixture');
+  assert.ok(shortlistRead.items[0].availability_checked_at, 'shortlist read must retain the availability observation timestamp');
   // This fixture intentionally does not install calendar-event migrations.
   // A positive "presented" case belongs to the calendar/CRM integration acceptance suite.
   await client.query("UPDATE key_buyer_requirements SET status='paused' WHERE id=$1", [requirementId]);
@@ -217,12 +223,34 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query("UPDATE key_buyer_requirements SET status='active' WHERE id=$1", [requirementId]);
 
   const secondShortlist = await repository.addProperty(principal, leadId, fixture[1].id);
-  await client.query("UPDATE key_properties SET status='reserved' WHERE id=$1", [fixture[1].id]);
+
+  // Manual shortlist insertion must enforce the same project/developer eligibility as suggestions.
+  await client.query("UPDATE key_projects SET status='paused' WHERE id=$1", [projectId]);
+  await assert.rejects(
+    repository.addProperty(principal, leadId, fixture[2].id),
+    error => error?.message === 'property_not_available'
+  );
+  await client.query("UPDATE key_projects SET status='active' WHERE id=$1", [projectId]);
+  await client.query("UPDATE key_developers SET status='inactive' WHERE id=$1", [developerId]);
+  await assert.rejects(
+    repository.addProperty(principal, leadId, fixture[3].id),
+    error => error?.message === 'property_not_available'
+  );
+  await client.query("UPDATE key_developers SET status='active' WHERE id=$1", [developerId]);
+
+  await client.query("UPDATE key_properties SET external_availability='unavailable',availability_checked_at=now() WHERE id=$1", [fixture[1].id]);
+  const unavailableSuggestions = await repository.suggest(principal, leadId, { limit: 10 });
+  assert.ok(!unavailableSuggestions.items.some(item => item.id === fixture[1].id),
+    'unavailable external observations must be excluded from suggestions');
+  await assert.rejects(
+    repository.addProperty(principal, leadId, fixture[1].id),
+    error => error?.message === 'property_not_available'
+  );
   await assert.rejects(
     repository.updateItem(principal, leadId, secondShortlist.item.id, { status: 'presented' }),
     error => error?.message === 'property_not_available'
   );
-  await client.query("UPDATE key_properties SET status='available' WHERE id=$1", [fixture[1].id]);
+  await client.query("UPDATE key_properties SET external_availability='available',availability_checked_at=now() WHERE id=$1", [fixture[1].id]);
 
   return {
     requirementId,
@@ -234,5 +262,86 @@ export async function assertBuyerMatchingV2Migration(client) {
     importanceValuesConstrained: true,
     sqlRepositoryOrderingVerified: true,
     sqlVsEvaluatorFixtureIds: result.items.map(item => item.id)
+  };
+}
+
+
+// Verify Buyer Matching tables plus the approved external-availability observation contract.
+export async function assertBuyerMatchingSchema(client) {
+  await client.query(await sql('../sql/024_buyer_matching.sql'));
+  await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+
+  const columns = await client.query(
+    `SELECT table_name,column_name,data_type
+     FROM information_schema.columns
+     WHERE table_schema=current_schema()
+       AND table_name IN ('key_buyer_requirements','key_buyer_shortlist_items','key_properties')`
+  );
+  const actual = new Set(columns.rows.map(row => row.table_name + '.' + row.column_name));
+  const required = [
+    'key_buyer_requirements.id',
+    'key_buyer_requirements.lead_id',
+    'key_buyer_requirements.property_type',
+    'key_buyer_requirements.status',
+    'key_buyer_requirements.property_type_explicit',
+    'key_buyer_requirements.criterion_importance',
+    'key_buyer_shortlist_items.id',
+    'key_buyer_shortlist_items.requirement_id',
+    'key_buyer_shortlist_items.property_id',
+    'key_buyer_shortlist_items.status',
+    'key_buyer_shortlist_items.position',
+    'key_properties.external_availability',
+    'key_properties.source_kind',
+    'key_properties.source_label',
+    'key_properties.availability_checked_at',
+    'key_properties.price_checked_at'
+  ];
+  for (const column of required) {
+    assert.ok(actual.has(column), 'missing Buyer Matching schema column: ' + column);
+  }
+
+  const types = new Map(columns.rows.map(row => [row.table_name + '.' + row.column_name, row.data_type]));
+  assert.equal(types.get('key_buyer_requirements.property_type_explicit'), 'boolean');
+  assert.equal(types.get('key_buyer_requirements.criterion_importance'), 'jsonb');
+  assert.equal(types.get('key_properties.external_availability'), 'text');
+  assert.equal(types.get('key_properties.source_kind'), 'text');
+  assert.equal(types.get('key_properties.source_label'), 'text');
+  assert.equal(types.get('key_properties.availability_checked_at'), 'timestamp with time zone');
+  assert.equal(types.get('key_properties.price_checked_at'), 'timestamp with time zone');
+
+  const constraints = await client.query(
+    `SELECT conname,contype,pg_get_constraintdef(oid) AS definition
+     FROM pg_constraint
+     WHERE conrelid IN (
+       'key_buyer_requirements'::regclass,
+       'key_buyer_shortlist_items'::regclass,
+       'key_properties'::regclass
+     )`
+  );
+  const byName = new Map(constraints.rows.map(row => [row.conname, row]));
+  for (const name of [
+    'key_buyer_requirements_lead_id_key',
+    'key_buyer_shortlist_items_requirement_id_property_id_key',
+    'key_buyer_requirements_criterion_importance_object_chk',
+    'key_buyer_requirements_criterion_importance_values_chk'
+  ]) {
+    assert.ok(byName.has(name), 'missing Buyer Matching constraint: ' + name);
+  }
+  assert.equal(byName.get('key_buyer_requirements_criterion_importance_object_chk').contype, 'c');
+  assert.equal(byName.get('key_buyer_requirements_criterion_importance_values_chk').contype, 'c');
+  assert.match(byName.get('key_buyer_requirements_lead_id_key').definition, /UNIQUE/);
+  assert.match(byName.get('key_buyer_shortlist_items_requirement_id_property_id_key').definition, /UNIQUE/);
+  assert.ok(constraints.rows.some(row => row.contype === 'c' && row.definition.includes("external_availability = 'unknown'") && row.definition.includes('availability_checked_at IS NOT NULL')),
+    'available/unavailable observations must require a check timestamp');
+  assert.ok(constraints.rows.some(row => row.contype === 'c' && row.definition.includes('price IS NULL') && row.definition.includes('price_checked_at IS NOT NULL')),
+    'non-null prices must require a price check timestamp');
+
+  return {
+    requirementsTable: true,
+    shortlistTable: true,
+    v2MetadataColumns: true,
+    uniquenessConstraints: true,
+    importanceConstraints: true,
+    migrationsIdempotent: true
   };
 }
