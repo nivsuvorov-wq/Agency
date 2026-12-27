@@ -1,7 +1,7 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-27 (PR #259 manager activity read merged to `main` at `36d6b9c3016d32cc7ac46653758e68f341be920b`; PR #252 contact identity convergence remains merged at `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`; D-09A approved, broader D-09 remains partially open; MVP-05 remains sole ACTIVE workstream; PR #261 is the current DRAFT candidate for the assignment-preview action mismatch). **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-27 (PR #259 manager activity read merged to `main` at `36d6b9c3016d32cc7ac46653758e68f341be920b`; PR #261 assignment-preview action alignment merged to `main` at `aed6b5329b0946f8233a7cbb965eb1ecfc0a6849`; PR #252 contact identity convergence remains merged at `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`; D-09A approved, broader D-09 remains partially open; MVP-05 remains sole ACTIVE workstream). **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
 
 ## Product and architecture invariants
@@ -55,7 +55,7 @@ Canonical domain decisions currently include the single-agency boundary, CRM dea
 - **PR #239:** CLOSED / UNMERGED; superseded by PR #241.
 - **Migration boundary:** migrations may be exercised only in isolated disposable test databases for the active slice. No production/shared database migration, deployment or real client data.
 - **MVP-05 completed vertical:** contact identity convergence (Issue #33), implemented by PR #252. Versioned contact points, shared transactional provider/manual intake, manager-only review, non-destructive alias merge, compensating unmerge and canonical readers are integrated on main. Generic contact list/detail workspace remains out of scope; legacy unique indexes remain in place.
-- **Current MVP-05 action:** complete exact-head L0/L1, disposable PostgreSQL 16 and authenticated Chromium acceptance for PR #259. Keep PR #245 donor-only. No production/shared DB, real-client data, deployment or legacy-index retirement.
+- **MVP-05 latest vertical:** PR #261 is merged at `aed6b5329b0946f8233a7cbb965eb1ecfc0a6849` from head `4915b2951f675437b485fb5555c8ec3b97b14774`. Initial assignment preview now authorizes `lead.assign` when the lead is unassigned and `lead.reassign` otherwise; permission denial precedes task reads. Focused Event Core/PostgreSQL 16/Local Admin acceptance and related Chromium journeys passed. Broad Source Tree remains red on inherited legacy/deferred tests; PR #261 changed no files named in the broad failure list. The exact diagnosis and counts are in the canonical Release Control. Continue MVP-05 from the next smallest missing end-to-end manager/agent workflow. Keep PR #245 donor-only. No production/shared DB, real-client data, deployment or legacy-index retirement.
 - **QA support:** PR #223 remains a separate QA/CI support candidate. Do not weaken inherited tests to make unrelated legacy workflows green.
 - **Roadmap:** Release Control's MVP fast track supersedes former Gate 0–5 sequencing. RC-0.4/0.5 remain non-blocking unless a concrete active slice requires a decision or migration review.
 - **Authority:** Release Control remains the sole backlog and status source. This file is a compact pointer, not a second plan.
