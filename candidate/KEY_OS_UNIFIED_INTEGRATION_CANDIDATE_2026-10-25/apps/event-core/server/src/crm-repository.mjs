@@ -443,7 +443,10 @@ export function createCrmRepository(pool) {
             AND a.event_type IN ('task.created', 'task.reassigned', 'task.status_changed')
             AND t.id=a.entity_id
            LEFT JOIN key_users u ON u.id=a.actor_id
-           WHERE (
+           WHERE EXISTS (
+             SELECT 1 FROM key_leads scoped_lead
+             WHERE scoped_lead.lead_id=$1::uuid
+           ) AND ((
              a.entity_type='interaction'
              AND a.event_type='interaction.recorded'
              AND i.lead_id=$1::uuid
@@ -455,7 +458,7 @@ export function createCrmRepository(pool) {
              a.entity_type='lead'
              AND a.event_type IN ('lead.assigned', 'lead.reassigned')
              AND a.entity_id=$1::uuid
-           )
+           ))
          ) AS activity
          ORDER BY activity.occurred_at DESC, activity.event_id DESC
          LIMIT $2`,
