@@ -916,6 +916,11 @@ document.addEventListener('submit', async event => {
 });
 
 
+document.addEventListener('change', event => {
+  const survivorSelect = event.target.closest('[data-identity-survivor]');
+  if (survivorSelect) delete crmState.contactIdentityReview.pendingRequests[survivorSelect.dataset.identitySurvivor];
+});
+
 document.addEventListener('click', async event => {
   const identityRefresh = event.target.closest('[data-identity-refresh]');
   if (identityRefresh) { loadContactIdentityReviews(); return; }
