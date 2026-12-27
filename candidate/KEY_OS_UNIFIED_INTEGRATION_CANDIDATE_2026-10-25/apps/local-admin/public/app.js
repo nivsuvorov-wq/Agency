@@ -650,6 +650,24 @@ function renderCrmWorkspace() {
         '</article>';
     }).join('') :
       '<p class="crm-empty">Назначенных задач пока нет.</p>') + '</section>' : '';
+  const workloadState = crmState.workload;
+  const workloadSummary = workloadState.summary;
+  const workloadAgents = Array.isArray(workloadSummary?.agents) ? workloadSummary.agents : [];
+  const workloadPanel = manager
+    ? '<section class="crm-panel crm-workload"><div class="crm-panel-heading"><div><p class="eyebrow">НАГРУЗКА КОМАНДЫ</p><h2>Задачи по агентам</h2></div></div>' +
+      (workloadState.loading ? '<p class="crm-empty">Загрузка сводки…</p>' :
+        workloadState.error ? '<p class="crm-error" role="alert">' + esc(workloadState.error) + '</p>' :
+        workloadSummary ? '<div class="crm-workload-summary"><p>Нераспределённые лиды: <strong>' + esc(workloadSummary.unassignedLeads) +
+          '</strong> · Лиды у неактивных владельцев: <strong>' + esc(workloadSummary.inactiveOwnerLeads) +
+          '</strong></p><div class="crm-workload-agents">' + workloadAgents.map(agent =>
+            '<article class="crm-workload-agent"><strong>' + esc(agent.displayName || 'Агент') + '</strong>' +
+            '<span>Открытые задачи: ' + esc(agent.openTasks) + '</span>' +
+            '<span>Просрочено: ' + esc(agent.overdueTasks) + '</span>' +
+            '<span>Срок сегодня: ' + esc(agent.dueTodayTasks) + '</span></article>'
+          ).join('') + '</div><p class="crm-hint">Открытые задачи у неактивных и других владельцев: <strong>' +
+          esc(workloadSummary.openTasksForInactiveOwners) + '</strong>. Показываются только агрегированные количества, без содержимого задач.</p></div>' :
+          '<p class="crm-empty">Сводка нагрузки недоступна.</p>') + '</section>'
+    : '';
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
     '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
@@ -659,6 +677,7 @@ function renderCrmWorkspace() {
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
     (agent ? '<article><span>Мои задачи</span><strong>' + crmState.tasks.length + '</strong></article>' : '') +
     '<article><span>Роль</span><strong>' + (manager ? 'Менеджер' : 'Агент') + '</strong></article></div>' +
+    workloadPanel +
     '<div class="crm-layout"><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
     crmState.leads.length + ' загружено</span></div>' + createForm + '<label class="crm-search"><span>Поиск по интересу или источнику</span><input id="crmLeadSearch" type="search" placeholder="Начните вводить…"></label>' +
     '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') +
@@ -823,7 +842,12 @@ async function loadCrmWorkspace() {
       if (crmState.user.role === 'manager') {
         const agents = await crmRequest('/api/crm/agents?limit=100');
         crmState.agents = Array.isArray(agents.items) ? agents.items : [];
-      } else crmState.agents = [];
+        await loadManagerWorkload({ render: false });
+      } else {
+        crmState.agents = [];
+        crmState.workload.requestSequence += 1;
+        crmState.workload.summary = null; crmState.workload.loading = false; crmState.workload.error = '';
+      }
       if (crmState.user.role === 'agent') {
         const tasks = await crmRequest('/api/crm/tasks?limit=50');
         crmState.tasks = Array.isArray(tasks.items) ? tasks.items : [];
