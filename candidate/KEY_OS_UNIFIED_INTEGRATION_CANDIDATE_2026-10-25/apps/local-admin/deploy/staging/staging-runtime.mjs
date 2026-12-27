@@ -53,7 +53,7 @@ export function buildStagingEnvironments(env, origin) {
   const databaseUrl = required(env, 'DATABASE_URL');
   let database;
   try { database = new URL(databaseUrl); } catch { throw new TypeError('staging_database_url_invalid'); }
-  const databaseName = decodeURIComponent(database.pathname.replace(/^\\//, ''));
+  const databaseName = decodeURIComponent(database.pathname.startsWith('/') ? database.pathname.slice(1) : '');
   const declaredDatabaseName = required(env, 'KEY_STAGING_DATABASE_NAME');
   if (!['postgres:', 'postgresql:'].includes(database.protocol) ||
       !database.hostname.endsWith('.railway.internal') || !databaseName ||
@@ -76,15 +76,17 @@ export function buildStagingEnvironments(env, origin) {
   requireExactOrUnset(env, 'KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS', TRUSTED_CADDY_CIDR);
   requireExactOrUnset(env, 'KEY_OS_ALLOWED_ORIGINS', origin);
 
-  const eventCore = {
-    ...env,
+  const eventCore = { ...env };
+  delete eventCore.KEY_STAGING_ALLOWED_EMAILS;
+  delete eventCore.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET;
+  Object.assign(eventCore, {
     HOST: '127.0.0.1',
     PORT: '8787',
     KEY_OS_ALLOWED_ORIGINS: origin,
     KEY_OS_BFF_CLIENT_IDENTITY_SECRET: bffSecret
-  };
+  });
   const localAdmin = {
-    ...env,
+    NODE_ENV: env.NODE_ENV || 'production',
     HOST: '127.0.0.1',
     PORT: '4173',
     KEY_EVENT_CORE_URL: LOOPBACK_EVENT_CORE_URL,
