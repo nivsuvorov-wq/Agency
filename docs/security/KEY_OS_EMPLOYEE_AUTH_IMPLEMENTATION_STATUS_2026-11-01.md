@@ -1,6 +1,6 @@
 # Employee authentication implementation status — 2026-11-01
 
-**Current repository/product status (2026-12-24):** Repository visibility is PUBLIC; product status is INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Employee password login and CRM handlers are source-mounted in the internal Event Core candidate. Employee provisioning, activation/reset delivery, logout, session restoration and offboarding are not wired. MFA is deferred for every role; the reserved MFA route returns 404. Production configuration and acceptance remain incomplete. The dated implementation history below preserves earlier states and owner decisions.
+**Current repository/product status (2026-12-27; main `30bb1964a1f648e5c727e60b56cf6aca2c80c146`):** Repository visibility is PUBLIC; product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. The active Event Core composition mounts employee password login, first-login temporary-password change, admin-only agent provisioning/reissue, logout and protected CRM handlers. Local Admin restores sessions through the CSRF bootstrap cookie and authenticated `GET /api/crm/me`. MFA remains explicitly deferred for every role. Repository-level activation/reset and offboarding exist, but activation/reset delivery and employee deactivation are not mounted as active application routes; no deactivation named action is granted. Production configuration, recovery and release acceptance remain incomplete. Earlier implementation sections below are historical snapshots; the 2026-12-27 addendum at the end is authoritative for current source status.
 
 **Historical status as of 2026-11-01:** INTERNAL_PRODUCT / NOT_PRODUCTION_READY. Event Core remains the sole canonical backend; Local Admin is client-only.## Owner-approved model
 
@@ -125,3 +125,34 @@ The owner-approved identity model still requires administrator-provisioned accou
 - Migration 014 and credential tables are source/manifest-present, but migrations have not been applied or PostgreSQL-accepted. The first-manager bootstrap script is local-only and was not executed.
 - Consequently, current app workflows do not support account provisioning, one-time activation, password reset, credential delivery, deactivation or offboarding. These are not delivered capabilities despite the underlying modules/tests.
 - No tests, Actions, runtime, browser, PostgreSQL, migration or email relay were run. Keep the owner-approved native-account policy, but mark its lifecycle implementation **PARTIAL SOURCE / NOT MOUNTED / NOT ACCEPTED**.
+
+## Current-main L3 authentication verification — 2026-12-27
+
+**Source baseline:** `main` at `30bb1964a1f648e5c727e60b56cf6aca2c80c146`. This addendum supersedes the older current-status statements above, including the 2026-12-24 claim that provisioning, logout and session restoration were not wired.
+
+### Active composition
+
+- Event Core `server.mjs` composes the employee-login runtime and mounts `POST /api/auth/login`, `POST /api/auth/first-login/change`, admin-only `POST /api/auth/employees`, temporary-password reissue, and `POST /api/auth/logout`; protected CRM handlers use the same trusted principal/session runtime.
+- The login service performs Argon2id verification, dummy-hash work for unknown/inactive/unactivated credentials, generic authentication failures and a mandatory shared rate limiter. A temporary password receives only a short-lived first-login challenge, never a normal session.
+- The first-login challenge is one-time, time-limited, attempt-limited and bound to the employee credential version. The employee chooses the permanent password; the admin-issued temporary password is not retained as the permanent credential.
+- Session storage retains hashes of opaque session and CSRF tokens, enforces configured idle and absolute expiry, checks the active authoritative employee record, and records security audit events. Cookies are host-only: session cookie is Secure/HttpOnly/SameSite=Lax; CSRF bootstrap cookie is Secure/SameSite=Strict and intentionally readable by the same-origin UI.
+- Browser mutations require exact configured HTTPS Origin, JSON content type and a session-bound CSRF token. The Local Admin BFF uses an explicit auth/CRM route allowlist and forwards the cookies without persisting credentials or CSRF material.
+- On reload, `auth-ui.js` reads the CSRF bootstrap cookie and calls authenticated `GET /api/crm/me`; it restores in-memory UI auth state only after the server confirms the session. Logout validates CSRF for a live session, revokes only the current session, and clears both cookies idempotently.
+
+### Lifecycle boundary and explicit deferrals
+
+- Active product provisioning is limited to agent accounts and administrator-issued temporary passwords. This matches the approved first-login model.
+- Repository-level one-time activation/password-reset operations and employee deactivation are implemented and covered by PostgreSQL lifecycle acceptance. However, public activation/reset delivery handlers are not mounted in the active Event Core server/BFF route allowlists.
+- `deactivateEmployee()` atomically disables the employee, revokes sessions and outstanding activation/reset tokens, and audits the operation; PostgreSQL acceptance exercises this path. There is no active HTTP/BFF deactivation route, and `auth.employee.deactivate` is not present in the first-slice named-action policy. Therefore application-level offboarding is NOT AVAILABLE. Do not grant the action or mount a route without an owner-approved product decision.
+- MFA remains explicitly deferred for all first-slice roles; valid password login may issue a normal session for agent, manager, admin and operations. Reserved MFA endpoints return 404 by policy. Do not add a role exception.
+- No production credentials, secret values, mail relay, deployment, production migration or production database were configured or exercised by this review. Product remains NOT_PRODUCTION_READY.
+
+### Exact-head evidence
+
+- PR #300 reviewed application/test head `637d2ca5647566a3a4e8436353180d382091c8aa`, GitHub run `52165233027`.
+- Opaque session resolver unit + PostgreSQL 16 acceptance passed on Node 22, 24 and 26.
+- Native Argon2id runtime passed on Node 22, 24 and 26.
+- Event Core PostgreSQL 16 acceptance passed on Node 22, 24 and 26.
+- The six inherited auth-specific unit failures (malformed credential actor, three stale lifecycle SQL fixtures, logout Set-Cookie assertion, and HTTP task-status request body) were cleared. Broad Event Core unit failures reduced from 139 to 132 relative to the preceding baseline, with no new failing test IDs; unrelated/deferred-domain failures remain. Local Admin unit/contract and PostgreSQL acceptance remain red and are not represented as passed.
+- PR #300 was merged normally; GitHub confirmed `merged: true`, merge commit `30bb1964a1f648e5c727e60b56cf6aca2c80c146`, and the live `main` ref resolves to that SHA.
+
