@@ -2658,7 +2658,7 @@ try {
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
   await assertEmployeeFirstLoginLifecycle(client, scopedPool(freshSchema));
   if (process.env.RUN_CHROMIUM_ACCEPTANCE === '1') {
-    // Chromium acceptance covers manager assignment, agent interaction/follow-up, task completion, manager workload aggregates and access denial.
+    // Chromium acceptance covers manager assignment, agent interaction/follow-up, task completion, lead status lifecycle, manager workload aggregates and access denial.
     await assertEmployeeFirstLoginChromiumAcceptance(client, scopedPool(freshSchema), freshSchema);
   }
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
