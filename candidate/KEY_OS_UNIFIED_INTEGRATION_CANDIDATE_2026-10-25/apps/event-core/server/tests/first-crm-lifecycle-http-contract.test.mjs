@@ -88,7 +88,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
         { event_id: 'audit:' + taskId, event_type: 'task.created', title: 'Создана задача', task_status: 'open', actor_name: 'Agent', occurred_at: '2026-12-12T10:00:01.000Z' }
       );
       return { duplicate: false, interactionId, taskId };
-    }
+    },
     async listLeadInteractionsForManager(principal, id) {
       assert.equal(principal.role, 'manager');
       if (id !== leadId || !state.lead) return [];
