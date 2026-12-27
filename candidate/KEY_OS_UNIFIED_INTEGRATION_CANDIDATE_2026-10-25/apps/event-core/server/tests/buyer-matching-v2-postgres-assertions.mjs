@@ -10,7 +10,6 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query(await sql('../sql/001_init.sql'));
   await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
   await client.query(await sql('../sql/005_crm_audit_events.sql'));
-  await client.query(await sql('../sql/020_object_field_metadata.sql'));
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
 
@@ -27,8 +26,8 @@ export async function assertBuyerMatchingV2Migration(client) {
     [actorId, `buyer-matching-actor-${randomUUID()}@example.test`]
   );
   await client.query(
-    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
-     VALUES($1,$2,'buyer-matching-migration',$3,now())`,
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type)
+     VALUES($1,$2,'buyer-matching-migration',$3,now(),'purchase')`,
     [leadId, contactId, randomUUID()]
   );
   const requirementId = (await client.query(
@@ -171,8 +170,8 @@ export async function assertBuyerMatchingV2Migration(client) {
   // A second requirement exercises mixed required mismatch + unknown + unsupported.
   const secondLeadId = randomUUID();
   await client.query(
-    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
-     VALUES($1,$2,'buyer-matching-parity',$3,now())`,
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type)
+     VALUES($1,$2,'buyer-matching-parity',$3,now(),'purchase')`,
     [secondLeadId, contactId, randomUUID()]
   );
   const secondRequirementId = (await client.query(
