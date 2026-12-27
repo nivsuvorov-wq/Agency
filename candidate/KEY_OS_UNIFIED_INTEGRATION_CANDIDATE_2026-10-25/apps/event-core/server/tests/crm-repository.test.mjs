@@ -398,7 +398,7 @@ test('manager lead activity projection is scoped and allowlists event families a
   const pool = {
     async query(sql, values) {
       calls.push({ sql: String(sql), values });
-      return { rows: [{ event_id: 'audit:1', event_type: 'interaction.recorded', title: 'Взаимодействие зафиксировано', channel: 'phone', direction: 'outbound', outcome: 'connected', task_status: null, actor_name: 'Manager' }] };
+      return { rows: [{ event_id: 'audit:1', event_type: 'interaction.recorded', title: 'Взаимодействие зафиксировано', channel: 'phone', direction: 'outbound', outcome: 'connected', task_status: null, occurred_at: '2026-12-26T10:00:00.000Z', actor_name: 'Manager' }] };
     }
   };
   const repository = createCrmRepository(pool);
