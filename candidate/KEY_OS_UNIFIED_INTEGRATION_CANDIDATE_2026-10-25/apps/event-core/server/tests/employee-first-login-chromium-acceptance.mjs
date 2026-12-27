@@ -657,7 +657,13 @@ async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, co
   await page.locator('#buyerRequirementForm input[name="roomsMax"]').fill('2');
   await page.locator('#buyerRequirementForm input[name="areaMinSqm"]').fill('60');
   await page.locator('#buyerRequirementForm input[name="areaMaxSqm"]').fill('70');
+  const requirementResponsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/leads/' + leadId + '/buyer-requirement' &&
+    response.request().method() === 'POST'
+  );
   await page.locator('#buyerRequirementForm button[type="submit"]').click();
+  const requirementResponse = await requirementResponsePromise;
+  assert.equal(requirementResponse.status(), 200, 'agent must save buyer requirements through the authenticated CRM API');
 
   const savedRequirement = await client.query(
     "SELECT city,budget_min,budget_max,rooms_min,rooms_max,area_min_sqm,area_max_sqm,created_by FROM key_buyer_requirements WHERE lead_id=$1::uuid",
