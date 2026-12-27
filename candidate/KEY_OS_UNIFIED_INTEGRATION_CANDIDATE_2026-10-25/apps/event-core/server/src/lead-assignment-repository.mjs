@@ -89,9 +89,6 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
         );
         const actor = actorResult.rows[0];
         if (!actor || actor.active !== true || actor.role !== 'manager') throw denied();
-        if (await authorize({ client, actor, action: 'lead.reassign' }) !== true) {
-          throw denied('lead_assignment_permission_denied');
-        }
         const leadResult = await client.query(
           `SELECT lead_id, responsible_user_id, assignment_version
            FROM key_leads
@@ -101,6 +98,10 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
         );
         const lead = leadResult.rows[0];
         if (!lead) throw conflict('KEY_ASSIGNMENT_LEAD_NOT_AVAILABLE');
+        const previewAction = lead.responsible_user_id == null ? 'lead.assign' : 'lead.reassign';
+        if (await authorize({ client, actor, action: previewAction }) !== true) {
+          throw denied('lead_assignment_permission_denied');
+        }
         const taskResult = await client.query(
           `SELECT id, assigned_to, due_at, priority, assignment_version
            FROM key_tasks
