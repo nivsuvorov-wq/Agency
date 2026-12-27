@@ -245,6 +245,15 @@ export function createContactIdentityReviewRepository(pool) {
             [sourceContactId, survivorContactId, actorId, mergeEventId]
           );
           if (!changed.rowCount) throw conflict('contact_identity_participant_changed');
+          await client.query(
+            `INSERT INTO key_audit_events
+               (actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+             VALUES ($1::uuid,'contact.identity.merged','contact_identity_merge',$2::uuid,
+                     '{}'::jsonb,$3::jsonb,$4,now())`,
+            [actorId, mergeEventId, JSON.stringify({
+              reviewCaseId, sourceContactId, targetContactId: survivorContactId
+            }), requestId]
+          );
           mergeEventIds.push(mergeEventId);
         }
         await client.query(
@@ -331,6 +340,18 @@ export function createContactIdentityReviewRepository(pool) {
           [merge.source_contact_id, merge.id]
         );
         if (!changed.rowCount) throw conflict('contact_identity_merge_not_active');
+        await client.query(
+          `INSERT INTO key_audit_events
+             (actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+           VALUES ($1::uuid,'contact.identity.unmerged','contact_identity_merge',$2::uuid,
+                   '{}'::jsonb,$3::jsonb,$4,now())`,
+          [actorId, reversal.rows[0].id, JSON.stringify({
+            reviewCaseId: merge.review_case_id,
+            sourceContactId: merge.source_contact_id,
+            targetContactId: merge.target_contact_id,
+            reversesEventId: merge.id
+          }), requestId]
+        );
 
         const remaining = await client.query(
           `SELECT count(*)::int AS count
