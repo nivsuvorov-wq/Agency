@@ -150,7 +150,7 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
   }
 
   const sourceUrl = new URL(connectionString);
-  const sourceDatabase = decodeURIComponent(sourceUrl.pathname.replace(/^\\//, ''));
+  const sourceDatabase = decodeURIComponent(sourceUrl.pathname.replace(/^\//, ''));
   const sourceUser = decodeURIComponent(sourceUrl.username);
   if (sourceDatabase !== 'keyos_test' || sourceUser !== 'keyos_test' ||
       sourceUrl.hostname !== '127.0.0.1' || (sourceUrl.port && sourceUrl.port !== '5432')) {
