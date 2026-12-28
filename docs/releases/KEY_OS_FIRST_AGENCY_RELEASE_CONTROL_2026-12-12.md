@@ -2682,3 +2682,29 @@ This finding is based on static review of the PR diff and the exact harness gran
 - Frontend CRM surfaces display API error codes/messages through textContent or text nodes in the reviewed paths; no HTML interpretation was identified in this targeted pass. This was not an exhaustive audit of every UI sink or every repository error constructor.
 - **Disposition:** no confirmed new 4xx error disclosure defect in the reviewed paths. Keep the scope-limited qualification: full route/error matrix, all downstream repositories, and deployed provider log/error handling remain unverified. No source, test, workflow, schema or runtime changes; no tests, database or deployment executed.
 - **Next action:** continue bounded MVP-06 source/evidence review on current main. Preserve unresolved owner decisions for bootstrap audit provenance and sole-admin continuity/break-glass, and external infrastructure gates for backup/WAL/PITR, retention, monitoring/on-call, provider recovery, measured RPO/RTO, rehearsal and staging. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+
+### MVP-06 sole-admin continuity — current-main deactivation transaction review — 2026-12-28
+
+**Finding: CONFIRMED ADMIN LOCKOUT PATH; OWNER POLICY REQUIRED BEFORE PILOT.**
+
+Current-main source was reviewed in `employee-deactivation-http.mjs`, `employee-credential-repository.mjs`, `employee-credential-authorization.mjs`, `authz.mjs`, Event Core `server.mjs`, and Local Admin BFF route allowlist.
+
+- The mounted `POST /api/auth/employees/{employeeId}/deactivate` route requires an active admin principal, exact mutation integrity, the `auth.employee.deactivate` named action, and rate-limit approval. The named action is admin-only.
+- The repository locks actor and target rows in one transaction, but the reviewed `deactivateEmployee()` path does not reject `actorId === userId`, does not count or preserve a last active admin, and does not require a second active admin before deactivation. It disables the target, revokes that user's sessions, outstanding activation/reset tokens and first-login challenges, and appends the deactivation audit event.
+- The ordinary employee provisioning and temporary-password reissue path is restricted to `role='agent'`; no ordinary admin-provisioning or admin-promotion HTTP/BFF workflow was found in the reviewed active wiring.
+- Consequently, an active administrator can currently submit their own account ID to the deactivation endpoint; source permits deactivating the sole active administrator. If that happens, the normal authenticated admin control path can be lost. This is a source-level reachable path; no live account or database was accessed and no request was executed.
+- Separate `revokeAllSessions()` support exists as a session-store repository primitive with an injected fail-closed authorization policy, but it is not exposed as an independent HTTP/BFF/UI admin action in the current auth runtime. This does not mitigate the deactivation path; deactivation itself performs target-wide session revocation.
+
+**Owner decision required (not implemented):**
+1. Whether self-deactivation must be denied.
+2. Whether deactivation of the last active administrator must be denied and how to define/count active administrators under concurrency.
+3. How a second administrator is established before pilot, given current agent-only provisioning.
+4. Whether and how a separately audited break-glass recovery process may restore admin access; no privileged direct-SQL or out-of-band promotion is authorized by this review.
+
+Recommended safe baseline for owner consideration: deny self-deactivation and last-active-admin deactivation transactionally; establish a second administrator through a separately approved and audited path before pilot; define a distinct owner-operated recovery procedure. These are recommendations only, not owner-approved policy and not implemented.
+
+**Disposition:** `PILOT BLOCKER / OWNER POLICY REQUIRED`. Do not treat the current deactivation endpoint as sufficient admin continuity. No source, schema, permission, test, workflow, runtime or infrastructure changes; no database or account access. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Next action:** retain this owner-policy gate; continue bounded non-billable review of the audit ledger's append-only controls, event producer coverage, retention/export boundaries and effective runtime database privilege evidence. Do not select or implement an admin recovery/privilege model without explicit owner approval.
