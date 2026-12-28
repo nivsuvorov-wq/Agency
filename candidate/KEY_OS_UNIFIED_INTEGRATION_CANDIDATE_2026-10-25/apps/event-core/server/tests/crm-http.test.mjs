@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -1005,4 +1005,43 @@ test('lead list returns a stable cursor for the next scoped page', async () => {
   const response = await agent.handler({ method: 'GET', url: '/api/crm/leads?limit=1' });
   assert.equal(response.status, 200);
   assert.equal(response.body.nextCursor, '2026-12-26T10:00:00.000Z|' + leadId);
+});
+
+
+test('catalog page returns snapshot total and forwards the validated page filters', async () => {
+  const calls = [];
+  const page = { items: [{ id: 'property-1', unit_number: '12' }], total: 67 };
+  const agent = harness({
+    authorizeAction: async (_principal, action) => action === 'catalog.read',
+    realEstateCatalogRepository: {
+      async listPage(p, kind, options) {
+        calls.push({ userId: p.userId, kind, options });
+        return page;
+      }
+    }
+  });
+  const response = await agent.handler({
+    method: 'GET',
+    url: '/api/crm/catalog/properties?limit=25&offset=50&q=%D0%BA%D0%BE%D1%80%D0%BF%D1%83%D1%81&projectId=' + otherId + '&externalAvailability=available'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, {
+    items: page.items, total: 67, limit: 25, offset: 50
+  });
+  assert.deepEqual(calls, [{
+    userId: agentId,
+    kind: 'properties',
+    options: {
+      limit: 25, offset: 50, query: 'корпус',
+      projectId: otherId, developerId: null, status: null,
+      externalAvailability: 'available'
+    }
+  }]);
+
+  const invalid = await agent.handler({
+    method: 'GET',
+    url: '/api/crm/catalog/properties?limit=25&limit=50'
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(calls.length, 1, 'invalid pagination queries must not reach the repository');
 });
