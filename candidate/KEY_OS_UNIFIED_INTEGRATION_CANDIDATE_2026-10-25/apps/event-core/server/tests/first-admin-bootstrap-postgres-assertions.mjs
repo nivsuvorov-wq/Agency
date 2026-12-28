@@ -14,13 +14,31 @@ export async function assertFirstAdminBootstrap(client, pool) {
     password: 'synthetic-bootstrap-password',
     passwordMinLength: 12
   };
-  const result = await bootstrapFirstAdmin({
-    pool,
-    hashPassword: async () => TEST_ARGON2ID_HASH,
-    input
-  });
+  const attempts = await Promise.allSettled([
+    bootstrapFirstAdmin({
+      pool,
+      hashPassword: async () => TEST_ARGON2ID_HASH,
+      input
+    }),
+    bootstrapFirstAdmin({
+      pool,
+      hashPassword: async () => TEST_ARGON2ID_HASH,
+      input: {
+        ...input,
+        username: username + '.race',
+        email: username + '.race@example.test',
+        displayName: 'Synthetic Concurrent Admin'
+      }
+    })
+  ]);
+  const created = attempts.filter(item => item.status === 'fulfilled');
+  const rejected = attempts.filter(item => item.status === 'rejected');
+  assert.equal(created.length, 1, 'exactly one concurrent first-admin bootstrap may commit');
+  assert.equal(rejected.length, 1, 'the competing first-admin bootstrap must be rejected');
+  assert.match(rejected[0].reason?.message || '', /first_admin_already_exists/);
+  const result = created[0].value;
 
-  assert.equal(result.username, username);
+  assert.equal(result.username === username || result.username === username + '.race', true);
   assert.equal(result.role, 'admin');
   const account = await client.query(
     "SELECT u.id, u.role, u.active, c.username, c.password_hash, c.activated_at, c.password_changed_at, c.version FROM key_users AS u JOIN key_user_credentials AS c ON c.user_id=u.id WHERE u.id=$1",
