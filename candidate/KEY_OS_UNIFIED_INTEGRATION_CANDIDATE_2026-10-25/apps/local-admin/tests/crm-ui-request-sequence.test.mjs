@@ -698,3 +698,46 @@ test('manager activity loader is manager-only and reads the scoped lead endpoint
   assert.match(loader, /\/api\/crm\/leads\//);
   assert.match(loader, /\/interactions/);
 });
+
+
+test('catalogue loader snapshots page and filter inputs and commits only the current response', () => {
+  const loader = sourceFunction('loadRealEstateCatalog', 'function renderRealEstateCatalogWorkspace');
+  assert.match(loader, /sequence:state\.requestSequence\+1/);
+  assert.match(loader, /projectId:state\.projectId/);
+  assert.match(loader, /limit:state\.limit/);
+  assert.match(loader, /offset,/);
+  assert.match(loader, /state\.requestSequence===request\.sequence/);
+  assert.match(loader, /state\.offset=request\.offset/);
+  assert.match(loader, /params\.set\('offset',String\(request\.offset\)\)/);
+  assert.match(loader, /params\.set\('projectId',request\.projectId\)/);
+  assert.match(loader, /state\.total=Number\.isSafeInteger\(response\.total\)/);
+});
+
+test('catalogue workspace renders total, bounded previous/next controls and project filter', () => {
+  const start = appSource.indexOf('function renderRealEstateCatalogWorkspace(){');
+  const end = appSource.indexOf('\nfunction catalogFormPayload', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const panel = appSource.slice(start, end);
+  assert.match(panel, /data-catalog-project/);
+  assert.match(panel, /Всего:/);
+  assert.match(panel, /data-catalog-page="prev"/);
+  assert.match(panel, /data-catalog-page="next"/);
+  assert.match(panel, /state\.offset\+items\.length>=state\.total/);
+});
+
+test('catalogue paging and filters reset or move offset without bypassing request ownership', () => {
+  const clickStart = appSource.indexOf("document.addEventListener('click', event => {", appSource.indexOf('function renderRealEstateCatalogWorkspace'));
+  const changeStart = appSource.indexOf("document.addEventListener('change', event => {", clickStart);
+  const submitStart = appSource.indexOf("document.addEventListener('submit', async event => {", changeStart);
+  assert.notEqual(clickStart, -1);
+  assert.notEqual(changeStart, -1);
+  assert.notEqual(submitStart, -1);
+  const click = appSource.slice(clickStart, changeStart);
+  const change = appSource.slice(changeStart, submitStart);
+  assert.match(click, /data-catalog-page/);
+  assert.match(click, /state\.offset\+state\.limit/);
+  assert.match(click, /loadRealEstateCatalog\(state\.kind,nextOffset\)/);
+  assert.match(change, /data-catalog-project/);
+  assert.match(change, /loadRealEstateCatalog\(crmState\.catalog\.kind,0\)/);
+});
