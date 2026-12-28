@@ -4,36 +4,37 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildStagingEnvironments, parseAllowedEmails, resolveQuickTunnelOrigin } from './staging-runtime.mjs';
+import { createStagingProcessSupervisor } from './staging-process-supervisor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const candidateRoot = path.resolve(here, '../../../../');
 const localAdminDir = path.join(candidateRoot, 'apps/local-admin');
 const eventCoreDir = path.join(candidateRoot, 'apps/event-core/server');
 const caddyfile = path.join(here, 'Caddyfile');
-const children = new Set();
-let shuttingDown = false;
+let supervisor;
+supervisor = createStagingProcessSupervisor({
+  onUnexpectedExit(name, code, signal) {
+    console.error(name + '_exited:' + (signal || code));
+    void supervisor.shutdown(code === 0 ? 1 : (code || 1));
+  },
+  onUnexpectedError(name, error) {
+    console.error(name + '_spawn_failed:' + error.code);
+    void supervisor.shutdown(1);
+  },
+  setExitCode: code => { process.exitCode = code; }
+});
 
 function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
 function spawnChild(name, command, args, options = {}) {
+  supervisor.assertRunning();
   const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options });
-  children.add(child);
+  supervisor.register(name, child);
   const forward = stream => stream.on('data', chunk => {
     if (name !== 'cloudflared') process.stdout.write('[' + name + '] ' + chunk.toString());
   });
   forward(child.stdout);
   forward(child.stderr);
-  child.on('exit', (code, signal) => {
-    children.delete(child);
-    if (!shuttingDown) {
-      console.error(name + '_exited:' + (signal || code));
-      void shutdown(code === 0 ? 1 : (code || 1));
-    }
-  });
-  child.on('error', error => {
-    console.error(name + '_spawn_failed:' + error.code);
-    void shutdown(1);
-  });
   return child;
 }
 
@@ -74,9 +75,10 @@ function waitForTunnelOrigin(child, timeoutMs = 60000) {
         if (error.message === 'quick_tunnel_origin_ambiguous') finish(error);
       }
     };
+    const timer = setTimeout(() => finish(new Error('quick_tunnel_start_timeout')), timeoutMs);
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
-    const timer = setTimeout(() => finish(new Error('quick_tunnel_start_timeout')), timeoutMs);
+    child.once('error', error => finish(new Error('quick_tunnel_spawn_failed:' + (error.code || 'unknown'))));
     child.once('exit', (code, signal) => finish(new Error('quick_tunnel_exited_before_ready:' + (signal || code))));
   });
 }
@@ -113,18 +115,8 @@ async function waitForLocalAdminAuthProxy(origin) {
   throw new Error('local_admin_auth_proxy_not_ready');
 }
 
-async function shutdown(exitCode = 0) {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  const active = [...children];
-  for (const child of active) {
-    try { child.kill('SIGTERM'); } catch {}
-  }
-  await Promise.race([Promise.all(active.map(child => new Promise(resolve => child.once('exit', resolve)))), delay(5000)]);
-  for (const child of children) {
-    try { child.kill('SIGKILL'); } catch {}
-  }
-  process.exitCode = exitCode;
+function shutdown(exitCode = 0) {
+  return supervisor.shutdown(exitCode);
 }
 
 async function main() {
@@ -139,18 +131,22 @@ async function main() {
   };
   const caddy = spawnChild('caddy', 'caddy', ['run', '--config', caddyfile, '--adapter', 'caddyfile'], { env: tunnelProcessEnv });
   await waitForTcp('127.0.0.1', 8080, 'caddy');
+  supervisor.assertRunning();
 
   const tunnelArgs = ['tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:8080', '--loglevel', 'info'];
   for (const email of allowedEmails) tunnelArgs.push('--allowed-mail', email);
   const cloudflared = spawnChild('cloudflared', 'cloudflared', tunnelArgs, { env: tunnelProcessEnv });
   const origin = await waitForTunnelOrigin(cloudflared);
+  supervisor.assertRunning();
 
   const { eventCore, localAdmin } = buildStagingEnvironments(process.env, origin);
   spawnChild('event-core', process.execPath, ['src/server.mjs'], { cwd: eventCoreDir, env: eventCore });
   await waitForTcp('127.0.0.1', 8787, 'event_core');
+  supervisor.assertRunning();
 
   spawnChild('local-admin', process.execPath, ['src/server.mjs'], { cwd: localAdminDir, env: localAdmin });
   await waitForLocalAdminAuthProxy(origin);
+  supervisor.assertRunning();
 
   console.log('Protected synthetic staging is ready at ' + origin);
   console.log('Access is restricted by Cloudflare email PIN and KEY OS employee authentication.');
