@@ -144,3 +144,16 @@ These controls are documented as a manual recovery procedure. A deterministic au
 - First use job metadata and step summaries to isolate the failed step. Then extract only anchored failure records (for example TAP `not ok` blocks with their `location`, `error`, `code`, and short adjacent context). Exclude unrelated timestamps, successful tests, setup output and repeated log noise. Limit the sample to the smallest number of failures needed to identify the shared cause; expand only if failures differ.
 - The GitHub Actions job-log connector currently exposes a whole-job decoded string rather than a range/step-scoped log endpoint. If that endpoint is unavoidable, process it in-memory and return only the narrow failure snippets; never surface the raw log. Prefer structured test artifacts or check annotations if available.
 - Once the error is isolated, inspect the exact owning test and implementation file, identify the violated contract, and make the smallest approved fix. Do not rerun or read the whole suite unless the fix's acceptance scope requires it. Record the error signature, cause, fix, and exact verification evidence in Release Control.
+
+
+### Additional repeat-error case: stale source-architecture documentation — 2026-12-28
+
+**Failure:** an earlier test-contract report was trusted when it said the authenticated UI lived in `public/crm-ui.js` and `#crmWorkspace`. That description was stale for current main. The current `index.html` loads `auth-ui.js` and `app.js`; `auth-ui.js` reveals `.app-shell` after authentication and dispatches `keyos:authenticated`; `app.js` handles the event with `loadCrmWorkspace()` and renders the authenticated CRM into `.page-wrap`. The historical `crm-ui.js` path is absent (current fetch returned 404).
+
+**Cause:** relying on a previously written report instead of tracing the current branch's actual HTML script entrypoints and authentication-to-render path. A hidden pre-auth container was also misread as permanently unmounted.
+
+**Recovery method:** before classifying a UI test as legacy, hidden, mounted or deferred, verify on current main: (1) the exact `index.html` script tags; (2) whether the referenced script exists; (3) authentication/session code that reveals or replaces the root; (4) event listeners and the actual render function; and (5) the exact source file read by the test. Treat old architecture reports as hypotheses until reconciled with current source. Distinguish initially hidden from unreachable/unmounted.
+
+**Prohibited:** do not repeat a prior document's path or UI-scope claim without source verification; do not infer permanent hidden state from initial HTML; do not call a test stale solely because its expected function name is absent. A missing source marker establishes a static contract mismatch, not automatically a user-visible defect. Validate the approved journey through the actual authenticated entrypoint and existing behavior-level acceptance.
+
+**Status:** source-path attribution corrected in `docs/development/KEY_OS_LOCAL_ADMIN_TEST_CONTRACT_RECONCILIATION_2026-12-26.md` and the Release Control evidence record. This correction does not classify the full residual test set or change application code/CI gates.
