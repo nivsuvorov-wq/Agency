@@ -20,7 +20,8 @@ supervisor = createStagingProcessSupervisor({
   onUnexpectedError(name, error) {
     console.error(name + '_spawn_failed:' + error.code);
     void supervisor.shutdown(1);
-  }
+  },
+  setExitCode: code => { process.exitCode = code; }
 });
 
 function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
