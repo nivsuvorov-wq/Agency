@@ -708,3 +708,13 @@ Existing implementation surfaces include scripts/dev/test-fast.sh, detect-test-i
 - Manager workload is checked through the authenticated BFF against independent PostgreSQL counts; the manager UI renders the active roster and each of the ten pilot-agent cards without exposing task titles. Each agent can read its own lead, receives 404 for all nine other pilot leads, and receives 403 for the manager workload endpoint.
 - Exact tested head `b472b1365db0a02326f0623fdbaceb136b1235d3`; squash merge/current source-test main `190c2a60f19d8cdcf3eb6e04f21aec2406270720`. Run #4197: ten-agent Chromium/PostgreSQL scenario PASS on Node 22.23.4; Event Core PostgreSQL acceptance, native Argon2id runtime and opaque session resolver tests PASS on Node 22/24/26.
 - Test-only change to one existing acceptance file. No runtime source, schema, migration, workflow, manifest path, secret, production data or deployment change. Repository inventory counts were not recomputed. Railway staging, backup/restore/failover and live 10-agent pilot remain blocked by operational gates; do not infer staging or production readiness from local synthetic acceptance.
+
+
+## 6I. First administrator bootstrap — owner-approved implementation (2026-12-28)
+
+- Owner decision: the one-time owner-operated local bootstrap creates the first active `role=admin` account. It refuses to run when any manager/admin already exists (including inactive accounts). No manager promotion, public registration or additional-admin route is introduced.
+- The admin's password is entered twice through hidden interactive TTY input; it is not accepted through CLI arguments or environment variables. Existing local-only, loopback database, actual database identity, least-privileged database role and exact database confirmation guards remain mandatory.
+- The initial admin provisions agent accounts through the existing admin-only flow. Manager provisioning remains a separate future product path and receives no new permissions from this decision.
+- Migration 029 adds `key_audit_events.actor_type` with `employee` as the default. Only the two credential events in the one-time first-admin bootstrap use `actor_type=system.bootstrap` and `actor_id=NULL`. This constrained non-human audit subject is not a `key_users` row or login principal. Ordinary employee audit events retain non-null employee actor IDs.
+- The bootstrap credential writes and trigger-generated audit rows commit in the same PostgreSQL transaction. Unit and disposable PostgreSQL assertions are added; exact PR-head CI acceptance is pending. No live database migration or bootstrap execution is authorized.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
