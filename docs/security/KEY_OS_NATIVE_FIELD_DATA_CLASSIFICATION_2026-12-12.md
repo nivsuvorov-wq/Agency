@@ -257,3 +257,13 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 ## TASK-FIELD-01 — agent task title minimization — owner decision 2026-12-28
 
 Free-text `task.title` must not be returned or rendered in agent-facing task list/detail, task-status mutation responses, or agent lead-relations task summaries. Replace it with fixed `task_type: follow_up` (“Последующее действие”). Preserve D-07 exactly (task assignee OR current owner of linked lead). Persisted title and task creation input remain unchanged; no schema migration or row-scope change. Manager task-summary visibility is not authorized.
+
+
+## Superseding current-main implementation status — TASK-FIELD-01 / FIELD-05 — 2026-12-28
+
+This section supersedes the earlier G138 finding and the two owner-decision sections above where they describe implementation as pending. The decisions remain unchanged; their implementation status has advanced.
+
+- **TASK-FIELD-01 — IMPLEMENTED:** PR #402 is merged to main at `5e0a1eaed06b7bdc86540cec0e7de9bc51b697cf`. Agent-facing task list/detail, task-status mutation responses and agent lead-relations task summaries expose only fixed `task_type: follow_up` (“Последующее действие”), not free-text `task.title`. Persisted title and task creation input remain unchanged; no schema migration. D-07 remains exactly task executor OR current owner of linked lead. No manager task-summary visibility was added.
+- **FIELD-05 — IMPLEMENTED:** PR #399 is merged. Developer phone/email remain visible only in the already-approved catalogue detail scope for active agents/managers. Global search is dormant/unmounted, and its developer matching excludes phone/email. This does not authorize client contact exposure or broader developer-field access.
+- **Unchanged data-governance boundary:** developer audit JSON, replay snapshots and property history may retain phone/email. This owner decision does not approve additional readers, retention duration, archival or deletion. Preserve existing stores pending separate policy; do not purge/redact.
+- **Evidence boundary:** see the active Release Control entries for exact PR/CI evidence. These merges do not make dormant global search active, do not change D-07, and do not imply production readiness.
