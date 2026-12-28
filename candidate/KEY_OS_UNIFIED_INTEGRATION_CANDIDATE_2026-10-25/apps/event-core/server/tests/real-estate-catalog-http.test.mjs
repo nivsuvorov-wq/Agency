@@ -7,7 +7,7 @@ const MANAGER={userId:'22222222-2222-4222-8222-222222222222',role:'manager',acti
 function makeHandler({principal=AGENT,items=[],created=null,updated=null,allowed=true}={}){
   const calls=[];
   const repository={
-    list:async(p,kind,filters)=>{calls.push(['list',p.role,kind,filters]);return items;},
+    listPage:async(p,kind,filters)=>{calls.push(['listPage',p.role,kind,filters]);return {items,total:items.length};},
     create:async(p,kind,body)=>{calls.push(['create',p.role,kind,body]);return created||{id:'33333333-3333-4333-8333-333333333333'};},
     update:async(p,kind,id,body)=>{calls.push(['update',p.role,kind,id,body]);return updated||{id};}
   };
@@ -24,9 +24,11 @@ test('catalogue list is available to an authorized agent and passes only support
   const {handler,calls}=makeHandler({items:[{id:'x'}]});
   const result=await handler({method:'GET',url:'/api/crm/catalog/properties?limit=20&externalAvailability=available'});
   assert.equal(result.status,200);
-  assert.deepEqual(result.body.items,[{id:'x'}]);
+  assert.deepEqual(result.body,{items:[{id:'x'}],total:1,limit:20,offset:0});
+  assert.equal(calls[0][0],'listPage');
   assert.equal(calls[0][2],'properties');
   assert.equal(calls[0][3].limit,20);
+  assert.equal(calls[0][3].offset,0);
   assert.equal(calls[0][3].externalAvailability,'available');
 });
 test('catalogue create requires manager action permission and verified mutation request',async()=>{
