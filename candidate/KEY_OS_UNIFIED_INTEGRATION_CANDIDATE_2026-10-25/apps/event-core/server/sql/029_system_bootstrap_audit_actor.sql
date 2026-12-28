@@ -21,7 +21,9 @@ ALTER TABLE key_audit_events
 CREATE OR REPLACE FUNCTION key_user_credentials_audit()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $
 DECLARE
   event_name text;
   audit_actor_id uuid;
@@ -92,5 +94,10 @@ $$;
 
 COMMENT ON COLUMN key_audit_events.actor_type IS
   'employee identifies an authenticated employee actor; system.bootstrap identifies only the one-time owner-operated first-admin bootstrap and is never a login principal.';
+
+COMMENT ON FUNCTION public.key_user_credentials_audit() IS
+  'SECURITY DEFINER trigger: the runtime role cannot write actor_type directly; only credential lifecycle triggers classify the system.bootstrap actor.';
+
+REVOKE ALL ON FUNCTION public.key_user_credentials_audit() FROM PUBLIC;
 
 COMMIT;
