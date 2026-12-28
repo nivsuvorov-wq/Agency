@@ -26,8 +26,8 @@ Email version `email-v1` is trim + lowercase. Do not infer aliases or provider-s
 
 - Add one-to-many `key_contact_points`; uniqueness is per contact + kind + normalized value, never global across contacts.
 - Backfill existing `key_contacts.phone/email` into contact points without changing contact IDs or lead relationships.
-- Keep legacy `key_contacts.phone/email/phone_key` columns and global indexes intact in this candidate. New intake writers leave legacy phone/email columns empty and write identity only to contact points. This avoids mixed authoritative writers and avoids dropping legacy constraints before every active reader is migrated.
-- Current-main active agent lead/contact readers still query legacy `key_contacts.phone/email` columns directly; canonical contact-point projections are a target-state contract, not yet integrated. Migrate each active reader in the same vertical slice before claiming canonical reads. Legacy/deferred readers remain outside this MVP contract and must not be newly exposed.
+- Keep legacy `key_contacts.phone/email/phone_key` columns and global indexes intact. The active provider and manager-manual intake writers on `main` create a provisional contact and write identifiers only to `key_contact_points`; legacy identity columns remain blank for new records.
+- The active first-slice `lead-scope-repository.mjs` and `contact-scope-repository.mjs` read through `key_contact_identity_roots` and `key_contact_identity_point_values`. The current `first-slice-crm-runtime.mjs` composes those readers and both active intake writers. Dormant/deferred readers that still reference legacy contact columns remain outside this MVP runtime and must not be activated or exposed without a separately tested adaptation.
 - No raw phone/email/name values are copied into lead `raw_metadata`, review summaries, audit metadata, lock keys or logs.
 
 ## 4. Review access and resolution
@@ -52,12 +52,11 @@ Explicit manager-controlled merge and unmerge are required parts of the Issue #3
 
 ## 5. Migration and release safety
 
-- Add the contact identity schema through the next available contiguous migration after the current main manifest (currently 027); do not reuse or transplant PR #219's conflicting migration 026.
-- The migration must be additive and idempotent: add contact-point/review/alias/history structures, backfill contact points, and retain legacy columns/indexes until all active readers/writers are cut over and rollback acceptance passes.
-- Register the migration in the canonical runner's fixed contiguous manifest and prove clean install, upgrade from current schema, idempotency and rollback behavior on disposable PostgreSQL 16.
-- Run a read-only identifier-only preflight against any restored dataset before a real cutover. It reports counts and opaque contact IDs only; it never chooses a survivor or merges records.
-- Acceptance uses synthetic data and disposable PostgreSQL 16 only. PR #252 is the isolated candidate integration path after exact-head focused acceptance. This does not authorize production/shared database migration, real client data, legacy index retirement or deployment.
-- The isolated contact identity proof remains provenance; production runtime behavior is accepted only after the canonical Event Core writer, manual intake writer, manager review API/BFF/UI and PostgreSQL migration tests all pass together.
+- The active canonical migration is `028_contact_identity_review.sql` (manifest 001–029; 029 is the separate first-admin audit-actor migration). Migration 028 is additive: it creates contact points, collision review/candidate records, alias/merge history and canonical identity views; backfills existing identifiers without rewriting contact IDs or lead relationships; and retains legacy columns/global indexes.
+- The fixed contiguous migration runner includes 028 and 029. PR #252's disposable PostgreSQL 16 acceptance exercised the contact identity migration, legacy compatibility, concurrent identity intake, provider/manual writer paths, canonical projections, rollback and merge/unmerge history. Do not infer a live database migration from this synthetic acceptance.
+- The read-only identifier-only preflight remains a separate prerequisite before any real-data cutover. It reports counts and opaque contact IDs only; it never chooses a survivor or merges records.
+- PR #252 is merged to `main` at `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`. Its exact tested application/test head was `3c4ac921a63b717bb62b0ca9497ab73434039222`; PR head `e5e60de05d134ffc5466dbb809386c00f77cb501` adds three documentation-only commits. Current `main` `372472ef0c34475a6485a86434b72860bceb7c5e` is 311 commits ahead and contains the merged implementation. This does not authorize production/shared database migration, real client data, legacy index retirement or deployment.
+- Current-main runtime acceptance requires the provider writer, manager manual writer, canonical agent lead/contact projections, manager review API/BFF/UI and PostgreSQL migration to remain one integrated vertical slice. Focused exact-tested-head workflows passed; broad Source Tree CI remains red and must not be described as green.
 
 ## 6. Explicitly deferred
 
