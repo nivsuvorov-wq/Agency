@@ -1965,3 +1965,17 @@ All closures are administrative dispositions only. The branches and commit histo
 - **#320 — retain as the sole recovery-test candidate.** Its disposable PostgreSQL logical backup/restore test is relevant to MVP-06 recovery readiness, but the branch is 9 commits ahead / 35 behind current main. Do not merge until it is reconciled with current main and its exact-head acceptance is complete.
 
 **Result:** open PR count reduced from 12 to 2. This was a bounded PR-hygiene pass, not a claim that the repository or release gates are complete. Do not repeat a repository-wide audit or mass-delete historical branches. Next: finish the evidence-based review of #358 and #320, then continue the existing non-billable MVP-06 recovery-readiness item. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; no paid infrastructure, deployment, production access or real-client data was used.
+
+### Repository stabilization — correction to PR base comparison and final open-PR disposition — 2026-12-28
+
+**Correction:** the preceding bounded-triage note incorrectly treated PR #358's base SHA (82daae769d6fb3fbf1ea0b68bd277c6c11079af0) as current main. It was only that PR's historical base. The live main branch was fetched directly; current main before this correction is commit 0c15d6ec2ef02fc71a4f5d8bc3704db286f75aea, whose parent is b6fdbae7331c82e20fb14ed48fe8892dfe94b169. The prior 82daae... base is stale.
+
+**Recomputed against the actual live main:**
+- PR #358: 3 commits ahead / 117 behind; not a current-main candidate.
+- PR #320: 9 commits ahead / 152 behind; not a current-main candidate.
+
+Both PRs were closed unmerged. Their branches and full histories remain intact. #358's focused UI workflow had passed on its old head, but broad Source Tree remained failed and the baseline comparison was insufficient for merge. #320's disposable logical backup/restore harness remains a possible donor, but it has not been accepted as current recovery evidence. Neither branch was merged, rebased, deleted or rewritten.
+
+**Final PR hygiene state:** all 12 PRs present at the start of this triage are now closed unmerged; the repository has zero open PRs. This does not mean all historical branches were deleted or all release gates are complete. Preserve branches as donor/history; do not mass-delete refs. Any future work must start from live main and create a fresh, bounded candidate only after the active Release Control task justifies it.
+
+**Next action remains:** continue the existing non-billable MVP-06 recovery-readiness work from current main. Reuse historical backup/restore or UI-test code only after source-level re-review and exact-head acceptance. No paid infrastructure, deployment, production access or real-client data was used. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
