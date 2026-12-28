@@ -136,3 +136,11 @@ This section records the actual failure modes encountered in the current stabili
 ### Status
 
 These controls are documented as a manual recovery procedure. A deterministic automated comparator is still **NOT IMPLEMENTED / NOT VERIFIED**. The previously reported Node 22 path extraction is a single-job observation only; it does not validate Node 24/26 parsing or establish a complete cross-runtime inventory. Do not promote it to a general rule without runtime-specific evidence.
+
+
+### Narrow CI error extraction — owner instruction — 2026-12-28
+
+- For diagnosis, the user needs only the exact failure, its immediate TAP/error context, source location, and the owning test/source code needed to fix it. Do not display, summarize or parse an entire job log as a report.
+- First use job metadata and step summaries to isolate the failed step. Then extract only anchored failure records (for example TAP `not ok` blocks with their `location`, `error`, `code`, and short adjacent context). Exclude unrelated timestamps, successful tests, setup output and repeated log noise. Limit the sample to the smallest number of failures needed to identify the shared cause; expand only if failures differ.
+- The GitHub Actions job-log connector currently exposes a whole-job decoded string rather than a range/step-scoped log endpoint. If that endpoint is unavoidable, process it in-memory and return only the narrow failure snippets; never surface the raw log. Prefer structured test artifacts or check annotations if available.
+- Once the error is isolated, inspect the exact owning test and implementation file, identify the violated contract, and make the smallest approved fix. Do not rerun or read the whole suite unless the fix's acceptance scope requires it. Record the error signature, cause, fix, and exact verification evidence in Release Control.
