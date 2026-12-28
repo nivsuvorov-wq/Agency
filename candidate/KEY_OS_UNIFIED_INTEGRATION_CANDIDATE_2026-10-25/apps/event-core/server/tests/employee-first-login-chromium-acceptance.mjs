@@ -683,6 +683,7 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
   form = page.locator('form[data-catalog-create="properties"]');
   await form.waitFor({ state: 'visible', timeout: 20000 });
+  await form.locator('select[name="projectId"] option[value="' + projectId + '"]').waitFor({ state: 'attached', timeout: 20000 });
   await form.locator('select[name="projectId"]').selectOption(projectId);
   await form.locator('input[name="unitNumber"]').fill(unitNumber);
   await form.locator('input[name="rooms"]').fill('2');
