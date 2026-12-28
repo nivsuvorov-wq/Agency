@@ -1858,3 +1858,18 @@ Do not change D-11: `external_availability` remains the latest external observat
 **FIELD-05 disposition:** developer phone/email display remains approved within the existing catalogue scope for active agents and managers; phone/email search matching remains not approved and global search remains dormant/unmounted. Audit/replay/history retention is unchanged and unresolved.
 
 **Release boundary:** no deployment, staging resource, paid infrastructure, production database or real-client data used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging remains BLOCKED.
+
+
+### TASK-FIELD-01 / FIELD-05 — verified follow-up after exact-head comparison — 2026-12-28
+
+This entry supersedes the earlier exact-head CI diagnosis immediately above where its head/run references differ.
+
+- The privacy implementation was tested at head `3575cc1ccf7ec73ac6ad6a7a6b7462694a72b0a6`, based on `main` `763b6922c32c90a869a14ff354b990f6307dc0d9`. The branch had zero commits behind main.
+- Focused run `52331026790` passed Event Core unit/contracts, guarded PostgreSQL 16 acceptance, Local Admin syntax and focused BFF/UI contracts. Compatibility audit `52331026804`, scoped read/lead-record contracts `52331026878`, and lead operational status slice `52331026790` passed.
+- Broad Source Tree run `52331026822` failed in broad Local Admin/Event Core unit/contract suites and Local Admin PostgreSQL acceptance. Exact failed-identity comparison with baseline run `52329812486` on the same base SHA found zero new and zero cleared failures in all six matching job/runtime groups (Local Admin PostgreSQL and Source Tree, Node 22/24/26). These broad suites remain red and visible; no tests were weakened or waived.
+- Local Admin authentication UI run `52331026880` remained pending with no jobs reported; it was not a pass. No merge was authorized on that intermediate head.
+- A documentation-only RC synchronization commit was then added: `eeb7c5b7d800da7d72fa93c682d7da5ee923c049`. That changed the exact head, so all checks must be re-evaluated on the resulting latest PR head; previous-head checks are evidence for the implementation, not exact-head merge checks.
+- On the new head, workflows have been queued: Source Tree `52331467024`, lead operational status `52331467038`, compatibility audit `52331467047`, lead-record contracts `52331467002`; Local Admin authentication UI `52331466979` is pending. None of these new-head workflows is yet a pass.
+- PR #400 remains open and unmerged. Do not merge until the new exact-head checks complete, the auth UI workflow passes, and no new privacy/task-specific failures appear.
+
+No deployment, staging resource, paid infrastructure, production database or real-client data was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging remains BLOCKED.
