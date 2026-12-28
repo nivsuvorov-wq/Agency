@@ -1,11 +1,11 @@
 # KEY OS — актуальный каталог реализации main
 
-**Inventory snapshot:** 2026-12-25 (counts retained as historical inventory); **feature status reconciled:** 2026-12-28 at source/test main `190c2a60f19d8cdcf3eb6e04f21aec2406270720`.  
+**Snapshot status:** `HISTORICAL / NOT CURRENT`. Inventory snapshot: 2026-12-25. Feature status was last reconciled 2026-12-28 at source/test main `190c2a60f19d8cdcf3eb6e04f21aec2406270720`; current source/test baseline is newer and contains 59 changed paths relative to that SHA, including runtime, tests and CI. Use this file only for path orientation; verify all capability status, wiring and counts against live source and Release Control.  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
 **Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872` — original application-source baseline. **G257 inventory snapshot:** `098bed69bac05ae672cb38603c9106837f25790b`. Relative to that baseline, the G257 snapshot was 192 commits ahead / 0 behind / 42 changed paths: 12 runtime/BFF/UI source paths, 12 test paths and 18 documentation/control paths; no SQL migration, workflow or runtime configuration path changed in that historical comparison. **Test-source baseline:** `098bed69bac05ae672cb38603c9106837f25790b` (historical snapshot). **Repository inventory snapshot:** `c151e9a8661bbc8a24cd621efba2b1a18184443f` (918 tracked files / 253 docs); G257 historical tree counts are 1,039 entries / 919 blobs / 253 docs. **Current source/test main:** `190c2a60f19d8cdcf3eb6e04f21aec2406270720` (PR #359 synthetic ten-agent pilot acceptance merged; current inventory counts were not recomputed in this bounded update).  
 **Статус репозитория:** `PUBLIC`. **Статус продукта:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` — внутренняя система; production acceptance не подтверждён, реальные клиентские данные не разрешены.
 
-> **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
+> **Это исторический указатель путей, а не актуальная карта возможностей.** Перед созданием или изменением модуля проверяйте live source, runtime composition, migrations, tests и Release Control. Указанные ниже статусы не подтверждают текущее состояние после snapshot SHA.
 
 ## 0. Место каталога в единой модели проекта
 
