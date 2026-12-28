@@ -1460,3 +1460,17 @@ The active-schema FK action pass checked current-main migrations 001, 003, 009, 
 **Evidence blobs:** 001 6df653ed637988a958fd6bd32c424352bd6d041a; 003 33825e2a58b0bf981c07738594f48c396a1a7b11; 009 9486a7fd132aa46a8444619d1f8a1755661779a8; 013 1e429c1824527cfc8b37d3070dbee23553e560bb; 020 108b6a9093484faa57f4425def04396ae3b82da6.
 
 **Boundary:** static DDL/source review only. No SQL execution, grant, role change, migration, database probe or deployment was performed. Full application runtime privilege acceptance remains NOT ACCEPTED; the separate readiness-ledger-only PostgreSQL 16 acceptance remains the only approved and passed runtime-role probe.
+
+### AP-01 §15.7 canonical 001–028 trigger inventory cross-check completed (2026-12-28)
+
+The current manifest blob `3f1e2c05e3c48c7d46ab555b1a3d6f1e05b604be` contains 28 ordered migrations (001–028). A repository code search for canonical `CREATE TRIGGER` definitions was cross-checked against those exact manifest filenames. It found ten trigger-bearing manifest migrations: 006, 011, 012, 014, 017, 018, 019, 021, 023 and 028. No other manifest migration appeared as a trigger-definition source in that search.
+
+Classification is now explicit:
+- Active first-slice trigger graph: 006, 014, 017, 019, 023 and 028.
+- Canonical but unmounted/deferred write paths: 011 deals, 012 finance, 018 MFA writes, 021 background-job queue.
+- Migration 027 contains CREATE OR REPLACE FUNCTION replacements for the final credential/challenge trigger bodies attached by 014/019; it is not an additional trigger-attachment migration.
+- The other 18 manifest migrations contain no trigger-definition source in the repository search. Their DDL constraints/defaults remain in the relation/sequence review; this statement is not a claim that those migrations contain no security-relevant constraints.
+
+**Inventory status:** the trigger-bearing migration source list and active/unmounted classification are complete for the 001–028 manifest search. The earlier omission of 017 is corrected. The remaining AP-01 work is not another trigger-name search: it is consolidating the corrected column/write contract, validating view ownership/security mode, sequence ownership and function resolution/default EXECUTE behavior, then preparing an owner-reviewable full-runtime acceptance plan. The only approved runtime-role probe to date remains the readiness-ledger-only PostgreSQL 16 acceptance; do not extend that authorization by inference.
+
+No source SQL, grants, roles, migrations, tests, database state, credentials or infrastructure were changed by this inventory cross-check. Full application runtime privilege acceptance remains NOT ACCEPTED; staging remains blocked; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
