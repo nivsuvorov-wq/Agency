@@ -29,3 +29,14 @@ test('global search resolves assigned lead contact identity through versioned po
   assert.match(repository, /ELSE 'Заявка' END AS title/);
   assert.doesNotMatch(repository, /COALESCE\(NULLIF\(c\.phone,''\), 'Без имени'\)/);
 });
+
+
+test('developer catalogue search does not match phone or email while retaining approved non-contact fields', () => {
+  const developerStart = repository.indexOf("SELECT 'developer',d.id,NULL::uuid,d.name,");
+  const projectStart = repository.indexOf("SELECT 'project',p.id,NULL::uuid,p.name,", developerStart);
+  assert.notEqual(developerStart, -1);
+  assert.notEqual(projectStart, -1);
+  const developerBranch = repository.slice(developerStart, projectStart);
+  assert.match(developerBranch, /d\.name,d\.legal_name,d\.website,d\.description/);
+  assert.doesNotMatch(developerBranch, /d\.(?:phone|email)/);
+});
