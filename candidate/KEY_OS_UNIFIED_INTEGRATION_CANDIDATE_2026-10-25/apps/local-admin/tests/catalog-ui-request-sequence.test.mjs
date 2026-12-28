@@ -27,5 +27,5 @@ test('catalogue requests capture immutable filters and publish only while curren
 
 test('catalogue reads are invalidated when the workspace or search input changes', () => {
   assert.match(appSource, /invalidateCrmWorkspaceReadRequests\(nextView\)/);
-  assert.match(appSource, /crmState\.catalog\.query=event\.target\.value;\s*invalidateCrmWorkspaceReadRequests\(\)/);
+  assert.match(appSource, /crmState\.catalog\.query=event\.target\.value;\s*crmState\.catalog\.offset=0;\s*invalidateCrmWorkspaceReadRequests\(\)/);
 });
