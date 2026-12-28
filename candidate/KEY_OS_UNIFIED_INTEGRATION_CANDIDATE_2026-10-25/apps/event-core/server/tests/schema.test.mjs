@@ -144,3 +144,17 @@ test('contact identity migration backfills canonical points and preserves legacy
   assert.doesNotMatch(migration, /DROP COLUMN[^;]*(?:phone|email)/i);
   assert.doesNotMatch(migration, /DELETE FROM key_contacts|UPDATE key_leads/i);
 });
+
+
+test('first-admin bootstrap audit actor is explicit and non-human', async () => {
+  const migration = await readSql('../sql/029_system_bootstrap_audit_actor.sql');
+  const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
+  assert.ok(manifest.migrations.includes('029_system_bootstrap_audit_actor.sql'));
+  assert.match(migration, /ALTER COLUMN actor_id DROP NOT NULL/i);
+  assert.match(migration, /ADD COLUMN actor_type text NOT NULL DEFAULT 'employee'/i);
+  assert.match(migration, /actor_type = 'employee' AND actor_id IS NOT NULL/i);
+  assert.match(migration, /actor_type = 'system\.bootstrap' AND actor_id IS NULL/i);
+  assert.match(migration, /owner-bootstrap:%/);
+  assert.match(migration, /system bootstrap audit actor is reserved for the first admin/i);
+  assert.match(migration, /actor_type, event_type, entity_type/i);
+});
