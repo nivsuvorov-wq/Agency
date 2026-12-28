@@ -1194,8 +1194,8 @@
       "migration_028_name": "028_contact_identity_review.sql",
       "migration_029_registered": true,
       "migration_029_name": "029_system_bootstrap_audit_actor.sql",
-      "migration_029_postgres16_acceptance": "PENDING_EXACT_PR_HEAD_CI",
-      "first_admin_bootstrap_owner_decision": "OWNER_APPROVED_2026-12-28"
+      "migration_029_postgres16_acceptance": "EVENT_CORE_PG16_PASS_NODE24_NODE26; NODE22_CANCELLED_FAIL_FAST; FULL_RUNTIME_ROLE_PG16_PASS",
+      "first_admin_bootstrap_owner_decision": "OWNER_APPROVED_AND_MERGED"
     },
     "source_state": {
       "employee_auth": "LOGIN_AND_LOGOUT_HTTP_HANDLERS_SOURCE_MOUNTED; SESSION_RESTORE_USES_SESSION_BOUND_CSRF_BOOTSTRAP_AND_AUTHENTICATED_ME_CHECK",
@@ -1439,12 +1439,14 @@
     "product_status": "INTERNAL_PRODUCT_NOT_PRODUCTION_READY"
   },
   "post_2026_12_28_first_admin_bootstrap": {
-    "status": "IMPLEMENTED_ON_FEATURE_BRANCH_PENDING_EXACT_HEAD_ACCEPTANCE",
+    "status": "MERGED_TO_MAIN",
     "owner_decision": "ONE_TIME_LOCAL_OWNER_BOOTSTRAP_CREATES_FIRST_ADMIN; ADMIN_PROVISIONS_AGENTS",
     "bootstrap_source": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/scripts/bootstrap-first-admin.mjs",
     "audit_actor": "system.bootstrap; actor_id=NULL; not a key_users principal",
     "migration": "029_system_bootstrap_audit_actor.sql",
-    "acceptance": "UNIT_AND_DISPOSABLE_POSTGRES_ASSERTIONS_AUTHORED; CI_PENDING",
-    "production": "NOT_AUTHORIZED; NOT_PRODUCTION_READY"
+    "acceptance": "FOCUSED_UNIT_AND_SCHEMA_TESTS_PASS_NODE22_NODE24_NODE26; EVENT_CORE_PG16_PASS_NODE24_NODE26; FULL_RUNTIME_ROLE_PG16_PASS; BROAD_CI_BASELINE_FAILURES_REMAIN",
+    "production": "NOT_AUTHORIZED; NOT_PRODUCTION_READY",
+    "merge_commit": "4baa405a5a7e65d5c75ac0ba95fa4a272abe30bd",
+    "source_code_test_head": "ab0d6b6485313353acf2e74307d05f815f422dd4"
   }
 }
