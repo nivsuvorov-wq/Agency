@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', offset: 0, limit: 50, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], developersLoaded: false, projectsLoaded: false, query: '', status: '', externalAvailability: '', projectId: '', offset: 0, limit: 50, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -769,15 +769,17 @@ async function loadRealEstateCatalog(kind=crmState.catalog.kind,{offset=crmState
   state.loading=true;state.error='';state.selectedId=null;renderCrmWorkspace();
   const isCurrentLoad=()=>state.requestSequence===request.sequence&&state.kind===request.kind&&state.offset===request.offset&&crmState.view===request.workspaceView&&request.workspaceView==='catalog';
   try{
-    if(request.kind==='projects'&&!state.developers.length){
+    if(request.kind==='projects'&&!state.developersLoaded){
       const d=await crmRequest('/api/crm/catalog/developers?limit=100&offset=0');
       if(!isCurrentLoad())return;
       state.developers=Array.isArray(d.items)?d.items:[];
+      state.developersLoaded=true;
     }
-    if(request.kind==='properties'&&!state.projects.length){
+    if(request.kind==='properties'&&!state.projectsLoaded){
       const p=await crmRequest('/api/crm/catalog/projects?limit=100&offset=0');
       if(!isCurrentLoad())return;
       state.projects=Array.isArray(p.items)?p.items:[];
+      state.projectsLoaded=true;
     }
     const params=new URLSearchParams({limit:String(request.limit),offset:String(request.offset)});
     if(request.query)params.set('q',request.query);
