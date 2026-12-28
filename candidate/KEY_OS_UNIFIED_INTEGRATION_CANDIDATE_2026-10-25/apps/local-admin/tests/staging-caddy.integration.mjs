@@ -42,7 +42,7 @@ function request(headers) {
       port: 8080,
       path: '/',
       method: 'GET',
-      headers
+      headers: { host: 'staging-test.trycloudflare.com', ...headers }
     }, response => {
       const chunks = [];
       response.on('data', chunk => chunks.push(chunk));
@@ -80,6 +80,7 @@ try {
       xffValues.push(forwarded.rawHeaders[index + 1]);
     }
   }
+  assert.equal(forwarded.headers.host, 'staging-test.trycloudflare.com', 'public Quick Tunnel Host must pass through Caddy unchanged');
   assert.deepEqual(xffValues, ['198.51.100.42'], 'upstream must receive one canonical CF-derived XFF value');
   for (const name of ['cf-connecting-ip', 'x-real-ip', 'forwarded', 'true-client-ip', 'x-client-ip']) {
     assert.equal(forwarded.headers[name], undefined, name + ' must not reach Local Admin');
