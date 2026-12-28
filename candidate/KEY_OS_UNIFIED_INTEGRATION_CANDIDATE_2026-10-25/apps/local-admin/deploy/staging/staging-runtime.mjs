@@ -3,6 +3,7 @@ import { readFirstSliceRuntimeConfig } from '../../../event-core/server/src/firs
 const EMAIL_PATTERN = /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i;
 const LOOPBACK_EVENT_CORE_URL = 'http://127.0.0.1:8787';
 const TRUSTED_CADDY_CIDR = '127.0.0.1/32';
+const STAGING_DATABASE_NAME = 'keyos_staging';
 
 export function parseAllowedEmails(value) {
   if (typeof value !== 'string' || !value.trim()) throw new TypeError('staging_email_allowlist_required');
@@ -57,7 +58,7 @@ export function buildStagingEnvironments(env, origin) {
   const declaredDatabaseName = required(env, 'KEY_STAGING_DATABASE_NAME');
   if (!['postgres:', 'postgresql:'].includes(database.protocol) ||
       !database.hostname.endsWith('.railway.internal') || !databaseName ||
-      databaseName !== declaredDatabaseName || !/(?:staging|synthetic)/i.test(databaseName) ||
+      databaseName !== declaredDatabaseName || databaseName !== STAGING_DATABASE_NAME ||
       env.PGSSL?.toLowerCase() === 'disable' || env.PGSSLMODE?.toLowerCase() === 'disable' ||
       database.searchParams.get('sslmode')?.toLowerCase() === 'disable') {
     throw new TypeError('staging_database_must_be_named_synthetic_and_use_railway_private_network');

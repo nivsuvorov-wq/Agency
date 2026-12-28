@@ -86,6 +86,10 @@ test('runtime fails closed for non-synthetic data, public database, mismatched s
   assert.throws(() => buildStagingEnvironments(sslModeDisabled, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const dbNameMismatch = validEnv(); dbNameMismatch.KEY_STAGING_DATABASE_NAME = 'keyos_production';
   assert.throws(() => buildStagingEnvironments(dbNameMismatch, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
+  const misleadingStagingName = validEnv();
+  misleadingStagingName.DATABASE_URL = 'postgresql://staging:secret@postgres.railway.internal:5432/keyos_production_staging';
+  misleadingStagingName.KEY_STAGING_DATABASE_NAME = 'keyos_production_staging';
+  assert.throws(() => buildStagingEnvironments(misleadingStagingName, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const staleOrigin = validEnv(); staleOrigin.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN = 'https://old.trycloudflare.com';
   assert.throws(() => buildStagingEnvironments(staleOrigin, origin), /staging_config_mismatch/);
   const missingPolicy = validEnv(); delete missingPolicy.KEY_OS_ARGON2_TIME_COST;
