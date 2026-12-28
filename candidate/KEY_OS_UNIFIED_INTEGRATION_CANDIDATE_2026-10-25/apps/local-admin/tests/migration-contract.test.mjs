@@ -135,3 +135,53 @@ test('Source Tree runs Local Admin unit tests once and keeps PostgreSQL acceptan
   assert.match(postgres, /if: \$\{\{ !cancelled\(\) && steps\.install-local-admin-deps\.outcome == 'success' \}\}/,
     'PostgreSQL acceptance must run after successful install even when the separate baseline unit job fails');
 });
+
+test('Source Tree caches npm package downloads using each job’s exact lockfiles', async () => {
+  const workflow = await fs.readFile(
+    path.resolve(root, '../../../../.github/workflows/key-os-source-tree-ci.yml'),
+    'utf8'
+  );
+  const jobBlock = (name) => {
+    const marker = '\n  ' + name + ':\n';
+    const start = workflow.indexOf(marker);
+    assert.ok(start >= 0, 'missing workflow job: ' + name);
+    const bodyStart = start + marker.length;
+    const next = workflow.slice(bodyStart).search(/\n  [a-z0-9_-]+:\n/);
+    return workflow.slice(bodyStart, next < 0 ? workflow.length : bodyStart + next);
+  };
+  const expected = {
+    baseline: [
+      'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package-lock.json',
+      'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/package-lock.json',
+      'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json'
+    ],
+    'local-admin-postgres16': [
+      'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package-lock.json'
+    ],
+    'event-core-postgres16': [
+      'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json'
+    ],
+    'event-core-runtime-role-postgres16': [
+      'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json'
+    ],
+    'event-core-full-runtime-role-postgres16': [
+      'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json'
+    ],
+    'session-resolver-spike': [
+      'spikes/postgres-session-resolver/package-lock.json'
+    ],
+    'argon2id-native-runtime': [
+      'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json'
+    ]
+  };
+  for (const [name, lockfiles] of Object.entries(expected)) {
+    const block = jobBlock(name);
+    assert.match(block, /cache: npm/, name + ' must cache npm package downloads');
+    assert.match(block, /cache-dependency-path: \|/, name + ' must key the cache from explicit lockfiles');
+    for (const lockfile of lockfiles) {
+      assert.ok(block.includes(lockfile), name + ' cache key must include ' + lockfile);
+    }
+  }
+  assert.doesNotMatch(jobBlock('failure-report-validation'), /cache: npm/,
+    'jobs that do not install npm packages should not create an unused npm cache');
+});
