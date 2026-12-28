@@ -1,0 +1,18 @@
+# The staging image is a runtime artifact, not a development/test workspace.
+.git
+**/.git
+**/node_modules
+**/.env
+**/.env.*
+**/tests
+**/test
+**/docs
+**/evidence
+**/scripts
+**/data
+**/coverage
+**/.cache
+**/test-results
+**/playwright-report
+**/*.md
+**/compose*.yml
