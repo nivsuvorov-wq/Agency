@@ -202,8 +202,8 @@ Requirements: Node.js 22+ and PostgreSQL 16+ for Event Core. This candidate is
    `npm install`, then `node --env-file=.env src/server.mjs`. Open
    `http://127.0.0.1:4173`. Event Core auth mode is enabled only when both
    `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set.
-8. Bootstrap the first manager only after migrations and Event Core are ready:
-   `node --env-file=.env scripts/bootstrap-first-manager.mjs`.
+8. Bootstrap the first administrator only after the reviewed migrations and Event Core are ready:
+   `node --env-file=.env scripts/bootstrap-first-admin.mjs`.
    This is local-only: `KEY_OS_BOOTSTRAP_ENV=local`, unset/`development`/`test`
    `NODE_ENV`, a loopback PostgreSQL host, and a database name explicitly marked
    `dev`, `test` or `local` are required. The connected database must match the
