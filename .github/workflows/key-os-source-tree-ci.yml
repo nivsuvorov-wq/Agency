@@ -68,6 +68,34 @@ jobs:
           test "$(grep -Ec '@sha256:[a-f0-9]{64}' "$CANDIDATE_ROOT/Dockerfile.staging")" -eq 4
           ! grep -Eq '^FROM[[:space:]]+[^[:space:]@]+([[:space:]]|$)' "$CANDIDATE_ROOT/Dockerfile.staging"
           docker build --pull --file "$CANDIDATE_ROOT/Dockerfile.staging" --tag key-os-protected-staging:ci "$CANDIDATE_ROOT"
+      - name: Verify protected staging image runs non-root and excludes development assets
+        if: matrix.node-version == '22.23.4'
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint node key-os-protected-staging:ci -e '
+            const fs = require("node:fs");
+            if (process.getuid() === 0) throw new Error("staging image must not run as root");
+            const required = [
+              "/app/apps/local-admin/src/server.mjs",
+              "/app/apps/local-admin/public/index.html",
+              "/app/apps/local-admin/deploy/staging/entrypoint.mjs",
+              "/app/apps/local-admin/deploy/staging/Caddyfile",
+              "/app/apps/event-core/server/src/server.mjs",
+              "/app/apps/event-core/server/sql/migrations.manifest.json"
+            ];
+            const forbidden = [
+              "/app/apps/local-admin/tests",
+              "/app/apps/local-admin/scripts",
+              "/app/apps/local-admin/docs",
+              "/app/apps/local-admin/evidence",
+              "/app/apps/local-admin/data",
+              "/app/apps/event-core/server/tests",
+              "/app/apps/event-core/server/scripts",
+              "/app/apps/event-core/server/docs"
+            ];
+            for (const path of required) if (!fs.existsSync(path)) throw new Error("missing runtime asset: " + path);
+            for (const path of forbidden) if (fs.existsSync(path)) throw new Error("development asset leaked into image: " + path);
+          '
       - name: Verify pinned cloudflared email allowlist flag
         if: matrix.node-version == '22.23.4'
         run: docker run --rm --entrypoint cloudflared key-os-protected-staging:ci tunnel --help | grep -q -- '--allowed-mail'
