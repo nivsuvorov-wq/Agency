@@ -21,7 +21,9 @@ ALTER TABLE key_audit_events
 CREATE OR REPLACE FUNCTION key_user_credentials_audit()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $
 DECLARE
   event_name text;
   audit_actor_id uuid;
