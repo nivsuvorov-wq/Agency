@@ -131,7 +131,7 @@ async function grantRuntime(client) {
 
 async function assertAcl(client) {
   const identity = await client.query(
-    'SELECT current_database() db,current_user role_name,r.rolsuper,r.rolcreatedb,r.rolcreaterole,r.rolinherit,' +
+    'SELECT current_database() db,current_user role_name,r.rolsuper,r.rolcreatedb,r.rolcreaterole,r.rolinherit,r.rolbypassrls,r.rolreplication,r.rolcanlogin,' +
     'has_database_privilege(current_user,current_database(),\'CREATE\') db_create,' +
     'has_schema_privilege(current_user,\'public\',\'USAGE\') schema_usage,' +
     'has_schema_privilege(current_user,\'public\',\'CREATE\') schema_create,' +
@@ -143,7 +143,7 @@ async function assertAcl(client) {
   );
   const row = identity.rows[0];
   if (!row || row.db !== databaseName || row.role_name !== runtimeRole ||
-      row.rolsuper || row.rolcreatedb || row.rolcreaterole || !row.rolinherit ||
+      row.rolsuper || row.rolcreatedb || row.rolcreaterole || row.rolbypassrls || row.rolreplication || !row.rolcanlogin || !row.rolinherit ||
       row.db_create || !row.schema_usage || row.schema_create || row.membership ||
       row.owns_relation || row.owns_schema || row.owns_database) {
     throw new Error('Runtime identity/ownership boundary failed: ' + JSON.stringify(row));
@@ -353,6 +353,7 @@ async function main() {
     await expectDenied(runtime,'runtime cannot truncate audit','TRUNCATE TABLE public.key_audit_events');
     await expectDenied(runtime,'runtime cannot set audit sequence','SELECT setval(\'public.key_audit_events_id_seq\',1,false)');
     await expectDenied(runtime,'runtime cannot assume migration role','SET ROLE keyos_migrator_acceptance');
+    await expectDenied(runtime,'runtime cannot create roles','CREATE ROLE keyos_runtime_escalation_probe');
     await expectDenied(runtime,'runtime cannot create public table','CREATE TABLE public.runtime_acl_escape(id integer)');
 
     const ledger=await runtime.query('SELECT version,filename,checksum_sha256 FROM public.key_schema_migrations ORDER BY version');
