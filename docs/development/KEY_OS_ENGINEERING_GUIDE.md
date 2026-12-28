@@ -40,6 +40,21 @@ Serial execution is the default. Parallelize read-only retrieval/analysis when i
 
 Select checks from a change-impact map derived from package, import, API, schema and test ownership. Reuse existing caches and deterministic sharding only where they reduce measured feedback time; do not add duplicate CI tooling. Start diagnosis with run/job/step summaries. Extract only failing test identities, source location, assertion/error, relevant stack and runtime. Compare with the latest valid baseline for the same workflow, job and runtime. Classify as new, pre-existing, resolved, infrastructure/transient or unclassified. Read full logs only to resolve a specific unanswered question; reuse completed diagnostics for the same run/SHA. After two unsuccessful diagnostic iterations, stop speculative edits and establish root cause.
 
+## Incremental CI debt management — owner-approved — 2026-12-28
+
+The goal is to keep feedback fast while preserving regression detection. A complete historical CI-debt inventory is not a prerequisite for continuing approved MVP development.
+
+1. Keep a compact baseline ledger of already-observed failures with exact run/SHA, workflow/job/suite/runtime, failure identity where available, classification confidence, and last verified status. Unknown details remain unknown; do not fabricate missing identities or paths.
+2. On each change, select checks using the existing impact map. Run required L0/L1 checks and relevant L2 checks; compare only the affected suites/runtimes to their latest valid baseline. Do not run every broad historical suite after every small change.
+3. For each failed check, retrieve only the failure details needed to distinguish a new regression from a known failure. Prefer annotations and structured test reports. Respect the separate hard prohibition on whole-job log retrieval; do not use full-log download as a shortcut.
+4. Classify each observed failure as new regression, known unchanged, resolved, infrastructure/transient, or unclassified. New regressions and confirmed defects in approved MVP journeys are fixed immediately. Known unchanged failures do not trigger repeated diagnosis or block unrelated work unless they violate an active acceptance gate.
+5. Reopen a known failure when the owning code or contract changes, a new failure signature appears, it blocks an MVP-critical journey, or a planned stage/release gate calls for it. Otherwise retain it in the ledger for the next relevant checkpoint.
+6. Schedule broad regression at integration and release gates, not reflexively after every small PR. Before internal pilot, execute the complete applicable acceptance/regression set and disposition every critical/high-severity failure.
+7. Never delete, skip, weaken, hide or waive a test merely to obtain a green CI result. A baseline match explains persistence; it does not convert a failed job into a pass.
+8. Measure feedback time and rework where evidence is available. If selective testing misses a regression, update the impact map and selection rules rather than reverting automatically to running every suite on every change.
+
+Decision rule: fix now if a failure is new or affects an approved MVP/security/data-integrity contract; defer investigation if it is demonstrably unchanged, unrelated to the current change and not an active gate; mark unverified if evidence is insufficient.
+
 ## Deterministic CI baseline comparison
 
 A CI comparison is valid only when both sides are independently identified and fully observed. Never pair jobs by array position, guessed numeric job IDs, display-name fragments, or runtime inferred from a different job.
@@ -81,7 +96,7 @@ A slice is complete only when its user-facing outcome and applicable exact-SHA e
 
 The Release Control defines the single ordered project stage and active task. Apply this stage model without creating a second backlog:
 
-1. **Engineering stabilization (current priority when Release Control says so):** establish exact-SHA, workflow/job/suite/runtime baseline evidence; identify owning test files; classify failures; validate the deterministic comparator; fix only confirmed defects in approved MVP journeys. Never weaken or remove tests to make CI green.
+1. **Engineering stabilization (incremental, not a pre-development audit):** maintain a compact known-failure baseline from evidence already available; do not require exhaustive historical per-test/per-runtime inventory before continuing approved MVP work. For each change, run the checks selected by its impact and compare only the affected workflow/job/suite/runtime against its latest valid baseline. Investigate newly appearing failures and regressions immediately; do not repeatedly re-investigate unchanged known failures. Reopen an old failure when its owning code/contract changes, it blocks an MVP acceptance gate, or a scheduled release checkpoint requires it. Never weaken or remove tests to make CI green.
 2. **CRM core acceptance:** verify the approved auth/onboarding, role/access, lead lifecycle, task/D-07, property/D-11 and manager contracts as complete vertical journeys through the mounted UI, API/BFF, domain, persistence and audit boundary. Do not treat this gate as permission to expand scope.
 3. **Ten-agent integration:** test concurrent use, ownership isolation, conflicting updates, retries/idempotency, session expiry and data integrity with synthetic/disposable data.
 4. **Pilot/operational readiness:** verify security/configuration, monitoring, recovery evidence and operator procedures. State recovery limits precisely; logical backup/restore in one disposable container is not independent disaster recovery. Paid infrastructure, staging, deployment and provider/network probes require their existing separate explicit approval.
