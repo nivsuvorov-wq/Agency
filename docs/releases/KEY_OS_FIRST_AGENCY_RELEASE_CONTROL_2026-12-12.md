@@ -1034,3 +1034,75 @@ Column-level SELECT is also required for columns read in WHERE/JOIN predicates, 
 
 **Next action:** close items 1–4 above from static source and manifest evidence, then produce a reviewable least-privilege contract for owner approval. Do not execute grants or privilege probes until the target is an approved disposable PostgreSQL 16 instance and the exact runtime credential is supplied through the approved secret path.
 
+### AP-01 §15.7 runtime query/DDL dependency reconciliation — active server and trigger closure (2026-12-28)
+
+**Status: STATIC INVENTORY ADVANCED / OWNER REVIEW STILL REQUIRED.** This pass reconciles the first-slice inventory with the actual server.mjs import graph, resolves the two Buyer Matching wildcard tables against migrations 024/025, and traces active trigger dependencies. No role, credential, grant, migration, database or infrastructure was changed.
+
+**Authoritative active composition**
+
+server.mjs SHA afff8d5f8c428a98d81355433bc9bf180688f7d2 constructs exactly one PostgreSQL pool from DATABASE_URL and mounts:
+- external lead ingress via repository.mjs and contact-identity intake;
+- employee login, first-login password change, logout, provisioning and deactivation via the employee-auth/credential runtimes;
+- first-slice CRM via first-slice-crm-runtime.mjs;
+- hourly expired login-bucket cleanup;
+- read-only migration readiness.
+Voice transcription does not use this PostgreSQL pool. The mounted MFA handler is deliberately deferred and returns mfa_deferred; it does not initialize or write MFA state. Background-job workers, workflow orchestration, finance/deal modules and other source-present repositories are not imported by this active server composition and must not be silently added to this grant scope.
+
+The first-slice CRM composition imports the lead, task, contact, CRM, assignment, manual-ingress, employee-directory, real-estate catalogue, Buyer Matching and contact-identity review repositories. The auth composition imports the credential reader, login rate limiter, session store and first-login repository. Provisioning/deactivation are separately mounted from the credential runtime. The migration-readiness handler is read-only.
+
+**Resolved wildcard relations**
+
+Migration 024 defines the complete current schema for both wildcard relations; migration 025 adds two columns to the requirement relation.
+
+- key_buyer_requirements currently has 22 columns: id, lead_id, property_type, city, districts, budget_min, budget_max, rooms_min, rooms_max, area_min_sqm, area_max_sqm, payment_methods, mortgage_preferred, desired_move_in, notes, status, created_by, updated_by, created_at, updated_at, property_type_explicit, criterion_importance.
+- key_buyer_shortlist_items currently has 10 columns: id, requirement_id, property_id, status, position, note, created_by, updated_by, created_at, updated_at.
+
+The repository intentionally uses SELECT * and RETURNING * for reads, row-locking and result projection on these two relations. Requirement writes are dynamically assembled from the fixed REQUIREMENT_FIELDS allowlist (16 user-controlled fields), with lead_id, created_by, updated_by added on insert and updated_by, updated_at on update. Shortlist writes use the fixed status, position, note allowlist plus creator/updater metadata. Until the code is changed to explicit projections, the narrow and reviewable interim privilege option is table-level SELECT on only these two named relations, with INSERT/UPDATE grants restricted to the actual write columns. This is a proposed exception for owner review, not an authorization to grant it. It is not a reason to grant SELECT on every table in the schema.
+
+**Catalogue dynamic SQL closure**
+
+The catalogue repository's table names and column lists are selected only from the fixed SPECS map:
+- key_developers: explicit projection id,name,legal_name,website,phone,email,description,status,created_by,updated_by,created_at,updated_at,version.
+- key_projects: explicit projection id,developer_id,name,city,address,description,website,status,created_by,updated_by,created_at,updated_at,version.
+- key_properties: explicit projection id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_by,updated_by,created_at,updated_at,version.
+
+Dynamic INSERT/UPDATE columns are derived from the corresponding fixed per-kind field allowlists after validation; they are not arbitrary caller-supplied SQL identifiers. Catalogue list filters additionally read key_projects.name, key_projects.city, key_developers.status, key_projects.status and key_properties.external_availability. Parent validation uses SELECT on the developer/project IDs and statuses. Property history and audit inserts are separate writes. These fixed projections allow a column-level candidate contract for catalogue relations; they do not justify broad schema SELECT.
+
+**Active trigger and implicit database dependency map**
+
+The manifest migrations show three bigserial columns across the full 001–028 schema:
+- key_lead_events.id from migration 001;
+- key_audit_events.id from migration 005;
+- key_background_job_attempts.id from migration 021.
+
+Only key_audit_events is written by the active first-slice server path and its active table-trigger functions. Therefore key_audit_events_id_seq is the only sequence currently evidenced as required by this active runtime scope. The other two sequences belong to source-present legacy/background-job tables not written by the mounted server composition; do not grant them to this runtime unless that composition changes. The active INSERT paths rely on the audit table's default-generated ID; the eventual contract must include the minimum required sequence privilege (candidate: USAGE, not UPDATE/SELECT by assumption) and prove it on PostgreSQL 16.
+
+Relevant active trigger behavior from migrations 006, 014, 019, 023 and 028:
+- key_audit_events: rejects UPDATE, DELETE and TRUNCATE; no cross-table SQL in the trigger function.
+- key_user_credentials and key_user_activation_tokens: enforce immutable/monotonic credential and one-time-token transitions; audit triggers INSERT into key_audit_events.
+- key_user_auth_challenges: enforces append-only/monotonic challenge transitions; audit trigger INSERTs into key_audit_events.
+- key_property_history: rejects UPDATE, DELETE and TRUNCATE.
+- key_catalog_commands: permits only the defined one-time completion transition; rejects DELETE and TRUNCATE.
+- key_contact_identity_review_cases: transition guard reads key_contact_merge_events, key_contacts, key_contact_identity_roots and key_contact_identity_review_candidates.
+- key_contact_merge_events: insert guard reads key_users, key_contact_identity_review_cases, key_contact_identity_review_candidates, key_contact_identity_roots, key_contacts and prior key_contact_merge_events; append-audit trigger INSERTs into key_audit_events; immutable-history triggers reject UPDATE/DELETE/TRUNCATE.
+- key_contacts: merge-cycle and pointer-transition guards read key_contacts and key_contact_merge_events.
+
+These trigger-side reads/writes are part of the effective runtime query graph even though they are not issued by JavaScript repository SQL. The listed PL/pgSQL functions are not declared SECURITY DEFINER; no SECURITY DEFINER, explicit GRANT/REVOKE, or ALTER DEFAULT PRIVILEGES statement was found in the reviewed canonical migrations. Do not assume trigger behavior proves the runtime role's effective rights: verify function execution, invoker semantics, relation privileges and protected-history denials on the approved PostgreSQL 16 target. Migration 018 MFA triggers are not in the active write path because the mounted MFA handler is deferred. Migration 021 background-job triggers are likewise outside the active server composition.
+
+**Defaults, extension and built-in function scope**
+
+Migration 001 installs pgcrypto; UUID defaults across the schema use gen_random_uuid(). Active server operations also invoke PostgreSQL built-ins such as pg_advisory_xact_lock and hashtextextended, and the readiness path uses to_regclass. No application-owned function is called directly from the reviewed JavaScript query text. The actual PostgreSQL 16 target must still confirm function resolution/schema and effective EXECUTE privileges, extension ownership, and the behavior of defaults under the runtime identity. Do not issue speculative grants on public functions or extension objects.
+
+**Candidate least-privilege implications (not a grant script)**
+
+1. Preserve the existing relation/column inventory, but add trigger-side dependencies above; trigger-internal INSERT into key_audit_events and SELECTs from contact-identity relations are mandatory parts of the path.
+2. Keep table-level SELECT, if needed, confined to key_buyer_requirements and key_buyer_shortlist_items while wildcards remain. Use explicit column privileges for other relations wherever feasible.
+3. Candidate sequence privilege is USAGE on public.key_audit_events_id_seq only. Validate whether any additional sequence is actually reached by an active route before including it.
+4. Keep MFA writes, background-job queue writes, legacy lead-event writes and workflow/finance/deal permissions out of this runtime contract unless the active server composition is explicitly expanded.
+5. The readiness prerequisite remains a separate read-only SELECT on public.key_schema_migrations(version, filename, checksum_sha256); it is not permission to read the entire migration ledger table or alter it.
+6. Build a route-to-query matrix for the remaining active modules and enumerate all predicate/join/order/RETURNING columns, including helper queries and trigger internals. Then review each proposed privilege against a positive operation and a negative denial probe.
+
+**Disposition:** the wildcard schemas and active server boundary are now reconciled; the active sequence candidate and trigger-side relation dependencies are identified. The full route/query-to-column matrix and exact PostgreSQL effective-privilege evidence are still incomplete. AP-01 §15.7 remains **MISSING / NOT ACCEPTED**. No GRANT/REVOKE SQL is authorized. /ready stays fail-closed; staging remains blocked; Railway 7844 egress/cost and no-resource/no-billable boundaries remain unchanged.
+
+**Next action:** complete the route-to-query matrix for the active modules, review all column privileges including WHERE/JOIN/ORDER/RETURNING and trigger-internal access, then prepare a least-privilege contract for explicit owner approval. Only after approval and provision of an approved disposable PostgreSQL 16 target plus exact runtime credential may positive/negative probes run.
+
