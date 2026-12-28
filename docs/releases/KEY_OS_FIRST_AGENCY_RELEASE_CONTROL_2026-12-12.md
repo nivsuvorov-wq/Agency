@@ -1474,3 +1474,31 @@ Classification is now explicit:
 **Inventory status:** the trigger-bearing migration source list and active/unmounted classification are complete for the 001–028 manifest search. The earlier omission of 017 is corrected. The remaining AP-01 work is not another trigger-name search: it is consolidating the corrected column/write contract, validating view ownership/security mode, sequence ownership and function resolution/default EXECUTE behavior, then preparing an owner-reviewable full-runtime acceptance plan. The only approved runtime-role probe to date remains the readiness-ledger-only PostgreSQL 16 acceptance; do not extend that authorization by inference.
 
 No source SQL, grants, roles, migrations, tests, database state, credentials or infrastructure were changed by this inventory cross-check. Full application runtime privilege acceptance remains NOT ACCEPTED; staging remains blocked; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+### AP-01 §15.7 sequence, UUID-default and view-security source inventory (2026-12-28)
+
+**Sequence inventory from canonical migrations**
+- Migration 001 creates `key_lead_events.id BIGSERIAL`, producing `key_lead_events_id_seq`; no active first-slice route writes `key_lead_events`.
+- Migration 005 creates `key_audit_events.id BIGSERIAL`, producing `key_audit_events_id_seq`; active auth, CRM and contact-identity audit paths insert into this table. This is the only sequence currently evidenced as required by the mounted first-slice runtime. Candidate minimum: USAGE only, with no SELECT/UPDATE.
+- Migration 021 creates `key_background_job_attempts.id BIGSERIAL`, producing `key_background_job_attempts_id_seq`; the background queue/worker is not composed and remains excluded.
+- Other reviewed active UUID-keyed relations use `DEFAULT gen_random_uuid()`; migration 001 installs pgcrypto. No active repository calls nextval/currval/setval directly.
+
+**View inventory**
+- Migration 028 creates `key_contact_identity_roots` and `key_contact_identity_point_values` as ordinary views. Neither definition specifies `security_invoker=true`; PostgreSQL's default view security therefore uses the view owner's privileges for underlying relations. The runtime still needs SELECT on the two view objects and direct SELECT on base tables that its repositories/triggers query independently.
+- Expected view owner is the migration identity that applies migration 028, not the HTTP runtime identity. This is a deployment invariant to verify in the target catalog; source text alone does not establish actual ownership or reloptions.
+
+**Function/extension boundary**
+- No application-defined SQL function is called directly by active JavaScript query text. The active runtime uses PostgreSQL built-ins/catalog functions and UUID defaults; trigger functions are invoked by their attached triggers.
+- The active trigger functions are not declared SECURITY DEFINER. Trigger execution uses the invoking statement's effective role for their internal relation access; their direct audit INSERT and contact-identity cross-table SELECT dependencies are included in the active query graph.
+- Migration 001 installs pgcrypto. Do not add blanket EXECUTE grants. The PostgreSQL 16 probe must confirm resolution/EXECUTE for UUID defaults, advisory-lock and other built-in calls under the runtime role, and confirm the runtime can fire triggers without receiving unnecessary direct function EXECUTE privileges.
+- No canonical SQL grant/revoke/default-privilege statements were found in the reviewed active migration sources. Effective `pg_default_acl`, function ACLs, view owners/options, sequence ownership and relation ACLs remain target-catalog facts and must be inspected rather than inferred.
+
+**Required target-catalog assertions (not yet run for the full runtime role)**
+1. `key_audit_events_id_seq` is owned by the audit ID column; runtime has USAGE and lacks SELECT/UPDATE; `nextval` through an actual audit INSERT succeeds.
+2. Runtime cannot call `setval` or otherwise mutate the sequence.
+3. `key_lead_events_id_seq` and `key_background_job_attempts_id_seq` are not granted to runtime.
+4. Both identity views are owned by the migration/schema-owner identity, have no security-invoker reloption, and expose only the intended projection; runtime has SELECT on views but no implicit schema/object ownership.
+5. The migration role owns schema objects; runtime owns none, is not a member of the migration role, and receives no inherited/default broad rights.
+6. Triggered credential/challenge/catalogue/contact-merge operations succeed or fail according to the candidate column contract, including trigger-side audit and contact-identity reads.
+
+**Disposition:** the static sequence/default/view inventory is recorded. Exact target ownership, effective function/default ACLs and the full runtime trigger path remain unverified. This does not expand the owner's completed authorization, which covered only the isolated readiness-ledger SELECT probe. No new database probe, grant, role change, migration, credential or infrastructure action was performed. Full application runtime ACL acceptance remains NOT ACCEPTED; staging remains blocked; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
