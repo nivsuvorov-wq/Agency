@@ -117,6 +117,7 @@ jobs:
           trap 'docker rm --force key-os-caddy-header-test >/dev/null 2>&1 || true' EXIT
           node "$CANDIDATE_ROOT/apps/local-admin/tests/staging-caddy.integration.mjs"
       - name: Verify normalized release archive and source tree
+        if: matrix.node-version == '22.23.4'
         shell: bash
         run: |
           set -euo pipefail
@@ -240,7 +241,7 @@ jobs:
 
       - name: Verify byte-reproducible archive from committed source
         id: rebuild_archive
-        if: always() && !cancelled()
+        if: matrix.node-version == '22.23.4' && always() && !cancelled()
         shell: bash
         run: |
           set -euo pipefail
@@ -252,7 +253,7 @@ jobs:
           unzip -tq "$RUNNER_TEMP/rebuilt-normalized.zip"
           sha256sum "$RUNNER_TEMP/rebuilt-normalized.zip" | tee "$RUNNER_TEMP/rebuilt-normalized.zip.sha256"
       - name: Upload exact source snapshot
-        if: always() && !cancelled() && steps.rebuild_archive.outcome == 'success'
+        if: matrix.node-version == '22.23.4' && always() && !cancelled() && steps.rebuild_archive.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: key-os-candidate-source-${{ github.sha }}-node-${{ matrix.node-version }}

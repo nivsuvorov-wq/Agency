@@ -215,3 +215,31 @@ test('Source Tree reuses the Event Core server dependency install and retries on
   assert.match(serverSuite, /if \[\[ "\$\{\{ steps\.install-event-core-server-deps\.outcome \}\}" != "success" \]\]; then[\s\S]*?npm ci --ignore-scripts --no-audit --no-fund[\s\S]*?fi/,
     'the full suite must retry dependency installation only if the primary install failed');
 });
+
+test('Source Tree runs source archive integrity and snapshot publication once on the canonical Node runtime', async () => {
+  const workflow = await fs.readFile(
+    path.resolve(root, '../../../../.github/workflows/key-os-source-tree-ci.yml'),
+    'utf8'
+  );
+  const baselineStart = workflow.indexOf('\n  baseline:\n');
+  const localAdminStart = workflow.indexOf('\n  local-admin-postgres16:\n', baselineStart + 1);
+  assert.ok(baselineStart >= 0 && localAdminStart > baselineStart,
+    'Source Tree baseline job must exist');
+  const baseline = workflow.slice(baselineStart, localAdminStart);
+  const integrityStart = baseline.indexOf('- name: Verify normalized release archive and source tree');
+  const integrityEnd = baseline.indexOf('- name: Local Admin unit and contract tests', integrityStart);
+  assert.ok(integrityStart >= 0 && integrityEnd > integrityStart,
+    'normalized release/source integrity step must exist');
+  assert.match(baseline.slice(integrityStart, integrityEnd), /if: matrix\.node-version == '22\.23\.4'/,
+    'runtime-independent source integrity checks run once on the canonical Node runtime');
+  const archiveStart = baseline.indexOf('- name: Verify byte-reproducible archive from committed source');
+  const archiveEnd = baseline.indexOf('- name: Upload exact source snapshot', archiveStart);
+  assert.ok(archiveStart >= 0 && archiveEnd > archiveStart,
+    'reproducible source archive step must exist');
+  assert.match(baseline.slice(archiveStart, archiveEnd), /if: matrix\.node-version == '22\.23\.4' && always\(\) && !cancelled\(\)/,
+    'reproducible archive build runs once on the canonical Node runtime');
+  const uploadStart = archiveEnd;
+  const uploadEnd = baseline.indexOf('\n', baseline.indexOf('retention-days: 30', uploadStart));
+  assert.match(baseline.slice(uploadStart, uploadEnd), /if: matrix\.node-version == '22\.23\.4' && always\(\) && !cancelled\(\) && steps\.rebuild_archive\.outcome == 'success'/,
+    'only the canonical archive is published as the exact source snapshot');
+});
