@@ -644,7 +644,7 @@ function renderCrmWorkspace() {
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
       const open = task.status === 'open';
-      return '<article class="crm-task"><div><strong>' + esc(task.title) + '</strong><small>' + esc(task.status) + ' · ' + esc(task.priority || 'normal') +
+      return '<article class="crm-task"><div><strong>' + esc(crmTaskTypeLabels[task.task_type] || 'Задача') + '</strong><small>' + esc(task.status) + ' · ' + esc(task.priority || 'normal') +
         '</small><time>' + esc(fmtDate(task.due_at, true)) + '</time></div>' +
         (open ? '<div class="crm-task-actions"><button type="button" class="outline-button" data-crm-task-status="completed" data-task-id="' + esc(task.id) + '">Выполнено</button>' +
           '<button type="button" class="text-button" data-crm-task-status="cancelled" data-task-id="' + esc(task.id) + '">Отменить</button></div>' : '') +
