@@ -75,3 +75,23 @@ Use existing scripts and workflows before adding tools. GitHub connector operati
 No production/shared DB, production migration/deployment, real client data, paid resources, secret exposure, branch deletion or history rewriting without the exact authorization recorded in Release Control. Fail closed on uncertain access or integrity. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 A slice is complete only when its user-facing outcome and applicable exact-SHA evidence are present. Report what changed, checks actually run, what remains unverified, blockers and one next action.
+
+
+## Product delivery stages and acceptance
+
+The Release Control defines the single ordered project stage and active task. Apply this stage model without creating a second backlog:
+
+1. **Engineering stabilization (current priority when Release Control says so):** establish exact-SHA, workflow/job/suite/runtime baseline evidence; identify owning test files; classify failures; validate the deterministic comparator; fix only confirmed defects in approved MVP journeys. Never weaken or remove tests to make CI green.
+2. **CRM core acceptance:** verify the approved auth/onboarding, role/access, lead lifecycle, task/D-07, property/D-11 and manager contracts as complete vertical journeys through the mounted UI, API/BFF, domain, persistence and audit boundary. Do not treat this gate as permission to expand scope.
+3. **Ten-agent integration:** test concurrent use, ownership isolation, conflicting updates, retries/idempotency, session expiry and data integrity with synthetic/disposable data.
+4. **Pilot/operational readiness:** verify security/configuration, monitoring, recovery evidence and operator procedures. State recovery limits precisely; logical backup/restore in one disposable container is not independent disaster recovery. Paid infrastructure, staging, deployment and provider/network probes require their existing separate explicit approval.
+5. **Controlled internal pilot:** proceed only after applicable gates pass, critical/high-severity blockers are closed or explicitly dispositioned, and exact-SHA evidence is recorded.
+
+A stage advances on evidence, not task count. Pending, skipped, stale, inaccessible or incomplete checks are unverified, not passing. Distinguish the required MVP acceptance set from historical tests for deferred modules; deferred tests may not be silently deleted, weakened or waived. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until release evidence supports a formal status change.
+
+## Tool reliability and owner reporting
+
+- Treat GitHub connector/tool failures, incomplete or truncated responses, CI failures and application defects as separate classes. Do not attribute ChatGPT UI errors to CI without evidence or claim access to internal ChatGPT telemetry.
+- Prefer compact run/job/step summaries and focused failing-step excerpts. Record exact run/job/SHA provenance; reuse completed diagnostics for an unchanged run/SHA. Do not repeat a failed tool request blindly or download full logs without a specific unanswered question.
+- Wait for relevant asynchronous checks to finish; pending is never pass. Continue diagnosis and the authorized queue after results arrive rather than sending progress-only messages.
+- Report at meaningful milestones, blockers and owner-decision points. Include changes made, exact-SHA checks actually verified, unresolved/unverified items, autonomous decisions and one next action. Do not claim a test, merge, deployment or release state that the tool evidence does not establish.
