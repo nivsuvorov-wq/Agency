@@ -9,7 +9,7 @@
 ## Authority
 
 - Release Control: sole work order, active item, acceptance gates, blockers, owner delegations and release status.
-- Implementation Catalog + current source: implementation paths and runtime wiring.
+- Implementation Catalog: path/capability orientation only. Its latest reconciliation SHA must equal the current source/test baseline before relying on capability status; otherwise verify live source, composition, tests and acceptance directly.
 - Architecture/decision/contract documents: domain behavior, only at their explicit approval status.
 - Engineering Guide: execution method and verification.
 - Working Agreement + Product Guardrails: owner authority, business and safety boundaries.
