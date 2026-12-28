@@ -1,6 +1,6 @@
 # Карта документации KEY / Agency
 
-> Начало рабочего сеанса: [Project State](PROJECT_STATE.md) → текущий пункт [Release Control](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Остальные материалы читать по необходимости, а не все подряд.
+> Начало рабочего сеанса: оперативная сводка и единственный активный пункт [Release Control](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). [Project State](PROJECT_STATE.md) читать только при необходимости дополнительного контекста. Остальные материалы — по задаче, не все подряд.
 
 **Тип документа:** curated navigation, не полный список всех файлов в `docs/`. Состав репозитория и snapshot counts см. в [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md). Статус функций — в Implementation Catalog; порядок работы — только в Release Control.
 
