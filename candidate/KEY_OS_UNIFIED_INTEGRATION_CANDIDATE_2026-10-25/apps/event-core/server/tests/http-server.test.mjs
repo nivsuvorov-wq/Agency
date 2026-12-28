@@ -408,3 +408,36 @@ test('actual HTTP server dispatches bounded JSON admin employee deactivation by 
   assert.equal(oversized.status, 413);
   assert.equal(received.length, 1);
 });
+
+
+test('readiness endpoint fails closed unless the injected dependency check succeeds', async (t) => {
+  let ready = true;
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    readinessHandler: async () => ready
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+
+  const available = await fetch(base + '/ready');
+  assert.equal(available.status, 200);
+  assert.deepEqual(await available.json(), { ok: true });
+
+  ready = false;
+  const unavailable = await fetch(base + '/ready');
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), { ok: false });
+});
+
+test('readiness endpoint fails closed when no dependency check is configured', async (t) => {
+  const { server } = createTestServer();
+  const base = await listen(server);
+  t.after(() => close(server));
+  const response = await fetch(base + '/ready');
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false });
+});
