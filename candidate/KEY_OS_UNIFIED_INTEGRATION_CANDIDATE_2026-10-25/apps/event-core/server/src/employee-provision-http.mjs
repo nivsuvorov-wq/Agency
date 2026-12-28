@@ -14,10 +14,10 @@ const USERNAME = /^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/;
 const TEMPORARY_PASSWORD = /^[A-Za-z0-9_-]{43}$/;
 
 export function employeeProvisionRateLimitSubject(purpose, userId) {
-  if (!UUID.test(userId || '') || !['provision', 'temporary_password_reissue'].includes(purpose)) {
+  if (!UUID.test(userId || '') || !['provision', 'temporary_password_reissue', 'deactivation'].includes(purpose)) {
     throw new TypeError('invalid_employee_provision_rate_limit_subject');
   }
-  const action = purpose === 'temporary_password_reissue' ? 'reissue' : 'provision';
+  const action = purpose === 'temporary_password_reissue' ? 'reissue' : (purpose === 'deactivation' ? 'deactivate' : 'provision');
   return 'employee-' + action + '-' + userId.replaceAll('-', '');
 }
 
