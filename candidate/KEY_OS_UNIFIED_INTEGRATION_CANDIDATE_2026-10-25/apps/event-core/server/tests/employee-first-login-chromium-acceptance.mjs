@@ -787,6 +787,11 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   assert.equal(developer.rows[0].status, 'active');
   const developerId = developer.rows[0].id;
 
+  // The POST response can resolve before its async UI refresh has committed the new row.
+  // Force a fresh developer-list read and wait for the persisted row before opening projects.
+  await page.locator('[data-catalog-kind="developers"]').click();
+  await page.locator('[data-catalog-record="' + developerId + '"]').waitFor({ state: 'visible', timeout: 20000 });
+
   await page.locator('[data-catalog-kind="projects"]').click();
   await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
   form = page.locator('form[data-catalog-create="projects"]');
@@ -813,6 +818,10 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   assert.equal(project.rows[0].created_by, managerId);
   assert.equal(project.rows[0].status, 'active');
   const projectId = project.rows[0].id;
+
+  // Wait for the project POST's follow-up list refresh before navigating to properties.
+  await page.locator('[data-catalog-kind="projects"]').click();
+  await page.locator('[data-catalog-record="' + projectId + '"]').waitFor({ state: 'visible', timeout: 20000 });
 
   await page.locator('[data-catalog-kind="properties"]').click();
   await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
