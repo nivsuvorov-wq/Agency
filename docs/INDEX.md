@@ -11,7 +11,7 @@
 - **Source Manifest** — машиночитаемое зеркало Catalog, без собственной очереди.
 - **End-to-end Architecture Audit** — сквозные архитектурные связи и provenance, reference only.
 - **Acceptance Matrix** — критерии и фактический статус проверок; подготовлено не значит выполнено.
-- **Repository Cleanup Inventory** — состав репозитория, PR/ветки и provenance snapshot.
+- **Archived Repository Cleanup Inventory** — dated repository/branch/PR provenance snapshot; not live state or an active work queue.
 - **Project Context Passport / Product Guardrails / Decision Register** — бизнес-контекст, продуктовые ограничения и owner decisions; применять с учётом дат и статусов конкретных решений.
 
 ## Единственная точка управления
@@ -42,7 +42,7 @@
 - [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) — единственная человекочитаемая карта текущего source/wiring state.
 - [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — машинное зеркало Catalog, не отдельный источник решений.
 
-Пофайловая классификация в Repository Cleanup Inventory — датированный snapshot, а не live-счётчик. Проверяй текущую ветку и точные ссылки перед использованием количества или статуса файлов. Draft/reference не становятся canonical без owner approval.
+Пофайловая классификация сохранена в [архивном Repository Cleanup Inventory](audits/archive/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md). Это датированный snapshot, а не live-счётчик. Проверяй текущую ветку и точные ссылки перед использованием количества или статуса файлов. Draft/reference не становятся canonical без owner approval.
 
 ## Инженерный процесс
 
@@ -53,11 +53,11 @@
 ## Текущие технические evidence-материалы
 
 
-- [CRM route × role × action matrix](security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md) — историческая статическая карта методов, ролей и named actions; текущие gaps и состояние main сверять с Release Control и Implementation Catalog.
+- [CRM route × role × action matrix](security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md) — historical static matrix; current authorization must be verified against approved policy, current source and Release Control.
 - [D-05 minimum action-permission policy](security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md) — owner-approved capabilities, role/resource scope and explicit deny-by-default boundaries.
 - [Authorization negative-test inventory](security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md) — существующие положительные/отрицательные проверки; тесты без запуска не считаются пройденными.
 - [Local Admin ↔ Event Core route contract matrix](audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md) — specialist static route snapshot; current PR dispositions and implementation status are governed by Release Control.
-- [AP-01 migration registry proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — provenance; актуальную последовательность и deferred status сверять с Release Control и PR #204.
+- [AP-01 migration registry proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — historical provenance; current migration order and deferred status are governed only by Release Control and current source.
 - [Migration runner contract](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — safety reference; active migration manifest and acceptance harness status must be refreshed from Release Control and current source before use.
 - [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — статические находки по calendar migration candidate.
 - [Contact Identity MVP Policy](architecture/KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md) — candidate-branch proposal, NOT OWNER-APPROVED; only Issue #33 invariants are approved. Do not treat normalization, review or merge/unmerge details as canonical policy.
@@ -71,9 +71,9 @@ PR/branch snapshots in older documents are historical. Use live GitHub state and
 
 ## Repository stabilization evidence
 
-- [Repository cleanup inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — классификация файлов, PR и подтверждённых дубликатов.
-- [Git branch inventory](audits/GIT_BRANCH_INVENTORY_2026-12-14.md) — branch refs, связи с PR и SHA snapshot.
-- [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — ветки без текущей связи с открытыми PR; уникальные изменения и решения по сохранению.
+- [Repository cleanup inventory](audits/archive/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — archived 2026-12-25 repository/PR/branch/file-provenance snapshot; counts and refs are not current.
+- [Git branch inventory](audits/archive/GIT_BRANCH_INVENTORY_2026-12-14.md) — archived branch-ref/PR/SHA snapshot; refresh live GitHub before any branch action.
+- [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — historical branch/provenance review; refresh live refs and PRs before relying on its dispositions.
 - [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — historical PR #1–#168 inventory; original summary counts remain a snapshot. PR dispositions after this dated snapshot must be read from live GitHub and the current Release Control; do not rely on the old PR range or counts.
 
 ## Устаревшие управляющие документы и исторические snapshots
