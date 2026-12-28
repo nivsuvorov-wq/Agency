@@ -111,6 +111,20 @@ The canonical operational procedure is `docs/development/KEY_OS_ENGINEERING_GUID
 
 This addendum resolves any conflicting parallel-test, branch-count or CI-diagnosis wording in supporting documents. If the guide and this Release Control appear inconsistent, stop and reconcile this file before proceeding.
 
+**Owner reaffirmation and execution enforcement — 2026-12-28**
+
+The owner explicitly reaffirmed approval of the optimization standard in this session. This is an execution instruction, not a request for another process proposal. Effective immediately, the integrator must apply the following preflight and closeout controls on every active item:
+
+1. **Before any branch/PR action:** read the single active Release Control item; capture the live `main` SHA; inspect relevant open PRs and recently merged/closed candidates; compare changed paths and purpose; reuse the active candidate when scope matches. Do not create a branch until this overlap check is complete. A duplicate or already-merged outcome is a process defect to prevent, not routine cleanup.
+2. **Before implementation:** write a compact task packet in the active work context (outcome, acceptance criteria, contracts, owned paths, dependencies and L0/L1/L2 checks). Do not create a separate plan document. Parallelize only independent work with disjoint write ownership and isolated test resources.
+3. **During CI:** select checks from the change-impact map; run independent eligible checks concurrently; wait for required jobs; diagnose only relevant failures using summaries and exact baseline identities. Do not repeat unchanged failures or download full logs without a concrete unresolved new failure.
+4. **Before merge:** review the complete diff against the current base and exact head SHA; verify all applicable checks on that exact head; confirm no overlap, hidden scope, weakened tests or unresolved security/privacy/data-integrity issue. Use the existing delegated merge authority only when every criterion is met.
+5. **After integration:** update this Release Control with exact commit/run evidence and the next action. Record lead time, first-pass acceptance, rework, queue/execution/feedback/diagnosis time, reruns, escaped defects and cost for the next three completed slices; mark unavailable measurements as unavailable.
+6. **Continuous improvement:** do not claim a speedup from intuition. Change one evidenced bottleneck at a time and retain it only when repeatable before/after evidence shows lower elapsed time or cost without reduced assurance.
+
+The canonical Engineering Guide already contains the detailed implementation procedure and is not to be duplicated or replaced. The integrator is accountable for following it; documenting a rule without applying it does not satisfy this standard. This reaffirmation does not authorize Railway resources, paid actions, deployment, production access, manual Actions reruns, branch deletion or history rewriting.
+
+
 ### 7. Quality and release invariants
 
 No optimization overrides exact-SHA review, fail-closed authorization, independent repository/resource scope, privacy minimization, immutable audit requirements, disposable-database boundaries, or the existing restrictions on production access, migrations, deployment, Actions reruns and history/branch deletion. A slice is complete only when its user-facing outcome and applicable evidence are both present.
