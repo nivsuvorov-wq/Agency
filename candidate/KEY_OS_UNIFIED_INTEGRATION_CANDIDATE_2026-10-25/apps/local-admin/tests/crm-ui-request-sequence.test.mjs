@@ -741,3 +741,23 @@ test('catalogue paging and filters reset or move offset without bypassing reques
   assert.match(change, /data-catalog-project/);
   assert.match(change, /loadRealEstateCatalog\(crmState\.catalog\.kind,0\)/);
 });
+
+
+test('agent task UI uses only structured task type labels and never renders free-text titles', () => {
+  const relationsStart = appSource.indexOf('function renderLeadRelationsPanel(');
+  const relationsEnd = appSource.indexOf('\\nfunction renderLeadStatusPanel', relationsStart);
+  assert.notEqual(relationsStart, -1);
+  assert.notEqual(relationsEnd, -1);
+  const relations = appSource.slice(relationsStart, relationsEnd);
+  assert.match(relations, /crmTaskTypeLabels\\[task\\.task_type\\]/);
+  assert.doesNotMatch(relations, /task\\.title/);
+
+  const taskListStart = appSource.indexOf('crmState.tasks.map(task => {');
+  const taskListEnd = appSource.indexOf('const workloadState = crmState.workload', taskListStart);
+  assert.notEqual(taskListStart, -1);
+  assert.notEqual(taskListEnd, -1);
+  const taskList = appSource.slice(taskListStart, taskListEnd);
+  assert.match(taskList, /crmTaskTypeLabels\\[task\\.task_type\\]/);
+  assert.doesNotMatch(taskList, /task\\.title/);
+  assert.match(appSource, /follow_up: 'Последующее действие'/);
+});
