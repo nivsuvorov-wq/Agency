@@ -250,3 +250,14 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 Preserve the existing D-07 row predicate exactly: task assignee OR current owner of the linked lead. This is a field-minimization decision only; it does not grant managers task summaries or change record scope. Persisted task titles and the task-creation input contract remain unchanged. No migration is required.
 
 **Implementation candidate:** PR #398 updates the Event Core task and lead-relations projections, Local Admin CRM rendering, and focused regression tests. The candidate removes title selection from agent task list/detail and status mutation SQL, and omits the title key from lead-relations JSON. PR #398 has no observed exact-head workflow run/status yet; implementation is not runtime-accepted. Until merge, this decision is approved but the main-branch implementation is pending.
+
+
+## FIELD-05 — developer business-contact visibility and search boundary — owner decision 2026-12-28
+
+**Owner decision: APPROVED.** Developer phone and email are shared business contact fields. They may be displayed in real-estate property/developer detail to all active agents and managers within the existing catalogue read scope. This approval is limited to developer business contacts; it does not extend to client personal contacts or other private fields.
+
+**Searchability: NOT APPROVED.** Global search must not match developer records by phone or email. Even when the values are omitted from the result, matching creates a record-existence side channel. The generic global-search repository and route remain dormant/unmounted. Before any future activation, remove developer phone/email from match predicates and add negative tests proving that these values cannot discover records.
+
+**Current implementation disposition:** the active catalogue projection already returns developer phone/email to active agent and manager principals, and the property detail UI displays non-null returned fields. This is now owner-approved within the existing scope; no access expansion or code change is required for display.
+
+**Not covered by this decision:** developer update audit JSON, catalogue replay snapshots and property history may retain phone/email. This decision does not authorize new readers or settle retention, archival or deletion. Preserve the existing stores pending separate data-governance review; do not purge or redact data on the basis of FIELD-05.
