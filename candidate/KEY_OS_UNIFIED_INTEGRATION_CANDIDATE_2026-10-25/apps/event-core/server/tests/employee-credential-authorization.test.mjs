@@ -58,3 +58,17 @@ test('missing or malformed actor is denied without calling the host authorizer',
 test('policy construction requires the canonical action authorizer', () => {
   assert.throws(() => createEmployeeCredentialAuthorizationPolicies(), /employee_action_authorizer_required/);
 });
+
+
+test('employee deactivation repository policy is admin-only and rejects other roles before host authorization', async () => {
+  const calls = [];
+  const policies = createEmployeeCredentialAuthorizationPolicies({
+    authorizeAction: async (_principal, action) => { calls.push(action); return true; }
+  });
+  assert.equal(await policies.authorizeDeactivateEmployee({ actor: admin }), true);
+  assert.equal(calls, ['auth.employee.deactivate'].join(',') === calls.join(',') ? calls.length === 1 : false);
+  for (const actor of [agent, manager, operations]) {
+    assert.equal(await policies.authorizeDeactivateEmployee({ actor }), false);
+  }
+  assert.equal(calls.length, 1);
+});
