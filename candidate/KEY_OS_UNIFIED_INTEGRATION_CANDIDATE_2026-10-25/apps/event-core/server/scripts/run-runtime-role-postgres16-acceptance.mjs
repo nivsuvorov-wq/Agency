@@ -132,12 +132,12 @@ async function grantRuntime(client) {
 async function assertAcl(client) {
   const identity = await client.query(
     'SELECT current_database() db,current_user role_name,r.rolsuper,r.rolcreatedb,r.rolcreaterole,r.rolinherit,' +
-    'has_database_privilege(current_user,current_database(),\\'CREATE\\') db_create,' +
-    'has_schema_privilege(current_user,\\'public\\',\\'USAGE\\') schema_usage,' +
-    'has_schema_privilege(current_user,\\'public\\',\\'CREATE\\') schema_create,' +
+    'has_database_privilege(current_user,current_database(),\'CREATE\') db_create,' +
+    'has_schema_privilege(current_user,\'public\',\'USAGE\') schema_usage,' +
+    'has_schema_privilege(current_user,\'public\',\'CREATE\') schema_create,' +
     'EXISTS(SELECT 1 FROM pg_auth_members WHERE member=(current_user::regrole)::oid) membership,' +
-    'EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=\\'public\\' AND c.relowner=(current_user::regrole)::oid) owns_relation,' +
-    '(SELECT nspowner=(current_user::regrole)::oid FROM pg_namespace WHERE nspname=\\'public\\') owns_schema,' +
+    'EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=\'public\' AND c.relowner=(current_user::regrole)::oid) owns_relation,' +
+    '(SELECT nspowner=(current_user::regrole)::oid FROM pg_namespace WHERE nspname=\'public\') owns_schema,' +
     '(SELECT datdba=(current_user::regrole)::oid FROM pg_database WHERE datname=current_database()) owns_database ' +
     'FROM pg_roles r WHERE r.rolname=current_user'
   );
@@ -151,8 +151,8 @@ async function assertAcl(client) {
 
   const views = await client.query(
     'SELECT c.relname,c.relowner::regrole::text owner,c.reloptions FROM pg_class c ' +
-    'JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=\\'public\\' ' +
-    'AND c.relname IN (\\'key_contact_identity_roots\\',\\'key_contact_identity_point_values\\') ORDER BY c.relname'
+    'JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=\'public\' ' +
+    'AND c.relname IN (\'key_contact_identity_roots\',\'key_contact_identity_point_values\') ORDER BY c.relname'
   );
   if (views.rowCount !== 2 || views.rows.some(v => v.owner !== migrationRole ||
       (v.reloptions || []).some(x => x === 'security_invoker=true'))) {
@@ -160,11 +160,11 @@ async function assertAcl(client) {
   }
 
   const seq = await client.query(
-    'SELECT has_sequence_privilege(current_user,\\'public.key_audit_events_id_seq\\',\\'USAGE\\') audit_usage,' +
-    'has_sequence_privilege(current_user,\\'public.key_audit_events_id_seq\\',\\'SELECT\\') audit_select,' +
-    'has_sequence_privilege(current_user,\\'public.key_audit_events_id_seq\\',\\'UPDATE\\') audit_update,' +
-    'has_sequence_privilege(current_user,\\'public.key_lead_events_id_seq\\',\\'USAGE\\') legacy_usage,' +
-    'has_sequence_privilege(current_user,\\'public.key_background_job_attempts_id_seq\\',\\'USAGE\\') queue_usage'
+    'SELECT has_sequence_privilege(current_user,\'public.key_audit_events_id_seq\',\'USAGE\') audit_usage,' +
+    'has_sequence_privilege(current_user,\'public.key_audit_events_id_seq\',\'SELECT\') audit_select,' +
+    'has_sequence_privilege(current_user,\'public.key_audit_events_id_seq\',\'UPDATE\') audit_update,' +
+    'has_sequence_privilege(current_user,\'public.key_lead_events_id_seq\',\'USAGE\') legacy_usage,' +
+    'has_sequence_privilege(current_user,\'public.key_background_job_attempts_id_seq\',\'USAGE\') queue_usage'
   );
   const s = seq.rows[0];
   if (!s.audit_usage || s.audit_select || s.audit_update || s.legacy_usage || s.queue_usage) {
@@ -172,11 +172,11 @@ async function assertAcl(client) {
   }
 
   const tables = await client.query(
-    'SELECT c.relname,has_table_privilege(current_user,c.oid,\\'SELECT\\') s,' +
-    'has_table_privilege(current_user,c.oid,\\'INSERT\\') i,has_table_privilege(current_user,c.oid,\\'UPDATE\\') u,' +
-    'has_table_privilege(current_user,c.oid,\\'DELETE\\') d,has_table_privilege(current_user,c.oid,\\'TRUNCATE\\') t ' +
+    'SELECT c.relname,has_table_privilege(current_user,c.oid,\'SELECT\') s,' +
+    'has_table_privilege(current_user,c.oid,\'INSERT\') i,has_table_privilege(current_user,c.oid,\'UPDATE\') u,' +
+    'has_table_privilege(current_user,c.oid,\'DELETE\') d,has_table_privilege(current_user,c.oid,\'TRUNCATE\') t ' +
     'FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace ' +
-    'WHERE n.nspname=\\'public\\' AND c.relkind IN (\\'r\\',\\'p\\') ORDER BY c.relname'
+    'WHERE n.nspname=\'public\' AND c.relkind IN (\'r\',\'p\') ORDER BY c.relname'
   );
   const unexpected = tables.rows.filter(t => t.s || t.i || t.u || t.t ||
     (t.d && t.relname !== 'key_login_rate_limit_buckets'));
@@ -184,8 +184,8 @@ async function assertAcl(client) {
 
   for (const [table, allowed] of Object.entries(SELECT)) {
     const result = await client.query(
-      'SELECT column_name,has_column_privilege(current_user,format(\\'%I.%I\\',\\'public\\',$1),column_name,\\'SELECT\\') allowed ' +
-      'FROM information_schema.columns WHERE table_schema=\\'public\\' AND table_name=$1',
+      'SELECT column_name,has_column_privilege(current_user,format(\'%I.%I\',\'public\',$1),column_name,\'SELECT\') allowed ' +
+      'FROM information_schema.columns WHERE table_schema=\'public\' AND table_name=$1',
       [table]
     );
     const expected = new Set(allowed);
@@ -195,8 +195,8 @@ async function assertAcl(client) {
   for (const [map, kind] of [[INSERT,'INSERT'],[UPDATE,'UPDATE']]) {
     for (const [table, allowed] of Object.entries(map)) {
       const result = await client.query(
-        'SELECT column_name,has_column_privilege(current_user,format(\\'%I.%I\\',\\'public\\',$1),column_name,\\'' + kind + '\\') allowed ' +
-        'FROM information_schema.columns WHERE table_schema=\\'public\\' AND table_name=$1',
+        'SELECT column_name,has_column_privilege(current_user,format(\'%I.%I\',\'public\',$1),column_name,\'' + kind + '\') allowed ' +
+        'FROM information_schema.columns WHERE table_schema=\'public\' AND table_name=$1',
         [table]
       );
       const expected = new Set(allowed);
@@ -207,13 +207,13 @@ async function assertAcl(client) {
 
   const directExec = await client.query(
     'SELECT p.oid::regprocedure::text routine FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
-    'CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault(\\'f\\',p.proowner))) acl ' +
-    'WHERE n.nspname=\\'public\\' AND acl.grantee=(current_user::regrole)::oid AND acl.privilege_type=\\'EXECUTE\\''
+    'CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault(\'f\',p.proowner))) acl ' +
+    'WHERE n.nspname=\'public\' AND acl.grantee=(current_user::regrole)::oid AND acl.privilege_type=\'EXECUTE\''
   );
   if (directExec.rowCount) throw new Error('Unexpected direct function EXECUTE: ' + JSON.stringify(directExec.rows));
   const definer = await client.query(
     'SELECT p.oid::regprocedure::text routine FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
-    'WHERE n.nspname=\\'public\\' AND p.prosecdef=true'
+    'WHERE n.nspname=\'public\' AND p.prosecdef=true'
   );
   if (definer.rowCount) throw new Error('SECURITY DEFINER routines found: ' + JSON.stringify(definer.rows));
 
@@ -228,20 +228,20 @@ async function expectDenied(client, label, sql) {
 
 async function buyerMatchingRuntime(owner, pool) {
   const actor = randomUUID(), contact = (await owner.query(
-    'INSERT INTO key_contacts(name,phone,email) VALUES(\\'Runtime Buyer\\',\\'+7 999 111-22-33\\',$1) RETURNING id',
+    'INSERT INTO key_contacts(name,phone,email) VALUES(\'Runtime Buyer\',\'+7 999 111-22-33\',$1) RETURNING id',
     ['runtime-buyer-' + randomUUID() + '@example.test']
   )).rows[0].id;
   const lead = randomUUID();
-  await owner.query('INSERT INTO key_users(id,email,display_name,role) VALUES($1,$2,\\'Runtime Buyer Manager\\',\\'manager\\')',
+  await owner.query('INSERT INTO key_users(id,email,display_name,role) VALUES($1,$2,\'Runtime Buyer Manager\',\'manager\')',
     [actor,'runtime-buyer-manager-' + actor + '@example.test']);
   await owner.query(
-    'INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type) VALUES($1,$2,\\'runtime-buyer\\',$3,now(),\\'purchase\\')',
+    'INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type) VALUES($1,$2,\'runtime-buyer\',$3,now(),\'purchase\')',
     [lead,contact,randomUUID()]
   );
   const developer=randomUUID(), project=randomUUID(), property=randomUUID();
-  await owner.query('INSERT INTO key_developers(id,name,status,created_by,updated_by) VALUES($1,\\'Runtime Buyer Developer\\',\\'active\\',$2,$2)',[developer,actor]);
-  await owner.query('INSERT INTO key_projects(id,developer_id,name,city,status,created_by,updated_by) VALUES($1,$2,\\'Runtime Buyer Project\\',\\'Воронеж\\',\\'active\\',$3,$3)',[project,developer,actor]);
-  await owner.query('INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,created_by,updated_by) VALUES($1,$2,\\'RUNTIME-42\\',2,58.5,7500000,\\'RUB\\',\\'available\\',\\'developer\\',\\'runtime-test\\',now(),$3,$3)',[property,project,actor]);
+  await owner.query('INSERT INTO key_developers(id,name,status,created_by,updated_by) VALUES($1,\'Runtime Buyer Developer\',\'active\',$2,$2)',[developer,actor]);
+  await owner.query('INSERT INTO key_projects(id,developer_id,name,city,status,created_by,updated_by) VALUES($1,$2,\'Runtime Buyer Project\',\'Воронеж\',\'active\',$3,$3)',[project,developer,actor]);
+  await owner.query('INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,created_by,updated_by) VALUES($1,$2,\'RUNTIME-42\',2,58.5,7500000,\'RUB\',\'available\',\'developer\',\'runtime-test\',now(),$3,$3)',[property,project,actor]);
   const repo=createBuyerMatchingRepository(pool), principal={userId:actor,role:'manager',active:true};
   const saved=await repo.save(principal,lead,{city:'Воронеж',budgetMin:5000000,budgetMax:9000000,roomsMin:2,propertyTypeExplicit:true,criterionImportance:{city:'required',budget:'preferred'},requestId:randomUUID()});
   if(!saved?.requirement?.id) throw new Error('Buyer Matching requirement save failed');
@@ -258,13 +258,13 @@ async function buyerMatchingRuntime(owner, pool) {
 
 async function contactIdentityRuntime(owner,pool) {
   const manager=randomUUID();
-  await owner.query('INSERT INTO key_users(id,email,display_name,role) VALUES($1,$2,\\'Runtime Identity Manager\\',\\'manager\\')',[manager,'runtime-identity-'+manager+'@example.test']);
-  const source=(await owner.query('INSERT INTO key_contacts(name,phone,email) VALUES(\\'Runtime Source\\',\\'+7 900 000-11-11\\',$1) RETURNING id',['source-'+manager+'@example.test'])).rows[0].id;
-  const target=(await owner.query('INSERT INTO key_contacts(name,phone,email) VALUES(\\'Runtime Target\\',\\'+7 900 000-22-22\\',$1) RETURNING id',['target-'+manager+'@example.test'])).rows[0].id;
+  await owner.query('INSERT INTO key_users(id,email,display_name,role) VALUES($1,$2,\'Runtime Identity Manager\',\'manager\')',[manager,'runtime-identity-'+manager+'@example.test']);
+  const source=(await owner.query('INSERT INTO key_contacts(name,phone,email) VALUES(\'Runtime Source\',\'+7 900 000-11-11\',$1) RETURNING id',['source-'+manager+'@example.test'])).rows[0].id;
+  const target=(await owner.query('INSERT INTO key_contacts(name,phone,email) VALUES(\'Runtime Target\',\'+7 900 000-22-22\',$1) RETURNING id',['target-'+manager+'@example.test'])).rows[0].id;
   const lead=randomUUID();
-  await owner.query('INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at) VALUES($1,$2,\\'runtime-identity\\',$3,now())',[lead,source,randomUUID()]);
+  await owner.query('INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at) VALUES($1,$2,\'runtime-identity\',$3,now())',[lead,source,randomUUID()]);
   const review=(await owner.query('INSERT INTO key_contact_identity_review_cases(lead_id,provisional_contact_id,match_summary) VALUES($1,$2,$3::jsonb) RETURNING id',[lead,source,JSON.stringify({reason:'synthetic acceptance'})])).rows[0].id;
-  await owner.query('INSERT INTO key_contact_identity_review_candidates(review_case_id,candidate_contact_id,matched_kinds) VALUES($1,$2,ARRAY[\\'name\\']::text[])',[review,target]);
+  await owner.query('INSERT INTO key_contact_identity_review_candidates(review_case_id,candidate_contact_id,matched_kinds) VALUES($1,$2,ARRAY[\'name\']::text[])',[review,target]);
   const repo=createContactIdentityReviewRepository(pool);
   const principal={userId:manager,role:'manager',active:true,authMethod:'server-session',sessionIdHash:'a'.repeat(64)};
   const cases=await repo.listOpenCases(principal,{limit:10});
@@ -325,7 +325,7 @@ async function main() {
     await expectDenied(runtime,'runtime cannot mutate property history','DELETE FROM public.key_property_history WHERE false');
     await expectDenied(runtime,'runtime cannot mutate merge history','UPDATE public.key_contact_merge_events SET action=action WHERE false');
     await expectDenied(runtime,'runtime cannot truncate audit','TRUNCATE TABLE public.key_audit_events');
-    await expectDenied(runtime,'runtime cannot set audit sequence','SELECT setval(\\'public.key_audit_events_id_seq\\',1,false)');
+    await expectDenied(runtime,'runtime cannot set audit sequence','SELECT setval(\'public.key_audit_events_id_seq\',1,false)');
     await expectDenied(runtime,'runtime cannot assume migration role','SET ROLE keyos_migrator_acceptance');
     await expectDenied(runtime,'runtime cannot create public table','CREATE TABLE public.runtime_acl_escape(id integer)');
 
