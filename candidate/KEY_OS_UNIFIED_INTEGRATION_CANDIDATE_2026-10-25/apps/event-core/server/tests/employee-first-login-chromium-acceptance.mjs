@@ -617,9 +617,12 @@ async function assertAgentInteractionFollowupBrowser(client, managerPage, agentP
   await form.locator('textarea[name="notes"]').fill(notes);
   await form.locator('input[name="dueAt"]').fill(dueLocal);
   await form.locator('input[name="taskTitle"]').fill(taskTitle);
+  const initialTaskCount = await agentPage.locator('.crm-task').count();
   await form.locator('button[type="submit"]').click();
-  const taskCard = agentPage.locator('.crm-task').filter({ hasText: 'Последующее действие' });
-  await taskCard.waitFor({ state: 'visible', timeout: 20000 });
+  await agentPage.locator('#toastRegion .toast.success')
+    .filter({ hasText: 'Взаимодействие и следующая задача сохранены атомарно.' })
+    .waitFor({ state: 'visible', timeout: 20000 });
+  await agentPage.waitForFunction(count => document.querySelectorAll('.crm-task').length > count, initialTaskCount, { timeout: 20000 });
   const interaction = await client.query(`SELECT id, channel, direction, outcome, notes, actor_id
     FROM key_interactions WHERE lead_id=$1::uuid AND actor_id=$2::uuid AND outcome=$3`, [leadId, agentId, outcome]);
   assert.equal(interaction.rowCount, 1, 'agent interaction is recorded once');
