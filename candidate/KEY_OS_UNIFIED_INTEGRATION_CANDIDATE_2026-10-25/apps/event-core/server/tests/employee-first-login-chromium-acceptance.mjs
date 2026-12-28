@@ -1175,6 +1175,69 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
       'reissued temporary password must again require first-login password change'
     );
 
+    const postReissuePassword = randomBytes(32).toString('base64url');
+    await reissuedPage.locator('#firstLoginPassword').fill(postReissuePassword);
+    await reissuedPage.locator('#firstLoginPasswordConfirm').fill(postReissuePassword);
+    await reissuedPage.locator('#firstLoginSubmit').click();
+    await reissuedPage.locator('#loginForm').waitFor({ state: 'visible', timeout: 20000 });
+    await reissuedPage.locator('#authUsername').fill(username);
+    await reissuedPage.locator('#authPassword').fill(postReissuePassword);
+    await reissuedPage.locator('#loginSubmit').click();
+    await reissuedPage.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+    assert.equal(
+      (await reissuedContext.cookies(baseUrl)).some(cookie => cookie.name === '__Host-key_os_session'),
+      true,
+      'employee must hold an active session immediately before admin offboarding'
+    );
+
+    const deactivation = await adminPage.evaluate(async employeeId => {
+      const csrfToken = window.KEYOS_AUTH?.getCsrfToken?.();
+      const response = await fetch('/api/auth/employees/' + employeeId + '/deactivate', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: {
+          'content-type': 'application/json',
+          'x-csrf-token': csrfToken || ''
+        },
+        body: '{}'
+      });
+      return { status: response.status, body: await response.json() };
+    }, employeeId);
+    assert.equal(deactivation.status, 200, 'admin offboarding route must succeed through Local Admin BFF');
+    assert.equal(deactivation.body.deactivated, true);
+    assert.equal(deactivation.body.revokedSessions, 1);
+    assert.ok(deactivation.body.revokedTokens >= 1);
+    assert.equal(deactivation.body.revokedFirstLoginChallenges, 0,
+      'the prior first-login challenge was consumed when the employee set the second permanent password');
+    const offboardedUser = await client.query('SELECT active FROM key_users WHERE id=$1', [employeeId]);
+    assert.equal(offboardedUser.rows[0].active, false);
+    const offboardedSessions = await client.query(
+      `SELECT count(*) FILTER (WHERE revoked_at IS NULL)::int AS active,
+              count(*) FILTER (WHERE revoked_at IS NOT NULL)::int AS revoked
+       FROM key_sessions WHERE user_id=$1`,
+      [employeeId]
+    );
+    assert.deepEqual(offboardedSessions.rows[0], { active: 0, revoked: 2 });
+    const offboardedTokens = await client.query(
+      `SELECT count(*) FILTER (WHERE consumed_at IS NULL AND revoked_at IS NULL)::int AS active
+       FROM key_user_activation_tokens WHERE user_id=$1`,
+      [employeeId]
+    );
+    assert.equal(offboardedTokens.rows[0].active, 0);
+    const offboardingAudit = await client.query(
+      `SELECT count(*)::int AS count FROM key_audit_events
+       WHERE actor_id=$1 AND entity_id=$2 AND event_type='auth.employee.deactivated'`,
+      [adminId, employeeId]
+    );
+    assert.equal(offboardingAudit.rows[0].count, 1);
+    const protectedAfterOffboarding = await reissuedPage.evaluate(async () =>
+      (await fetch('/api/crm/me', { credentials: 'same-origin', cache: 'no-store' })).status
+    );
+    assert.equal(protectedAfterOffboarding, 401,
+      'employee session must be rejected immediately after administrator offboarding');
+    console.log('PASS: admin employee deactivation through Local Admin BFF → Event Core → PostgreSQL; session/token revocation, audit and immediate protected-route denial');
+
     const audit = await client.query(
       'SELECT to_jsonb(e)::text AS payload FROM key_audit_events AS e WHERE entity_id=$1 OR actor_id=$1',
       [employeeId]
