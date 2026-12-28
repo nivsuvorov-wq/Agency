@@ -209,3 +209,14 @@ test('contact identity collision review is a manager-only named action', async (
   assert.equal(await authorize(manager, 'contact.identity.review.agency'), true);
   assert.equal(await authorize(agent, 'contact.identity.review.agency'), false);
 });
+
+
+test('employee deactivation is an explicit admin-only named action', () => {
+  for (const role of ['agent', 'manager', 'admin', 'operations']) {
+    assert.equal(
+      hasPermission({ userId, role, active: true }, 'auth.employee.deactivate', KEY_OS_FIRST_SLICE_ACTION_POLICY),
+      role === 'admin',
+      role
+    );
+  }
+});
