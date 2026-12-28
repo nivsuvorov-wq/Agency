@@ -3,8 +3,8 @@ import { Pool } from 'pg';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout, stderr } from 'node:process';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
-import { bootstrapFirstAdmin } from '../src/first-manager-bootstrap.mjs';
-import { validateFirstAdminBootstrapDatabaseIdentity, validateFirstAdminBootstrapTarget } from '../src/first-manager-bootstrap-policy.mjs';
+import { bootstrapFirstAdmin } from '../src/first-admin-bootstrap.mjs';
+import { validateFirstAdminBootstrapDatabaseIdentity, validateFirstAdminBootstrapTarget } from '../src/first-admin-bootstrap-policy.mjs';
 
 function required(name) {
   const value = process.env[name];
