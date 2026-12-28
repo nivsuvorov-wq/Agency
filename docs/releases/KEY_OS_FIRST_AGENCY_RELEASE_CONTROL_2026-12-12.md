@@ -1744,3 +1744,15 @@ Public platform evidence:
 **Interpretation:** general outbound UDP support makes a protocol-level block less likely, but neither the employee response nor generic docs prove that a service in this workspace can complete the actual Cloudflare Tunnel connection to port 7844. A service-specific egress/network-flow check and real cloudflared handshake are still required. The staging launcher retains cloudflared's automatic protocol selection; no forced HTTP/2 change is justified by current evidence.
 
 **Boundary:** this was read-only account inspection and public-doc review only. No project, service, volume, database, domain, tunnel, deployment or billable resource was created. Because the workspace has no hard spend limit, the $5 trial balance is not a guaranteed cost ceiling. Do not create a temporary Railway project/service or public Quick Tunnel without a separate explicit owner authorization that accepts this bounded resource test. Until then, keep staging BLOCKED and product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+### MVP-06 trusted-edge and BFF client-key code review revalidated (2026-12-28)
+
+Re-read current-main Local Admin edge resolver, Caddy configuration, BFF-to-Event-Core proxy signer, Event Core verifier and their focused tests. No additional code change was justified.
+
+- Caddy replaces the forwarded-client header from the Cloudflare-provided client address and strips alternate/spoofable forwarding headers before proxying to Local Admin.
+- Local Admin validates the immediate TCP peer against the configured trusted-proxy CIDR allowlist, requires one canonical client-address value, and validates Host plus exact HTTPS Origin against the configured public origin.
+- BFF-to-Event-Core client identity is HMAC-signed over timestamp, method, path and normalized client address. Event Core accepts the assertion only from the loopback BFF peer, applies a 30-second timestamp window and timing-safe signature comparison, and rejects malformed/partial or untrusted remote assertions. Unsigned loopback fallback remains local-development-only.
+- Staging configuration requires the BFF/Event Core identity secret and loopback Event Core URL; the application rate limiter uses the verified client key rather than trusting browser-supplied forwarding headers.
+- Focused resolver/proxy tests and Caddy forwarding-contract checks pass in CI.
+
+**Deployment-only inputs remain unresolved:** exact public hostname/origin, the deployed immediate proxy peer address/CIDR, secret provisioning/rotation, and the actual cloudflared tunnel handshake from a Railway container. These values cannot be inferred from source or CI. The approved code topology is ready for that bounded verification; no Railway resource or tunnel was created during this review.
