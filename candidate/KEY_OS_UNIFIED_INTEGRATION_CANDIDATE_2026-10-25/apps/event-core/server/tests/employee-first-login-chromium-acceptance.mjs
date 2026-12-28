@@ -1214,13 +1214,14 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertBuyerMatchingBrowser(client, employeePage, employeeId, { ...initialAssignment, ...catalogRecords });
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
+    const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
+    await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
+    await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
+    // Keep the additive ten-agent fixtures after single-agent workflow assertions so they cannot perturb those checks.
     await assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, managerId, [
       { id: employeeId, displayName: 'Chromium E2E Agent', page: employeePage },
       { id: handoffAgentId, displayName: 'Chromium Handoff Agent', page: handoffAgentPage }
     ]);
-    const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
-    await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
-    await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
 
     const managerSessionBeforeLogout = await client.query(
       'SELECT count(*)::int AS count FROM key_sessions WHERE user_id=$1 AND revoked_at IS NULL',
