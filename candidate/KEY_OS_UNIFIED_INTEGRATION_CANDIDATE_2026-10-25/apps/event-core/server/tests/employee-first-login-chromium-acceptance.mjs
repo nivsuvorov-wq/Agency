@@ -610,6 +610,7 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   const developerName = 'Chromium manager-created developer ' + suffix;
   const projectName = 'Chromium manager-created project ' + suffix;
   const unitNumber = 'BROWSER-MATCH-' + suffix;
+  const sourceLabel = 'Chromium manager-created catalog source';
   const checkedAt = new Date(Date.now() - 60_000).toISOString().slice(0, 16);
 
   await page.locator('[data-crm-view="catalog"]').click();
@@ -690,7 +691,7 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   await form.locator('input[name="currency"]').fill('RUB');
   await form.locator('select[name="externalAvailability"]').selectOption('available');
   await form.locator('select[name="sourceKind"]').selectOption('developer');
-  await form.locator('input[name="sourceLabel"]').fill('Chromium manager-created catalog source');
+  await form.locator('input[name="sourceLabel"]').fill(sourceLabel);
   await form.locator('input[name="availabilityCheckedAt"]').fill(checkedAt);
   await form.locator('input[name="priceCheckedAt"]').fill(checkedAt);
   responsePromise = page.waitForResponse(response =>
@@ -718,10 +719,10 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   assert.ok(property.rows[0].price_checked_at);
   assert.equal(property.rows[0].created_by, managerId);
   console.log('PASS: Chromium manager creates developer → project → property through catalog UI; persisted ownership and external-availability evidence verified');
-  return { developerId, projectId, propertyId: property.rows[0].id };
+  return { developerId, projectId, propertyId: property.rows[0].id, projectName, sourceLabel };
 }
 
-async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, contactId, propertyId }) {
+async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, contactId, propertyId, projectName, sourceLabel }) {
   await page.locator('[data-crm-refresh]:not([disabled])').waitFor({ state: 'visible', timeout: 20000 });
   await page.locator('[data-crm-refresh]').click();
   const leadRow = page.locator('[data-crm-open="' + leadId + '"]');
@@ -761,8 +762,10 @@ async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, co
   const addButton = page.locator('[data-bm-add="' + propertyId + '"]');
   await addButton.waitFor({ state: 'visible', timeout: 20000 });
   const suggestionText = await page.locator('.crm-bm-suggestion').first().innerText();
-  assert.match(suggestionText, /Buyer Matching Chromium fixture/);
+  assert.ok(suggestionText.includes(projectName), 'suggestion must identify the manager-created project');
+  assert.ok(suggestionText.includes(sourceLabel), 'suggestion must display the property source label');
   assert.match(suggestionText, /доступен по последней проверке/);
+  assert.match(suggestionText, /проверено:/);
   assert.match(suggestionText, /Это наблюдение, не бронь/);
   assert.match(suggestionText, /BROWSER-MATCH-/);
 
@@ -781,7 +784,7 @@ async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, co
   assert.equal(persisted.rows[0].position, 0);
   assert.equal(persisted.rows[0].external_availability, 'available');
   assert.ok(persisted.rows[0].availability_checked_at);
-  assert.equal(persisted.rows[0].source_label, 'Buyer Matching Chromium fixture');
+  assert.equal(persisted.rows[0].source_label, sourceLabel);
   console.log('PASS: Chromium agent buyer requirements → explainable external-availability suggestion → persisted shortlist');
 }
 
