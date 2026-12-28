@@ -5,7 +5,7 @@ import { bootstrapFirstAdmin } from '../src/first-manager-bootstrap.mjs';
 const userId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const phc = '$argon2id$v=19$m=65536,t=3,p=2$YWJjZGVmZ2hpamtsbW5vcA$YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo';
 const input = {
-  username: 'owner.manager',
+  username: 'owner.admin',
   displayName: 'Agency Owner',
   email: 'owner@example.test',
   password: 'a-long-test-password-123',
@@ -38,7 +38,7 @@ function fakePool({ existing = false } = {}) {
   };
 }
 
-test('first admin bootstrap creates one manager and an activated Argon2id credential in one transaction', async () => {
+test('first admin bootstrap creates one admin and an activated Argon2id credential in one transaction', async () => {
   const pool = fakePool();
   const hashes = [];
   const result = await bootstrapFirstAdmin({
@@ -61,7 +61,7 @@ test('first admin bootstrap creates one manager and an activated Argon2id creden
   assert.equal(credentialActivation.values[3].startsWith('owner-bootstrap:'), true);
 });
 
-test('bootstrap refuses to create another manager/admin and rolls back', async () => {
+test('bootstrap refuses to create another privileged account and rolls back', async () => {
   const pool = fakePool({ existing: true });
   let hashes = 0;
   await assert.rejects(bootstrapFirstAdmin({
