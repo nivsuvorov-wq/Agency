@@ -4,6 +4,7 @@ import { createInterface } from 'node:readline/promises';
 import { stdin, stdout, stderr } from 'node:process';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { bootstrapFirstManager } from '../src/first-manager-bootstrap.mjs';
+import { validateFirstManagerBootstrapDatabaseIdentity, validateFirstManagerBootstrapTarget } from '../src/first-manager-bootstrap-policy.mjs';
 
 function required(name) {
   const value = process.env[name];
@@ -57,11 +58,13 @@ async function readHidden(prompt) {
 }
 
 async function main() {
-  if (process.env.NODE_ENV === 'production' || required('KEY_OS_BOOTSTRAP_ENV') !== 'local') {
-    throw new Error('bootstrap_is_local_environment_only');
-  }
   if (!stdin.isTTY || !stdout.isTTY) throw new Error('interactive_tty_required');
   const databaseUrl = required('DATABASE_URL');
+  const target = validateFirstManagerBootstrapTarget({
+    nodeEnv: process.env.NODE_ENV,
+    bootstrapEnv: required('KEY_OS_BOOTSTRAP_ENV'),
+    databaseUrl
+  });
   const passwordMinLength = positiveInteger('KEY_OS_PASSWORD_MIN_LENGTH', 12, 128);
   const argon2 = createArgon2idAdapter({
     memoryCostKiB: positiveInteger('KEY_OS_ARGON2_MEMORY_COST_KIB'),
@@ -85,21 +88,35 @@ async function main() {
     const confirmation = await readHidden('Confirm password (hidden): ');
     if (password !== confirmation) throw new Error('password_confirmation_mismatch');
 
-    const target = new URL(databaseUrl);
+    const confirmationPhrase = 'CREATE FIRST MANAGER ' + target.databaseName;
     const confirmationText = await new Promise(resolve => {
       const confirmRl = createInterface({ input: stdin, output: stdout });
       confirmRl.question(
-        '\nCreate the FIRST manager in database "' + target.pathname.slice(1) +
-        '" on host "' + target.hostname + '"? Type CREATE FIRST MANAGER: ',
+        '\nCreate the FIRST manager in local database \"' + target.databaseName +
+        '\" on loopback host \"' + target.host + '\"? Type \"' + confirmationPhrase + '\": ',
         answer => { confirmRl.close(); resolve(answer); }
       );
     });
-    if (confirmationText !== 'CREATE FIRST MANAGER') throw new Error('bootstrap_confirmation_failed');
+    if (confirmationText !== confirmationPhrase) throw new Error('bootstrap_confirmation_failed');
 
     pool = new Pool({
       connectionString: databaseUrl,
       ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
       max: 1
+    });
+    const identity = await pool.query(`
+      SELECT current_database() AS database_name,
+             current_user AS role_name,
+             r.rolsuper AS is_superuser,
+             r.rolcreatedb AS can_create_database,
+             r.rolcreaterole AS can_create_roles
+      FROM pg_roles AS r
+      WHERE r.rolname = current_user
+    `);
+    if (identity.rowCount !== 1) throw new Error('bootstrap_database_role_identity_unavailable');
+    validateFirstManagerBootstrapDatabaseIdentity({
+      ...identity.rows[0],
+      expectedDatabaseName: target.databaseName
     });
     const result = await bootstrapFirstManager({
       pool,

@@ -151,6 +151,13 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
           npm run build
+      - name: First-manager bootstrap target guard tests
+        if: always()
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: |
+          node --check scripts/bootstrap-first-manager.mjs
+          node --check src/first-manager-bootstrap-policy.mjs
+          node --test tests/first-manager-bootstrap-policy.test.mjs
       - name: Event Core server unit and contract tests
         if: always()
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
