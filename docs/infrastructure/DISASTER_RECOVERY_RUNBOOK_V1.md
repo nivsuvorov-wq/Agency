@@ -1,7 +1,7 @@
 # KEY OS — Disaster Recovery Runbook v1
 
-**Status:** Draft; tabletop and technical tests required before operational use.  
-**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours.
+**Status:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. No provider topology, recovery infrastructure or operational roster is established.  
+**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours (proposed only; not approved SLOs).
 
 ## 1. Scope
 
@@ -11,7 +11,7 @@ Major outage of primary site A under the A/B/C topology. Provider-specific conso
 
 - Incident commander: declares severity, authorizes failover and records timeline.
 - Infrastructure operator: checks provider status, fencing, PostgreSQL and runtime.
-- Application verifier: runs CRM/Finance/auth/document smoke tests.
+- Application verifier: runs only the currently accepted first-slice authentication and CRM smoke tests. Finance, deal/contract, showing/feedback, calendar and document/attachment domains are excluded until separately implemented and accepted.
 - Communications owner: informs employees and records service status.
 
 Maintain names and contacts in a protected operational register, not this repository.
@@ -20,7 +20,7 @@ Maintain names and contacts in a protected operational register, not this reposi
 
 Start the major-incident procedure when A is unavailable or cannot safely serve writes and recovery is expected to exceed normal component restart. Do not promote B after one failed health check.
 
-Record incident ID, declaration time (UTC), symptoms, affected components, provider references, last successful WAL archive, B replay timestamp and file replication watermark.
+Record incident ID, declaration time (UTC), symptoms, affected components, provider references, last successful WAL archive and B replay timestamp. Record object/file replication watermarks only if those domains are enabled in the selected release.
 
 ## 4. Failover checklist
 
@@ -42,10 +42,10 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 ### C — assess recovery point
 - [ ] Inspect B replay position.
 - [ ] Inspect latest WAL archive in C.
-- [ ] Inspect object/file replication watermark.
+- [ ] Inspect object/file replication only if object/file storage is enabled; otherwise mark it out of scope.
 - [ ] Calculate expected data-loss window.
-- [ ] Confirm latest recoverable database and file timestamps are each within 60 minutes.
-- [ ] If either exceeds 60 minutes, record RPO breach and obtain incident commander decision.
+- [ ] Compare PostgreSQL and required audit recovery points with the owner-approved RPO (if approved); include object/file timestamps only for enabled domains.
+- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Until an RPO is approved, report the measured window without declaring compliance.
 
 ### D — promote and serve
 - [ ] Promote B using the PostgreSQL-version-specific procedure.
@@ -56,12 +56,11 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 - [ ] Verify external DNS resolution and HTTPS.
 
 ### E — business validation
-- [ ] Verify employee authentication and role restrictions for the selected release. MFA is deferred for all first-slice roles and is not an accepted recovery prerequisite.
-- [ ] CRM read and synthetic/test write checks pass.
-- [ ] Deal/task operations pass.
-- [ ] Finance read and permitted write checks pass.
-- [ ] Audit records are present and consistent.
-- [ ] File links resolve and integrity checks pass.
+- [ ] Verify password login, first-login temporary-to-permanent password change, session restore after reload, logout/revocation, admin-only employee deactivation and immediate protected-route denial with a stale browser cookie.
+- [ ] Verify manager lead creation/assignment, agent assigned-lead access, task and interaction workflows, lead lifecycle transitions, manager workload and Buyer Matching requirements-to-shortlist.
+- [ ] Verify manager-only catalogue writes and the ten-agent synthetic workload/lead-scope scenario where the selected release includes them.
+- [ ] Verify audit write evidence in PostgreSQL for supported operations; no audit reader/export UI is currently exposed.
+- [ ] Finance, deal/contract lifecycle, showing/feedback/calendar, document/attachment storage and external integrations are excluded from first-slice recovery acceptance until separately implemented and accepted.
 - [ ] No duplicate writes or cross-user access.
 - [ ] Record actual service restoration timestamp.
 
@@ -75,11 +74,13 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 
 ## 5. RTO and RPO evidence
 
-RTO starts at incident declaration, not first alert. It ends only when login, CRM read/write, deal/task operations, Finance reads/writes within authorization, audit visibility and document access are verified. AI and nonessential integrations are excluded.
+RTO starts at incident declaration, not first alert. It ends only when the currently accepted first-slice authentication and CRM smoke tests pass, required access-control checks succeed, and audit write evidence is verified. Do not include Finance, deal, showing/feedback, calendar or file/object domains unless separately implemented and accepted.
 
 Report separate recovery timestamps for PostgreSQL, object/files and audit state. Effective RPO is the oldest recoverable timestamp among required data domains. Database promotion alone does not prove RPO compliance.
 
-## 6. Test schedule
+## 6. Proposed test schedule — NOT CONFIGURED
+
+The following are design targets, not existing automated schedules or approved operational commitments:
 
 - Daily: automated backup, WAL archive, replication lag, storage capacity and alert delivery checks.
 - Monthly: restore database and selected files in isolation; verify checksums and application relationships.
@@ -96,7 +97,7 @@ Never reintroduce the old primary as writable while standby is primary. Rebuild/
 
 
 
-## Current-main and operational-readiness reconciliation — 2026-12-24
+## Historical current-main and operational-readiness reconciliation — 2026-12-24 (superseded by the 2026-12-28 section)
 
 This runbook remains a **draft / non-executable scenario**, not an approved failover procedure. Its A/B/C topology, provider roles, replication assumptions, WAL archive, object/file replication, DNS switching and recovery compute are conceptual. No primary/standby/independent-backup provider or account, recovery compute, DNS/control-plane provider, replication topology or operational owner/on-call roster has been selected or provisioned.
 
@@ -131,7 +132,7 @@ This addendum supersedes the stale first-slice capability statements in the 2026
 
 ### Current first-slice capabilities with focused evidence
 
-The current source/test baseline is `3ddc11e4c882bf8f40b06d25269d91e9bad53675` (the subsequent Release Control synchronization is documentation-only). The following capabilities are implemented and have focused synthetic acceptance evidence:
+The current application/source-test baseline is `3fc536d787e9af3e1447a3760850f9d57e50469f`; subsequent main commits in this documentation reconciliation do not change application source or tests. The following capabilities are implemented and have focused synthetic acceptance evidence:
 
 - Employee authentication and session lifecycle: login/session issue, server-side token hashing, idle expiry, CSRF lookup, rotation, logout, revoke-all, active-user checks and audit.
 - Employee credential lifecycle: admin-issued temporary password, employee-created permanent password on first login, one-time activation/reset challenge handling, session revocation and admin offboarding/deactivation.
@@ -163,4 +164,5 @@ This single CI exercise is evidence of logical database dump/restore within one 
 - Proposed RPO ≤60 minutes and RTO ≤4 hours remain unapproved targets, not service objectives.
 - No production credentials, break-glass procedure, independent backup, WAL/PITR, file replication or provider-specific fencing/promotion steps are approved.
 - Railway staging remains blocked by unverified service-specific Cloudflare Tunnel TCP/UDP 7844 egress and the absence of a hard no-billable cost boundary. No Railway resource or tunnel may be created under the current approval.
+- **Protected Quick Tunnel Host correction:** PR #366 merged at `1da69c15c99cfad7ccd4d1e8d57a09d719d43b91`; Caddy accepts the generated public tunnel Host while remaining bound to loopback and proxying only to loopback Local Admin. Required `CF-Connecting-IP` validation, canonical `X-Forwarded-For` replacement and alternate client-IP header stripping remain intact. Focused Caddy/header integration and Local Admin auth proxy/UI checks passed; this is not a deployed tunnel or proof of provider egress.
 - Do not execute §§3–8 failover, restore, DNS, provider, credential or production-data checklists. Keep this document `DRAFT / NOT APPROVED / NOT EXERCISED` until the topology, owners, cost boundary, recovery design and isolated exercises are separately approved and evidenced.
