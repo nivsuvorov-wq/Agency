@@ -93,6 +93,10 @@ test('deactivation rejects malformed target, method, query, body and request ide
     request({ method: 'GET' }),
     request({ url: request().url + '?force=true' }),
     request({ body: { force: true }, bodyBytes: 14 }),
+    request({ body: [], bodyBytes: 2 }),
+    request({ body: null, bodyBytes: 4 }),
+    request({ body: 'empty object is not a JSON object', bodyBytes: 34 }),
+    request({ body: 7, bodyBytes: 1 }),
     request({ bodyBytes: 0 }),
     request({ requestId: 'not-a-uuid' })
   ]) {
