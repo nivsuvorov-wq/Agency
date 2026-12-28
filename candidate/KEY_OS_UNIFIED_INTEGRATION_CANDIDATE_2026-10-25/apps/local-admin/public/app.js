@@ -3,6 +3,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const state = { view: 'overview', leads: [], tasks: [], events: [], audit: [], pages: {}, health: null, modal: null };
 const leadStatuses = { new: 'Новый', in_progress: 'В работе', qualified: 'Квалифицирован', closed: 'Закрыт' };
 const taskStatuses = { open: 'Открыта', in_progress: 'В работе', done: 'Выполнена', cancelled: 'Отменена' };
+const crmTaskTypeLabels = Object.freeze({ follow_up: 'Последующее действие' });
 const eventLabels = { 'lead.created': 'Создание лида', 'lead.updated': 'Изменение лида', 'task.created': 'Создание задачи', 'task.updated': 'Изменение задачи' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
@@ -464,7 +465,7 @@ function renderLeadRelationsPanel(lead) {
   if (state.error) return '<section class="crm-panel"><h3>Связанные записи</h3><p class="crm-error" role="alert">' + esc(state.error) + '</p><button type="button" class="outline-button" data-crm-relations-refresh>Повторить</button></section>';
   const item = state.item;
   if (!item) return '<section class="crm-panel"><h3>Связанные записи</h3><p class="crm-empty">Связанные записи не найдены.</p></section>';
-  const tasks = (Array.isArray(item.tasks) ? item.tasks : []).map(task => '<article class="crm-relation-item"><strong>' + esc(task.title) + '</strong><small>' + esc(task.status) + ' · ' + esc(fmtDate(task.dueAt, true)) + '</small></article>').join('');
+  const tasks = (Array.isArray(item.tasks) ? item.tasks : []).map(task => '<article class="crm-relation-item"><strong>' + esc(crmTaskTypeLabels[task.task_type] || 'Задача') + '</strong><small>' + esc(task.status) + ' · ' + esc(fmtDate(task.dueAt, true)) + '</small></article>').join('');
   const contact = item.contact_name
     ? '<div class="crm-relation-item"><strong>' + esc(item.contact_name) + '</strong><small>' + esc(item.contact_phone || item.contact_email || 'Контакт без телефона и email') + '</small></div>'
     : '<div class="crm-relation-item"><strong>Контакт связан с лидом</strong><small>Персональные данные доступны ответственному агенту.</small></div>';
