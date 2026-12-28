@@ -653,6 +653,7 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   const developerId = developer.rows[0].id;
 
   await page.locator('[data-catalog-kind="projects"]').click();
+  await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
   form = page.locator('form[data-catalog-create="projects"]');
   await form.waitFor({ state: 'visible', timeout: 20000 });
   await form.locator('select[name="developerId"]').selectOption(developerId);
@@ -678,6 +679,7 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   const projectId = project.rows[0].id;
 
   await page.locator('[data-catalog-kind="properties"]').click();
+  await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
   form = page.locator('form[data-catalog-create="properties"]');
   await form.waitFor({ state: 'visible', timeout: 20000 });
   await form.locator('select[name="projectId"]').selectOption(projectId);
