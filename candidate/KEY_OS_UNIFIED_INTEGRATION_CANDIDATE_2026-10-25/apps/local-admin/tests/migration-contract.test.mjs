@@ -115,11 +115,14 @@ test('Source Tree runs Local Admin unit tests once and keeps PostgreSQL acceptan
     path.resolve(root, '../../../../.github/workflows/key-os-source-tree-ci.yml'),
     'utf8'
   );
-  const baseline = workflow.match(/^  baseline:\\n([\\s\\S]*?)^  local-admin-postgres16:\\n/m)?.[1];
-  const postgres = workflow.match(/^  local-admin-postgres16:\\n([\\s\\S]*?)^  event-core-postgres16:\\n/m)?.[1];
-  assert.ok(baseline, 'Source Tree baseline job must exist');
-  assert.ok(postgres, 'Local Admin PostgreSQL acceptance job must exist');
-  assert.match(baseline, /- name: Local Admin unit and contract tests[\\s\\S]*?run: \\|[\\s\\S]*?node --test/,
+  const baselineStart = workflow.indexOf('\n  baseline:\n');
+  const postgresStart = workflow.indexOf('\n  local-admin-postgres16:\n', baselineStart + 1);
+  const eventCoreStart = workflow.indexOf('\n  event-core-postgres16:\n', postgresStart + 1);
+  assert.ok(baselineStart >= 0 && postgresStart > baselineStart && eventCoreStart > postgresStart,
+    'Source Tree baseline and both PostgreSQL jobs must exist');
+  const baseline = workflow.slice(baselineStart, postgresStart);
+  const postgres = workflow.slice(postgresStart, eventCoreStart);
+  assert.match(baseline, /- name: Local Admin unit and contract tests[\s\S]*?run: \|[\s\S]*?node --test/,
     'the complete Local Admin unit/contract gate must remain in the baseline job');
   assert.equal((workflow.match(/- name: Local Admin unit and contract tests/g) ?? []).length, 1,
     'the Local Admin unit/contract suite must be scheduled exactly once per runtime');
@@ -129,6 +132,6 @@ test('Source Tree runs Local Admin unit tests once and keeps PostgreSQL acceptan
     'the PostgreSQL job must retain its own locked dependency installation');
   assert.match(postgres, /Run fail-closed PostgreSQL 16 acceptance/,
     'the PostgreSQL acceptance step must remain in the dedicated job');
-  assert.match(postgres, /if: \\$\\{\\{ !cancelled\\(\\) && steps\\.install-local-admin-deps\\.outcome == 'success' \\}\\}/,
+  assert.match(postgres, /if: \$\{\{ !cancelled\(\) && steps\.install-local-admin-deps\.outcome == 'success' \}\}/,
     'PostgreSQL acceptance must run after successful install even when the separate baseline unit job fails');
 });
