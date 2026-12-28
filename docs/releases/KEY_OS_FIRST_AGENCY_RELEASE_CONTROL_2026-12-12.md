@@ -96,6 +96,21 @@ Track these measures per completed vertical slice:
 - **Cost per accepted slice:** model tokens when usage data is available, CI billable minutes, and elapsed engineering/tool time. Record unavailable components as unavailable; do not fabricate estimates or infer token usage from message count.
 - Establish the initial baseline from the next three completed vertical slices. Do not backfill historical metrics without source evidence. Use the measures to remove waste, not to justify weakening quality gates.
 
+### 8. Mandatory CI and throughput optimization controls — owner-approved 2026-12-28
+
+The canonical operational procedure is `docs/development/KEY_OS_ENGINEERING_GUIDE.md`. It is binding together with this Release Control; it does not create another task queue. The integrator must follow it on every task.
+
+- Default to 2–3 independent workstreams; maximum 5 only with proven independence. The former ten-lane testing allowance is superseded: use parallel test jobs only where databases, schemas, fixtures, ports, services, credentials and filesystem state are isolated; concurrency is not a target.
+- Use one short-lived branch/PR per independently reviewable vertical slice. Reuse an existing candidate for same-slice fixes; do not create branches/PRs per file, test or intermediate edit. No parallel writer may own the same files.
+- Select L0/L1 on every relevant change, L2 from an explicit change-impact/dependency map, and L3 at Release Control release/pilot gates. Never weaken or suppress tests; do not run unrelated suites by habit. Unknown impact fails safe.
+- Introduce/maintain dependency-aware CI selection using package/import/API/schema/test ownership boundaries. Improve feedback with existing caches, isolated parallel jobs, deterministic sharding and cancellation of superseded runs only where repository policy supports it. Do not add duplicate tools/workflows.
+- CI diagnosis starts with run/job/step summaries and targeted failure excerpts. Full logs are exceptional. Record exact SHA, failing test identities, source location, assertion/stack trace, runtime and same-workflow/job/runtime baseline comparison. Reuse completed diagnostics; do not rerun unchanged failures without a new SHA or concrete transient/infrastructure evidence.
+- Wait for in-flight checks; pending is not pass. Do not infer a required result from a different workflow. Preserve inherited failures and classify them against exact baseline identities.
+- Measure queue wait separately from execution and feedback time. Establish baseline on the next three completed vertical slices for lead time, first-pass acceptance, rework, diagnosis/CI feedback, reruns, escaped defects and cost per accepted slice. Record unavailable data as unavailable; no fabricated estimates or historical backfill without evidence.
+- Optimize one evidenced bottleneck at a time. Adopt process/tool changes only after representative before/after evidence shows repeatable time/cost improvement without loss of quality; otherwise revert. Avoid recurring broad audits and duplicate process documentation.
+
+This addendum resolves any conflicting parallel-test, branch-count or CI-diagnosis wording in supporting documents. If the guide and this Release Control appear inconsistent, stop and reconcile this file before proceeding.
+
 ### 7. Quality and release invariants
 
 No optimization overrides exact-SHA review, fail-closed authorization, independent repository/resource scope, privacy minimization, immutable audit requirements, disposable-database boundaries, or the existing restrictions on production access, migrations, deployment, Actions reruns and history/branch deletion. A slice is complete only when its user-facing outcome and applicable evidence are both present.
