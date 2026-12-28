@@ -57,18 +57,24 @@ export function createLeadRelationsScopeRepository(pool) {
          LIMIT 100`,
         values
       );
-      const taskQuery = pool.query(
-        `SELECT t.id, t.title, t.description, t.due_at, t.priority, t.status,
-                t.assigned_to, assignee.display_name AS assignee_name,
-                t.created_at, t.updated_at
-         FROM key_leads AS l
-         JOIN key_tasks AS t ON t.lead_id = l.lead_id
-         LEFT JOIN key_users AS assignee ON assignee.id = t.assigned_to
-         WHERE l.lead_id = $1::uuid ${leadScope}
-         ORDER BY t.due_at ASC, t.id ASC
-         LIMIT 100`,
-        values
-      );
+      // Task summaries are agent-only. Preserve D-07 independently of lead
+      // ownership: the authenticated agent may see a task they execute OR any
+      // task attached to a lead they currently own. Never project free text.
+      const taskQuery = principal.role === 'agent'
+        ? pool.query(
+          `SELECT t.id, 'follow_up'::text AS task_type, t.due_at, t.priority, t.status,
+                  t.assigned_to, assignee.display_name AS assignee_name,
+                  t.created_at, t.updated_at
+           FROM key_leads AS l
+           JOIN key_tasks AS t ON t.lead_id = l.lead_id
+           LEFT JOIN key_users AS assignee ON assignee.id = t.assigned_to
+           WHERE l.lead_id = $1::uuid
+             AND (t.assigned_to = $2::uuid OR l.responsible_user_id = $2::uuid)
+           ORDER BY t.due_at ASC, t.id ASC
+           LIMIT 100`,
+          values
+        )
+        : Promise.resolve({ rows: [] });
       const dealQuery = pool.query(
         `SELECT d.id, d.booked_at, d.project_ref, d.property_ref,
                 d.booking_agent_id, u.display_name AS booking_agent_name,
