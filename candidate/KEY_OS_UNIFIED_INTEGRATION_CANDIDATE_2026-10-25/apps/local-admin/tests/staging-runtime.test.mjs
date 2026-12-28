@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   buildStagingEnvironments,
   parseAllowedEmails,
-  resolveQuickTunnelOrigin
+  resolveQuickTunnelOrigin,
+  waitForStagingReadiness
 } from '../deploy/staging/staging-runtime.mjs';
 
 const secret = 's'.repeat(48);
@@ -94,4 +95,69 @@ test('runtime fails closed for non-synthetic data, public database, mismatched s
   assert.throws(() => buildStagingEnvironments(staleOrigin, origin), /staging_config_mismatch/);
   const missingPolicy = validEnv(); delete missingPolicy.KEY_OS_ARGON2_TIME_COST;
   assert.throws(() => buildStagingEnvironments(missingPolicy, origin), /missing_required_runtime_config:KEY_OS_ARGON2_TIME_COST/);
+});
+
+
+test('staging readiness requires a database-backed Event Core session lookup through the BFF', async () => {
+  const calls = [];
+  const responses = [
+    { statusCode: 200, body: { authProxyEnabled: true, mode: 'EVENT_CORE_AUTH' } },
+    { statusCode: 503, body: { error: 'authentication_temporarily_unavailable' } },
+    { statusCode: 200, body: { authProxyEnabled: true, mode: 'EVENT_CORE_AUTH' } },
+    { statusCode: 401, body: { error: 'unauthorized' } }
+  ];
+  let now = 0;
+  await waitForStagingReadiness({
+    origin: 'https://staging-test.trycloudflare.com',
+    requestImpl: async request => {
+      calls.push(request);
+      return responses.shift();
+    },
+    timeoutMs: 1000,
+    retryIntervalMs: 10,
+    nowImpl: () => now,
+    delayImpl: async ms => { now += ms; }
+  });
+  assert.deepEqual(calls.map(call => call.path), [
+    '/api/runtime', '/api/crm/me', '/api/runtime', '/api/crm/me'
+  ]);
+  assert.equal(calls[1].headers.cookie, '__Host-key_os_session=' + 'A'.repeat(43));
+  assert.equal(calls[1].timeoutMs, 5000);
+});
+
+test('staging readiness rejects a config-only proxy response and non-authenticated database probe responses', async () => {
+  let now = 0;
+  const calls = [];
+  await assert.rejects(waitForStagingReadiness({
+    origin: 'https://staging-test.trycloudflare.com',
+    requestImpl: async request => {
+      calls.push(request);
+      if (request.path === '/api/runtime') {
+        return { statusCode: 200, body: { authProxyEnabled: true, mode: 'EVENT_CORE_AUTH' } };
+      }
+      return { statusCode: 400, body: { error: 'invalid_request' } };
+    },
+    timeoutMs: 1000,
+    retryIntervalMs: 1000,
+    nowImpl: () => now,
+    delayImpl: async ms => { now += ms; }
+  }), /staging_event_core_database_not_ready/);
+  assert.deepEqual(calls.map(call => call.path), ['/api/runtime', '/api/crm/me']);
+});
+
+test('staging readiness does not probe Event Core when the Local Admin auth proxy is not ready', async () => {
+  let now = 0;
+  const calls = [];
+  await assert.rejects(waitForStagingReadiness({
+    origin: 'https://staging-test.trycloudflare.com',
+    requestImpl: async request => {
+      calls.push(request);
+      return { statusCode: 200, body: { authProxyEnabled: false, mode: 'LOCAL_DEMO' } };
+    },
+    timeoutMs: 1000,
+    retryIntervalMs: 1000,
+    nowImpl: () => now,
+    delayImpl: async ms => { now += ms; }
+  }), /staging_event_core_database_not_ready/);
+  assert.deepEqual(calls.map(call => call.path), ['/api/runtime']);
 });
