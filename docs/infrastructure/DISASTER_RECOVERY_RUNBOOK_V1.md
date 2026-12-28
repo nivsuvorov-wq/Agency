@@ -1,7 +1,7 @@
 # KEY OS — Disaster Recovery Runbook v1
 
-**Status:** Draft; tabletop and technical tests required before operational use.  
-**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours.
+**Status:** Draft / NOT EXECUTABLE; tabletop and technical tests required before operational use. No provider, backup topology, recovery compute or failover rehearsal is established.  
+**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours (proposed, not approved SLOs).
 
 ## 1. Scope
 
@@ -11,7 +11,7 @@ Major outage of primary site A under the A/B/C topology. Provider-specific conso
 
 - Incident commander: declares severity, authorizes failover and records timeline.
 - Infrastructure operator: checks provider status, fencing, PostgreSQL and runtime.
-- Application verifier: runs CRM/Finance/auth/document smoke tests.
+- Application verifier: runs only the currently mounted first-slice authentication and CRM smoke tests; Finance, deal/document and attachment checks remain excluded until separately implemented and accepted.
 - Communications owner: informs employees and records service status.
 
 Maintain names and contacts in a protected operational register, not this repository.
@@ -56,12 +56,11 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 - [ ] Verify external DNS resolution and HTTPS.
 
 ### E — business validation
-- [ ] Employee authentication works; MFA and role restrictions remain enforced.
-- [ ] CRM read and synthetic/test write checks pass.
-- [ ] Deal/task operations pass.
-- [ ] Finance read and permitted write checks pass.
-- [ ] Audit records are present and consistent.
-- [ ] File links resolve and integrity checks pass.
+- [ ] Verify password login, first-login temporary-to-permanent password change, session restore after reload, logout/revocation, admin-only employee deactivation and immediate protected-route denial with a stale browser cookie. MFA is deferred for every first-slice role; do not make MFA a recovery prerequisite or enable it.
+- [ ] Verify manager lead creation/assignment, agent assigned-lead access, task and interaction workflows, lead lifecycle transitions, manager workload, Buyer Matching requirements-to-shortlist, and manager-only catalogue writes.
+- [ ] For a 10-agent exercise, verify ten separate synthetic agent sessions, manager workload reconciliation, own-lead access, cross-agent 404 denials and agent denial of manager workload. PR #359 proves this only on disposable local Chromium/PostgreSQL, not Railway staging.
+- [ ] Verify audit write events through PostgreSQL evidence for supported operations; no audit reader/export UI is currently exposed.
+- [ ] Finance, deal/contract lifecycle, showing/feedback/calendar, document/attachment storage and external integrations are not part of the accepted first-slice runtime; exclude them until separately implemented and accepted.
 - [ ] No duplicate writes or cross-user access.
 - [ ] Record actual service restoration timestamp.
 
@@ -75,11 +74,13 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 
 ## 5. RTO and RPO evidence
 
-RTO starts at incident declaration, not first alert. It ends only when login, CRM read/write, deal/task operations, Finance reads/writes within authorization, audit visibility and document access are verified. AI and nonessential integrations are excluded.
+RTO starts at incident declaration, not first alert. Proposed first-slice completion evidence is restored authentication/session lifecycle plus lead, assignment, task/interaction, Buyer Matching, catalogue and manager-workload checks, audit write evidence and cross-agent access denials. Finance, deal/contract, showing/feedback, documents/attachments and other deferred domains are excluded until separately mounted and accepted. RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not approved or demonstrated service objectives.
 
 Report separate recovery timestamps for PostgreSQL, object/files and audit state. Effective RPO is the oldest recoverable timestamp among required data domains. Database promotion alone does not prove RPO compliance.
 
 ## 6. Test schedule
+
+The cadence below is a target only after independent backups, WAL/PITR, monitoring and operational owners are provisioned. No automated backup, WAL archive, replication, storage alerting or recovery schedule is currently active.
 
 - Daily: automated backup, WAL archive, replication lag, storage capacity and alert delivery checks.
 - Monthly: restore database and selected files in isolation; verify checksums and application relationships.
@@ -96,7 +97,7 @@ Never reintroduce the old primary as writable while standby is primary. Rebuild/
 
 
 
-## Current-main and operational-readiness reconciliation — 2026-12-24
+## Historical current-main reconciliation — 2026-12-24 (superseded by the 2026-12-28 reconciliation below)
 
 This runbook remains a **draft / non-executable scenario**, not an approved failover procedure. Its A/B/C topology, provider roles, replication assumptions, WAL archive, object/file replication, DNS switching and recovery compute are conceptual. No primary/standby/independent-backup provider or account, recovery compute, DNS/control-plane provider, replication topology or operational owner/on-call roster has been selected or provisioned.
 
@@ -124,3 +125,36 @@ The original business-validation checklist is a future target, not a current-mai
 Until these gates are closed, the checklists in §§3–8 are planning prompts only. Do not execute failover, backup, restore, DNS, provider, credential or production-data operations based on this draft.
 
 **Current disposition:** KEEP AS FUTURE RECOVERY DESIGN / NOT APPROVED / NOT EXERCISED. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No provider, operational role, break-glass permission, RPO/RTO commitment or production procedure is approved by this addendum.
+
+
+## Current-main and operational-readiness reconciliation — 2026-12-28
+
+This section supersedes the 2026-12-24 current-main snapshot above. The runbook remains **DRAFT / NOT EXECUTABLE / NOT EXERCISED**. Product status is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; no production deployment or real-client data is authorized.
+
+### Current first-slice authentication and CRM boundary
+
+- Event Core/Local Admin now mount password login, first-login temporary-password change, admin-only employee provisioning and temporary-password reissue, logout/session restore, admin-only employee deactivation, and protected CRM handlers. Deactivation revokes active sessions, outstanding activation tokens and pending first-login challenges transactionally; browser acceptance confirms immediate protected-route denial even when the stale cookie remains. Public activation/reset delivery handlers are not mounted.
+- MFA remains explicitly deferred for every first-slice role. The historical MFA checklist is not an authorization to enable MFA.
+- Accepted CRM scope includes lead creation/assignment and handoff, assigned-lead reads, task/interaction workflows, lead lifecycle, manager workload, catalogue management and Buyer Matching requirements-to-shortlist. Manager-only catalogue writes and Buyer Matching assignment/role scope have focused repository denial evidence.
+- PR #359 proves a synthetic ten-agent cohort through disposable Chromium/PostgreSQL: ten authenticated agent sessions, manager workload reconciled to independent PostgreSQL counts, ten pilot cards, own-lead access, nine cross-agent denials per agent and manager-workload denial. This is local acceptance evidence, not staging or live-pilot acceptance.
+- Audit writes are covered for supported flows, but no audit reader/export UI is currently exposed. Finance APIs/workspace, showing/feedback/calendar, deal/contract lifecycle and document/attachment storage are not part of the accepted first-slice runtime. Do not include those domains in first-slice recovery acceptance.
+
+### Operational implementation evidence and limits
+
+- **Rate-limit cleanup:** PR #316 owns bounded PostgreSQL login-bucket cleanup, runs once after listen and hourly thereafter, skips overlapping runs, sanitizes errors, retries on the next interval and stops on shutdown. Four scheduler unit tests and Event Core PostgreSQL acceptance passed on Node 22/24/26. This is focused implementation evidence; production thresholds, HMAC secret, monitoring/alert routing and operator ownership are not approved.
+- **Trusted edge:** PR #325 implements the fail-closed edge → Local Admin immediate-peer CIDR check and authenticated BFF → Event Core client-address assertion. No production edge CIDRs, hostname, TLS termination, private network, production secrets or provider topology are configured.
+- **Staging implementation:** PRs #337/#338 implement Cloudflare Quick Tunnel with exact email allowlist/PIN → Caddy header normalization → Local Admin BFF → loopback Event Core in one container. CI validates Caddy syntax, builds the image, checks the pinned `cloudflared --allowed-mail` flag and exercises header normalization. PR #363 additionally restricts the staging database name to exact `keyos_staging`. This is code and CI evidence only; no Railway service, database, tunnel, domain, volume or deployment exists.
+- **Railway account gate:** read-only account inspection on 2026-12-28 shows Trial, $5 credit, $0 usage and zero projects. Outbound TCP/UDP 7844 remains unverified. No supported no-resource egress probe path is available through the connected integration. Do not create a service/sandbox/database/tunnel or consume trial credit to test it without separate explicit cost-capped approval. Never expose a Railway public domain directly.
+- **Argon2id:** PR #328 benchmarked the reference parameters only on shared GitHub-hosted Ubuntu runners; measured peak RSS was approximately 308–312 MiB at concurrency 10. These are not target-hardware measurements or a memory-sizing guarantee. Runtime parameter values, session lifetimes and rate-limit thresholds remain unapproved for deployment. Rebenchmark only after hosting image, CPU/memory limits and service topology are selected.
+- **Recovery infrastructure:** no production or staging primary/standby, independent backup target, WAL/PITR archive, object/file replication, recovery compute, DNS/control plane, monitoring/alert delivery, on-call roster or restore/failover rehearsal exists. No backup, restore, promotion, failback or DNS-switch operation has been performed.
+
+### Remaining gates before any recovery exercise
+
+1. Resolve the 7844 egress question through a genuinely no-resource method if one becomes available; otherwise obtain separate explicit cost-capped approval before creating any disposable resource. Current staging approval alone does not authorize billable usage.
+2. Establish isolated synthetic staging using the approved Quick Tunnel/Caddy/BFF/Event Core pattern, exact email allowlist, exact `keyos_staging` database, staging-only secrets and verified non-billable cost boundary. No production credentials or real data.
+3. Select and provision an independent backup target and recovery compute; define encryption, credential separation, retention, WAL/PITR, integrity monitoring and alert ownership.
+4. Assign named incident commander, infrastructure operator, application verifier and communications owner in a protected operational register; define on-call coverage, incident authority, break-glass and credential-compromise procedures.
+5. Obtain explicit owner approval for RPO/RTO targets and measurement definitions. RPO ≤60 minutes / RTO ≤4 hours are still proposals.
+6. Only after gates 1–5, conduct an isolated synthetic restore rehearsal and then a synthetic failover/fencing rehearsal. Record actual PostgreSQL/audit recovery points, any file/object scope if later enabled, service restoration time, access-control smoke results, deviations and corrective-action owners.
+
+Until these gates close, §§3–8 remain planning prompts. Do not execute failover, backup, restore, DNS, provider, credential or production-data operations based on this draft.
