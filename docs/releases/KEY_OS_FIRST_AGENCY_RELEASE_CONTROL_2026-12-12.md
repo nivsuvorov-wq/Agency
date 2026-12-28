@@ -2488,3 +2488,8 @@ The startup snapshot's application/source-test baseline was incorrectly left at 
 - Source-integrity jobs are red on Local Admin unit/contract tests and Event Core server unit/contract tests (Node 22/24/26). The immediately preceding Source Tree baseline run `52332808372` has the same failed step identities on the compared Node groups; the Local Admin PostgreSQL acceptance failures on Node 22 and 26 also match the same failed step in baseline. No failure-test identity or annotation was available in permitted metadata; no full logs were fetched. Local Admin PostgreSQL Node 24 was still in progress at the last poll.
 - This establishes passing focused Event Core regression/build and database acceptance steps for the changed source, but does not establish a green broad Source Tree workflow or a complete baseline identity comparison. Keep PR #413 open pending the remaining job completion and exact-head review; do not merge on a step-name-only baseline match.
 - No Actions reruns were initiated.
+
+### PR #413 base synchronization boundary — 2026-12-28
+
+- After the two documentation-only Release Control commits recorded above, PR #413 branch and current main are temporarily diverged by 2 commits each. The PR contains only the two intended source/test files; the main-only commits are Release Control checkpoints.
+- Do not resolve this by force-pushing or silently rewriting the branch. Once the remaining Node 24 Local Admin PostgreSQL job completes, synchronize the PR branch with current main using a normal reviewed merge/update path, then require fresh exact-head checks before considering merge.
