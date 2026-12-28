@@ -66,7 +66,7 @@ export async function bootstrapFirstAdmin({ pool, hashPassword, input } = {}) {
     if (typeof userId !== 'string') throw new Error('first_admin_insert_failed');
 
     await client.query(
-      'INSERT INTO key_user_credentials (user_id, username, password_hash, activated_at, password_changed_at, provisioned_by, updated_by, idempotency_key, version, last_request_id) VALUES ($1,$2,NULL,NULL,NULL,$1,$1,$3,1,$4)',
+      'INSERT INTO key_user_credentials (user_id, username, password_hash, provisioned_by, updated_by, idempotency_key, version, last_request_id) VALUES ($1,$2,NULL,$1,$1,$3,1,$4)',
       [userId, input.username, idempotencyKey, requestId]
     );
     await client.query(
