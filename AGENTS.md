@@ -21,12 +21,13 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 
 - Work on the one active authorized item. Deliver the smallest complete user-facing vertical slice; do not create speculative features, repeated audits or parallel plans.
 - Serial execution is the default. Parallelize read-only retrieval freely; parallelize implementation/tests only when real independent capacity, disjoint file ownership and isolated resources are available. There is no concurrency quota.
-- Before a branch/PR: inspect current main, active item, all relevant open PRs and recent merges; reuse an existing candidate where scope matches. Never start from a stale or unrelated branch.
+- Before a branch/PR: inspect current main, active item, all relevant open PRs and recent merges; reuse an existing candidate where scope matches. Only main and heads/bases of relevant open PRs are active development refs; treat other branches as read-only provenance. Never start from a stale or unrelated branch.
 - One integrator owns contracts, integration, exact-head review, evidence and Release Control. Do not claim independent agents unless they actually ran.
 - Define actors, permissions, API/state/persistence contracts and negative cases before implementation. Tests must reflect the real mounted product path, not invented mock-only behavior.
 - Select L0/L1/L2 checks by change impact; run L3 at release/pilot gates. Never weaken, skip, hide or relabel tests. Pending is not pass.
 - Diagnose CI from summaries and targeted excerpts first. Compare exact failed-test identities against the same workflow/job/runtime baseline. Read full logs only for a specific unresolved failure.
-- Wait for relevant in-flight checks. Do not rerun unchanged failures or manually dispatch Actions where Release Control prohibits it.
+- Wait for relevant in-flight checks. Do not rerun unchanged failures or manually dispatch Actions where Release Control prohibits it. A test not executed is `AUTHORED_NOT_RUN`; pending is not pass.
+- Never claim a feature is live because source exists: verify runtime mounting, configuration, authorization and applicable acceptance. Use synthetic fixtures only; protect secrets and customer data.
 
 ## Skills and external material
 
@@ -37,4 +38,4 @@ Skills are optional methods, not required ceremony. Use one only when it is avai
 - No production/shared DB, production migration/deployment, real client data, paid resources, secret exposure, branch deletion or history rewriting without the exact authorization recorded in Release Control.
 - Fail closed on uncertain permissions, privacy or data integrity. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until release evidence says otherwise.
 - Preserve unique work before superseding PRs or files. Delete only with evidence of duplication, no references or explicit supersession.
-- Update the existing Release Control after a meaningful decision, implementation or acceptance result. Report exact paths/SHAs, checks actually run, unverified items, blocker and one next action.
+- Update the existing Release Control after a meaningful decision, implementation or acceptance result. Report exact paths/SHAs, checks actually run, `NOT_RUN`/`AUTHORED_NOT_RUN` items, blockers and one next action. Preserve unique work before closing a superseded PR; record its disposition.
