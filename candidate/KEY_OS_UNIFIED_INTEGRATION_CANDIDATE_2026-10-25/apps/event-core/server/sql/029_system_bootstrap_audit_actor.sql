@@ -22,7 +22,7 @@ CREATE OR REPLACE FUNCTION key_user_credentials_audit()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp
 AS $bootstrap_audit$
 DECLARE
   event_name text;
