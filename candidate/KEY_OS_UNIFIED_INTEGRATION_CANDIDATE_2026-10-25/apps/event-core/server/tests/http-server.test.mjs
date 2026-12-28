@@ -411,14 +411,17 @@ test('actual HTTP server dispatches bounded JSON admin employee deactivation by 
 
 
 test('readiness endpoint fails closed unless the injected dependency check succeeds', async (t) => {
-  let ready = true;
+  let readiness = true;
   const server = createKeyHttpServer({
     ingress: async () => ({ status: 202, body: { accepted: true } }),
     voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
     getVoicePrincipal: () => ({ id: 'test-user' }),
     maxAudioBytes: 20 * 1024 * 1024,
     internalApiToken: 'test-token',
-    readinessHandler: async () => ready
+    readinessHandler: async () => {
+      if (readiness === 'error') throw new Error('database_secret');
+      return readiness;
+    }
   });
   const base = await listen(server);
   t.after(() => close(server));
@@ -427,10 +430,15 @@ test('readiness endpoint fails closed unless the injected dependency check succe
   assert.equal(available.status, 200);
   assert.deepEqual(await available.json(), { ok: true });
 
-  ready = false;
+  readiness = false;
   const unavailable = await fetch(base + '/ready');
   assert.equal(unavailable.status, 503);
   assert.deepEqual(await unavailable.json(), { ok: false });
+
+  readiness = 'error';
+  const dependencyFailure = await fetch(base + '/ready');
+  assert.equal(dependencyFailure.status, 503);
+  assert.deepEqual(await dependencyFailure.json(), { ok: false });
 });
 
 test('readiness endpoint fails closed when no dependency check is configured', async (t) => {
