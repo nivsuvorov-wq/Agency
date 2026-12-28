@@ -306,13 +306,27 @@ async function main() {
     const acl=await assertAcl(runtime);
     console.log('PASS: exact per-column ACL, ownership, view, sequence and routine checks: '+JSON.stringify({relations:acl.baseTablesChecked,views:acl.views,sequences:acl.sequences}));
 
+    console.log('RUN: auth session lifecycle');
     await assertAuthSessionStore(guard,runtimePool);
+    console.log('RUN: employee credential lifecycle');
     await assertEmployeeCredentialLifecycle(guard,runtimePool);
+    console.log('RUN: temporary-password first login');
     await assertEmployeeFirstLoginLifecycle(guard,runtimePool);
+    console.log('RUN: login rate limiting');
     await assertPostgresLoginRateLimiter(guard,runtimePool);
-    await assertRealEstateCatalog(guard,runtimePool);
+    console.log('RUN: real-estate catalogue CRUD');
+    try { await assertRealEstateCatalog(guard,runtimePool); }
+    catch (error) {
+      const constraints = await guard.query(\"SELECT conname,pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='public.key_properties'::regclass ORDER BY conname\");
+      console.error('CATALOG PROPERTY CONSTRAINTS: ' + JSON.stringify(constraints.rows));
+      throw error;
+    }
+    console.log('PASS: real-estate catalogue CRUD');
+    console.log('RUN: Buyer Matching');
     await buyerMatchingRuntime(ownerPool,runtimePool);
+    console.log('RUN: contact identity');
     await contactIdentityRuntime(ownerPool,runtimePool);
+    console.log('RUN: Node HTTP CRM lifecycle/assignment/handoff');
     await assertEventCoreHttpPostgresAcceptance({pool:runtimePool,fixturePool:ownerPool,observerPool:ownerPool});
 
     await expectDenied(runtime,'runtime cannot read inactive deals','SELECT * FROM public.key_deals LIMIT 0');
@@ -341,4 +355,4 @@ async function main() {
     await runtime.end().catch(()=>{}); await migrator.end().catch(()=>{}); await guard.end().catch(()=>{});
   }
 }
-main().catch(error=>{console.error('FAIL: '+error.message);process.exitCode=2;});
+main().catch(error=>{console.error('FAIL: '+(error.stack||error.message));process.exitCode=2;});
