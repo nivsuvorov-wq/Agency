@@ -235,7 +235,7 @@ test('developer catalogue routes are allowlisted with query and mutation boundar
     calls.push({ url: String(url), options });
     return new Response(JSON.stringify({ items: [], item: { id: leadId } }), { status: 200 });
   }});
-  const listUrl = '/api/crm/catalog/properties?limit=20&externalAvailability=available';
+  const listUrl = '/api/crm/catalog/properties?limit=20&offset=40&projectId=' + leadId + '&externalAvailability=available';
   const listed = await proxy({ method: 'GET', url: listUrl, headers: { cookie: sessionCookie } });
   assert.equal(listed.status, 200);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787' + listUrl);
