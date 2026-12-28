@@ -1342,3 +1342,24 @@ Therefore: DATABASE_URL is the runtime connection used by the running HTTP serve
 
 **Disposition:** supersedes the wording “server.mjs composes the runtime pool and migration runner” in the prior role-separation entry. No runtime, migration, database or infrastructure action was performed.
 
+### AP-01 §15.7 static source/DDL review closure — owner approval is now the sole active gate (2026-12-28)
+
+**Status: STATIC REVIEW COMPLETE / EFFECTIVE PRIVILEGES NOT ACCEPTED.** The active Event Core composition and canonical migration manifest 001–028 have been reconciled against the candidate per-column DML matrix. The following review items are closed at source level:
+
+- Active runtime composition: server.mjs, employee login/credential runtimes, external/manual lead ingress, CRM lead/task/contact scope, CRM status/interaction/timeline/relations, lead assignment/handoff, employee directory, catalogue, Buyer Matching, contact identity review/merge/unmerge, login-rate-limit cleanup and migration readiness.
+- Read/write columns: active SELECT projections, predicates, JOIN/EXISTS/ORDER BY/ON CONFLICT/row-locking/RETURNING dependencies, INSERT/UPDATE/DELETE paths and current wildcard-expanded Buyer Matching columns have been reconciled. The narrowed SELECT corrections above supersede the first conservative draft where stated.
+- DDL: base and additive table definitions, including migrations 001–028, have been checked for the active relations. Deferred PR151 calendar/scheduler objects and inactive finance/deal/background-job modules remain outside the mounted first-slice grant scope.
+- Triggers: canonical trigger-bearing migrations 006/014/019/023/028 were inspected. No SECURITY DEFINER, GRANT/REVOKE or CREATE ROLE appears in canonical SQL. Cross-table invoker-side dependencies are represented in the candidate; actual target catalog state still needs inspection.
+- Sequences/functions: active audit sequence USAGE candidate identified; inactive lead-event/background-job sequences excluded. No active direct nextval/setval or application call to a project-defined SQL function found. Built-in and extension function ACLs remain subject to target verification.
+- Migration/runtime separation: the migration command and HTTP runtime are separate; migration-runner validation is not runtime ACL proof. Runtime readiness still requires the narrow migration-ledger SELECT.
+
+**No code change was warranted by this pass.** The review found no new concrete launcher-lifecycle defect and no source evidence that justifies speculative GRANT SQL. No tests were run for these documentation-only changes. No credentials were collected, no role or database was created, no migrations were applied and no infrastructure or billable resources were provisioned.
+
+**Remaining owner-controlled gate**
+
+1. Approve the exact runtime-role identity and the final candidate privilege matrix (including the current 22-column and 10-column Buyer Matching reads, narrowed auth/contact reads, write sets, audit sequence USAGE and readiness-ledger SELECT).
+2. Approve an isolated disposable PostgreSQL 16 target and the use of its exact runtime credential for positive/negative privilege probes. Do not send passwords or connection URLs in chat; use an approved secret-handling channel.
+3. Only after both approvals, prepare and execute the bounded probe against that target. Until then, runtime privilege status remains MISSING / NOT ACCEPTED, /ready remains fail-closed, staging remains blocked and no Railway 7844 resources may be created.
+
+**Disposition:** the active static source/DDL review is closed. The next step is not another audit or speculative code change; it is the explicit owner decision and target authorization above. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
