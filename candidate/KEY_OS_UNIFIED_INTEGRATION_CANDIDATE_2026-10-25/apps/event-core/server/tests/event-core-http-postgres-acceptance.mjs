@@ -363,7 +363,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
       baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
       { cookie: agentSession.cookie, csrf: agentSession.csrf }
     );
-    assert.equal(created.response.status, 201);
+    assert.equal(created.response.status, 201, 'interaction command failed: ' + JSON.stringify(created.payload));
     assert.ok(created.payload?.item?.interactionId);
     assert.ok(created.payload?.item?.taskId);
     const taskId = created.payload.item.taskId;
