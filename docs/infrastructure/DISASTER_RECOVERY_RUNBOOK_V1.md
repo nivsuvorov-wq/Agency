@@ -84,7 +84,7 @@ The cadence below is a target only after independent backups, WAL/PITR, monitori
 
 - Daily: automated backup, WAL archive, replication lag, storage capacity and alert delivery checks.
 - Monthly: restore database and selected files in isolation; verify checksums and application relationships.
-- Quarterly: full synthetic-data failover rehearsal including fencing, DNS, login, CRM, Finance, audit and files.
+- Quarterly: full synthetic-data failover rehearsal including fencing, DNS, authentication/session, lead/task/interaction, Buyer Matching, catalogue, audit and cross-agent access checks. Include Finance, documents or files only after those domains are separately implemented and accepted.
 - After material infrastructure changes: repeat affected tests.
 
 ## 7. Mandatory evidence per exercise
