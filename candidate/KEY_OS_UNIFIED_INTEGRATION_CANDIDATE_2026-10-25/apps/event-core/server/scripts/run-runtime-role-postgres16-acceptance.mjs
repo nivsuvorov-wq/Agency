@@ -317,7 +317,7 @@ async function main() {
     console.log('RUN: real-estate catalogue CRUD');
     try { await assertRealEstateCatalog(guard,runtimePool); }
     catch (error) {
-      const constraints = await guard.query(\"SELECT conname,pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='public.key_properties'::regclass ORDER BY conname\");
+      const constraints = await guard.query("SELECT conname,pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='public.key_properties'::regclass ORDER BY conname");
       console.error('CATALOG PROPERTY CONSTRAINTS: ' + JSON.stringify(constraints.rows));
       throw error;
     }
