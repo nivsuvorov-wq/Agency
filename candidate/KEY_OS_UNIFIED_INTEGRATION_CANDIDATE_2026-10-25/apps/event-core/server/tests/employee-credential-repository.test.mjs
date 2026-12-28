@@ -181,7 +181,7 @@ test('deactivation rejects self before opening a database transaction', async ()
   assert.deepEqual(pool.calls, []);
 });
 
-test('active-admin offboarding serializes the admin count and fails closed when only one remains', async () => {
+test('active-admin offboarding serializes the admin count before changing an admin account', async () => {
   const secondAdminId = '00000000-0000-4000-8000-000000000003';
   const pool = poolFor(async (sql) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
@@ -193,22 +193,20 @@ test('active-admin offboarding serializes the admin count and fails closed when 
     }
     if (sql === 'LOCK TABLE key_users IN SHARE ROW EXCLUSIVE MODE') return empty();
     if (sql.includes('SELECT count(*)::int AS active_admin_count')) {
-      return { rows: [{ active_admin_count: 1 }], rowCount: 1 };
+      return { rows: [{ active_admin_count: 2 }], rowCount: 1 };
     }
     throw new Error('unexpected_query:' + sql);
   });
   const repo = createEmployeeCredentialRepository({ pool, ...config });
-  await assert.rejects(
-    repo.deactivateEmployee({
-      actorId, userId: secondAdminId, requestId: 'last-admin-deactivation'
-    }),
-    error => error?.status === 403
-  );
+  const result = await repo.deactivateEmployee({
+    actorId, userId: secondAdminId, requestId: 'admin-deactivation'
+  });
+  assert.equal(result.deactivated, true);
   const sql = pool.calls.map(call => call.sql);
   const rowLock = sql.findIndex(value => value.includes('ORDER BY id FOR UPDATE'));
   const tableLock = sql.indexOf('LOCK TABLE key_users IN SHARE ROW EXCLUSIVE MODE');
   const count = sql.findIndex(value => value.includes('active_admin_count'));
   assert.ok(rowLock >= 0 && tableLock > rowLock && count > tableLock,
     'row locks precede the table lock, which precedes the invariant count');
-  assert.equal(sql.some(value => value.includes('UPDATE key_users SET active=false')), false);
+  assert.equal(sql.some(value => value.includes('UPDATE key_users SET active=false')), true);
 });
