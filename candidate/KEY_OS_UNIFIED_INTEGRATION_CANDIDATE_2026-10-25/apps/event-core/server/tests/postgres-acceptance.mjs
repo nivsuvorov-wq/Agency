@@ -2444,7 +2444,8 @@ async function assertLeadAssignmentAtomicity() {
       const state = await client.query(`SELECT 1 FROM pg_stat_activity
         WHERE application_name='key-os-postgres-concurrency-tests'
           AND wait_event_type='Lock'
-          AND query ILIKE '%SELECT t.id, t.contact_id, t.lead_id, t.title, t.status%'
+          AND query ILIKE '%SELECT t.id, t.contact_id, t.lead_id%'
+          AND query ILIKE '%FOR UPDATE OF t%'
         LIMIT 1`);
       if (state.rowCount) { formerOwnerWaiting = true; break; }
       await new Promise(resolve => setTimeout(resolve, 10));
