@@ -1330,3 +1330,15 @@ Buyer Matching contains a conditional held-showing evidence lookup that first ca
 
 **Disposition:** the static role split and implicit sequence inventory are now documented. No role, credential, grant, database or infrastructure action has been performed. AP-01 §15.7 remains **MISSING / NOT ACCEPTED**; /ready remains fail-closed, staging remains blocked, and INTERNAL_PRODUCT / NOT_PRODUCTION_READY remains unchanged.
 
+### AP-01 §15.7 correction — migration runner is a separate command, not part of server.mjs (2026-12-28)
+
+The role split above remains correct, but one composition sentence is corrected: server.mjs does **not** compose or invoke the migration runner. It creates the HTTP runtime pool directly from DATABASE_URL, mounts the readiness handler and starts the server. The migration runner is a separate command.
+
+- server.mjs blob afff8d5f8c428a98d81355433bc9bf180688f7d2: creates new Pool({ connectionString: process.env.DATABASE_URL }), loads the expected migration checksums, creates the read-only readiness handler and mounts first-slice CRM/auth runtimes. It does not import migration-runner.mjs or read DATABASE_MIGRATION_URL.
+- server/package.json blob d407ca49e56e169a0174d76f748d4348edbcf04f: start is node src/server.mjs; migrate is node src/migration-runner.mjs. Migration execution is a separately invoked package command.
+- staging entrypoint.mjs blob 82300df87b19beda6897e0ac89f702226fc8c52b starts event-core and local-admin server processes; it does not invoke migrations itself.
+
+Therefore: DATABASE_URL is the runtime connection used by the running HTTP server; DATABASE_MIGRATION_URL is consumed only when the separate migration command is explicitly run. migration-runner.mjs compares the migration connection username with the DATABASE_URL username but does not open a runtime-role connection or prove runtime ACLs. The runtime-role privilege evidence gap remains exactly as stated. Do not infer that staging startup applies migrations.
+
+**Disposition:** supersedes the wording “server.mjs composes the runtime pool and migration runner” in the prior role-separation entry. No runtime, migration, database or infrastructure action was performed.
+
