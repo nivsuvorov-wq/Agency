@@ -741,3 +741,10 @@ test('catalogue paging and filters reset or move offset without bypassing reques
   assert.match(change, /data-catalog-project/);
   assert.match(change, /loadRealEstateCatalog\(crmState\.catalog\.kind,0\)/);
 });
+
+
+test('agent task UI renders only the structured label and never free-text task.title', () => {
+  assert.doesNotMatch(appSource, /(?:task|t)\\.title/);
+  assert.match(appSource, /task_label \\|\\| 'Задача по лиду'/);
+  assert.match(appSource, /task\\.label \\|\\| 'Задача по лиду'/);
+});
