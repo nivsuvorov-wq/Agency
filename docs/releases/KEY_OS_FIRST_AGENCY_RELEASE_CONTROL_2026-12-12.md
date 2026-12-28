@@ -96,34 +96,18 @@ Track these measures per completed vertical slice:
 - **Cost per accepted slice:** model tokens when usage data is available, CI billable minutes, and elapsed engineering/tool time. Record unavailable components as unavailable; do not fabricate estimates or infer token usage from message count.
 - Establish the initial baseline from the next three completed vertical slices. Do not backfill historical metrics without source evidence. Use the measures to remove waste, not to justify weakening quality gates.
 
-### 8. Mandatory CI and throughput optimization controls — owner-approved 2026-12-28
+### 8. Execution enforcement — owner reaffirmed 2026-12-28
 
-The canonical operational procedure is `docs/development/KEY_OS_ENGINEERING_GUIDE.md`. It is binding together with this Release Control; it does not create another task queue. The integrator must follow it on every task.
+The owner reaffirmed that the engineering controls in §§1–6 are mandatory, not suggestions. Apply them without creating another plan or tracker:
 
-- Default to 2–3 independent workstreams; maximum 5 only with proven independence. The former ten-lane testing allowance is superseded: use parallel test jobs only where databases, schemas, fixtures, ports, services, credentials and filesystem state are isolated; concurrency is not a target.
-- Use one short-lived branch/PR per independently reviewable vertical slice. Reuse an existing candidate for same-slice fixes; do not create branches/PRs per file, test or intermediate edit. No parallel writer may own the same files.
-- Select L0/L1 on every relevant change, L2 from an explicit change-impact/dependency map, and L3 at Release Control release/pilot gates. Never weaken or suppress tests; do not run unrelated suites by habit. Unknown impact fails safe.
-- Introduce/maintain dependency-aware CI selection using package/import/API/schema/test ownership boundaries. Improve feedback with existing caches, isolated parallel jobs, deterministic sharding and cancellation of superseded runs only where repository policy supports it. Do not add duplicate tools/workflows.
-- CI diagnosis starts with run/job/step summaries and targeted failure excerpts. Full logs are exceptional. Record exact SHA, failing test identities, source location, assertion/stack trace, runtime and same-workflow/job/runtime baseline comparison. Reuse completed diagnostics; do not rerun unchanged failures without a new SHA or concrete transient/infrastructure evidence.
-- Wait for in-flight checks; pending is not pass. Do not infer a required result from a different workflow. Preserve inherited failures and classify them against exact baseline identities.
-- Measure queue wait separately from execution and feedback time. Establish baseline on the next three completed vertical slices for lead time, first-pass acceptance, rework, diagnosis/CI feedback, reruns, escaped defects and cost per accepted slice. Record unavailable data as unavailable; no fabricated estimates or historical backfill without evidence.
-- Optimize one evidenced bottleneck at a time. Adopt process/tool changes only after representative before/after evidence shows repeatable time/cost improvement without loss of quality; otherwise revert. Avoid recurring broad audits and duplicate process documentation.
+1. **Preflight:** refresh live `main`; read the one active item; inspect overlapping open PRs and recent merges before any branch/PR action. Reuse an existing candidate where scope matches.
+2. **Task packet:** define outcome, acceptance, contracts, file ownership, dependencies and L0/L1/L2 checks in the active work context; do not create a separate document.
+3. **Execution:** prefer 2–3 genuinely independent lanes only when they naturally exist; otherwise serialize. Maximum 5 with proven isolation. One integrator owns the result.
+4. **CI:** select checks by impact; start with run/job/step summaries; compare exact failure identities against the same workflow/job/runtime baseline; wait for required checks. Pending is not pass. Do not rerun unchanged failures or read full logs without a concrete unresolved question.
+5. **Integration:** review the complete diff and exact head against current main; merge only under the standing delegated criteria above.
+6. **Closeout:** record exact SHAs, checks, unresolved items and one next action here. Measure the next three completed slices; mark unavailable metrics unavailable. Adopt process changes only after repeatable before/after evidence shows improvement without loss of assurance.
 
-This addendum resolves any conflicting parallel-test, branch-count or CI-diagnosis wording in supporting documents. If the guide and this Release Control appear inconsistent, stop and reconcile this file before proceeding.
-
-**Owner reaffirmation and execution enforcement — 2026-12-28**
-
-The owner explicitly reaffirmed approval of the optimization standard in this session. This is an execution instruction, not a request for another process proposal. Effective immediately, the integrator must apply the following preflight and closeout controls on every active item:
-
-1. **Before any branch/PR action:** read the single active Release Control item; capture the live `main` SHA; inspect relevant open PRs and recently merged/closed candidates; compare changed paths and purpose; reuse the active candidate when scope matches. Do not create a branch until this overlap check is complete. A duplicate or already-merged outcome is a process defect to prevent, not routine cleanup.
-2. **Before implementation:** write a compact task packet in the active work context (outcome, acceptance criteria, contracts, owned paths, dependencies and L0/L1/L2 checks). Do not create a separate plan document. Parallelize only independent work with disjoint write ownership and isolated test resources.
-3. **During CI:** select checks from the change-impact map; run independent eligible checks concurrently; wait for required jobs; diagnose only relevant failures using summaries and exact baseline identities. Do not repeat unchanged failures or download full logs without a concrete unresolved new failure.
-4. **Before merge:** review the complete diff against the current base and exact head SHA; verify all applicable checks on that exact head; confirm no overlap, hidden scope, weakened tests or unresolved security/privacy/data-integrity issue. Use the existing delegated merge authority only when every criterion is met.
-5. **After integration:** update this Release Control with exact commit/run evidence and the next action. Record lead time, first-pass acceptance, rework, queue/execution/feedback/diagnosis time, reruns, escaped defects and cost for the next three completed slices; mark unavailable measurements as unavailable.
-6. **Continuous improvement:** do not claim a speedup from intuition. Change one evidenced bottleneck at a time and retain it only when repeatable before/after evidence shows lower elapsed time or cost without reduced assurance.
-
-The canonical Engineering Guide already contains the detailed implementation procedure and is not to be duplicated or replaced. The integrator is accountable for following it; documenting a rule without applying it does not satisfy this standard. This reaffirmation does not authorize Railway resources, paid actions, deployment, production access, manual Actions reruns, branch deletion or history rewriting.
-
+The [Engineering Guide](../development/KEY_OS_ENGINEERING_GUIDE.md) is the single detailed execution procedure. This reaffirmation adds no separate task queue. It does not authorize Railway resources, paid actions, deployment, production access, manual Actions reruns, branch deletion or history rewriting.
 
 ### 7. Quality and release invariants
 
