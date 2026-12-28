@@ -2129,3 +2129,11 @@ This resolves inconsistent aggregate counts in earlier overlapping notes; do not
 **Metrics:** continue the existing next-three-vertical-slices baseline for lead time, first-pass acceptance, rework and cost per accepted slice; additionally capture CI queue/execution/feedback/diagnosis time, reruns and escaped defects when source data exists. Mark unavailable values unavailable; do not infer or fabricate them. Change one evidenced bottleneck at a time and retain process changes only when before/after evidence shows repeatable improvement without reduced assurance.
 
 **Current position:** Stage 1 remains active. Its next action remains the per-suite/per-runtime failure inventory and source-backed classification already specified in the preceding owner priority update. This strategy does not supersede that action, authorize new product scope, or relax any existing cost, deployment, production-data, Actions-rerun, branch or history restrictions.
+
+
+### Delivery strategy documentation record — 2026-12-28
+
+- Recorded the owner-approved ordered delivery stages and stage-transition/exit rules in this Release Control (the sole active queue and status authority): commit `fc307483dabd53f7b8cd5a8a534360991fb7c99c`.
+- Added the corresponding execution, acceptance and tool-reliability/reporting procedure to the canonical Engineering Guide: commit `ad94591ae6fd7cb9c93258f384dc467e352a1043`.
+- The active stage remains engineering stabilization; the next action remains the exact per-suite/per-runtime failure inventory and source-backed classification. No product scope, release status, paid-resource permission or deployment authority changed.
+- These were documentation-only updates. No test execution or CI pass is implied by these commits.
