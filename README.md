@@ -47,7 +47,7 @@ KEY OS фиксирует работу агентства и подтвержд�
 ## Правила проверки
 
 - Различать source presence, runtime wiring, schema registration/application, test execution и user acceptance.
-- Для активной задачи выполнять релевантные изолированные L0–L2 проверки; L3 — на контрольных точках. До десяти параллельных тестовых потоков допускаются только при доказанной изоляции. Тесты, которые только написаны, имеют статус `AUTHORED_NOT_RUN`.
+- Для активной задачи выполнять релевантные L0–L2 проверки; L3 — на контрольных точках. Последовательное выполнение — по умолчанию. Параллельные тесты запускать только при доказанной независимости и изоляции ресурсов; количество потоков не является целью. Тесты, которые только написаны, имеют статус `AUTHORED_NOT_RUN`.
 - Не запускать production/shared database, реальные клиентские данные или миграции без отдельного допуска.
 - Не запускать GitHub Actions вручную, не делать rerun и не запрашивать запрещённые check-run metadata; использовать штатные PR workflows при доступности и учитывать квоты.
 - Не создавать дублирующие модули, backlog-документы, readiness trackers или PR. Приоритет — завершённые вертикальные MVP-сценарии, а не документационная активность.
@@ -59,5 +59,5 @@ KEY OS фиксирует работу агентства и подтвержд�
 
 ## Engineering workflow
 
-The concise [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) is the operational standard for contract-first delivery, parallel work, testing and measurement. Detailed feedback-loop instructions, transformation plans, donor registers and skills governance are specialist references loaded only when relevant.
+The concise [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) is the operational standard for contract-first delivery, serial-first execution, risk-based testing and measurement. Detailed feedback-loop instructions, transformation plans, donor registers and skills governance are specialist references loaded only when relevant.
 
