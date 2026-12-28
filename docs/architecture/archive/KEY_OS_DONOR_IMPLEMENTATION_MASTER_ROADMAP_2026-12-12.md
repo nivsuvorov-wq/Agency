@@ -3,11 +3,11 @@
 **Status:** HISTORICAL STRATEGIC / DONOR-TRANSFER REFERENCE; not the active engineering roadmap, backlog or task-order authority.  
 **Product:** KEY OS only. Twenty is the primary platform/CRM architecture donor; Topnlab is the real-estate domain donor. Neither is embedded as a runtime or built as a parallel product.  
 **Historical implementation branch at preparation:** `feature/key-os-phase2-won-milestone-ui` (not current main; PR #151 is historical context). All source-presence claims below are static-review claims unless an acceptance gate explicitly says otherwise.
-**Current work control:** [KEY OS Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) is the sole active backlog, gate and work-selection authority. The old readiness-control document is historical. This roadmap is a strategic donor-transfer reference only.
+**Current work control:** [KEY OS Release Control](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) is the sole active backlog, gate and work-selection authority. The old readiness-control document is historical. This roadmap is a strategic donor-transfer reference only.
 
 
 
-> **REFERENCE ONLY / NOT THE ACTIVE ROADMAP (2026-12-14).** This document preserves the donor strategy and technical sequencing proposal from its preparation date. It does not set current program priorities, active phases, implementation order, acceptance gates or next actions. Follow [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) for all current work. Use the [Implementation Catalog](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) for current source/wiring state. Reconcile any donor proposal against owner decisions and current product scope before reuse.
+> **REFERENCE ONLY / NOT THE ACTIVE ROADMAP (2026-12-14).** This document preserves the donor strategy and technical sequencing proposal from its preparation date. It does not set current program priorities, active phases, implementation order, acceptance gates or next actions. Follow [Release Control](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) for all current work. Use the [Implementation Catalog](../KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) for current source/wiring state. Reconcile any donor proposal against owner decisions and current product scope before reuse.
 
 ## 1. Historical strategic proposal
 
@@ -570,7 +570,7 @@ A focused source audit of the lead qualification path found that the base lead s
 
 This means the existing lead `status` (new / in progress / qualified / closed) must not be mistaken for the separate `qualification_status` field. The latter is presently visible in the read model but has no verified write/UI lifecycle. This is a confirmed product gap, not a confirmed data-corruption defect.
 
-**Owner decision (2026-12-13):** see [Lead lifecycle contract](KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md). The four dimensions are approved: operational work status, qualification result, commercial outcome and archive state. `closed` means agency work on the lead is finished regardless of sale result; `won` / `lost` are commercial outcomes in the deal lifecycle, not lead statuses; `disqualified` is a qualification result; `archived` is a separate soft-state. The candidate qualification values remain `pending`, `qualified`, `disqualified`, with a required disqualification reason.
+**Owner decision (2026-12-13):** see [Lead lifecycle contract](../KEY_OS_LEAD_LIFECYCLE_CONTRACT_DRAFT_2026-12-13.md). The four dimensions are approved: operational work status, qualification result, commercial outcome and archive state. `closed` means agency work on the lead is finished regardless of sale result; `won` / `lost` are commercial outcomes in the deal lifecycle, not lead statuses; `disqualified` is a qualification result; `archived` is a separate soft-state. The candidate qualification values remain `pending`, `qualified`, `disqualified`, with a required disqualification reason.
 
 The detailed transition graph, legacy operational `qualified` handling, actor permissions/correction path, loss evidence/reasons, archive open-task policy and restore rules remain unresolved. Do not add a generic lead PATCH, lifecycle migration or UI control before those decisions are recorded. No lifecycle code or migration is authorized yet. Existing `assignment_version` is specifically the assignment/handoff concurrency version and must not be silently reused as a general lifecycle version.
 
@@ -1140,7 +1140,7 @@ A current-branch static trace confirms that `server.mjs` composes employee authe
 
 This supersedes older blanket statements that the CRM HTTP handler is not mounted. It does **not** establish that every route is authorized correctly, every UI control reaches the route, or that the system has passed runtime acceptance.
 
-Detailed evidence and statuses: [KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md](../audits/KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md).
+Detailed evidence and statuses: [KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md](../../audits/KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md).
 
 **Execution order updated:**
 1. Route × role × record-scope × action matrix.
@@ -1157,7 +1157,7 @@ Generic workflow expansion remains frozen until the complete producer → dispat
 
 ## 6Z.42 Route × role × UI wiring matrix and confirmed calendar defect — 2026-12-11
 
-Added [KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md), tracing the active CRM HTTP handler, action policy, selected repositories and Local Admin request paths.
+Added [KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md](../../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md), tracing the active CRM HTTP handler, action policy, selected repositories and Local Admin request paths.
 
 Key findings:
 - Local Admin sends same-origin requests and CSRF tokens for mutations.
@@ -1177,7 +1177,7 @@ Keep the current mandatory next-task rule until the owner explicitly decides whe
 
 ## 6Z.44 First-agency release control and booking-boundary correction — 2026-12-12
 
-The first-agency release scope, capability register, ordered work packages and acceptance gates are consolidated in [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Use that document as the execution queue.
+The first-agency release scope, capability register, ordered work packages and acceptance gates are consolidated in [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Use that document as the execution queue.
 
 **Supersedes stale booking work package:** prior Phase 2 WP 2.5 language requiring KEY OS canonical booking, inventory row locks, availability rechecks and competing-booking race acceptance is withdrawn. The owner-approved rule is that the developer owns inventory availability and reservation confirmation. KEY OS only records developer-confirmed booking evidence and agency-side lifecycle. No KEY OS reservation/hold/lock/block or inventory-booking race implementation is allowed. Showing remains a separate calendar event and never reserves inventory.
 
