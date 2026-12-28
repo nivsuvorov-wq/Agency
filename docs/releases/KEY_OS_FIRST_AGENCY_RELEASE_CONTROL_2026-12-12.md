@@ -2137,3 +2137,13 @@ This resolves inconsistent aggregate counts in earlier overlapping notes; do not
 - Added the corresponding execution, acceptance and tool-reliability/reporting procedure to the canonical Engineering Guide: commit `ad94591ae6fd7cb9c93258f384dc467e352a1043`.
 - The active stage remains engineering stabilization; the next action remains the exact per-suite/per-runtime failure inventory and source-backed classification. No product scope, release status, paid-resource permission or deployment authority changed.
 - These were documentation-only updates. No test execution or CI pass is implied by these commits.
+
+
+### Repeat-error prevention record — CI diagnosis — 2026-12-28
+
+- Owner requested that every recurring problem record the actual method used, what caused the failure, the proven recovery method, and methods prohibited from reuse. The canonical Engineering Guide now contains the detailed incident-derived protocol in its Repeat-error prevention section (commit 7cb3b52e2b6253842a9d8b8a43919d7e842a2b97).
+- Confirmed mistakes recorded: incorrect job/runtime/suite pairing including self-comparison; test titles misused as file paths; unvalidated cross-runtime TAP/location assumptions; bulk full-log retrieval before schema validation; and conclusions drawn from aggregate counts or incomplete parsing.
+- Mandatory recovery: refresh live provenance; inspect one representative completed job; validate its metadata and exact failing step; establish each runtime's output schema independently; accept only explicit source locations or uniquely corroborated source matches; fail closed on missing/ambiguous/truncated/inconsistent evidence; compare exact identities only after completeness checks.
+- Prohibited methods: positional/guessed job pairing, self-comparison, guessed file paths, cross-runtime format assumptions, count-only equivalence, parse-before-schema-validation, bulk full-log retrieval as first action, blind retries and claims based on partial evidence.
+- **Implementation status:** this is a documented manual procedure, not an automated fix. Deterministic comparator remains NOT IMPLEMENTED / NOT VERIFIED. The prior Node 22 location observation is not proof of Node 24/26 compatibility or a complete inventory.
+- No CI run, test pass, runtime defect, baseline equivalence or test-debt classification is claimed by this documentation update.
