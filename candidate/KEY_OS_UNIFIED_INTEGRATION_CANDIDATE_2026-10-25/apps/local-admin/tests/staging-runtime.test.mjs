@@ -82,10 +82,10 @@ test('runtime environments are exact-origin bound, loopback-only and least-privi
   assert.equal(eventCore.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN, undefined);
   assert.equal(eventCore.RAILWAY_API_TOKEN, undefined);
   assert.equal(eventCore.UNRELATED_PROJECT_SECRET, undefined);
-  assert.equal(eventCore.OPENAI_API_KEY, 'voice-provider-secret');
-  assert.equal(eventCore.VOICE_API_TOKEN, 'voice-service-secret');
-  assert.equal(eventCore.VOICE_TRUST_PROXY_AUTH, 'false');
-  assert.equal(eventCore.VOICE_TRANSCRIPTION_MODEL, 'gpt-transcribe');
+  assert.equal(eventCore.OPENAI_API_KEY, undefined, 'unapproved external voice processing must remain disabled in staging');
+  assert.equal(eventCore.VOICE_API_TOKEN, undefined);
+  assert.equal(eventCore.VOICE_TRUST_PROXY_AUTH, undefined);
+  assert.equal(eventCore.VOICE_TRANSCRIPTION_MODEL, undefined);
   assert.equal(eventCore.DATABASE_URL, env.DATABASE_URL);
   assert.equal(eventCore.FORM_WEBHOOK_SECRET, env.FORM_WEBHOOK_SECRET);
   assert.equal(eventCore.INTERNAL_API_TOKEN, env.INTERNAL_API_TOKEN);
