@@ -142,3 +142,28 @@ The two additional file-level failures are `finance-overview-request-sequence.te
 The active first-slice cases in the same file — manager assignment control, manual lead creation retry, lead interaction retry/occurredAt retention, and first-slice keyset lead pagination — are not among the 45 failures. This aligns with the passing CRM fast contracts, CRM UI/BFF contract acceptance, Chromium flow and Event Core PostgreSQL 16 acceptance. It does not turn the full suite green; it establishes that the residual failures are outside the currently mounted first-slice command set.
 
 **Inventory decision:** keep these 47 residual failures visible in the broad gate. Do not repair them by restoring the legacy demo implementation or adding Finance/document/calendar/object-workspace runtime. Reconcile their scope and gate ownership separately from the active first-slice acceptance.
+
+
+## 8. Source-path correction and one-job CI evidence — 2026-12-28
+
+This section supersedes the source-architecture statements in §§3.2 and 7 where they refer to `public/crm-ui.js`, `#crmWorkspace`, or describe the authenticated workspace as implemented outside `public/app.js`.
+
+### Verified current-main UI composition
+
+- `apps/local-admin/public/index.html` loads `auth-ui.js` and `app.js`; it does not load `crm-ui.js`.
+- Fetching `apps/local-admin/public/crm-ui.js` from the current default branch returned HTTP 404. Do not use that historical path as current runtime evidence.
+- `.app-shell` is initially hidden in `index.html`, but `auth-ui.js` removes its `hidden` attribute after successful authentication and dispatches `keyos:authenticated`.
+- `apps/local-admin/public/app.js` listens for that event, calls `loadCrmWorkspace()`, and `renderCrmWorkspace()` writes the authenticated workspace into `.page-wrap`. The active authenticated CRM UI is therefore in `public/app.js`; the demo shell is not evidence that the whole app remains hidden after login.
+- Current source blob evidence retrieved from default branch: `index.html` `1baa3dcbdcd437bc136174af8a80f8f21a239580`; `auth-ui.js` `7d0347dc01922fbbc5b9955d52a8daa3ad2c32db`; `app.js` `d427c5d3aa472087cda25889a0d34dd7df47a5db`.
+
+### Exact representative failure evidence
+
+- Workflow run `52340971629`, push for merge commit `17eb0f7e33686574dbabd9f74d64afae8904910b`; job `161883921690`, exact name `Source integrity, unit tests and build (22.23.4)`, completed with `failure`.
+- Its step summary: `Local Admin unit and contract tests` failed; `Event Core regression tests and build` passed; `Event Core server unit and contract tests` failed. Do not collapse these into one root cause.
+- One-job log retrieval returned 3,658,516 characters / 35,359 lines. In-memory inspection of the first TAP failure records exposed explicit `location` paths in `apps/local-admin/tests/crm-ui-request-sequence.test.mjs` (including lines 20, 30, 40, 50 and 58) and errors such as `loadCustomLeadValues loader must exist`, `loadCrmSalesAnalytics loader must exist`, `loadCrmKpi loader must exist`, `loadCrmDealDocumentItems loader must exist`, and `loadCrmAttachmentReviewQueue loader must exist`.
+- These are exact source-marker assertions: the test helper reads `public/app.js` and searches for those exact function declarations. The five named declarations are absent from current `public/app.js`. This establishes why those five assertions fail; it does not establish that every behavior in the authenticated CRM is absent. Their product-scope disposition remains per-feature: custom lead values, sales analytics/KPI, deal document register and attachment-review queue are not part of the currently approved first-slice acceptance set. Do not restore legacy helpers or enable deferred features solely to satisfy these tests.
+- This is one representative Node 22 job only. It is not a complete extraction of the job's 130 failures, does not validate Node 24/26 log formats, and does not complete the cross-runtime inventory. No local test run or new CI run is claimed.
+
+### Corrected diagnostic rule
+
+Use the current source composition, not historical filenames or descriptions. For each failed identity, distinguish (1) source-marker mismatch, (2) behavior-level failure in the authenticated workspace, and (3) deferred feature contract. A missing function name alone is not proof of a user-visible defect. Validate active behavior through the actual authenticated entrypoint and existing browser/HTTP acceptance. Keep every failure visible in broad CI until the relevant test contract and gate ownership are reconciled; do not delete, skip, weaken or waive it.
