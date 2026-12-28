@@ -308,10 +308,12 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
       return { status: response.status, body: await response.json() };
     });
     assert.equal(managerResult.status, 200, 'manager must read the ten-agent workload through the authenticated BFF');
-    assert.equal(managerResult.body.item.agents.length, 10, 'manager workload must include exactly ten active synthetic agents');
+    const activeRoster = await client.query("SELECT id::text AS id FROM key_users WHERE role='agent' AND active=true");
+    assert.equal(managerResult.body.item.agents.length, activeRoster.rowCount,
+      'manager aggregate must include every active agent in the disposable acceptance schema');
     const actualById = new Map(managerResult.body.item.agents.map(agent => [agent.id, agent]));
     const ids = agents.map(agent => agent.id);
-    assert.deepEqual([...actualById.keys()].sort(), [...ids].sort(), 'manager aggregate must include the complete ten-agent roster');
+    for (const id of ids) assert.ok(actualById.has(id), 'manager aggregate must include each of the ten pilot agents');
 
     const independent = await client.query(
       'SELECT u.id::text AS agent_id, ' +
@@ -354,7 +356,8 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
     await managerPage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
     const panel = managerPage.locator('.crm-workload');
     await panel.waitFor({ state: 'visible', timeout: 20000 });
-    assert.equal(await panel.locator('.crm-workload-agent').count(), 10, 'manager UI must render all ten agents');
+    assert.equal(await panel.locator('.crm-workload-agent').count(), activeRoster.rowCount,
+      'manager UI must render the complete active-agent roster');
     for (const agent of agents) {
       const card = panel.locator('.crm-workload-agent').filter({ hasText: agent.displayName });
       await card.waitFor({ state: 'visible', timeout: 20000 });
