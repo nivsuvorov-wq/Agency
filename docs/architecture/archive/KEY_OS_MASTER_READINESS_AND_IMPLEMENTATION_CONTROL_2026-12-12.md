@@ -8,7 +8,7 @@
 
 
 
-> **SUPERSEDED / REFERENCE ONLY (2026-12-14).** This document is retained for provenance. It is not the active readiness control, backlog, navigation authority or work-selection source. The only active control and task order is [KEY OS Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Current capability/source/wiring truth is in [Implementation Catalog](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) and its [Source Manifest](KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json); acceptance evidence is in the current acceptance matrix. Historical branch, roadmap priority, phase and status statements below must not be used as current instructions.
+> **SUPERSEDED / REFERENCE ONLY (2026-12-14).** This document is retained for provenance. It is not the active readiness control, backlog, navigation authority or work-selection source. The only active control and task order is [KEY OS Release Control](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Current capability/source/wiring truth is in [Implementation Catalog](../KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) and its [Source Manifest](../KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json); acceptance evidence is in the current acceptance matrix. Historical branch, roadmap priority, phase and status statements below must not be used as current instructions.
 
 ## 1. Historical purpose and authority
 
@@ -224,13 +224,13 @@ Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 - [Master donor implementation roadmap](KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md)
 - [Master capability register](KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md)
 - [Current implementation baseline](KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md)
-- [Repository-wide audit and implementation register](../audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md)
-- [Master donor coverage matrix](../research/KEY_OS_MASTER_DONOR_COVERAGE_MATRIX_2026-12-12.md)
-- [PR #151 implementation inventory and acceptance matrix](../research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md)
-- [Twenty object-by-object coverage audit](../research/KEY_OS_TWENTY_OBJECT_BY_OBJECT_COVERAGE_AUDIT_2026-12-12.md)
-- [PostgreSQL migration dependency map](KEY_OS_POSTGRESQL_MIGRATION_DEPENDENCY_MAP_2026-12-11.md)
-- [Workflow runtime end-to-end audit](KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md)
-- [Buyer Matching v2 contract](KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md)
+- [Repository-wide audit and implementation register](../../audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md)
+- [Master donor coverage matrix](../../research/KEY_OS_MASTER_DONOR_COVERAGE_MATRIX_2026-12-12.md)
+- [PR #151 implementation inventory and acceptance matrix](../../research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md)
+- [Twenty object-by-object coverage audit](../../research/KEY_OS_TWENTY_OBJECT_BY_OBJECT_COVERAGE_AUDIT_2026-12-12.md)
+- [PostgreSQL migration dependency map](../KEY_OS_POSTGRESQL_MIGRATION_DEPENDENCY_MAP_2026-12-11.md)
+- [Workflow runtime end-to-end audit](../KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md)
+- [Buyer Matching v2 contract](../KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md)
 
 **Historical maintenance note:** this file is frozen as provenance. Current capability changes belong in the Implementation Catalog and Source Manifest; execution status and next action belong only in Release Control. Do not update this historical document as a parallel control.
 
@@ -249,7 +249,7 @@ Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 **WP-0.2 status:** `INITIAL_REGISTER_CREATED / DEEP_AUDIT_OPEN`. Created [Master Capability Register](KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md) with stable IDs across identity/access, CRM operations, buyer journey, catalogue, finance/analytics, communication/automation, administration/security/operations and release acceptance. Each row has a priority, evidence path, source-level status and next acceptance gate. The register deliberately retains `NOT_AUDITED` and `POLICY_DECISION_REQUIRED` where source or product decisions are insufficient. It is not yet a line-by-line route/field inventory.
 
-**WP-0.3 status:** `INITIAL_STATIC_TRACE_RECORDED / AUDIT_OPEN`. Created [Authorization Matrix Audit](../security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md). It records the current 26 named action policy entries, four recognized role identifiers, the fact that only agent/manager receive first-slice grants, and 16 distinct literal action names extracted from the active CRM HTTP handler. This is not a full route/action/scope matrix: computed actions, read policies, repository predicates and field projections still require tracing. Admin/operations privileges remain an explicit owner decision.
+**WP-0.3 status:** `INITIAL_STATIC_TRACE_RECORDED / AUDIT_OPEN`. Created [Authorization Matrix Audit](../../security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md). It records the current 26 named action policy entries, four recognized role identifiers, the fact that only agent/manager receive first-slice grants, and 16 distinct literal action names extracted from the active CRM HTTP handler. This is not a full route/action/scope matrix: computed actions, read policies, repository predicates and field projections still require tracing. Admin/operations privileges remain an explicit owner decision.
 
 **Next dependency:** continue WP-0.3 by tracing route → injected policy → repository predicate → response projection, then WP-0.4 UI/BFF/Event Core route coverage. Keep main-branch divergence as a separate integration/release gate.
 
@@ -258,7 +258,7 @@ Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 **Status:** `STATIC_TRACE_PARTIAL / POLICY_AND_FIELD_GAPS_OPEN`.
 
-Created [Authorization Route/Scope Trace](../security/KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md). The active-branch review maps the principal route families to repository enforcement and SQL resource predicates. Source-level scope controls were traced for leads, contacts, tasks, interactions, timeline, generic records, saved views, relations, calendar, buyer matching, deals, attachments, finance, notifications, workflows and analytics. Assignment and booking commands repeat critical checks under transaction/row locks.
+Created [Authorization Route/Scope Trace](../../security/KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md). The active-branch review maps the principal route families to repository enforcement and SQL resource predicates. Source-level scope controls were traced for leads, contacts, tasks, interactions, timeline, generic records, saved views, relations, calendar, buyer matching, deals, attachments, finance, notifications, workflows and analytics. Assignment and booking commands repeat critical checks under transaction/row locks.
 
 Remaining decisions/gaps are now explicit:
 - Native field visibility classification (custom-field visibility is implemented separately).
@@ -276,7 +276,7 @@ This is not a complete security audit. It is not evidence of runtime correctness
 
 **Status:** `SOURCE_WIRED / STATIC_TRACE_PARTIAL / NOT_VERIFIED_RUNTIME`.
 
-Created [Local Admin ↔ Event Core Integration Audit](../security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md). Corrected an outdated assumption: the current active branch does contain an optional Event Core auth mode. Local Admin chooses between `LOCAL_DEMO_ONLY` (Local JSON) and `EVENT_CORE_AUTH` (same-origin BFF). In Event Core mode, Local Admin disables demo routes, proxies a strict auth/CRM allowlist, and Event Core `server.mjs` mounts the CRM handler.
+Created [Local Admin ↔ Event Core Integration Audit](../../security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md). Corrected an outdated assumption: the current active branch does contain an optional Event Core auth mode. Local Admin chooses between `LOCAL_DEMO_ONLY` (Local JSON) and `EVENT_CORE_AUTH` (same-origin BFF). In Event Core mode, Local Admin disables demo routes, proxies a strict auth/CRM allowlist, and Event Core `server.mjs` mounts the CRM handler.
 
 Static source findings:
 - Local Admin BFF defines 81 CRM route patterns and strict method/query allowlists.
@@ -295,7 +295,7 @@ No tests were run. BFF tests remain authored/not run; no CI, PostgreSQL, migrati
 
 **Status:** `STATIC_ROUTE_FAMILY_MATCHED / CONTRACT_TRACE_PARTIAL`.
 
-Created [UI → BFF → Event Core Caller Matrix](../security/KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md). More than 100 UI CRM request call-site occurrences were inventoried by source line and grouped into route families. Those families were checked against 81 BFF CRM allowlist patterns and corresponding Event Core handler branches. No definite HTTP-verb versus BFF method-allowlist mismatch was found in the traced families.
+Created [UI → BFF → Event Core Caller Matrix](../../security/KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md). More than 100 UI CRM request call-site occurrences were inventoried by source line and grouped into route families. Those families were checked against 81 BFF CRM allowlist patterns and corresponding Event Core handler branches. No definite HTTP-verb versus BFF method-allowlist mismatch was found in the traced families.
 
 This is not yet a full contract proof. Request JSON schemas, response projections, dynamic values, repository injection, action policies, SQL scope and exhaustive negative cases still need per-caller trace. Continue from the matrix rather than repeating broad route discovery.
 
@@ -306,7 +306,7 @@ This is not yet a full contract proof. Request JSON schemas, response projection
 
 **Status:** `SELECTED_PAYLOADS_STATICALLY_MATCHED / REMAINING_CONTRACTS_OPEN`.
 
-Created [P0 UI Payload Contract Trace](../security/KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Compared the Local Admin caller payloads with Event Core validation and repository normalization for lead creation, reassignment (including task handoffs), lead detail update, buyer requirement save, shortlist add/update, calendar event creation and canonical deal booking. The selected payloads are statically compatible with their current allowlists and repository contracts.
+Created [P0 UI Payload Contract Trace](../../security/KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Compared the Local Admin caller payloads with Event Core validation and repository normalization for lead creation, reassignment (including task handoffs), lead detail update, buyer requirement save, shortlist add/update, calendar event creation and canonical deal booking. The selected payloads are statically compatible with their current allowlists and repository contracts.
 
 Two important qualifications:
 - Shortlist predecessor-state transition policy remains unresolved and must not be invented; showing reactions must not silently transition shortlist status.
@@ -321,7 +321,7 @@ This pass does not yet cover every mutation payload, response projection or UI e
 
 **Status:** `SELECTED_COMMAND_PAYLOADS_STATICALLY_MATCHED / RECOVERY_AND_READ_ACCEPTANCE_OPEN`.
 
-Created [Showing, Attachment and Finance Contract Trace](../security/KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md). Compared UI payloads, Event Core HTTP allowlists, repository validation and selected runtime policy injection for attendance, event summary + next task, per-property feedback, attachment list/upload/complete/review/download, commission basis/receipt, reconciliation, allocation/payout and expense/payment.
+Created [Showing, Attachment and Finance Contract Trace](../../security/KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md). Compared UI payloads, Event Core HTTP allowlists, repository validation and selected runtime policy injection for attendance, event summary + next task, per-property feedback, attachment list/upload/complete/review/download, commission basis/receipt, reconciliation, allocation/payout and expense/payment.
 
 Confirmed safeguards include: showing must be completed and its window ended; attendance correction is manager-only with a reason and is blocked after downstream effects; per-property feedback is responsible-agent scoped and immutable/idempotent; attachments have a 50 MiB limit, private signed upload, content validation, malware scan, quarantine/promote and parent-scoped download; finance writes are manager/action-gated and repository idempotent, with expense/payout capacity checks.
 
@@ -340,7 +340,7 @@ No CI, tests, PostgreSQL, migrations, browser acceptance or deployment were run.
 
 **Status:** `SELECTED_PAYLOADS_STATICALLY_MATCHED / TWO_SOURCE_DEFECTS_FIXED / TESTS_NOT_RUN`.
 
-Created [KPI, Marketing and Automation Contract Trace](../security/KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md). Compared UI payloads, Event Core HTTP validators and repositories for KPI plan create/read, marketing spend create/read, workflow definition create/update/run and SLA policy update.
+Created [KPI, Marketing and Automation Contract Trace](../../security/KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md). Compared UI payloads, Event Core HTTP validators and repositories for KPI plan create/read, marketing spend create/read, workflow definition create/update/run and SLA policy update.
 
 Two concrete defects were fixed in source:
 - KPI plan idempotency now compares the complete target metric/value set. Reusing the same key with changed targets returns 409 instead of silently returning the old plan as duplicate.
@@ -357,7 +357,7 @@ Open gaps: marketing spend writes lack durable idempotency and can duplicate aft
 
 **Status:** `READ_POLICY_AND_AGGREGATE_STATIC_TRACE / UI_PAGINATION_GAPS_FOUND`.
 
-Created [Finance Read-Model Scope and Aggregation Audit](../security/KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md). Confirmed manager-only `finance.read` policy injection, separate deal-finance policy, repeatable-read read-only snapshots, and canonical distinctions between reconciled commission, pending payout reservations, expense payments and all-time totals.
+Created [Finance Read-Model Scope and Aggregation Audit](../../security/KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md). Confirmed manager-only `finance.read` policy injection, separate deal-finance policy, repeatable-read read-only snapshots, and canonical distinctions between reconciled commission, pending payout reservations, expense payments and all-time totals.
 
 New P1 gaps:
 - API `report.limitations` are not rendered by the finance UI, including the caveat that commission basis totals are an all-deals/current snapshot while the view shows a selected period.
@@ -373,7 +373,7 @@ Existing finance read-model tests cover snapshot/policy/date/pagination logic at
 
 **Status:** `SELECTED_METADATA_WRITES_STATICALLY_MATCHED / FIELD_POLICY_AND_CONCURRENCY_DECISIONS_OPEN`.
 
-Created [Metadata Write Contract Trace](../security/KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md). Compared Local Admin create custom field, update field presentation, record custom values, page-layout save and widget-config save with Event Core route validators and repositories. Selected payloads match. Page layout and widget config use manager-only optimistic versions; custom values are typed/visibility validated and agents are restricted to assigned leads.
+Created [Metadata Write Contract Trace](../../security/KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md). Compared Local Admin create custom field, update field presentation, record custom values, page-layout save and widget-config save with Event Core route validators and repositories. Selected payloads match. Page layout and widget config use manager-only optimistic versions; custom values are typed/visibility validated and agents are restricted to assigned leads.
 
 Open gaps: `is_ui_editable` is exposed in metadata but not enforced in the inspected value UI/write path (clarify policy); record-value PATCH has no expectedVersion/idempotency and concurrent edits are last-write-wins; custom-field create retry has no duplicate-success semantics; multi-select/JSON editing is raw text/JSON rather than structured UI.
 
@@ -388,7 +388,7 @@ No tests, CI, PostgreSQL, migrations, browser acceptance or deployment were run.
 
 Current active candidate `server.mjs` now composes only ingress and voice handlers. Employee-auth and CRM handlers, including the first-slice CRM runtime and its buyer-matching, catalogue, showing, deal, finance, analytics, notification, workflow, metadata and attachment repositories, remain in source but are deliberately not mounted pending security acceptance. This is a source-composition containment decision, not runtime proof that protected routes are unreachable or that the network boundary is safe.
 
-The detailed source capability inventory remains useful as evidence of dormant implementation, but it does not establish an active request path. Current release authority is [KEY OS First Agency Release Control §§34–38](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md).
+The detailed source capability inventory remains useful as evidence of dormant implementation, but it does not establish an active request path. Current release authority is [KEY OS First Agency Release Control §§34–38](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md).
 
 ### Updated priority diagnosis
 - P0: route × role × record scope × action matrix; Local Admin/BFF → Event Core route trace; full buyer journey trace; migration/release-chain reconciliation.
@@ -401,7 +401,7 @@ The source audit did not run tests, CI, PostgreSQL, browser acceptance or deploy
 
 ## 9. Route × role × UI wiring audit — 2026-12-11
 
-Detailed route/role/repository/UI evidence is recorded in [KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
+Detailed route/role/repository/UI evidence is recorded in [KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md](../../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
 
 **Snapshot qualification:** the original route audit predates the RC-0.3 active-server containment in Release Control §35. Its handler/BFF/repository traces describe source capability only; they do not imply that CRM routes are currently mounted. Current active server remains ingress + voice only until the security acceptance gate is closed.
 
@@ -423,11 +423,11 @@ The P1 calendar showing-create manager selector interpolation defect has been co
 
 The complete feedback flow is now statically traced: completion → attendance → overall interaction with mandatory next task → per-property feedback. Event summary/task are atomic together; property feedback writes are independent, sequential, idempotent and resumable, not one atomic multi-property transaction.
 
-**Owner decision still open:** whether an overall showing reaction may be saved without a mandatory next task. Current UI, HTTP and repository require the task. Do not relax this rule without explicit approval. See [route × role × UI matrix, section 8](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
+**Owner decision still open:** whether an overall showing reaction may be saved without a mandatory next task. Current UI, HTTP and repository require the task. Do not relax this rule without explicit approval. See [route × role × UI matrix, section 8](../../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
 
 ## 11. First-agency release control — 2026-12-12
 
-The ordered release backlog and capability register have been consolidated into [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Use it as the single execution queue and first-release acceptance index. This document remains the detailed readiness diagnosis; specialist contracts remain authoritative for domain semantics.
+The ordered release backlog and capability register have been consolidated into [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Use it as the single execution queue and first-release acceptance index. This document remains the detailed readiness diagnosis; specialist contracts remain authoritative for domain semantics.
 
 **Important supersession:** older Phase 2 WP 2.5 text in the donor roadmap describing canonical KEY OS booking, inventory row locks, availability recheck and competing-booking races is withdrawn for this product. The owner-approved boundary is: developer owns availability and reservation confirmation; KEY OS records developer-confirmed booking evidence and manages agency-side deal progress. KEY OS must not reserve, hold, lock or block inventory. No booking concurrency/locking implementation is in the release scope. Any source/document claim that contradicts this boundary must be treated as stale and reconciled before implementation.
 
@@ -438,7 +438,7 @@ The release control also consolidates the required path from employee login thro
 
 The old deal-create command was confirmed reachable from the active runtime and was mutating inventory (property/project row locks, availability gates, `reserved` status, property history and reservation audit). This was corrected in `deal-repository.mjs` commit `14d535e74dab530fdb7ecc110995eca3f2eccac9`. The command now resolves canonical property/project identity only and records the manager's report of a developer-confirmed booking. It does not lock or mutate inventory. The UI form now states this boundary.
 
-See [first-agency release control, section 14](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#14-critical-booking-boundary-correction--2026-12-12) and [route × role × UI audit, section 10](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md#10-active-deal-creation-route-booking-boundary-violation-found-and-corrected--2026-12-12).
+See [first-agency release control, section 14](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#14-critical-booking-boundary-correction--2026-12-12) and [route × role × UI audit, section 10](../../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md#10-active-deal-creation-route-booking-boundary-violation-found-and-corrected--2026-12-12).
 
 Static source verification only. Fixture AUTHORED_NOT_RUN; runtime/browser/PostgreSQL acceptance NOT_RUN. Current deal form does not store a dedicated developer confirmation reference/evidence artifact; decide this before adding fields.
 
@@ -451,7 +451,7 @@ The migration 025 column comment was corrected because it incorrectly stated tha
 
 The command still lacks a dedicated external developer confirmation reference/evidence artifact. This is an explicit product decision. The database audit proves who recorded the CRM event, not that the developer independently confirmed it.
 
-See [First Agency Release Control, section 15](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#15-deal-command-transaction-audit-and-lifecycle-trace--2026-12-12). Fixture AUTHORED_NOT_RUN; all runtime/browser/PostgreSQL acceptance NOT_RUN.
+See [First Agency Release Control, section 15](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#15-deal-command-transaction-audit-and-lifecycle-trace--2026-12-12). Fixture AUTHORED_NOT_RUN; all runtime/browser/PostgreSQL acceptance NOT_RUN.
 
 
 ## 14. Deal lifecycle inventory mutation removed — 2026-12-12
@@ -460,7 +460,7 @@ The lifecycle repository still had terminal side effects that changed a reserved
 
 The authored PostgreSQL fixture now models an external developer status update to reserved, then checks that both deal cancellation and completion preserve that status and produce no KEY OS property history/reservation audit. AUTHORED_NOT_RUN.
 
-See [First Agency Release Control, section 16](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#16-deal-lifecycle-inventory-side-effects-removed--2026-12-12). Runtime/PostgreSQL/browser acceptance remains NOT_RUN.
+See [First Agency Release Control, section 16](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#16-deal-lifecycle-inventory-side-effects-removed--2026-12-12). Runtime/PostgreSQL/browser acceptance remains NOT_RUN.
 
 
 ## 15. Agency deal closure wording aligned — 2026-12-12
@@ -479,7 +479,7 @@ Open first-release gaps:
 - Evidence refs are text references and are not independently validated against bank statements/contracts/attachments.
 - No bank import, opening balances or statutory accounting.
 
-Detailed trace and source SHAs: [First Agency Release Control, section 18](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#18-finance-route-to-ledger-audit--2026-12-12). Static source trace only. Finance fixtures AUTHORED / NOT_RUN; PostgreSQL/browser/deployment acceptance NOT_RUN.
+Detailed trace and source SHAs: [First Agency Release Control, section 18](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#18-finance-route-to-ledger-audit--2026-12-12). Static source trace only. Finance fixtures AUTHORED / NOT_RUN; PostgreSQL/browser/deployment acceptance NOT_RUN.
 
 ### Finance reporting caveat — 2026-12-12
 
@@ -576,7 +576,7 @@ The UI → BFF → Event Core path is now source-wired for this feature. This is
 
 **Status:** `STATIC_CLASSIFICATION_CREATED / POLICY_DECISIONS_OPEN / RESPONSE_ENFORCEMENT_NOT_AUDITED`.
 
-Created [Native Field and Data Classification](../security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md). Inspected the active lead, contact, generic record, deal, catalogue and attachment repositories. Classified direct contact PII, operational lead data, free-text task/interaction notes, deal/booking metadata, developer business contacts and attachment review metadata. Confirmed custom fields have role-specific visibility checks, while native fields use fixed projections and record-scope predicates rather than field-level visibility rules.
+Created [Native Field and Data Classification](../../security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md). Inspected the active lead, contact, generic record, deal, catalogue and attachment repositories. Classified direct contact PII, operational lead data, free-text task/interaction notes, deal/booking metadata, developer business contacts and attachment review metadata. Confirmed custom fields have role-specific visibility checks, while native fields use fixed projections and record-scope predicates rather than field-level visibility rules.
 
 The deal UI explicitly renders manager `review_note` to authorized deal users, so the current product behavior indicates this is actionable feedback, not manager-private commentary; reviewer identity/timestamp remain absent from the agent panel. The remaining owner decisions are: (1) property attachment sharing scope; (2) historical booking-agent access after lead reassignment; (3) manager direct contact-detail endpoint; (4) developer phone/email visibility; (5) whether an agent may delete another employee's attachment on an otherwise accessible parent.
 
@@ -589,7 +589,7 @@ No tests, CI, PostgreSQL, migration, browser or deployment acceptance was run. C
 
 **Status:** `STATIC_ROUTE_INVENTORY_CREATED / REPOSITORY_AND_RESPONSE_PROOF_PARTIAL / POLICY_DECISIONS_OPEN`.
 
-Created [CRM Route × Role × Action Matrix](../security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md). It inventories the active CRM HTTP route families and their methods, named actions, explicit role gates, mutation verifier requirements and repository/read policies. It distinguishes named-action checks from repository-only read/mutation policy rather than treating absence of a named action as unrestricted access.
+Created [CRM Route × Role × Action Matrix](../../security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md). It inventories the active CRM HTTP route families and their methods, named actions, explicit role gates, mutation verifier requirements and repository/read policies. It distinguishes named-action checks from repository-only read/mutation policy rather than treating absence of a named action as unrestricted access.
 
 The matrix now records the remaining owner decisions: property attachment sharing scope; historical booking-agent access after reassignment; manager direct contact-detail endpoint; developer phone/email visibility; and agent deletion rights for attachments uploaded by another employee. Attachment review feedback is treated as shared actionable information based on the existing UI, and internal reviewer/uploader identifiers have been removed from the agent projection.
 
@@ -600,7 +600,7 @@ This is not yet a full route-contract certification. Exact per-route query/body 
 
 **Status:** `EXISTING_TEST_SOURCE_MAPPED / NEGATIVE_TEST_INVENTORY_CREATED / TESTS_NOT_RUN`.
 
-Created [Authorization Negative-Test Inventory](../security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md). Inspected the existing authz, lead/contact/task scope, CRM HTTP, runtime composition, attachment scan, deal lifecycle/document, catalogue, showing-feedback and assignment test sources. Existing coverage is meaningful for trusted identity, deny-by-default roles, lead/task ownership, assignment, CSRF, selected route payloads and malware scanning.
+Created [Authorization Negative-Test Inventory](../../security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md). Inspected the existing authz, lead/contact/task scope, CRM HTTP, runtime composition, attachment scan, deal lifecycle/document, catalogue, showing-feedback and assignment test sources. Existing coverage is meaningful for trusted identity, deny-by-default roles, lead/task ownership, assignment, CSRF, selected route payloads and malware scanning.
 
 Priority gaps: attachment parent-scope and response-field tests; dedicated deal-scope and deal-document SQL-scope tests; generic native-field projection tests; wrong-agent tests across every lead-derived route; and full query/body/method negative contract coverage. The inspected test directory contains no dedicated `deal-scope-repository.test.mjs`; a new `crm-attachment-repository.test.mjs` now covers the selected agent/manager projection and deal-parent scope SQL.
 
