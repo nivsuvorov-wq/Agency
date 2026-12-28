@@ -188,3 +188,12 @@ The owner decided that the one-time owner-operated local bootstrap creates the f
 - The owner approved the complete audit-actor contract together with the first-admin bootstrap: migration 029 adds `key_audit_events.actor_type`; the two bootstrap credential events use `actor_type=system.bootstrap` with `actor_id=NULL`. The database check permits this subject only for `entity_type=employee_credential` and `auth.employee.provisioned`/`auth.employee.activated`. It is not a `key_users` row or login principal. Ordinary employee audit events remain employee-attributed with non-null FK-backed `actor_id`.
 - The credential insert/activation and their audit rows remain in one transaction. PostgreSQL acceptance asserts both bootstrap audit records have the system actor and no employee actor ID.
 - Technical source/CI acceptance is pending on the current PR head; the owner decision itself is closed. No migration was applied to any live database, no real credential was created, and no deployment or production access occurred. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+
+## Current-main sole-admin continuity boundary — 2026-12-28
+
+- PR #410 provides the first administrator through the guarded one-time local bootstrap. The mounted employee provisioning endpoint creates only agents; temporary-password reissue also accepts only active agents. Repository password-reset functions are not exposed through active Event Core HTTP or Local Admin BFF routes, so they do not provide admin credential recovery.
+- The deactivation repository currently permits an admin to target their own account and does not enforce a last-active-admin invariant. Deactivation revokes sessions and outstanding credentials/challenges. With one bootstrap-created admin and no additional-admin provisioning path, this creates a potential agency-wide administrative lockout.
+- The identity/session contract and Disaster Recovery Runbook leave account recovery and break-glass open; no supported owner recovery procedure exists. Do not bypass this with direct SQL, manager promotion or a second bootstrap run.
+- Self-deactivation/last-admin protection, minimum active-admin count and owner-operated break-glass recovery require an explicit owner policy decision before source changes. This static review did not run tests, Actions, migrations, database operations or credential flows.
