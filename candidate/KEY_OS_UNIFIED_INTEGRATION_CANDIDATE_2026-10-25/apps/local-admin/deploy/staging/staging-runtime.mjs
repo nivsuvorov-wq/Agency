@@ -93,14 +93,14 @@ export function buildStagingEnvironments(env, origin) {
     .filter(key => typeof env[key] === 'string')
     .map(key => [key, env[key]]));
   Object.assign(eventCore, {
-    NODE_ENV: env.NODE_ENV || 'production',
+    NODE_ENV: 'production',
     HOST: '127.0.0.1',
     PORT: '8787',
     KEY_OS_ALLOWED_ORIGINS: origin,
     KEY_OS_BFF_CLIENT_IDENTITY_SECRET: bffSecret
   });
   const localAdmin = {
-    NODE_ENV: env.NODE_ENV || 'production',
+    NODE_ENV: 'production',
     HOST: '127.0.0.1',
     PORT: '4173',
     KEY_EVENT_CORE_URL: LOOPBACK_EVENT_CORE_URL,
