@@ -495,10 +495,12 @@ export function createEmployeeCredentialRepository({
           target: { id: target.id, role: target.role, active: target.active }
         });
         if (target.active === true && target.role === 'admin') {
-          // Serialize admin offboarding against every other key_users writer while
-          // checking the invariant. lockUsers runs first to avoid lock-order
-          // inversion with transactions that already hold employee row locks.
-          await client.query('LOCK TABLE key_users IN SHARE ROW EXCLUSIVE MODE');
+          // A transaction-scoped advisory lock serializes every admin offboarding
+          // invariant check without requiring table ownership or broad runtime ACLs.
+          // lockUsers runs first to preserve the existing employee-row lock order.
+          await client.query(
+            "SELECT pg_advisory_xact_lock(hashtextextended('key-os:admin-deactivation-invariant', 0))"
+          );
           const activeAdmins = await client.query(
             "SELECT count(*)::int AS active_admin_count FROM key_users WHERE role='admin' AND active=true"
           );
