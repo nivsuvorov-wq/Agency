@@ -708,7 +708,7 @@ test('catalogue loader snapshots page and filter inputs and commits only the cur
   assert.match(loader, /offset,/);
   assert.match(loader, /state\.requestSequence===request\.sequence/);
   assert.match(loader, /state\.offset=request\.offset/);
-  assert.match(loader, /params\.set\('offset',String\(request\.offset\)\)/);
+  assert.match(loader, /new URLSearchParams\(\{limit:String\(request\.limit\),offset:String\(request\.offset\)\}\)/);
   assert.match(loader, /params\.set\('projectId',request\.projectId\)/);
   assert.match(loader, /state\.total=Number\.isSafeInteger\(response\.total\)/);
 });
