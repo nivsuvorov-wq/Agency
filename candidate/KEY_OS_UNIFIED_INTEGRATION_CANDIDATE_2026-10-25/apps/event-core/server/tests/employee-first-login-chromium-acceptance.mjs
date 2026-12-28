@@ -237,6 +237,140 @@ async function assertManagerTaskWorkloadBrowser(client, managerPage, agentPage, 
   assert.equal(await agentPage.locator('.crm-workload').count(), 0, 'agent UI must not render manager workload');
   console.log('PASS: Chromium manager workload → aggregate lead/task counts, due buckets and inactive-owner totals; task details hidden and agent denied');
 }
+async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, managerId, existingAgents) {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const extraAgents = Array.from({ length: 8 }, (_, index) => ({
+    id: randomUUID(),
+    displayName: 'Chromium Pilot Agent ' + String(index + 3).padStart(2, '0'),
+    email: 'mvp06-pilot-' + suffix + '-' + (index + 3) + '@example.test'
+  }));
+  for (const agent of extraAgents) {
+    await client.query(
+      'INSERT INTO key_users (id,email,display_name,role,active) VALUES ($1,$2,$3,\'agent\',true)',
+      [agent.id, agent.email, agent.displayName]
+    );
+  }
+
+  const contexts = [];
+  const agents = [...existingAgents, ...extraAgents];
+  const pages = existingAgents.map(agent => agent.page);
+  const fixtureLeads = [];
+  try {
+    for (const agent of extraAgents) {
+      const session = await sessionStore.issueSession({
+        userId: agent.id,
+        requestId: randomUUID(),
+        expectedRole: 'agent'
+      });
+      const context = await browser.newContext({ ignoreHTTPSErrors: true });
+      contexts.push(context);
+      await context.addCookies([
+        { name: '__Host-key_os_session', value: session.sessionToken, url: baseUrl, secure: true, httpOnly: true, sameSite: 'Lax' },
+        { name: '__Host-key_os_csrf', value: session.csrfToken, url: baseUrl, secure: true, httpOnly: false, sameSite: 'Strict' }
+      ]);
+      const page = await context.newPage();
+      await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+      await page.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+      pages.push(page);
+    }
+
+    for (const agent of agents) {
+      const contactId = randomUUID();
+      const leadId = randomUUID();
+      const taskTitle = 'TEN_AGENT_TASK_SECRET_' + suffix + '_' + fixtureLeads.length;
+      await client.query(
+        'INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\'\',\'\')',
+        [contactId, 'Ten-agent synthetic contact ' + suffix + ' ' + fixtureLeads.length]
+      );
+      await client.query(
+        'INSERT INTO key_leads ' +
+        '(lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_id,responsible_user_id) ' +
+        'VALUES ($1,$2,\'mvp06-ten-agent\',$3,now(),\'Ten-agent synthetic pilot\',\'Synthetic buyer\',\'purchase\',$4::text,$4::uuid)',
+        [leadId, contactId, 'ten-agent-' + suffix + '-' + fixtureLeads.length, agent.id]
+      );
+      const interaction = await client.query(
+        'INSERT INTO key_interactions ' +
+        '(contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at) ' +
+        'VALUES ($1,$2,$3,$4,\'phone\',\'outbound\',now()) RETURNING id',
+        [contactId, leadId, managerId, 'ten-agent-interaction-' + randomUUID()]
+      );
+      await client.query(
+        'INSERT INTO key_tasks ' +
+        '(contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status) ' +
+        'VALUES ($1,$2,$3,$4,$5,$6,transaction_timestamp() + interval \'1 day\',\'open\')',
+        [contactId, leadId, interaction.rows[0].id, taskTitle, agent.id, managerId]
+      );
+      fixtureLeads.push({ agentId: agent.id, displayName: agent.displayName, leadId, taskTitle });
+    }
+
+    const managerResult = await managerPage.evaluate(async () => {
+      const response = await fetch('/api/crm/workload', { credentials: 'same-origin', cache: 'no-store' });
+      return { status: response.status, body: await response.json() };
+    });
+    assert.equal(managerResult.status, 200, 'manager must read the ten-agent workload through the authenticated BFF');
+    const activeRoster = await client.query("SELECT id::text AS id FROM key_users WHERE role='agent' AND active=true");
+    assert.equal(managerResult.body.item.agents.length, activeRoster.rowCount,
+      'manager aggregate must include every active agent in the disposable acceptance schema');
+    const actualById = new Map(managerResult.body.item.agents.map(agent => [agent.id, agent]));
+    const ids = agents.map(agent => agent.id);
+    for (const id of ids) assert.ok(actualById.has(id), 'manager aggregate must include each of the ten pilot agents');
+
+    const independent = await client.query(
+      'SELECT u.id::text AS agent_id, ' +
+      '(SELECT COUNT(*)::int FROM key_leads l WHERE l.responsible_user_id=u.id) AS total_leads, ' +
+      '(SELECT COUNT(*)::int FROM key_leads l WHERE l.responsible_user_id=u.id AND l.status <> \'closed\') AS active_leads, ' +
+      '(SELECT COUNT(*)::int FROM key_tasks t JOIN key_leads l ON l.lead_id=t.lead_id ' +
+      ' WHERE t.assigned_to=u.id AND t.status=\'open\') AS open_tasks ' +
+      'FROM key_users u WHERE u.id = ANY($1::uuid[])',
+      [ids]
+    );
+    assert.equal(independent.rowCount, 10);
+    for (const expected of independent.rows) {
+      const actual = actualById.get(expected.agent_id);
+      assert.ok(actual, 'manager aggregate must contain every active agent');
+      assert.equal(actual.total, expected.total_leads);
+      assert.equal(actual.active, expected.active_leads);
+      assert.equal(actual.openTasks, expected.open_tasks);
+      assert.ok(actual.openTasks >= 1, 'each pilot agent must have at least its synthetic open task');
+    }
+    const workloadText = JSON.stringify(managerResult.body);
+    for (const fixture of fixtureLeads) {
+      assert.equal(workloadText.includes(fixture.taskTitle), false, 'manager aggregate must not expose task titles');
+    }
+
+    for (let index = 0; index < pages.length; index++) {
+      const result = await pages[index].evaluate(async ({ ownLeadId, allLeadIds }) => {
+        const own = await fetch('/api/crm/leads/' + ownLeadId, { credentials: 'same-origin', cache: 'no-store' });
+        const others = await Promise.all(allLeadIds.filter(id => id !== ownLeadId).map(async id => {
+          const response = await fetch('/api/crm/leads/' + id, { credentials: 'same-origin', cache: 'no-store' });
+          return response.status;
+        }));
+        const workload = await fetch('/api/crm/workload', { credentials: 'same-origin', cache: 'no-store' });
+        return { ownStatus: own.status, otherStatuses: others, workloadStatus: workload.status };
+      }, { ownLeadId: fixtureLeads[index].leadId, allLeadIds: fixtureLeads.map(item => item.leadId) });
+      assert.equal(result.ownStatus, 200, 'each agent must read its own assigned lead');
+      assert.deepEqual(result.otherStatuses, Array(9).fill(404), 'each agent must be denied every other agent lead');
+      assert.equal(result.workloadStatus, 403, 'agent must not read manager workload');
+    }
+
+    await managerPage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+    const panel = managerPage.locator('.crm-workload');
+    await panel.waitFor({ state: 'visible', timeout: 20000 });
+    assert.equal(await panel.locator('.crm-workload-agent').count(), activeRoster.rowCount,
+      'manager UI must render the complete active-agent roster');
+    for (const agent of agents) {
+      const card = panel.locator('.crm-workload-agent').filter({ hasText: agent.displayName });
+      await card.waitFor({ state: 'visible', timeout: 20000 });
+      const expected = independent.rows.find(row => row.agent_id === agent.id);
+      assert.ok(expected, 'independent PostgreSQL count must exist for every agent card');
+      assert.ok((await card.innerText()).includes('Открытые задачи: ' + expected.open_tasks));
+    }
+    console.log('PASS: synthetic ten-agent pilot → ten authenticated agent sessions, manager aggregate reconciled to independent PostgreSQL counts, ten UI cards, own-lead access and all cross-agent denials');
+  } finally {
+    await Promise.all(contexts.map(context => context.close().catch(() => {})));
+  }
+}
+
 async function assertManagerInitialAssignmentBrowser(client, managerPage, agentPage, otherAgentPage, managerId, agentId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const contactName = 'Chromium manager-created buyer ' + suffix;
@@ -1080,6 +1214,10 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertBuyerMatchingBrowser(client, employeePage, employeeId, { ...initialAssignment, ...catalogRecords });
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
+    await assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, managerId, [
+      { id: employeeId, displayName: 'Chromium E2E Agent', page: employeePage },
+      { id: handoffAgentId, displayName: 'Chromium Handoff Agent', page: handoffAgentPage }
+    ]);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
     await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
