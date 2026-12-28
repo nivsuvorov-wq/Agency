@@ -63,7 +63,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       const isFirstLoginRoute = url.pathname === '/api/auth/first-login/change';
       const isEmployeeProvisionRoute = url.pathname === '/api/auth/employees' ||
         /^\/api\/auth\/employees\/[A-Za-z0-9][A-Za-z0-9._-]{2,63}\/temporary-password$/.test(url.pathname);
-      const isEmployeeDeactivationRoute = /^\\/api\\/auth\\/employees\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\/deactivate$/i.test(url.pathname);
+      const isEmployeeDeactivationRoute = /^\/api\/auth\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/deactivate$/i.test(url.pathname);
       const requestBodyLimit = url.pathname === '/api/auth/login' && employeeLoginHandler
         ? loginMaxBodyBytes
         : (url.pathname === '/api/auth/logout' && employeeLogoutHandler
