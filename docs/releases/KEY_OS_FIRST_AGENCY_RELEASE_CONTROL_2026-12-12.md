@@ -1907,7 +1907,7 @@ This entry supersedes the earlier PR #400 open-state and current-head references
 
 ### Engineering documentation authority cleanup — 2026-12-28
 
-- **Scope:** documentation/navigation only. The current application/source-test baseline remains `3fc536d787e9af3e1447a3760850f9d57e50469f`; the subsequent `main` history through this closeout contains 30 documentation-only commits / 34 documentation paths and no application source, test, SQL, workflow or runtime-configuration changes.
+- **Scope:** documentation/navigation only. The current application/source-test baseline remains `3fc536d787e9af3e1447a3760850f9d57e50469f`; the subsequent `main` diff through this closeout contains only documentation/navigation changes across 34 paths; no application source, test, SQL, workflow or runtime-configuration changes are present.
 - **Startup/navigation reduced:** `docs/INDEX.md` is now 46 lines (was 122); it links only the core authorities and high-value specialist references. `AGENTS.md` remains 42 lines, Engineering Guide 62 lines, Developer Feedback Loop is now a 12-line historical pointer (was 65). Routine startup is Release Control snapshot + one active item; specialist material is on-demand.
 
 - **False tooling instructions removed:** the former Developer Feedback Loop described `scripts/dev/test-fast.sh`, `.devcontainer/` and `.github/workflows/key-os-fast-feedback.yml` as live. The current main tree contains none of those paths. The file is now a 12-line historical pointer and explicitly forbids treating those commands/jobs as available or recreating them without a measured active-task bottleneck.
