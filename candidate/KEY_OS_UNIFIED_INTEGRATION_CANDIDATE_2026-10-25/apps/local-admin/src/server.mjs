@@ -156,7 +156,9 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (url.pathname.startsWith('/api/')) {
-      const authRoute = ['/api/auth/login', '/api/auth/logout', '/api/auth/first-login/change', '/api/auth/employees', '/api/auth/mfa/enrollment/start', '/api/auth/mfa/enrollment/confirm', '/api/auth/mfa/verify'].includes(url.pathname) || /^\/api\/auth\/employees\/[A-Za-z0-9][A-Za-z0-9._-]{2,63}\/temporary-password$/.test(url.pathname);
+      const authRoute = ['/api/auth/login', '/api/auth/logout', '/api/auth/first-login/change', '/api/auth/employees', '/api/auth/mfa/enrollment/start', '/api/auth/mfa/enrollment/confirm', '/api/auth/mfa/verify'].includes(url.pathname) ||
+        /^\/api\/auth\/employees\/[A-Za-z0-9][A-Za-z0-9._-]{2,63}\/temporary-password$/.test(url.pathname) ||
+        /^\/api\/auth\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/deactivate$/i.test(url.pathname);
       const crmRoute = url.pathname === '/api/crm/me' || url.pathname === '/api/crm/agents' || url.pathname === '/api/crm/workload' || url.pathname === '/api/crm/leads' || url.pathname.startsWith('/api/crm/leads/') ||
         url.pathname === '/api/crm/tasks' || url.pathname.startsWith('/api/crm/tasks/') || url.pathname.startsWith('/api/crm/catalog/') || url.pathname.startsWith('/api/crm/contact-identity/');
       if (eventCoreAuthProxy && (authRoute || crmRoute)) {
