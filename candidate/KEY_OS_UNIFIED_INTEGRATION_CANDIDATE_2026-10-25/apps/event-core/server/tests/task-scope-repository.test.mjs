@@ -8,10 +8,11 @@ const principal = { userId: agentId, role: 'agent', active: true };
 
 test('owner-approved task read predicate is executor OR current lead owner', async () => {
   let captured;
-  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId }] }; } });
+  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId, task_label: 'Задача по лиду' }] }; } });
   const before = { createdAt: '2026-10-20T10:00:00.000Z', id: taskId };
   const rows = await repo.listAssignedTasks(principal, { limit: 20, before });
   assert.equal(rows[0].id, taskId);
+  assert.equal(rows[0].task_label, 'Задача по лиду');
   assert.equal(TASK_VISIBILITY_POLICY, 'task_assignee_or_lead_owner');
   assert.match(captured.sql, /JOIN key_leads AS l ON l\.lead_id = t\.lead_id/);
   assert.match(captured.sql, /\(t\.assigned_to = \$1::uuid OR l\.responsible_user_id = \$1::uuid\)/);
@@ -23,9 +24,10 @@ test('owner-approved task read predicate is executor OR current lead owner', asy
 
 test('single task read applies the same OR visibility rule', async () => {
   let captured;
-  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId }] }; } });
+  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId, task_label: 'Задача по лиду' }] }; } });
   const row = await repo.getAssignedTask(principal, taskId);
   assert.equal(row.id, taskId);
+  assert.equal(row.task_label, 'Задача по лиду');
   assert.match(captured.sql, /\(t\.assigned_to = \$2::uuid OR l\.responsible_user_id = \$2::uuid\)/);
   assert.doesNotMatch(captured.sql, /t\.description/, 'unused free text must not be returned by task detail reads');
   assert.deepEqual(captured.values, [taskId, agentId]);
@@ -39,8 +41,8 @@ test('task status mutation is separate from read visibility and requires explici
       return {
         async query(sql, values) {
           calls.push({ sql, values });
-          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', assignment_version: 4, title: 'Follow up' }] };
-          if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed', assignment_version: 5, title: 'Follow up' }] };
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', assignment_version: 4 }] };
+          if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed', assignment_version: 5 }] };
           return { rows: [], rowCount: 1 };
         },
         release() { calls.push({ sql: 'RELEASE', values: [] }); }
