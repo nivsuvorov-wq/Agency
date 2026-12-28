@@ -8,6 +8,7 @@ import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src
 import { assertAuthSessionStore } from '../tests/auth-session-postgres-assertions.mjs';
 import { assertEmployeeCredentialLifecycle } from '../tests/employee-credential-postgres-assertions.mjs';
 import { assertEmployeeFirstLoginLifecycle } from '../tests/employee-first-login-postgres-assertions.mjs';
+import { assertFirstAdminBootstrap } from '../tests/first-admin-bootstrap-postgres-assertions.mjs';
 import { assertPostgresLoginRateLimiter } from '../tests/login-rate-limiter-postgres-assertions.mjs';
 import { assertRealEstateCatalog } from '../tests/real-estate-catalog-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from '../tests/event-core-http-postgres-acceptance.mjs';
@@ -73,7 +74,7 @@ const INSERT = {
   key_task_assignments: ['task_id','lead_id','previous_assignee_id','new_assignee_id','actor_id','request_id'],
   key_tasks: ['contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority'],
   key_interactions: ['contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
-  key_audit_events: ['actor_id','actor_type','event_type','entity_type','entity_id','before_state','after_state','request_id','occurred_at'],
+  key_audit_events: ['actor_id','event_type','entity_type','entity_id','before_state','after_state','request_id','occurred_at'],
   key_contacts: ['name','phone','email','first_touch','last_paid_touch','created_at','updated_at'],
   key_contact_points: ['contact_id','kind','display_value','normalized_value','normalization_version','is_primary'],
   key_contact_identity_review_cases: ['lead_id','provisional_contact_id','match_summary'],
@@ -317,6 +318,15 @@ async function main() {
     await grantRuntime(guard);
     const acl=await assertAcl(runtime);
     console.log('PASS: exact per-column ACL, ownership, view, sequence and routine checks: '+JSON.stringify({relations:acl.baseTablesChecked,views:acl.views,sequences:acl.sequences}));
+
+    console.log('RUN: first-admin bootstrap audit under runtime role');
+    await assertFirstAdminBootstrap(guard, runtimePool);
+    await expectDenied(runtime, 'runtime cannot directly forge system bootstrap audit actor',
+      `INSERT INTO public.key_audit_events
+         (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id)
+       VALUES (NULL, 'system.bootstrap', 'auth.employee.provisioned', 'employee_credential',
+               gen_random_uuid(), '{}'::jsonb, '{}'::jsonb, 'runtime-forged-system-bootstrap')`);
+    console.log('PASS: bootstrap audit actor is trigger-only; runtime role cannot set actor_type directly');
 
     console.log('RUN: auth session lifecycle');
     await assertAuthSessionStore(guard,runtimePool);
