@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 
 const REQUIRED_METADATA = [
   'workflowName', 'workflowFile', 'eventName', 'ref', 'runId', 'runAttempt',
-  'headSha', 'jobKey', 'jobName', 'suite', 'runtimeLabel', 'nodeVersion'
+  'headSha', 'testedSha', 'jobKey', 'jobName', 'suite', 'runtimeLabel', 'nodeVersion'
 ];
 
 function relativeTestFile(file) {
@@ -46,7 +46,8 @@ function readMetadata(env = process.env, nodeVersion = process.version) {
     ref: env.GITHUB_REF || null,
     runId: env.GITHUB_RUN_ID || null,
     runAttempt: env.GITHUB_RUN_ATTEMPT ? Number(env.GITHUB_RUN_ATTEMPT) : null,
-    headSha: env.GITHUB_SHA || null,
+    headSha: env.CI_SOURCE_SHA || env.GITHUB_SHA || null,
+    testedSha: env.CI_TESTED_SHA || env.GITHUB_SHA || null,
     jobKey: env.GITHUB_JOB || null,
     jobName: env.CI_JOB_NAME || null,
     suite: env.CI_REPORT_SUITE || null,

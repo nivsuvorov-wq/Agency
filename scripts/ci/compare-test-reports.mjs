@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const REQUIRED_METADATA = [
   'workflowName', 'workflowFile', 'eventName', 'ref', 'runId', 'runAttempt',
-  'headSha', 'jobKey', 'jobName', 'suite', 'runtimeLabel', 'nodeVersion'
+  'headSha', 'testedSha', 'jobKey', 'jobName', 'suite', 'runtimeLabel', 'nodeVersion'
 ];
 
 function fail(code, message) {
@@ -74,7 +74,7 @@ export function parseReportContent(content, source = '<memory>') {
   const major = /^v?(\d+)\./.exec(metadata.nodeVersion)?.[1];
   const runtimeMajor = /^\d+/.exec(metadata.runtimeLabel)?.[0];
   if (!major || !runtimeMajor || major !== runtimeMajor) fail('report_runtime_mismatch', `${source}: runtime label does not match process.version`);
-  if (!/^[0-9a-f]{40}$/i.test(metadata.headSha)) fail('report_sha_invalid', `${source}: head SHA is not a full 40-character SHA`);
+  if (!/^[0-9a-f]{40}$/i.test(metadata.headSha) || !/^[0-9a-f]{40}$/i.test(metadata.testedSha)) fail('report_sha_invalid', `${source}: source head/tested SHA is not a full 40-character SHA`);
   if (!/^\d+$/.test(String(metadata.runId))) fail('report_run_id_invalid', `${source}: run ID is invalid`);
   return { metadata, summary, failures, failureSet: new Set(failures.map(item => item.identity)) };
 }
@@ -92,7 +92,7 @@ function assertPair(candidate, baseline) {
   const c = candidate.metadata;
   const b = baseline.metadata;
   if (metadataKey(candidate) !== metadataKey(baseline)) fail('job_identity_mismatch', 'candidate and baseline workflow/job/suite/runtime identities do not match exactly');
-  if (c.runId === b.runId || c.headSha === b.headSha) fail('self_comparison', 'candidate and baseline must have different run IDs and head SHAs');
+  if (c.runId === b.runId || c.testedSha === b.testedSha) fail('self_comparison', 'candidate and baseline must have different run IDs and tested SHAs');
   if (Number(c.runId) <= Number(b.runId)) fail('run_order_invalid', 'candidate run ID must be later than baseline run ID');
 }
 
@@ -122,8 +122,8 @@ export function compareReports(candidate, baseline) {
       runtimeLabel: candidate.metadata.runtimeLabel,
       nodeVersion: candidate.metadata.nodeVersion
     },
-    baseline: { runId: baseline.metadata.runId, headSha: baseline.metadata.headSha, counts: baseline.summary.counts },
-    candidate: { runId: candidate.metadata.runId, headSha: candidate.metadata.headSha, counts: candidate.summary.counts },
+    baseline: { runId: baseline.metadata.runId, headSha: baseline.metadata.headSha, testedSha: baseline.metadata.testedSha, counts: baseline.summary.counts },
+    candidate: { runId: candidate.metadata.runId, headSha: candidate.metadata.headSha, testedSha: candidate.metadata.testedSha, counts: candidate.summary.counts },
     new: newFailures.sort().map(identity => candidateFailures.get(identity)),
     persistent: persistentFailures.sort(),
     cleared: clearedFailures.sort()
@@ -132,7 +132,7 @@ export function compareReports(candidate, baseline) {
 
 function sameRunFamily(reports) {
   const first = reports[0].metadata;
-  const fields = ['workflowName', 'workflowFile', 'eventName', 'ref', 'runId', 'runAttempt', 'headSha', 'jobKey', 'jobName', 'suite'];
+  const fields = ['workflowName', 'workflowFile', 'eventName', 'ref', 'runId', 'runAttempt', 'headSha', 'testedSha', 'jobKey', 'jobName', 'suite'];
   for (const report of reports.slice(1)) {
     for (const field of fields) if (report.metadata[field] !== first[field]) fail('runtime_group_mismatch', `cross-runtime reports disagree on ${field}`);
   }
@@ -167,6 +167,7 @@ export function compareRuntimeOverlap(reports, expectedRuntimeLabels = ['22.23.4
     suite: reports[0].metadata.suite,
     runId: reports[0].metadata.runId,
     headSha: reports[0].metadata.headSha,
+    testedSha: reports[0].metadata.testedSha,
     runtimes: expectedRuntimeLabels.map(label => ({ label, nodeVersion: byRuntime.get(label).metadata.nodeVersion, failed: byRuntime.get(label).failureSet.size })),
     intersection: [...intersection].sort(),
     union: [...union].sort(),
@@ -188,6 +189,51 @@ function loadDirectory(directory) {
   return files.sort().map(file => parseReportFile(file));
 }
 
+
+export function validateReportDirectory(directory, expectedSuites = ['local-admin-unit-contract', 'event-core-unit-contract'], expectedRuntimes = ['22.23.4', '24', '26']) {
+  const reports = loadDirectory(directory);
+  if (reports.length === 0) fail('job_pair_incomplete', 'current run: no reports found');
+  const first = reports[0].metadata;
+  const fields = ['workflowName', 'workflowFile', 'eventName', 'ref', 'runId', 'runAttempt', 'headSha', 'testedSha', 'jobKey', 'jobName'];
+  for (const report of reports.slice(1)) {
+    for (const field of fields) if (report.metadata[field] !== first[field]) fail('run_family_mismatch', 'current run: reports disagree on ' + field);
+  }
+  const indexed = new Map();
+  for (const report of reports) {
+    const key = report.metadata.suite + '\u0000' + report.metadata.runtimeLabel;
+    if (indexed.has(key)) fail('job_pair_ambiguous', 'current run: duplicate report for ' + key.replace('\u0000', ' / '));
+    indexed.set(key, report);
+  }
+  const expectedKeys = expectedSuites.flatMap(suite => expectedRuntimes.map(runtime => suite + '\u0000' + runtime));
+  for (const key of expectedKeys) if (!indexed.has(key)) fail('job_pair_incomplete', 'missing current-run report for ' + key.replace('\u0000', ' / '));
+  if (indexed.size !== expectedKeys.length) fail('job_pair_unexpected', 'current run: unexpected suite/runtime report present');
+  const overlaps = expectedSuites.map(suite => compareRuntimeOverlap(expectedRuntimes.map(runtime => indexed.get(suite + '\u0000' + runtime)), expectedRuntimes));
+  return {
+    status: 'validated',
+    run: {
+      workflowName: first.workflowName, workflowFile: first.workflowFile,
+      eventName: first.eventName, ref: first.ref, runId: first.runId,
+      runAttempt: first.runAttempt, headSha: first.headSha, testedSha: first.testedSha,
+      jobKey: first.jobKey, jobName: first.jobName
+    },
+    reports: expectedKeys.map(key => {
+      const report = indexed.get(key);
+      return {
+        suite: report.metadata.suite, runtimeLabel: report.metadata.runtimeLabel,
+        nodeVersion: report.metadata.nodeVersion, counts: report.summary.counts
+      };
+    }),
+    crossRuntime: overlaps.map(overlap => ({
+      suite: overlap.suite,
+      runtimes: overlap.runtimes,
+      intersectionCount: overlap.intersection.length,
+      unionCount: overlap.union.length,
+      runtimeOnlyCounts: Object.fromEntries(Object.entries(overlap.runtimeOnly).map(([label, identities]) => [label, identities.length])),
+      sharedPartialCount: Object.keys(overlap.sharedPartial).length
+    }))
+  };
+}
+
 export function compareReportDirectories(candidateDirectory, baselineDirectory, expectedSuites = ['local-admin-unit-contract', 'event-core-unit-contract'], expectedRuntimes = ['22.23.4', '24', '26']) {
   const candidateReports = loadDirectory(candidateDirectory);
   const baselineReports = loadDirectory(baselineDirectory);
@@ -195,7 +241,7 @@ export function compareReportDirectories(candidateDirectory, baselineDirectory, 
   function assertDirectoryRunFamily(reports, side) {
     if (reports.length === 0) fail('job_pair_incomplete', `${side}: no reports found`);
     const first = reports[0].metadata;
-    const fields = ['workflowName', 'workflowFile', 'eventName', 'ref', 'runId', 'runAttempt', 'headSha', 'jobKey', 'jobName'];
+    const fields = ['workflowName', 'workflowFile', 'eventName', 'ref', 'runId', 'runAttempt', 'headSha', 'testedSha', 'jobKey', 'jobName'];
     for (const report of reports.slice(1)) {
       for (const field of fields) if (report.metadata[field] !== first[field]) fail('run_family_mismatch', `${side}: reports disagree on ${field}`);
     }
@@ -224,18 +270,20 @@ export function compareReportDirectories(candidateDirectory, baselineDirectory, 
 }
 
 function usage() {
-  process.stderr.write('Usage: node compare-test-reports.mjs <candidate-report-dir> <baseline-report-dir>\n');
+  process.stderr.write('Usage: node compare-test-reports.mjs validate <report-dir>\n       node compare-test-reports.mjs <candidate-report-dir> <baseline-report-dir>\n');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   try {
-    const [, , candidateDir, baselineDir] = process.argv;
-    if (!candidateDir || !baselineDir) { usage(); process.exitCode = 2; }
-    else {
-      const result = compareReportDirectories(candidateDir, baselineDir);
+    const [, , modeOrCandidate, baselineOrDirectory] = process.argv;
+    if (modeOrCandidate === 'validate' && baselineOrDirectory) {
+      const result = validateReportDirectory(baselineOrDirectory);
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    } else if (modeOrCandidate && baselineOrDirectory) {
+      const result = compareReportDirectories(modeOrCandidate, baselineOrDirectory);
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
       if (result.pairs.some(pair => pair.new.length > 0)) process.exitCode = 1;
-    }
+    } else { usage(); process.exitCode = 2; }
   } catch (error) {
     process.stderr.write(`${error.code ?? 'comparison_error'}: ${error.message}\n`);
     process.exitCode = 2;

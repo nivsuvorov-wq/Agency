@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCiTestReporter } from '../node-test-reporter.mjs';
-import { parseReportContent, compareReports, compareRuntimeOverlap, compareReportDirectories } from '../compare-test-reports.mjs';
+import { parseReportContent, compareReports, compareRuntimeOverlap, compareReportDirectories, validateReportDirectory } from '../compare-test-reports.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
@@ -16,6 +16,8 @@ const env = {
   GITHUB_RUN_ID: '200',
   GITHUB_RUN_ATTEMPT: '1',
   GITHUB_SHA: 'b'.repeat(40),
+  CI_SOURCE_SHA: 'a'.repeat(40),
+  CI_TESTED_SHA: 'b'.repeat(40),
   GITHUB_JOB: 'baseline',
   CI_JOB_NAME: 'Source integrity, unit tests and build',
   CI_REPORT_SUITE: 'event-core-unit-contract',
@@ -40,10 +42,10 @@ async function collectReporter(events, overrides = {}) {
   }
 }
 
-function report({ runId = '200', sha = 'b'.repeat(40), suite = 'event-core-unit-contract', runtime = '22.23.4', nodeVersion = 'v22.23.4', eventName = 'push', ref = 'refs/heads/main', failures = [], counts = null, complete = true, workflowFile = 'key-os-source-tree-ci.yml', jobKey = 'baseline' } = {}) {
+function report({ runId = '200', sha = 'b'.repeat(40), testedSha = null, suite = 'event-core-unit-contract', runtime = '22.23.4', nodeVersion = 'v22.23.4', eventName = 'push', ref = 'refs/heads/main', failures = [], counts = null, complete = true, workflowFile = 'key-os-source-tree-ci.yml', jobKey = 'baseline' } = {}) {
   const metadata = {
     workflowName: 'KEY OS committed source tree CI', workflowFile, eventName, ref,
-    runId, runAttempt: 1, headSha: sha, jobKey,
+    runId, runAttempt: 1, headSha: sha, testedSha: testedSha ?? sha, jobKey,
     jobName: 'Source integrity, unit tests and build', suite,
     runtimeLabel: runtime, nodeVersion, missing: []
   };
@@ -77,9 +79,11 @@ test('Node reporter emits compact failed-test identities, source location and su
     { type: 'test:fail', data: { file: cwdFile, name: 'expected todo', line: 8, nesting: 0, todo: 'known', details: { type: 'test', error: new Error('todo failure') } } },
     { type: 'test:summary', data: { counts: { tests: 4, passed: 1, failed: 2, cancelled: 0, skipped: 0, todo: 1 }, success: false, duration_ms: 12 } }
   ];
-  const output = await collectReporter(events);
+  const output = await collectReporter(events, { CI_SOURCE_SHA: 'a'.repeat(40), CI_TESTED_SHA: 'b'.repeat(40) });
   const records = output.trim().split('\n').map(JSON.parse);
   assert.equal(records[0].kind, 'run');
+  assert.equal(records[0].metadata.headSha, 'a'.repeat(40));
+  assert.equal(records[0].metadata.testedSha, 'b'.repeat(40));
   assert.deepEqual(records.filter(x => x.kind === 'failure').map(x => x.identity), [
     `tests/sample.test.mjs::1::${createHash('sha256').update('parent > child fails').digest('hex')}`, `tests/sample.test.mjs::0::${createHash('sha256').update('parent').digest('hex')}`
   ]);
@@ -117,6 +121,7 @@ test('empty complete report is distinct from a missing report', () => {
 test('pair comparator rejects self-comparison and runtime/suite/job mismatches', () => {
   const base = parse(report({ runId: '100', sha: 'a'.repeat(40) }));
   assert.throws(() => compareReports(parse(report({ runId: '100', sha: 'b'.repeat(40) })), base), { code: 'self_comparison' });
+  assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), testedSha: 'a'.repeat(40) })), base), { code: 'self_comparison' });
   assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), runtime: '24', nodeVersion: 'v24.1.0' })), base), { code: 'job_identity_mismatch' });
   assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), suite: 'local-admin-unit-contract' })), base), { code: 'job_identity_mismatch' });
   assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), jobKey: 'other' })), base), { code: 'job_identity_mismatch' });
@@ -177,16 +182,25 @@ test('report directories pair by explicit suite/runtime keys and reject missing 
     }
     const result = compareReportDirectories(candidateDir, baselineDir);
     assert.equal(result.pairs.length, 6);
+    const validation = validateReportDirectory(candidateDir);
+    assert.equal(validation.status, 'validated');
+    assert.equal(validation.reports.length, 6);
+    assert.equal(validation.crossRuntime.length, 2);
     const cli = spawnSync(process.execPath, [new URL('../compare-test-reports.mjs', import.meta.url).pathname, candidateDir, baselineDir], { encoding: 'utf8' });
     assert.equal(cli.status, 0, cli.stderr);
     assert.equal(JSON.parse(cli.stdout).pairs.length, 6);
+    const validateCli = spawnSync(process.execPath, [new URL('../compare-test-reports.mjs', import.meta.url).pathname, 'validate', candidateDir], { encoding: 'utf8' });
+    assert.equal(validateCli.status, 0, validateCli.stderr);
+    assert.equal(JSON.parse(validateCli.stdout).status, 'validated');
     assert.equal(result.crossRuntimeCandidate.length, 2);
     assert.equal(result.crossRuntimeBaseline.length, 2);
     rmSync(path.join(candidateDir, 'ci-test-report-event-core-unit-contract-26'), { recursive: true, force: true });
     assert.throws(() => compareReportDirectories(candidateDir, baselineDir), { code: 'job_pair_incomplete' });
+    assert.throws(() => validateReportDirectory(candidateDir), { code: 'job_pair_incomplete' });
     const duplicateDir = path.join(candidateDir, 'duplicate-artifact');
     mkdirSync(duplicateDir);
     writeFileSync(path.join(duplicateDir, 'duplicate.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite: 'event-core-unit-contract', runtime: '24', nodeVersion: 'v24.0.0', failures: [] }));
     assert.throws(() => compareReportDirectories(candidateDir, baselineDir), { code: 'job_pair_ambiguous' });
+    assert.throws(() => validateReportDirectory(candidateDir), { code: 'job_pair_ambiguous' });
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
