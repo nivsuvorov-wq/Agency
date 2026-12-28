@@ -90,17 +90,17 @@ Source: `apps/local-admin/src/server.mjs` and `event-core-auth-proxy.mjs`.
 
 When Event Core proxy mode is enabled, Local Admin disables its JSON demo API. The current Local Admin server still accepts only loopback Host/peer and loopback browser Origin. This is not a public multi-user deployment configuration.
 
-## 5. First-manager bootstrap
+## 5. First-administrator bootstrap
 
-Source: `scripts/bootstrap-first-manager.mjs`.
+Source: `scripts/bootstrap-first-admin.mjs`.
 
 - `KEY_OS_BOOTSTRAP_ENV` must equal `local`; `NODE_ENV` must be unset, `development` or `test`. Production, staging and other environment values are rejected.
 - `DATABASE_URL` must use a loopback host (`localhost`, `127.0.0.1` or `::1`) and a database name explicitly containing a `dev`, `test` or `local` token; production/staging/live-like names are rejected before a connection is opened.
 - After connecting, the script verifies the actual database name and refuses a superuser role or a role with `CREATEDB`/`CREATEROLE`.
 - `DATABASE_URL`, `KEY_OS_PASSWORD_MIN_LENGTH` and the five Argon2 parameters are required.
 - Password minimum is constrained to 12–128 characters by this utility; this is not an approval of the final production password policy.
-- Requires an interactive TTY and typed confirmation in the form `CREATE FIRST MANAGER <exact_database_name>`.
-- The first manager uses the normal password-authenticated session; MFA is deferred for every first-slice role.
+- Requires an interactive TTY and typed confirmation in the form `CREATE FIRST ADMIN <exact_database_name>`.
+- The one-time command creates the first role=admin account. The two bootstrap credential audit events use actor_type=system.bootstrap and actor_id=NULL; this is not a login principal. The admin can then provision agent accounts. MFA is deferred for every first-slice role.
 
 Do not run bootstrap against production or a shared database as part of this source-only work.
 
@@ -160,7 +160,7 @@ Current source `apps/event-core/server/src/first-slice-runtime-config.mjs` (blob
 
 The runtime config test (blob `ec5258d5e817c71f7ea841d54d80865968cc0a8c`) supplies exactly these 15 values and does not provide MFA variables. MFA encryption/TOTP/enrollment/challenge environment variables listed in historical §2 are **not required by the current first-slice runtime**.
 
-### MFA and first-manager bootstrap
+### MFA and first-admin bootstrap
 
 MFA is deferred for all first-slice roles. `employee-login-runtime.mjs` (blob `e04f62531ac82b2effc16f8ec7166fa2e2bfc1cc`) supplies a reserved handler that returns `404 mfa_deferred`; no MFA key, TOTP or challenge service is initialized. Event Core mounts this disabled handler as a reserved route seam. Historical §5 wording that the first manager must complete an MFA enrollment/login challenge is superseded.
 
