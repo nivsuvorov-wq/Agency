@@ -19,19 +19,34 @@ function isPrivateOrLoopbackAddress(value) {
     (a === 192 && b === 168);
 }
 
+export function buildDockerExecInvocation(containerName, commandArgs, {
+  input,
+  password
+} = {}) {
+  const args = ['exec'];
+  if (input !== undefined) args.push('--interactive');
+  // Pass only the variable name in argv. Docker inherits its value from this
+  // child environment, keeping the disposable database password out of the
+  // host process command line.
+  const env = password === undefined
+    ? process.env
+    : { ...process.env, PGPASSWORD: password };
+  if (password !== undefined) args.push('--env', 'PGPASSWORD');
+  args.push(containerName, ...commandArgs);
+  return { args, env };
+}
+
 function runDocker(containerName, commandArgs, {
   input,
   password,
   encoding = 'utf8',
   maxBuffer = 32 * 1024 * 1024
 } = {}) {
-  const args = ['exec'];
-  if (input !== undefined) args.push('--interactive');
-  if (password !== undefined) args.push('--env', `PGPASSWORD=${password}`);
-  args.push(containerName, ...commandArgs);
+  const { args, env } = buildDockerExecInvocation(containerName, commandArgs, { input, password });
   const result = spawnSync('docker', args, {
     input,
     encoding,
+    env,
     maxBuffer,
     windowsHide: true
   });
