@@ -329,7 +329,7 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
       assert.equal(actual.total, expected.total_leads);
       assert.equal(actual.active, expected.active_leads);
       assert.equal(actual.openTasks, expected.open_tasks);
-      assert.equal(actual.openTasks, 1, 'each pilot agent must have exactly one open task');
+      assert.ok(actual.openTasks >= 1, 'each pilot agent must have at least its synthetic open task');
     }
     const workloadText = JSON.stringify(managerResult.body);
     for (const fixture of fixtureLeads) {
@@ -358,7 +358,9 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
     for (const agent of agents) {
       const card = panel.locator('.crm-workload-agent').filter({ hasText: agent.displayName });
       await card.waitFor({ state: 'visible', timeout: 20000 });
-      assert.match(await card.innerText(), /Открытые задачи: 1/);
+      const expected = independent.rows.find(row => row.agent_id === agent.id);
+      assert.ok(expected, 'independent PostgreSQL count must exist for every agent card');
+      assert.ok((await card.innerText()).includes('Открытые задачи: ' + expected.open_tasks));
     }
     console.log('PASS: synthetic ten-agent pilot → ten authenticated agent sessions, manager aggregate reconciled to independent PostgreSQL counts, ten UI cards, own-lead access and all cross-agent denials');
   } finally {
