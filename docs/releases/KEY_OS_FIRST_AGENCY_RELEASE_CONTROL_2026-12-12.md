@@ -4,7 +4,7 @@
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file is the sole work queue and release-status authority. `docs/PROJECT_STATE.md` is navigation/product context only.
-- **Current source/test `main`:** `f035bfc776da4eea92f561b78fa0db8aae6d12ca` (live ref verified during Release Control reconciliation on 2026-12-28).
+- **Application/source-test baseline:** `3fc536d787e9af3e1447a3760850f9d57e50469f` (verified after PR #404; subsequent commits in this documentation review changed documentation only, not application source or tests).
 - **Active workstream:** `MVP-06 — MVP regression and pilot readiness`. The synthetic ten-agent first-agency journey has focused integrated acceptance; broad L3 regression and operational/recovery gates remain open. No new first-slice code change is justified without a concrete defect in an approved journey.
 - **Privacy decisions:** TASK-FIELD-01 and FIELD-05 are implemented/recorded in main. Agent task projections hide free-text `task.title` while preserving D-07 row scope. Developer phone/email remain visible only as shared business contacts in the existing catalogue scope; global-search matching by those fields is prohibited. Audit/replay/history retention and access remain unresolved.
 - **Property availability:** D-11 is CLOSED. `external_availability` is an external observation only; show source and check time; never imply reservation or introduce an internal lifecycle.
