@@ -20,7 +20,7 @@ Maintain names and contacts in a protected operational register, not this reposi
 
 Start the major-incident procedure when A is unavailable or cannot safely serve writes and recovery is expected to exceed normal component restart. Do not promote B after one failed health check.
 
-Record incident ID, declaration time (UTC), symptoms, affected components, provider references, last successful WAL archive, B replay timestamp and file replication watermark.
+Record incident ID, declaration time (UTC), symptoms, affected components, provider references, last successful WAL archive, B replay timestamp and object/file replication watermark only if object/file storage is enabled in the selected release.
 
 ## 4. Failover checklist
 
@@ -42,9 +42,9 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 ### C — assess recovery point
 - [ ] Inspect B replay position.
 - [ ] Inspect latest WAL archive in C.
-- [ ] Inspect object/file replication watermark.
+- [ ] If object/file storage is enabled, inspect its replication watermark; otherwise record it as outside the first-slice recovery scope.
 - [ ] Calculate expected data-loss window.
-- [ ] Confirm latest recoverable database and file timestamps are each within 60 minutes.
+- [ ] Confirm latest recoverable PostgreSQL and audit timestamps are within the proposed RPO; include file/object timestamps only if those domains are enabled.
 - [ ] If either exceeds 60 minutes, record RPO breach and obtain incident commander decision.
 
 ### D — promote and serve
@@ -76,7 +76,7 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 
 RTO starts at incident declaration, not first alert. Proposed first-slice completion evidence is restored authentication/session lifecycle plus lead, assignment, task/interaction, Buyer Matching, catalogue and manager-workload checks, audit write evidence and cross-agent access denials. Finance, deal/contract, showing/feedback, documents/attachments and other deferred domains are excluded until separately mounted and accepted. RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not approved or demonstrated service objectives.
 
-Report separate recovery timestamps for PostgreSQL, object/files and audit state. Effective RPO is the oldest recoverable timestamp among required data domains. Database promotion alone does not prove RPO compliance.
+Report separate recovery timestamps for PostgreSQL and audit state; include object/files only if enabled in the selected release. Effective RPO is the oldest recoverable timestamp among data domains required by that release. Database promotion alone does not prove RPO compliance.
 
 ## 6. Test schedule
 
