@@ -150,11 +150,12 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ci-reports"
           npm ci --ignore-scripts --no-audit --no-fund
-          npm test -- \
+          node --test \
             --test-reporter=spec \
             --test-reporter="$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs" \
             --test-reporter-destination=stdout \
-            --test-reporter-destination="$RUNNER_TEMP/ci-reports/local-admin-${{ matrix.node-version }}.jsonl"
+            --test-reporter-destination="$RUNNER_TEMP/ci-reports/local-admin-${{ matrix.node-version }}.jsonl" \
+            tests/*.test.mjs
       - name: Upload Local Admin failed-test report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -207,11 +208,12 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ci-reports"
           npm ci --ignore-scripts --no-audit --no-fund
-          npm test -- \
+          node --test --test-concurrency=1 \
             --test-reporter=spec \
             --test-reporter="$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs" \
             --test-reporter-destination=stdout \
-            --test-reporter-destination="$RUNNER_TEMP/ci-reports/event-core-${{ matrix.node-version }}.jsonl"
+            --test-reporter-destination="$RUNNER_TEMP/ci-reports/event-core-${{ matrix.node-version }}.jsonl" \
+            tests/*.test.mjs
       - name: Upload Event Core failed-test report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
