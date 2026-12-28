@@ -133,10 +133,11 @@ try {
     const rollbackState = await migrationClient.query(`
       SELECT
         (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
-        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_credentials' AND column_name='must_change_password') AS credential_ddl_rolled_back,
-        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_auth_challenges' AND column_name='credential_version') AS challenge_ddl_rolled_back
+        NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='key_contact_points') AS contact_points_ddl_rolled_back,
+        NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='key_contact_identity_review_cases') AS review_cases_ddl_rolled_back,
+        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_contacts' AND column_name='merged_into_contact_id') AS contact_merge_columns_ddl_rolled_back
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].credential_ddl_rolled_back || !rollbackState.rows[0].challenge_ddl_rolled_back) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].contact_points_ddl_rolled_back || !rollbackState.rows[0].review_cases_ddl_rolled_back || !rollbackState.rows[0].contact_merge_columns_ddl_rolled_back) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
