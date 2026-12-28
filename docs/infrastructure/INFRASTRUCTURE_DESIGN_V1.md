@@ -3,7 +3,7 @@
 **Status:** Proposed; Railway is the owner's preferred hosting candidate, not approved for production.  
 **Date:** 2026-11-01  
 **Load:** 5–15 concurrent employees; up to 100 GB files; predominantly business-hours usage.  
-**Objectives:** RPO ≤ 1 hour; RTO ≤ 4 hours.
+**Proposed design targets only:** RPO ≤ 60 minutes; RTO ≤ 4 hours. These are not approved SLOs, measured capabilities or purchase/deployment commitments.
 
 ## 1. Purpose
 
@@ -80,10 +80,12 @@ For a future synthetic-data pilot only; not guaranteed capacity. Do not directly
 - Before real client/property-owner documents are accepted, choose a storage design with suitable encryption, retention, versioning and recovery controls, then review legal/data-location constraints.
 
 ### RPO semantics
-RPO ≤ 60 minutes applies to acknowledged durable business changes and uploaded files at the incident point. Report actual latest recoverable timestamp for database and files separately. If either exceeds 60 minutes, RPO failed.
+
+The proposed RPO ≤ 60 minutes is a design target, not an approved SLO or demonstrated capability. For the currently accepted first-slice scope, measure the latest recoverable timestamps for PostgreSQL business state and audit state separately; the effective RPO is the older required recovery point. Object/file recovery is excluded until that domain is implemented, enabled and accepted. If a future release enables files, include their recovery point in the effective RPO.
 
 ### RTO semantics
-RTO ≤ 4 hours runs from incident declaration to verified availability of login, CRM read/write, deal/task operations, Finance read/write within authorization, audit visibility and document access. AI and nonessential integrations are excluded.
+
+The proposed RTO ≤ 4 hours is a design target, not an approved SLO or demonstrated capability. For the currently accepted first-slice scope, measure from incident declaration until login/session restoration, CRM read/write, required access-control checks and audit-write verification all pass. Finance, deal/contract, showing/feedback, calendar and document/file access are excluded unless separately implemented and accepted. The current [Disaster Recovery Runbook](DISASTER_RECOVERY_RUNBOOK_V1.md) governs the non-executable recovery scenario and evidence boundary; this design document does not authorize failover or production operations.
 
 ## 7. Failover
 
