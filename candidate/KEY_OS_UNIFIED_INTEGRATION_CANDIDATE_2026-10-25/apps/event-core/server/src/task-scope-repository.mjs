@@ -66,7 +66,7 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
         cursorClause = 'AND (t.created_at, t.id) < ($3::timestamptz, $4::uuid)';
       }
       const result = await pool.query(
-        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, t.title,
+        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, 'follow_up'::text AS task_type,
                 t.assigned_to, t.created_by, t.due_at, t.priority, t.status,
                 t.created_at, t.updated_at
          FROM key_tasks AS t
@@ -81,7 +81,7 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
       validatePrincipal(principal);
       validateTaskId(taskId);
       const result = await pool.query(
-        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, t.title,
+        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, 'follow_up'::text AS task_type,
                 t.assigned_to, t.created_by, t.due_at, t.priority, t.status,
                 t.created_at, t.updated_at
          FROM key_tasks AS t
@@ -103,7 +103,7 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
       try {
         await client.query('BEGIN');
         const current = await client.query(
-          `SELECT t.id, t.contact_id, t.lead_id, t.title, t.status, t.assignment_version, t.updated_at
+          `SELECT t.id, t.contact_id, t.lead_id, 'follow_up'::text AS task_type, t.status, t.assignment_version, t.updated_at
            FROM key_tasks AS t
            JOIN key_leads AS l ON l.lead_id = t.lead_id
            WHERE t.id = $1::uuid AND ${statusPredicate}
@@ -145,7 +145,7 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
              AND l.lead_id = t.lead_id
              AND ${statusPredicate}
              AND t.assignment_version = $4
-           RETURNING t.id, t.contact_id, t.lead_id, t.title, t.status, t.assignment_version, t.updated_at`,
+           RETURNING t.id, t.contact_id, t.lead_id, 'follow_up'::text AS task_type, t.status, t.assignment_version, t.updated_at`,
           [taskId, principal.userId, status, prior.assignment_version]);
         const updated = updatedResult.rows[0];
         if (!updated) {
