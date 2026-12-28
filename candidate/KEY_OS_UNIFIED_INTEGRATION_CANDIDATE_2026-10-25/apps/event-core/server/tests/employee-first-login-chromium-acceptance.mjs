@@ -237,7 +237,7 @@ async function assertManagerTaskWorkloadBrowser(client, managerPage, agentPage, 
   assert.equal(await agentPage.locator('.crm-workload').count(), 0, 'agent UI must not render manager workload');
   console.log('PASS: Chromium manager workload → aggregate lead/task counts, due buckets and inactive-owner totals; task details hidden and agent denied');
 }
-async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, existingAgents) {
+async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, managerId, existingAgents) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const extraAgents = Array.from({ length: 8 }, (_, index) => ({
     id: randomUUID(),
@@ -292,13 +292,13 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
         'INSERT INTO key_interactions ' +
         '(contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at) ' +
         'VALUES ($1,$2,$3,$4,\'phone\',\'outbound\',now()) RETURNING id',
-        [contactId, leadId, agent.id, 'ten-agent-interaction-' + randomUUID()]
+        [contactId, leadId, managerId, 'ten-agent-interaction-' + randomUUID()]
       );
       await client.query(
         'INSERT INTO key_tasks ' +
         '(contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status) ' +
         'VALUES ($1,$2,$3,$4,$5,$6,transaction_timestamp() + interval \'1 day\',\'open\')',
-        [contactId, leadId, interaction.rows[0].id, taskTitle, agent.id, agent.id]
+        [contactId, leadId, interaction.rows[0].id, taskTitle, agent.id, managerId]
       );
       fixtureLeads.push({ agentId: agent.id, displayName: agent.displayName, leadId, taskTitle });
     }
@@ -1214,7 +1214,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertBuyerMatchingBrowser(client, employeePage, employeeId, { ...initialAssignment, ...catalogRecords });
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
-    await assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, [
+    await assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, managerId, [
       { id: employeeId, displayName: 'Chromium E2E Agent', page: employeePage },
       { id: handoffAgentId, displayName: 'Chromium Handoff Agent', page: handoffAgentPage }
     ]);
