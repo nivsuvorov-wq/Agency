@@ -1394,3 +1394,17 @@ Root cause: migration 028 ends with an outer `COMMIT;`. The fixture had appended
 Correction: inject the intentional invalid statement immediately before the final outer COMMIT, preserving a matched transaction pair. The test now explicitly refuses to proceed if the final migration has no terminal COMMIT to anchor the injection. The disposable container cleanup completed successfully.
 
 **Next action:** rerun the updated exact-head CI. The readiness-ledger grant and positive/negative runtime privilege probes have still not executed; no ACL acceptance is claimed. Preserve unrelated baseline failures and do not merge until the targeted job passes.
+
+### AP-01 §15.7 isolated readiness-role acceptance — exact-head and post-merge evidence (2026-12-28)
+
+**Status: NARROW READINESS-ROLE ACCEPTANCE PASSED; FULL APPLICATION ACL MATRIX NOT ACCEPTED.**
+
+PR #387 (622c26dc172f79ce115b85c96bf90086de8583e5) merged. Exact-head PR workflow run 52310147098, job 161779201442, passed the dedicated Event Core runtime-role least-privilege acceptance (PostgreSQL 16) job. The same dedicated job passed again after merge in push run 52310654891, job 161780123805.
+
+The passing disposable PostgreSQL 16.15 test exercised the guarded migration runner with separate synthetic migration/runtime identities, the readiness-only column grant, ordered ledger read, and the specified negative privilege probes. The container cleanup step completed. This is valid evidence only for the narrow /ready ledger read path and the tested denials; it is not evidence that the full Event Core application can operate under this runtime role.
+
+**CI classification:** the workflow overall remains red. The Local Admin and Event Core broad unit/contract suites fail on extensive candidate-import/UI-contract assumptions (for example, tests require loaders such as loadCustomLeadValues, loadCrmSalesAnalytics, loadCrmDealDocumentItems, and loadObjectMetadata to exist in the mounted source). Local Admin PostgreSQL acceptance also remains red. These failures are outside the PR #387 change surface and recur in the post-merge run; they are not silently classified as passing. They require a separate source-to-test reconciliation workstream before release acceptance.
+
+**Disposition:** PR #387's narrow test is integrated and its specific acceptance is passed. AP-01 §15.7 is not globally closed: the complete route-level runtime DML/DDL/sequence/function privilege matrix remains unaccepted. No production GRANT is authorized or implied. /ready remains fail-closed outside the tested isolated setup; staging remains blocked; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+**Next authorized work:** derive the full runtime grant matrix from the active Event Core routes, verify it against canonical migrations/triggers and the target PostgreSQL catalog, then extend the disposable PG16 acceptance to exercise every mounted route's required operations under the non-owner runtime role. Keep this isolated and synthetic; do not provision Railway or shared infrastructure. In parallel only where file ownership is independent, reconcile the stale candidate-import UI contract suites against the actual mounted source and classify each mismatch as stale test, missing implementation, or wrong test target. Do not bulk-delete tests or add broad grants to make suites green.
