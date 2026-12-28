@@ -230,6 +230,8 @@ jobs:
           KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
           PGSSL: disable
           RUN_CHROMIUM_ACCEPTANCE: ${{ matrix.node-version == '22.23.4' && '1' || '0' }}
+          RUN_BACKUP_RESTORE_ACCEPTANCE: ${{ matrix.node-version == '22.23.4' && '1' || '0' }}
+          KEY_OS_POSTGRES_CONTAINER: keyos-eventcore-postgres
         run: npm run test:postgres:safe
       - name: Stop isolated PostgreSQL container
         if: always()
