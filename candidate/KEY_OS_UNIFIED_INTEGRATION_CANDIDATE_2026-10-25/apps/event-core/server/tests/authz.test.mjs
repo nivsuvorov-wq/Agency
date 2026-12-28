@@ -220,14 +220,3 @@ test('employee deactivation is an explicit admin-only named action', () => {
     );
   }
 });
-
-
-test('employee deactivation is an explicit admin-only named action', () => {
-  for (const role of ['agent', 'manager', 'admin', 'operations']) {
-    assert.equal(
-      hasPermission({ userId, role, active: true }, 'auth.employee.deactivate', KEY_OS_FIRST_SLICE_ACTION_POLICY),
-      role === 'admin',
-      role
-    );
-  }
-});
