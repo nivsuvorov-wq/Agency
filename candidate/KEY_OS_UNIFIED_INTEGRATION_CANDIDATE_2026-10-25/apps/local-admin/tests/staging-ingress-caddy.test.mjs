@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 const caddyfile = await readFile(new URL('../deploy/staging/Caddyfile', import.meta.url), 'utf8');
 
 test('staging Caddy listens and proxies only over loopback', () => {
-  assert.match(caddyfile, /http:\/\/127\.0\.0\.1:8080\s*\{/);
+  assert.match(caddyfile, /http:\/\/:8080\s*\{/);
+  assert.match(caddyfile, /^\s*bind\s+127\.0\.0\.1\s*$/m, 'host-agnostic tunnel routing must remain loopback-bound');
   assert.match(caddyfile, /reverse_proxy\s+127\.0\.0\.1:4173\s*\{/);
   assert.doesNotMatch(caddyfile, /(?:0\.0\.0\.0|\[::\]|trusted_proxies)/i);
 });
