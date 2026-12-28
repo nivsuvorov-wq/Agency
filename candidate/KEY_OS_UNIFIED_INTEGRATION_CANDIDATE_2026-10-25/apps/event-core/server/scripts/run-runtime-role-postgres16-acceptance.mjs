@@ -370,9 +370,9 @@ async function main() {
     if(ledger.rowCount!==version) throw new Error('runtime readiness-ledger SELECT did not return the full manifest');
     console.log(JSON.stringify({status:'PASS',scope:'full first-slice runtime privilege acceptance',database:databaseName,
       postgresVersion:16,migrationRole,runtimeRole,migrations:version,readinessLedgerRows:ledger.rowCount,
-      positiveSuites:['auth sessions','employee credentials','temporary-password first login','login rate limiting',
+      positiveSuites:['first-admin bootstrap audit','auth sessions','employee credentials','temporary-password first login','login rate limiting',
         'catalogue CRUD','Buyer Matching','contact identity review/merge/unmerge','Node HTTP CRM lifecycle/assignment/handoff'],
-      negativePrivilegeProbes:14,privilegeModel:'column-level SELECT/INSERT/UPDATE; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
+      negativePrivilegeProbes:15,privilegeModel:'column-level SELECT/INSERT/UPDATE; actor_type is SELECT-only for runtime; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
   } finally {
     await runtimePool.end().catch(()=>{}); await ownerPool.end().catch(()=>{});
     await runtime.end().catch(()=>{}); await migrator.end().catch(()=>{}); await guard.end().catch(()=>{});
