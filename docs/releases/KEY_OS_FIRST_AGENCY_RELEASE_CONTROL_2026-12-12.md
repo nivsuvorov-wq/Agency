@@ -2721,3 +2721,21 @@ Recommended safe baseline for owner consideration: deny self-deactivation and la
 - **Governance gaps remain:** no approved external audit sink/export, independent retention/rotation/deletion policy, alerting/monitoring for privileged schema/role changes, or verified restore of the audit ledger. No deployed database role membership, object ownership, inherited/default privileges or effective grants were inspected.
 - **Disposition:** `APPEND_ONLY SOURCE GUARD PRESENT / DISPOSABLE ROLE ACL EVIDENCE PRESENT / DEPLOYED PRIVILEGE AND AUDIT GOVERNANCE UNKNOWN`. No new source defect established by this bounded review. No source, schema, role, grant, test, workflow, runtime or infrastructure change; no database or deployment accessed.
 - **Next action:** retain the owner-only sole-admin continuity and bootstrap-provenance gates; continue with a source-level audit producer/actor attribution and payload-minimization review. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+
+### MVP-06 audit producer payload minimization — current-main source trace — 2026-12-28
+
+**Finding: AUDIT/REPLAY STORES RETAIN FREE TEXT AND CONTACT DATA; RETENTION/ACCESS POLICY IS NOT CLOSED.**
+
+Current-main source review covered `crm-record-command-repository.mjs`, `real-estate-catalog-repository.mjs`, `crm-repository.mjs`, `lead-assignment-repository.mjs` and `contact-identity-review-repository.mjs`.
+
+- `crm-repository.mjs` deliberately keeps interaction notes, task title and task description out of its interaction/task audit payloads; its comments and existing acceptance assertions support this minimization for that path.
+- A separate manager-only `crm-record-command-repository.mjs::updateTaskDetails()` writes the prior task `title` and `description` into `key_audit_events.before_state`. The updated event stores changed-field names, not the new values. This means free-text task content can remain in the append-only audit ledger even though the agent-facing task projection suppresses `task.title` under TASK-FIELD-01. Do not equate projection minimization with deletion/minimization of historical audit content.
+- The same repository's `updateContactDetails()` writes the prior contact name, phone and email values into audit `before_state`.
+- `real-estate-catalog-repository.mjs` writes full developer/project/property `before` and `after` row objects to both `key_audit_events` and `key_property_history` for updates. Developer rows include phone, email and description. It also stores the full returned catalogue item in `key_catalog_commands.response_snapshot` for idempotent replay; developer snapshots therefore include the same business contact fields.
+- The first-slice CRM interaction/task path has explicit allowlisting/minimization, but these adjacent manager/catalogue command paths have broader retained payloads. The review did not find an active audit export/read route that would make these rows broadly visible; absence of a read route does not settle retention, legal basis, internal access, backup copies or eventual export policy.
+- **Disposition:** confirmed stored-data minimization/retention gap, not a confirmed cross-role read exposure. No claim that current agent views can read these audit/history/snapshot values. Existing FIELD-05 shared business-contact scope does not itself approve indefinite replication into audit, property history and command replay stores. TASK-FIELD-01 projection restrictions remain unchanged.
+- **Owner/policy gate:** define which fields may be retained in audit/history/replay, access roles and purpose, retention duration, deletion/expiry or anonymization approach compatible with append-only evidence, and backup/restore treatment. Do not silently redact existing historical records or change audit payload contracts without the required owner/privacy decision.
+- No source, schema, permission, test, workflow, runtime or infrastructure changes; no records or database were accessed. This is a source-only trace of write payload construction.
+- **Next action:** retain as MVP-06 privacy/retention gate; reconcile with the native field classification and audit access/retention decisions before exposing any audit export or broad history UI. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
