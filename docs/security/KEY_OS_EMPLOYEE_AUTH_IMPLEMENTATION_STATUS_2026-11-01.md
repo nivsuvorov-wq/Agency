@@ -177,3 +177,9 @@ This section supersedes the 2026-12-27 statement that employee deactivation/offb
 - **Session lifecycle:** reload restoration and CSRF rehydration, logout, both-cookie clearing, server-side session revocation and protected-route denial have Chromium/PostgreSQL acceptance. Local Admin does not persist credentials or session tokens.
 - **MFA:** remains deferred for all first-slice roles; MFA enrollment/verification is not exposed through the Local Admin BFF. Do not infer MFA enablement from reserved source modules.
 - **Deployment boundary:** production Argon2/session/rate-limit values, production secrets, mail relay, provider topology, backup/restore/failover and deployment remain separate gates. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+## Current-main initial administrator bootstrap gap — 2026-12-28
+
+- The one-time local bootstrap creates a manager, while agent provisioning and temporary-password reissue are admin-only. No admin bootstrap or role-change route is present; the mounted provisioning route creates agent accounts only.
+- The native employee-auth decision record still marks initial-admin creation OPEN. A freshly bootstrapped manager therefore cannot provision the ten agent accounts without an unapproved out-of-band admin creation path.
+- PR #409 merged as 13bb331d2b97ef6e737f953db9c88bf617f55c02 hardens the local first-manager bootstrap target but does not change its role. Keep onboarding blocked until the owner selects the initial privileged-account bootstrap contract; do not silently elevate the manager or broaden role permissions.

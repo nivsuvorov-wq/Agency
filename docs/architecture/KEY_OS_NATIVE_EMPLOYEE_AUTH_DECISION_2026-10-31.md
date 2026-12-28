@@ -82,3 +82,11 @@ The Local Admin email+password design is reference material only. Its multi-orga
 ## Current-main lifecycle status — 2026-12-24
 
 The native-account model remains owner-decided, but the approved provisioning/activation flow is not mounted. Credential repository/runtime, manager provision/issue handlers, public activation/reset handler and email-relay adapters are source-present with tests; active Event Core `server.mjs` / `http-server.mjs` do not compose or dispatch them, and Local Admin BFF/UI has no employee-management or activation/reset route. The migration 014 schema is in the active manifest but has not been applied or PostgreSQL-accepted. Logout and session restore are also not wired. This decision authorizes the model, not an operational account lifecycle or production credential handling. No tests, mail relay, migration, bootstrap or deployment were executed.
+
+## Current-main initial administrator bootstrap gap — 2026-12-28
+
+The question in §3, “Who creates initial admin and employee accounts,” remains OPEN. Current main has a one-time owner-operated bootstrap that creates a **manager** account, not an admin. The active employee provisioning and temporary-password reissue actions require an **admin** principal, and the mounted provisioning route creates agent accounts only. No initial-admin bootstrap or role-change route is present.
+
+PR #409 (merged as 13bb331d2b97ef6e737f953db9c88bf617f55c02) hardens the existing local first-manager bootstrap target; it does not change the created role or resolve this open question. As a result, a freshly bootstrapped manager cannot provision the ten agent accounts without an unapproved out-of-band admin creation path.
+
+Do not silently promote the manager, broaden the manager action policy, add public self-registration or insert an admin directly into a database. The owner must choose the initial privileged-account bootstrap contract before ten-agent onboarding can be completed.
