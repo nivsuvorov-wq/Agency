@@ -129,6 +129,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
       - name: Verify byte-reproducible archive from committed source
+        id: rebuild_archive
+        if: always() && !cancelled()
         shell: bash
         run: |
           set -euo pipefail
@@ -140,6 +142,7 @@ jobs:
           unzip -tq "$RUNNER_TEMP/rebuilt-normalized.zip"
           sha256sum "$RUNNER_TEMP/rebuilt-normalized.zip" | tee "$RUNNER_TEMP/rebuilt-normalized.zip.sha256"
       - name: Upload exact source snapshot
+        if: always() && !cancelled() && steps.rebuild_archive.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: key-os-candidate-source-${{ github.sha }}-node-${{ matrix.node-version }}
