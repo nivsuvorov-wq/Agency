@@ -1892,3 +1892,12 @@ This entry supersedes the earlier PR #400 open-state and current-head references
 **Remaining boundary:** staging and pilot remain BLOCKED pending the live egress/network verification and the separately required explicit approval for any Railway/paid-resource test. The general authorization to continue privacy and operational work is not financial consent. No Railway resource, deployment, paid infrastructure, production database or real-client data was used.
 
 **Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+### MVP-06 protected Quick Tunnel Host routing — PR #366 post-merge record — 2026-12-28
+
+- **Integration:** PR #366 merged by squash at `1da69c15c99cfad7ccd4d1e8d57a09d719d43b91` from exact tested head `0918d66d4680aba5ddbb09c168d5ae5ecb71eb4a`. PR #364's unique three-file correction was replayed onto current main before merge; no change was lost.
+- **Correction and preserved boundary:** loopback-bound Caddy now accepts the generated public Quick Tunnel Host while proxying only to loopback Local Admin. Required `CF-Connecting-IP` validation, canonical `X-Forwarded-For` replacement and alternate client-IP header stripping remain intact. The integration test verifies Host preservation.
+- **Evidence:** Source Tree run `52292176883` passed Caddy validation, live header-normalization integration and three Caddy source contracts; Local Admin auth proxy/UI run `52292176925` passed. Event Core PostgreSQL 16 acceptance, native Argon2id and opaque-session checks passed on Node 22/24/26. Broad Source Tree failed identities matched baseline run `52288988035` exactly (132/132, zero new/cleared); Local Admin PostgreSQL broad failures remain visible and are not represented as passing.
+- **Boundary:** code/configuration only; no tunnel, Railway resource, deployment, paid usage, production exposure or real data. Egress/cost preflight remains unresolved; staging and live pilot remain BLOCKED.
+- **Next action:** continue only non-billable operational/recovery readiness work; do not create or deploy staging resources without separate explicit cost-capped approval.
