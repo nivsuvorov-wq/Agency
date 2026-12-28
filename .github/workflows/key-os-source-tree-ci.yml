@@ -163,6 +163,7 @@ jobs:
         if: always()
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: |
+          npm ci --ignore-scripts --no-audit --no-fund
           node --check src/migration-runner.mjs
           node --test tests/migration-runner.test.mjs
       - name: Migration readiness checksum tests
