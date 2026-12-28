@@ -1610,3 +1610,19 @@ Regression tests inject synthetic RAILWAY_API_TOKEN and unrelated-project-secret
 **Baseline comparison:** for both PRs, post-merge broad Source Tree test failure identities exactly matched their exact-head runs, with zero new and zero cleared failures on Node 22/24/26. Node 22 retained 132 broad failures (51 Local Admin + 81 Event Core); Node 24/26 retained 133 each. Local Admin PostgreSQL acceptance still stops at the inherited Local Admin unit-test gate before reaching PostgreSQL. These failures remain open and visible; no test was weakened, skipped or suppressed.
 
 **Disposition:** the staging launcher now uses an explicit minimal child environment, disables unapproved voice-provider configuration, forces production mode and rejects connection-string TLS overrides. These changes improve the code boundary only; they do not prove Railway connectivity or staging runtime behavior. The exact Railway egress path on TCP/UDP 7844 remains unverified, no resources were created, and staging remains blocked. Continue the single MVP-06 workstream with code-only review and existing focused CI; do not create more staging resources or run recovery exercises until the staging boundary is verified and the owner-approved cost boundary is clear.
+
+### AP-01 §15.7 full runtime acceptance — immutable merge-event row-lock defect corrected (2026-12-28)
+
+The first full-matrix PostgreSQL 16 runs have verified the exact 35-base-table column ACL inventory, migration-owned identity views, audit sequence USAGE-only, no runtime ownership/membership/DDL privileges, and successful runtime-role execution of:
+- session lifecycle and audit;
+- employee credential provisioning/reset/offboarding;
+- temporary-password first login and one-time permanent-password activation;
+- login rate limiting and bounded cleanup;
+- real-estate catalogue create/update/history/audit;
+- Buyer Matching requirement save, property suggestion, shortlist insert/read/update and audit.
+
+**New runtime finding:** contact-identity merge failed at the idempotency lookup because `contact-identity-review-repository.mjs` used `SELECT ... FOR UPDATE` on append-only `key_contact_merge_events`. PostgreSQL requires UPDATE privilege for that row-lock clause, which is intentionally absent on immutable merge history. Granting UPDATE would violate the append-only privilege boundary and was rejected.
+
+**Correction in PR #391:** removed row-lock clauses only from reads of immutable merge-event rows (merge idempotency lookup, unmerge idempotency lookup and original-event read). Concurrency serialization remains on the transaction-scoped actor/request advisory lock, the mutable review-case row (`FOR UPDATE`) and the source contact pointer row (`FOR UPDATE`). Added a repository regression asserting immutable event reads do not request UPDATE locks while mutable pointer rows remain serialized. No UPDATE/DELETE/TRUNCATE grant was added to merge history.
+
+**Current status:** corrected full PostgreSQL 16 runtime-role acceptance is running in PR #391. Contact identity merge/unmerge and the final HTTP CRM acceptance have not yet passed under the runtime role. Keep full-matrix status NOT ACCEPTED until the complete positive and negative probe set passes on the corrected head.
