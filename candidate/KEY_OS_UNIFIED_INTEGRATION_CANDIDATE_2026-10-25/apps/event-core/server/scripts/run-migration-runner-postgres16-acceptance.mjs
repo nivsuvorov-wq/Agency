@@ -135,11 +135,13 @@ try {
     const rollbackState = await migrationClient.query(`
       SELECT
         (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
-        NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='key_contact_points') AS contact_points_ddl_rolled_back,
-        NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='key_contact_identity_review_cases') AS review_cases_ddl_rolled_back,
-        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_contacts' AND column_name='merged_into_contact_id') AS contact_merge_columns_ddl_rolled_back
+        to_regclass('public.key_contact_points') IS NOT NULL AS prior_contact_points_preserved,
+        to_regclass('public.key_contact_identity_review_cases') IS NOT NULL AS prior_review_cases_preserved,
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_contacts' AND column_name='merged_into_contact_id') AS prior_contact_merge_columns_preserved,
+        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_audit_events' AND column_name='actor_type') AS bootstrap_actor_ddl_rolled_back,
+        (SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='key_audit_events' AND column_name='actor_id') AS actor_id_not_null_rolled_back
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].contact_points_ddl_rolled_back || !rollbackState.rows[0].review_cases_ddl_rolled_back || !rollbackState.rows[0].contact_merge_columns_ddl_rolled_back) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_rolled_back || !rollbackState.rows[0].actor_id_not_null_rolled_back) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
@@ -250,10 +252,11 @@ try {
       to_regclass('public.key_developers') IS NOT NULL AS catalogue_ready,
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_leads' AND column_name='request_type') AS buyer_request_type_ready,
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_credentials' AND column_name='must_change_password') AS first_login_ready,
-      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_auth_challenges' AND column_name='credential_version') AS first_login_challenge_ready
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_user_auth_challenges' AND column_name='credential_version') AS first_login_challenge_ready,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_audit_events' AND column_name='actor_type') AS bootstrap_audit_actor_ready
   `);
   const readiness = required.rows[0];
-  if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready || !readiness.first_login_ready || !readiness.first_login_challenge_ready) {
+  if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready || !readiness.first_login_ready || !readiness.first_login_challenge_ready || !readiness.bootstrap_audit_actor_ready) {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
 

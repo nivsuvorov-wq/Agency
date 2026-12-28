@@ -23,7 +23,7 @@ This is a decision about the authentication model, not permission to expose logi
 | Question | Status | Why it matters |
 |---|---|---|
 | Login identifier: email or assigned username | OPEN | Determines unique account key, normalization and recovery workflow |
-| Who creates initial admin and employee accounts | OPEN | Prevents public self-registration and orphaned privileged accounts |
+| Who creates initial admin and employee accounts | OWNER-DECIDED 2026-12-28: one-time owner-operated local bootstrap creates the first admin; that admin provisions agents | Prevents public self-registration and orphaned privileged accounts |
 | Password enrollment/change/reset process | OPEN | Determines secure first access and offboarding recovery |
 | MFA requirement and rollout | OPEN | Risk control for employee accounts and privileged actions |
 | Idle and absolute session lifetime | OPEN | Balances protection and practical work sessions |
@@ -83,10 +83,16 @@ The Local Admin email+password design is reference material only. Its multi-orga
 
 The native-account model remains owner-decided, but the approved provisioning/activation flow is not mounted. Credential repository/runtime, manager provision/issue handlers, public activation/reset handler and email-relay adapters are source-present with tests; active Event Core `server.mjs` / `http-server.mjs` do not compose or dispatch them, and Local Admin BFF/UI has no employee-management or activation/reset route. The migration 014 schema is in the active manifest but has not been applied or PostgreSQL-accepted. Logout and session restore are also not wired. This decision authorizes the model, not an operational account lifecycle or production credential handling. No tests, mail relay, migration, bootstrap or deployment were executed.
 
-## Current-main initial administrator bootstrap gap — 2026-12-28
+## Owner decision and implementation contract — 2026-12-28
 
-The question in §3, “Who creates initial admin and employee accounts,” remains OPEN. Current main has a one-time owner-operated bootstrap that creates a **manager** account, not an admin. The active employee provisioning and temporary-password reissue actions require an **admin** principal, and the mounted provisioning route creates agent accounts only. No initial-admin bootstrap or role-change route is present.
+The owner selected the one-time owner-operated local bootstrap as the only path that creates the first privileged account:
 
-PR #409 (merged as 13bb331d2b97ef6e737f953db9c88bf617f55c02) hardens the existing local first-manager bootstrap target; it does not change the created role or resolve this open question. As a result, a freshly bootstrapped manager cannot provision the ten agent accounts without an unapproved out-of-band admin creation path.
+- The bootstrap creates exactly one active `role=admin` account with a password entered twice through hidden interactive TTY input. It never accepts a password as a command-line argument or environment variable.
+- The bootstrap is local-only and remains protected by the existing environment, loopback database, actual connected-database identity, least-privileged database-role and exact database-name confirmation guards.
+- It refuses to run if any manager or admin account already exists, including inactive accounts. It does not promote a manager, create additional admins, add self-registration or bypass normal authorization.
+- The first admin provisions agent accounts through the existing admin-only flow. Manager account creation remains a separate future product path; this decision does not grant managers new permissions.
+- The owner approved the complete bootstrap and audit-actor contract in this conversation: the two first-admin credential events use `actor_type=system.bootstrap` with `actor_id=NULL`. This is a constrained non-human audit subject, not a row in `key_users`, login principal, role or reusable operator credential.
+- Migration 029 enforces that `system.bootstrap` is valid only for `entity_type=employee_credential` and exactly `auth.employee.provisioned` or `auth.employee.activated`. Ordinary employee events retain `actor_type=employee` and a required FK-backed employee `actor_id`. Both bootstrap audit events are written in the same PostgreSQL transaction as first-admin credential creation/activation.
+- No production/shared database, production migration, deployment or real employee credential use is authorized by this source change. MFA remains deferred for every first-slice role.
 
-Do not silently promote the manager, broaden the manager action policy, add public self-registration or insert an admin directly into a database. The owner must choose the initial privileged-account bootstrap contract before ten-agent onboarding can be completed.
+Implementation is being delivered through PR #410. The owner decision is closed; technical acceptance remains pending until focused unit and disposable PostgreSQL acceptance plus CI on the exact PR head complete.

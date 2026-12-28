@@ -3,8 +3,8 @@ import { Pool } from 'pg';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout, stderr } from 'node:process';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
-import { bootstrapFirstManager } from '../src/first-manager-bootstrap.mjs';
-import { validateFirstManagerBootstrapDatabaseIdentity, validateFirstManagerBootstrapTarget } from '../src/first-manager-bootstrap-policy.mjs';
+import { bootstrapFirstAdmin } from '../src/first-admin-bootstrap.mjs';
+import { validateFirstAdminBootstrapDatabaseIdentity, validateFirstAdminBootstrapTarget } from '../src/first-admin-bootstrap-policy.mjs';
 
 function required(name) {
   const value = process.env[name];
@@ -60,7 +60,7 @@ async function readHidden(prompt) {
 async function main() {
   if (!stdin.isTTY || !stdout.isTTY) throw new Error('interactive_tty_required');
   const databaseUrl = required('DATABASE_URL');
-  const target = validateFirstManagerBootstrapTarget({
+  const target = validateFirstAdminBootstrapTarget({
     nodeEnv: process.env.NODE_ENV,
     bootstrapEnv: required('KEY_OS_BOOTSTRAP_ENV'),
     databaseUrl
@@ -77,7 +77,7 @@ async function main() {
   let pool;
   const rl = createInterface({ input: stdin, output: stdout });
   try {
-    stdout.write('\nKEY OS — one-time first manager bootstrap\n');
+    stdout.write('\nKEY OS — one-time first admin bootstrap\n');
     stdout.write('Environment: local only. Existing manager/admin accounts block this command.\n\n');
     const username = (await rl.question('Username: ')).trim();
     const displayName = (await rl.question('Display name: ')).trim();
@@ -88,11 +88,11 @@ async function main() {
     const confirmation = await readHidden('Confirm password (hidden): ');
     if (password !== confirmation) throw new Error('password_confirmation_mismatch');
 
-    const confirmationPhrase = 'CREATE FIRST MANAGER ' + target.databaseName;
+    const confirmationPhrase = 'CREATE FIRST ADMIN ' + target.databaseName;
     const confirmationText = await new Promise(resolve => {
       const confirmRl = createInterface({ input: stdin, output: stdout });
       confirmRl.question(
-        '\nCreate the FIRST manager in local database \"' + target.databaseName +
+        '\nCreate the FIRST admin in local database \"' + target.databaseName +
         '\" on loopback host \"' + target.host + '\"? Type \"' + confirmationPhrase + '\": ',
         answer => { confirmRl.close(); resolve(answer); }
       );
@@ -114,17 +114,17 @@ async function main() {
       WHERE r.rolname = current_user
     `);
     if (identity.rowCount !== 1) throw new Error('bootstrap_database_role_identity_unavailable');
-    validateFirstManagerBootstrapDatabaseIdentity({
+    validateFirstAdminBootstrapDatabaseIdentity({
       ...identity.rows[0],
       expectedDatabaseName: target.databaseName
     });
-    const result = await bootstrapFirstManager({
+    const result = await bootstrapFirstAdmin({
       pool,
       hashPassword: argon2.hashPassword,
       input: { username, displayName, email, password, passwordMinLength }
     });
-    stdout.write('\nCreated first manager: ' + result.username + ' (' + result.userId + ').\n');
-    stdout.write('Manager login uses the normal password-authenticated session; MFA is deferred for all roles in the first slice.\n');
+    stdout.write('\nCreated first admin: ' + result.username + ' (' + result.userId + ').\n');
+    stdout.write('Admin login uses the normal password-authenticated session; MFA is deferred for all roles in the first slice.\n');
   } finally {
     rl.close();
     if (pool) await pool.end();

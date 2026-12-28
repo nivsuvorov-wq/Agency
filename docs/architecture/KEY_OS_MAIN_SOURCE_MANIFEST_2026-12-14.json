@@ -1181,7 +1181,7 @@
     ],
     "migration_state": {
       "manifest": "migrations.manifest.json",
-      "sequence": "001-028",
+      "sequence": "001-029",
       "crm_history_migration": "020_crm_history_integrity.sql",
       "real_estate_catalog_migration": "023_real_estate_catalog.sql",
       "pr168_donor_020_catalog_migration": "absent_replaced_by_023",
@@ -1191,7 +1191,11 @@
       "migration_applied_state": "DISPOSABLE_POSTGRES16_ACCEPTANCE_PASS; SHARED_PRODUCTION_UNKNOWN",
       "postgres16_acceptance": "PASS_DISPOSABLE_ONLY_NODE22_24_26",
       "migration_028_registered": true,
-      "migration_028_name": "028_contact_identity_review.sql"
+      "migration_028_name": "028_contact_identity_review.sql",
+      "migration_029_registered": true,
+      "migration_029_name": "029_system_bootstrap_audit_actor.sql",
+      "migration_029_postgres16_acceptance": "PENDING_EXACT_PR_HEAD_CI",
+      "first_admin_bootstrap_owner_decision": "OWNER_APPROVED_2026-12-28"
     },
     "source_state": {
       "employee_auth": "LOGIN_AND_LOGOUT_HTTP_HANDLERS_SOURCE_MOUNTED; SESSION_RESTORE_USES_SESSION_BOUND_CSRF_BOOTSTRAP_AND_AUTHENTICATED_ME_CHECK",
@@ -1433,5 +1437,14 @@
     "gate_a": "A-01 through A-49 NOT_RUN",
     "runtime_browser_postgresql_actions": "NOT_RUN",
     "product_status": "INTERNAL_PRODUCT_NOT_PRODUCTION_READY"
+  },
+  "post_2026_12_28_first_admin_bootstrap": {
+    "status": "IMPLEMENTED_ON_FEATURE_BRANCH_PENDING_EXACT_HEAD_ACCEPTANCE",
+    "owner_decision": "ONE_TIME_LOCAL_OWNER_BOOTSTRAP_CREATES_FIRST_ADMIN; ADMIN_PROVISIONS_AGENTS",
+    "bootstrap_source": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/scripts/bootstrap-first-admin.mjs",
+    "audit_actor": "system.bootstrap; actor_id=NULL; not a key_users principal",
+    "migration": "029_system_bootstrap_audit_actor.sql",
+    "acceptance": "UNIT_AND_DISPOSABLE_POSTGRES_ASSERTIONS_AUTHORED; CI_PENDING",
+    "production": "NOT_AUTHORIZED; NOT_PRODUCTION_READY"
   }
 }

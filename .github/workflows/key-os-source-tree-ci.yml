@@ -151,13 +151,29 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
           npm run build
-      - name: First-manager bootstrap target guard tests
+      - name: First-admin bootstrap and local-target guard tests
         if: always()
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: |
-          node --check scripts/bootstrap-first-manager.mjs
-          node --check src/first-manager-bootstrap-policy.mjs
-          node --test tests/first-manager-bootstrap-policy.test.mjs
+          node --check scripts/bootstrap-first-admin.mjs
+          node --check src/first-admin-bootstrap.mjs
+          node --check src/first-admin-bootstrap-policy.mjs
+          node --test tests/first-admin-bootstrap-policy.test.mjs tests/first-admin-bootstrap.test.mjs
+      - name: Migration runner sequence tests
+        if: always()
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --check src/migration-runner.mjs
+          node --test tests/migration-runner.test.mjs
+      - name: Migration readiness checksum tests
+        if: always()
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: node --test tests/migration-readiness.test.mjs
+      - name: Schema migration contract tests
+        if: always()
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: node --test tests/schema.test.mjs
       - name: Event Core server unit and contract tests
         if: always()
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server

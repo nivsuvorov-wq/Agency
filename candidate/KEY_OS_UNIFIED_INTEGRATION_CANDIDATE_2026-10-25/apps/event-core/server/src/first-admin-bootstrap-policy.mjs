@@ -3,7 +3,7 @@ const NON_PRODUCTION_DATABASE_NAME = /(^|[_-])(dev|development|test|testing|loca
 const PRODUCTION_DATABASE_NAME = /(^|[_-])(prod|production|live|stage|staging)([_-]|$)/i;
 const ALLOWED_NODE_ENVIRONMENTS = new Set(['', 'development', 'test']);
 
-export function validateFirstManagerBootstrapTarget({
+export function validateFirstAdminBootstrapTarget({
   nodeEnv,
   bootstrapEnv,
   databaseUrl
@@ -39,7 +39,7 @@ export function validateFirstManagerBootstrapTarget({
   return Object.freeze({ host: url.hostname, databaseName });
 }
 
-export function validateFirstManagerBootstrapDatabaseIdentity({
+export function validateFirstAdminBootstrapDatabaseIdentity({
   databaseName,
   expectedDatabaseName,
   roleName,

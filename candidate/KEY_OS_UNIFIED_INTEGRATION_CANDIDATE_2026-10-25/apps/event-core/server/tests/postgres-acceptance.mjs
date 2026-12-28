@@ -12,7 +12,7 @@ import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
 import { assertBuyerMatchingSchema, assertBuyerMatchingV2Migration } from './buyer-matching-v2-postgres-assertions.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
-import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { assertFirstAdminBootstrap } from './first-admin-bootstrap-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -2622,6 +2622,7 @@ try {
      RETURNING id`
   );
   await client.query(await sql('../sql/028_contact_identity_review.sql'));
+  await client.query(await sql('../sql/029_system_bootstrap_audit_actor.sql'));
   const backfilledIdentity = await client.query(
     `SELECT kind,normalized_value,normalization_version
        FROM key_contact_points WHERE contact_id=$1 ORDER BY kind`,
@@ -2673,8 +2674,13 @@ try {
   await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
   await client.query(await sql('../sql/005_crm_audit_events.sql'));
   await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/013_employee_sessions.sql'));
   await client.query(await sql('../sql/014_employee_credentials.sql'));
-  await assertFirstManagerBootstrap(client, scopedPool(bootstrapSchema));
+  await client.query(await sql('../sql/018_employee_mfa_state.sql'));
+  await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
+  await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
+  await client.query(await sql('../sql/029_system_bootstrap_audit_actor.sql'));
+  await assertFirstAdminBootstrap(client, scopedPool(bootstrapSchema));
 
   await createSchema(legacySchema);
   await assertForwardMigration();
