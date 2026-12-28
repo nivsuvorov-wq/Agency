@@ -1,12 +1,12 @@
 # KEY OS — donor and engineering-skills execution plan
 
 **Date:** 2026-12-26  
-**Status:** REFERENCE ONLY / CANDIDATE EXECUTION RECORD — Release Control alone authorizes active work  
+**Status:** FROZEN HISTORICAL RESEARCH / PILOT LEDGER — no active work authority. Release Control alone authorizes active work  
 **Target:** KEY OS first-agency product for 10 agents  
 **Branch:** `feat/agent-provisioning-clean-main` / PR #219  
 **Owner:** engineering orchestrator
 
-**Current work-order boundary:** the former ACTIVE EXECUTION PLAN label is historical and does not create an active workstream. The current active task is G419 in Release Control; candidate pilots and recommendations in this document remain evidence/reference until Release Control explicitly selects one.
+**Current work-order boundary:** all G-task labels, branch/PR references, next-execution bullets and pilot recommendations in this file are historical snapshots. They must not be followed as current instructions. Refresh the live Release Control and main before using any evidence. No external skill was installed or activated by this plan.
 
 ## 1. Why this plan exists
 
@@ -170,7 +170,9 @@ Do not run multiple pilots against the same files or database.
 - Track lead time, queue time, diagnosis time, fix-to-pass time, rework, recurrence and donor/skill maintenance cost.
 - Stop adding tools when the measured net benefit disappears.
 
-## 7. Immediate ordered work (Release Control must mirror this)
+## 7. Historical candidate sequence — superseded, do not execute
+
+Historical proposal only (not an active queue):
 
 1. **D1 — NextCRM source review:** inspect exact source paths for CRM entities, activity/timeline, authz, audit log, repository/data access, tests, migrations and plugin/MCP boundaries. Record upstream SHA and file-level crosswalk.
 2. **D2 — Atomic CRM source review:** inspect list/table, filters, forms, tasks, activity timeline, deal board, component registry, tests and dependencies. Record reusable UI patterns separately from backend assumptions.
