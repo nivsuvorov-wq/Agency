@@ -1,6 +1,6 @@
 # Карта документации KEY / Agency
 
-> Начало рабочего сеанса: [Project State](PROJECT_STATE.md) → текущий пункт [Release Control](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Остальные материалы читать по необходимости, а не все подряд.
+> Начало рабочего сеанса: оперативная сводка и единственный активный пункт [Release Control](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). [Project State](PROJECT_STATE.md) читать только при необходимости дополнительного контекста. Остальные материалы — по задаче, не все подряд.
 
 **Тип документа:** curated navigation, не полный список всех файлов в `docs/`. Состав репозитория и snapshot counts см. в [Repository Cleanup Inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md). Статус функций — в Implementation Catalog; порядок работы — только в Release Control.
 
@@ -48,16 +48,16 @@
 
 - [Engineering Guide](development/KEY_OS_ENGINEERING_GUIDE.md) — краткий обязательный стандарт разработки и тестирования.
 - [Developer Feedback Loop](development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md) — расширенные команды и диагностика; reference к Engineering Guide, читать только для конкретной процедуры.
-- [Engineering Transformation Plan](development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md) — историческая стратегия и обоснование; reference-only, не обязательное стартовое чтение.
+- [Engineering Transformation Plan](development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md) — короткий указатель на архивную стратегию; не является процедурой или backlog.
 
 ## Текущие технические evidence-материалы
 
 
-- [CRM route × role × action matrix](security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md) — historical static matrix; current authorization must be verified against approved policy, current source and Release Control.
+- [CRM route × role × action matrix](security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md) — историческая статическая карта методов, ролей и named actions; текущие gaps и состояние main сверять с Release Control и Implementation Catalog.
 - [D-05 minimum action-permission policy](security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md) — owner-approved capabilities, role/resource scope and explicit deny-by-default boundaries.
 - [Authorization negative-test inventory](security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md) — существующие положительные/отрицательные проверки; тесты без запуска не считаются пройденными.
 - [Local Admin ↔ Event Core route contract matrix](audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md) — specialist static route snapshot; current PR dispositions and implementation status are governed by Release Control.
-- [AP-01 migration registry proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — historical provenance; current migration order and deferred status are governed only by Release Control and current source.
+- [AP-01 migration registry proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — provenance; актуальную последовательность и deferred status сверять с Release Control и PR #204.
 - [Migration runner contract](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — safety reference; active migration manifest and acceptance harness status must be refreshed from Release Control and current source before use.
 - [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — статические находки по calendar migration candidate.
 - [Contact Identity MVP Policy](architecture/KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md) — candidate-branch proposal, NOT OWNER-APPROVED; only Issue #33 invariants are approved. Do not treat normalization, review or merge/unmerge details as canonical policy.
@@ -71,9 +71,9 @@ PR/branch snapshots in older documents are historical. Use live GitHub state and
 
 ## Repository stabilization evidence
 
-- [Repository cleanup inventory](audits/archive/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — archived 2026-12-25 repository/PR/branch/file-provenance snapshot; counts and refs are not current.
-- [Git branch inventory](audits/archive/GIT_BRANCH_INVENTORY_2026-12-14.md) — archived branch-ref/PR/SHA snapshot; refresh live GitHub before any branch action.
-- [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — historical branch/provenance review; refresh live refs and PRs before relying on its dispositions.
+- [Repository cleanup inventory](audits/archive/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — архивная классификация файлов, PR и provenance snapshot на 2026-12-25; не текущие счётчики.
+- [Git branch inventory](audits/archive/GIT_BRANCH_INVENTORY_2026-12-14.md) — архивный branch-ref/PR/SHA snapshot; перед любым действием сверять live GitHub.
+- [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — исторический branch/provenance review; актуальные refs и PR сверять в live GitHub.
 - [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — historical PR #1–#168 inventory; original summary counts remain a snapshot. PR dispositions after this dated snapshot must be read from live GitHub and the current Release Control; do not rely on the old PR range or counts.
 
 ## Устаревшие управляющие документы и исторические snapshots
@@ -112,7 +112,7 @@ The donor/skills materials below are reference-only. No repository-local `SKILL.
 
 - [Donor Evaluation Register](development/KEY_OS_DONOR_EVALUATION_REGISTER.md) — candidate provenance, license/security due diligence, scoring and adoption decisions.
 - [Skills Governance](development/KEY_OS_SKILLS_GOVERNANCE.md) — safe discovery and validation of skills.sh and other external agent skills.
-- [Recursive Engineering Playbook](development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md) — bounded experiments for improving engineering throughput without weakening quality.
+- [Recursive Engineering Playbook](development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md) — указатель на архивный метод экспериментов; не обязателен и не задаёт отдельные шаги.
 - [Donor & Skills Execution Plan](development/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md) — frozen historical research/pilot ledger; not an active sequence or backlog. Use only if a current Release Control item cites specific evidence.
 - [Manager Task Workload Pilot](development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md) — completed third first-agency pilot specification; subordinate to Release Control.
 - [Lead Status Transition Skills & Donor Research](development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md) — source-backed next-gap research; operational status transitions remain owner-decision gated.
