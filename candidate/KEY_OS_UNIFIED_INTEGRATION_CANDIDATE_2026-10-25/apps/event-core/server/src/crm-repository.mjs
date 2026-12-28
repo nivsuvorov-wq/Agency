@@ -106,8 +106,7 @@ export function createCrmRepository(pool) {
         const prior = await client.query(
           `SELECT payload_hash, result
              FROM key_lead_status_commands
-            WHERE actor_id=$1 AND request_id=$2
-            FOR UPDATE`,
+            WHERE actor_id=$1 AND request_id=$2`,
           [actorId, requestId]
         );
         if (prior.rowCount) {

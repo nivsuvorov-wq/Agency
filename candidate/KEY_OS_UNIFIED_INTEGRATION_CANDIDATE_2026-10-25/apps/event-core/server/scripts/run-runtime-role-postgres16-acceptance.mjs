@@ -1,0 +1,371 @@
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import pg from 'pg';
+import { runMigrations } from '../src/migration-runner.mjs';
+import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
+import { assertAuthSessionStore } from '../tests/auth-session-postgres-assertions.mjs';
+import { assertEmployeeCredentialLifecycle } from '../tests/employee-credential-postgres-assertions.mjs';
+import { assertEmployeeFirstLoginLifecycle } from '../tests/employee-first-login-postgres-assertions.mjs';
+import { assertPostgresLoginRateLimiter } from '../tests/login-rate-limiter-postgres-assertions.mjs';
+import { assertRealEstateCatalog } from '../tests/real-estate-catalog-postgres-assertions.mjs';
+import { assertEventCoreHttpPostgresAcceptance } from '../tests/event-core-http-postgres-acceptance.mjs';
+import { createBuyerMatchingRepository } from '../src/buyer-matching-repository.mjs';
+import { createContactIdentityReviewRepository } from '../src/contact-identity-review-repository.mjs';
+
+const runtimeRole = 'keyos_runtime_acceptance';
+const migrationRole = 'keyos_migrator_acceptance';
+const databaseName = 'keyos_test';
+const testUrl = process.env.KEY_OS_TEST_DATABASE_URL;
+const migrationUrl = process.env.DATABASE_MIGRATION_URL;
+const runtimeUrl = process.env.DATABASE_URL;
+const allowDestructiveTests = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS;
+
+function sameTarget(a, b) {
+  const x = new URL(a), y = new URL(b);
+  return x.protocol === y.protocol && x.hostname === y.hostname &&
+    (x.port || '5432') === (y.port || '5432') && x.pathname === y.pathname;
+}
+function ident(value) {
+  if (!/^[a-z][a-z0-9_]*$/.test(value)) throw new Error('unsafe_static_identifier: ' + value);
+  return '"' + value + '"';
+}
+
+const SELECT = {
+  key_users: ['id','role','active','display_name','email'],
+  key_user_credentials: ['user_id','username','username_normalized','password_hash','activated_at','provisioned_by','idempotency_key','version','must_change_password','temporary_password_expires_at'],
+  key_user_activation_tokens: ['id','user_id','purpose','token_hash','expires_at','consumed_at','revoked_at'],
+  key_user_auth_challenges: ['id','user_id','purpose','token_hash','expires_at','consumed_at','failed_attempts','credential_version'],
+  key_user_mfa: ['user_id','state'],
+  key_sessions: ['id','user_id','token_hash','csrf_token_hash','expires_at','idle_expires_at','revoked_at','last_seen_at'],
+  key_login_rate_limit_buckets: ['bucket_hash','window_started_at','attempts','blocked_until','updated_at'],
+  key_leads: ['lead_id','contact_id','provider','submission_id','raw_metadata','received_at','request_type','source','channel','property','interest_type','interest','status','lifecycle_version','qualification_status','disqualification_reason','responsible_user_id','next_action','next_action_at','assignment_version'],
+  key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
+  key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
+  key_tasks: ['id','contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority','status','assignment_version','created_at','updated_at'],
+  key_interactions: ['id','contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
+  key_audit_events: ['id','actor_id','event_type','entity_type','entity_id','after_state','request_id','occurred_at'],
+  key_contacts: ['id','name','merged_into_contact_id','active_merge_event_id'],
+  key_contact_points: ['id','contact_id','kind','display_value','normalized_value','is_primary','created_at'],
+  key_contact_identity_review_cases: ['id','lead_id','provisional_contact_id','status','match_summary','created_at'],
+  key_contact_identity_review_candidates: ['review_case_id','candidate_contact_id','matched_kinds'],
+  key_contact_merge_events: ['id','review_case_id','source_contact_id','target_contact_id','actor_id','action','request_id','request_hash','reverses_event_id','created_at'],
+  key_developers: ['id','name','legal_name','website','phone','email','description','status','created_by','updated_by','created_at','updated_at','version'],
+  key_projects: ['id','developer_id','name','city','address','description','website','status','created_by','updated_by','created_at','updated_at','version'],
+  key_properties: ['id','project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','created_by','updated_by','created_at','updated_at','version'],
+  key_catalog_commands: ['actor_id','request_id','command_type','payload_hash','entity_id','response_snapshot','completed_at'],
+  key_buyer_requirements: ['id','lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','created_by','updated_by','created_at','updated_at','property_type_explicit','criterion_importance'],
+  key_buyer_shortlist_items: ['id','requirement_id','property_id','status','position','note','created_by','updated_by','created_at','updated_at'],
+  key_schema_migrations: ['version','filename','checksum_sha256']
+};
+const INSERT = {
+  key_users: ['email','display_name','role','active'],
+  key_user_credentials: ['user_id','username','password_hash','provisioned_by','updated_by','idempotency_key','version','last_request_id'],
+  key_user_activation_tokens: ['user_id','purpose','token_hash','created_by','expires_at','request_id','last_request_id'],
+  key_user_auth_challenges: ['user_id','purpose','token_hash','expires_at','credential_version','last_request_id'],
+  key_sessions: ['user_id','token_hash','csrf_token_hash','expires_at','idle_expires_at'],
+  key_login_rate_limit_buckets: ['bucket_hash','window_started_at','attempts','blocked_until','updated_at'],
+  key_leads: ['lead_id','contact_id','provider','submission_id','external_lead_id','received_at','request_type','source','channel','utm_source','utm_medium','utm_campaign','utm_content','utm_term','yclid','landing_page','property','interest_type','interest','status','raw_metadata','created_at','updated_at'],
+  key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
+  key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
+  key_lead_assignments: ['lead_id','previous_assignee_id','new_assignee_id','actor_id','request_id','reason'],
+  key_task_assignments: ['task_id','lead_id','previous_assignee_id','new_assignee_id','actor_id','request_id'],
+  key_tasks: ['contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority'],
+  key_interactions: ['contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
+  key_audit_events: ['actor_id','event_type','entity_type','entity_id','before_state','after_state','request_id','occurred_at'],
+  key_contacts: ['name','phone','email','first_touch','last_paid_touch','created_at','updated_at'],
+  key_contact_points: ['contact_id','kind','display_value','normalized_value','normalization_version','is_primary'],
+  key_contact_identity_review_cases: ['lead_id','provisional_contact_id','match_summary'],
+  key_contact_identity_review_candidates: ['review_case_id','candidate_contact_id','matched_kinds'],
+  key_contact_merge_events: ['source_contact_id','target_contact_id','actor_id','action','request_id','request_hash','reverses_event_id','review_case_id'],
+  key_developers: ['name','legal_name','website','phone','email','description','status','created_by','updated_by'],
+  key_projects: ['developer_id','name','city','address','description','website','status','created_by','updated_by'],
+  key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','created_by','updated_by'],
+  key_property_history: ['property_id','actor_id','event_type','before_state','after_state'],
+  key_catalog_commands: ['actor_id','request_id','command_type','payload_hash'],
+  key_buyer_requirements: ['lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','created_by','updated_by'],
+  key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by']
+};
+const UPDATE = {
+  key_users: ['active','updated_at'],
+  key_user_credentials: ['password_hash','activated_at','password_changed_at','must_change_password','temporary_password_expires_at','updated_by','version','last_request_id'],
+  key_user_activation_tokens: ['consumed_at','consumed_by','revoked_at','revoked_by','last_request_id'],
+  key_user_auth_challenges: ['failed_attempts','consumed_at','last_request_id'],
+  key_sessions: ['last_seen_at','idle_expires_at','revoked_at'],
+  key_login_rate_limit_buckets: ['window_started_at','attempts','blocked_until','updated_at'],
+  key_leads: ['status','lifecycle_version','updated_at','responsible_user_id','assignment_version'],
+  key_tasks: ['assigned_to','status','assignment_version','updated_at'],
+  key_contacts: ['merged_into_contact_id','merged_at','merged_by','active_merge_event_id','updated_at'],
+  key_contact_identity_review_cases: ['status','resolved_by','resolved_at','resolution_request_id','survivor_contact_id','merge_event_id'],
+  key_developers: ['name','legal_name','website','phone','email','description','status','updated_by','updated_at','version'],
+  key_projects: ['developer_id','name','city','address','description','website','status','updated_by','updated_at','version'],
+  key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','updated_by','updated_at','version'],
+  key_catalog_commands: ['entity_id','response_snapshot','completed_at'],
+  key_buyer_requirements: ['property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','updated_by','updated_at'],
+  key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at']
+};
+
+async function grantMap(client, map, kind) {
+  for (const [table, columns] of Object.entries(map)) {
+    const result = await client.query(
+      'SELECT column_name FROM information_schema.columns WHERE table_schema=$1 AND table_name=$2',
+      ['public', table]
+    );
+    const present = new Set(result.rows.map(row => row.column_name));
+    const missing = columns.filter(column => !present.has(column));
+    if (missing.length) throw new Error('Missing columns in ' + table + ': ' + missing.join(', '));
+    const list = [...new Set(columns)].map(ident).join(', ');
+    await client.query('GRANT ' + kind + ' (' + list + ') ON TABLE public.' + ident(table) + ' TO ' + ident(runtimeRole));
+  }
+}
+async function grantRuntime(client) {
+  await client.query('GRANT USAGE ON SCHEMA public TO ' + ident(runtimeRole));
+  await grantMap(client, SELECT, 'SELECT');
+  await grantMap(client, INSERT, 'INSERT');
+  await grantMap(client, UPDATE, 'UPDATE');
+  await client.query('GRANT DELETE ON TABLE public.key_login_rate_limit_buckets TO ' + ident(runtimeRole));
+  await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values TO ' + ident(runtimeRole));
+  await client.query('GRANT USAGE ON SEQUENCE public.key_audit_events_id_seq TO ' + ident(runtimeRole));
+}
+
+async function assertAcl(client) {
+  const identity = await client.query(
+    'SELECT current_database() db,current_user role_name,r.rolsuper,r.rolcreatedb,r.rolcreaterole,r.rolinherit,r.rolbypassrls,r.rolreplication,r.rolcanlogin,' +
+    'has_database_privilege(current_user,current_database(),\'CREATE\') db_create,' +
+    'has_schema_privilege(current_user,\'public\',\'USAGE\') schema_usage,' +
+    'has_schema_privilege(current_user,\'public\',\'CREATE\') schema_create,' +
+    'EXISTS(SELECT 1 FROM pg_auth_members WHERE member=(current_user::regrole)::oid) membership,' +
+    'EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=\'public\' AND c.relowner=(current_user::regrole)::oid) owns_relation,' +
+    '(SELECT nspowner=(current_user::regrole)::oid FROM pg_namespace WHERE nspname=\'public\') owns_schema,' +
+    '(SELECT datdba=(current_user::regrole)::oid FROM pg_database WHERE datname=current_database()) owns_database ' +
+    'FROM pg_roles r WHERE r.rolname=current_user'
+  );
+  const row = identity.rows[0];
+  if (!row || row.db !== databaseName || row.role_name !== runtimeRole ||
+      row.rolsuper || row.rolcreatedb || row.rolcreaterole || row.rolbypassrls || row.rolreplication || !row.rolcanlogin || !row.rolinherit ||
+      row.db_create || !row.schema_usage || row.schema_create || row.membership ||
+      row.owns_relation || row.owns_schema || row.owns_database) {
+    throw new Error('Runtime identity/ownership boundary failed: ' + JSON.stringify(row));
+  }
+
+  const views = await client.query(
+    'SELECT c.relname,c.relowner::regrole::text owner,c.reloptions FROM pg_class c ' +
+    'JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=\'public\' ' +
+    'AND c.relname IN (\'key_contact_identity_roots\',\'key_contact_identity_point_values\') ORDER BY c.relname'
+  );
+  if (views.rowCount !== 2 || views.rows.some(v => v.owner !== migrationRole ||
+      (v.reloptions || []).some(x => x === 'security_invoker=true'))) {
+    throw new Error('Identity view ownership/security mismatch: ' + JSON.stringify(views.rows));
+  }
+
+  const seq = await client.query(
+    'SELECT has_sequence_privilege(current_user,\'public.key_audit_events_id_seq\',\'USAGE\') audit_usage,' +
+    'has_sequence_privilege(current_user,\'public.key_audit_events_id_seq\',\'SELECT\') audit_select,' +
+    'has_sequence_privilege(current_user,\'public.key_audit_events_id_seq\',\'UPDATE\') audit_update,' +
+    'has_sequence_privilege(current_user,\'public.key_lead_events_id_seq\',\'USAGE\') legacy_usage,' +
+    'has_sequence_privilege(current_user,\'public.key_background_job_attempts_id_seq\',\'USAGE\') queue_usage'
+  );
+  const s = seq.rows[0];
+  if (!s.audit_usage || s.audit_select || s.audit_update || s.legacy_usage || s.queue_usage) {
+    throw new Error('Runtime sequence ACL failed: ' + JSON.stringify(s));
+  }
+
+  const tables = await client.query(
+    'SELECT c.relname,has_table_privilege(current_user,c.oid,\'SELECT\') s,' +
+    'has_table_privilege(current_user,c.oid,\'INSERT\') i,has_table_privilege(current_user,c.oid,\'UPDATE\') u,' +
+    'has_table_privilege(current_user,c.oid,\'DELETE\') d,has_table_privilege(current_user,c.oid,\'TRUNCATE\') t ' +
+    'FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace ' +
+    'WHERE n.nspname=\'public\' AND c.relkind IN (\'r\',\'p\') ORDER BY c.relname'
+  );
+  const unexpected = tables.rows.filter(t => t.s || t.i || t.u || t.t ||
+    (t.d && t.relname !== 'key_login_rate_limit_buckets'));
+  if (unexpected.length) throw new Error('Unexpected table-level ACLs: ' + JSON.stringify(unexpected));
+
+  for (const [table, allowed] of Object.entries(SELECT)) {
+    const result = await client.query(
+      'SELECT column_name,has_column_privilege(current_user,format(\'%I.%I\',\'public\',$1::text),column_name,\'SELECT\') allowed ' +
+      'FROM information_schema.columns WHERE table_schema=\'public\' AND table_name=$1',
+      [table]
+    );
+    const expected = new Set(allowed);
+    const bad = result.rows.filter(c => Boolean(c.allowed) !== expected.has(c.column_name));
+    if (bad.length) throw new Error('SELECT ACL mismatch on ' + table + ': ' + JSON.stringify(bad));
+  }
+  for (const [map, kind] of [[INSERT,'INSERT'],[UPDATE,'UPDATE']]) {
+    for (const [table, allowed] of Object.entries(map)) {
+      const result = await client.query(
+        'SELECT column_name,has_column_privilege(current_user,format(\'%I.%I\',\'public\',$1::text),column_name,\'' + kind + '\') allowed ' +
+        'FROM information_schema.columns WHERE table_schema=\'public\' AND table_name=$1',
+        [table]
+      );
+      const expected = new Set(allowed);
+      const bad = result.rows.filter(c => Boolean(c.allowed) !== expected.has(c.column_name));
+      if (bad.length) throw new Error(kind + ' ACL mismatch on ' + table + ': ' + JSON.stringify(bad));
+    }
+  }
+
+  const directExec = await client.query(
+    'SELECT p.oid::regprocedure::text routine FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
+    'CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault(\'f\',p.proowner))) acl ' +
+    'WHERE n.nspname=\'public\' AND acl.grantee=(current_user::regrole)::oid AND acl.privilege_type=\'EXECUTE\''
+  );
+  if (directExec.rowCount) throw new Error('Unexpected direct function EXECUTE: ' + JSON.stringify(directExec.rows));
+  const definer = await client.query(
+    'SELECT p.oid::regprocedure::text routine FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
+    'WHERE n.nspname=\'public\' AND p.prosecdef=true'
+  );
+  if (definer.rowCount) throw new Error('SECURITY DEFINER routines found: ' + JSON.stringify(definer.rows));
+
+  return { identity: row, views: views.rows, sequences: s, baseTablesChecked: tables.rowCount };
+}
+
+async function expectDenied(client, label, sql) {
+  try { await client.query(sql); }
+  catch (error) { if (error.code === '42501') return; throw new Error(label + ': expected 42501, got ' + (error.code || error.message)); }
+  throw new Error(label + ': unexpectedly succeeded');
+}
+
+async function buyerMatchingRuntime(owner, pool) {
+  const actor = randomUUID(), contact = (await owner.query(
+    'INSERT INTO key_contacts(name,phone,email) VALUES(\'Runtime Buyer\',\'+7 999 111-22-33\',$1) RETURNING id',
+    ['runtime-buyer-' + randomUUID() + '@example.test']
+  )).rows[0].id;
+  const lead = randomUUID();
+  await owner.query('INSERT INTO key_users(id,email,display_name,role) VALUES($1,$2,\'Runtime Buyer Manager\',\'manager\')',
+    [actor,'runtime-buyer-manager-' + actor + '@example.test']);
+  await owner.query(
+    'INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type) VALUES($1,$2,\'runtime-buyer\',$3,now(),\'purchase\')',
+    [lead,contact,randomUUID()]
+  );
+  const developer=randomUUID(), project=randomUUID(), property=randomUUID();
+  await owner.query('INSERT INTO key_developers(id,name,status,created_by,updated_by) VALUES($1,\'Runtime Buyer Developer\',\'active\',$2,$2)',[developer,actor]);
+  await owner.query('INSERT INTO key_projects(id,developer_id,name,city,status,created_by,updated_by) VALUES($1,$2,\'Runtime Buyer Project\',\'Воронеж\',\'active\',$3,$3)',[project,developer,actor]);
+  try {
+    await owner.query('INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,price_checked_at,created_by,updated_by) VALUES($1,$2,\'RUNTIME-42\',2,58.5,7500000,\'RUB\',\'available\',\'developer\',\'runtime-test\',now(),now(),$3,$3)',[property,project,actor]);
+  } catch (error) {
+    const constraints = await owner.query("SELECT conname,pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='public.key_properties'::regclass ORDER BY conname");
+    console.error('BUYER PROPERTY FIXTURE: ' + JSON.stringify({property,project,actor,areaSqm:58.5,price:7500000}));
+    console.error('BUYER PROPERTY CONSTRAINTS: ' + JSON.stringify(constraints.rows));
+    throw error;
+  }
+  const repo=createBuyerMatchingRepository(pool), principal={userId:actor,role:'manager',active:true};
+  const saved=await repo.save(principal,lead,{city:'Воронеж',budgetMin:5000000,budgetMax:9000000,roomsMin:2,propertyTypeExplicit:true,criterionImportance:{city:'required',budget:'preferred'},requestId:randomUUID()});
+  if(!saved?.requirement?.id) throw new Error('Buyer Matching requirement save failed');
+  const suggestions=await repo.suggest(principal,lead,{limit:10});
+  if(!suggestions.items.some(item=>item.id===property)) throw new Error('Buyer Matching suggestion failed');
+  const added=await repo.addProperty(principal,lead,property,{requestId:randomUUID(),note:'runtime acceptance'});
+  if(!added?.item?.id) throw new Error('Buyer Matching shortlist insert failed');
+  const read=await repo.get(principal,lead);
+  if(!read?.items?.some(item=>item.id===added.item.id)) throw new Error('Buyer Matching shortlist read failed');
+  const propertyState=await owner.query('SELECT id,external_availability,availability_checked_at,project_id FROM key_properties WHERE id=$1',[property]);
+  const requirementState=await owner.query('SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1',[lead]);
+  console.log('BUYER UPDATE PRECONDITIONS: '+JSON.stringify({property:propertyState.rows[0],requirement:requirementState.rows[0],added:added.item}));
+  const updated=await repo.updateItem(principal,lead,added.item.id,{status:'interested',note:'runtime acceptance update'});
+  console.log('BUYER UPDATE RESULT: '+JSON.stringify(updated));
+  if(updated?.status!=='interested') throw new Error('Buyer Matching shortlist update failed');
+  console.log('PASS: Buyer Matching requirement, suggestion, shortlist and audit under runtime role');
+}
+
+async function contactIdentityRuntime(owner,pool) {
+  const manager=randomUUID();
+  await owner.query('INSERT INTO key_users(id,email,display_name,role) VALUES($1,$2,\'Runtime Identity Manager\',\'manager\')',[manager,'runtime-identity-'+manager+'@example.test']);
+  const source=(await owner.query('INSERT INTO key_contacts(name,phone,email) VALUES(\'Runtime Source\',\'+7 900 000-11-11\',$1) RETURNING id',['source-'+manager+'@example.test'])).rows[0].id;
+  const target=(await owner.query('INSERT INTO key_contacts(name,phone,email) VALUES(\'Runtime Target\',\'+7 900 000-22-22\',$1) RETURNING id',['target-'+manager+'@example.test'])).rows[0].id;
+  const lead=randomUUID();
+  await owner.query('INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at) VALUES($1,$2,\'runtime-identity\',$3,now())',[lead,source,randomUUID()]);
+  await owner.query('INSERT INTO key_contact_points(contact_id,kind,display_value,normalized_value,normalization_version,is_primary) VALUES($1,\'phone\',\'+7 900 000-11-11\',\'+79000001111\',\'ru-v1\',true),($2,\'phone\',\'+7 900 000-11-11\',\'+79000001111\',\'ru-v1\',true)',[source,target]);
+  const review=(await owner.query('INSERT INTO key_contact_identity_review_cases(lead_id,provisional_contact_id,match_summary) VALUES($1,$2,$3::jsonb) RETURNING id',[lead,source,JSON.stringify({phoneMatches:1,emailMatches:0,candidateCount:1})])).rows[0].id;
+  await owner.query('INSERT INTO key_contact_identity_review_candidates(review_case_id,candidate_contact_id,matched_kinds) VALUES($1,$2,ARRAY[\'phone\']::text[])',[review,target]);
+  const repo=createContactIdentityReviewRepository(pool);
+  const principal={userId:manager,role:'manager',active:true,authMethod:'server-session',sessionIdHash:'a'.repeat(64)};
+  const cases=await repo.listOpenCases(principal,{limit:10});
+  if(!cases.some(item=>item.caseId===review&&item.participants.length===2)) throw new Error('Contact identity review list failed');
+  const merged=await repo.mergeReviewCase(principal,{reviewCaseId:review,survivorContactId:target,requestId:randomUUID()});
+  if(!merged?.mergeEventIds?.length) throw new Error('Contact identity merge failed');
+  const active=await repo.listActiveMerges(principal,{limit:10});
+  if(!active.some(item=>item.mergeEventId===merged.mergeEventIds[0])) throw new Error('Contact identity active merge read failed');
+  const reversed=await repo.unmergeContact(principal,{mergeEventId:merged.mergeEventIds[0],requestId:randomUUID()});
+  if(!reversed?.unmergeEventId) throw new Error('Contact identity unmerge failed');
+  console.log('PASS: contact identity review, merge, unmerge and audit under runtime role');
+}
+
+async function main() {
+  if(!testUrl||!migrationUrl||!runtimeUrl) throw new Error('all three isolated database URLs are required');
+  validatePostgresTestTarget({connectionString:testUrl,allowDestructiveTests});
+  if(!sameTarget(testUrl,migrationUrl)||!sameTarget(testUrl,runtimeUrl)) throw new Error('all roles must target the exact disposable loopback database');
+  if(process.env.KEY_OS_MIGRATION_ENV!=='test'||process.env.KEY_OS_MIGRATION_CONFIRM_DATABASE!==databaseName||
+     process.env.KEY_OS_MIGRATION_ROLE!==migrationRole||process.env.KEY_OS_RUNTIME_ROLE!==runtimeRole) throw new Error('exact test role/environment confirmation is required');
+
+  const guard=new pg.Client({connectionString:testUrl,ssl:false,application_name:'key-os-runtime-acl-guard'});
+  const migrator=new pg.Client({connectionString:migrationUrl,ssl:false,application_name:'key-os-runtime-acl-migrator'});
+  const runtime=new pg.Client({connectionString:runtimeUrl,ssl:false,application_name:'key-os-runtime-acl-runtime'});
+  const ownerPool=new pg.Pool({connectionString:testUrl,ssl:false,max:4,application_name:'key-os-runtime-acl-fixtures'});
+  const runtimePool=new pg.Pool({connectionString:runtimeUrl,ssl:false,max:4,application_name:'key-os-runtime-acl-app'});
+  try {
+    await guard.connect();
+    const target=await assertLivePostgresTestTarget(guard,{connectionString:testUrl,allowDestructiveTests});
+    console.log('DISPOSABLE TARGET VERIFIED: PostgreSQL 16 ' + target.database + ' ' + target.serverAddress);
+    await migrator.connect(); await runtime.connect();
+    const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+    const migrationsDir=path.resolve(root,'sql'), manifestPath=path.resolve(root,'sql/migrations.manifest.json');
+    const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
+    const version=manifest.migrations.length;
+    const migrated=await runMigrations({client:migrator,migrationsDir,manifestPath,environment:'test',
+      confirmedDatabase:databaseName,expectedMigrationRole:migrationRole,runtimeDatabaseUrl:runtimeUrl});
+    if(migrated.applied.length!==version||migrated.alreadyApplied!==0) throw new Error('expected clean migration 001 through final manifest version');
+    await grantRuntime(guard);
+    const acl=await assertAcl(runtime);
+    console.log('PASS: exact per-column ACL, ownership, view, sequence and routine checks: '+JSON.stringify({relations:acl.baseTablesChecked,views:acl.views,sequences:acl.sequences}));
+
+    console.log('RUN: auth session lifecycle');
+    await assertAuthSessionStore(guard,runtimePool);
+    console.log('RUN: employee credential lifecycle');
+    await assertEmployeeCredentialLifecycle(guard,runtimePool);
+    console.log('RUN: temporary-password first login');
+    await assertEmployeeFirstLoginLifecycle(guard,runtimePool);
+    console.log('RUN: login rate limiting');
+    await assertPostgresLoginRateLimiter(guard,runtimePool);
+    console.log('RUN: real-estate catalogue CRUD');
+    try { await assertRealEstateCatalog(guard,runtimePool); }
+    catch (error) {
+      const constraints = await guard.query("SELECT conname,pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='public.key_properties'::regclass ORDER BY conname");
+      console.error('CATALOG PROPERTY CONSTRAINTS: ' + JSON.stringify(constraints.rows));
+      throw error;
+    }
+    console.log('PASS: real-estate catalogue CRUD');
+    console.log('RUN: Buyer Matching');
+    await buyerMatchingRuntime(ownerPool,runtimePool);
+    console.log('RUN: contact identity');
+    await contactIdentityRuntime(ownerPool,runtimePool);
+    console.log('RUN: Node HTTP CRM lifecycle/assignment/handoff');
+    await assertEventCoreHttpPostgresAcceptance({pool:runtimePool,fixturePool:ownerPool,observerPool:ownerPool});
+
+    await expectDenied(runtime,'runtime cannot read inactive deals','SELECT * FROM public.key_deals LIMIT 0');
+    await expectDenied(runtime,'runtime cannot read inactive finance','SELECT * FROM public.key_finance_movements LIMIT 0');
+    await expectDenied(runtime,'runtime cannot read background queue','SELECT * FROM public.key_background_jobs LIMIT 0');
+    await expectDenied(runtime,'runtime cannot write MFA','UPDATE public.key_user_mfa SET state=state WHERE false');
+    await expectDenied(runtime,'runtime cannot mutate lead assignment history','UPDATE public.key_lead_assignments SET reason=reason WHERE false');
+    await expectDenied(runtime,'runtime cannot delete lead assignment history','DELETE FROM public.key_lead_assignments WHERE false');
+    await expectDenied(runtime,'runtime cannot delete task assignment history','DELETE FROM public.key_task_assignments WHERE false');
+    await expectDenied(runtime,'runtime cannot mutate property history','DELETE FROM public.key_property_history WHERE false');
+    await expectDenied(runtime,'runtime cannot mutate merge history','UPDATE public.key_contact_merge_events SET action=action WHERE false');
+    await expectDenied(runtime,'runtime cannot truncate audit','TRUNCATE TABLE public.key_audit_events');
+    await expectDenied(runtime,'runtime cannot set audit sequence','SELECT setval(\'public.key_audit_events_id_seq\',1,false)');
+    await expectDenied(runtime,'runtime cannot assume migration role','SET ROLE keyos_migrator_acceptance');
+    await expectDenied(runtime,'runtime cannot create roles','CREATE ROLE keyos_runtime_escalation_probe');
+    await expectDenied(runtime,'runtime cannot create public table','CREATE TABLE public.runtime_acl_escape(id integer)');
+
+    const ledger=await runtime.query('SELECT version,filename,checksum_sha256 FROM public.key_schema_migrations ORDER BY version');
+    if(ledger.rowCount!==version) throw new Error('runtime readiness-ledger SELECT did not return the full manifest');
+    console.log(JSON.stringify({status:'PASS',scope:'full first-slice runtime privilege acceptance',database:databaseName,
+      postgresVersion:16,migrationRole,runtimeRole,migrations:version,readinessLedgerRows:ledger.rowCount,
+      positiveSuites:['auth sessions','employee credentials','temporary-password first login','login rate limiting',
+        'catalogue CRUD','Buyer Matching','contact identity review/merge/unmerge','Node HTTP CRM lifecycle/assignment/handoff'],
+      negativePrivilegeProbes:14,privilegeModel:'column-level SELECT/INSERT/UPDATE; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
+  } finally {
+    await runtimePool.end().catch(()=>{}); await ownerPool.end().catch(()=>{});
+    await runtime.end().catch(()=>{}); await migrator.end().catch(()=>{}); await guard.end().catch(()=>{});
+  }
+}
+main().catch(error=>{console.error('FAIL: '+(error.stack||error.message));process.exitCode=2;});

@@ -89,6 +89,17 @@ test('assigned agent starts own new lead and writes one audit in the same transa
   assert.doesNotMatch(update.sql, /assignment_version|qualification_status|responsible_user_id|next_action/);
 });
 
+test('append-only status receipt lookup is serialized by advisory lock without UPDATE row locking', async () => {
+  const pool = harness();
+  await createCrmRepository(pool).transitionLeadStatus(input());
+  const receipt = pool.calls.find(call => call.sql.includes('FROM key_lead_status_commands'));
+  const lead = pool.calls.find(call => call.sql.includes('FROM key_leads') && call.sql.includes('FOR UPDATE'));
+  assert.ok(receipt);
+  assert.doesNotMatch(receipt.sql, /FOR UPDATE/i);
+  assert.ok(lead, 'mutable lead row remains locked for the lifecycle transition');
+  assert.ok(pool.calls.some(call => call.sql.includes('pg_advisory_xact_lock')));
+});
+
 test('agent cannot start another agent lead', async () => {
   const pool = harness({ assignee: otherId });
   const result = await createCrmRepository(pool).transitionLeadStatus(input());
