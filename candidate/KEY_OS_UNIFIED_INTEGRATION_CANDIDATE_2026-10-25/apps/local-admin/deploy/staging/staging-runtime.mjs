@@ -78,10 +78,23 @@ export function buildStagingEnvironments(env, origin) {
   requireExactOrUnset(env, 'KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS', TRUSTED_CADDY_CIDR);
   requireExactOrUnset(env, 'KEY_OS_ALLOWED_ORIGINS', origin);
 
-  const eventCore = { ...env };
-  delete eventCore.KEY_STAGING_ALLOWED_EMAILS;
-  delete eventCore.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET;
+  // Pass only the variables consumed by the mounted Event Core server. Railway
+  // platform metadata and unrelated project secrets must not cross this process boundary.
+  const eventCoreKeys = [
+    'DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN', 'FORM_PROVIDER_ID', 'PGSSL',
+    'KEY_OS_ARGON2_MEMORY_COST_KIB', 'KEY_OS_ARGON2_TIME_COST', 'KEY_OS_ARGON2_PARALLELISM',
+    'KEY_OS_ARGON2_HASH_LENGTH', 'KEY_OS_ARGON2_SALT_LENGTH', 'KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET',
+    'KEY_OS_LOGIN_RATE_WINDOW_SECONDS', 'KEY_OS_LOGIN_RATE_MAX_ATTEMPTS', 'KEY_OS_LOGIN_RATE_BLOCK_SECONDS',
+    'KEY_OS_LOGIN_RATE_RETENTION_SECONDS', 'KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE',
+    'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS', 'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS',
+    'KEY_OS_LOGIN_MAX_BODY_BYTES', 'OPENAI_API_KEY', 'VOICE_API_TOKEN',
+    'VOICE_TRUST_PROXY_AUTH', 'VOICE_TRANSCRIPTION_MODEL'
+  ];
+  const eventCore = Object.fromEntries(eventCoreKeys
+    .filter(key => typeof env[key] === 'string')
+    .map(key => [key, env[key]]));
   Object.assign(eventCore, {
+    NODE_ENV: env.NODE_ENV || 'production',
     HOST: '127.0.0.1',
     PORT: '8787',
     KEY_OS_ALLOWED_ORIGINS: origin,
