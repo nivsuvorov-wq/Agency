@@ -64,6 +64,25 @@ export async function assertFirstAdminBootstrap(client, pool) {
   );
 
   await assert.rejects(
+    client.query(
+      `INSERT INTO key_audit_events
+         (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id)
+       VALUES (NULL, 'system.bootstrap', 'test.invalid_actor', 'employee_credential', $1, '{}'::jsonb, '{}'::jsonb, 'invalid-system-event')`,
+      [result.userId]
+    ),
+    error => error?.code === '23514'
+  );
+  await assert.rejects(
+    client.query(
+      `INSERT INTO key_audit_events
+         (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id)
+       VALUES (NULL, 'system.bootstrap', 'auth.employee.provisioned', 'employee', $1, '{}'::jsonb, '{}'::jsonb, 'invalid-system-entity')`,
+      [result.userId]
+    ),
+    error => error?.code === '23514'
+  );
+
+  await assert.rejects(
     bootstrapFirstAdmin({ pool, hashPassword: async () => TEST_ARGON2ID_HASH, input: {
       ...input, username: username + '.retry'
     } }),
