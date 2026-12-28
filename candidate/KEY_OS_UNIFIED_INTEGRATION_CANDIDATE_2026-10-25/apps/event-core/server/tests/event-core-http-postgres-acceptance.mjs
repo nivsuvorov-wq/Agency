@@ -42,7 +42,7 @@ async function login(baseUrl, username, password = PASSWORD) {
 }
 
 async function countDomainRows(observerPool, actorId) {
-  const result = await pool.query(
+  const result = await observerPool.query(
     `SELECT
        (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1) AS interactions,
        (SELECT count(*)::int FROM key_tasks WHERE created_by=$1) AS tasks,
@@ -75,7 +75,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     otherAgent: 'http.other.' + suffix.slice(0, 8)
   };
 
-  const users = await pool.query(
+  const users = await fixturePool.query(
     `INSERT INTO key_users (id, email, display_name, role)
      VALUES
        ($1, $2, 'HTTP Acceptance Manager', 'manager'),
@@ -98,7 +98,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
   };
   const passwordAdapter = createArgon2idAdapter(argon2Parameters);
   const passwordHash = await passwordAdapter.hashPassword(PASSWORD);
-  await pool.query(
+  await fixturePool.query(
     `INSERT INTO key_user_credentials
        (user_id, username, provisioned_by, updated_by, idempotency_key, last_request_id)
      VALUES
@@ -115,7 +115,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
   );
   // Provisioning creates an inactive credential record. Activation is a distinct,
   // versioned transition and must be attributed to the provisioner in the audit ledger.
-  await pool.query(
+  await fixturePool.query(
     `UPDATE key_user_credentials
      SET password_hash=$1, activated_at=now(), password_changed_at=now(),
          version=version+1, updated_by=$2,
@@ -124,19 +124,19 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     [passwordHash, managerId, [managerId, agentId, otherAgentId]]
   );
 
-  const contactA = await pool.query(
+  const contactA = await fixturePool.query(
     `INSERT INTO key_contacts (name, phone, email)
      VALUES ('HTTP Assigned Contact', '+7 999 510-00-01', 'http-assigned-${suffix}@example.test')
      RETURNING id`
   );
-  const contactB = await pool.query(
+  const contactB = await fixturePool.query(
     `INSERT INTO key_contacts (name, phone, email)
      VALUES ('HTTP Other Contact', '+7 999 510-00-02', 'http-other-${suffix}@example.test')
      RETURNING id`
   );
   const assignedLeadId = randomUUID();
   const otherLeadId = randomUUID();
-  await pool.query(
+  await fixturePool.query(
     `INSERT INTO key_leads
        (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
      VALUES
@@ -148,7 +148,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     ]
   );
   const unassignedLeadId = randomUUID();
-  await pool.query(
+  await fixturePool.query(
     `INSERT INTO key_leads
        (lead_id, contact_id, provider, submission_id, received_at)
      VALUES ($1, $2, 'http-acceptance', $3, now())`,
@@ -306,7 +306,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
       { cookie: agentSession.cookie, csrf: agentSession.csrf }
     );
     assert.equal(createLeadAsAgent.response.status, 403);
-    const leadsAfterForbiddenCreate = await pool.query(
+    const leadsAfterForbiddenCreate = await observerPool.query(
       `SELECT count(*)::int AS n FROM key_leads WHERE provider='http-acceptance'`
     );
     assert.equal(leadsAfterForbiddenCreate.rows[0].n, 3,
@@ -318,7 +318,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
       expectedLeadVersion: 1,
       requestId: 'http-manager-assignment-' + suffix
     };
-    const assignmentBeforeDenied = await pool.query(
+    const assignmentBeforeDenied = await observerPool.query(
       'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1',
       [unassignedLeadId]
     );
@@ -327,7 +327,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
       { cookie: managerSession.cookie }
     );
     assert.equal(assignmentMissingCsrf.response.status, 403);
-    const assignmentAfterDenied = await pool.query(
+    const assignmentAfterDenied = await observerPool.query(
       'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1',
       [unassignedLeadId]
     );
@@ -339,13 +339,13 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     );
     assert.equal(assignment.response.status, 201);
     assert.equal(assignment.payload?.item?.assigneeId, agentId);
-    const assignedState = await pool.query(
+    const assignedState = await observerPool.query(
       'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1',
       [unassignedLeadId]
     );
     assert.equal(assignedState.rows[0].responsible_user_id, agentId);
     assert.equal(Number(assignedState.rows[0].assignment_version), 2);
-    const assignmentAudit = await pool.query(
+    const assignmentAudit = await observerPool.query(
       `SELECT event_type FROM key_audit_events
        WHERE actor_id=$1 AND entity_type='lead' AND entity_id=$2
          AND request_id=$3`,
@@ -391,7 +391,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     );
     assert.equal(blockedClose.response.status, 409);
     assert.equal(blockedClose.payload?.error, 'KEY_CRM_OPEN_TASKS_BLOCK_CLOSE');
-    const blockedState = await pool.query(
+    const blockedState = await observerPool.query(
       'SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1', [assignedLeadId]
     );
     assert.deepEqual(blockedState.rows[0], { status: 'in_progress', lifecycle_version: '2' });
@@ -436,18 +436,18 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     assert.equal(managerReopen.response.status, 200);
     assert.equal(managerReopen.payload?.item?.lifecycle_version, '4');
 
-    const lifecycleState = await pool.query(
+    const lifecycleState = await observerPool.query(
       'SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1', [assignedLeadId]
     );
     assert.deepEqual(lifecycleState.rows[0], { status: 'in_progress', lifecycle_version: '4' });
-    const lifecycleAudit = await pool.query(
+    const lifecycleAudit = await observerPool.query(
       `SELECT count(*)::int AS n FROM key_audit_events
         WHERE entity_type='lead' AND entity_id=$1 AND event_type='lead.status_changed'`,
       [assignedLeadId]
     );
     assert.equal(lifecycleAudit.rows[0].n, 3, 'start, close and manager reopen each write an audit');
 
-    const taskAudit = await pool.query(
+    const taskAudit = await observerPool.query(
       `SELECT request_id FROM key_audit_events
        WHERE actor_id=$1 AND entity_type='task' AND entity_id=$2
          AND event_type='task.status_changed'`,
@@ -548,7 +548,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     assert.equal(newOwnerTasks.status, 200);
     assert.equal((await newOwnerTasks.json()).items.some(item => item.id === handoffTaskId), true);
 
-    const persistedHandoff = await pool.query(
+    const persistedHandoff = await observerPool.query(
       'SELECT l.responsible_user_id, l.assignment_version, t.assigned_to, t.assignment_version AS task_version FROM key_leads l JOIN key_tasks t ON t.lead_id=l.lead_id WHERE l.lead_id=$1 AND t.id=$2',
       [assignedLeadId, handoffTaskId]
     );
@@ -558,7 +558,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     assert.equal(persistedHandoff.rows[0].assigned_to, otherAgentId);
     assert.equal(Number(persistedHandoff.rows[0].task_version), 2);
 
-    const handoffAudit = await pool.query(
+    const handoffAudit = await observerPool.query(
       'SELECT event_type FROM key_audit_events WHERE request_id=$1 ORDER BY event_type',
       [handoffCommand.requestId]
     );
