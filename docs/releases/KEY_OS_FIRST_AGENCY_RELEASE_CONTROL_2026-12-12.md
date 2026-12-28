@@ -4,7 +4,7 @@
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file is the sole work queue and release-status authority. `docs/PROJECT_STATE.md` is navigation/product context only.
-- **Current source/test `main`:** `871c95c40e3a160f083687e018087e40ff2a1a53` (live ref verified after PR #404 merge on 2026-12-28).
+- **Current source/test `main`:** `3fc536d787e9af3e1447a3760850f9d57e50469f` (live ref verified during Release Control reconciliation on 2026-12-28).
 - **Active workstream:** `MVP-06 — MVP regression and pilot readiness`. The synthetic ten-agent first-agency journey has focused integrated acceptance; broad L3 regression and operational/recovery gates remain open. No new first-slice code change is justified without a concrete defect in an approved journey.
 - **Privacy decisions:** TASK-FIELD-01 and FIELD-05 are implemented/recorded in main. Agent task projections hide free-text `task.title` while preserving D-07 row scope. Developer phone/email remain visible only as shared business contacts in the existing catalogue scope; global-search matching by those fields is prohibited. Audit/replay/history retention and access remain unresolved.
 - **Property availability:** D-11 is CLOSED. `external_availability` is an external observation only; show source and check time; never imply reservation or introduce an internal lifecycle.
@@ -49,10 +49,11 @@ This standard is binding for all subsequent KOS work. It optimizes elapsed time 
 
 ### 1. Work decomposition and parallelism
 
-- The primary unit of delivery is one vertical user journey spanning the relevant UI → BFF/API → domain/Event Core → repository/database → audit/event trail → acceptance boundary.
-- Prefer 2–3 genuinely independent workstreams in parallel. Maximum concurrency is 5 only when file ownership, contracts and integration boundaries are demonstrably independent. Do not start parallel work merely to fill a quota.
+- The primary unit of delivery is one complete vertical user journey spanning the relevant UI → BFF/API → domain/Event Core → repository/database → audit/event trail → acceptance boundary.
+- **Serial execution is the default.** Parallelize read-only retrieval/analysis when it reduces elapsed time. Parallel implementation or test execution is justified only when the runtime provides actual independent execution capacity, contracts are stable, file ownership is disjoint, and databases, fixtures, ports, services and filesystems are isolated. There is no minimum or target number of workstreams; one integrator remains accountable for the whole slice.
+- Do not simulate parallelism by creating extra branches, PRs, workstreams or repeated test runs. One functional slice should remain one coherent candidate unless a genuinely independent boundary is proven.
 - One integrator owns task selection, contract reconciliation, integration, evidence and Release Control updates. Do not claim independent agents unless separate execution capacity actually exists.
-- Define file ownership and interface contracts before parallel implementation. Never allow concurrent writers to modify the same files.
+- Define file ownership and interface contracts before any justified parallel implementation. Never allow concurrent writers to modify the same files.
 
 ### 2. Branch and PR discipline
 
