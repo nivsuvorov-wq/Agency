@@ -46,11 +46,12 @@ test('first admin bootstrap creates one admin and an activated Argon2id credenti
     hashPassword: async password => { hashes.push(password); return phc; },
     input
   });
-  assert.deepEqual(result, { userId, username: 'owner.manager', role: 'admin' });
+  assert.deepEqual(result, { userId, username: 'owner.admin', role: 'admin' });
   assert.equal(pool.committed, true);
   assert.deepEqual(hashes, [input.password]);
   const userInsert = pool.calls.find(x => x.sql?.includes('INSERT INTO key_users'));
   assert.deepEqual(userInsert.values, [input.email, input.displayName]);
+  assert.match(userInsert.sql, /'admin'/);
   const credentialInsert = pool.calls.find(x => x.sql?.includes('INSERT INTO key_user_credentials'));
   assert.equal(credentialInsert.values[0], userId);
   assert.equal(credentialInsert.values[1], input.username);
