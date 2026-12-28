@@ -169,3 +169,50 @@ test('temporary-password reissue rotates the hash, revokes sessions and invalida
   assert.equal(pool.calls.some(call => call.sql.includes('UPDATE key_sessions')), true);
   assert.equal(pool.calls.some(call => call.sql.includes("purpose='first_login_change'")), true);
 });
+
+
+test('deactivation rejects self before opening a database transaction', async () => {
+  const pool = poolFor(async () => { throw new Error('database_must_not_be_touched'); });
+  const repo = createEmployeeCredentialRepository({ pool, ...config });
+  await assert.rejects(
+    repo.deactivateEmployee({ actorId, userId: actorId, requestId: 'self-deactivation' }),
+    error => error?.status === 403
+  );
+  assert.deepEqual(pool.calls, []);
+});
+
+test('active-admin offboarding serializes the admin count before changing an admin account', async () => {
+  const secondAdminId = '00000000-0000-4000-8000-000000000003';
+  const pool = poolFor(async (sql) => {
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('SELECT id, role, active FROM key_users')) {
+      return { rows: [
+        { id: actorId, role: 'admin', active: true },
+        { id: secondAdminId, role: 'admin', active: true }
+      ], rowCount: 2 };
+    }
+    if (sql.includes('pg_advisory_xact_lock')) return empty();
+    if (sql.includes('SELECT count(*)::int AS active_admin_count')) {
+      return { rows: [{ active_admin_count: 2 }], rowCount: 1 };
+    }
+    if (sql.includes('UPDATE key_users SET active=false')) return empty();
+    if (sql.includes('WITH changed AS')) return empty();
+    if (sql.includes('UPDATE key_user_activation_tokens')) return empty();
+    if (sql.includes('UPDATE key_user_auth_challenges')) return empty();
+    if (sql.includes('INSERT INTO key_audit_events')) return empty();
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({ pool, ...config });
+  const result = await repo.deactivateEmployee({
+    actorId, userId: secondAdminId, requestId: 'admin-deactivation'
+  });
+  assert.equal(result.deactivated, true);
+  const sql = pool.calls.map(call => call.sql);
+  const rowLock = sql.findIndex(value => value.includes('ORDER BY id FOR UPDATE'));
+  const invariantLock = sql.findIndex(value => value.includes('pg_advisory_xact_lock') &&
+    value.includes('key-os:admin-deactivation-invariant'));
+  const count = sql.findIndex(value => value.includes('active_admin_count'));
+  assert.ok(rowLock >= 0 && invariantLock > rowLock && count > invariantLock,
+    'row locks precede the transaction advisory lock, which precedes the invariant count');
+  assert.equal(sql.some(value => value.includes('UPDATE key_users SET active=false')), true);
+});

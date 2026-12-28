@@ -150,5 +150,43 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     'auth.employee.password_changed', 'auth.employee.deactivated'
   ]) assert.ok(types.has(required), 'missing audit event: ' + required);
 
+  // Two admins concurrently attempt to deactivate one another. The transaction-scoped
+  // advisory lock must serialize the transactions so exactly one admin remains.
+  const secondAdminId = randomUUID();
+  await client.query(
+    "INSERT INTO key_users (id, display_name, role, active) VALUES ($1,'Concurrent Admin','admin',true)",
+    [secondAdminId]
+  );
+  const competing = await Promise.allSettled([
+    repo.deactivateEmployee({
+      actorId: adminId, userId: secondAdminId, requestId: 'pg-admin-race-a'
+    }),
+    repo.deactivateEmployee({
+      actorId: secondAdminId, userId: adminId, requestId: 'pg-admin-race-b'
+    })
+  ]);
+  assert.equal(competing.filter(result => result.status === 'fulfilled').length, 1,
+    'exactly one concurrent admin deactivation may commit');
+  const denied = competing.find(result => result.status === 'rejected');
+  assert.equal(denied?.reason?.status, 403,
+    'the second request must be denied after its acting admin is deactivated');
+  const survivingAdmins = await client.query(
+    "SELECT id FROM key_users WHERE role='admin' AND active=true"
+  );
+  assert.equal(survivingAdmins.rowCount, 1, 'concurrent offboarding must preserve one active admin');
+  const survivingAdminId = survivingAdmins.rows[0].id;
+  await assert.rejects(
+    repo.deactivateEmployee({
+      actorId: survivingAdminId, userId: survivingAdminId,
+      requestId: 'pg-admin-self-deactivation'
+    }),
+    error => error?.status === 403
+  );
+  const afterSelfAttempt = await client.query(
+    "SELECT count(*)::int AS active_admin_count FROM key_users WHERE role='admin' AND active=true"
+  );
+  assert.equal(afterSelfAttempt.rows[0].active_admin_count, 1,
+    'self-deactivation must leave the sole active administrator intact');
+
   console.log('PASS: employee provisioning, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding');
 }
