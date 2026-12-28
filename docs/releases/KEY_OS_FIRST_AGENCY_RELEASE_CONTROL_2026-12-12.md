@@ -1886,3 +1886,27 @@ This entry supersedes the earlier PR #400 open-state and current-head references
 - PR #402's initial exact-head workflows were started on `2ec555e9a117669ff5f47561885ae8fb233b352d`: Source Tree run `52332681988`, Local Admin auth/UI run `52332681991`, focused operational run `52332682075`, compatibility audit `52332682179`, and lead-record contracts `52332682019`. These are not yet all complete; exact-head status must be refreshed after this documentation commit. Do not merge until all relevant exact-head focused workflows complete, Local Admin auth/UI passes, and broad failures are compared against the current-main baseline.
 
 **Release boundary:** no deployment, staging resource, paid infrastructure, production database or real-client data used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging remains BLOCKED.
+
+
+### TASK-FIELD-01 / FIELD-05 — merged implementation and post-merge verification — 2026-12-28
+
+**Integration:** PR #402 was merged to `main` at `5e0a1eaed06b7bdc86540cec0e7de9bc51b697cf`. PR #400 and PR #398 were closed unmerged as superseded. PR #399 (developer search boundary) and PR #401 (recovery-runbook MFA wording) are merged. This entry supersedes all earlier notes in this file that describe PR #400 or PR #402 as open, pending, or unmerged.
+
+**TASK-FIELD-01 now in main:** agent-facing task list/detail, task-status mutation responses and agent lead-relations task summaries expose fixed `task_type: follow_up` (“Последующее действие”) and do not return/render free-text `task.title`. Persisted title and task creation input are unchanged; no schema migration. D-07 remains unchanged: task executor OR current owner of linked lead. No manager task-summary visibility was added. The Chromium acceptance test identifies the task by opaque task ID, not title.
+
+**FIELD-05 now in main:** developer phone/email remain visible as shared business contacts in property/developer detail to active agents and managers within the existing catalogue scope. Global-search developer matching excludes phone/email; the focused negative contract test is merged in PR #399. This does not authorize client personal-contact exposure. Audit JSON, replay snapshots and property history retention/access remain unresolved and unchanged.
+
+**Exact PR-head evidence for PR #402 head `e0cd4a015b95cc7334fa6ceadaaf31fdd52b9b07`:**
+- Local Admin authentication/UI run `52332808504`: PASS.
+- First CRM cycle compatibility audit `52332808371`: PASS.
+- Lead-record/scoped-read contracts `52332808626`: PASS.
+- Focused Event Core, guarded PostgreSQL 16/Chromium and Local Admin BFF/UI acceptance `52332808366`: PASS.
+- Source Tree run `52332808372`: FAIL on inherited broad suites. Exact failed-identity comparison against baseline run `52329812486` on main SHA `763b6922c32c90a869a14ff354b990f6307dc0d9` found zero new and zero cleared failures in all six comparable groups: Source Tree unit/contracts and Local Admin PostgreSQL acceptance on Node 22/24/26. Failures remain visible; no tests were weakened, skipped, hidden or waived.
+
+**Post-merge verification on merge commit `5e0a1ea`:** compatibility audit `52333221990` PASS; Source Tree `52333222105` remains FAIL with the same six-group exact baseline identity comparison (0 new, 0 cleared). Do not describe the broad Source Tree workflow as green.
+
+**Operational/recovery code-only review:** inspected the staging entrypoint, environment allowlist and synthetic-database guards, Caddy proxy identity handling, child-process shutdown supervisor, disposable PostgreSQL backup/restore guard and recovery runbook. No new fail-open defect was found in the inspected paths. No live network, tunnel, deployment or restore exercise was performed. PR #401 corrected the historical runbook checklist so it no longer claims MFA is enabled for first-slice roles. The runbook remains `DRAFT / NOT APPROVED / NOT EXERCISED`; proposed RPO/RTO remain unapproved.
+
+**Remaining boundary:** staging and pilot remain BLOCKED pending the live egress/network verification and the separately required explicit approval for any Railway/paid-resource test. The general authorization to continue privacy and operational work is not financial consent. No Railway resource, deployment, paid infrastructure, production database or real-client data was used.
+
+**Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
