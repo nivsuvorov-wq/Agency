@@ -134,7 +134,7 @@ This pass adds two concrete CRM donors to the existing register. Upstream revisi
 - Atomic CRM's README describes React, shadcn-admin-kit and Supabase, with contact, task, note, deal pipeline, activity history and API capabilities. Its MIT license permits reuse subject to preserving required notices, but each component's dependency tree, source headers, accessibility and security still require review.
 - Both upstream SHAs are mutable-main snapshots at retrieval time; re-pin before a code-level comparison or reuse decision.
 - No donor source code has been copied, no dependency added and no adoption approved in this pass.
-- Next action is file-level comparison against current Local Admin and Event Core, as specified in `KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md`.
+- The historical file-level comparison proposal is preserved in `archive/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md`. It is not an active next action; only a concrete Release Control gap can authorize renewed donor research.
 
 
 
