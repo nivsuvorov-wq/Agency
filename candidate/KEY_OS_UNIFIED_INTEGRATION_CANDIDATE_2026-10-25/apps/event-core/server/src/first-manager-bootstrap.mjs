@@ -28,12 +28,12 @@ function validateInput(input) {
 }
 
 /**
- * One-time, owner-operated first-manager bootstrap. This deliberately bypasses
+ * One-time, owner-operated first-admin bootstrap. This deliberately bypasses
  * the ordinary manager-authorized provisioning repository because no manager
  * exists yet. The transaction locks the identity tables and refuses to run if
  * ANY manager/admin account already exists, including inactive accounts.
  */
-export async function bootstrapFirstManager({ pool, hashPassword, input } = {}) {
+export async function bootstrapFirstAdmin({ pool, hashPassword, input } = {}) {
   if (!pool || typeof pool.connect !== 'function') {
     throw new TypeError('transaction_capable_postgres_pool_required');
   }
@@ -43,23 +43,23 @@ export async function bootstrapFirstManager({ pool, hashPassword, input } = {}) 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query("SELECT pg_advisory_xact_lock(hashtextextended('key-os:first-manager-bootstrap', 0))");
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended('key-os:first-admin-bootstrap', 0))");
     await client.query('LOCK TABLE key_users, key_user_credentials IN SHARE ROW EXCLUSIVE MODE');
 
     const existing = await client.query(
       "SELECT id FROM key_users WHERE role IN ('manager', 'admin') LIMIT 1"
     );
-    if (existing.rowCount !== 0) throw new Error('first_manager_already_exists');
+    if (existing.rowCount !== 0) throw new Error('first_admin_already_exists');
 
     const passwordHash = await hashPassword(input.password);
     if (typeof passwordHash !== 'string' || !ARGON2ID_PHC.test(passwordHash)) {
       throw new Error('argon2id_hash_output_invalid');
     }
 
-    const requestId = randomUUID();
     const idempotencyKey = 'owner-bootstrap:' + randomUUID();
+    const requestId = idempotencyKey;
     const inserted = await client.query(
-      "INSERT INTO key_users (email, display_name, role, active) VALUES ($1,$2,'manager',true) RETURNING id",
+      "INSERT INTO key_users (email, display_name, role, active) VALUES ($1,$2,'admin',true) RETURNING id",
       [input.email || null, input.displayName.trim()]
     );
     const userId = inserted.rows[0]?.id;
@@ -71,11 +71,11 @@ export async function bootstrapFirstManager({ pool, hashPassword, input } = {}) 
     );
     await client.query(
       'UPDATE key_user_credentials SET password_hash=$2, activated_at=now(), password_changed_at=now(), updated_by=$3, version=version+1, last_request_id=$4 WHERE user_id=$1',
-      [userId, passwordHash, userId, randomUUID()]
+      [userId, passwordHash, userId, requestId + ':activation']
     );
 
     await client.query('COMMIT');
-    return Object.freeze({ userId, username: input.username, role: 'manager' });
+    return Object.freeze({ userId, username: input.username, role: 'admin' });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
