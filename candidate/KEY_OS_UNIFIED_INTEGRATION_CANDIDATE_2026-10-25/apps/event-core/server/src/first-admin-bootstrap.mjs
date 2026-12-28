@@ -29,7 +29,7 @@ function validateInput(input) {
 
 /**
  * One-time, owner-operated first-admin bootstrap. This deliberately bypasses
- * the ordinary manager-authorized provisioning repository because no manager
+ * the ordinary admin-authorized provisioning repository because no admin
  * exists yet. The transaction locks the identity tables and refuses to run if
  * ANY manager/admin account already exists, including inactive accounts.
  */
