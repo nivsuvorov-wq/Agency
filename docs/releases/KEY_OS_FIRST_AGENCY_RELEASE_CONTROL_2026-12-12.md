@@ -1443,3 +1443,20 @@ The active trigger graph for the current composition therefore includes 006, 014
 **Probe implication:** keep negative assertions for all unmounted deal, finance, MFA-write and background-job relations; do not grant them simply because their DDL and trigger functions exist in the manifest. Continue positive/negative testing of the active 017 assignment-history guards and 027 final auth-trigger behavior. If a later server composition mounts any deferred module, reopen its DDL, trigger, relation, sequence and function dependencies before granting.
 
 **Boundary:** static migration/source classification only. No SQL grants, role changes, migration execution, database probe, runtime or deployment was performed. The only completed runtime-role database acceptance remains the readiness-ledger-only test. Full application runtime ACL acceptance remains NOT ACCEPTED; staging remains blocked; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+### AP-01 §15.7 foreign-key action and implicit-write review (2026-12-28)
+
+The active-schema FK action pass checked current-main migrations 001, 003, 009, 013 and 020:
+
+- Migration 003 uses ON DELETE RESTRICT for contact/actor/assignee references and ON DELETE SET NULL for optional lead links on interaction/task rows.
+- Migration 009 uses composite lead/contact foreign keys with ON DELETE SET NULL (lead_id) for the nullable lead link, and ON DELETE RESTRICT for the interaction/contact relationship.
+- Migration 013 uses ON DELETE RESTRICT for session-to-user references.
+- Migration 020 uses ON DELETE RESTRICT for task/lead/contact history references.
+- Migration 001 has required contact/lead references without an explicit cascading action.
+- The only active-manifest ON DELETE CASCADE result found by the source search is in migration 021's background-job relation; that queue is not composed by the current first-slice runtime and is excluded from its positive privilege graph.
+
+**Runtime implication:** no mounted first-slice command deletes leads, contacts, employees, interactions, tasks or sessions. Employee offboarding is a soft deactivation/update with session/token revocation. Therefore the FK SET NULL/RESTRICT actions are schema integrity constraints, not current runtime delete operations or justification for granting parent DELETE or dependent-table UPDATE. Keep those rights absent. If a future archive/delete command is introduced, it needs a separate owner-approved contract and transactional acceptance for its FK effects.
+
+**Evidence blobs:** 001 6df653ed637988a958fd6bd32c424352bd6d041a; 003 33825e2a58b0bf981c07738594f48c396a1a7b11; 009 9486a7fd132aa46a8444619d1f8a1755661779a8; 013 1e429c1824527cfc8b37d3070dbee23553e560bb; 020 108b6a9093484faa57f4425def04396ae3b82da6.
+
+**Boundary:** static DDL/source review only. No SQL execution, grant, role change, migration, database probe or deployment was performed. Full application runtime privilege acceptance remains NOT ACCEPTED; the separate readiness-ledger-only PostgreSQL 16 acceptance remains the only approved and passed runtime-role probe.
