@@ -1823,3 +1823,16 @@ Do not change D-11: `external_availability` remains the latest external observat
 - No active first-slice acceptance journey failed post-merge. The one PR exact-head Node 22 `agent interaction is recorded once` discrepancy did not recur post-merge: Node 22/24/26 Event Core PostgreSQL/Chromium acceptance all passed.
 
 **Scope decision:** keep Finance, deal/booking/commission, attachment/document storage, scanning, calendar/showing/feedback, marketing, workflow automation/outbox, global search, saved views and advanced record-page/widget/object metadata as deferred domains. Do not expand MVP-06 into these domains merely to turn the inherited broad suite green. The next code task must come from a demonstrable defect in an approved first-slice journey; otherwise continue owner/privacy and operational/recovery gates. `TASK-FIELD-01` and `FIELD-05` remain unresolved owner decisions. Railway staging remains BLOCKED by unverified service-specific tunnel egress and the absence of a hard no-billable cost boundary; no Railway resources or billable action were used.
+
+
+### MVP-06 TASK-FIELD-01 — owner decision and implementation candidate — 2026-12-28
+
+| Field | Current record |
+|---|---|
+| Owner decision | **APPROVED:** do not expose free-text `task.title` in agent-facing task reads. Replace it with a fixed structured task type label. |
+| Visibility scope | Preserve D-07 exactly: task assignee OR current owner of the linked lead. This decision changes field projection only; it does not widen or narrow row access or grant manager task summaries. |
+| Implementation candidate | PR #398 removes `title` from agent task list/detail and task-status mutation projections, replaces it in agent lead relations with `task_type: follow_up`, and renders the safe label “Последующее действие”. The persisted title and interaction creation contract remain unchanged. No schema migration or permission change. |
+| Regression coverage | Repository tests assert the task SQL never selects `t.title`/description and emits only the fixed type. CRM relation tests assert the title key is absent. Local Admin UI tests assert both agent task surfaces render the structured label and never read `task.title`. |
+| Verification | PR #398 head `4055fa50eec3b5aa477246a0ca4d293b86cdf318`; six files changed. GitHub reported no PR workflow runs or status checks at the first exact-head lookup. Therefore tests are **AUTHORED / NOT_RUN**, not accepted; do not merge until the applicable exact-head checks complete or an approved equivalent local run is evidenced. |
+| Other privacy gate | FIELD-05 remains OPEN. No developer phone/email projection or search behavior was changed. |
+| Release boundary | This decision and candidate do not authorize deployment, production data, staging resources, paid resources or pilot use. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. |
