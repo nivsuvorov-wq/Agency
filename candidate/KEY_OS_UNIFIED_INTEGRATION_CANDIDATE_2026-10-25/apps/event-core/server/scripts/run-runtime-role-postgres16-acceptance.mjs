@@ -259,7 +259,7 @@ async function buyerMatchingRuntime(owner, pool) {
   const read=await repo.get(principal,lead);
   if(!read?.items?.some(item=>item.id===added.item.id)) throw new Error('Buyer Matching shortlist read failed');
   const updated=await repo.updateItem(principal,lead,added.item.id,{status:'interested',note:'runtime acceptance update'});
-  if(updated?.item?.status!=='interested') throw new Error('Buyer Matching shortlist update failed');
+  if(updated?.status!=='interested') throw new Error('Buyer Matching shortlist update failed');
   console.log('PASS: Buyer Matching requirement, suggestion, shortlist and audit under runtime role');
 }
 
