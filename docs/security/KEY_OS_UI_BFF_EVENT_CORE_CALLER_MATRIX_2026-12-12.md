@@ -444,3 +444,22 @@ Treat the current 15-pattern BFF route array, current crm-http, app.js and curre
 - Local Admin manager UI now calls the existing assignment preview/command routes for reassignment. Each open task requires an explicit recipient; reason, expected lead/task versions and idempotency are sent through the existing API. PR #216 was not merged; its UI behavior was ported to main.
 - Catalogue UI request ownership is now sequence-based with immutable filter/workspace snapshots; stale responses cannot publish state. The focused test is aligned with the actual renderer/loader.
 - Source and focused test files are present, but all focused tests remain NOT RUN. No browser, HTTP, PostgreSQL, Actions or production acceptance is claimed. Gate A A-01–A-49 remains NOT RUN.
+
+
+## Superseding current-main auth and field-projection routes — 2026-12-28
+
+This section supersedes earlier route/status statements in this matrix where they conflict with the current-main implementation. It does not activate deferred route families.
+
+### Auth BFF allowlist
+
+- `POST /api/auth/login`, `/api/auth/logout`, `/api/auth/first-login/change`, and `/api/auth/employees`.
+- Admin-only `POST /api/auth/employees/:username/temporary-password` reissue and `POST /api/auth/employees/:uuid/deactivate` deactivation.
+- Reserved MFA enrollment/verification, public activation/reset delivery, contacts, generic records, global search, attachments, calendar, workflow automation, deals, Finance and marketing remain outside the active allowlist.
+
+### Privacy-sensitive projections
+
+- **TASK-FIELD-01:** PR #402 is merged at `5e0a1eaed06b7bdc86540cec0e7de9bc51b697cf`. Agent task list/detail, task-status mutation responses and agent lead-relations summaries expose fixed `task_type: follow_up` only; they do not return/render free-text `task.title`. D-07 is unchanged (task executor OR current linked-lead owner); no manager task summaries were added.
+- **FIELD-05:** PR #399 is merged. Developer phone/email remain visible in existing catalogue detail scope to active agents/managers, but are excluded from dormant global-search matching. No client personal-contact visibility is implied.
+- **Employee deactivation:** owner-approved admin-only route is mounted and passed the Chromium/PostgreSQL lifecycle acceptance recorded in Release Control. This does not create public activation/reset delivery or a general employee directory.
+
+The exact merge and focused-CI evidence, inherited broad-suite comparison and release boundary are recorded in the active Release Control. Broad inherited suites remain visible; focused acceptance does not imply full regression or production readiness.
