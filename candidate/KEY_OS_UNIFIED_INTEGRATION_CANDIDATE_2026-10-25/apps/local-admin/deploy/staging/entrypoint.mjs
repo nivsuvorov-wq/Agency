@@ -87,7 +87,7 @@ async function waitForEventCoreReadiness(timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const ready = await new Promise(resolve => {
-      const request = http.get({ hostname: '127.0.0.1', port: 8787, path: '/ready', timeout: 1000 }, response => {
+      const request = http.get({ hostname: '127.0.0.1', port: 8787, path: '/ready', timeout: 6000 }, response => {
         response.resume();
         response.on('end', () => resolve(response.statusCode === 200));
       });
