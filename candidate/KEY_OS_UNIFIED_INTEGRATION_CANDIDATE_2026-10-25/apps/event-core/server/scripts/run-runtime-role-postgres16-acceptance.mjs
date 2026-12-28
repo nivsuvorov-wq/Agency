@@ -184,7 +184,7 @@ async function assertAcl(client) {
 
   for (const [table, allowed] of Object.entries(SELECT)) {
     const result = await client.query(
-      'SELECT column_name,has_column_privilege(current_user,format(\'%I.%I\',\'public\',$1),column_name,\'SELECT\') allowed ' +
+      'SELECT column_name,has_column_privilege(current_user,format(\'%I.%I\',\'public\',$1::text),column_name,\'SELECT\') allowed ' +
       'FROM information_schema.columns WHERE table_schema=\'public\' AND table_name=$1',
       [table]
     );
@@ -195,7 +195,7 @@ async function assertAcl(client) {
   for (const [map, kind] of [[INSERT,'INSERT'],[UPDATE,'UPDATE']]) {
     for (const [table, allowed] of Object.entries(map)) {
       const result = await client.query(
-        'SELECT column_name,has_column_privilege(current_user,format(\'%I.%I\',\'public\',$1),column_name,\'' + kind + '\') allowed ' +
+        'SELECT column_name,has_column_privilege(current_user,format(\'%I.%I\',\'public\',$1::text),column_name,\'' + kind + '\') allowed ' +
         'FROM information_schema.columns WHERE table_schema=\'public\' AND table_name=$1',
         [table]
       );
