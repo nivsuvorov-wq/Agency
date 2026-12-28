@@ -1658,3 +1658,26 @@ The first full-matrix PostgreSQL 16 runs have verified the exact 35-base-table c
 **CI baseline comparison:** the broad Local Admin and Event Core unit/contract suites still contain inherited failures. Their exact failing test identities were compared against the immediately preceding baseline across Node 22/24/26; no new failing identities were introduced by PR #391. The Local Admin PostgreSQL acceptance failure set also matches baseline. Targeted Event Core PostgreSQL 16 (Node 22/24/26), readiness-ledger least-privilege, session resolver and native Argon2id jobs pass.
 
 **Boundary remains unchanged:** this acceptance proves the bounded first-slice runtime privilege contract on a disposable PostgreSQL 16 instance only. It does not authorize staging or production deployment, production grants, real client data or paid infrastructure. Staging remains BLOCKED; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+### AP-01 §15.7 post-merge verification — PASS on main (2026-12-28)
+
+PR #391 was merged by squash as main commit `b80ce4f54c53a69c6d0f56be431e0f5a200bba99`. The post-merge push workflow `52319599415` completed all jobs. The dedicated full runtime-role PostgreSQL 16 acceptance and the readiness-ledger least-privilege acceptance both completed SUCCESS on main; the full matrix therefore passed both before and after merge.
+
+Post-merge targeted checks also passed:
+- Event Core PostgreSQL 16 acceptance on Node 22.23.4, 24 and 26.
+- Opaque session resolver unit/PostgreSQL checks on Node 22.23.4, 24 and 26.
+- Native Argon2id runtime checks on Node 22.23.4, 24 and 26.
+- CRM compatibility audit and lead-record focused contracts.
+
+The overall source-tree CI run conclusion remains FAILURE only because inherited Local Admin and Event Core broad unit/contract suites and Local Admin PostgreSQL acceptance still fail. Exact failing test identities were compared between the immediately preceding baseline and the post-merge main run:
+
+| Gate | Baseline failures | Post-merge failures | New | Resolved |
+|---|---:|---:|---:|---:|
+| Source/unit Node 22 | 132 | 132 | 0 | 0 |
+| Source/unit Node 24 | 133 | 133 | 0 | 0 |
+| Source/unit Node 26 | 133 | 133 | 0 | 0 |
+| Local Admin PostgreSQL Node 22 | 51 | 51 | 0 | 0 |
+| Local Admin PostgreSQL Node 24 | 52 | 52 | 0 | 0 |
+| Local Admin PostgreSQL Node 26 | 52 | 52 | 0 | 0 |
+
+No new failing identities were introduced by PR #391. These inherited failures remain visible and are not suppressed or weakened. The full first-slice runtime privilege gate is ACCEPTED; this does not change the separate staging/production boundary. Staging remains BLOCKED; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
