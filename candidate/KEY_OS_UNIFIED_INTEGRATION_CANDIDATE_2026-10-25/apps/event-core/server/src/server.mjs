@@ -7,6 +7,7 @@ import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
 import { createEmployeeCredentialRuntime } from './employee-credential-runtime.mjs';
 import { createEmployeeCredentialAuthorizationPolicies } from './employee-credential-authorization.mjs';
 import { createEmployeeProvisionHttpHandler, employeeProvisionRateLimitSubject } from './employee-provision-http.mjs';
+import { createEmployeeDeactivationHttpHandler } from './employee-deactivation-http.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first-slice-runtime-config.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
@@ -51,6 +52,19 @@ const employeeProvisionHandler = createEmployeeProvisionHttpHandler({
     });
   }
 });
+const employeeDeactivationHandler = createEmployeeDeactivationHttpHandler({
+  credentialRepository: credentialRuntime.credentialRepository,
+  resolvePrincipal: authRuntime.resolvePrincipal,
+  authorizeAction: authRuntime.authorizeAction,
+  verifyMutationRequest: authRuntime.verifyMutationRequest,
+  consumeRateLimit: async (request, principal, purpose) => {
+    const clientKey = await resolveTrustedClientKey(request);
+    return authRuntime.rateLimiter.consume({
+      username: employeeProvisionRateLimitSubject(purpose, principal.userId),
+      clientKey
+    });
+  }
+});
 const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
 const voiceTranscription = createVoiceTranscriptionHandler();
@@ -63,6 +77,7 @@ const server = createKeyHttpServer({
   employeeLoginHandler: authRuntime.handleLoginRequest,
   employeeFirstLoginHandler: authRuntime.handleFirstLoginPasswordChange,
   employeeProvisionHandler,
+  employeeDeactivationHandler,
   employeeLogoutHandler: authRuntime.handleLogoutRequest,
   employeeMfaHandler: authRuntime.handleMfaRequest,
   crmHandler: crmRuntime.handleCrmRequest,
@@ -78,7 +93,7 @@ server.listen(port, host, () => {
     cleanup: authRuntime.cleanupExpiredLoginBuckets,
     onError: () => console.error('KEY Event Core login rate-limit cleanup failed; retrying on next hourly interval')
   });
-  console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, first-login password change, admin provisioning, deferred MFA route and CRM handlers mounted; hourly login rate-limit bucket cleanup scheduled; internal product, not production-ready, production use not approved)`);
+  console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, first-login password change, admin provisioning and employee deactivation, deferred MFA route and CRM handlers mounted; hourly login rate-limit bucket cleanup scheduled; internal product, not production-ready, production use not approved)`);
 });
 const shutdown = async () => {
   loginRateLimitCleanupScheduler?.stop();

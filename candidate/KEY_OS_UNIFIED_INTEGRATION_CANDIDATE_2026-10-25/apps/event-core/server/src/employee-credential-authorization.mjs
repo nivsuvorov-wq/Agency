@@ -17,7 +17,7 @@ export function createEmployeeCredentialAuthorizationPolicies({ authorizeAction 
       const actor = context?.actor;
       if (!actor || typeof actor.id !== 'string' || !UUID.test(actor.id) ||
           !['agent', 'manager', 'admin', 'operations'].includes(actor.role)) return false;
-      if (['authorizeProvisionEmployee', 'authorizeIssueTemporaryPassword'].includes(policyName) && actor.role !== 'admin') return false;
+      if (['authorizeProvisionEmployee', 'authorizeIssueTemporaryPassword', 'authorizeDeactivateEmployee'].includes(policyName) && actor.role !== 'admin') return false;
       return await authorizeAction(Object.freeze({
         userId: actor.id,
         role: actor.role,

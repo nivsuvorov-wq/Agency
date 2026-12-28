@@ -4,6 +4,8 @@ import { createEmployeeCredentialAuthorizationPolicies } from '../src/employee-c
 
 const admin = { id: '00000000-0000-4000-8000-000000000001', role: 'admin' };
 const manager = { id: '00000000-0000-4000-8000-000000000002', role: 'manager' };
+const agent = { id: '00000000-0000-4000-8000-000000000003', role: 'agent' };
+const operations = { id: '00000000-0000-4000-8000-000000000004', role: 'operations' };
 
 test('credential repository policies map to canonical named actions with a trusted server principal', async () => {
   const calls = [];
@@ -57,4 +59,19 @@ test('missing or malformed actor is denied without calling the host authorizer',
 
 test('policy construction requires the canonical action authorizer', () => {
   assert.throws(() => createEmployeeCredentialAuthorizationPolicies(), /employee_action_authorizer_required/);
+});
+
+
+test('employee deactivation repository policy is admin-only and rejects other roles before host authorization', async () => {
+  const calls = [];
+  const policies = createEmployeeCredentialAuthorizationPolicies({
+    authorizeAction: async (_principal, action) => { calls.push(action); return true; }
+  });
+  assert.equal(await policies.authorizeDeactivateEmployee({ actor: admin }), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0], 'auth.employee.deactivate');
+  for (const actor of [agent, manager, operations]) {
+    assert.equal(await policies.authorizeDeactivateEmployee({ actor }), false);
+  }
+  assert.equal(calls.length, 1);
 });
