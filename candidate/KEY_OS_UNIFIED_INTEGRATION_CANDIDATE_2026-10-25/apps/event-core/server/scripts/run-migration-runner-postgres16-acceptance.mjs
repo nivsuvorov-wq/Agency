@@ -115,7 +115,7 @@ try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
     const finalMigrationPath = path.join(rollbackFixtureDir, finalMigration);
     const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
-    await writeFile(finalMigrationPath, `${finalMigrationSql}\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n`, 'utf8');
+    const rollbackFailureSql = finalMigrationSql.replace(/\\s*COMMIT\\s*;\\s*$/i, '\\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\\nCOMMIT;\\n');\n    if (rollbackFailureSql === finalMigrationSql) throw new Error('Final migration fixture has no terminal COMMIT to place the rollback failure inside its transaction.');\n    await writeFile(finalMigrationPath, rollbackFailureSql, 'utf8');
     try {
       await runMigrations({
         client: migrationClient,
