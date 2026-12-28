@@ -60,6 +60,27 @@ test('registration after shutdown is rejected and the late child is terminated',
   assert.deepEqual(lateChild.kills, ['SIGTERM']);
 });
 
+test('child exit caused by graceful shutdown is not classified as an unexpected failure', async () => {
+  let supervisor;
+  const exitCodes = [];
+  const unexpectedExits = [];
+  supervisor = createStagingProcessSupervisor({
+    setExitCode: code => exitCodes.push(code),
+    delayImpl: immediateDelay,
+    onUnexpectedExit: (name, code, signal) => {
+      unexpectedExits.push({ name, code, signal });
+      void supervisor.shutdown(1);
+    }
+  });
+  const child = supervisor.register('event-core', new FakeChild());
+
+  await supervisor.shutdown(0);
+
+  assert.deepEqual(child.kills, ['SIGTERM']);
+  assert.deepEqual(unexpectedExits, []);
+  assert.equal(exitCodes.at(-1), 0);
+});
+
 test('shutdown is shared across repeated signals and upgrades a prior zero exit code', async () => {
   const exitCodes = [];
   const supervisor = createStagingProcessSupervisor({

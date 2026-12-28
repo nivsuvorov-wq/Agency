@@ -41,6 +41,7 @@ function spawnChild(name, command, args, options = {}) {
 async function waitForTcp(host, port, label, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    supervisor.assertRunning();
     const connected = await new Promise(resolve => {
       const socket = net.createConnection({ host, port });
       socket.setTimeout(500);
@@ -49,6 +50,7 @@ async function waitForTcp(host, port, label, timeoutMs = 15000) {
       socket.once('timeout', () => { socket.destroy(); resolve(false); });
     });
     if (connected) return;
+    supervisor.assertRunning();
     await delay(200);
   }
   throw new Error(label + '_not_ready');
@@ -86,6 +88,7 @@ function waitForTunnelOrigin(child, timeoutMs = 60000) {
 async function waitForEventCoreReadiness(timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    supervisor.assertRunning();
     const ready = await new Promise(resolve => {
       const request = http.get({ hostname: '127.0.0.1', port: 8787, path: '/ready', timeout: 6000 }, response => {
         response.resume();
@@ -95,6 +98,7 @@ async function waitForEventCoreReadiness(timeoutMs = 30000) {
       request.on('error', () => resolve(false));
     });
     if (ready) return;
+    supervisor.assertRunning();
     await delay(250);
   }
   throw new Error('event_core_database_schema_not_ready');
@@ -104,6 +108,7 @@ async function waitForLocalAdminAuthProxy(origin) {
   const publicHost = new URL(origin).host;
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
+    supervisor.assertRunning();
     try {
       const result = await new Promise((resolve, reject) => {
         const request = http.get({
@@ -127,6 +132,7 @@ async function waitForLocalAdminAuthProxy(origin) {
       const body = JSON.parse(result.body);
       if (result.status === 200 && body.authProxyEnabled === true && body.mode === 'EVENT_CORE_AUTH') return;
     } catch {}
+    supervisor.assertRunning();
     await delay(250);
   }
   throw new Error('local_admin_auth_proxy_not_ready');
@@ -173,6 +179,7 @@ process.on('SIGTERM', () => { void shutdown(0); });
 process.on('SIGINT', () => { void shutdown(0); });
 
 main().catch(error => {
+  if (supervisor.shuttingDown) return;
   console.error('staging_startup_failed:' + error.message);
   void shutdown(1);
 });
