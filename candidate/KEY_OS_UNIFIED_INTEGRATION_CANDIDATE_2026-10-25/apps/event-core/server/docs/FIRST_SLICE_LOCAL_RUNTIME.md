@@ -69,7 +69,7 @@ Required environment:
 
 The CLI accepts username, display name and optional email interactively; the password is entered twice without terminal echo and is never accepted as a command-line argument or environment variable. Before writing, it displays the database host/name and requires the exact phrase `CREATE FIRST ADMIN`.
 
-The transaction takes an advisory lock and table locks, refuses to run if any manager/admin account already exists (active or inactive), creates the manager and activates the Argon2id credential in one transaction. The existing credential triggers append the provisioning and activation audit events. The CLI uses the canonical `key_users` and `key_user_credentials` tables; it does not create a parallel identity store.
+The transaction takes an advisory lock and table locks, refuses to run if any manager/admin account already exists (active or inactive), creates the first admin and activates its Argon2id credential in one transaction. Migration 029 classifies the two credential audit events as actor_type=system.bootstrap with actor_id=NULL; this system subject is not a user or login principal. The CLI uses the canonical `key_users` and `key_user_credentials` tables; it does not create a parallel identity store.
 
 This command is a local owner bootstrap, not a production provisioning workflow. The bootstrap creates a distinct admin account; the owner sets its password in the hidden TTY prompt. Its provision/activation audit entries use actor_type=system.bootstrap with no employee actor ID. The admin then provisions agent accounts through the normal admin-only flow. MFA is deferred for all first-slice roles. Do not run it against production or real customer data.
 
