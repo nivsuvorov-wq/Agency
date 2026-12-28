@@ -353,19 +353,124 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
       assert.equal(result.workloadStatus, 403, 'agent must not read manager workload');
     }
 
+    const simultaneousWrites = await Promise.all(pages.map(async (page, index) => {
+      const fixture = fixtureLeads[index];
+      const writeSuffix = randomUUID().replaceAll('-', '').slice(0, 10);
+      const outcome = 'Ten-agent concurrent outcome ' + writeSuffix;
+      const notes = 'TEN_AGENT_PRIVATE_NOTES_' + writeSuffix;
+      const taskTitle = 'TEN_AGENT_CONCURRENT_TASK_' + writeSuffix;
+      const due = new Date(Date.now() + 60 * 60 * 1000);
+      const pad = value => String(value).padStart(2, '0');
+      const dueLocal = [due.getFullYear(), pad(due.getMonth() + 1), pad(due.getDate())].join('-') +
+        'T' + pad(due.getHours()) + ':' + pad(due.getMinutes());
+      const origin = new URL(page.url()).origin;
+      await page.goto(origin + '/?crmRecord=' + encodeURIComponent(fixture.leadId) + '&crmRecordTab=actions',
+        { waitUntil: 'domcontentloaded' });
+      const form = page.locator('#crmInteractionForm');
+      await form.waitFor({ state: 'visible', timeout: 30000 });
+      await form.locator('select[name="channel"]').selectOption('phone');
+      await form.locator('select[name="direction"]').selectOption('outbound');
+      await form.locator('input[name="outcome"]').fill(outcome);
+      await form.locator('textarea[name="notes"]').fill(notes);
+      await form.locator('input[name="dueAt"]').fill(dueLocal);
+      await form.locator('input[name="taskTitle"]').fill(taskTitle);
+      const initialTaskCount = await page.locator('.crm-task').count();
+      const responsePromise = page.waitForResponse(response =>
+        new URL(response.url()).pathname === '/api/crm/leads/' + fixture.leadId + '/interactions' &&
+        response.request().method() === 'POST', { timeout: 30000 }
+      );
+      await form.locator('button[type="submit"]').click();
+      const response = await responsePromise;
+      const body = await response.json();
+      assert.ok(response.status() === 200 || response.status() === 201,
+        'each of ten agents must submit its own follow-up concurrently');
+      const interactionId = body?.item?.interactionId;
+      assert.ok(/^[0-9a-f-]{36}$/i.test(interactionId || ''), 'interaction id must be a UUID');
+      await page.locator('#toastRegion .toast.success')
+        .filter({ hasText: 'Взаимодействие и следующая задача сохранены атомарно.' })
+        .waitFor({ state: 'visible', timeout: 30000 });
+      await page.waitForFunction(count => document.querySelectorAll('.crm-task').length > count,
+        initialTaskCount, { timeout: 30000 });
+      return { agentId: fixture.agentId, leadId: fixture.leadId, interactionId, outcome, notes, taskTitle };
+    }));
+    assert.equal(simultaneousWrites.length, 10);
+    const simultaneousInteractionIds = simultaneousWrites.map(write => write.interactionId);
+    const persistedInteractions = await client.query(
+      'SELECT id::text,lead_id::text,actor_id::text,outcome,notes FROM key_interactions WHERE id=ANY($1::uuid[])',
+      [simultaneousInteractionIds]
+    );
+    assert.equal(persistedInteractions.rowCount, 10, 'all ten concurrent interactions must persist');
+    const persistedTasks = await client.query(
+      'SELECT id::text,lead_id::text,interaction_id::text,title,assigned_to::text,created_by::text,status FROM key_tasks WHERE interaction_id=ANY($1::uuid[])',
+      [simultaneousInteractionIds]
+    );
+    assert.equal(persistedTasks.rowCount, 10, 'all ten follow-up tasks must persist');
+    const simultaneousTaskIds = persistedTasks.rows.map(task => task.id);
+    const simultaneousAudit = await client.query(
+      'SELECT entity_type,entity_id::text,event_type,count(*)::int AS n FROM key_audit_events WHERE entity_id=ANY($1::uuid[]) GROUP BY entity_type,entity_id,event_type',
+      [[...simultaneousInteractionIds, ...simultaneousTaskIds]]
+    );
+    assert.equal(simultaneousAudit.rowCount, 20, 'each concurrent interaction/task must have its own audit event');
+    for (const write of simultaneousWrites) {
+      const interaction = persistedInteractions.rows.find(row => row.id === write.interactionId);
+      const task = persistedTasks.rows.find(row => row.interaction_id === write.interactionId);
+      assert.ok(interaction && task, 'each agent write must persist a matching interaction and task');
+      assert.equal(interaction.lead_id, write.leadId);
+      assert.equal(interaction.actor_id, write.agentId);
+      assert.equal(interaction.outcome, write.outcome);
+      assert.equal(interaction.notes, write.notes);
+      assert.equal(task.lead_id, write.leadId);
+      assert.equal(task.assigned_to, write.agentId);
+      assert.equal(task.created_by, write.agentId);
+      assert.equal(task.status, 'open');
+      assert.equal(simultaneousAudit.rows.filter(row => row.entity_id === write.interactionId &&
+        row.entity_type === 'interaction' && row.event_type === 'interaction.recorded' && row.n === 1).length, 1);
+      assert.equal(simultaneousAudit.rows.filter(row => row.entity_id === task.id &&
+        row.entity_type === 'task' && row.event_type === 'task.created' && row.n === 1).length, 1);
+    }
+
+    const afterConcurrent = await client.query(
+      "SELECT u.id::text AS agent_id, " +
+      "(SELECT COUNT(*)::int FROM key_leads l WHERE l.responsible_user_id=u.id) AS total_leads, " +
+      "(SELECT COUNT(*)::int FROM key_leads l WHERE l.responsible_user_id=u.id AND l.status <> 'closed') AS active_leads, " +
+      "(SELECT COUNT(*)::int FROM key_tasks t JOIN key_leads l ON l.lead_id=t.lead_id " +
+      " WHERE t.assigned_to=u.id AND t.status='open') AS open_tasks " +
+      "FROM key_users u WHERE u.id = ANY($1::uuid[])",
+      [ids]
+    );
+    assert.equal(afterConcurrent.rowCount, 10);
+    const managerResultAfter = await managerPage.evaluate(async () => {
+      const response = await fetch('/api/crm/workload', { credentials: 'same-origin', cache: 'no-store' });
+      return { status: response.status, body: await response.json() };
+    });
+    assert.equal(managerResultAfter.status, 200);
+    const afterById = new Map(managerResultAfter.body.item.agents.map(agent => [agent.id, agent]));
+    for (const expected of afterConcurrent.rows) {
+      const actual = afterById.get(expected.agent_id);
+      assert.ok(actual, 'manager aggregate must retain every agent after simultaneous writes');
+      assert.equal(actual.total, expected.total_leads);
+      assert.equal(actual.active, expected.active_leads);
+      assert.equal(actual.openTasks, expected.open_tasks);
+    }
+    const postWriteWorkloadText = JSON.stringify(managerResultAfter.body);
+    for (const write of simultaneousWrites) {
+      assert.equal(postWriteWorkloadText.includes(write.taskTitle), false, 'manager workload must not expose concurrent task titles');
+      assert.equal(postWriteWorkloadText.includes(write.notes), false, 'manager workload must not expose interaction notes');
+    }
+
     await managerPage.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
     const panel = managerPage.locator('.crm-workload');
-    await panel.waitFor({ state: 'visible', timeout: 20000 });
+    await panel.waitFor({ state: 'visible', timeout: 30000 });
     assert.equal(await panel.locator('.crm-workload-agent').count(), activeRoster.rowCount,
       'manager UI must render the complete active-agent roster');
     for (const agent of agents) {
       const card = panel.locator('.crm-workload-agent').filter({ hasText: agent.displayName });
-      await card.waitFor({ state: 'visible', timeout: 20000 });
-      const expected = independent.rows.find(row => row.agent_id === agent.id);
+      await card.waitFor({ state: 'visible', timeout: 30000 });
+      const expected = afterConcurrent.rows.find(row => row.agent_id === agent.id);
       assert.ok(expected, 'independent PostgreSQL count must exist for every agent card');
       assert.ok((await card.innerText()).includes('Открытые задачи: ' + expected.open_tasks));
     }
-    console.log('PASS: synthetic ten-agent pilot → ten authenticated agent sessions, manager aggregate reconciled to independent PostgreSQL counts, ten UI cards, own-lead access and all cross-agent denials');
+    console.log('PASS: ten authenticated agents submit follow-up interactions/tasks concurrently through Local Admin BFF; ten persistence/audit pairs and manager workload reconcile with PostgreSQL; ownership isolation remains enforced');
   } finally {
     await Promise.all(contexts.map(context => context.close().catch(() => {})));
   }
