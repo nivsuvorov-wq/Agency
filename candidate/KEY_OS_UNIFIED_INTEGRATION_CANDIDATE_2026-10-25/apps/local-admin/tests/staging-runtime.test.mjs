@@ -55,6 +55,7 @@ test('quick tunnel origin parser accepts one generated HTTPS trycloudflare origi
 test('runtime environments are exact-origin bound, loopback-only and least-privilege', () => {
   const origin = 'https://new-staging.trycloudflare.com';
   const env = validEnv();
+  env.NODE_ENV = 'development';
   env.RAILWAY_API_TOKEN = 'railway-platform-secret';
   env.UNRELATED_PROJECT_SECRET = 'must-not-cross-process-boundary';
   env.OPENAI_API_KEY = 'voice-provider-secret';
@@ -62,6 +63,8 @@ test('runtime environments are exact-origin bound, loopback-only and least-privi
   env.VOICE_TRUST_PROXY_AUTH = 'false';
   env.VOICE_TRANSCRIPTION_MODEL = 'gpt-transcribe';
   const { eventCore, localAdmin } = buildStagingEnvironments(env, origin);
+  assert.equal(eventCore.NODE_ENV, 'production');
+  assert.equal(localAdmin.NODE_ENV, 'production');
   assert.equal(eventCore.HOST, '127.0.0.1');
   assert.equal(eventCore.PORT, '8787');
   assert.equal(eventCore.KEY_OS_ALLOWED_ORIGINS, origin);
