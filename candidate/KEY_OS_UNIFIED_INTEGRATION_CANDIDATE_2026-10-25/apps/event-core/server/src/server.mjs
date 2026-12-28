@@ -13,6 +13,7 @@ import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup-scheduler.mjs';
 import { createGracefulShutdown } from './graceful-shutdown.mjs';
+import { createMigrationReadinessHandler, loadExpectedMigrationChecksums } from './migration-readiness.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -22,7 +23,9 @@ if (missing.length) {
 }
 const host = process.env.HOST || '127.0.0.1';
 assertSafeVoiceProxyBinding(host, process.env.VOICE_TRUST_PROXY_AUTH === 'true');
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true } });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true } });
+const expectedMigrations = await loadExpectedMigrationChecksums();
+const readinessHandler = createMigrationReadinessHandler({ pool, expectedMigrations });
 const repository = createLeadRepository(pool);
 const authConfig = readFirstSliceRuntimeConfig(process.env);
 const resolveTrustedClientKey = createBffClientKeyResolver({
@@ -75,6 +78,7 @@ const server = createKeyHttpServer({
   getVoicePrincipal,
   maxAudioBytes: VOICE_TRANSCRIPTION_MAX_BYTES,
   internalApiToken: process.env.INTERNAL_API_TOKEN,
+  readinessHandler,
   employeeLoginHandler: authRuntime.handleLoginRequest,
   employeeFirstLoginHandler: authRuntime.handleFirstLoginPasswordChange,
   employeeProvisionHandler,
