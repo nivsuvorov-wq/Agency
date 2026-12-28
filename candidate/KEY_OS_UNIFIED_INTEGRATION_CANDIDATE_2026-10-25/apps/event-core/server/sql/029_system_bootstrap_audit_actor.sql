@@ -90,7 +90,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$;
+$bootstrap_audit$;
 
 COMMENT ON COLUMN key_audit_events.actor_type IS
   'employee identifies an authenticated employee actor; system.bootstrap identifies only the one-time owner-operated first-admin bootstrap and is never a login principal.';
