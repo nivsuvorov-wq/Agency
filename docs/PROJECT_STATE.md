@@ -1,8 +1,16 @@
 # KEY OS — Project State
 
 **Purpose:** compact operational context for each new work session. Read this first; follow links only as needed.
-**Last reconciled:** 2026-12-28 (PR #355 admin-only employee deactivation and PR #356 end-to-end Chromium/BFF/Event Core/PostgreSQL acceptance merged; current source/test `main` verified at `af7f988828edd15a74df9b08cd70bf9dd3c79655`). **Current source/test main:** `af7f988828edd15a74df9b08cd70bf9dd3c79655`. **Repository:** `nivsuvorov-wq/Agency`.
+**Last reconciled:** 2026-12-28 (PR #359 ten-agent synthetic Chromium/PostgreSQL acceptance merged; current source/test `main` verified at `190c2a60f19d8cdcf3eb6e04f21aec2406270720`). **Current source/test main:** `190c2a60f19d8cdcf3eb6e04f21aec2406270720`. **Repository:** `nivsuvorov-wq/Agency`.
 **Product:** internal real-estate agency operating system; initial target is one agency / 10 agents. **Status: INTERNAL_PRODUCT / NOT_PRODUCTION_READY.**
+
+
+## Current checkpoint — 2026-12-28
+
+- **Active workstream:** MVP-06 recovery/operational gates. Broad-regression triage against baseline run #4188 is complete: current-main run #4192 and PR #359 exact-head run #4197 have identical inherited failure identities; Source Tree 132/132 and Local Admin PostgreSQL 51/51 on Node 22/24/26. Broad workflows remain red; no failures were waived or weakened.
+- **Ten-agent synthetic acceptance:** PR #359 merged at 190c2a60f19d8cdcf3eb6e04f21aec2406270720. Disposable PostgreSQL + Chromium test passed with ten isolated synthetic agent sessions, manager workload reconciled to SQL, ten UI cards, own-lead access and all cross-agent denials. Test-only; no runtime/schema/migration change. This is not live pilot or production approval.
+- **Recovery blocker:** Disaster Recovery Runbook remains draft/non-executable. Provider topology, independent backup, alternate recovery compute, DNS/control plane, operational owners/on-call and RPO/RTO approval are absent. Railway trial workspace has $5 credit, zero projects/resources, and unknown outbound TCP/UDP 7844. Do not create billable resources or execute backup/restore/failover/DNS/credential operations until owner decisions and cost boundaries are explicit.
+- **Next:** obtain the minimum owner decisions required to close recovery/operational gates; keep TASK-FIELD-01 and FIELD-05 open and unchanged. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 ## Product and architecture invariants
 - End-to-end agency workflow: inquiry → qualification → buyer requirements/matching → shortlist → showing/feedback → developer-confirmed booking → deal/contract → management/finance.
