@@ -51,14 +51,14 @@ The login limiter uses the socket peer address. If Event Core is placed behind a
 Before running locally, apply the Event Core SQL migrations required by the auth and CRM repositories to a disposable PostgreSQL database. Do not point this candidate at production or real customer data. This document does not provide production values or authorize deployment.
 
 
-## First manager bootstrap (local only)
+## First administrator bootstrap (local only)
 
-After applying the reviewed Event Core migrations to a disposable local PostgreSQL database, the first manager account is created only through the owner-operated CLI. There is no public registration route and no bootstrap endpoint.
+After applying the reviewed Event Core migrations to a disposable local PostgreSQL database, the first administrator account is created only through the owner-operated CLI. There is no public registration route and no bootstrap endpoint.
 
 Run from this package directory:
 
 ```bash
-npm run bootstrap:first-manager
+npm run bootstrap:first-admin
 ```
 
 Required environment:
@@ -67,11 +67,11 @@ Required environment:
 - `KEY_OS_ARGON2_MEMORY_COST_KIB`, `KEY_OS_ARGON2_TIME_COST`, `KEY_OS_ARGON2_PARALLELISM`, `KEY_OS_ARGON2_HASH_LENGTH`, `KEY_OS_ARGON2_SALT_LENGTH`;
 - `KEY_OS_PASSWORD_MIN_LENGTH` (explicit owner-selected value from 12 to 128).
 
-The CLI accepts username, display name and optional email interactively; the password is entered twice without terminal echo and is never accepted as a command-line argument or environment variable. Before writing, it displays the database host/name and requires the exact phrase `CREATE FIRST MANAGER`.
+The CLI accepts username, display name and optional email interactively; the password is entered twice without terminal echo and is never accepted as a command-line argument or environment variable. Before writing, it displays the database host/name and requires the exact phrase `CREATE FIRST ADMIN`.
 
 The transaction takes an advisory lock and table locks, refuses to run if any manager/admin account already exists (active or inactive), creates the manager and activates the Argon2id credential in one transaction. The existing credential triggers append the provisioning and activation audit events. The CLI uses the canonical `key_users` and `key_user_credentials` tables; it does not create a parallel identity store.
 
-This command is a local owner bootstrap, not a production provisioning workflow. Manager login uses the same password-authenticated session flow as every other role; MFA is deferred. Do not run it against production or real customer data.
+This command is a local owner bootstrap, not a production provisioning workflow. The bootstrap creates a distinct admin account; the owner sets its password in the hidden TTY prompt. Its provision/activation audit entries use actor_type=system.bootstrap with no employee actor ID. The admin then provisions agent accounts through the normal admin-only flow. MFA is deferred for all first-slice roles. Do not run it against production or real customer data.
 
 
 ## Current-main acceptance boundary — 2026-12-24 (G163)
