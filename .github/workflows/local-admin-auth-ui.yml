@@ -27,9 +27,9 @@ jobs:
       - name: Check browser and proxy JavaScript syntax
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: node --check public/app.js && node --check public/auth-ui.js && node --check src/event-core-auth-proxy.mjs && node --check src/server.mjs
-      - name: Run focused lead interaction idempotency retry contract
+      - name: Run focused authenticated CRM UI contracts
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: node --test --test-name-pattern="lead interaction retries preserve the original occurredAt with the idempotency key" tests/crm-ui-request-sequence.test.mjs
+        run: node --test --test-name-pattern="lead list pagination commits only for the current request|leaving CRM workspace invalidates active lead and catalogue request state|related-lead relations discard stale responses after lead selection changes|manager-only assignment UI previews before initial assignment|lead status command uses optimistic version and blocks invalid or reasonless transitions|lead interaction retries preserve the original occurredAt with the idempotency key" tests/crm-ui-request-sequence.test.mjs
       - name: Run focused authentication and BFF integration tests
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: >-
