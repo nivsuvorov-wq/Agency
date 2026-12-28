@@ -124,3 +124,43 @@ The original business-validation checklist is a future target, not a current-mai
 Until these gates are closed, the checklists in §§3–8 are planning prompts only. Do not execute failover, backup, restore, DNS, provider, credential or production-data operations based on this draft.
 
 **Current disposition:** KEEP AS FUTURE RECOVERY DESIGN / NOT APPROVED / NOT EXERCISED. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No provider, operational role, break-glass permission, RPO/RTO commitment or production procedure is approved by this addendum.
+
+## Current-main capability and recovery-evidence correction — 2026-12-28
+
+This addendum supersedes the stale first-slice capability statements in the 2026-12-24 reconciliation above. It does **not** convert this document into an executable runbook or approve any production recovery operation.
+
+### Current first-slice capabilities with focused evidence
+
+The current source/test baseline is `3ddc11e4c882bf8f40b06d25269d91e9bad53675` (the subsequent Release Control synchronization is documentation-only). The following capabilities are implemented and have focused synthetic acceptance evidence:
+
+- Employee authentication and session lifecycle: login/session issue, server-side token hashing, idle expiry, CSRF lookup, rotation, logout, revoke-all, active-user checks and audit.
+- Employee credential lifecycle: admin-issued temporary password, employee-created permanent password on first login, one-time activation/reset challenge handling, session revocation and admin offboarding/deactivation.
+- First-agency CRM: lead intake and assignment, manager reassignment/task handoff, interaction plus follow-up task, task completion, lead lifecycle close/reopen rules, manager workload aggregates and role/record-scope enforcement.
+- Contact identity review, merge and compensating unmerge with audit; real-estate catalogue CRUD; Buyer Matching requirements, explainable suggestions and persisted shortlist.
+- Synthetic ten-agent manager/agent workload and lead-scope acceptance.
+
+These are focused application acceptance results on disposable PostgreSQL 16 and, where specified, Chromium. They are not a full broad-L3 pass, production security assessment, Railway staging proof or live-pilot approval.
+
+### Explicitly not current recovery capabilities
+
+- Finance, deals, attachments/document storage, scanning, external file/object storage and calendar/showing workflows are not part of the accepted first-slice recovery smoke-test surface.
+- MFA remains deferred; do not infer it from the historical checklist.
+- Voice transcription and other external AI/provider integrations remain unapproved and are excluded from the staging process environment.
+- Audit write events are produced by accepted paths, but there is no approved audit reader/export route in the current first-slice surface.
+- The synthetic ten-agent acceptance does not approve a live ten-agent pilot.
+
+### Logical PostgreSQL backup/restore evidence
+
+A bounded logical backup/restore acceptance **has been executed successfully once** on the exact PR #370 head `7bf1f6b243bfb73153532bd99878619aaec21e14`, run `52295435848`, Node 22.23.4 Event Core PostgreSQL 16 job `161728965791`. The log reports: `schemas=8; tables=63; rows=625; sequences=8; archiveBytes=453924`, followed by `PostgreSQL acceptance: PASS`.
+
+The harness is explicitly opt-in and fail-closed. It verifies a guarded loopback disposable `keyos_test` database and the named isolated test container, creates a generated separate restore database in that same disposable PostgreSQL 16 instance, creates a custom-format logical archive in memory, restores with owner/ACL restoration disabled, and compares database metadata, schema objects, table contents/digests, sequence state, extensions, encoding and large-object counts. The source assertion is in `apps/event-core/server/tests/postgres-backup-restore-assertions.mjs`; it deliberately excludes cluster globals, roles/ACLs, WAL/PITR, external files, provider failover, encryption/key custody and production recovery.
+
+This single CI exercise is evidence of logical database dump/restore within one disposable PostgreSQL container only. It is **not** evidence of independent/off-site backup, backup retention, encryption/key custody, WAL archiving, PITR, provider recovery, volume recovery, failover, fencing, DNS cutover or measured service RPO/RTO. The current standard CI workflow does not enable the opt-in flag by default.
+
+### Operational status and stop conditions
+
+- No hosting/database/independent-backup/object-storage/DNS/recovery-compute provider topology or on-call roster is approved.
+- Proposed RPO ≤60 minutes and RTO ≤4 hours remain unapproved targets, not service objectives.
+- No production credentials, break-glass procedure, independent backup, WAL/PITR, file replication or provider-specific fencing/promotion steps are approved.
+- Railway staging remains blocked by unverified service-specific Cloudflare Tunnel TCP/UDP 7844 egress and the absence of a hard no-billable cost boundary. No Railway resource or tunnel may be created under the current approval.
+- Do not execute §§3–8 failover, restore, DNS, provider, credential or production-data checklists. Keep this document `DRAFT / NOT APPROVED / NOT EXERCISED` until the topology, owners, cost boundary, recovery design and isolated exercises are separately approved and evidenced.
