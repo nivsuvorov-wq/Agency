@@ -213,10 +213,25 @@ async function assertAcl(client) {
   );
   if (directExec.rowCount) throw new Error('Unexpected direct function EXECUTE: ' + JSON.stringify(directExec.rows));
   const definer = await client.query(
-    'SELECT p.oid::regprocedure::text routine FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
+    'SELECT p.oid::regprocedure::text routine,p.proowner::regrole::text owner,p.proconfig ' +
+    'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
     'WHERE n.nspname=\'public\' AND p.prosecdef=true'
   );
-  if (definer.rowCount) throw new Error('SECURITY DEFINER routines found: ' + JSON.stringify(definer.rows));
+  const expectedDefiner = definer.rows.length === 1 ? definer.rows[0] : null;
+  if (!expectedDefiner || expectedDefiner.routine !== 'key_user_credentials_audit()' ||
+      expectedDefiner.owner !== migrationRole ||
+      !(expectedDefiner.proconfig || []).includes('search_path=pg_catalog, pg_temp')) {
+    throw new Error('Unexpected SECURITY DEFINER routine boundary: ' + JSON.stringify(definer.rows));
+  }
+  const definerTrigger = await client.query(
+    'SELECT t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid ' +
+    'JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_proc p ON p.oid=t.tgfoid ' +
+    'WHERE NOT t.tgisinternal AND n.nspname=\'public\' AND c.relname=\'key_user_credentials\' ' +
+    'AND p.proname=\'key_user_credentials_audit\''
+  );
+  if (definerTrigger.rowCount !== 1) {
+    throw new Error('SECURITY DEFINER audit function must be attached only to credential lifecycle trigger: ' + JSON.stringify(definerTrigger.rows));
+  }
 
   return { identity: row, views: views.rows, sequences: s, baseTablesChecked: tables.rowCount };
 }
