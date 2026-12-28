@@ -204,8 +204,12 @@ Requirements: Node.js 22+ and PostgreSQL 16+ for Event Core. This candidate is
    `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set.
 8. Bootstrap the first manager only after migrations and Event Core are ready:
    `node --env-file=.env scripts/bootstrap-first-manager.mjs`.
-   This is local-only, interactive, and requires typing `CREATE FIRST MANAGER`.
-   The command refuses to proceed if a manager/admin already exists.
+   This is local-only: `KEY_OS_BOOTSTRAP_ENV=local`, unset/`development`/`test`
+   `NODE_ENV`, a loopback PostgreSQL host, and a database name explicitly marked
+   `dev`, `test` or `local` are required. The connected database must match the
+   URL and use a non-superuser role without `CREATEDB` or `CREATEROLE`. The
+   interactive confirmation must include the exact database name. The command
+   refuses to proceed if a manager/admin already exists.
 
 The checked-in `.env.example` files are templates, not automatically loaded by
 npm scripts. Use Node's `--env-file` flag as shown. Keep real `.env` files out

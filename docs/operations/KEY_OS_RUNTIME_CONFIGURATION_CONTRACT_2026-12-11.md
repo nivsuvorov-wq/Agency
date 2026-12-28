@@ -94,12 +94,13 @@ When Event Core proxy mode is enabled, Local Admin disables its JSON demo API. T
 
 Source: `scripts/bootstrap-first-manager.mjs`.
 
-- `KEY_OS_BOOTSTRAP_ENV` must equal `local`.
-- `NODE_ENV=production` is rejected.
+- `KEY_OS_BOOTSTRAP_ENV` must equal `local`; `NODE_ENV` must be unset, `development` or `test`. Production, staging and other environment values are rejected.
+- `DATABASE_URL` must use a loopback host (`localhost`, `127.0.0.1` or `::1`) and a database name explicitly containing a `dev`, `test` or `local` token; production/staging/live-like names are rejected before a connection is opened.
+- After connecting, the script verifies the actual database name and refuses a superuser role or a role with `CREATEDB`/`CREATEROLE`.
 - `DATABASE_URL`, `KEY_OS_PASSWORD_MIN_LENGTH` and the five Argon2 parameters are required.
 - Password minimum is constrained to 12–128 characters by this utility; this is not an approval of the final production password policy.
-- Requires an interactive TTY and explicit typed confirmation of the target database.
-- The first manager receives only an MFA enrollment/login challenge after password authentication; a full session requires successful MFA.
+- Requires an interactive TTY and typed confirmation in the form `CREATE FIRST MANAGER <exact_database_name>`.
+- The first manager uses the normal password-authenticated session; MFA is deferred for every first-slice role.
 
 Do not run bootstrap against production or a shared database as part of this source-only work.
 
@@ -163,7 +164,7 @@ The runtime config test (blob `ec5258d5e817c71f7ea841d54d80865968cc0a8c`) suppli
 
 MFA is deferred for all first-slice roles. `employee-login-runtime.mjs` (blob `e04f62531ac82b2effc16f8ec7166fa2e2bfc1cc`) supplies a reserved handler that returns `404 mfa_deferred`; no MFA key, TOTP or challenge service is initialized. Event Core mounts this disabled handler as a reserved route seam. Historical §5 wording that the first manager must complete an MFA enrollment/login challenge is superseded.
 
-The current bootstrap script (blob `e25f957379b5afc5baca3d1fc19c210538a3b3d3`) is local-only, rejects `NODE_ENV=production`, requires an interactive TTY and explicit typed database confirmation, and prints that manager login uses the normal password-authenticated session with MFA deferred for all roles. It remains a one-time bootstrap utility; do not run it during source inventory.
+The current bootstrap script validates local opt-in, an unset/development/test NODE_ENV, a loopback PostgreSQL host, an explicitly non-production database name, exact connected database identity and a non-superuser runtime role without CREATEDB/CREATEROLE. It requires an interactive TTY and confirmation containing the exact database name. It remains a one-time local bootstrap utility; do not run it during source inventory.
 
 ### Current trust and network boundary
 
