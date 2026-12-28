@@ -1288,3 +1288,45 @@ Buyer Matching contains a conditional held-showing evidence lookup that first ca
 
 **Disposition:** this tightens the candidate SELECT surface without changing application code or response contracts. This remains a static source/DDL analysis, not a PostgreSQL privilege proof. AP-01 §15.7 remains **MISSING / NOT ACCEPTED** until the remaining catalogue/CRM read sets, trigger execution context, sequence/function privileges and the exact runtime-role negative/positive probes are reviewed and owner-approved. No GRANT/REVOKE SQL or probes are authorized.
 
+### AP-01 §15.7 migration/runtime role separation and sequence/function inventory (2026-12-28)
+
+**Static role contract**
+
+| Identity | Required purpose and minimum boundary | Current source evidence / unresolved proof |
+|---|---|---|
+| Migration role | Dedicated DATABASE_MIGRATION_URL identity; distinct from the username in DATABASE_URL; PostgreSQL 16+; explicit non-production environment/database confirmation; no SUPERUSER, CREATEDB or CREATEROLE attributes; CREATE on the confirmed non-production database and CREATE on schema public for the migration runner. It may own/create schema objects as the migration identity, but must not be used by HTTP/API requests. | migration-runner.mjs blob 934a146f4726e4005822cea4f9901ae650a666a3 checks current_database/current_user, role attributes, server version, database CREATE and public schema CREATE; rejects identical runtime/migration usernames and unconfirmed or production-like database names. |
+| Runtime role | Dedicated DATABASE_URL identity used only by Event Core HTTP/API and mounted maintenance callbacks; must not be a superuser, database owner, schema owner or privileged-role member; no database CREATE, schema CREATE, DDL, role management, ownership changes or sequence mutation. Grant only the reviewed table/column DML, readiness SELECT, schema USAGE and required sequence USAGE. | server.mjs blob afff8d5f8c428a98d81355433bc9bf180688f7d2 composes the runtime pool and migration runner. The migration runner only parses the runtime username to prove role-name separation; it does not connect as the runtime identity or verify runtime ACLs. The exact runtime role name and effective privileges remain MISSING / NOT ACCEPTED. |
+| Bootstrap/privilege administrator | One-time external database owner/admin identity used to create/assign the two dedicated roles and apply the owner-approved grants. Never place this identity in either application URL. | No role creation, GRANT or REVOKE statements exist in canonical migrations 001–028. No bootstrap identity or approved grant manifest is recorded. |
+
+**Migration-only DDL dependencies**
+
+- Canonical migration 001 creates the pgcrypto extension. The migration runner requires CREATE on the confirmed database and CREATE on schema public, in addition to the non-elevated role checks above. This is a migration-role dependency, not a runtime-role permission.
+- Canonical migrations create tables, indexes, views and trigger functions as the migration identity. The runtime role must not own these objects and must not inherit the migration role.
+- The migration runner creates public.key_schema_migrations and does not grant runtime SELECT. The runtime readiness path needs SELECT only on version, filename and checksum_sha256, plus USAGE on schema public.
+- The role checks in migration-runner.mjs validate the migration identity only. They are not evidence that DATABASE_URL is least-privileged.
+
+**Trigger/function inventory**
+
+- Static search across canonical migrations 001–028 found no SECURITY DEFINER declaration, no GRANT/REVOKE and no CREATE ROLE. Trigger functions therefore retain PostgreSQL's default SECURITY INVOKER behavior unless an object-level alteration exists outside the canonical source; inspect the actual target catalog before acceptance.
+- Active trigger-bearing migrations are 006 (append-only audit guard), 014 (credential/token guards and audit append), 019 (auth-challenge guard and audit append), 023 (property-history/catalog-command guards) and 028 (contact identity review/merge guards, cycle/pointer validation and audit append).
+- Cross-table reads in migration 028 are included in the narrowed candidate for key_users, key_contacts, key_contact_merge_events, key_contact_identity_review_cases and key_contact_identity_review_candidates. Trigger OLD/NEW tuple field access is not counted as a separate SQL SELECT grant. Audit trigger inserts require the same audit INSERT/sequence path as direct repository inserts.
+- Active JavaScript calls built-in PostgreSQL functions for advisory locks, UUID generation, date/interval construction, JSON construction and to_regclass. No direct nextval/setval call or direct application call to a project-defined SQL function was found. Do not grant blanket EXECUTE or schema-wide function privileges; verify actual pg_proc ACLs and extension/function resolution on PostgreSQL 16.
+
+**Sequence inventory**
+
+| Sequence | Current source | Runtime disposition |
+|---|---|---|
+| public.key_audit_events_id_seq | Implicitly created by id BIGSERIAL in migration 005; active direct and trigger audit INSERTs omit id and use its default. | Candidate USAGE only; no UPDATE/setval. Exact name, owner and effective ACL still require target inspection. |
+| public.key_lead_events_id_seq | Implicitly created by id BIGSERIAL in migration 001. No active mounted first-slice route writes key_lead_events. | Exclude from runtime grants. |
+| public.key_background_job_attempts_id_seq | Implicitly created by id BIGSERIAL in migration 021. Background-job queue/worker modules are not mounted by the current first-slice server composition. | Exclude from runtime grants. |
+| Deferred PR151 scheduler/calendar sequences | Located only under sql/deferred; not part of canonical manifest 001–028. | Exclude from current runtime grant scope. Reopen only when an accepted migration and mounted route introduce them. |
+
+**Remaining acceptance evidence**
+
+1. Owner must approve the exact runtime-role identity and the final narrowed per-column DML matrix. The role name must not be inferred from the migration role or a provider default.
+2. On an explicitly approved disposable PostgreSQL 16 target, use the exact runtime credential to record current_user/session_user, pg_roles attributes and memberships, database/schema/object ownership, schema ACLs, table/column ACLs, sequence ACLs and function ACLs.
+3. Prove positive route behavior, trigger-generated audit inserts, audit sequence use and readiness ledger read; prove denial of database/schema CREATE, DDL, TRUNCATE, protected-history UPDATE/DELETE, sequence UPDATE/setval, role escalation and unrelated schemas/tables.
+4. Separately prove migration-role checks and that runtime cannot assume or inherit migration privileges. Preserve the existing fail-closed readiness behavior until all evidence is accepted.
+
+**Disposition:** the static role split and implicit sequence inventory are now documented. No role, credential, grant, database or infrastructure action has been performed. AP-01 §15.7 remains **MISSING / NOT ACCEPTED**; /ready remains fail-closed, staging remains blocked, and INTERNAL_PRODUCT / NOT_PRODUCTION_READY remains unchanged.
+
