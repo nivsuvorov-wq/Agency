@@ -2084,3 +2084,10 @@ This resolves inconsistent aggregate counts in earlier overlapping notes; do not
 - No recovery capability or approval changed. The exercise remains one disposable PostgreSQL 16 container; independent backup, WAL/PITR, provider failover, RPO/RTO evidence and live pilot remain blocked.
 - No billable resource, deployment, Actions rerun or production/shared database operation was performed.
 - Next action remains non-billable MVP-06 recovery-readiness review; do not advance to infrastructure or failover exercises without the separately required cost-capped approval.
+
+
+### MVP-06 release snapshot provenance correction — 2026-12-28
+
+- Corrected the startup snapshot's stale PR #370 reference: the currently accepted logical backup/restore CI exercise is PR #407, merge `17eb0f7e33686574dbabd9f74d64afae8904910b`, exact-head run `52340433138`, post-merge run `52340971629`. The current Disaster Recovery Runbook already records this evidence; the PR #370 reference found by repository search belongs to an older historical file revision, not the current default-branch content.
+- No recovery capability, acceptance scope or authorization changed. Independent backup, WAL/PITR, provider failover and approved/measured RPO/RTO remain absent. No billable resource, deployment, Actions rerun or production/shared database operation was performed.
+- The documentation-only commit has no discovered push workflow run; do not infer CI pass from the absence of a run. Open PR count remains zero.
