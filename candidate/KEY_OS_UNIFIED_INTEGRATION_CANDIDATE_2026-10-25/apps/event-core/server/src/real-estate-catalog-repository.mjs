@@ -185,7 +185,7 @@ export function createRealEstateCatalogRepository(pool){
       const spec=SPECS[kind];
       if(!spec)throw invalid('invalid_catalog_query');
       const {whereSql,values}=buildCatalogFilters(kind,filters);
-      const result=await pool.query('SELECT COUNT(*)::text AS total FROM '+spec.table+whereSql,values);
+      const result=await pool.query('SELECT COUNT(id)::text AS total FROM '+spec.table+whereSql,values);
       const total=Number(result.rows[0]?.total??0);
       if(!Number.isSafeInteger(total)||total<0)throw new Error('catalog_count_out_of_range');
       return total;
@@ -206,7 +206,7 @@ export function createRealEstateCatalogRepository(pool){
           ' ORDER BY '+spec.order+',id DESC NULLS LAST LIMIT $'+(pageValues.length-1)+' OFFSET $'+pageValues.length,
           pageValues
         );
-        const counted=await client.query('SELECT COUNT(*)::text AS total FROM '+spec.table+whereSql,values);
+        const counted=await client.query('SELECT COUNT(id)::text AS total FROM '+spec.table+whereSql,values);
         const total=Number(counted.rows[0]?.total??0);
         if(!Number.isSafeInteger(total)||total<0)throw new Error('catalog_count_out_of_range');
         await client.query('COMMIT');
