@@ -241,3 +241,14 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 **Policy mismatch:** D-05 §4 states that free-text task title/description are excluded until PII exposure is reviewed and approved. The current task repository still selects and returns `title`; the BFF forwards the response without a field mask; the UI displays it in task cards and lead-relation cards. The value is visible to the task assignee and current lead owner under D-07. No owner decision approving this field/scope was found.
 
 **Required owner decision:** either approve only the `task.title` field for the existing D-07 scope, or require its removal/replacement with a non-free-text task label in the API and UI. Until decided, do not widen the field projection or add new task readers. No source, field mask, permission or data was changed for this finding.
+
+
+## FIELD-05 — owner decision and search-boundary implementation candidate — 2026-12-28
+
+**Owner decision: APPROVED.** Developer `phone` and `email` are shared business contact fields and remain visible to all active agents and managers in the existing real-estate catalogue detail projection. This is limited to the current catalogue read surface; it does not grant contact PII visibility in lead/contact records or other objects.
+
+**Search policy: NOT SEARCHABLE.** Developer phone/email must not be included in global-search match predicates for any role. The dormant global-search repository currently matches developer records on name, legal name, website, phone, email and description. The implementation candidate removes only phone/email from this developer branch; the other approved descriptive fields remain searchable. This blocks match/no-match discovery of a developer contact value.
+
+**Activation boundary:** global search remains SOURCE_ONLY / NOT_MOUNTED / NOT_BFF_EXPOSED / NOT_UI_CALLED / NOT_ACCEPTED. This policy and source hardening do not authorize a global-search route, BFF proxy or UI caller. A regression test asserts that the developer search branch excludes `phone` and `email`. The test is authored but has not yet been run in CI/runtime acceptance.
+
+**Implementation candidate:** PR #399. No catalogue response masking, role/permission change, database migration, data mutation, deployment or staging resource is part of this change.
