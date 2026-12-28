@@ -1941,3 +1941,27 @@ This entry supersedes the earlier PR #400 open-state and current-head references
 - Combined with the preceding entrypoint/supervisor/runtime/Docker/Caddy review, no new code defect was identified in the inspected MVP-06 operational paths. No code change or test run was justified by this review.
 - **Current main before this RC note:** `d7c6aeced7cc682b97a31729024328c11f0a2ef0`. Documentation-only delta; application source/test baseline unchanged. No network/tunnel, database, restore, Railway resource, deployment, paid action or real-client data was used.
 - **Next action unchanged:** non-billable operational/recovery readiness. Railway service-specific TCP/UDP 7844 egress and hard no-billable cost boundary remain the external blocker; do not provision resources without separate explicit cost-capped approval.
+
+### Repository stabilization — bounded open-PR triage — 2026-12-28
+
+**Verified base:** current main at 82daae769d6fb3fbf1ea0b68bd277c6c11079af0 (confirmed by the exact base SHA of current-main PR #358). No branch refs were deleted and no commit history was rewritten.
+
+**Closed unmerged, with branches/history preserved:**
+- **#213** — AP-01 calendar/attachment stack; explicitly deferred outside MVP-06 and 70 ahead / 479 behind current main.
+- **#242** — stale documentation-only reconciliation; four documentation paths, 4 ahead / 223 behind.
+- **#246** — contact-identity characterization; owner policy unresolved and not part of active MVP-06.
+- **#262** — unrelated Tochka registry contract repair; not an approved first-agency MVP-06 slice.
+- **#218** — stale stacked local-provisioning candidate; not independently mergeable.
+- **#226** — partial password-policy branch stacked on an obsolete lead-status branch; incomplete as a vertical slice.
+- **#215** — isolated interaction-history candidate on an obsolete base.
+- **#216** — isolated reassignment UI candidate on an obsolete base.
+- **#219** — obsolete monolithic integration candidate; 996 commits ahead / 244 behind and 165 changed paths, not a reviewable merge surface.
+- **#223** — stale CI/PostgreSQL acceptance candidate; 6 commits ahead / 237 behind.
+
+All closures are administrative dispositions only. The branches and commit histories remain available as donor material; no source files, commits or branches were deleted.
+
+**Remaining open candidates:**
+- **#358 — retain as the only current-main focused CRM UI contract candidate.** Head 193eecccd310ab05288ed43be9a1ebd42033a913, base 82daae769d6fb3fbf1ea0b68bd277c6c11079af0, 3 commits ahead / 0 behind at triage. Local Admin authentication/UI workflow passed. Broad Source Tree remains failed. The Local Admin PostgreSQL failure comparison against run 52324813383 showed 46 shared failed identities, 5 cleared and 0 new on Node 22; Node 24/26 aggregate failures remain. Node 22 Source Tree comparison showed 125 shared identities, 5 cleared and 2 additional catalogue-page test identities; those tests are outside #358's changed files, so they are not attributable to this PR, but the prior baseline is insufficient to call all broad failures unchanged. Do not merge until the two catalogue test failures and exact applicable baseline are reconciled, or a newer valid exact-base baseline establishes their status.
+- **#320 — retain as the sole recovery-test candidate.** Its disposable PostgreSQL logical backup/restore test is relevant to MVP-06 recovery readiness, but the branch is 9 commits ahead / 35 behind current main. Do not merge until it is reconciled with current main and its exact-head acceptance is complete.
+
+**Result:** open PR count reduced from 12 to 2. This was a bounded PR-hygiene pass, not a claim that the repository or release gates are complete. Do not repeat a repository-wide audit or mass-delete historical branches. Next: finish the evidence-based review of #358 and #320, then continue the existing non-billable MVP-06 recovery-readiness item. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; no paid infrastructure, deployment, production access or real-client data was used.
