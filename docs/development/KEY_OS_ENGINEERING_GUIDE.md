@@ -138,12 +138,15 @@ This section records the actual failure modes encountered in the current stabili
 These controls are documented as a manual recovery procedure. A deterministic automated comparator is still **NOT IMPLEMENTED / NOT VERIFIED**. The previously reported Node 22 path extraction is a single-job observation only; it does not validate Node 24/26 parsing or establish a complete cross-runtime inventory. Do not promote it to a general rule without runtime-specific evidence.
 
 
-### Narrow CI error extraction — owner instruction — 2026-12-28
+### Narrow CI error extraction — owner instruction — strengthened 2026-12-28
 
-- For diagnosis, the user needs only the exact failure, its immediate TAP/error context, source location, and the owning test/source code needed to fix it. Do not display, summarize or parse an entire job log as a report.
-- First use job metadata and step summaries to isolate the failed step. Then extract only anchored failure records (for example TAP `not ok` blocks with their `location`, `error`, `code`, and short adjacent context). Exclude unrelated timestamps, successful tests, setup output and repeated log noise. Limit the sample to the smallest number of failures needed to identify the shared cause; expand only if failures differ.
-- The GitHub Actions job-log connector currently exposes a whole-job decoded string rather than a range/step-scoped log endpoint. If that endpoint is unavoidable, process it in-memory and return only the narrow failure snippets; never surface the raw log. Prefer structured test artifacts or check annotations if available.
-- Once the error is isolated, inspect the exact owning test and implementation file, identify the violated contract, and make the smallest approved fix. Do not rerun or read the whole suite unless the fix's acceptance scope requires it. Record the error signature, cause, fix, and exact verification evidence in Release Control.
+- Diagnostic target: retrieve only the exact failure message, immediate context, source location and owning test/source code. Whole-job logs are not an acceptable default diagnostic input.
+- Mandatory source order: (1) completed job/check-run metadata and failed-step summaries; (2) check-run annotations and workflow-produced test reports/artifacts; (3) exact test/source search and narrowly scoped source reads. Inspect annotation counts and artifact names before considering any log source.
+- **Hard prohibition:** do not call `fetch_workflow_job_logs` for routine diagnosis. That connector returns the entire decoded job log and has no step/range/error-only parameters. In-memory filtering after downloading does not satisfy the owner's requirement to retrieve only the error. Do not justify a full-log download by saying that only a snippet will be displayed.
+- If an annotation/report is indicated but the connector cannot retrieve its contents, record the precise missing capability and stop that diagnostic branch. Do not silently fall back to a full log. Continue with source-backed investigation only when the exact failing test/error identity is independently available; otherwise mark the cause unverified and identify the minimal tool capability needed.
+- Before any exceptional full-log retrieval, require explicit owner approval for that specific retrieval. No standing or implied approval exists.
+- Once an exact error is available, inspect the owning test and implementation, identify the violated contract, and make the smallest approved fix. Run only the acceptance checks required by the change. Record the error signature, cause, fix and exact verification evidence in Release Control.
+- Pre-call hard gate: state internally which exact error field/snippet is needed, identify the tool endpoint that returns only that field, and verify that the endpoint does not return unrelated log content. If no compliant endpoint exists, do not call a broader endpoint. A previous instruction or documented method is a binding constraint, not optional guidance.
 
 
 ### Additional repeat-error case: stale source-architecture documentation — 2026-12-28
