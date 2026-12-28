@@ -263,13 +263,13 @@ try {
            NOT has_database_privilege(current_user, current_database(), 'CREATE') AS no_database_create,
            has_schema_privilege(current_user, 'public', 'USAGE') AS public_usage,
            NOT has_schema_privilege(current_user, 'public', 'CREATE') AS no_public_create,
-           NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid) AS no_role_memberships,
+           NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = (current_user::regrole)::oid) AS no_role_memberships,
            NOT EXISTS (
              SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-             WHERE n.nspname='public' AND c.relowner=r.oid
+             WHERE n.nspname='public' AND c.relowner=(current_user::regrole)::oid
            ) AS owns_no_public_relations,
-           (SELECT n.nspowner <> r.oid FROM pg_namespace n WHERE n.nspname='public') AS does_not_own_public_schema,
-           (SELECT d.datdba <> r.oid FROM pg_database d WHERE d.datname=current_database()) AS does_not_own_database,
+           (SELECT n.nspowner <> (current_user::regrole)::oid FROM pg_namespace n WHERE n.nspname='public') AS does_not_own_public_schema,
+           (SELECT d.datdba <> (current_user::regrole)::oid FROM pg_database d WHERE d.datname=current_database()) AS does_not_own_database,
            has_column_privilege('public.key_schema_migrations', 'version', 'SELECT') AS ledger_version_select,
            has_column_privilege('public.key_schema_migrations', 'filename', 'SELECT') AS ledger_filename_select,
            has_column_privilege('public.key_schema_migrations', 'checksum_sha256', 'SELECT') AS ledger_checksum_select,
