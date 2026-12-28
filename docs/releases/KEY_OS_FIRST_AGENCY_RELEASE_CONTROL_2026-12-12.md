@@ -1786,3 +1786,26 @@ Do not change D-11: `external_availability` remains the latest external observat
 **Broad suite disposition:** compared exact failed-test identities with pre-PR main run `52321476209`. Source Tree Node 22: 132 → 130 failures; Node 24: 133 → 131; Node 26: 133 → 131. No new failure identities; the two catalogue page/list-count failures were cleared on all three versions. Local Admin PostgreSQL broad suite identities remained unchanged: Node 22 = 51, Node 24 = 52, Node 26 = 52. These inherited broad suites remain red and are not waived. The PR Source Tree Node 22 PostgreSQL/Chromium matrix had one inconsistent `agent interaction is recorded once` assertion failure; the exact-head focused acceptance run on the same SHA passed the equivalent Chromium interaction + follow-up task journey and the full PostgreSQL acceptance. Treat this as a transient test discrepancy, not as a fully green exact-head matrix.
 
 **Post-merge:** Source Tree push run `52324813383` is still in progress at the time of this checkpoint. Record its final job outcomes before closing post-merge verification. No production/shared DB, Railway resource, public tunnel, paid resource or real-client data was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging remains BLOCKED.
+
+
+### MVP-06 catalogue pagination — post-merge verification and broad L3 failure classification (2026-12-28)
+
+**Post-merge Source Tree run `52324813383`:** completed. The following focused acceptance gates passed:
+- Full runtime-role PostgreSQL 16 acceptance and readiness/runtime least-privilege acceptance.
+- Event Core PostgreSQL 16 acceptance on Node 22.23.4, Node 24 and Node 26, including Chromium integrated journeys.
+- Opaque session resolver unit/PostgreSQL tests and native Argon2id runtime on Node 22/24/26.
+- Protected Caddy validation, synthetic staging image build, non-root/runtime-only image inspection, cloudflared pinned flag, Caddy header normalization and reproducible release archive.
+- Local Admin JavaScript syntax and focused BFF/UI tests were green on exact-head PR runs `52324235888` and `52324235948`; scoped Event Core read routes and lead-record URL/BFF/UI contracts passed run `52324235930`.
+
+**Post-merge broad failure comparison against pre-PR main run `52321476209`:**
+- Source Tree Node 22: 132 → 130 failed identities; Node 24: 133 → 131; Node 26: 133 → 131. Zero new failure identities in all three groups. The two cleared identities are `catalog list and count share the exact parameterized filter predicates` and `catalogue page reads rows and total in one repeatable-read snapshot`.
+- Local Admin PostgreSQL: Node 22 remains 51, Node 24 remains 52, Node 26 remains 52. Zero new and zero cleared failure identities in all three groups.
+- Broad suites remain red. No test was skipped, deleted, weakened, hidden or waived. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Failure-domain classification from the exact post-merge Node 22 Source Tree log (130 identities):**
+- 47 failures originate in `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`. They span finance/analytics, deal-document and booking state, attachment/document workspaces, calendar/showing modal state, object metadata/relation/filter-tree workspaces, saved views, record-page/widget configuration and other advanced UI modules. Most assert loaders, state properties or handlers that are not part of the current mounted first-agency UI. Keep these visible; do not reintroduce dormant feature bundles solely to satisfy stale source-marker tests.
+- Event Core failures cluster in explicitly deferred modules: workflow trigger/outbox/execution, Toчка statement registry/import, deal booking/assignment/commission/document register, attachments/scanning, calendar/showing/feedback, marketing campaign/spend, KPI/record-page/widget aggregation, object capability/field/relation metadata and global search.
+- Four `crm-catalog-navigation.test.mjs` failures expect advanced catalogue URL/deep-link state and global-search browser-history restoration. Those behaviors are outside the approved pagination/project-filter slice; defer until the global-search/navigation surface is authorized and mounted. The new page/count/snapshot tests and HTTP/BFF/UI pagination tests all pass.
+- No active first-slice acceptance journey failed post-merge. The one PR exact-head Node 22 `agent interaction is recorded once` discrepancy did not recur post-merge: Node 22/24/26 Event Core PostgreSQL/Chromium acceptance all passed.
+
+**Scope decision:** keep Finance, deal/booking/commission, attachment/document storage, scanning, calendar/showing/feedback, marketing, workflow automation/outbox, global search, saved views and advanced record-page/widget/object metadata as deferred domains. Do not expand MVP-06 into these domains merely to turn the inherited broad suite green. The next code task must come from a demonstrable defect in an approved first-slice journey; otherwise continue owner/privacy and operational/recovery gates. `TASK-FIELD-01` and `FIELD-05` remain unresolved owner decisions. Railway staging remains BLOCKED by unverified service-specific tunnel egress and the absence of a hard no-billable cost boundary; no Railway resources or billable action were used.
