@@ -14,7 +14,7 @@ function waitForClose(children, activeChildren) {
 export function createStagingProcessSupervisor({
   onUnexpectedExit = () => {},
   onUnexpectedError = () => {},
-  setExitCode = code => { process.exitCode = code; },
+  setExitCode = () => {},
   delayImpl = ms => new Promise(resolve => setTimeout(resolve, ms)),
   terminateTimeoutMs = DEFAULT_TERMINATE_TIMEOUT_MS,
   killTimeoutMs = DEFAULT_KILL_TIMEOUT_MS
