@@ -22,6 +22,7 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 - Work on the one active authorized item. Deliver the smallest complete user-facing vertical slice; do not create speculative features, repeated audits or parallel plans.
 - Prefer 2–3 genuinely independent workstreams when the task naturally decomposes; otherwise work serially. Use at most 5 only with proven independence. Parallelize implementation/tests only with real independent capacity, disjoint file ownership and isolated resources.
 - Before a branch/PR: inspect current main, active item, all relevant open PRs and recent merges; reuse an existing candidate where scope matches. Never start from a stale or unrelated branch.
+- Only `main` and branch refs explicitly serving as heads/bases of currently open PRs are active development refs. Treat all other branches as read-only provenance; recover unique work into a current candidate instead of branching from stale history.
 - One integrator owns contracts, integration, exact-head review, evidence and Release Control. Do not claim independent agents unless they actually ran.
 - Define actors, permissions, API/state/persistence contracts and negative cases before implementation. Tests must reflect the real mounted product path, not invented mock-only behavior.
 - Select L0/L1/L2 checks by change impact; run L3 at release/pilot gates. Never weaken, skip, hide or relabel tests. Pending is not pass.
