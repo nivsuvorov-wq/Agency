@@ -1,22 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validateFirstManagerBootstrapDatabaseIdentity,
-  validateFirstManagerBootstrapTarget
-} from '../src/first-manager-bootstrap-policy.mjs';
+  validateFirstAdminBootstrapDatabaseIdentity,
+  validateFirstAdminBootstrapTarget
+} from '../src/first-admin-bootstrap-policy.mjs';
 
 const localUrl = 'postgres://key_runtime:local-secret@localhost:5432/key_os_dev';
 
 test('bootstrap target accepts a loopback development database with local bootstrap opt-in', () => {
   assert.deepEqual(
-    validateFirstManagerBootstrapTarget({
+    validateFirstAdminBootstrapTarget({
       nodeEnv: 'development',
       bootstrapEnv: 'local',
       databaseUrl: localUrl
     }),
     { host: 'localhost', databaseName: 'key_os_dev' }
   );
-  assert.equal(Object.isFrozen(validateFirstManagerBootstrapTarget({
+  assert.equal(Object.isFrozen(validateFirstAdminBootstrapTarget({
     nodeEnv: undefined, bootstrapEnv: 'local', databaseUrl: localUrl
   })), true);
 });
@@ -35,12 +35,12 @@ test('bootstrap target rejects remote hosts, unsupported environments and produc
     [{ nodeEnv: 'development', bootstrapEnv: 'local', databaseUrl: 'not-a-url' }, /url_invalid/]
   ];
   for (const [input, expected] of cases) {
-    assert.throws(() => validateFirstManagerBootstrapTarget(input), expected);
+    assert.throws(() => validateFirstAdminBootstrapTarget(input), expected);
   }
 });
 
 test('bootstrap target accepts only explicitly named local test databases', () => {
-  const result = validateFirstManagerBootstrapTarget({
+  const result = validateFirstAdminBootstrapTarget({
     nodeEnv: 'test',
     bootstrapEnv: 'local',
     databaseUrl: 'postgresql://key_runtime:secret@127.0.0.1:5432/key_os_test'
@@ -49,7 +49,7 @@ test('bootstrap target accepts only explicitly named local test databases', () =
 });
 
 test('bootstrap verifies connected database identity and least-privileged role attributes', () => {
-  assert.equal(validateFirstManagerBootstrapDatabaseIdentity({
+  assert.equal(validateFirstAdminBootstrapDatabaseIdentity({
     databaseName: 'key_os_dev',
     expectedDatabaseName: 'key_os_dev',
     roleName: 'key_runtime',
@@ -68,19 +68,19 @@ test('bootstrap refuses mismatched database identity, superuser and role escalat
     canCreateDatabase: false,
     canCreateRoles: false
   };
-  assert.throws(() => validateFirstManagerBootstrapDatabaseIdentity({
+  assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({
     ...base, databaseName: 'key_os_prod'
   }), /identity_mismatch/);
-  assert.throws(() => validateFirstManagerBootstrapDatabaseIdentity({
+  assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({
     ...base, isSuperuser: true
   }), /role_too_privileged/);
-  assert.throws(() => validateFirstManagerBootstrapDatabaseIdentity({
+  assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({
     ...base, canCreateDatabase: true
   }), /role_too_privileged/);
-  assert.throws(() => validateFirstManagerBootstrapDatabaseIdentity({
+  assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({
     ...base, canCreateRoles: true
   }), /role_too_privileged/);
-  assert.throws(() => validateFirstManagerBootstrapDatabaseIdentity({
+  assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({
     ...base, canCreateRoles: undefined
   }), /privileges_unverifiable/);
 });
