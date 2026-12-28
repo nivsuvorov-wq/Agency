@@ -16,8 +16,7 @@
 
 Ссылки ниже — справочная карта, а не обязательный список чтения при старте. Использовать только материалы, относящиеся к текущей задаче; краткий authority map находится в [Project State](docs/PROJECT_STATE.md).
 
-1. [Каталог реализации main](docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) — что присутствует в исходниках, где расположен код и каков уровень wiring.
-2. [Машиночитаемый manifest main](docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — SHA среза, файловая инвентаризация, canonical paths и capability status.
+1. [Каталог реализации](docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) и [Source Manifest](docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — датированные source/path snapshots. Использовать для ориентации; capability status и inventory counts считать текущими только при совпадении audited SHA с актуальным source/test baseline. Иначе сверять live source и Release Control.
 3. [Карта документации](docs/INDEX.md) — навигация по решениям, security evidence, миграциям и историческим материалам.
 4. [Паспорт контекста проекта](docs/PROJECT_CONTEXT_PASSPORT.md), [product guardrails](docs/product/KEY_OS_PRODUCT_GUARDRAILS.md) и [architecture decision register](docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) — контекст и утверждённые границы.
 5. [Рабочее соглашение](docs/WORKING_AGREEMENT.md) и [AGENTS.md](AGENTS.md) — принципы и обязательная дисциплина работы.
