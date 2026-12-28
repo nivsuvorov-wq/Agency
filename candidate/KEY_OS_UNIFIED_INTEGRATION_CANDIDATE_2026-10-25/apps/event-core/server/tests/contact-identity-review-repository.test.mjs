@@ -160,6 +160,31 @@ test('unmerge removes only the referenced active alias and records a compensatin
   assert.equal(sql.at(-1).sql, 'COMMIT');
 });
 
+test('immutable merge-event reads avoid UPDATE locks while mutable pointer rows remain serialized', async () => {
+  const mergePool = poolHarness();
+  const mergeRepo = createContactIdentityReviewRepository(mergePool);
+  await mergeRepo.mergeReviewCase(principal, { reviewCaseId: caseId, survivorContactId: survivorId, requestId });
+  const mergeCalls = mergePool.calls.filter(call => call.kind === 'client');
+  const mergeEventReads = mergeCalls.filter(call => call.sql.includes('FROM key_contact_merge_events'));
+  assert.ok(mergeEventReads.length > 0);
+  assert.ok(mergeEventReads.every(call => !/FOR UPDATE/i.test(call.sql)));
+  assert.ok(mergeCalls.some(call => call.sql.includes('FROM key_contact_identity_review_cases') && /FOR UPDATE/i.test(call.sql)));
+  assert.ok(mergeCalls.some(call => call.sql.includes('FROM key_contacts') && /FOR UPDATE/i.test(call.sql)));
+
+  const unmergePool = poolHarness({
+    original: { id: mergeEventId, review_case_id: caseId, source_contact_id: provisionalId, target_contact_id: survivorId, action: 'merged' },
+    remaining: 0
+  });
+  const unmergeRepo = createContactIdentityReviewRepository(unmergePool);
+  await unmergeRepo.unmergeContact(principal, { mergeEventId, requestId });
+  const unmergeCalls = unmergePool.calls.filter(call => call.kind === 'client');
+  const unmergeEventReads = unmergeCalls.filter(call => call.sql.includes('FROM key_contact_merge_events'));
+  assert.ok(unmergeEventReads.length > 0);
+  assert.ok(unmergeEventReads.every(call => !/FOR UPDATE/i.test(call.sql)));
+  assert.ok(unmergeCalls.some(call => call.sql.includes('FROM key_contact_identity_review_cases') && /FOR UPDATE/i.test(call.sql)));
+  assert.ok(unmergeCalls.some(call => call.sql.includes('FROM key_contacts') && /FOR UPDATE/i.test(call.sql)));
+});
+
 test('unmerge retry replays and a stale or already-reversed alias is rejected', async () => {
   const prior = [{ id: unmergeEventId, action: 'unmerged', request_hash: unmergeHash }];
   const retryPool = poolHarness({ prior });
