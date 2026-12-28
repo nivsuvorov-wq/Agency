@@ -2041,3 +2041,21 @@ Both PRs were closed unmerged. Their branches and full histories remain intact. 
 **Disposition:** #407 is merged and no open PR remains. CI now executes the backup/restore assertion rather than leaving it opt-in but dormant. This proves only a guarded logical round-trip in one disposable PostgreSQL 16 container; it does not prove off-site/independent backup, retention, encryption/key custody, roles/ACL restoration, WAL/PITR, external file/object recovery, provider failover or measured RPO/RTO. Disaster Recovery Runbook remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. No billable infrastructure, deployment, production/shared database, paid egress probe or real-client data was used.
 
 **Next action unchanged:** continue only non-billable MVP-06 operational/recovery-readiness work from current `main`. Independent recovery storage and provider-specific TCP/UDP 7844 egress remain external blockers; do not provision resources, run paid probes or consume trial credit without separate explicit cost-capped approval. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging and live 10-agent pilot remain blocked.
+
+
+### MVP-06 — canonical post-merge CI failure comparison correction — 2026-12-28
+
+**Correction to overlapping #407 evidence notes above:** use the following exact matched-workflow/job/runtime comparison as the canonical broad-suite result. Post-merge push run `52340971629` was compared with the immediately preceding main push run `52333222105`, pairing each job by suite and Node runtime. Failure identities were extracted from the test runner's failed-test records (`not ok` / `✖`), not inferred from aggregate job conclusions.
+
+| Suite / runtime | Baseline failed identities | Post-merge failed identities | New | Cleared |
+|---|---:|---:|---:|---:|
+| Source Tree / Node 22.23.4 | 130 | 130 | 0 | 0 |
+| Source Tree / Node 24 | 131 | 131 | 0 | 0 |
+| Source Tree / Node 26 | 131 | 131 | 0 | 0 |
+| Local Admin PostgreSQL / Node 22.23.4 | 51 | 51 | 0 | 0 |
+| Local Admin PostgreSQL / Node 24 | 52 | 52 | 0 | 0 |
+| Local Admin PostgreSQL / Node 26 | 52 | 52 | 0 | 0 |
+
+This resolves inconsistent aggregate counts in earlier overlapping notes; do not reuse the alternative 132/192 or 53/83 figures as failed-test identity counts for this comparison. The six broad jobs remain failed, with identical extracted identities to the exact preceding-main baseline. Event Core PostgreSQL acceptance (including the guarded backup/restore invocation on Node 22.23.4), runtime-role acceptance and opaque-session checks passed in the post-merge run. Overall CI remains red; no failure was waived, hidden, skipped, weakened or rerun.
+
+**Disposition unchanged:** PR #407 is merged; no open PR remains. The workflow change is accepted. The next Release Control action remains non-billable MVP-06 recovery-readiness work. Do not create independent storage, run paid egress probes, provision Railway resources, deploy or start the live 10-agent pilot without separate explicit cost-capped owner approval. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
