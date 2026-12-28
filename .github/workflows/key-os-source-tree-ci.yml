@@ -186,11 +186,15 @@ jobs:
           node --check src/first-admin-bootstrap.mjs
           node --check src/first-admin-bootstrap-policy.mjs
           node --test tests/first-admin-bootstrap-policy.test.mjs tests/first-admin-bootstrap.test.mjs
+      - name: Install exact locked Event Core server dependencies
+        id: install-event-core-server-deps
+        if: always()
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Migration runner sequence tests
         if: always()
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: |
-          npm ci --ignore-scripts --no-audit --no-fund
           node --check src/migration-runner.mjs
           node --test tests/migration-runner.test.mjs
       - name: Migration readiness checksum tests
@@ -212,7 +216,10 @@ jobs:
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: |
           mkdir -p "$RUNNER_TEMP/ci-reports"
-          npm ci --ignore-scripts --no-audit --no-fund
+          if [[ "${{ steps.install-event-core-server-deps.outcome }}" != "success" ]]; then
+            echo "Initial Event Core server dependency install failed; retrying once before the full suite."
+            npm ci --ignore-scripts --no-audit --no-fund
+          fi
           node --test --test-concurrency=1 \
             --test-reporter=spec \
             --test-reporter="$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs" \
