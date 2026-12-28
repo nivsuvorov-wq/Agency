@@ -1579,3 +1579,22 @@ Regression tests inject synthetic RAILWAY_API_TOKEN and unrelated-project-secret
 **Next active code-only item:** PR #392 is open to force NODE_ENV=production for both staging child processes rather than inheriting NODE_ENV from the parent Railway environment; its regression test supplies NODE_ENV=development and expects both children to remain in production. Wait for its exact-head CI and then merge only after focused tests pass and broad failure identities remain at baseline.
 
 **Disposition unchanged:** Railway plan Trial, $5 credit, $0 usage, zero projects/resources; outbound TCP/UDP 7844 remains unverified. Do not create a service, database, tunnel, domain, volume or deployment, and do not consume trial credit to probe egress. Backup/restore/failover remains blocked until isolated synthetic staging is established. Argon2id production values remain unapproved pending target-host benchmark and owner approval. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; no live 10-agent pilot is approved.
+
+### AP-01 §15.7 owner authorization — full disposable PostgreSQL 16 runtime-role acceptance (2026-12-28)
+
+**Owner approval received:** the owner explicitly authorized expansion from the readiness-ledger-only probe to the complete first-slice runtime privilege matrix, using only an isolated disposable PostgreSQL 16 database with synthetic records and job-local credentials.
+
+**Authorized test boundary**
+- A disposable PostgreSQL 16.15 instance in GitHub Actions only; database `keyos_test`.
+- Synthetic `keyos_migrator_acceptance` and `keyos_runtime_acceptance` login roles, with no production credentials or user-supplied secrets.
+- The migration identity applies the canonical 001–028 manifest. The test-only guard applies the candidate column grants only inside that disposable database.
+- The runtime identity remains a non-superuser, non-owner, no-CREATEDB/CREATEROLE role with no migration-role membership, no schema/database CREATE, no broad table-level SELECT/INSERT/UPDATE, and no sequence mutation.
+- Exercise auth/session/credential lifecycle, first-login, rate limiting, CRM HTTP lifecycle and assignment/handoff, catalogue CRUD, Buyer Matching, contact identity review/merge/unmerge, trigger-generated audit writes, and readiness-ledger reads under the runtime connection.
+- Negative probes cover unmounted deals/finance/background-job/MFA writes, immutable assignment/property/contact-merge/audit history, audit sequence setval, migration-role escalation, and DDL.
+- No production/shared database, production credential, Railway resource, domain, tunnel, volume, deployment, or billable infrastructure is authorized.
+
+**Implementation:** PR #391 adds the dedicated runner `scripts/run-runtime-role-postgres16-acceptance.mjs`, an explicit test-only per-column grant map, and a separate CI job. The existing HTTP/PostgreSQL acceptance helper now accepts separate application, fixture and observer pools so setup/assertion privileges cannot inflate the tested runtime role. The earlier PR #387 readiness-only probe remains a separate narrower gate.
+
+**Current status:** implementation is under CI validation in PR #391. No full-matrix pass is claimed yet. The candidate grants are acceptance fixtures only and are not production GRANT SQL. If a positive operation fails, narrow diagnosis to the exact query/column/trigger dependency; do not broaden table-level grants or relax negative assertions to force a pass.
+
+**Release boundary unchanged:** staging remains BLOCKED; `/ready` remains fail-closed outside its tested isolated setup; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Passing this test is a runtime-role privilege acceptance gate, not production-readiness approval.
