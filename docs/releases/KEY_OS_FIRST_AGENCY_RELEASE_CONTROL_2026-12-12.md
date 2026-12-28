@@ -949,3 +949,88 @@ This archive is for traceability only. It is not a second Release Control and mu
 | Evidence | Active composition: `server.mjs` SHA `afff8d5f8c428a98d81355433bc9bf180688f7d2`; `first-slice-crm-runtime.mjs` SHA `104b8fe95cbe3d41fe1b614781674e4966131b4f`; migration readiness query: `migration-readiness.mjs` (read-only `SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations`). Candidate relation scan covered 19 active runtime modules, including ingress, auth/session, CRM, catalogue, Buyer Matching and contact-identity repositories. |
 | Authorization boundary | No roles, grants, SQL, migrations or credentials were changed. No database connection or privilege probe was executed. Do not add a blanket grant or speculative runtime-role grant script. The exact credential and final column/table/sequence/function privilege contract remain required before acceptance. |
 | Next action | Complete the column-level and sequence/function query inventory for the active first-slice runtime, then present the narrow grant contract for explicit owner approval and execute positive/negative privilege probes only against an approved disposable PostgreSQL target with the exact runtime credential. Until then, keep `/ready` fail-closed and staging blocked. Preserve the Railway 7844 egress/cost and no-resource/no-billable boundaries. |
+
+### AP-01 §15.7 runtime query/privilege inventory — column and function pass (2026-12-28)
+
+**Status: PARTIAL STATIC INVENTORY / GRANT CONTRACT NOT READY.** This pass advances the active next action from relation/verb discovery to column-level query review. It does not authorize role creation, grants, credentials, database access or migration execution.
+
+**Exact source scope reviewed**
+
+Active server composition and readiness:
+- `server.mjs` — `afff8d5f8c428a98d81355433bc9bf180688f7d2`
+- `first-slice-crm-runtime.mjs` — `104b8fe95cbe3d41fe1b614781674e4966131b4f`
+- `migration-readiness.mjs` — `aec5a1d8b00ac62fad1f3d8d46081986f765a6c6`
+
+Active CRM/auth SQL modules:
+- `crm-repository.mjs` — `f3e7e1d079271ac1a1ab3bca16dd857d3426bb24`
+- `lead-assignment-repository.mjs` — `492b7193807b4f1678bc0f3a5b3f469e99438f8d`
+- `lead-scope-repository.mjs` — `6dd86170be6b8c3a6b84e61c9884d82edfe05a9e`
+- `task-scope-repository.mjs` — `c57806db0b867daf9cd6bde4a643ed537009da6d`
+- `contact-scope-repository.mjs` — `16d95c680c2d41ca9fedbcb68c7ce08dca78d3a3`
+- `manual-lead-repository.mjs` — `863fefc862b0a926919299962454628369f49088`
+- `employee-directory-repository.mjs` — `303e55ab8b61b20105f445311fbae78fc2a9d358`
+- `real-estate-catalog-repository.mjs` — `12da4a34821670ed2babbaedb555c8cdab687a4f`
+- `buyer-matching-repository.mjs` — `f89dc516932243273c206c53c418688fcfb7299f`
+- `contact-identity-review-repository.mjs` — `db52154c04acc508938b77caa585aefc0c903965`
+- `employee-login-credential-reader.mjs` — `f1f4babfd0c1ddc4fffe512fc1a5e59563c8743e`
+- `login-rate-limiter.mjs` — `fcb2120aef9c6cd8a2bcf5c2d384533669337967`
+- `auth-session-store.mjs` — `76e3b556330cd4d8aa7a8cbee612f7525aeb26a9`
+- `employee-first-login-repository.mjs` — `02258251f01d191280934cf51a1282778ca6cae5`
+- `employee-credential-repository.mjs` — `c5f22fd25259bd148ac189d3f577a6f59ec0b4b0`
+
+The runtime composes these repositories over one `DATABASE_URL` pool. The inventory is limited to modules imported by the active first-slice composition and auth/credential composition; source-present but dormant repositories are excluded.
+
+**Column-level operation map (observed SQL, not yet a grant script)**
+
+| Relation | Observed operations and referenced column groups |
+|---|---|
+| `key_users` | SELECT identity/authorization fields (`id, role, active`) and directory fields (`display_name, email`); INSERT `email, display_name, role, active`; UPDATE `active, updated_at`. |
+| `key_user_credentials` | SELECT `user_id, username, username_normalized, password_hash, version, must_change_password, temporary_password_expires_at, activated_at`; INSERT `user_id, username, password_hash, provisioned_by, updated_by, idempotency_key, version, last_request_id`; UPDATE password/activation lifecycle fields including `password_hash, activated_at, password_changed_at, must_change_password, temporary_password_expires_at, updated_by, version, last_request_id`. |
+| `key_user_activation_tokens` | SELECT token identity, purpose, expiry, consumption and revocation state; INSERT token hash, owner, purpose, creator, expiry and request identifiers; UPDATE `revoked_at, revoked_by, consumed_at, consumed_by, last_request_id`. |
+| `key_user_auth_challenges` | SELECT challenge identity, user, purpose, token hash, credential version, expiry, failed-attempt and consumption state; INSERT challenge fields; UPDATE `failed_attempts, consumed_at, last_request_id`. |
+| `key_user_mfa` | SELECT `user_id, state` through the credential reader only. No MFA write path is composed in the current first-slice runtime. |
+| `key_sessions` | INSERT `user_id, token_hash, csrf_token_hash, expires_at, idle_expires_at`; SELECT session/user/CSRF state; UPDATE `last_seen_at, idle_expires_at, revoked_at`. |
+| `key_login_rate_limit_buckets` | INSERT `bucket_hash, window_started_at, attempts, blocked_until, updated_at`; ON CONFLICT DO UPDATE `window_started_at, attempts, blocked_until, updated_at`; SELECT conflict-expression/RETURNING fields including `bucket_hash, window_started_at, attempts, blocked_until`; bounded DELETE selects/returns `bucket_hash`. |
+| `key_leads` | SELECT lead identity, contact, request/source/channel, operational and qualification fields, assignment and lifecycle versions; INSERT manual-ingress fields; UPDATE `status, lifecycle_version, updated_at, responsible_user_id, assignment_version`. |
+| `key_lead_status_commands`, `key_lead_assignment_commands` | SELECT/INSERT idempotency `actor_id, request_id, payload_hash, result`. |
+| `key_lead_assignments`, `key_task_assignments` | INSERT assignment history: lead/task IDs, previous/new assignee, actor, request ID and reason where applicable. |
+| `key_tasks` | SELECT task identity, lead/contact/interaction links, title, assignee/creator, due date, priority, status, timestamps and assignment version; INSERT task fields; UPDATE assignee/status, assignment version and updated timestamp. |
+| `key_interactions` | SELECT interaction/task idempotency projection; INSERT contact/lead/actor, idempotency key, channel/direction, outcome/notes and occurrence timestamp. |
+| `key_audit_events` | SELECT activity/audit projection fields; INSERT actor, event/entity identity, before/after JSON, request ID and occurrence timestamp. No UPDATE/DELETE issued by the active runtime SQL inventory. |
+| `key_contacts` | SELECT contact identity/name/timestamps and merge state; UPDATE merge target, merge timestamp/actor, active merge event and updated timestamp. |
+| `key_contact_identity_roots`, `key_contact_identity_point_values`, `key_contact_points` | SELECT root/contact identity, point kind/value, display-value arrays, primary/order metadata and timestamps. |
+| `key_contact_identity_review_cases` | SELECT review identity, lead/provisional contact, status, summary and timestamps; UPDATE resolution status/actor/time/request/survivor/merge-event fields. |
+| `key_contact_identity_review_candidates` | SELECT candidate contact, review-case link and matched kinds. |
+| `key_contact_merge_events` | SELECT merge/unmerge event identity, actor, source/target, action, request/hash, reversal and review-case links; INSERT merge/unmerge event fields. |
+| `key_catalog_commands` | INSERT/SELECT/UPDATE command idempotency, type, payload hash, entity ID, response snapshot and completion timestamp. |
+| `key_developers`, `key_projects` | SELECT IDs and status for catalogue parent validation; catalogue list/detail queries also read displayed developer/project fields. |
+| `key_properties` | SELECT matching/catalogue fields including project link, unit/building/section, rooms/area/floors, price/currency/finishing/layout, external availability/source/check time and update timestamp; catalogue create/update paths use dynamically assembled INSERT/UPDATE statements. |
+| `key_property_history` | INSERT property/actor/event identity and before/after JSON. |
+| `key_buyer_requirements` | SELECT/UPDATE requirement rows and their matching criteria/metadata. Some paths use `SELECT *`; the precise column set therefore remains schema-dependent until the query is narrowed or every current table column is reviewed. |
+| `key_buyer_shortlist_items` | SELECT/INSERT/UPDATE shortlist identity, requirement/property links, status, position, note, creator/updater and timestamps. Some paths use `SELECT *`, `RETURNING *` and a dynamically assembled UPDATE; exact per-column grants are not yet derivable safely. |
+| `key_calendar_events`, `key_calendar_event_properties` | Conditional SELECT-only held-showing/property evidence lookup. The code first checks `to_regclass('key_calendar_event_properties')`; these tables are not written by this active runtime path. |
+| `public.key_schema_migrations` | Readiness-only SELECT of `version, filename, checksum_sha256`; this is the explicit missing runtime privilege identified in PR #374/AP-01. |
+
+**PostgreSQL column-privilege interpretation**
+
+Column-level SELECT is also required for columns read in WHERE/JOIN predicates, ON CONFLICT expressions and RETURNING clauses; INSERT/UPDATE privileges alone do not satisfy those reads. In particular, the rate-limit upsert reads existing bucket state and returns `blocked_until`. Queries using `SELECT *` or `RETURNING *` cannot be safely represented by a narrow selected-column grant without first resolving the wildcard.
+
+**Sequence and function findings**
+
+- No explicit `nextval`, `currval`, `setval` or `lastval` call was found in the reviewed active SQL modules. This does **not** establish that no implicit sequence privilege is needed: table defaults and migration DDL still need to be inspected relation-by-relation.
+- No application-defined `CREATE FUNCTION`/`CREATE PROCEDURE` or explicit application-schema function invocation was found in this active module scan.
+- Observed SQL function calls are PostgreSQL built-ins/catalog functions, including `pg_advisory_xact_lock`, `hashtextextended`, `gen_random_uuid`, `now`, `make_interval`, `transaction_timestamp`, `date_trunc`, `json_agg`, `json_build_object`, `jsonb_build_object`, `array_agg`, `cardinality`, `regexp_replace`, `btrim`, `nullif`, `coalesce`, `replace`, `lower`, `to_regclass` and `count`. Effective EXECUTE privileges and function schema/ownership still require verification against the actual PostgreSQL 16 target; do not assume from function names alone.
+- Trigger functions, defaults, generated columns, foreign-key cascades and migration-owned objects are not fully represented by repository query text. They remain part of the schema-level privilege/dependency review.
+
+**Blocking incompleteness before a narrow grant contract can be presented**
+
+1. Resolve every `SELECT *`/`RETURNING *` and dynamically assembled SQL branch in Buyer Matching and catalogue repositories to an explicit column inventory, or deliberately retain table-level SELECT for those exact relations with a documented reason.
+2. Trace all dynamic cursor/filter/projection branches and every SQL call in the active runtime; record columns used in SELECT lists, joins, predicates, ordering, INSERT/UPDATE targets, RETURNING clauses and conflict-update expressions.
+3. Inspect active manifest migrations 001–028 for serial/identity/default expressions, sequence ownership, extension/function schemas, trigger functions, generated columns, foreign-key cascades and default privileges. Distinguish implicit default/trigger behavior from direct runtime function calls.
+4. Verify the active runtime's complete module import graph and all query-bearing helper modules, including auth-session, credential provisioning/deactivation and any repository called indirectly. Reconcile this against the exact runtime composition SHA above.
+5. Derive separate positive and negative probes for the runtime login role and migration role. Runtime must not inherit schema-owner rights; no CREATE/ALTER/DROP, role escalation, trigger disabling, protected-history UPDATE/DELETE/TRUNCATE or unrelated-schema access. Positive probes must cover every required read/write and sequence/function dependency.
+
+**Disposition:** the table/verb inventory is refined and a first column-level map is recorded. It is not complete enough to author GRANT/REVOKE SQL. AP-01 §15.7 remains **MISSING / NOT ACCEPTED**; the exact runtime credential and a disposable PostgreSQL 16 target are not available/approved in this pass. Keep readiness fail-closed, staging blocked, and the Railway 7844 no-resource/no-billable boundary unchanged.
+
+**Next action:** close items 1–4 above from static source and manifest evidence, then produce a reviewable least-privilege contract for owner approval. Do not execute grants or privilege probes until the target is an approved disposable PostgreSQL 16 instance and the exact runtime credential is supplied through the approved secret path.
+
