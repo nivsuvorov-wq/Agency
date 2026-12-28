@@ -233,7 +233,7 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 
 ## 5. База данных и миграции
 
-Канонический список Event Core находится в `server/sql/migrations.manifest.json`: 001–028. Важные последние миграции:
+Канонический список Event Core находится в `server/sql/migrations.manifest.json`: 001–029. Важные последние миграции:
 - 021 — durable background job queue;
 - 022 — buyer purchase request discriminator;
 - 023 — developer/project/property catalogue;
@@ -241,7 +241,8 @@ Root `apps/cfo-cockpit/` и `src/finance/` содержат отдельный U
 - 025 — Buyer Matching v2 metadata (`property_type_explicit`, `criterion_importance`);
 - 026 — lead lifecycle versioning;
 - 027 — employee temporary password and first-login challenge lifecycle;
-- 028 — versioned contact points, manager-only identity review, alias merge/unmerge history and canonical contact identity projections.
+- 028 — versioned contact points, manager-only identity review, alias merge/unmerge history and canonical contact identity projections;
+- 029 — explicit `system.bootstrap` audit attribution for the one-time first-admin bootstrap; ordinary employee events remain employee-attributed.
 
 `migration-runner.mjs`:
 - требует отдельный `DATABASE_MIGRATION_URL`, не использует fallback на runtime `DATABASE_URL`;
