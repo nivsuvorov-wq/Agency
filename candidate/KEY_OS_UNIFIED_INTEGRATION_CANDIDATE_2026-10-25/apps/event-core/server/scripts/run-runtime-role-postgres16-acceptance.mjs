@@ -274,7 +274,7 @@ async function contactIdentityRuntime(owner,pool) {
   const target=(await owner.query('INSERT INTO key_contacts(name,phone,email) VALUES(\'Runtime Target\',\'+7 900 000-22-22\',$1) RETURNING id',['target-'+manager+'@example.test'])).rows[0].id;
   const lead=randomUUID();
   await owner.query('INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at) VALUES($1,$2,\'runtime-identity\',$3,now())',[lead,source,randomUUID()]);
-  const review=(await owner.query('INSERT INTO key_contact_identity_review_cases(lead_id,provisional_contact_id,match_summary) VALUES($1,$2,$3::jsonb) RETURNING id',[lead,source,JSON.stringify({reason:'synthetic acceptance'})])).rows[0].id;
+  const review=(await owner.query('INSERT INTO key_contact_identity_review_cases(lead_id,provisional_contact_id,match_summary) VALUES($1,$2,$3::jsonb) RETURNING id',[lead,source,JSON.stringify({phoneMatches:1,emailMatches:0,candidateCount:1})])).rows[0].id;
   await owner.query('INSERT INTO key_contact_identity_review_candidates(review_case_id,candidate_contact_id,matched_kinds) VALUES($1,$2,ARRAY[\'name\']::text[])',[review,target]);
   const repo=createContactIdentityReviewRepository(pool);
   const principal={userId:manager,role:'manager',active:true,authMethod:'server-session',sessionIdHash:'a'.repeat(64)};
