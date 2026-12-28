@@ -408,3 +408,42 @@ test('actual HTTP server dispatches bounded JSON admin employee deactivation by 
   assert.equal(oversized.status, 413);
   assert.equal(received.length, 1);
 });
+
+
+test('actual HTTP server dispatches bounded JSON admin employee deactivation by employee UUID', async (t) => {
+  const received = [];
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    employeeDeactivationHandler: async request => {
+      received.push(request);
+      return { status: 200, body: { ok: true }, headers: { 'cache-control': 'no-store' } };
+    },
+    employeeDeactivationMaxBodyBytes: 128
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const employeeId = '123e4567-e89b-42d3-a456-426614174000';
+  const path = '/api/auth/employees/' + employeeId + '/deactivate';
+  const response = await fetch(base + path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(received[0].body, {});
+  assert.equal(received[0].url, path);
+  assert.equal(received[0].method, 'POST');
+  const wrongMethod = await fetch(base + path, { method: 'GET' });
+  assert.equal(wrongMethod.status, 405);
+  const oversized = await fetch(base + path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ value: 'x'.repeat(200) })
+  });
+  assert.equal(oversized.status, 413);
+  assert.equal(received.length, 1);
+});
