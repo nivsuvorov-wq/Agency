@@ -82,10 +82,11 @@ Report separate recovery timestamps for PostgreSQL, object/files and audit state
 
 The following are design targets, not existing automated schedules or approved operational commitments:
 
-- Daily: automated backup, WAL archive, replication lag, storage capacity and alert delivery checks.
-- Monthly: restore database and selected files in isolation; verify checksums and application relationships.
-- Quarterly: full synthetic-data failover rehearsal including fencing, DNS, login, CRM, Finance, audit and files.
-- After material infrastructure changes: repeat affected tests.
+- Daily (only after the corresponding infrastructure is provisioned and approved): automated PostgreSQL backup/WAL archive, replication lag, storage capacity and alert-delivery checks. These are proposed checks, not currently configured schedules.
+- Monthly (only after an independent backup target and isolated recovery environment exist): restore the accepted first-slice PostgreSQL business and audit state; verify schema/data integrity, login/session restoration, CRM read/write, authorization and audit-write evidence. Include files only if a file/object domain is later implemented and separately accepted.
+- Quarterly (only after a provider-specific topology, independent recovery domain and executable runbook are approved): synthetic failover/fencing rehearsal for the accepted first-slice authentication and CRM scope, including DNS/ingress only where the selected topology requires it. Finance, deal/contract, showing/feedback, calendar, documents/files and external integrations are excluded until separately implemented and accepted.
+- After material infrastructure or security-boundary changes: repeat the affected checks after the corresponding environment and procedure are approved.
+- No schedule above is configured or authorized by this draft; do not create resources, backups, alerts, tunnels or recovery jobs to implement it without the required separate owner approval.
 
 ## 7. Mandatory evidence per exercise
 
