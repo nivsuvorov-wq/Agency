@@ -6,6 +6,17 @@ import pg from 'pg';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { runMigrations } from '../src/migration-runner.mjs';
 
+
+async function expectPermissionDenied(client, label, sql) {
+  try {
+    await client.query(sql);
+  } catch (error) {
+    if (error.code === '42501') return;
+    throw new Error(`${label}: expected PostgreSQL permission_denied (42501), received ${error.code || error.message}.`);
+  }
+  throw new Error(`${label}: operation unexpectedly succeeded.`);
+}
+
 function sameTarget(leftValue, rightValue) {
   const left = new URL(leftValue);
   const right = new URL(rightValue);
@@ -34,6 +45,7 @@ try {
     throw new Error('KEY_OS_MIGRATION_CONFIRM_DATABASE must be exactly keyos_test.');
   }
   if (!process.env.KEY_OS_MIGRATION_ROLE) throw new Error('KEY_OS_MIGRATION_ROLE must name the dedicated migration role.');
+  if (process.env.KEY_OS_RUNTIME_ROLE !== 'keyos_runtime_acceptance') throw new Error('KEY_OS_RUNTIME_ROLE must be the isolated keyos_runtime_acceptance role.');
 } catch (error) {
   console.error(`REFUSED: ${error.message}`);
   process.exit(2);
@@ -79,6 +91,7 @@ try {
   const runtimeRole = runtimeIdentity.rows[0];
   if (!runtimeRole || runtimeRole.database_name !== 'keyos_test' ||
       runtimeRole.role_name !== decodeURIComponent(new URL(runtimeUrl).username) ||
+      runtimeRole.role_name !== process.env.KEY_OS_RUNTIME_ROLE ||
       runtimeRole.role_name === process.env.KEY_OS_MIGRATION_ROLE ||
       runtimeRole.is_superuser || runtimeRole.can_create_database || runtimeRole.can_create_roles ||
       runtimeRole.can_create_in_database || runtimeRole.can_create_public) {
@@ -155,6 +168,14 @@ try {
   if (second.applied.length !== 0 || second.alreadyApplied !== finalVersion) {
     throw new Error('Idempotent second-run expectation failed.');
   }
+
+  // This is a deliberately narrow, test-only runtime grant. It proves the
+  // exact read needed by GET /ready without granting application-table access.
+  // The grant is applied by the disposable CI superuser, never by migrations.
+  await guardClient.query('GRANT USAGE ON SCHEMA public TO keyos_runtime_acceptance');
+  await guardClient.query(
+    'GRANT SELECT (version, filename, checksum_sha256) ON TABLE public.key_schema_migrations TO keyos_runtime_acceptance'
+  );
 
   // Exercise refusal paths against the real PostgreSQL ledger, then restore
   // the exact original state before continuing the acceptance run.
@@ -233,6 +254,59 @@ try {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
 
+  const runtimePrivileges = await runtimeClient.query(`
+    SELECT current_user AS role_name,
+           NOT r.rolsuper AS not_superuser,
+           NOT r.rolcreatedb AS no_createdb,
+           NOT r.rolcreaterole AS no_createrole,
+           NOT has_database_privilege(current_user, current_database(), 'CREATE') AS no_database_create,
+           has_schema_privilege(current_user, 'public', 'USAGE') AS public_usage,
+           NOT has_schema_privilege(current_user, 'public', 'CREATE') AS no_public_create,
+           NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid) AS no_role_memberships,
+           NOT EXISTS (
+             SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+             WHERE n.nspname='public' AND c.relowner=r.oid
+           ) AS owns_no_public_relations,
+           (SELECT n.nspowner <> r.oid FROM pg_namespace n WHERE n.nspname='public') AS does_not_own_public_schema,
+           (SELECT d.datdba <> r.oid FROM pg_database d WHERE d.datname=current_database()) AS does_not_own_database,
+           has_column_privilege('public.key_schema_migrations', 'version', 'SELECT') AS ledger_version_select,
+           has_column_privilege('public.key_schema_migrations', 'filename', 'SELECT') AS ledger_filename_select,
+           has_column_privilege('public.key_schema_migrations', 'checksum_sha256', 'SELECT') AS ledger_checksum_select,
+           NOT has_column_privilege('public.key_schema_migrations', 'applied_at', 'SELECT') AS no_ledger_applied_at_select,
+           NOT has_table_privilege('public.key_users', 'SELECT') AS no_user_table_select,
+           NOT has_table_privilege('public.key_audit_events', 'UPDATE') AS no_audit_update,
+           NOT has_table_privilege('public.key_audit_events', 'TRUNCATE') AS no_audit_truncate,
+           NOT has_sequence_privilege('public.key_audit_events_id_seq', 'USAGE') AS no_audit_sequence_usage,
+           NOT has_sequence_privilege('public.key_audit_events_id_seq', 'UPDATE') AS no_audit_sequence_update
+    FROM pg_roles r WHERE r.rolname = current_user
+  `);
+  const privilegeSnapshot = runtimePrivileges.rows[0];
+  if (!privilegeSnapshot || Object.entries(privilegeSnapshot).some(([key, value]) => key !== 'role_name' && value !== true)) {
+    throw new Error(`Runtime role least-privilege snapshot failed: ${JSON.stringify(privilegeSnapshot)}`);
+  }
+  const runtimeLedger = await runtimeClient.query(
+    'SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations ORDER BY version'
+  );
+  if (runtimeLedger.rows.length !== finalVersion) throw new Error('Runtime role could not read the complete readiness migration ledger.');
+
+  await expectPermissionDenied(runtimeClient, 'read ungranted ledger metadata',
+    'SELECT applied_at FROM public.key_schema_migrations LIMIT 1');
+  await expectPermissionDenied(runtimeClient, 'read employee table',
+    'SELECT * FROM public.key_users LIMIT 0');
+  await expectPermissionDenied(runtimeClient, 'create public table',
+    'CREATE TABLE public.keyos_runtime_privilege_probe (id integer)');
+  await expectPermissionDenied(runtimeClient, 'update append-only audit',
+    'UPDATE public.key_audit_events SET event_type = event_type WHERE false');
+  await expectPermissionDenied(runtimeClient, 'delete property history',
+    'DELETE FROM public.key_property_history WHERE false');
+  await expectPermissionDenied(runtimeClient, 'truncate audit',
+    'TRUNCATE TABLE public.key_audit_events');
+  await expectPermissionDenied(runtimeClient, 'mutate audit sequence',
+    "SELECT setval('public.key_audit_events_id_seq', 1, false)");
+  await expectPermissionDenied(runtimeClient, 'assume migration role',
+    'SET ROLE keyos_migrator_acceptance');
+
+
   console.log(JSON.stringify({
     status: 'PASS',
     database: 'keyos_test',
@@ -242,7 +316,11 @@ try {
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
     ledgerRows: ledger.rows.length,
-    readiness
+    readiness,
+    runtimeRole: process.env.KEY_OS_RUNTIME_ROLE,
+    runtimeLedgerRows: runtimeLedger.rows.length,
+    runtimePrivileges: privilegeSnapshot,
+    negativePrivilegeProbes: 8
   }, null, 2));
 } catch (error) {
   console.error(`FAIL: ${error.message}`);
