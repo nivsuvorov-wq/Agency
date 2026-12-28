@@ -96,7 +96,7 @@
 .crm-view-switch button,.crm-catalog-tabs button{border:1px solid var(--border,#e5e8ef);background:#fff;border-radius:8px;padding:9px 13px;color:var(--text,#263044);cursor:pointer}
 .crm-view-switch button.active,.crm-catalog-tabs button.active{background:#edf2ff;border-color:#aabdf5;color:#263f88;font-weight:650}
 .crm-catalog-layout{display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);gap:16px;align-items:start}
-.crm-catalog-toolbar{display:grid;grid-template-columns:minmax(120px,1fr) minmax(130px,.7fr) auto;gap:8px;margin:12px 0}
+.crm-catalog-toolbar{display:grid;grid-template-columns:minmax(120px,1fr) repeat(2,minmax(130px,.7fr)) auto;gap:8px;margin:12px 0}.crm-catalog-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #edf0f5}.crm-catalog-pagination button:disabled{opacity:.45;cursor:not-allowed}
 .crm-catalog-toolbar input,.crm-catalog-toolbar select,.crm-catalog-field input,.crm-catalog-field select,.crm-catalog-field textarea{width:100%;min-width:0;border:1px solid var(--border,#e5e8ef);border-radius:7px;padding:9px;background:#fff;color:var(--text,#263044);font:inherit}
 .crm-catalog-row{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border:0;border-bottom:1px solid #edf0f5;background:#fff;text-align:left;cursor:pointer}
 .crm-catalog-row.selected{background:#f1f5ff}
