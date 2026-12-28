@@ -11,7 +11,7 @@
 4. Implement the smallest complete vertical slice through the mounted UI → BFF → Event Core → repository/database path.
 5. Reuse a suitable active branch/PR. Create one only after checking current main, overlapping PRs and recent merges.
 6. Verify by change impact; diagnose failures against exact-SHA baselines; wait for relevant checks.
-7. Review the complete diff and security/privacy/data-integrity impact. Merge only under Release Control criteria.
+7. Review the complete diff and security/privacy/data-integrity impact. Obtain independent review for high-risk changes when a real reviewer is available. Merge only under Release Control criteria.
 8. Update the existing Release Control with exact evidence and continue to its next action.
 
 ## Parallelism
@@ -38,7 +38,7 @@ Prefer 2–3 genuinely independent workstreams when the task naturally decompose
 
 ## CI diagnosis
 
-Start with run/job/step summaries. Extract only failing test identities, source location, assertion/error, relevant stack and runtime. Compare with the latest valid baseline for the same workflow, job and runtime. Classify as new, pre-existing, resolved, infrastructure/transient or unclassified. Read full logs only to resolve a specific unanswered question; reuse completed diagnostics for the same run/SHA.
+Select checks from a change-impact map derived from package, import, API, schema and test ownership. Reuse existing caches and deterministic sharding only where they reduce measured feedback time; do not add duplicate CI tooling. Start diagnosis with run/job/step summaries. Extract only failing test identities, source location, assertion/error, relevant stack and runtime. Compare with the latest valid baseline for the same workflow, job and runtime. Classify as new, pre-existing, resolved, infrastructure/transient or unclassified. Read full logs only to resolve a specific unanswered question; reuse completed diagnostics for the same run/SHA. After two unsuccessful diagnostic iterations, stop speculative edits and establish root cause.
 
 ## Skills, donors and tools
 
