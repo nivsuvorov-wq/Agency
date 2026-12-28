@@ -822,9 +822,13 @@ function renderRealEstateCatalogWorkspace(){
 function catalogFormPayload(form,update=false){
   const payload=Object.fromEntries(new FormData(form).entries());
   payload.requestId=crypto.randomUUID();
-  for(const key of ['rooms','areaSqm','floor','floorsTotal'])payload[key]=payload[key]===''?null:Number(payload[key]);
+  for(const key of ['rooms','areaSqm','floor','floorsTotal']){
+    if(Object.hasOwn(payload,key))payload[key]=payload[key]===''?null:Number(payload[key]);
+  }
   if(payload.price==='')payload.price=null;
-  for(const key of ['availabilityCheckedAt','priceCheckedAt'])payload[key]=payload[key]?new Date(payload[key]).toISOString():null;
+  for(const key of ['availabilityCheckedAt','priceCheckedAt']){
+    if(Object.hasOwn(payload,key))payload[key]=payload[key]?new Date(payload[key]).toISOString():null;
+  }
   if(update)payload.expectedVersion=Number(form.dataset.version);
   return payload;
 }

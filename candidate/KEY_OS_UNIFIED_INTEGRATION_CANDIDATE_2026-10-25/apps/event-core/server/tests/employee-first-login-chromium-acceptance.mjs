@@ -605,27 +605,124 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   assert.equal(audit.rows[2].reason, reopenReason);
   console.log('PASS: Chromium lead lifecycle → agent starts work, close blocked by open task, close after completion, manager reopens with reason and versioned audit');
 }
-async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, contactId }) {
+async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
-  const developerId = randomUUID();
-  const projectId = randomUUID();
-  const propertyId = randomUUID();
-  await client.query(
-    `INSERT INTO key_developers(id,name,created_by,updated_by)
-     VALUES($1,$2,$3,$3)`,
-    [developerId, 'Buyer Matching Chromium Developer ' + suffix, employeeId]
-  );
-  await client.query(
-    `INSERT INTO key_projects(id,developer_id,name,city,created_by,updated_by)
-     VALUES($1,$2,$3,'Воронеж',$4,$4)`,
-    [projectId, developerId, 'Buyer Matching Chromium Project ' + suffix, employeeId]
-  );
-  await client.query(
-    `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,price_checked_at,created_by,updated_by)
-     VALUES($1,$2,$3,2,65,6500000,'RUB','available','developer','Buyer Matching Chromium fixture',now(),now(),$4,$4)`,
-    [propertyId, projectId, 'BROWSER-MATCH-' + suffix, employeeId]
-  );
+  const developerName = 'Chromium manager-created developer ' + suffix;
+  const projectName = 'Chromium manager-created project ' + suffix;
+  const unitNumber = 'BROWSER-MATCH-' + suffix;
+  const sourceLabel = 'Chromium manager-created catalog source';
+  const checkedAt = new Date(Date.now() - 60_000).toISOString().slice(0, 16);
 
+  await page.locator('[data-crm-view="catalog"]').click();
+  let form = page.locator('form[data-catalog-create="developers"]');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  // The catalog view renders its form before the initial list request settles.
+  // Wait for the loading render to finish so its final re-render cannot discard the filled draft.
+  await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
+  form = page.locator('form[data-catalog-create="developers"]');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  await form.locator('input[name="name"]').fill(developerName);
+  const observedCatalogRequests = [];
+  const observedPageErrors = [];
+  const onCatalogRequest = request => {
+    if (request.method() === 'POST') observedCatalogRequests.push({ url: request.url(), method: request.method(), postData: request.postData() });
+  };
+  const onPageError = error => observedPageErrors.push(error.message);
+  page.on('request', onCatalogRequest);
+  page.on('pageerror', onPageError);
+  let responsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/catalog/developers' &&
+    response.request().method() === 'POST', { timeout: 10000 }
+  ).catch(error => {
+    throw new Error(error.message + '; observed POST requests=' + JSON.stringify(observedCatalogRequests) + '; page errors=' + JSON.stringify(observedPageErrors));
+  });
+  await form.locator('button[type="submit"]').click();
+  let response = await responsePromise;
+  page.off('request', onCatalogRequest);
+  page.off('pageerror', onPageError);
+  const responseBody = await response.text();
+  assert.ok(response.status() >= 200 && response.status() < 300,
+    'manager must create a developer through the catalog UI; HTTP ' + response.status() + '; response=' + responseBody.slice(0, 2000));
+
+  const developer = await client.query(
+    'SELECT id,created_by,status FROM key_developers WHERE name=$1',
+    [developerName]
+  );
+  assert.equal(developer.rowCount, 1, 'manager-created developer must persist');
+  assert.equal(developer.rows[0].created_by, managerId);
+  assert.equal(developer.rows[0].status, 'active');
+  const developerId = developer.rows[0].id;
+
+  await page.locator('[data-catalog-kind="projects"]').click();
+  await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
+  form = page.locator('form[data-catalog-create="projects"]');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  await form.locator('select[name="developerId"]').selectOption(developerId);
+  await form.locator('input[name="name"]').fill(projectName);
+  await form.locator('input[name="city"]').fill('Воронеж');
+  responsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/catalog/projects' &&
+    response.request().method() === 'POST'
+  );
+  await form.locator('button[type="submit"]').click();
+  response = await responsePromise;
+  assert.ok(response.status() >= 200 && response.status() < 300, 'manager must create a project through the catalog UI');
+
+  const project = await client.query(
+    'SELECT id,developer_id,city,created_by,status FROM key_projects WHERE name=$1',
+    [projectName]
+  );
+  assert.equal(project.rowCount, 1, 'manager-created project must persist');
+  assert.equal(project.rows[0].developer_id, developerId);
+  assert.equal(project.rows[0].city, 'Воронеж');
+  assert.equal(project.rows[0].created_by, managerId);
+  assert.equal(project.rows[0].status, 'active');
+  const projectId = project.rows[0].id;
+
+  await page.locator('[data-catalog-kind="properties"]').click();
+  await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
+  form = page.locator('form[data-catalog-create="properties"]');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  await form.locator('select[name="projectId"]').selectOption(projectId);
+  await form.locator('input[name="unitNumber"]').fill(unitNumber);
+  await form.locator('input[name="rooms"]').fill('2');
+  await form.locator('input[name="areaSqm"]').fill('65');
+  await form.locator('input[name="price"]').fill('6500000');
+  await form.locator('input[name="currency"]').fill('RUB');
+  await form.locator('select[name="externalAvailability"]').selectOption('available');
+  await form.locator('select[name="sourceKind"]').selectOption('developer');
+  await form.locator('input[name="sourceLabel"]').fill(sourceLabel);
+  await form.locator('input[name="availabilityCheckedAt"]').fill(checkedAt);
+  await form.locator('input[name="priceCheckedAt"]').fill(checkedAt);
+  responsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/catalog/properties' &&
+    response.request().method() === 'POST'
+  );
+  await form.locator('button[type="submit"]').click();
+  response = await responsePromise;
+  assert.ok(response.status() >= 200 && response.status() < 300, 'manager must create a property through the catalog UI');
+
+  const property = await client.query(
+    `SELECT id,project_id,rooms,area_sqm,price::text AS price,external_availability,source_label,
+            availability_checked_at,price_checked_at,created_by
+       FROM key_properties WHERE unit_number=$1`,
+    [unitNumber]
+  );
+  assert.equal(property.rowCount, 1, 'manager-created property must persist');
+  assert.equal(property.rows[0].project_id, projectId);
+  assert.equal(Number(property.rows[0].rooms), 2);
+  assert.equal(Number(property.rows[0].area_sqm), 65);
+  assert.equal(Number(property.rows[0].price), 6500000);
+  assert.equal(property.rows[0].external_availability, 'available');
+  assert.equal(property.rows[0].source_label, 'Chromium manager-created catalog source');
+  assert.ok(property.rows[0].availability_checked_at);
+  assert.ok(property.rows[0].price_checked_at);
+  assert.equal(property.rows[0].created_by, managerId);
+  console.log('PASS: Chromium manager creates developer → project → property through catalog UI; persisted ownership and external-availability evidence verified');
+  return { developerId, projectId, propertyId: property.rows[0].id, projectName, sourceLabel };
+}
+
+async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, contactId, propertyId, projectName, sourceLabel }) {
   await page.locator('[data-crm-refresh]:not([disabled])').waitFor({ state: 'visible', timeout: 20000 });
   await page.locator('[data-crm-refresh]').click();
   const leadRow = page.locator('[data-crm-open="' + leadId + '"]');
@@ -665,8 +762,10 @@ async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, co
   const addButton = page.locator('[data-bm-add="' + propertyId + '"]');
   await addButton.waitFor({ state: 'visible', timeout: 20000 });
   const suggestionText = await page.locator('.crm-bm-suggestion').first().innerText();
-  assert.match(suggestionText, /Buyer Matching Chromium fixture/);
+  assert.ok(suggestionText.includes(projectName), 'suggestion must identify the manager-created project');
+  assert.ok(suggestionText.includes(sourceLabel), 'suggestion must display the property source label');
   assert.match(suggestionText, /доступен по последней проверке/);
+  assert.match(suggestionText, /проверено:/);
   assert.match(suggestionText, /Это наблюдение, не бронь/);
   assert.match(suggestionText, /BROWSER-MATCH-/);
 
@@ -685,7 +784,7 @@ async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, co
   assert.equal(persisted.rows[0].position, 0);
   assert.equal(persisted.rows[0].external_availability, 'available');
   assert.ok(persisted.rows[0].availability_checked_at);
-  assert.equal(persisted.rows[0].source_label, 'Buyer Matching Chromium fixture');
+  assert.equal(persisted.rows[0].source_label, sourceLabel);
   console.log('PASS: Chromium agent buyer requirements → explainable external-availability suggestion → persisted shortlist');
 }
 
@@ -976,7 +1075,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     const initialAssignment = await assertManagerInitialAssignmentBrowser(
       client, managerPage, employeePage, handoffAgentPage, managerId, employeeId
     );
-    await assertBuyerMatchingBrowser(client, employeePage, employeeId, initialAssignment);
+    const catalogRecords = await assertManagerCatalogCreateBrowser(client, managerPage, managerId);
+    await assertBuyerMatchingBrowser(client, employeePage, employeeId, { ...initialAssignment, ...catalogRecords });
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
