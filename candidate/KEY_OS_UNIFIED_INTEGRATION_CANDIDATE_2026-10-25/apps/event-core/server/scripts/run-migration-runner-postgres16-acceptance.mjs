@@ -32,9 +32,9 @@ const runtimeUrl = process.env.DATABASE_URL;
 const allowDestructiveTests = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS;
 
 try {
-  // The key_os_test account is used only for the existing disposable-target
-  // guard. Schema changes are made by the separately verified least-privilege
-  // migration role through runMigrations().
+  // The keyos_test account verifies the disposable target and applies only the
+  // explicit test-only readiness grant. Schema changes are made by the separate
+  // migration role through runMigrations(); the runtime role is never elevated.
   validatePostgresTestTarget({ connectionString: testUrl, allowDestructiveTests });
   if (!migrationUrl || !runtimeUrl) throw new Error('DATABASE_MIGRATION_URL and DATABASE_URL are both required.');
   if (!sameTarget(testUrl, migrationUrl) || !sameTarget(testUrl, runtimeUrl)) {
