@@ -42,7 +42,7 @@
 - [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) — единственная человекочитаемая карта текущего source/wiring state.
 - [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — машинное зеркало Catalog, не отдельный источник решений.
 
-Пофайловая классификация main snapshot в [Repository Cleanup Inventory §12](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) охватывает 92 документа `docs/architecture/`: 6 canonical decisions/maps, 31 architecture reference to verify against Catalog, 34 design proposals that are not authority, 20 historical references and 1 historical snapshot. Текущая candidate-ветка содержит 93-й документ — [Contact Identity MVP Policy](architecture/KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md); это PROPOSED CANDIDATE POLICY / NOT OWNER-APPROVED, не каноническое решение. Все 22 candidate-only добавления к main snapshot отдельно перечислены и классифицированы в [Repository Cleanup Inventory §12A](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md). Не продвигать reference или draft в canonical без явного решения владельца и обновления inventory.
+Пофайловая классификация в Repository Cleanup Inventory — датированный snapshot, а не live-счётчик. Проверяй текущую ветку и точные ссылки перед использованием количества или статуса файлов. Draft/reference не становятся canonical без owner approval.
 
 ## Инженерный процесс
 
@@ -58,21 +58,16 @@
 - [Authorization negative-test inventory](security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md) — существующие положительные/отрицательные проверки; тесты без запуска не считаются пройденными.
 - [Local Admin ↔ Event Core route contract matrix](audits/KEY_OS_LOCAL_ADMIN_EVENT_CORE_ROUTE_CONTRACT_MATRIX_2026-12-13.md) — specialist static route snapshot; current PR dispositions and implementation status are governed by Release Control.
 - [AP-01 migration registry proposal](audits/KEY_OS_AP01_MIGRATION_REGISTRY_PROPOSAL_2026-12-13.md) — provenance; актуальную последовательность и deferred status сверять с Release Control и PR #204.
-- [Migration runner contract](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — safety contract; active manifest 001–025; PostgreSQL acceptance harness in main has stale 001–023 assertions and must not be run/cited as acceptance until separately reconciled.
+- [Migration runner contract](audits/KEY_OS_EVENT_CORE_MIGRATION_RUNNER_2026-12-14.md) — safety reference; active migration manifest and acceptance harness status must be refreshed from Release Control and current source before use.
 - [Calendar migration static review](audits/CALENDAR_MIGRATION_STATIC_REVIEW_2026-12-14.md) — статические находки по calendar migration candidate.
 - [Contact Identity MVP Policy](architecture/KEY_OS_CONTACT_IDENTITY_MVP_POLICY_2026-12-26.md) — candidate-branch proposal, NOT OWNER-APPROVED; only Issue #33 invariants are approved. Do not treat normalization, review or merge/unmerge details as canonical policy.
 
-## Current PR supporting evidence
+## PR and audit evidence
 
-- [Gate A acceptance matrix](audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md) — prepared checks only; execution requires explicit Release Control authorization.
-
-- [PR #213 — AP-01 consolidated candidate](https://github.com/nivsuvorov-wq/Agency/pull/213) — OPEN/DRAFT, deferred migrations, diverged from current main with a stale base; mergeability is not asserted.
-- [PR #215 — agent-scoped interaction history](https://github.com/nivsuvorov-wq/Agency/pull/215) — OPEN/DRAFT, API/BFF/UI candidate, not integrated.
-- [PR #216 — manager reassignment UI](https://github.com/nivsuvorov-wq/Agency/pull/216) — OPEN/DRAFT, full Local Admin suite and browser acceptance unresolved.
-
-All three PRs are candidates, not accepted main functionality. Current status and integration order are controlled only by Release Control.
-
+- [Gate A acceptance matrix](audits/KEY_OS_GATE_A_ACCEPTANCE_MATRIX_2026-12-14.md) — prepared checks only; execution requires Release Control authorization.
 - [End-to-end architecture audit](audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md) — supporting architecture evidence; subordinate to Release Control.
+
+PR/branch snapshots in older documents are historical. Use live GitHub state and Release Control for current dispositions; this index does not maintain a second PR tracker.
 
 ## Repository stabilization evidence
 
@@ -111,10 +106,12 @@ The Source Manifest is a dated machine-readable snapshot, not a live repository 
 
 ## Engineering transformation and reusable capabilities
 
+The donor/skills materials below are reference-only. No repository-local `SKILL.md` pack is active; external skills were researched, not installed or activated in this ChatGPT runtime. Do not load these documents during routine implementation.
+
 - [Donor Evaluation Register](development/KEY_OS_DONOR_EVALUATION_REGISTER.md) — candidate provenance, license/security due diligence, scoring and adoption decisions.
 - [Skills Governance](development/KEY_OS_SKILLS_GOVERNANCE.md) — safe discovery and validation of skills.sh and other external agent skills.
 - [Recursive Engineering Playbook](development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md) — bounded experiments for improving engineering throughput without weakening quality.
-- [Donor & Skills Execution Plan](development/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md) — active sequence for NextCRM/Atomic CRM source reviews, skills evaluation and bounded pilots.
+- [Donor & Skills Execution Plan](development/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md) — frozen historical research/pilot ledger; not an active sequence or backlog. Use only if a current Release Control item cites specific evidence.
 - [Manager Task Workload Pilot](development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md) — completed third first-agency pilot specification; subordinate to Release Control.
 - [Lead Status Transition Skills & Donor Research](development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md) — source-backed next-gap research; operational status transitions remain owner-decision gated.
 - [Contact Identity Skills & Donor Research](development/KEY_OS_CONTACT_IDENTITY_SKILLS_DONOR_RESEARCH_2026-12-26.md) — problem-specific skill and source-level donor comparison for contact identity preflight and migration safety; subordinate to Release Control.
