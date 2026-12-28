@@ -46,7 +46,7 @@ test('catalogue page reads rows and total in one repeatable-read snapshot', asyn
     async query(sql, values) {
       calls.push({ sql, values });
       if (sql === 'COMMIT' || sql.startsWith('BEGIN') || sql === 'ROLLBACK') return { rows: [] };
-      return sql.includes('COUNT(*)')
+      return sql.includes('COUNT(id)')
         ? { rows: [{ total: 17 }] }
         : { rows: [{ id: 'property-1' }] };
     },
@@ -80,7 +80,7 @@ test('catalog list and count share the exact parameterized filter predicates', a
   const pool = {
     async query(sql, values) {
       captured.push({ sql, values });
-      return sql.includes('COUNT(*)')
+      return sql.includes('COUNT(id)')
         ? { rows: [{ total: 17 }] }
         : { rows: [{ id: 'property-1' }] };
     },
