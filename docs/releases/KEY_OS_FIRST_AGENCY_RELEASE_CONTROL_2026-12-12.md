@@ -1837,3 +1837,16 @@ Do not change D-11: `external_availability` remains the latest external observat
 **Separate governance boundary:** developer update audit JSON, catalogue replay snapshots and property history may retain phone/email. FIELD-05 authorizes catalogue detail display only; it does not decide audit-reader access, retention, archival or deletion. Preserve those stores pending a separate policy decision; do not purge or redact data.
 
 **Product and infrastructure boundary:** these decisions do not authorize deployment, staging, paid resources or use of production/client data. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+### TASK-FIELD-01 / FIELD-05 — exact-head CI diagnosis — 2026-12-28
+
+**Current PR:** #400, head `eae259ca0d495ad962821a8c04c02ad897c31063`, based directly on current main `763b6922c32c90a869a14ff354b990f6307dc0d9` (0 commits behind). PR #398 was superseded and closed unmerged; its stale branch must not be used for integration.
+
+**Resolved task-privacy acceptance mismatch:** an earlier CI attempt on an intermediate PR #400 head still expected the free-text follow-up task title in the agent browser view. The current head's Chromium acceptance test now identifies the task by opaque task ID and explicitly verifies title absence. On the exact current head, `KEY OS first CRM cycle integration compatibility audit` (run 52330579646) and `KEY OS lead operational status slice` (run 52330579572) both completed successfully. The focused lead-record contracts also passed (run 52330579534). This verifies the task-title change through the Event Core/browser acceptance path; D-07 scope remains unchanged.
+
+**Remaining broad CI baseline:** `KEY OS committed source tree CI` fails on current PR head (run 52330579512), including source-integrity/unit-test jobs and Local Admin PostgreSQL acceptance. The same workflow was already failing on the immediately preceding main SHA `763b6922c32c90a869a14ff354b990f6307dc0d9` (baseline run 52329812486); all three baseline Local Admin PostgreSQL jobs and all three baseline source-integrity jobs were also failures. The observed failing assertions span unrelated CRM UI source-contract, document/lifecycle route, finance, metadata, marketing and statement-registry tests. This is a pre-existing broad-suite baseline problem, not evidence that TASK-FIELD-01 caused those failures; exact failure-set equivalence has not yet been established and must not be claimed.
+
+**Gate:** do not merge yet. Wait for the remaining Local Admin authentication UI workflow on exact head to finish; inspect only newly failing checks. Keep the known baseline-red broad suite visible as a blocker and do not weaken/suppress tests. If the remaining targeted workflows pass and no new task/privacy-specific failures appear, classify the broad failures as baseline debt in the merge decision under the repository's exact-SHA policy; do not silently mark the full CI green.
+
+FIELD-05 remains policy-only within existing catalogue scope: developer phone/email display approved; phone/email search matching not approved; audit/replay retention is unresolved and unchanged. No deployment, staging, paid infrastructure or production data used.
