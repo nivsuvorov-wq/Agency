@@ -1,8 +1,8 @@
 # KEY OS — актуальный каталог реализации main
 
-**Inventory snapshot:** 2026-12-25 (counts retained as historical inventory); **feature status reconciled:** 2026-12-27 at main `fe4287751e82ba40a59a7daff91689a179d951a9`.  
+**Inventory snapshot:** 2026-12-25 (counts retained as historical inventory); **feature status reconciled:** 2026-12-28 at main `b175d61d41cabc159dd203defaac8b19e308d49c`.  
 **Репозиторий:** `nivsuvorov-wq/Agency`  
-**Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872` — original application-source baseline. **G257 current-main snapshot:** `098bed69bac05ae672cb38603c9106837f25790b`. Relative to that baseline, main is 192 commits ahead / 0 behind / 42 changed paths: 12 runtime/BFF/UI source paths, 12 test paths and 18 documentation/control paths. No SQL migration, workflow or runtime configuration path changed. **Test-source baseline:** `098bed69bac05ae672cb38603c9106837f25790b`; focused tests are authored but not executed. **Repository inventory snapshot:** `c151e9a8661bbc8a24cd621efba2b1a18184443f` (918 tracked files / 253 docs); G257 current tree counts are 1,039 entries / 919 blobs / 253 docs.  
+**Application-source baseline:** `f70a8094ca0e18c2755ce65b504c9c53c90cd872` — original application-source baseline. **G257 inventory snapshot:** `098bed69bac05ae672cb38603c9106837f25790b`. Relative to that baseline, the G257 snapshot was 192 commits ahead / 0 behind / 42 changed paths: 12 runtime/BFF/UI source paths, 12 test paths and 18 documentation/control paths; no SQL migration, workflow or runtime configuration path changed in that historical comparison. **Test-source baseline:** `098bed69bac05ae672cb38603c9106837f25790b` (historical snapshot). **Repository inventory snapshot:** `c151e9a8661bbc8a24cd621efba2b1a18184443f` (918 tracked files / 253 docs); G257 historical tree counts are 1,039 entries / 919 blobs / 253 docs. **Current main:** `b175d61d41cabc159dd203defaac8b19e308d49c` (PR #348 merged; current inventory counts were not recomputed in this bounded update).  
 **Статус репозитория:** `PUBLIC`. **Статус продукта:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` — внутренняя система; production acceptance не подтверждён, реальные клиентские данные не разрешены.
 
 > **Это главный рабочий указатель «что уже есть».** Перед созданием любого нового модуля сначала проверьте этот документ и конкретные файлы в нём. Документ описывает наличие исходников и их wiring; он не подменяет runtime, PostgreSQL, browser, security или production acceptance.
@@ -135,15 +135,15 @@ SQL migration `022_lead_request_type_purchase.sql` добавляет discrimina
 
 ### 4.4 Developer catalogue
 
-**SOURCE + MOUNTED IN EVENT CORE / BFF ROUTE WIRED / NOT ACCEPTED**
+**SOURCE + MOUNTED / BFF ROUTE WIRED / MANAGER UI + POSTGRESQL + CHROMIUM ACCEPTED IN PR #348**
 
 Есть `real-estate-catalog-repository.mjs`, HTTP endpoints и SQL migration `023_real_estate_catalog.sql`. Модель: developer → project/residential complex → property/unit. Каталог хранит происхождение данных, отметки проверки цены/доступности, версию записи и историю. Внешняя доступность — наблюдение из источника, не команда бронирования и не гарантия наличия.
 
-Local Admin содержит UI каталога. PR #175 добавил `/api/crm/catalog/*` в точный CRM route gate Local Admin и отдельный real-HTTP integration test: чтение каталога, защищённый POST и отказ неизвестному маршруту. Proxy сохраняет более узкий allowlist методов и query keys. Тест добавлен, но не запускался; каталог теперь source-wired через BFF, но не принят runtime/browser проверкой.
+Local Admin содержит UI каталога. PR #175 добавил `/api/crm/catalog/*` в точный CRM route gate Local Admin и отдельный real-HTTP integration test: чтение каталога, защищённый POST и отказ неизвестному маршруту. PR #348 (MERGED at `b175d61d41cabc159dd203defaac8b19e308d49c`) закрывает runtime/browser gap: менеджер через authenticated CRM UI создаёт developer → project → property; PostgreSQL подтверждает parent links, manager authorship, price/area/rooms и external-availability source/check timestamps. Исправлен общий `catalogFormPayload`: числовые и timestamp-поля нормализуются только если присутствуют в конкретной форме, иначе API ранее получал лишние поля и возвращал `invalid_catalog_fields`. Browser acceptance ждёт завершения каждого initial catalogue list load до заполнения формы, исключая потерю draft при повторном render. Exact-head Event Core PostgreSQL 16 + Chromium acceptance прошёл на Node 22/24/26; no schema/migration changes. Broad Source Tree and Local Admin PostgreSQL failures remain inherited and unchanged versus run #4173; this is focused slice acceptance, not full L3 or production readiness.
 
 ### 4.5 Buyer requirements / matching
 
-**FOCUSED AGENT/MANAGER VERTICAL SLICE ACCEPTED / PR #241 MERGED**
+**FOCUSED AGENT/MANAGER VERTICAL SLICE ACCEPTED / PR #241 + MVP-06 CATALOG INTEGRATION ACCEPTED / PR #348**
 
 Canonical source remains `buyer-matching-repository.mjs`, `buyer-matching-v2-evaluator.mjs` and the existing explainability source, mounted in `first-slice-crm-runtime`, exposed through Event Core HTTP routes and the Local Admin BFF/UI. Migrations `024_buyer_matching.sql` and `025_buyer_matching_v2_requirement_metadata.sql` are registered in the active migration manifest.
 
@@ -155,6 +155,8 @@ PR #241 merged at `f3e8090da03be7ec255e8303bdf4d5880facde9d` and reconciled the 
 - Shortlist `presented` requires completed held-showing evidence for the same lead/property. Missing calendar-property evidence fails closed; no calendar/showing migrations were activated.
 
 **Acceptance evidence:** exact tested application/test head `04e70b52027d3e782c6b63aa3f6da7913d3166a4`; focused Local Admin auth proxy/UI, lead-record URL/BFF/UI, Event Core scoped-read/Buyer Matching authorization, SQL/JS parity, disposable PostgreSQL 16 acceptance and Chromium persisted-shortlist journey passed. Event Core PostgreSQL acceptance and native Argon2id runtime passed on Node 22/24/26. The browser log explicitly records the purchase-requirements → explainable external-availability suggestion → persisted-shortlist journey as PASS.
+
+**MVP-06 integrated UI-created catalogue evidence (PR #348):** tested head `0fccdfb5d37d82a08b92e3cf58f4511d9eddd459`, squash merge/main `b175d61d41cabc159dd203defaac8b19e308d49c`. Run #4179 Event Core PostgreSQL 16 acceptance passed on Node 22.23.4/24/26. Chromium confirms manager-created catalogue hierarchy, agent requirements, explainable suggestion using that exact property, source label and check timestamp rendered with explicit non-reservation wording, and persisted shortlist. Focused Local Admin auth proxy/UI, scoped Event Core read-route, lead-record URL/BFF/UI and Event Core/PostgreSQL/Local Admin acceptance workflows also passed. Broad Source Tree failure identities are exactly the same 132 as baseline run #4173; Local Admin PostgreSQL failure identities are exactly the same 51. No new or disappeared failure identities; broad suites remain red.
 
 **Not accepted / deliberately deferred:** complete showing/feedback lifecycle, full predecessor-state transition graph and append-only feedback history; broad inherited Source Tree and Local Admin PostgreSQL regressions remain failed outside this focused slice. This is not full CRM regression or production readiness. Do not invent shortlist transitions or infer feedback policy from buyer reactions. External availability is not a reservation or guarantee.
  
