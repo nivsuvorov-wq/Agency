@@ -1426,3 +1426,20 @@ The passing disposable PostgreSQL 16.15 test exercised the guarded migration run
 **Boundary:** this is static migration-source inspection only. No GRANT/REVOKE, role change, migration apply, SQL execution or additional database access was performed. The owner-approved PostgreSQL 16 acceptance remains limited to the readiness-ledger SELECT; full application runtime DML/trigger/sequence/function acceptance is still NOT ACCEPTED. Staging remains blocked and product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
 **Next action:** reconcile all 001–028 manifest entries against trigger attachments and CREATE OR REPLACE FUNCTION statements, then fold the verified final function/trigger graph into the per-column contract and bounded positive/negative runtime acceptance. Keep the synthetic disposable PostgreSQL 16 boundary; no production/shared database, credentials, Railway resource or billable action.
+
+### AP-01 §15.7 manifest trigger scope — active versus unmounted trigger-bearing migrations (2026-12-28)
+
+A follow-up search of canonical SQL trigger definitions found additional trigger-bearing migrations that must be explicitly classified rather than mistaken for active runtime dependencies:
+
+| Migration / current-main blob | Trigger-bearing objects | Current first-slice runtime disposition |
+|---|---|---|
+| 011 `011_crm_deals.sql` — `8271dd030ae3be4aa3e98e179db6f6474349e778` | `key_deals_audit_insert_trigger`, `key_deals_no_row_mutation`, `key_deals_no_truncate` | Deal repository/routes are not mounted by the current first-slice composition. Exclude deal table rights and its trigger path from the runtime contract until composition changes. |
+| 012 `012_finance_core.sql` — `1c3f1400d9488fed445618213757f66e0c39b6b2` | Commission-basis, expense and movement validation/audit/immutability triggers | Finance repository/routes are not mounted. Exclude finance tables, trigger paths and their audit writes from the runtime contract. |
+| 018 `018_employee_mfa_state.sql` — `b63643694741a25a273afb991f29873089c6a673` | `key_user_mfa_before_write_trigger`, `key_user_mfa_audit_trigger` | MFA is deferred and its HTTP handler returns the approved unavailable response; the active credential reader only SELECTs `user_id,state`. No MFA INSERT/UPDATE/DELETE or MFA-trigger audit path is part of current runtime acceptance. |
+| 021 `021_background_job_queue.sql` — `40c14b10bcf8485a446b4300a7e36cec717b4990` | `key_background_jobs_updated_at_trg` | Background queue/worker is not composed by the active first-slice runtime. Exclude queue table writes and trigger path. |
+
+The active trigger graph for the current composition therefore includes 006, 014, 017, 019, 023 and 028, with migration 027 replacing the final credential/challenge trigger function bodies installed by 014/019. Migrations 011, 012, 018 and 021 contain canonical triggers but are explicitly outside the active runtime write graph. No reviewed function in these four additional migrations is marked SECURITY DEFINER.
+
+**Probe implication:** keep negative assertions for all unmounted deal, finance, MFA-write and background-job relations; do not grant them simply because their DDL and trigger functions exist in the manifest. Continue positive/negative testing of the active 017 assignment-history guards and 027 final auth-trigger behavior. If a later server composition mounts any deferred module, reopen its DDL, trigger, relation, sequence and function dependencies before granting.
+
+**Boundary:** static migration/source classification only. No SQL grants, role changes, migration execution, database probe, runtime or deployment was performed. The only completed runtime-role database acceptance remains the readiness-ledger-only test. Full application runtime ACL acceptance remains NOT ACCEPTED; staging remains blocked; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
