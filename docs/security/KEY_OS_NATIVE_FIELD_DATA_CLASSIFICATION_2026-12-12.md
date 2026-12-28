@@ -241,3 +241,12 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 **Policy mismatch:** D-05 §4 states that free-text task title/description are excluded until PII exposure is reviewed and approved. The current task repository still selects and returns `title`; the BFF forwards the response without a field mask; the UI displays it in task cards and lead-relation cards. The value is visible to the task assignee and current lead owner under D-07. No owner decision approving this field/scope was found.
 
 **Required owner decision:** either approve only the `task.title` field for the existing D-07 scope, or require its removal/replacement with a non-free-text task label in the API and UI. Until decided, do not widen the field projection or add new task readers. No source, field mask, permission or data was changed for this finding.
+
+
+### TASK-FIELD-01 — owner decision and implementation candidate — 2026-12-28
+
+**Owner decision: APPROVED.** Free-text `task.title` must not be returned or rendered in agent-facing task list/detail, task-status mutation responses, or agent lead-relations task summaries. Replace it with a fixed structured label. The current first-slice task creation workflow produces interaction-linked follow-up tasks, so the safe label is `task_type: follow_up` (“Последующее действие”).
+
+Preserve the existing D-07 row predicate exactly: task assignee OR current owner of the linked lead. This is a field-minimization decision only; it does not grant managers task summaries or change record scope. Persisted task titles and the task-creation input contract remain unchanged. No migration is required.
+
+**Implementation candidate:** PR #398 updates the Event Core task and lead-relations projections, Local Admin CRM rendering, and focused regression tests. The candidate removes title selection from agent task list/detail and status mutation SQL, and omits the title key from lead-relations JSON. PR #398 has no observed exact-head workflow run/status yet; implementation is not runtime-accepted. Until merge, this decision is approved but the main-branch implementation is pending.
