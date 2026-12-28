@@ -127,15 +127,21 @@ test('switching record clears previous deal documents and attachments before the
   assert.ok(loader.indexOf("crmState.recordAttachments={") < loader.indexOf("crmRequest('/api/crm/records/'"));
 });
 
-test('lead list pagination commits only for the same workspace, grouping and saved view', () => {
-  const loader = sourceFunction('loadCrmLeads', 'let crmWorkspaceAuthRequested');
-  assert.match(loader, /workspaceAtStart=crmState\.workspaceTab/);
-  assert.match(loader, /crmState\.workspaceTab===workspaceAtStart/);
-  assert.match(loader, /crmState\.leadGroupBy===groupBy/);
-  assert.match(loader, /crmState\.serverViewActive\?String\(crmState\.selectedSavedViewId\|\|''\)===requestedViewId/);
-  assert.match(loader, /const offset=append\?crmState\.leadOffset\+50:0/);
-  assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
-  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)throw error;\}/);
+test('active lead-list pagination ignores stale requests and preserves cursor state', () => {
+  const loader = sourceFunction('loadCrmLeads', 'async function loadManagerWorkload');
+  assert.match(loader, /const loadSequence = \+\+crmLeadListLoadSequence/);
+  assert.match(loader, /const before = append \? crmState\.leadCursor : null/);
+  assert.match(loader, /if \(loadSequence !== crmLeadListLoadSequence\) return/);
+  assert.match(loader, /const known = new Set\(crmState\.leads\.map\(item => item\.lead_id\)\)/);
+  assert.match(loader, /crmState\.leadCursor = result\.nextCursor \|\| null/);
+  assert.match(loader, /crmState\.hasMoreLeads = Boolean\(result\.nextCursor\)/);
+  assert.match(loader, /if \(loadSequence === crmLeadListLoadSequence\) crmState\.error = error\.message/);
+  assert.match(loader, /if \(loadSequence === crmLeadListLoadSequence\) \{[\s\S]*?crmState\.loadingMoreLeads = false/);
+  const invalidationStart = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection)');
+  const invalidationEnd = appSource.indexOf('\nasync function loadRealEstateCatalog', invalidationStart);
+  assert.ok(invalidationStart >= 0 && invalidationEnd > invalidationStart);
+  const invalidation = appSource.slice(invalidationStart, invalidationEnd);
+  assert.match(invalidation, /crmLeadListLoadSequence \+= 1/);
 });
 
 test('object metadata fallback does not overwrite the next object after a stale metadata failure', () => {
@@ -202,14 +208,21 @@ test('saved lead-view refresh ignores stale user-context responses and loading c
   assert.match(loader, /const defaults=await crmRequest/);
 });
 
-test('leaving lead workspace invalidates all record-scoped list, timeline, relation, matching and calendar reads', () => {
+test('leaving the CRM workspace invalidates active lead-scoped reads', () => {
   const start = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection)');
-  const end = appSource.indexOf('\nfunction restoreCrmSectionUrlState', start);
+  const end = appSource.indexOf('\nasync function loadRealEstateCatalog', start);
+  assert.ok(start >= 0 && end > start);
   const invalidation = appSource.slice(start, end);
-  assert.match(invalidation, /crmTimelineRequestSequence\+=1;crmState\.timeline\.loading=false/);
-  assert.match(invalidation, /crmRelationsRequestSequence\+=1;crmState\.relations\.loading=false/);
-  assert.match(invalidation, /buyerMatchingRequestSequence\+=1;crmState\.buyerMatching\.loading=false/);
-  assert.match(invalidation, /crmState\.calendar\.requestSequence\+=1;crmState\.calendar\.loading=false/);
+  assert.match(invalidation, /crmLeadListLoadSequence \+= 1/);
+  assert.match(invalidation, /catalog\.requestSequence \+= 1/);
+  assert.match(invalidation, /crmState\.timeline\.requestSequence \+= 1/);
+  assert.match(invalidation, /crmState\.timeline\.loading = false/);
+  assert.match(invalidation, /crmState\.relations\.requestSequence \+= 1/);
+  assert.match(invalidation, /crmState\.relations\.loading = false/);
+  assert.match(invalidation, /crmState\.buyerMatching\.requestSequence \+= 1/);
+  assert.match(invalidation, /crmState\.buyerMatching\.loading = false/);
+  assert.match(invalidation, /crmState\.contactIdentityReview\.requestSequence \+= 1/);
+  assert.match(invalidation, /crmState\.contactIdentityReview\.loading = false/);
 });
 
 test('finance pagination suppresses stale errors after leaving the finance workspace', () => {
