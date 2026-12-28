@@ -479,7 +479,7 @@ export function createCrmRepository(pool) {
                 CASE WHEN $3='agent' THEN COALESCE(email_points.display_values[1],'') ELSE NULL END AS contact_email,
                 COALESCE((
                   SELECT json_agg(json_build_object(
-                    'id', t.id, 'title', t.title, 'status', t.status,
+                    'id', t.id, 'task_type', 'follow_up', 'status', t.status,
                     'dueAt', t.due_at, 'priority', t.priority
                   ) ORDER BY t.due_at DESC, t.id DESC)
                   FROM key_tasks t WHERE t.lead_id=l.lead_id AND $3='agent' AND (t.assigned_to=$2::uuid OR l.responsible_user_id=$2::uuid)

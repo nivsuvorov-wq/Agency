@@ -242,3 +242,18 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 
 **Required owner decision:** either approve only the `task.title` field for the existing D-07 scope, or require its removal/replacement with a non-free-text task label in the API and UI. Until decided, do not widen the field projection or add new task readers. No source, field mask, permission or data was changed for this finding.
 
+
+
+## FIELD-05 — developer business-contact visibility and search boundary — owner decision 2026-12-28
+
+**Owner decision: APPROVED.** Developer phone and email are shared business contact fields. They may be displayed in real-estate property/developer detail to all active agents and managers within the existing catalogue read scope. This approval is limited to developer business contacts; it does not extend to client personal contacts or other private fields.
+
+**Searchability: NOT APPROVED.** Global search must not match developer records by phone or email. Even when the values are omitted from the result, matching creates a record-existence side channel. The generic global-search repository and route remain dormant/unmounted. Before any future activation, remove developer phone/email from match predicates and add negative tests proving that these values cannot discover records.
+
+**Current implementation disposition:** the active catalogue projection already returns developer phone/email to active agent and manager principals, and the property detail UI displays non-null returned fields. This is now owner-approved within the existing scope; no access expansion or code change is required for display.
+
+**Not covered by this decision:** developer update audit JSON, catalogue replay snapshots and property history may retain phone/email. This decision does not authorize new readers or settle retention, archival or deletion. Preserve the existing stores pending separate data-governance review; do not purge or redact data on the basis of FIELD-05.
+
+## TASK-FIELD-01 — agent task title minimization — owner decision 2026-12-28
+
+Free-text `task.title` must not be returned or rendered in agent-facing task list/detail, task-status mutation responses, or agent lead-relations task summaries. Replace it with fixed `task_type: follow_up` (“Последующее действие”). Preserve D-07 exactly (task assignee OR current owner of linked lead). Persisted title and task creation input remain unchanged; no schema migration or row-scope change. Manager task-summary visibility is not authorized.

@@ -617,9 +617,12 @@ async function assertAgentInteractionFollowupBrowser(client, managerPage, agentP
   await form.locator('textarea[name="notes"]').fill(notes);
   await form.locator('input[name="dueAt"]').fill(dueLocal);
   await form.locator('input[name="taskTitle"]').fill(taskTitle);
+  const initialTaskCount = await agentPage.locator('.crm-task').count();
   await form.locator('button[type="submit"]').click();
-  const taskCard = agentPage.locator('.crm-task').filter({ hasText: taskTitle });
-  await taskCard.waitFor({ state: 'visible', timeout: 20000 });
+  await agentPage.locator('#toastRegion .toast.success')
+    .filter({ hasText: 'Взаимодействие и следующая задача сохранены атомарно.' })
+    .waitFor({ state: 'visible', timeout: 20000 });
+  await agentPage.waitForFunction(count => document.querySelectorAll('.crm-task').length > count, initialTaskCount, { timeout: 20000 });
   const interaction = await client.query(`SELECT id, channel, direction, outcome, notes, actor_id
     FROM key_interactions WHERE lead_id=$1::uuid AND actor_id=$2::uuid AND outcome=$3`, [leadId, agentId, outcome]);
   assert.equal(interaction.rowCount, 1, 'agent interaction is recorded once');
@@ -672,9 +675,8 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   assert.equal(taskBeforeCompletion.rowCount, 1);
   assert.equal(taskBeforeCompletion.rows[0].status, 'open', 'follow-up task remains open until the lead-close guard is exercised');
   const taskVersionBeforeCompletion = Number(taskBeforeCompletion.rows[0].assignment_version);
-  const taskCard = agentPage.locator('.crm-task').filter({ hasText: followup.taskTitle });
-  await taskCard.waitFor({ state: 'visible', timeout: 20000 });
-  const completeButton = taskCard.locator('button[data-crm-task-status="completed"]');
+  // Task titles are intentionally absent from agent projections; identify the card by its opaque task ID.
+  const completeButton = agentPage.locator('.crm-task button[data-crm-task-status="completed"][data-task-id="' + followup.taskId + '"]');
   await completeButton.waitFor({ state: 'visible', timeout: 20000 });
   await completeButton.click();
   await completeButton.waitFor({ state: 'detached', timeout: 20000 });
