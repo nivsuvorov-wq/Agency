@@ -48,7 +48,7 @@
 
 - [Engineering Guide](development/KEY_OS_ENGINEERING_GUIDE.md) — краткий обязательный стандарт разработки и тестирования.
 - [Developer Feedback Loop](development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md) — расширенные команды и диагностика; reference к Engineering Guide, читать только для конкретной процедуры.
-- [Engineering Transformation Plan](development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md) — историческая стратегия и обоснование; reference-only, не обязательное стартовое чтение.
+- [Engineering Transformation Plan](development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md) — короткий указатель на архивную стратегию; не является процедурой или backlog.
 
 ## Текущие технические evidence-материалы
 
@@ -110,7 +110,7 @@ The donor/skills materials below are reference-only. No repository-local `SKILL.
 
 - [Donor Evaluation Register](development/KEY_OS_DONOR_EVALUATION_REGISTER.md) — candidate provenance, license/security due diligence, scoring and adoption decisions.
 - [Skills Governance](development/KEY_OS_SKILLS_GOVERNANCE.md) — safe discovery and validation of skills.sh and other external agent skills.
-- [Recursive Engineering Playbook](development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md) — bounded experiments for improving engineering throughput without weakening quality.
+- [Recursive Engineering Playbook](development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md) — указатель на архивный метод экспериментов; не обязателен и не задаёт отдельные шаги.
 - [Donor & Skills Execution Plan](development/KEY_OS_DONOR_SKILL_EXECUTION_PLAN_2026-12-26.md) — frozen historical research/pilot ledger; not an active sequence or backlog. Use only if a current Release Control item cites specific evidence.
 - [Manager Task Workload Pilot](development/KEY_OS_MANAGER_TASK_WORKLOAD_PILOT_2026-12-26.md) — completed third first-agency pilot specification; subordinate to Release Control.
 - [Lead Status Transition Skills & Donor Research](development/KEY_OS_LEAD_STATUS_TRANSITION_SKILLS_DONOR_RESEARCH_2026-12-26.md) — source-backed next-gap research; operational status transitions remain owner-decision gated.
