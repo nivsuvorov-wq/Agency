@@ -484,6 +484,7 @@ export function createEmployeeCredentialRepository({
       const actorId = uuid(command.actorId, 'actor_id');
       const userId = uuid(command.userId, 'user_id');
       const request = requestId(command.requestId);
+      if (actorId === userId) throw forbidden();
       return withTransaction(pool, async client => {
         const lockedUsers = await lockUsers(client, [actorId, userId]);
         const actor = lockedUsers.find(user => user.id === actorId);
@@ -493,6 +494,17 @@ export function createEmployeeCredentialRepository({
           actor: { id: actor.id, role: actor.role },
           target: { id: target.id, role: target.role, active: target.active }
         });
+        if (target.active === true && target.role === 'admin') {
+          // Serialize admin offboarding against every other key_users writer while
+          // checking the invariant. lockUsers runs first to avoid lock-order
+          // inversion with transactions that already hold employee row locks.
+          await client.query('LOCK TABLE key_users IN SHARE ROW EXCLUSIVE MODE');
+          const activeAdmins = await client.query(
+            "SELECT count(*)::int AS active_admin_count FROM key_users WHERE role='admin' AND active=true"
+          );
+          const count = Number(activeAdmins.rows[0]?.active_admin_count);
+          if (!Number.isSafeInteger(count) || count <= 1) throw forbidden();
+        }
         if (target.active === true) {
           await client.query('UPDATE key_users SET active=false, updated_at=now() WHERE id=$1', [userId]);
         }
