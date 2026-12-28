@@ -1836,3 +1836,16 @@ Do not change D-11: `external_availability` remains the latest external observat
 | Verification | PR #398 head `4055fa50eec3b5aa477246a0ca4d293b86cdf318`; six files changed. GitHub reported no PR workflow runs or status checks at the first exact-head lookup. Therefore tests are **AUTHORED / NOT_RUN**, not accepted; do not merge until the applicable exact-head checks complete or an approved equivalent local run is evidenced. |
 | Other privacy gate | FIELD-05 remains OPEN. No developer phone/email projection or search behavior was changed. |
 | Release boundary | This decision and candidate do not authorize deployment, production data, staging resources, paid resources or pilot use. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. |
+
+
+### MVP-06 FIELD-05 — owner decision and handling — 2026-12-28
+
+**Owner decision: APPROVED.** Developer phone and email are shared business contact fields. They may remain visible in the real-estate property/developer detail projection to all active agents and managers. This is limited to developer business contacts; it does not authorize access to client personal contacts or other private fields.
+
+**Search boundary:** do not permit global search to match developer records by phone or email. A match/no-match response is a discovery side channel even when those values are omitted from the result. The global-search repository and route remain dormant/unmounted; no current search implementation was activated or modified by this decision. Any future activation must keep phone/email out of matching predicates and add negative tests proving that searches by those values do not reveal developer records.
+
+**Current runtime disposition:** the existing catalogue projection already returns developer phone/email to active agent and manager principals and the detail UI displays returned non-null fields. This is now owner-approved business-contact visibility; no permission or projection expansion is required. Do not broaden beyond the existing active catalogue read scope.
+
+**Separate unresolved data-governance item:** developer update audit JSON and catalogue replay/history snapshots may retain phone/email. This FIELD-05 decision authorizes display in catalogue details only; it does not decide audit-reader access, retention, archival or deletion. Preserve those stores pending a separate retention/access policy. No data was altered.
+
+**Verification boundary:** policy decision recorded in this PR. No global-search code or route was activated. PR #398's implementation and exact-head CI remain separately gated; do not merge on the basis of this policy record alone. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
