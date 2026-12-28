@@ -89,5 +89,57 @@ export async function assertAuthSessionStore(client, pool) {
   assert.equal(counts['auth.session.rotated_in'], 1);
   assert.equal(counts['auth.session.revoked'], 1);
   assert.equal(counts['auth.session.revoked_by_admin'], 2);
-  console.log('PASS: Event Core session issue, hash-only storage, sliding idle expiry, CSRF lookup, rotation, logout, revoke-all, active-user check and audit');
+
+  const bounded = await store.issueSession({ userId: agentId, requestId: 'pg-session-absolute-cap-' + randomUUID() });
+  await client.query(
+    "UPDATE key_sessions SET expires_at=now() + interval '10 minutes', idle_expires_at=now() + interval '1 minute' WHERE token_hash=$1",
+    [hash(bounded.sessionToken)]
+  );
+  const boundedCookie = { headers: { cookie: '__Host-key_os_session=' + bounded.sessionToken } };
+  const boundedPrincipal = await store.resolveSession(boundedCookie);
+  assert.equal(boundedPrincipal?.userId, agentId);
+  const boundedExpiry = await client.query(
+    'SELECT expires_at,idle_expires_at FROM key_sessions WHERE token_hash=$1',
+    [hash(bounded.sessionToken)]
+  );
+  assert.equal(boundedExpiry.rowCount, 1);
+  assert.equal(boundedExpiry.rows[0].idle_expires_at.getTime(), boundedExpiry.rows[0].expires_at.getTime(),
+    'sliding idle expiry must never extend beyond the absolute session lifetime');
+
+  const idleExpired = await store.issueSession({ userId: agentId, requestId: 'pg-session-idle-expired-' + randomUUID() });
+  await client.query(
+    "UPDATE key_sessions SET created_at=now() - interval '1 hour', idle_expires_at=now() - interval '1 second' WHERE token_hash=$1",
+    [hash(idleExpired.sessionToken)]
+  );
+  const idleExpiredRow = await client.query(
+    'SELECT expires_at,idle_expires_at FROM key_sessions WHERE token_hash=$1',
+    [hash(idleExpired.sessionToken)]
+  );
+  assert.equal(idleExpiredRow.rowCount, 1);
+  assert.ok(idleExpiredRow.rows[0].expires_at.getTime() > Date.now(), 'absolute lifetime remains valid in the idle-expiry case');
+  assert.ok(idleExpiredRow.rows[0].idle_expires_at.getTime() < Date.now(), 'idle deadline is in the past');
+  const idleExpiredCookie = { headers: { cookie: '__Host-key_os_session=' + idleExpired.sessionToken } };
+  assert.equal(await store.resolveSession(idleExpiredCookie), null, 'PostgreSQL must reject an idle-expired session');
+  assert.equal(await store.loadCsrfTokenHash(idleExpired.sessionIdHash), null,
+    'CSRF lookup must reject an idle-expired session');
+
+  const absoluteExpired = await store.issueSession({ userId: agentId, requestId: 'pg-session-absolute-expired-' + randomUUID() });
+  await client.query(
+    "UPDATE key_sessions SET created_at=now() - interval '1 hour', expires_at=now() - interval '1 second', idle_expires_at=now() - interval '2 seconds' WHERE token_hash=$1",
+    [hash(absoluteExpired.sessionToken)]
+  );
+  const absoluteExpiredRow = await client.query(
+    'SELECT expires_at,idle_expires_at FROM key_sessions WHERE token_hash=$1',
+    [hash(absoluteExpired.sessionToken)]
+  );
+  assert.equal(absoluteExpiredRow.rowCount, 1);
+  assert.ok(absoluteExpiredRow.rows[0].expires_at.getTime() < Date.now(), 'absolute deadline is in the past');
+  assert.ok(absoluteExpiredRow.rows[0].idle_expires_at.getTime() <= absoluteExpiredRow.rows[0].expires_at.getTime(),
+    'idle deadline remains capped by the absolute deadline');
+  const absoluteExpiredCookie = { headers: { cookie: '__Host-key_os_session=' + absoluteExpired.sessionToken } };
+  assert.equal(await store.resolveSession(absoluteExpiredCookie), null,
+    'PostgreSQL must reject a session at its absolute expiry boundary');
+  assert.equal(await store.loadCsrfTokenHash(absoluteExpired.sessionIdHash), null,
+    'CSRF lookup must reject an absolutely expired session');
+  console.log('PASS: Event Core session issue, hash-only storage, idle sliding bounded by absolute expiry, actual idle/absolute expiry denial, CSRF lookup, rotation, logout, revoke-all, active-user check and audit');
 }
