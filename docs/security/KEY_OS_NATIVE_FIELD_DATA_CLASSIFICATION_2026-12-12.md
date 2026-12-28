@@ -52,7 +52,7 @@ This document does not grant additional roles or change existing policy. It does
 | FIELD-02 | Should agents see attachments linked to any property? | Current property-parent read checks property existence only; it is not restricted to the agent's assigned lead/deal/project. | Choose: all active catalogue-property files are shared collateral, or restrict to properties/projects connected to the agent's work. |
 | FIELD-03 | Should the historical booking agent retain deal/attachment read access after lead reassignment? | Current deal scope follows current lead owner; booking agent is stored and displayed but does not independently grant access. | Choose: current owner only, current owner + booking agent, or manager-only historical access. |
 | FIELD-04 | Should managers have contact-detail access? | Current manager lead projections omit contact PII. The only contact-detail handler is agent-only and assigned-lead scoped; it is not exposed by the Local Admin BFF. | Decide whether managers should receive any contact projection. If approved, specify exact manager action, record scope and minimal fields before implementing a route. |
-| FIELD-05 | Are developer phone/email fields visible to all agents? | Catalogue read is available to agent and manager; catalogue projection includes developer phone/email. | Confirm these are approved business contact fields for all agents. |
+| FIELD-05 | Developer phone/email visibility and searchability | **OWNER APPROVED (2026-12-28):** shared business contacts remain visible in the existing catalogue detail projection to all active agents and managers; phone/email are excluded from global-search matching for every role. | No further owner decision. Keep global search unmounted; preserve the approved catalogue-only visibility boundary. |
 
 ## 6. Implementation recommendations after decisions
 
@@ -222,12 +222,12 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 | Task | Task assignee OR current linked-lead owner | Unfiltered agency-wide | Result includes task title and contact name in subtitle; manager task read is not an active first-slice grant. |
 | Interaction | Current linked-lead owner | Unfiltered agency-wide | Subtitle includes free-text notes; query also searches notes. Manager private-history exposure and unresolved free-text retention/visibility. |
 | Deal | Current linked-lead owner | Unfiltered agency-wide | Title may contain contact name. Deal route is not part of current first-slice surface. |
-| Developer | No assignment filter | No assignment filter | Phone/email are match predicates but omitted from result fields; still a match/no-match discovery side channel under FIELD-05. |
+| Developer | No assignment filter | No assignment filter | **OWNER APPROVED:** phone/email remain visible only through the existing catalogue detail projection and are not search predicates. Name/legal name/website/description may match. Global search remains unmounted. |
 | Project/property | No assignment filter | No assignment filter | Catalogue-style result fields; not a current search route or UI capability. |
 
 **Current exposure:** none through the first-slice runtime because the repository is not composed, `/api/crm/search` is not recognized by Event Core HTTP, BFF has no allowlist pattern and Local Admin has no authenticated caller. Do not describe the dormant SQL as a current privacy breach; classify it as a pre-activation blocker.
 
-**Required before activation:** named read action, approved per-role/per-object scope, result-field minimization, no free-text note projection absent explicit policy, FIELD-05 decision for both developer contact display and searchability, plus route/BFF/UI and negative-test parity. No field or permission changed; static review only; tests not run.
+**Required before activation:** named read action, approved per-role/per-object scope, result-field minimization, no free-text note projection absent explicit policy, plus route/BFF/UI and negative-test parity. FIELD-05 is resolved for the current catalogue surface; the dormant developer search branch is hardened by PR #399 to exclude phone/email, but global search itself remains unapproved for activation. No route or permission changed.
 
 ## Current-main task title projection finding — 2026-12-27 (G138)
 
@@ -242,13 +242,3 @@ The global-search repository is not mounted or reachable through current HTTP/BF
 
 **Required owner decision:** either approve only the `task.title` field for the existing D-07 scope, or require its removal/replacement with a non-free-text task label in the API and UI. Until decided, do not widen the field projection or add new task readers. No source, field mask, permission or data was changed for this finding.
 
-
-## FIELD-05 — owner decision and search-boundary implementation candidate — 2026-12-28
-
-**Owner decision: APPROVED.** Developer `phone` and `email` are shared business contact fields and remain visible to all active agents and managers in the existing real-estate catalogue detail projection. This is limited to the current catalogue read surface; it does not grant contact PII visibility in lead/contact records or other objects.
-
-**Search policy: NOT SEARCHABLE.** Developer phone/email must not be included in global-search match predicates for any role. The dormant global-search repository currently matches developer records on name, legal name, website, phone, email and description. The implementation candidate removes only phone/email from this developer branch; the other approved descriptive fields remain searchable. This blocks match/no-match discovery of a developer contact value.
-
-**Activation boundary:** global search remains SOURCE_ONLY / NOT_MOUNTED / NOT_BFF_EXPOSED / NOT_UI_CALLED / NOT_ACCEPTED. This policy and source hardening do not authorize a global-search route, BFF proxy or UI caller. A regression test asserts that the developer search branch excludes `phone` and `email`. The test is authored but has not yet been run in CI/runtime acceptance.
-
-**Implementation candidate:** PR #399. No catalogue response masking, role/permission change, database migration, data mutation, deployment or staging resource is part of this change.
