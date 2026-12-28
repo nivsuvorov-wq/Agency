@@ -1,4 +1,4 @@
-> **CURRENT-STATE NOTICE (2026-12-14):** Исторический source baseline на feature/key-os-phase2-won-milestone-ui и commit 90df638. Он не описывает текущий main после последующих интеграций. Для актуального состояния использовать [каталог реализации main](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) и [manifest](KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json).
+> **CURRENT-STATE NOTICE (2026-12-14):** Исторический source baseline на feature/key-os-phase2-won-milestone-ui и commit 90df638. Он не описывает текущий main после последующих интеграций. Для актуального состояния использовать [каталог реализации main](../KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) и [manifest](../KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json).
 
 # KEY OS — текущая архитектурная карта реализации
 
@@ -24,8 +24,8 @@
 
 Источники истины:
 - Этот документ — сводная карта текущего source baseline.
-- [Реестр полного аудита и gap-ов](../audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md) — доказательства, открытые проверки и критерии приёмки.
-- [Реестр архитектурных решений](../decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) — решения владельца и продуктовые границы.
+- [Реестр полного аудита и gap-ов](../../audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md) — доказательства, открытые проверки и критерии приёмки.
+- [Реестр архитектурных решений](../../decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) — решения владельца и продуктовые границы.
 - Специализированные контракты в `docs/architecture/` — точная семантика отдельных подсистем.
 - Код текущего candidate — фактический source of truth реализации; документация не заменяет проверку кода.
 
@@ -649,7 +649,7 @@ Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
 
 ## 4.1 Buyer matching / Explainability — deep audit 2026-12-11
 
-Подробный source audit: [KEY OS Buyer Matching Explainability Deep Audit](KEY_OS_BUYER_MATCHING_EXPLAINABILITY_DEEP_AUDIT_2026-12-11.md).
+Подробный source audit: [KEY OS Buyer Matching Explainability Deep Audit](../KEY_OS_BUYER_MATCHING_EXPLAINABILITY_DEEP_AUDIT_2026-12-11.md).
 
 Подтверждена вертикальная source-цепочка Local Admin UI → BFF → Event Core HTTP → buyer-matching repository → canonical inventory. Существующий matching engine и explainer уже присутствуют; второй engine не создавать.
 
@@ -878,7 +878,7 @@ Compared Buyer Matching v2 SQL aggregates/order with its pure evaluator and comp
 
 ## 26. Local Admin ↔ Event Core BFF lifecycle addendum — 2026-12-12
 
-The active branch's optional integration path is now explicitly documented in [the BFF integration audit](../security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md).
+The active branch's optional integration path is now explicitly documented in [the BFF integration audit](../../security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md).
 
 **Correct current state:** Local Admin has two mutually exclusive modes: `LOCAL_DEMO_ONLY` (Local JSON, synthetic data) and `EVENT_CORE_AUTH` (same-origin BFF to Event Core). Event Core's active `server.mjs` composes employee login/MFA and first-slice CRM runtimes and mounts the CRM handler. In Event Core mode Local Admin does not initialize LocalJsonRepository and disables demo API routes.
 
@@ -895,16 +895,16 @@ Documentation reconciled on this branch:
 
 ## 27. UI caller and P0 payload contract addendum — 2026-12-12
 
-Detailed caller route-family inventory: [KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md](../security/KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md). More than 100 UI CRM request call-site occurrences were grouped and statically matched against the 81 BFF CRM allowlist patterns and Event Core handler branches. No definite UI verb-vs-BFF allowlist mismatch was identified in the traced families; request/response contract and runtime acceptance remain open.
+Detailed caller route-family inventory: [KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md](../../security/KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md). More than 100 UI CRM request call-site occurrences were grouped and statically matched against the 81 BFF CRM allowlist patterns and Event Core handler branches. No definite UI verb-vs-BFF allowlist mismatch was identified in the traced families; request/response contract and runtime acceptance remain open.
 
-Selected P0 mutation payloads (lead create, assignment/task handoff, lead detail update, buyer requirement, shortlist add/update, calendar event create and canonical booking) were statically compared with HTTP validation and repository normalization: [P0 Payload Contract Trace](../security/KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Selected shapes match. Buyer requirement `requestId` is audit metadata, not a save idempotency key; decide retry semantics. Shortlist predecessor-state policy remains a product-owner decision.
+Selected P0 mutation payloads (lead create, assignment/task handoff, lead detail update, buyer requirement, shortlist add/update, calendar event create and canonical booking) were statically compared with HTTP validation and repository normalization: [P0 Payload Contract Trace](../../security/KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Selected shapes match. Buyer requirement `requestId` is audit metadata, not a save idempotency key; decide retry semantics. Shortlist predecessor-state policy remains a product-owner decision.
 
 No CI, PostgreSQL, migrations, browser acceptance, deployment or tests were run.
 
 
 ## 28. Showing, attachment and finance command trace — 2026-12-12
 
-See [KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md](../security/KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md). Selected UI payloads for attendance, event summary + next task, per-property feedback, attachment list/upload/complete/review/download and finance write commands were compared to Event Core HTTP validation, repository normalization and finance runtime policy injection. No definite payload mismatch was found in the selected paths.
+See [KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md](../../security/KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md). Selected UI payloads for attendance, event summary + next task, per-property feedback, attachment list/upload/complete/review/download and finance write commands were compared to Event Core HTTP validation, repository normalization and finance runtime policy injection. No definite payload mismatch was found in the selected paths.
 
 Source safeguards confirmed: showing attendance requires completed/ended showing, responsible-agent scope and expected version; corrections require manager/reason and are blocked after downstream effects. Property feedback is immutable per-property history with idempotent same-payload replay. Attachment processing enforces a 50 MiB cap, content validation, malware scan, quarantine/promote and parent-scoped download. Finance write paths are manager/action-gated, idempotent at command level, and cap expense payments and agent payouts against canonical balances.
 
@@ -913,7 +913,7 @@ Open gaps: event summary and property feedback are separate sequential commands 
 
 ## 29. KPI, marketing and automation contract trace — 2026-12-12
 
-See [KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md](../security/KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md). Selected UI payloads for KPI plan create/read, marketing spend create/read, workflow create/update/run and SLA policy update were compared with Event Core validators/repositories.
+See [KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md](../../security/KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md). Selected UI payloads for KPI plan create/read, marketing spend create/read, workflow create/update/run and SLA policy update were compared with Event Core validators/repositories.
 
 Two source fixes applied: KPI duplicate plan requests now compare all target values before returning duplicate; marketing spend decimal validation now uses string normalization rather than binary float multiplication. Focused tests were added and remain NOT_RUN. No CI was launched.
 
@@ -922,14 +922,14 @@ Open gaps: marketing spend has no durable request idempotency, SLA policy reques
 
 ## 30. Finance read-model scope and aggregation audit — 2026-12-12
 
-See [KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md](../security/KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md). Static trace confirms injected manager `finance.read` policies, separate deal-finance policy and repeatable-read read-only snapshots. Commission receipt/refund, payout reservation, expense-payment and period-vs-cumulative calculations are traced with explicit semantics.
+See [KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md](../../security/KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md). Static trace confirms injected manager `finance.read` policies, separate deal-finance policy and repeatable-read read-only snapshots. Commission receipt/refund, payout reservation, expense-payment and period-vs-cumulative calculations are traced with explicit semantics.
 
 P1 UI gaps: returned `report.limitations` are not rendered; list loads are capped (100/200) without complete pagination/hasMore or next-page UI; `getDealFinance` has no matching HTTP route or UI caller. Decide whether per-deal finance detail is required. Existing read-model tests remain NOT_RUN; no CI/DB/migration/browser/deployment acceptance.
 
 
 ## 31. Metadata and record-page write contract trace — 2026-12-12
 
-See [KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md](../security/KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md). Custom field creation/presentation, record custom values, page layout and widget config payloads were statically matched to Event Core route/repository validators. Layout/widget configuration use optimistic versions; record-value writes are transactional with field type/visibility and assigned-lead scope checks.
+See [KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md](../../security/KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md). Custom field creation/presentation, record custom values, page layout and widget config payloads were statically matched to Event Core route/repository validators. Layout/widget configuration use optimistic versions; record-value writes are transactional with field type/visibility and assigned-lead scope checks.
 
 Open: `is_ui_editable` metadata is not enforced in the inspected write/UI path; custom-value PATCH lacks expectedVersion/idempotency and concurrent edits are last-write-wins; custom-field create retry has no duplicate-success behavior; multi-select/JSON inputs are raw text. No tests/CI/DB/migration/browser/deployment acceptance was performed.
 
@@ -965,7 +965,7 @@ Local Admin calendar renders a non-destructive warning for scheduled showings wh
 Showing creation now locks all linked property and project rows in stable `(project_id, property_id)` order and requires property `available` plus project `active` or `completed`, matching canonical booking policy. Scheduled showing property relinks and date/window/status reschedules revalidate either the replacement property list or the currently linked list within the same transaction. Conflict is returned for unavailable inventory or non-bookable project; unknown property IDs fail validation. Added regression tests for reserved/sold/off-market, non-bookable project, missing property and unavailable replacement property during scheduled-showing relink; authored NOT_RUN. This protects future scheduling/relinking from concurrent booking/status mutations that use the same row locks; it does not retroactively cancel existing scheduled showings. CI, PostgreSQL and browser acceptance NOT_RUN.
 ## 37. First-agency release control and owner-approved booking boundary — 2026-12-12
 
-Execution queue and capability register: [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md).
+Execution queue and capability register: [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md).
 
 **Correction to stale booking references in this baseline:** any older text describing KEY OS as owner of canonical inventory booking, transactional property/project locks, availability rechecks for booking, or competing-booking acceptance is superseded. Developer owns availability and reservation confirmation; KEY OS records developer-confirmed evidence and agency-side deal progress only. Do not implement KEY OS holds, reservations, inventory locks or booking side effects. Showing and booking are separate. The baseline's source snapshot also predates the latest showing selector correction and must not be used as current source SHA evidence without refetching the exact active branch.
 
