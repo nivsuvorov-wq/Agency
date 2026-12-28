@@ -1363,3 +1363,22 @@ Therefore: DATABASE_URL is the runtime connection used by the running HTTP serve
 
 **Disposition:** the active static source/DDL review is closed. The next step is not another audit or speculative code change; it is the explicit owner decision and target authorization above. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 
+
+
+### AP-01 §15.7 owner authorization — isolated runtime-role PostgreSQL 16 acceptance (2026-12-28)
+
+**Owner decision:** approved preparation and execution of one bounded privilege-acceptance run against an isolated, disposable PostgreSQL 16 database. The approval excludes production/shared databases, real client data, production credentials, migrations/deployments against shared systems, and all paid Railway resources or credit consumption.
+
+**Execution boundary and test identities**
+
+- The only target is an ephemeral PostgreSQL 16.15 container created inside the GitHub Actions job and destroyed in its unconditional cleanup step.
+- The guard identity is `keyos_test`; the migration identity is `keyos_migrator_acceptance`; the runtime identity is `keyos_runtime_acceptance`. All credentials are synthetic, job-local test values and are not repository secrets or deployment credentials.
+- The migration role receives only the database/schema CREATE rights required by the existing guarded migration runner; it is not SUPERUSER, CREATEDB or CREATEROLE.
+- The runtime role receives only `USAGE` on schema `public` and column-level `SELECT(version, filename, checksum_sha256)` on `public.key_schema_migrations`, solely to test the read-only `/ready` ledger query.
+- The test must prove that the runtime role can read the complete ordered ledger and is denied ungranted ledger metadata, employee-table reads, schema/table creation, audit UPDATE/TRUNCATE, property-history DELETE, audit-sequence mutation and `SET ROLE` to the migration identity. It also checks role membership, object ownership and effective database/schema/table/column/sequence privileges.
+
+**Acceptance limitation:** this is a narrow readiness-role proof, not acceptance of the full application runtime DML matrix. It does not grant the runtime role CRM/auth/catalogue write privileges and must not be used to claim that all Event Core routes can run under this identity. The full route-level least-privilege matrix remains a separate acceptance boundary. A test-only ledger grant does not authorize or imply a production GRANT.
+
+**Implementation in progress:** a dedicated PostgreSQL 16 CI job is added to the existing source-tree workflow and invokes the guarded migration-runner harness with the isolated roles. Exact-head CI evidence is pending. No test has yet been claimed as passed. Staging remains blocked; production readiness remains false; no Railway resources or paid actions are authorized.
+
+**Next action:** run and inspect the exact-head CI for the isolated runtime-role job; classify every new failure and preserve all unrelated baseline failures.
