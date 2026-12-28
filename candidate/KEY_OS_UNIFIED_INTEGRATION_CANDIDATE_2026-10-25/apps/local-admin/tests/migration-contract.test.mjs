@@ -185,3 +185,34 @@ test('Source Tree caches npm package downloads using each job’s exact lockfile
   assert.doesNotMatch(jobBlock('failure-report-validation'), /cache: npm/,
     'jobs that do not install npm packages should not create an unused npm cache');
 });
+
+test('Source Tree reuses the Event Core server dependency install and retries only after failure', async () => {
+  const workflow = await fs.readFile(
+    path.resolve(root, '../../../../.github/workflows/key-os-source-tree-ci.yml'),
+    'utf8'
+  );
+  const baselineStart = workflow.indexOf('\n  baseline:\n');
+  const localAdminStart = workflow.indexOf('\n  local-admin-postgres16:\n', baselineStart + 1);
+  assert.ok(baselineStart >= 0 && localAdminStart > baselineStart,
+    'Source Tree baseline job must exist');
+  const baseline = workflow.slice(baselineStart, localAdminStart);
+  const installMarker = '- name: Install exact locked Event Core server dependencies';
+  assert.equal((baseline.match(/- name: Install exact locked Event Core server dependencies/g) ?? []).length, 1,
+    'the Event Core server dependencies must have one primary install step');
+  assert.match(baseline, /id: install-event-core-server-deps[\s\S]*?npm ci --ignore-scripts --no-audit --no-fund/,
+    'the primary Event Core server install must be addressable by step outcome');
+  const migrationRunnerStart = baseline.indexOf('- name: Migration runner sequence tests');
+  const migrationRunnerEnd = baseline.indexOf('- name: Migration readiness checksum tests', migrationRunnerStart);
+  assert.ok(migrationRunnerStart >= 0 && migrationRunnerEnd > migrationRunnerStart,
+    'migration runner test step must exist');
+  assert.doesNotMatch(baseline.slice(migrationRunnerStart, migrationRunnerEnd), /npm ci/,
+    'migration runner tests must reuse the primary server dependency install');
+  const serverSuiteStart = baseline.indexOf('- name: Event Core server unit and contract tests');
+  const serverSuiteEnd = baseline.indexOf('- name: Upload Event Core failed-test report', serverSuiteStart);
+  assert.ok(serverSuiteStart >= 0 && serverSuiteEnd > serverSuiteStart,
+    'Event Core server unit suite must exist');
+  const serverSuite = baseline.slice(serverSuiteStart, serverSuiteEnd);
+  assert.match(serverSuite, /steps\.install-event-core-server-deps\.outcome/);
+  assert.match(serverSuite, /if \[\[ "\$\{\{ steps\.install-event-core-server-deps\.outcome \}\}" != "success" \]\]; then[\s\S]*?npm ci --ignore-scripts --no-audit --no-fund[\s\S]*?fi/,
+    'the full suite must retry dependency installation only if the primary install failed');
+});
