@@ -65,6 +65,34 @@ test('cleanup runs never overlap when a previous bounded prune is still active',
   scheduler.stop();
 });
 
+
+test('stop waits for an in-flight cleanup before allowing its pool owner to close', async () => {
+  const timers = fakeTimers();
+  const events = [];
+  let release;
+  const scheduler = createLoginRateLimitCleanupScheduler({
+    cleanup: () => new Promise(resolve => {
+      events.push('cleanup.start');
+      release = () => { events.push('cleanup.finish'); resolve(); };
+    }),
+    setIntervalImpl: timers.setInterval,
+    clearIntervalImpl: timers.clearInterval
+  });
+
+  const initial = scheduler.initialRun;
+  const stopped = scheduler.stop();
+  let stopResolved = false;
+  void stopped.then(() => { stopResolved = true; });
+  await Promise.resolve();
+  assert.equal(stopResolved, false);
+  assert.deepEqual(events, ['cleanup.start']);
+  release();
+  assert.equal(await initial, true);
+  await stopped;
+  assert.equal(stopResolved, true);
+  assert.deepEqual(events, ['cleanup.start', 'cleanup.finish']);
+});
+
 test('cleanup failures are sanitized and retried on the next interval', async () => {
   const timers = fakeTimers();
   let calls = 0;
