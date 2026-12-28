@@ -127,15 +127,17 @@ test('switching record clears previous deal documents and attachments before the
   assert.ok(loader.indexOf("crmState.recordAttachments={") < loader.indexOf("crmRequest('/api/crm/records/'"));
 });
 
-test('lead list pagination commits only for the same workspace, grouping and saved view', () => {
-  const loader = sourceFunction('loadCrmLeads', 'let crmWorkspaceAuthRequested');
-  assert.match(loader, /workspaceAtStart=crmState\.workspaceTab/);
-  assert.match(loader, /crmState\.workspaceTab===workspaceAtStart/);
-  assert.match(loader, /crmState\.leadGroupBy===groupBy/);
-  assert.match(loader, /crmState\.serverViewActive\?String\(crmState\.selectedSavedViewId\|\|''\)===requestedViewId/);
-  assert.match(loader, /const offset=append\?crmState\.leadOffset\+50:0/);
-  assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
-  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)throw error;\}/);
+test('lead list pagination commits only for the current request and deduplicates appended rows', () => {
+  const loader = sourceFunction('loadCrmLeads', 'async function loadManagerWorkload');
+  assert.match(loader, /const loadSequence = \+\+crmLeadListLoadSequence/);
+  assert.match(loader, /const before = append \? crmState\.leadCursor : null/);
+  assert.match(loader, /if \(loadSequence !== crmLeadListLoadSequence\) return/);
+  assert.match(loader, /const known = new Set\(crmState\.leads\.map\(item => item\.lead_id\)\)/);
+  assert.match(loader, /items\.filter\(item => !known\.has\(item\.lead_id\)\)/);
+  assert.match(loader, /crmState\.leadCursor = result\.nextCursor \|\| null/);
+  assert.match(loader, /crmState\.hasMoreLeads = Boolean\(result\.nextCursor\)/);
+  assert.match(loader, /if \(loadSequence === crmLeadListLoadSequence\) crmState\.error = error\.message/);
+  assert.match(loader, /if \(loadSequence === crmLeadListLoadSequence\) \{\s*crmState\.loadingMoreLeads = false/);
 });
 
 test('object metadata fallback does not overwrite the next object after a stale metadata failure', () => {
@@ -202,14 +204,20 @@ test('saved lead-view refresh ignores stale user-context responses and loading c
   assert.match(loader, /const defaults=await crmRequest/);
 });
 
-test('leaving lead workspace invalidates all record-scoped list, timeline, relation, matching and calendar reads', () => {
-  const start = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection)');
-  const end = appSource.indexOf('\nfunction restoreCrmSectionUrlState', start);
+test('leaving CRM workspace invalidates active lead and catalogue request state', () => {
+  const start = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection) {');
+  const end = appSource.indexOf('\nasync function loadRealEstateCatalog', start);
+  assert.ok(start >= 0 && end > start);
   const invalidation = appSource.slice(start, end);
-  assert.match(invalidation, /crmTimelineRequestSequence\+=1;crmState\.timeline\.loading=false/);
-  assert.match(invalidation, /crmRelationsRequestSequence\+=1;crmState\.relations\.loading=false/);
-  assert.match(invalidation, /buyerMatchingRequestSequence\+=1;crmState\.buyerMatching\.loading=false/);
-  assert.match(invalidation, /crmState\.calendar\.requestSequence\+=1;crmState\.calendar\.loading=false/);
+  assert.match(invalidation, /crmLeadListLoadSequence \+= 1/);
+  assert.match(invalidation, /crmState\.loadingMoreLeads = false/);
+  assert.match(invalidation, /catalog\.requestSequence \+= 1/);
+  assert.match(invalidation, /catalog\.loading = false/);
+  assert.match(invalidation, /crmState\.timeline\.requestSequence \+= 1;\s*crmState\.timeline\.loading = false/);
+  assert.match(invalidation, /crmState\.relations\.requestSequence \+= 1;\s*crmState\.relations\.loading = false/);
+  assert.match(invalidation, /crmState\.buyerMatching\.requestSequence \+= 1;\s*crmState\.buyerMatching\.loading = false/);
+  assert.match(invalidation, /crmState\.contactIdentityReview\.requestSequence \+= 1;\s*crmState\.contactIdentityReview\.loading = false/);
+  assert.match(invalidation, /if \(typeof nextSection === 'string'\) crmState\.view = nextSection/);
 });
 
 test('finance pagination suppresses stale errors after leaving the finance workspace', () => {
@@ -258,15 +266,13 @@ test('finance evidence detail commits only the latest request and all refresh pa
 });
 
 
-test('related-lead navigation ignores responses after the originating record or workspace context changes', () => {
-  const loader = sourceFunction('openCrmRelatedLead', 'async function openCrmRelatedObject');
-  assert.match(loader, /requestSequence=\+\+crmRelatedLeadOpenSequence/);
-  assert.match(loader, /workspaceAtStart=crmState\.workspaceTab/);
-  assert.match(loader, /recordIdAtStart=crmState\.recordBrowser\.selectedId/);
-  assert.match(loader, /selectedLeadAtStart=crmState\.selectedLeadId/);
-  assert.match(loader, /recordTabAtStart=crmState\.recordTab,leadViewAtStart=crmState\.leadView/);
-  assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
-  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)toast/);
+test('related-lead relations discard stale responses after lead selection changes', () => {
+  const loader = sourceFunction('loadCrmLeadRelations', 'function renderLeadTimelinePanel');
+  assert.match(loader, /const state = crmState\.relations, requestSequence = \+\+state\.requestSequence/);
+  assert.match(loader, /crmRequest\('\/api\/crm\/leads\/' \+ encodeURIComponent\(leadId\) \+ '\/relations'\)/);
+  assert.match(loader, /if \(state\.requestSequence !== requestSequence \|\| crmState\.selectedLeadId !== leadId\) return/);
+  assert.match(loader, /catch \(error\) \{\s*if \(state\.requestSequence === requestSequence && crmState\.selectedLeadId === leadId\) state\.error = error\.message/);
+  assert.match(loader, /finally \{\s*if \(state\.requestSequence === requestSequence && crmState\.selectedLeadId === leadId\) \{\s*state\.loading = false/);
 });
 
 
@@ -404,25 +410,28 @@ test('finance write lock preserves period and evidence-deal context during in-fl
   }
 });
 
-test('unapproved write gates stop change events before delegated assignment handlers', () => {
-  const gateStart = appSource.indexOf('const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([');
-  const gateEnd = appSource.indexOf('function crmUnavailableWriteTarget', gateStart);
-  const changeGuardStart = appSource.indexOf("document.addEventListener('change', event => {", gateEnd);
-  const changeGuardEnd = appSource.indexOf("document.addEventListener('click', event => {", changeGuardStart);
-  const assignmentRenderer = appSource.indexOf('function renderCrmLeadAssignmentControl');
-  const delegatedChange = appSource.indexOf("document.addEventListener('change', async event => {", changeGuardEnd);
-  assert.ok(gateStart >= 0 && gateEnd > gateStart);
-  assert.ok(changeGuardStart > gateEnd && changeGuardEnd > changeGuardStart);
-  assert.ok(assignmentRenderer >= 0 && delegatedChange > changeGuardEnd);
-  const gates = appSource.slice(gateStart, gateEnd);
-  const guard = appSource.slice(changeGuardStart, changeGuardEnd);
-  const renderer = appSource.slice(assignmentRenderer, appSource.indexOf('function ', assignmentRenderer + 10));
-  assert.match(gates, /\[data-crm-assign\], \[data-crm-reassign\]/);
-  assert.match(renderer, /<select '\s*\+ attribute/);
-  assert.match(guard, /crmUnavailableWriteTarget\(event\.target\)/);
-  assert.match(guard, /event\.preventDefault\(\)/);
-  assert.match(guard, /event\.stopImmediatePropagation\(\)/);
-  assert.match(guard, /\}, true\)/);
+test('manager-only assignment UI previews before initial assignment', () => {
+  const rendererStart = appSource.indexOf('function renderCrmWorkspace() {');
+  const rendererEnd = appSource.indexOf('\nfunction catalogDateTime', rendererStart);
+  assert.ok(rendererStart >= 0 && rendererEnd > rendererStart);
+  const renderer = appSource.slice(rendererStart, rendererEnd);
+  assert.match(renderer, /const manager = crmState\.user\?\.role === 'manager'/);
+  assert.match(renderer, /const assignment = manager\s*\?/);
+  assert.match(renderer, /data-crm-assign=/);
+  assert.match(renderer, /data-crm-reassign=/);
+  assert.match(renderer, /: '';/);
+
+  const marker = "const select = event.target.closest('[data-crm-assign]');";
+  const markerIndex = appSource.indexOf(marker);
+  const handlerStart = appSource.lastIndexOf("document.addEventListener('change', async event => {", markerIndex);
+  const handlerEnd = appSource.indexOf("\ndocument.addEventListener('submit'", markerIndex);
+  assert.ok(markerIndex >= 0 && handlerStart >= 0 && handlerEnd > markerIndex);
+  const handler = appSource.slice(handlerStart, handlerEnd);
+  assert.match(handler, /if \(!select \|\| !select\.value\) return/);
+  assert.match(handler, /const preview = await crmRequest\('\/api\/crm\/leads\/' \+ encodeURIComponent\(leadId\) \+ '\/assignment'\)/);
+  assert.match(handler, /if \(preview\.item\.currentAssigneeId \|\| preview\.item\.tasks\?\.length\) throw/);
+  assert.match(handler, /method: 'POST'/);
+  assert.match(handler, /expectedCurrentAssigneeId: null, expectedLeadVersion: preview\.item\.leadVersion, requestId: crypto\.randomUUID\(\)/);
 });
 
 test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
@@ -436,15 +445,26 @@ test('manual lead creation retains the same idempotency key across retries and r
   assert.ok(handler.indexOf('delete createForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads'"));
 });
 
-test('lead detail update retains its idempotency key across ambiguous retries', () => {
-  const start = appSource.indexOf("if (detailsForm.id !== 'crmLeadDetailsForm') return;");
-  const nextHandler = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
-  const end = nextHandler > start ? nextHandler : appSource.length;
-  const handler = appSource.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(handler, /detailsForm\.dataset\.requestId \|\| \(detailsForm\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
-  assert.match(handler, /body: \{[\s\S]*?requestId,/);
-  assert.ok(handler.indexOf('delete detailsForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
+test('lead status command uses optimistic version and blocks invalid or reasonless transitions', () => {
+  const panelStart = appSource.indexOf('function renderLeadStatusPanel(selected) {');
+  const panelEnd = appSource.indexOf('\nasync function loadContactIdentityReviews', panelStart);
+  assert.ok(panelStart >= 0 && panelEnd > panelStart);
+  const panel = appSource.slice(panelStart, panelEnd);
+  assert.match(panel, /const agent = crmState\.user\?\.role === 'agent'/);
+  assert.match(panel, /const manager = crmState\.user\?\.role === 'manager'/);
+  assert.match(panel, /selected && \(agent \|\| manager\)/);
+  assert.match(panel, /const nextStatus = selected\.status === 'new' \? 'in_progress' : selected\.status === 'in_progress' \? 'closed' : \(manager \? 'in_progress' : ''\)/);
+  assert.match(panel, /const reasonRequired = nextStatus === 'closed' \|\| selected\.status === 'closed'/);
+
+  const handlerStart = appSource.indexOf("if (form.id !== 'crmLeadStatusForm') return;");
+  const handlerEnd = appSource.indexOf('\n});', handlerStart) + 4;
+  assert.ok(handlerStart >= 0 && handlerEnd > handlerStart);
+  const handler = appSource.slice(handlerStart, handlerEnd);
+  assert.match(handler, /Number\.isSafeInteger\(version\)/);
+  assert.match(handler, /expectedLifecycleVersion: version/);
+  assert.match(handler, /if \(\(status === 'closed' \|\| currentStatus === 'closed'\) && !reason\)/);
+  assert.match(handler, /method: 'PATCH'/);
+  assert.match(handler, /crmRequest\('\/api\/crm\/leads\/' \+ encodeURIComponent\(form\.dataset\.leadId\) \+ '\/status'/);
 });
 
 test('lead interaction form retains its idempotency key across ambiguous retries', () => {
