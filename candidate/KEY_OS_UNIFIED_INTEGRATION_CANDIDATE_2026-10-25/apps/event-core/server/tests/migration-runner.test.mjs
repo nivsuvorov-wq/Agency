@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sha256, unwrapOuterTransaction, validateManifest } from '../src/migration-runner.mjs';
+import { sha256, unwrapOuterTransaction, validateManifest, validateMigrationTransport } from '../src/migration-runner.mjs';
 
 test('checksum is stable SHA-256 over exact UTF-8 migration bytes', () => {
   assert.equal(sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
@@ -158,4 +158,33 @@ test('failed migration rolls back its ledger write and stops the sequence', asyn
   assert.equal(f.state.ledger[0].version, 1);
   assert.equal(f.state.commits, 1);
   assert.equal(f.state.rollbacks, 1);
+});
+
+test('staging migration transport requires verified TLS and rejects URL SSL overrides', () => {
+  const connectionString = 'postgres://key_migrator:secret@db.railway.internal:5432/keyos_staging';
+  assert.equal(validateMigrationTransport({ environment: 'staging', connectionString }), true);
+  assert.throws(
+    () => validateMigrationTransport({ environment: 'staging', connectionString, pgssl: 'disable' }),
+    /require TLS/
+  );
+  assert.throws(
+    () => validateMigrationTransport({ environment: 'staging', connectionString, pgsslmode: 'disable' }),
+    /require TLS/
+  );
+  for (const option of ['ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'sslpassword', 'sslnegotiation']) {
+    const url = new URL(connectionString);
+    url.searchParams.set(option, 'disable');
+    assert.throws(
+      () => validateMigrationTransport({ environment: 'staging', connectionString: url.toString() }),
+      /SSL connection-string overrides/
+    );
+  }
+});
+
+test('local disposable test migrations retain explicit opt-in TLS disable', () => {
+  assert.equal(validateMigrationTransport({
+    environment: 'test',
+    connectionString: 'postgres://key_migrator:secret@127.0.0.1:5432/keyos_test?sslmode=disable',
+    pgssl: 'disable'
+  }), true);
 });
