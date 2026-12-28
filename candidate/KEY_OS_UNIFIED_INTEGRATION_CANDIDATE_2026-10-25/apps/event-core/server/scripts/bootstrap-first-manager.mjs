@@ -92,7 +92,7 @@ async function main() {
     const confirmationText = await new Promise(resolve => {
       const confirmRl = createInterface({ input: stdin, output: stdout });
       confirmRl.question(
-        '\nCreate the FIRST manager in local database \"' + target.databaseName +
+        '\nCreate the FIRST admin in local database \"' + target.databaseName +
         '\" on loopback host \"' + target.host + '\"? Type \"' + confirmationPhrase + '\": ',
         answer => { confirmRl.close(); resolve(answer); }
       );
