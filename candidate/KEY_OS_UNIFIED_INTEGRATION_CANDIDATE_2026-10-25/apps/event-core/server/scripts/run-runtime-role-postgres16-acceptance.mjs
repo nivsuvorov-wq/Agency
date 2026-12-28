@@ -242,7 +242,7 @@ async function buyerMatchingRuntime(owner, pool) {
   await owner.query('INSERT INTO key_developers(id,name,status,created_by,updated_by) VALUES($1,\'Runtime Buyer Developer\',\'active\',$2,$2)',[developer,actor]);
   await owner.query('INSERT INTO key_projects(id,developer_id,name,city,status,created_by,updated_by) VALUES($1,$2,\'Runtime Buyer Project\',\'Воронеж\',\'active\',$3,$3)',[project,developer,actor]);
   try {
-    await owner.query('INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,created_by,updated_by) VALUES($1,$2,\'RUNTIME-42\',2,58.5,7500000,\'RUB\',\'available\',\'developer\',\'runtime-test\',now(),$3,$3)',[property,project,actor]);
+    await owner.query('INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,external_availability,source_kind,source_label,availability_checked_at,price_checked_at,created_by,updated_by) VALUES($1,$2,\'RUNTIME-42\',2,58.5,7500000,\'RUB\',\'available\',\'developer\',\'runtime-test\',now(),now(),$3,$3)',[property,project,actor]);
   } catch (error) {
     const constraints = await owner.query("SELECT conname,pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='public.key_properties'::regclass ORDER BY conname");
     console.error('BUYER PROPERTY FIXTURE: ' + JSON.stringify({property,project,actor,areaSqm:58.5,price:7500000}));
