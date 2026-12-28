@@ -250,6 +250,8 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       }
       if (req.method === 'GET' && url.pathname === '/health') return send(200, { ok: true });
       if (req.method === 'GET' && url.pathname === '/ready') {
+        const peer = req.socket.remoteAddress;
+        if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer)) return send(404, { ok: false });
         if (!readinessHandler) return send(503, { ok: false });
         try {
           if (await readinessHandler() !== true) return send(503, { ok: false });
