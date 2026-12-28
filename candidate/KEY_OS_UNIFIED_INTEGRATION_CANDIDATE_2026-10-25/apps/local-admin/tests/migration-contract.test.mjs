@@ -97,3 +97,15 @@ test('PostgreSQL acceptance runner checks rollback when migration-history INSERT
   assert.match(checker, /key_os_migration_history_insert_probe/);
   assert.match(checker, /history_row/);
 });
+
+
+test('PostgreSQL acceptance runner executes database gates independently of the broad unit suite', async () => {
+  const runner = await fs.readFile(path.join(root, 'scripts/run-postgres-acceptance.sh'), 'utf8');
+  assert.equal(runner.includes('npm test'), false, 'the workflow owns the full unit/contract gate; the DB runner must not short-circuit before PostgreSQL checks');
+  assert.equal(runner.includes('Target guard passed:'), true);
+  assert.equal(runner.includes('migrate-postgres.mjs'), true);
+  assert.equal(runner.includes('assert-postgres-migration-rollback.mjs'), true);
+  assert.equal(runner.includes('assert-postgres-migration-history-rollback.mjs'), true);
+  assert.equal(runner.includes('KEY_RUN_POSTGRES_INTEGRATION=1 KEY_DATABASE_URL='), true);
+  assert.equal(runner.includes('postgres-auth-schema.integration.test.mjs'), true);
+});

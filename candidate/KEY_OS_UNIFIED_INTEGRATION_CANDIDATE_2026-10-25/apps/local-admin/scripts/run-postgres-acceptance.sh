@@ -31,13 +31,10 @@ if (dbName !== 'key_os_test' && process.env.KEY_ALLOW_NONSTANDARD_TEST_DATABASE 
 console.log(`Target guard passed: host=${host}, database=${dbName}. This does not prove the target is disposable.`);
 NODE
 
-printf '\n== 1/6 Local unit and contract tests ==\n'
-npm test
-
-printf '\n== 2/6 First migration pass ==\n'
+printf '\n== 1/6 First migration pass ==\n'
 KEY_ALLOW_INTERNAL_MIGRATIONS=1 node scripts/migrate-postgres.mjs
 
-printf '\n== 3/6 Repeat migration pass (must skip both draft migrations) ==\n'
+printf '\n== 2/6 Repeat migration pass (must skip both draft migrations) ==\n'
 second_pass="$(KEY_ALLOW_INTERNAL_MIGRATIONS=1 node scripts/migrate-postgres.mjs 2>&1)"
 printf '%s\n' "$second_pass"
 printf '%s\n' "$second_pass" | grep -q '^SKIP 001_team_scaling_schema_draft.sql' || {
@@ -47,7 +44,7 @@ printf '%s\n' "$second_pass" | grep -q '^SKIP 002_auth_credentials_sessions_draf
   echo "Expected repeat pass to skip 002_auth_credentials_sessions_draft.sql." >&2; exit 1;
 }
 
-printf '\n== 4/6 Migration failure-injection rollback check ==\n'
+printf '\n== 3/6 Migration failure-injection rollback check ==\n'
 probe_file='docs/db/migrations/999_test_failure_injection.sql'
 if [ -e "$probe_file" ]; then
   echo "Refusing: $probe_file already exists. Inspect and remove it only if it is an abandoned test artifact." >&2
@@ -72,7 +69,7 @@ cleanup_probe
 trap - EXIT HUP INT TERM
 node scripts/assert-postgres-migration-rollback.mjs
 
-printf '\n== 5/7 Migration history INSERT failure-injection rollback check ==\n'
+printf '\n== 4/6 Migration history INSERT failure-injection rollback check ==\n'
 history_probe_file='docs/db/migrations/998_test_history_insert_failure.sql'
 if [ -e "$history_probe_file" ]; then
   echo "Refusing: $history_probe_file already exists. Inspect and remove it only if it is an abandoned test artifact." >&2
@@ -123,10 +120,10 @@ history_probe_cleanup
 trap - EXIT HUP INT TERM
 node scripts/assert-postgres-migration-history-rollback.mjs
 
-printf '\n== 6/7 PostgreSQL repository integration tests ==\n'
+printf '\n== 5/6 PostgreSQL repository integration tests ==\n'
 KEY_RUN_POSTGRES_INTEGRATION=1 KEY_DATABASE_URL="$KEY_DATABASE_URL" npm run test:postgres
 
-printf '\n== 7/7 PostgreSQL auth schema integration tests ==\n'
+printf '\n== 6/6 PostgreSQL auth schema integration tests ==\n'
 KEY_RUN_POSTGRES_INTEGRATION=1 KEY_DATABASE_URL="$KEY_DATABASE_URL" node --test tests/postgres-auth-schema.integration.test.mjs
 
 printf '\nPASS: migrations, repeat-run checks, both rollback probes, repository integration and auth-schema constraints completed. This does not approve production use.\n'
