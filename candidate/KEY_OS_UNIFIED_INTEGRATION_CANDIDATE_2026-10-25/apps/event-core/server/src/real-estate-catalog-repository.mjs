@@ -134,44 +134,90 @@ async function appendAudit(client,principal,eventType,entityType,entityId,before
   );
 }
 
+function buildCatalogFilters(kind,{query='',projectId=null,developerId=null,status=null,externalAvailability=null}={}) {
+  const spec=SPECS[kind];
+  if(!spec)throw invalid('invalid_catalog_query');
+  if(typeof query!=='string'||query.length>120)throw invalid('invalid_catalog_query');
+  const values=[],where=[];
+  if(query.trim()){
+    values.push('%'+query.trim()+'%');
+    const p='$'+values.length;
+    where.push(kind==='developers'?'name ILIKE '+p:kind==='projects'?'(name ILIKE '+p+' OR city ILIKE '+p+')':'(unit_number ILIKE '+p+' OR building ILIKE '+p+' OR section ILIKE '+p+' OR EXISTS (SELECT 1 FROM key_projects kp WHERE kp.id=key_properties.project_id AND kp.name ILIKE '+p+'))');
+  }
+  if(projectId!==null){
+    if(kind!=='properties'||!UUID.test(projectId))throw invalid('invalid_project_id');
+    values.push(projectId);where.push('project_id=$'+values.length+'::uuid');
+  }
+  if(developerId!==null){
+    if(kind!=='projects'||!UUID.test(developerId))throw invalid('invalid_developer_id');
+    values.push(developerId);where.push('developer_id=$'+values.length+'::uuid');
+  }
+  if(status!==null){
+    const allowed=kind==='developers'?['active','inactive']:kind==='projects'?['active','completed','paused','archived']:[];
+    if(!allowed.includes(status))throw invalid('invalid_catalog_status_filter');
+    values.push(status);where.push('status=$'+values.length);
+  }
+  if(externalAvailability!==null){
+    if(kind!=='properties'||!PROPERTY_AVAILABILITY.includes(externalAvailability))throw invalid('invalid_availability_filter');
+    values.push(externalAvailability);where.push('external_availability=$'+values.length);
+  }
+  return {whereSql:where.length?' WHERE '+where.join(' AND '):'',values};
+}
+
 export function createRealEstateCatalogRepository(pool){
   if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('transaction_capable_pool_required');
   return Object.freeze({
-    async list(principal,kind,{limit=50,offset=0,query='',projectId=null,developerId=null,status=null,externalAvailability=null}={}){
+    async list(principal,kind,{limit=50,offset=0,...filters}={}){
       validatePrincipal(principal);
       const spec=SPECS[kind];
       if(!spec||!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>10000)throw invalid('invalid_catalog_query');
-      if(typeof query!=='string'||query.length>120)throw invalid('invalid_catalog_query');
-      const values=[],where=[];
-      if(query.trim()){
-        values.push('%'+query.trim()+'%');
-        const p='$'+values.length;
-        where.push(kind==='developers'?'name ILIKE '+p:kind==='projects'?'(name ILIKE '+p+' OR city ILIKE '+p+')':'(unit_number ILIKE '+p+' OR building ILIKE '+p+' OR section ILIKE '+p+' OR EXISTS (SELECT 1 FROM key_projects kp WHERE kp.id=key_properties.project_id AND kp.name ILIKE '+p+'))');
-      }
-      if(projectId!==null){
-        if(kind!=='properties'||!UUID.test(projectId))throw invalid('invalid_project_id');
-        values.push(projectId);where.push('project_id=$'+values.length+'::uuid');
-      }
-      if(developerId!==null){
-        if(kind!=='projects'||!UUID.test(developerId))throw invalid('invalid_developer_id');
-        values.push(developerId);where.push('developer_id=$'+values.length+'::uuid');
-      }
-      if(status!==null){
-        const allowed=kind==='developers'?['active','inactive']:kind==='projects'?['active','completed','paused','archived']:[];
-        if(!allowed.includes(status))throw invalid('invalid_catalog_status_filter');
-        values.push(status);where.push('status=$'+values.length);
-      }
-      if(externalAvailability!==null){
-        if(kind!=='properties'||!PROPERTY_AVAILABILITY.includes(externalAvailability))throw invalid('invalid_availability_filter');
-        values.push(externalAvailability);where.push('external_availability=$'+values.length);
-      }
-      values.push(limit,offset);
+      const {whereSql,values}=buildCatalogFilters(kind,filters);
+      const pageValues=[...values,limit,offset];
       const result=await pool.query(
-        'SELECT '+spec.select+' FROM '+spec.table+(where.length?' WHERE '+where.join(' AND '):'')+
-        ' ORDER BY '+spec.order+',id DESC NULLS LAST LIMIT $'+(values.length-1)+' OFFSET $'+values.length,
-        values
+        'SELECT '+spec.select+' FROM '+spec.table+whereSql+
+        ' ORDER BY '+spec.order+',id DESC NULLS LAST LIMIT $'+(pageValues.length-1)+' OFFSET $'+pageValues.length,
+        pageValues
       );
       return result.rows;
+    },
+    async count(principal,kind,filters={}){
+      validatePrincipal(principal);
+      const spec=SPECS[kind];
+      if(!spec)throw invalid('invalid_catalog_query');
+      const {whereSql,values}=buildCatalogFilters(kind,filters);
+      const result=await pool.query('SELECT COUNT(*)::text AS total FROM '+spec.table+whereSql,values);
+      const total=Number(result.rows[0]?.total??0);
+      if(!Number.isSafeInteger(total)||total<0)throw new Error('catalog_count_out_of_range');
+      return total;
+    },
+    async listPage(principal,kind,{limit=50,offset=0,...filters}={}){
+      validatePrincipal(principal);
+      const spec=SPECS[kind];
+      if(!spec||!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>10000)throw invalid('invalid_catalog_query');
+      const {whereSql,values}=buildCatalogFilters(kind,filters);
+      const client=await pool.connect();
+      let inTransaction=false;
+      try{
+        await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+        inTransaction=true;
+        const pageValues=[...values,limit,offset];
+        const page=await client.query(
+          'SELECT '+spec.select+' FROM '+spec.table+whereSql+
+          ' ORDER BY '+spec.order+',id DESC NULLS LAST LIMIT $'+(pageValues.length-1)+' OFFSET $'+pageValues.length,
+          pageValues
+        );
+        const counted=await client.query('SELECT COUNT(*)::text AS total FROM '+spec.table+whereSql,values);
+        const total=Number(counted.rows[0]?.total??0);
+        if(!Number.isSafeInteger(total)||total<0)throw new Error('catalog_count_out_of_range');
+        await client.query('COMMIT');
+        inTransaction=false;
+        return {items:page.rows,total};
+      }catch(error){
+        if(inTransaction)try{await client.query('ROLLBACK');}catch{}
+        throw error;
+      }finally{
+        client.release();
+      }
     },
     async create(principal,kind,input){
       validatePrincipal(principal);
