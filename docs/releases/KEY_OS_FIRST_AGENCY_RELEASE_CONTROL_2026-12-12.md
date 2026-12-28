@@ -1873,3 +1873,16 @@ This entry supersedes the earlier exact-head CI diagnosis immediately above wher
 - PR #400 remains open and unmerged. Do not merge until the new exact-head checks complete, the auth UI workflow passes, and no new privacy/task-specific failures appear.
 
 No deployment, staging resource, paid infrastructure, production database or real-client data was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging remains BLOCKED.
+
+
+### TASK-FIELD-01 / FIELD-05 — current integration disposition — 2026-12-28
+
+This entry supersedes the earlier PR #400 open-state and current-head references in the preceding diagnostic notes.
+
+- PR #399 is MERGED at main SHA `763b6922c32c90a869a14ff354b990f6307dc0d9`; developer phone/email are excluded from developer global-search matching, with a focused negative source-contract test. FIELD-05 display approval remains limited to existing catalogue detail scope for active agents and managers. Audit/replay retention remains unresolved and unchanged.
+- PR #401 is MERGED at `5573abeb56b0de90c0a27aa93f05294c311a8850`; the draft recovery runbook no longer claims MFA is enabled for first-slice roles. This advanced main after PR #400 was created.
+- PR #400 was CLOSED / UNMERGED as superseded. PR #402 is the active candidate, based on main `5573abeb56b0de90c0a27aa93f05294c311a8850` with zero commits behind before this documentation-only synchronization. It carries the same TASK-FIELD-01 source/test changes and approved field decisions; the task browser acceptance locates the follow-up task by opaque task ID, not free-text title.
+- Previous exact-head `3575cc1` focused evidence remains valid for the unchanged application/test files: operational acceptance, compatibility audit and lead-record contracts passed; broad Source Tree and Local Admin PostgreSQL failure identities matched the immediately preceding main baseline exactly on Node 22/24/26 (zero new, zero cleared identities in all six groups). This is prior-head evidence, not a pass claim for PR #402's current exact head.
+- PR #402's initial exact-head workflows were started on `2ec555e9a117669ff5f47561885ae8fb233b352d`: Source Tree run `52332681988`, Local Admin auth/UI run `52332681991`, focused operational run `52332682075`, compatibility audit `52332682179`, and lead-record contracts `52332682019`. These are not yet all complete; exact-head status must be refreshed after this documentation commit. Do not merge until all relevant exact-head focused workflows complete, Local Admin auth/UI passes, and broad failures are compared against the current-main baseline.
+
+**Release boundary:** no deployment, staging resource, paid infrastructure, production database or real-client data used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging remains BLOCKED.
