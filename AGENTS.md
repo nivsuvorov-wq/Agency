@@ -20,7 +20,7 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 ## Execution
 
 - Work on the one active authorized item. Deliver the smallest complete user-facing vertical slice; do not create speculative features, repeated audits or parallel plans.
-- Serial execution is the default. Parallelize read-only retrieval freely; parallelize implementation/tests only when real independent capacity, disjoint file ownership and isolated resources are available. There is no concurrency quota.
+- Prefer 2–3 genuinely independent workstreams when the task naturally decomposes; otherwise work serially. Use at most 5 only with proven independence. Parallelize implementation/tests only with real independent capacity, disjoint file ownership and isolated resources.
 - Before a branch/PR: inspect current main, active item, all relevant open PRs and recent merges; reuse an existing candidate where scope matches. Never start from a stale or unrelated branch.
 - One integrator owns contracts, integration, exact-head review, evidence and Release Control. Do not claim independent agents unless they actually ran.
 - Define actors, permissions, API/state/persistence contracts and negative cases before implementation. Tests must reflect the real mounted product path, not invented mock-only behavior.
