@@ -72,3 +72,18 @@ test('employee deactivation repository policy is admin-only and rejects other ro
   }
   assert.equal(calls.length, 1);
 });
+
+
+test('employee deactivation repository policy is admin-only and rejects other roles before host authorization', async () => {
+  const calls = [];
+  const policies = createEmployeeCredentialAuthorizationPolicies({
+    authorizeAction: async (_principal, action) => { calls.push(action); return true; }
+  });
+  assert.equal(await policies.authorizeDeactivateEmployee({ actor: admin }), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0], 'auth.employee.deactivate');
+  for (const actor of [agent, manager, operations]) {
+    assert.equal(await policies.authorizeDeactivateEmployee({ actor }), false);
+  }
+  assert.equal(calls.length, 1);
+});
