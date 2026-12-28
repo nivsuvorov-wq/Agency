@@ -178,16 +178,17 @@ This section supersedes the 2026-12-27 statement that employee deactivation/offb
 - **MFA:** remains deferred for all first-slice roles; MFA enrollment/verification is not exposed through the Local Admin BFF. Do not infer MFA enablement from reserved source modules.
 - **Deployment boundary:** production Argon2/session/rate-limit values, production secrets, mail relay, provider topology, backup/restore/failover and deployment remain separate gates. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
-## Owner-approved first administrator bootstrap and audit-actor contract — 2026-12-28
+## Owner-approved first administrator bootstrap; audit actor proposal pending — 2026-12-28
 
 The owner decided that the one-time owner-operated local bootstrap creates the first `role=admin` account. It is not a manager bootstrap or a role-promotion path.
 
 - The CLI remains local-only, interactive, hidden-password-entry, and bound to the exact loopback development/test database after checking actual connected database identity and a non-superuser/non-CREATEDB/non-CREATEROLE role.
 - It refuses if any manager/admin exists, including inactive accounts. It creates one active admin and a permanent Argon2id credential in one transaction. No public registration, manager promotion or additional-admin path is introduced.
 - The initial admin provisions the ten agent accounts through the existing admin-only agent provisioning/temporary-password flow. Manager provisioning remains separate and is not implied by this decision.
-- The owner approved the complete audit-actor contract together with the first-admin bootstrap: migration 029 adds `key_audit_events.actor_type`; the two bootstrap credential events use `actor_type=system.bootstrap` with `actor_id=NULL`. The database check permits this subject only for `entity_type=employee_credential` and `auth.employee.provisioned`/`auth.employee.activated`. It is not a `key_users` row or login principal. Ordinary employee audit events remain employee-attributed with non-null FK-backed `actor_id`.
-- The credential insert/activation and their audit rows remain in one transaction. PostgreSQL acceptance asserts both bootstrap audit records have the system actor and no employee actor ID.
-- Technical source/CI acceptance is pending on the current PR head; the owner decision itself is closed. No migration was applied to any live database, no real credential was created, and no deployment or production access occurred. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- The owner approved only the one-time owner-operated bootstrap that creates the first `role=admin` account. The separate `actor_type=system.bootstrap` / `actor_id=NULL` audit representation was not explicitly approved; its owner decision and trusted-provenance contract remain **PENDING**.
+- Migration 029 currently proposes `key_audit_events.actor_type`; its CHECK limits the non-human actor to `entity_type=employee_credential` and `auth.employee.provisioned`/`auth.employee.activated`. It is not a `key_users` row or login principal. Do not treat the migration or its acceptance assertions as owner authorization.
+- The credential insert/activation and their audit rows are intended to remain in one transaction. PostgreSQL acceptance of the proposed system actor does not close the owner decision.
+- No migration was applied to any live database, no real credential was created, and no deployment or production access occurred. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 
 
