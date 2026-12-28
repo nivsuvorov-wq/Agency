@@ -1154,3 +1154,71 @@ Buyer Matching contains a conditional held-showing evidence lookup that first ca
 
 **Next action:** derive the exact per-column matrix from the active route/query sources and migrations, resolve any remaining dynamic/wildcard projections, and prepare the least-privilege contract for explicit owner approval. Do not provision a database or submit secrets; wait for explicit approval of the disposable PostgreSQL 16 target and runtime credential.
 
+### AP-01 §15.7 candidate per-column privilege matrix — source/DDL reconciliation (2026-12-28)
+
+**Status: REVIEWABLE CANDIDATE MATRIX / NOT APPROVED FOR EXECUTION.** The following is the conservative static privilege candidate for the active server composition recorded above. It distinguishes direct SQL projections, predicate/join/locking reads, writes, RETURNING requirements and trigger-side dependencies. It is not GRANT SQL and does not prove effective privileges on PostgreSQL 16.
+
+| Relation | Candidate SELECT/read columns | Candidate write columns and operations |
+|---|---|---|
+| public.key_users | id, role, active, display_name, email (including WHERE/EXISTS/JOIN and RETURNING id) | INSERT email, display_name, role, active; UPDATE active, updated_at |
+| public.key_user_credentials | user_id, username, username_normalized, password_hash, activated_at, password_changed_at, provisioned_by, updated_by, idempotency_key, version, last_request_id, must_change_password, temporary_password_expires_at | INSERT user_id, username, password_hash, provisioned_by, updated_by, idempotency_key, version, last_request_id; UPDATE password_hash, activated_at, password_changed_at, must_change_password, temporary_password_expires_at, updated_by, version, last_request_id |
+| public.key_user_activation_tokens | id, user_id, purpose, token_hash, created_by, created_at, expires_at, consumed_at, consumed_by, revoked_at, revoked_by, request_id, last_request_id | INSERT user_id, purpose, token_hash, created_by, expires_at, request_id, last_request_id; UPDATE consumed_at, consumed_by, revoked_at, revoked_by, last_request_id |
+| public.key_user_auth_challenges | id, user_id, purpose, token_hash, expires_at, consumed_at, failed_attempts, created_at, credential_version, last_request_id | INSERT user_id, purpose, token_hash, expires_at, credential_version, last_request_id; UPDATE failed_attempts, consumed_at, last_request_id |
+| public.key_user_mfa | user_id, state only (credential-reader join); no active write path | NONE in the mounted first slice; MFA handler returns deferred response |
+| public.key_sessions | id, user_id, token_hash, csrf_token_hash, created_at, expires_at, idle_expires_at, revoked_at, last_seen_at | INSERT user_id, token_hash, csrf_token_hash, expires_at, idle_expires_at; UPDATE last_seen_at, idle_expires_at, revoked_at |
+| public.key_login_rate_limit_buckets | bucket_hash, window_started_at, attempts, blocked_until, updated_at (including ON CONFLICT expressions, pruning predicates and RETURNING) | INSERT bucket_hash, window_started_at, attempts, blocked_until, updated_at; ON CONFLICT UPDATE window_started_at, attempts, blocked_until, updated_at; bounded DELETE |
+| public.key_leads | lead_id, contact_id, provider, submission_id, raw_metadata, external_lead_id, received_at, request_type, source, channel, utm_source, utm_medium, utm_campaign, utm_content, utm_term, yclid, landing_page, property, interest_type, interest, status, lifecycle_version, qualification_status, disqualification_reason, responsible_user_id, next_action, next_action_at, assignment_version | INSERT lead_id, contact_id, provider, submission_id, external_lead_id, received_at, request_type, source, channel, utm_source, utm_medium, utm_campaign, utm_content, utm_term, yclid, landing_page, property, interest_type, interest, status, raw_metadata, created_at, updated_at; UPDATE status, lifecycle_version, updated_at, responsible_user_id, assignment_version |
+| public.key_lead_status_commands | actor_id, request_id, payload_hash, result | INSERT actor_id, request_id, payload_hash, result |
+| public.key_lead_assignment_commands | actor_id, request_id, payload_hash, result | INSERT actor_id, request_id, payload_hash, result |
+| public.key_lead_assignments | no active SELECT observed | INSERT lead_id, previous_assignee_id, new_assignee_id, actor_id, request_id, reason |
+| public.key_task_assignments | no active SELECT observed | INSERT task_id, lead_id, previous_assignee_id, new_assignee_id, actor_id, request_id |
+| public.key_tasks | id, contact_id, lead_id, interaction_id, title, description, assigned_to, created_by, due_at, priority, status, assignment_version, created_at, updated_at | INSERT contact_id, lead_id, interaction_id, title, description, assigned_to, created_by, due_at, priority; UPDATE assigned_to, status, assignment_version, updated_at |
+| public.key_interactions | id, contact_id, lead_id, actor_id, idempotency_key, channel, direction, outcome, notes, occurred_at | INSERT contact_id, lead_id, actor_id, idempotency_key, channel, direction, outcome, notes, occurred_at |
+| public.key_audit_events | id, actor_id, event_type, entity_type, entity_id, after_state, request_id, occurred_at (before_state is written but no active read was identified in the reviewed route set) | INSERT actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at; no UPDATE/DELETE/TRUNCATE |
+| public.key_contacts | id, name, phone, email, first_touch, last_paid_touch, created_at, updated_at, merged_into_contact_id, merged_at, merged_by, active_merge_event_id | INSERT name, phone, email, first_touch, last_paid_touch, created_at, updated_at; UPDATE merged_into_contact_id, merged_at, merged_by, active_merge_event_id, updated_at |
+| public.key_contact_points | id, contact_id, kind, display_value, normalized_value, normalization_version, is_primary, created_at, updated_at | INSERT contact_id, kind, display_value, normalized_value, normalization_version, is_primary |
+| public.key_contact_identity_roots (view) | id, root_id | NONE |
+| public.key_contact_identity_point_values (view) | contact_id, kind, display_values | NONE |
+| public.key_contact_identity_review_cases | id, lead_id, provisional_contact_id, status, match_summary, resolved_by, resolved_at, resolution_request_id, survivor_contact_id, merge_event_id, created_at | INSERT lead_id, provisional_contact_id, match_summary; UPDATE status, resolved_by, resolved_at, resolution_request_id, survivor_contact_id, merge_event_id |
+| public.key_contact_identity_review_candidates | review_case_id, candidate_contact_id, matched_kinds, created_at | INSERT review_case_id, candidate_contact_id, matched_kinds |
+| public.key_contact_merge_events | id, review_case_id, source_contact_id, target_contact_id, actor_id, action, request_id, request_hash, reverses_event_id, created_at | INSERT source_contact_id, target_contact_id, actor_id, action, request_id, request_hash, reverses_event_id, review_case_id; no UPDATE/DELETE/TRUNCATE |
+| public.key_developers | id, name, legal_name, website, phone, email, description, status, created_by, updated_by, created_at, updated_at, version | INSERT/UPDATE only validated SPECS fields plus created_by/updated_by and version/update metadata |
+| public.key_projects | id, developer_id, name, city, address, description, website, status, created_by, updated_by, created_at, updated_at, version | INSERT/UPDATE only validated SPECS fields plus created_by/updated_by and version/update metadata |
+| public.key_properties | id, project_id, building, section, unit_number, rooms, area_sqm, floor, floors_total, price, currency, finishing, layout_url, description, external_availability, source_kind, source_label, source_note, availability_checked_at, price_checked_at, created_by, updated_by, created_at, updated_at, version | INSERT/UPDATE only validated SPECS fields plus created_by/updated_by and version/update metadata |
+| public.key_property_history | no active SELECT observed | INSERT property_id, actor_id, event_type, before_state, after_state; no UPDATE/DELETE/TRUNCATE |
+| public.key_catalog_commands | actor_id, request_id, command_type, payload_hash, entity_id, response_snapshot, completed_at | INSERT actor_id, request_id, command_type, payload_hash; UPDATE entity_id, response_snapshot, completed_at; no DELETE/TRUNCATE |
+| public.key_buyer_requirements | table-level SELECT exception proposed because SELECT * / RETURNING * remain; current schema is 22 columns as enumerated above | INSERT allowlisted requirement fields plus lead_id, created_by, updated_by; UPDATE allowlisted requirement fields plus updated_by, updated_at |
+| public.key_buyer_shortlist_items | table-level SELECT exception proposed because SELECT * / RETURNING * remain; current schema is 10 columns as enumerated above | INSERT requirement_id, property_id, position, note, created_by, updated_by; UPDATE status, position, note, updated_by, updated_at |
+| public.key_schema_migrations | version, filename, checksum_sha256 only | NONE |
+
+**Interpretation and exceptions**
+
+1. This is a conservative candidate set, not a fully generated SQL grant script. SELECT columns include predicate, join, EXISTS, sort, ON CONFLICT, row-locking and RETURNING dependencies where identified. The final contract must still compare every exact query and trigger statement against the exact DDL version.
+2. INSERT/UPDATE column grants are not interchangeable with SELECT. For example, INSERT ... RETURNING id requires the corresponding read privilege; UPDATE predicates and ON CONFLICT expressions can read old-row values. Keep those read columns in the candidate SELECT set.
+3. key_contact_identity_roots and key_contact_identity_point_values are ordinary PostgreSQL views created without SECURITY INVOKER. Under PostgreSQL's default view security behavior, reads through these views use the view owner's underlying table privileges; the runtime needs SELECT on the views for its direct queries. This does not remove direct SELECT requirements on key_contacts/key_contact_points where repositories or trigger functions query those base tables themselves. Confirm view owner, options and actual PostgreSQL 16 behavior on the approved target.
+4. Trigger functions in migrations 006, 014, 019, 023 and 028 run in the same DML transaction. They add direct audit INSERT and contact-identity cross-table reads to the effective path. The current source does not mark them SECURITY DEFINER. Exact trigger function invocation and relation privilege semantics still require controlled target verification; do not infer a grant solely from the JavaScript SQL.
+5. The candidate for key_audit_events_id_seq is USAGE only, because the active INSERT paths rely on the bigserial default. No active runtime use of key_lead_events_id_seq or key_background_job_attempts_id_seq was found. Validate exact sequence ownership and privilege checks on PostgreSQL 16.
+6. No explicit function EXECUTE grant candidate is included. Built-in function availability, pgcrypto/gen_random_uuid resolution, advisory-lock functions and trigger execution must be verified without blanket PUBLIC/schema grants.
+7. No candidate rights are included for absent calendar relations, inactive background-job/workflow modules, finance/deal modules, or legacy lead-event writes. If the server composition changes, recalculate the scope.
+8. The runtime also needs USAGE on schema public to resolve the named relations. PostgreSQL commonly grants this to PUBLIC by default, but the effective schema ACL must be inspected on the exact target; include only USAGE if it is absent. Do not grant CREATE on public.
+
+**Required negative privilege assertions for the runtime role**
+
+- No CREATE on database or schema; no CREATE/ALTER/DROP on tables, views, sequences, functions, types or extensions.
+- No role creation, membership changes, SET ROLE escalation, ownership changes, or ability to disable/drop triggers.
+- No UPDATE/DELETE/TRUNCATE on append-only audit, property history, contact merge history or immutable command/challenge history beyond explicitly validated state transitions.
+- No access to unrelated schemas or tables; no sequence UPDATE/setval.
+- No write path to MFA state, background-job queue, workflow/finance/deal tables or legacy lead-event ledger.
+- Runtime must not own schema objects and must not be a superuser, database owner, schema owner or member of a privileged role.
+
+**Required positive privilege assertions**
+
+- Exercise every mounted route path and maintenance callback with the exact runtime identity: ingress/idempotency, login and rate limiting, session create/resolve/logout, first-login, provision/activate/reset/deactivate, lead/task/contact reads, status changes, interactions, assignment/handoff, catalogue CRUD, Buyer Matching CRUD/suggestions, contact identity review/merge/unmerge, audit timeline, and readiness ledger read.
+- Exercise trigger-generated audit writes and contact-identity trigger validation, not only direct repository statements.
+- Exercise audit sequence-backed inserts and every default-generated UUID path; verify the runtime can read exactly the three readiness ledger columns.
+- Prove all negative assertions above using the same credential and database connection settings that the running service will use.
+
+**Disposition:** this is the first reviewable per-column candidate, with two deliberately explicit table-level SELECT exceptions for Buyer Matching wildcards and one candidate sequence USAGE. It is not owner-approved and not empirically accepted. AP-01 §15.7 remains **MISSING / NOT ACCEPTED**. No SQL grants, role creation, secrets, database access or privilege probes are authorized by this document. Keep /ready fail-closed, staging blocked, and all no-resource/no-billable boundaries unchanged.
+
+**Next action:** perform an independent source/DDL review of this candidate against the exact active module SHAs, then present the matrix to the owner for approval. Only after explicit approval and an approved disposable PostgreSQL 16 target with the exact runtime credential may a separate probe plan be executed.
+
