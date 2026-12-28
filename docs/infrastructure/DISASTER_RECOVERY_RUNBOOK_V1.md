@@ -116,7 +116,8 @@ The original business-validation checklist is a future target, not a current-mai
 1. Select and approve the hosting, database, independent backup, object/file (if enabled), recovery-compute and DNS/control-plane providers and their account boundaries.
 2. Assign accountable service owner, incident commander, infrastructure operator, application verifier and communications owner; define on-call coverage and protected contact/credential registers.
 3. Approve severity/declaration authority, incident communications, evidence preservation, security-incident escalation, credential compromise and break-glass access/revocation procedures. The identity/session contract lists break-glass as an open decision; this runbook does not define or authorize it.
-4. Provision independent backups and WAL/PITR only after topology and retention decisions; verify encryption, credential separation, integrity monitoring and access logging.5. Define approved RPO/RTO measurement start/end points and obtain owner approval. The listed RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not demonstrated or accepted service objectives.
+4. Provision independent backups and WAL/PITR only after topology and retention decisions; verify encryption, credential separation, integrity monitoring and access logging.
+5. Define approved RPO/RTO measurement start/end points and obtain owner approval. The listed RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not demonstrated or accepted service objectives.
 6. Replace provider-generic steps with versioned provider-specific fencing, promotion, restore, DNS and failback instructions. Add explicit abort conditions and two-person approval where required.
 7. Build a synthetic-data exercise matrix limited to capabilities actually mounted in the selected release; add Finance, attachments, external providers and other deferred domains only after their separate acceptance.
 8. Conduct and record an isolated restore and full failover rehearsal, including actual data-loss window, service-restoration time, integrity checks, access controls, deviations and corrective-action owners.
@@ -131,7 +132,7 @@ This addendum supersedes the stale first-slice capability statements in the 2026
 
 ### Current first-slice capabilities with focused evidence
 
-The current application/source-test baseline is `3fc536d787e9af3e1447a3760850f9d57e50469f`; subsequent main commits in this documentation reconciliation do not change application source or tests. The following capabilities are implemented and have focused synthetic acceptance evidence:
+The current application/source-test/workflow baseline is `17eb0f7e33686574dbabd9f74d64afae8904910b` (PR #407 merge), which includes the latest accepted recovery-harness test and CI workflow changes. Subsequent commits through `672016bd6e9fc0e4291f7669e31fd449e9a3fd24` changed documentation only; they do not change application source, tests or workflow. The former `3fc536d787e9af3e1447a3760850f9d57e50469f` snapshot is stale and must not be used as the current source/test baseline. The following capabilities are implemented and have focused synthetic acceptance evidence:
 
 - Employee authentication and session lifecycle: login/session issue, server-side token hashing, idle expiry, CSRF lookup, rotation, logout, revoke-all, active-user checks and audit.
 - Employee credential lifecycle: admin-issued temporary password, employee-created permanent password on first login, one-time activation/reset challenge handling, session revocation and admin offboarding/deactivation.
