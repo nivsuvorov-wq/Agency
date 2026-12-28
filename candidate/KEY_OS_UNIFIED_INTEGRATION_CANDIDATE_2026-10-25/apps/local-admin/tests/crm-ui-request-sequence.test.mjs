@@ -6,6 +6,8 @@ import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appSource = await readFile(resolve(here, '../public/app.js'), 'utf8');
+const proxySource = await readFile(resolve(here, '../src/event-core-auth-proxy.mjs'), 'utf8');
+const authzSource = await readFile(resolve(here, '../../event-core/server/src/authz.mjs'), 'utf8');
 
 function sourceFunction(name, nextName) {
   const start = appSource.indexOf('async function ' + name + '(');
@@ -449,15 +451,12 @@ test('manual lead creation retains the same idempotency key across retries and r
   assert.ok(handler.indexOf('delete createForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads'"));
 });
 
-test('lead detail update retains its idempotency key across ambiguous retries', () => {
-  const start = appSource.indexOf("if (detailsForm.id !== 'crmLeadDetailsForm') return;");
-  const nextHandler = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
-  const end = nextHandler > start ? nextHandler : appSource.length;
-  const handler = appSource.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(handler, /detailsForm\.dataset\.requestId \|\| \(detailsForm\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
-  assert.match(handler, /body: \{[\s\S]*?requestId,/);
-  assert.ok(handler.indexOf('delete detailsForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
+test('unapproved lead-detail editing remains unavailable in the first-slice UI and BFF', () => {
+  // D-05's owner-approved first-slice capability catalogue does not grant lead.update.details.
+  // Keep the command unavailable until an explicit owner decision adds the capability and scope.
+  assert.doesNotMatch(appSource, /crmLeadDetailsForm|lead\.update\.details|\/api\/crm\/leads\/[^'"]+\/details/);
+  assert.doesNotMatch(proxySource, /\/api\/crm\/leads\/\(.*\)\/details\$/);
+  assert.doesNotMatch(authzSource, /['"]lead\.update\.details['"]/);
 });
 
 test('lead interaction form retains its idempotency key across ambiguous retries', () => {
