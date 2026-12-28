@@ -238,6 +238,9 @@ const STAGING_SSL_URL_OPTIONS = new Set([
  * staging must not inherit that convenience or accept URL SSL overrides.
  */
 export function validateMigrationTransport({ environment, connectionString, pgssl, pgsslmode }) {
+  if (!['development', 'test', 'staging'].includes(environment)) {
+    throw new Error('Migration environment must be explicitly set to development, test, or staging.');
+  }
   if (environment !== 'staging') return true;
   if (String(pgssl || '').toLowerCase() === 'disable' ||
       String(pgsslmode || '').toLowerCase() === 'disable') {
