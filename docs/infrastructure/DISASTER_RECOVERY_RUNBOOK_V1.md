@@ -56,7 +56,7 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 - [ ] Verify external DNS resolution and HTTPS.
 
 ### E — business validation
-- [ ] Employee authentication works; MFA and role restrictions remain enforced.
+- [ ] Verify employee authentication and role restrictions for the selected release. MFA is deferred for all first-slice roles and is not an accepted recovery prerequisite.
 - [ ] CRM read and synthetic/test write checks pass.
 - [ ] Deal/task operations pass.
 - [ ] Finance read and permitted write checks pass.
