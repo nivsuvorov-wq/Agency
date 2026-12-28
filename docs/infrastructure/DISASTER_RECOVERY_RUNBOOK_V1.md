@@ -83,7 +83,7 @@ Report separate recovery timestamps for PostgreSQL and audit state; include obje
 The cadence below is a target only after independent backups, WAL/PITR, monitoring and operational owners are provisioned. No automated backup, WAL archive, replication, storage alerting or recovery schedule is currently active.
 
 - Daily: automated backup, WAL archive, replication lag, storage capacity and alert delivery checks.
-- Monthly: restore database and selected files in isolation; verify checksums and application relationships.
+- Monthly: restore PostgreSQL in isolation; restore selected files only if object/file storage is enabled; verify checksums and application relationships.
 - Quarterly: full synthetic-data failover rehearsal including fencing, DNS, authentication/session, lead/task/interaction, Buyer Matching, catalogue, audit and cross-agent access checks. Include Finance, documents or files only after those domains are separately implemented and accepted.
 - After material infrastructure changes: repeat affected tests.
 
