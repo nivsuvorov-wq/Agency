@@ -55,11 +55,12 @@ export function validateManifest(manifest) {
     "025_buyer_matching_v2_requirement_metadata.sql",
     "026_lead_lifecycle_version.sql",
     "027_employee_temporary_password_first_login.sql",
-    "028_contact_identity_review.sql"
+    "028_contact_identity_review.sql",
+    "029_system_bootstrap_audit_actor.sql"
   ];
   if (manifest.migrations.length !== expected.length ||
       manifest.migrations.some((name, index) => name !== expected[index])) {
-    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–028.');
+    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–029.');
   }
   if (manifest.migrations.some(name => !/^\d{3}_[a-z0-9_]+\.sql$/.test(name) || /preflight/i.test(name))) {
     throw new Error('Manifest contains an invalid migration filename or a preflight script.');
