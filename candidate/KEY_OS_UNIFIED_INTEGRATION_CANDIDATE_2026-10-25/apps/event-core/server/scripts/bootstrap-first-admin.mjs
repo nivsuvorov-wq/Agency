@@ -124,7 +124,7 @@ async function main() {
       input: { username, displayName, email, password, passwordMinLength }
     });
     stdout.write('\nCreated first admin: ' + result.username + ' (' + result.userId + ').\n');
-    stdout.write('Manager login uses the normal password-authenticated session; MFA is deferred for all roles in the first slice.\n');
+    stdout.write('Admin login uses the normal password-authenticated session; MFA is deferred for all roles in the first slice.\n');
   } finally {
     rl.close();
     if (pool) await pool.end();
