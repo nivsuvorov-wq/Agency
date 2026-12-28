@@ -150,8 +150,8 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     'auth.employee.password_changed', 'auth.employee.deactivated'
   ]) assert.ok(types.has(required), 'missing audit event: ' + required);
 
-  // Two admins concurrently attempt to deactivate one another. The table-level
-  // invariant lock must serialize the transactions so exactly one admin remains.
+  // Two admins concurrently attempt to deactivate one another. The transaction-scoped
+  // advisory lock must serialize the transactions so exactly one admin remains.
   const secondAdminId = randomUUID();
   await client.query(
     "INSERT INTO key_users (id, display_name, role, active) VALUES ($1,'Concurrent Admin','admin',true)",
