@@ -615,6 +615,11 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   await page.locator('[data-crm-view="catalog"]').click();
   let form = page.locator('form[data-catalog-create="developers"]');
   await form.waitFor({ state: 'visible', timeout: 20000 });
+  // The catalog view renders its form before the initial list request settles.
+  // Wait for the loading render to finish so its final re-render cannot discard the filled draft.
+  await page.getByText('Загрузка…', { exact: true }).waitFor({ state: 'detached', timeout: 20000 });
+  form = page.locator('form[data-catalog-create="developers"]');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
   await form.locator('input[name="name"]').fill(developerName);
   const observedCatalogRequests = [];
   const observedPageErrors = [];
