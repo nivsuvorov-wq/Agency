@@ -1531,3 +1531,19 @@ The active Buyer Matching repository was re-read at blob `f89dc516932243273c206c
 - Requirement/shortlist writes append `key_audit_events` in the same transaction. The audit insert/sequence requirement remains covered by the active audit contract.
 
 **Disposition:** the remaining Buyer Matching dynamic column identifiers and the wildcard-expanded SELECT sets are now explicit. No table-level SELECT exception is needed. This is static source/DDL evidence only; no role grant, SQL probe, migration, database or runtime was changed. Full application runtime ACL acceptance remains NOT ACCEPTED pending consolidated owner approval and a separately authorized disposable PostgreSQL 16 acceptance plan.
+
+### AP-01 §15.7 contact identity write-set cross-check (2026-12-28)
+
+The active contact intake and manager review repositories were checked against the narrowed SELECT matrix (source blobs: `contact-identity-intake.mjs` `a26649dbe6a8f3ac6f6c754f09b265bb2cfc8226`; `manual-lead-repository.mjs` `863fefc862b0a926919299962454628369f49088`; `contact-identity-review-repository.mjs` `db52154c04acc508938b77caa585aefc0c903965`).
+
+Exact active writes:
+- `key_contacts`: INSERT `name, phone, email, first_touch, last_paid_touch, created_at, updated_at` (phone/email are explicitly inserted as empty strings by the provisional-contact writer); UPDATE `merged_into_contact_id, merged_at, merged_by, active_merge_event_id, updated_at`.
+- `key_contact_points`: INSERT `contact_id, kind, display_value, normalized_value, normalization_version, is_primary`; no active UPDATE/DELETE.
+- `key_contact_identity_review_cases`: INSERT `lead_id, provisional_contact_id, match_summary`; UPDATE `status, resolved_by, resolved_at, resolution_request_id, survivor_contact_id, merge_event_id`.
+- `key_contact_identity_review_candidates`: INSERT `review_case_id, candidate_contact_id, matched_kinds`; no active UPDATE/DELETE.
+- `key_contact_merge_events`: INSERT `source_contact_id, target_contact_id, actor_id, action, request_id, request_hash, reverses_event_id, review_case_id`; no UPDATE/DELETE/TRUNCATE.
+- The trigger-generated audit INSERT remains on `key_audit_events`; the active merge/unmerge commands also issue a direct audit INSERT in the same transaction.
+
+This cross-check confirms the write columns already present in the candidate matrix. It does not justify DELETE on contacts/points/review candidates/merge history. The manager unmerge path is a new immutable reversal event plus pointer transition, not deletion of prior merge evidence.
+
+**Boundary:** static source/DDL review only. No code, grant, role, SQL execution, database, test or deployment changed. Full runtime ACL acceptance remains NOT ACCEPTED pending consolidated owner approval and a separately authorized disposable PostgreSQL 16 acceptance.
