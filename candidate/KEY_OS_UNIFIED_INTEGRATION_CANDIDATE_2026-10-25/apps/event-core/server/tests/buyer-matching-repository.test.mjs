@@ -190,7 +190,7 @@ test('agent assignment scope blocks every Buyer Matching repository operation be
   for (const [name, invoke] of operations) {
     const pool = scopedPool({ assigned: false, requirement: { id: requirementId, lead_id: leadId, status: 'active' } });
     const repository = createBuyerMatchingRepository(pool);
-    assert.equal(await invoke(repository), null, name + ' must hide an unassigned lead');
+    assert.equal(await invoke(repository), null, name + ' must hide a lead outside the agent assignment scope');
     const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
     assert.ok(scope, name + ' must perform the lead scope check');
     assert.deepEqual(scope.values, [leadId, 'agent', agentId], name + ' must bind the trusted agent identity');
