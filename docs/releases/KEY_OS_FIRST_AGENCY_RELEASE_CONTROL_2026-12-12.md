@@ -1382,3 +1382,15 @@ Therefore: DATABASE_URL is the runtime connection used by the running HTTP serve
 **Implementation in progress:** a dedicated PostgreSQL 16 CI job is added to the existing source-tree workflow and invokes the guarded migration-runner harness with the isolated roles. Exact-head CI evidence is pending. No test has yet been claimed as passed. Staging remains blocked; production readiness remains false; no Railway resources or paid actions are authorized.
 
 **Next action:** run and inspect the exact-head CI for the isolated runtime-role job; classify every new failure and preserve all unrelated baseline failures.
+
+### PR #387 exact-head CI diagnosis — rollback fixture corrected (2026-12-28)
+
+The first exact-head isolated runtime-role job (run `52309831957`, job `161777677758`) successfully created and connected to the disposable PostgreSQL 16.15 container, provisioned the two synthetic roles, and installed locked dependencies. The guarded acceptance then stopped before any runtime ACL probe with:
+
+`Runner did not report the deliberately failing final migration.`
+
+Root cause: migration 028 ends with an outer `COMMIT;`. The fixture had appended its intentional invalid SQL *after* that COMMIT. The canonical runner's outer-transaction parser correctly rejected the unmatched BEGIN/COMMIT pair before executing the migration, so the test was asserting the wrong failure path. This was a test-fixture defect, not evidence of an ACL failure or a migration-runner defect.
+
+Correction: inject the intentional invalid statement immediately before the final outer COMMIT, preserving a matched transaction pair. The test now explicitly refuses to proceed if the final migration has no terminal COMMIT to anchor the injection. The disposable container cleanup completed successfully.
+
+**Next action:** rerun the updated exact-head CI. The readiness-ledger grant and positive/negative runtime privilege probes have still not executed; no ACL acceptance is claimed. Preserve unrelated baseline failures and do not merge until the targeted job passes.
