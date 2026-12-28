@@ -2167,3 +2167,10 @@ This resolves inconsistent aggregate counts in earlier overlapping notes; do not
 - The five sampled missing helper names are static source-marker assertions, not proof by themselves of a broken active CRM journey. Their related custom-field/analytics/KPI/document-review surfaces are outside the currently approved first-slice acceptance set. Do not add those surfaces to satisfy the tests. Validate active first-slice behavior via the real authenticated app and focused browser/HTTP acceptance.
 - Log endpoint returned the whole single-job log (3,658,516 characters / 35,359 lines); only targeted TAP records were inspected in memory. Do not repeat this retrieval for unchanged run/job/SHA. Node 24/26 and remaining identities remain unverified in this pass.
 - No test was run locally, no CI was rerun, no gate was relaxed, and no new application defect was established. Stage 1 remains active; continue exact per-suite/runtime inventory and source-backed classification. Comparator remains NOT IMPLEMENTED / NOT VERIFIED.
+
+
+### Stale UI source attribution prevention — 2026-12-28
+
+- Added a second incident-derived guard to the canonical Engineering Guide (commit `7889ef0bb33c72fb95a360f528f58ada5faff97e`): verify current `index.html` script tags, referenced file existence, auth reveal/dispatch path, event listener and actual render root before classifying a UI as hidden/deferred. Historical architecture docs are hypotheses until checked against current source. Initially hidden is not equivalent to permanently unmounted; a missing function marker is not automatically a user-visible defect.
+- The current Local Admin test reconciliation and this Release Control now supersede the stale `crm-ui.js` / `#crmWorkspace` description with the verified `auth-ui.js` → `keyos:authenticated` → `loadCrmWorkspace()` → `renderCrmWorkspace()` path in `public/app.js`.
+- No application code, test, gate, deployment or CI run was changed or executed by this documentation correction.
