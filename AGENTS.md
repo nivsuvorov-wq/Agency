@@ -1,63 +1,41 @@
 # Repository working instructions
 
-## Mandatory starting point
+## Start here
 
-1. Read `docs/PROJECT_STATE.md` for compact product context, authority map, current pointers and working rules.
-2. Read the current operational summary and exact active item in `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`; do not load or re-read its full historical evidence by default.
-3. Read only the source catalog, decision, product, security, test, or implementation evidence directly relevant to that item. Refresh live PR/head/CI state before acting.
+1. Read the compact operational snapshot at the top of `docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md`, then locate the single current active item and its next action. Read only the relevant ranges; never load the full historical log by default.
+2. Refresh the live `main` SHA, overlapping open PRs and exact candidate head before any write, branch, CI conclusion or merge.
+3. Read `docs/PROJECT_STATE.md` only for product/authority context not already clear from the active item. Read specialist docs, skills and audits only when the active task needs them.
 
-The Project State is a navigation/summary layer, not a competing authority. Release Control alone owns task order, gates, blockers and release status. Historical plans and audit snapshots are references only.
+## Authority
 
-## Non-negotiable rules
+- Release Control: sole work order, active item, acceptance gates, blockers, owner delegations and release status.
+- Implementation Catalog + current source: implementation paths and runtime wiring.
+- Architecture/decision/contract documents: domain behavior, only at their explicit approval status.
+- Engineering Guide: execution method and verification.
+- Working Agreement + Product Guardrails: owner authority, business and safety boundaries.
+- Index and Project State: navigation only; neither creates work or overrides canonical sources.
 
-- Work only on the exact active item named in Release Control. One active item, one integrator; allow up to five independent, bounded workstreams as sub-tasks when file ownership and contracts are isolated.
-- Before changing anything, inspect current `main`, the canonical source, relevant tests and all overlapping open PRs. Reuse existing work; do not repeat completed audits.
-- **Branch discipline:** only `main` and branches explicitly listed as heads/bases of currently open PRs in Release Control are active development refs. Every other branch is read-only provenance, not a starting point for new work. Before creating a branch or PR, search the live branch inventory and all open/closed PR dispositions for the same scope; recover existing unique commits into the canonical candidate instead of recreating their work.
-- No product work outside the active Release Control item. Within it, prioritize complete user-visible vertical slices; do not spend cycles on broad audits or documentation without a concrete acceptance dependency.
-- Do not create parallel plans, master plans, readiness trackers, duplicate modules, competing source-of-truth documents or speculative PRs.
-- Do not merge, close, delete branches, activate migrations or deploy unless the Release Control/user authorization and evidence support that exact action. Superseded PRs may be closed only after their unique changes are preserved and the disposition is recorded.
-- Keep confirmed facts, owner-approved decisions, proposals, hypotheses and unknowns distinct. A file in Git is not automatically approved.
-- Technical autonomy covers reversible implementation choices inside the agreed task. It does not authorize inventing business rules, customer promises, compensation, legal/financial policy, access policy, real-data processing or production release.
-- Protect secrets, credentials, real client personal data, production exports and database dumps. Use synthetic fixtures only.
-- For data, finance, authorization and security changes, include negative-path and integrity tests proportionate to risk. Fail closed when access or integrity is uncertain.
-- Never claim a feature is live because code exists. Verify runtime wiring, configuration, permissions and required acceptance layers.
-- A test is `AUTHORED_NOT_RUN` until it has actually executed. CI results are valid only for the exact commit and jobs that ran; missing logs, skipped jobs or runner failures are not passes.
-- Do not manually dispatch GitHub Actions or create commits only to trigger CI. A substantive approved push may trigger workflows automatically; report only observed results.
-- Repository visibility is `PUBLIC`; product lifecycle is `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Public source visibility does not authorize production use.
-- No production/shared DB, migration, deployment or real client data by inference. Real client data, production migrations and deployment remain prohibited without separate explicit owner approval.
+If sources conflict, prefer the higher-authority/current source, record the exact conflict and reconcile only the affected canonical record. A document's existence or filename does not make it approved/current.
 
-## Before a PR or repository cleanup
+## Execution
 
-- Check whether the work already exists in `main` or an open PR.
-- Identify exact overlapping files and dependency/base branches.
-- Preserve unique work before closing a superseded PR or removing a duplicate file.
-- Keep diffs minimal and explain each deletion with evidence (identical blob, no references, or explicit supersession).
-- Keep archives, spikes, tests, workflows and canonical `candidate/` source unless a separate evidence-backed disposition exists.
-- Use `.github/pull_request_template.md` and product guardrails for acceptance boundaries.
+- Work on the one active authorized item. Deliver the smallest complete user-facing vertical slice; do not create speculative features, repeated audits or parallel plans.
+- Serial execution is the default. Parallelize read-only retrieval freely; parallelize implementation/tests only when real independent capacity, disjoint file ownership and isolated resources are available. There is no concurrency quota.
+- Before a branch/PR: inspect current main, active item, all relevant open PRs and recent merges; reuse an existing candidate where scope matches. Only main and heads/bases of relevant open PRs are active development refs; treat other branches as read-only provenance. Never start from a stale or unrelated branch.
+- One integrator owns contracts, integration, exact-head review, evidence and Release Control. Do not claim independent agents unless they actually ran.
+- Define actors, permissions, API/state/persistence contracts and negative cases before implementation. Tests must reflect the real mounted product path, not invented mock-only behavior.
+- Select L0/L1/L2 checks by change impact; run L3 at release/pilot gates. Never weaken, skip, hide or relabel tests. Pending is not pass.
+- Diagnose CI from summaries and targeted excerpts first. Compare exact failed-test identities against the same workflow/job/runtime baseline. Read full logs only for a specific unresolved failure.
+- Wait for relevant in-flight checks. Do not rerun unchanged failures or manually dispatch Actions where Release Control prohibits it. A test not executed is `AUTHORED_NOT_RUN`; pending is not pass.
+- Never claim a feature is live because source exists: verify runtime mounting, configuration, authorization and applicable acceptance. Use synthetic fixtures only; protect secrets and customer data.
 
-## Completion protocol
+## Skills and external material
 
-A task is done only against explicit acceptance criteria and evidence tied to exact SHAs. Every report/update must state:
-- active Release Control item;
-- what changed and exact paths/commit SHAs;
-- checks actually executed and results;
-- what remains unverified (`NOT_RUN` / `AUTHORED_NOT_RUN`);
-- blockers and risks;
-- exactly one next action.
+Skills are optional methods, not required ceremony. Use one only when it is available in the actual runtime and materially reduces work or risk for the active task. Do not install, execute or trust external scripts by default. Never spend a task researching skills/donors without an evidenced gap or explicit owner request. Skills cannot override repository policy, Release Control, tests or owner decisions.
 
-After each bounded work session, update the same Release Control. Do not append another dated essay or create another control document.
+## Safety and completion
 
-## Engineering delivery policy
-
-Follow the concise canonical [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) for contract-first delivery, L0–L3 test tiers, isolated parallelism, diagnosis, metrics and evidence capture. The detailed Developer Feedback Loop is reference material; consult only when its specific commands or environment setup are needed. Reuse existing scripts/workflows before adding tools. Never trade away tests or release gates for speed. Parallelize only isolated lanes; unknown impact fails safe. Merge PRs independently when they satisfy the permanent merge-delegation criteria in Release Control; no per-PR approval is required. Record exact-SHA evidence and the next action in the existing Release Control; do not create a competing process tracker.
-
-## Donor research and recursive engineering strategy
-
-Load these specialist references only when the active task specifically requires them:
-- `docs/development/KEY_OS_ENGINEERING_TRANSFORMATION_PLAN.md` — historical strategy and rationale; the concise Engineering Guide is the operational standard.
-- `docs/development/KEY_OS_DONOR_EVALUATION_REGISTER.md` — evidence register for external components; research only, not a backlog.
-- `docs/development/KEY_OS_SKILLS_GOVERNANCE.md` — provenance, security review, sandbox validation and lifecycle for external skills.
-- `docs/development/KEY_OS_RECURSIVE_ENGINEERING_PLAYBOOK.md` — bounded experiments for improving the engineering system.
-
-These documents do not create a second task queue. Release Control remains the sole active work order. Donor/skill discovery does not authorize runtime integration, permission expansion, production use or changes to release gates. Preserve current working implementations unless an evidence-backed, reversible migration is explicitly authorized.
-
+- No production/shared DB, production migration/deployment, real client data, paid resources, secret exposure, branch deletion or history rewriting without the exact authorization recorded in Release Control.
+- Fail closed on uncertain permissions, privacy or data integrity. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until release evidence says otherwise.
+- Preserve unique work before superseding PRs or files. Delete only with evidence of duplication, no references or explicit supersession.
+- Update the existing Release Control after a meaningful decision, implementation or acceptance result. Report exact paths/SHAs, checks actually run, `NOT_RUN`/`AUTHORED_NOT_RUN` items, blockers and one next action. Preserve unique work before closing a superseded PR; record its disposition.
