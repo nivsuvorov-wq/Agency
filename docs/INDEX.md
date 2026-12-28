@@ -78,11 +78,11 @@ PR/branch snapshots in older documents are historical. Use live GitHub state and
 
 ## Устаревшие управляющие документы и исторические snapshots
 
-- [Master readiness and implementation control, 2026-12-12](architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md) — superseded historical consolidation; не использовать как backlog или control.
-- [Donor implementation master roadmap, 2026-12-12](architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md) — стратегическая donor-reference, не задаёт текущую очередь и фазы.
-- [Master capability register, 2026-12-12](architecture/KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md) — исторический snapshot старой ветки; current main смотреть в Implementation Catalog.
-- [Current implementation baseline, 2026-12-11](architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md) — historical source snapshot, superseded by current-main Catalog/Manifest.
-- [Twenty implementation roadmap, 2026-12-10](architecture/KEY_OS_TWENTY_IMPLEMENTATION_ROADMAP_2026-12-10.md) — историческая техническая детализация, не активный план работ.
+- [Master readiness and implementation control, 2026-12-12](architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md) — archived historical consolidation; не использовать как backlog или control.
+- [Donor implementation master roadmap, 2026-12-12](architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md) — archived donor strategy; не задаёт текущую очередь и фазы.
+- [Master capability register, 2026-12-12](architecture/KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md) — archived snapshot старой ветки; current main смотреть в Implementation Catalog.
+- [Current implementation baseline, 2026-12-11](architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md) — archived historical source snapshot, superseded by current-main Catalog/Manifest.
+- [Twenty implementation roadmap, 2026-12-10](architecture/KEY_OS_TWENTY_IMPLEMENTATION_ROADMAP_2026-12-10.md) — archived historical technical detail, not an active work plan.
 
 ## Технические планы и исторические аудиты
 
@@ -94,6 +94,8 @@ PR/branch snapshots in older documents are historical. Use live GitHub state and
 - [Product strategy and phased roadmap](strategy/KEY_OS_PRODUCT_STRATEGY_AND_PHASED_ROADMAP_2026-12-13.md) — стратегия, не текущая инженерная очередь.
 
 ## Архив
+
+Суперседированные snapshots перенесены в подкаталоги `archive/`; исходные пути оставлены как короткие указатели, чтобы не ломать входящие ссылки. Полные документы сохраняются для provenance, но не загружаются в обычный рабочий контекст.
 
 - [Archive README](../archive/README.md) — происхождение и назначение архивных материалов.
 - [Release Control History Archive, 2026-12-26](releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_2026-12-26.md) — verbatim historical session checkpoints and G-task evidence moved out of the active Release Control; traceability only.
