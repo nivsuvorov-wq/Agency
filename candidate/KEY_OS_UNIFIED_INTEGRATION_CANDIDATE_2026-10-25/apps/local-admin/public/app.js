@@ -927,10 +927,17 @@ document.addEventListener('click', event => {
     else renderCrmWorkspace();
     return;
   }
+  const catalogPage=event.target.closest('[data-catalog-page]');
+  if(catalogPage){
+    const state=crmState.catalog;
+    const nextOffset=Math.max(0,state.offset+Number(catalogPage.dataset.catalogPage)*state.limit);
+    if(nextOffset!==state.offset&&nextOffset<state.total)loadRealEstateCatalog(state.kind,{offset:nextOffset});
+    return;
+  }
   const kindButton=event.target.closest('[data-catalog-kind]');
   if(kindButton){
     crmState.catalog.status='';crmState.catalog.externalAvailability='';
-    loadRealEstateCatalog(kindButton.dataset.catalogKind);
+    loadRealEstateCatalog(kindButton.dataset.catalogKind,{offset:0});
     return;
   }
   const recordButton=event.target.closest('[data-catalog-record]');
@@ -944,9 +951,10 @@ document.addEventListener('input', event => {
   }
 });
 document.addEventListener('change', event => {
-  if(event.target.matches('[data-catalog-search]'))loadRealEstateCatalog();
-  if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;loadRealEstateCatalog();}
-  if(event.target.matches('[data-catalog-availability]')){crmState.catalog.externalAvailability=event.target.value;loadRealEstateCatalog();}
+  if(event.target.matches('[data-catalog-search]'))loadRealEstateCatalog(crmState.catalog.kind,{offset:0});
+  if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;loadRealEstateCatalog(crmState.catalog.kind,{offset:0});}
+  if(event.target.matches('[data-catalog-availability]')){crmState.catalog.externalAvailability=event.target.value;loadRealEstateCatalog('properties',{offset:0});}
+  if(event.target.matches('[data-catalog-project]')){crmState.catalog.projectId=event.target.value;loadRealEstateCatalog('properties',{offset:0});}
 });
 document.addEventListener('submit', async event => {
   const requirementForm = event.target.closest('#buyerRequirementForm');
@@ -989,7 +997,7 @@ document.addEventListener('submit', async event => {
   try{
     await crmRequest(endpoint,{method:isUpdate?'PATCH':'POST',body});
     toast(isUpdate?'Запись каталога обновлена.':'Запись добавлена в каталог.');
-    await loadRealEstateCatalog(kind);
+    await loadRealEstateCatalog(kind,{offset:isUpdate?crmState.catalog.offset:0});
   }catch(error){
     crmState.catalog.error=error.message;
     renderCrmWorkspace();
