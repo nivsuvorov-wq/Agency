@@ -12,7 +12,7 @@ import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertEventCoreHttpPostgresAcceptance } from './event-core-http-postgres-acceptance.mjs';
 import { assertBuyerMatchingSchema, assertBuyerMatchingV2Migration } from './buyer-matching-v2-postgres-assertions.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
-import { assertFirstAdminBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { assertFirstAdminBootstrap } from './first-admin-bootstrap-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
