@@ -228,6 +228,36 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
   }
 }
 
+const STAGING_SSL_URL_OPTIONS = new Set([
+  'ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'sslpassword', 'sslnegotiation'
+]);
+
+/**
+ * Staging migrations must use the runner's verified-TLS configuration.
+ * Local disposable development/test acceptance may explicitly disable TLS;
+ * staging must not inherit that convenience or accept URL SSL overrides.
+ */
+export function validateMigrationTransport({ environment, connectionString, pgssl, pgsslmode }) {
+  if (environment !== 'staging') return true;
+  if (String(pgssl || '').toLowerCase() === 'disable' ||
+      String(pgsslmode || '').toLowerCase() === 'disable') {
+    throw new Error('Staging migration connections require TLS; SSL disable is prohibited.');
+  }
+  let url;
+  try {
+    url = new URL(connectionString);
+  } catch {
+    throw new Error('Staging migration connection URL is invalid.');
+  }
+  if (!['postgres:', 'postgresql:'].includes(url.protocol)) {
+    throw new Error('Staging migration connection must use PostgreSQL.');
+  }
+  if ([...url.searchParams.keys()].some(key => STAGING_SSL_URL_OPTIONS.has(key.toLowerCase()))) {
+    throw new Error('Staging migration connection URL must not contain SSL connection-string overrides.');
+  }
+  return true;
+}
+
 const invoked = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invoked) {
   const connectionString = process.env.DATABASE_MIGRATION_URL;
