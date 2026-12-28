@@ -30,10 +30,11 @@ export function createEmployeeDeactivationHttpHandler({
     if (String(request.method || '').toUpperCase() !== 'POST') {
       return response(405, { error: 'method_not_allowed' }, { allow: 'POST' });
     }
-    const keys = request.body && typeof request.body === 'object' && !Array.isArray(request.body)
-      ? Object.keys(request.body) : [];
+    const isEmptyJsonObject = request.body !== null &&
+      typeof request.body === 'object' && !Array.isArray(request.body) &&
+      Object.keys(request.body).length === 0;
     if (!Number.isSafeInteger(request.bodyBytes) || request.bodyBytes < 2 || request.bodyBytes > 1024 ||
-        !UUID.test(request.requestId || '') || keys.length !== 0) {
+        !UUID.test(request.requestId || '') || !isEmptyJsonObject) {
       return response(400, { error: 'invalid_request' });
     }
 
