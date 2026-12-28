@@ -2651,3 +2651,23 @@ The startup snapshot's application/source-test baseline was incorrectly left at 
 - **HTTP error surface observed:** Local Admin maps 5xx errors to the fixed `internal_error` response and only returns `error.message` for non-5xx status errors; the inspected server does not log the exception object or request body. This source review did not establish that every downstream 4xx message is free of sensitive caller data; that requires a route/error-contract test matrix before any broader claim. Provider/host log retention and redaction remain UNKNOWN because no provider configuration or deployed runtime was accessed.
 - **Disposition:** no new credential disclosure or sensitive process-log defect established in these four current-main modules. This is source-only evidence, not proof of deployed log configuration or external observability. No source/schema/config/test/workflow change, runtime execution, credential use, database access or provider operation occurred.
 - **Next action:** continue the bounded MVP-06 non-billable review. Preserve external gates for provider log redaction/retention, independent audit export/retention, backup/WAL/PITR, monitoring/on-call, provider recovery, measured RPO/RTO, rehearsal and staging. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+
+### PR #412 adversarial provenance review — caller-forgeable credential markers (2026-12-28)
+
+**Finding: CONFIRMED DESIGN BYPASS IN THE PROPOSED TRUST CLASSIFIER; PR #412 MUST REMAIN BLOCKED.**
+
+The exact PR #412 diff and its own runtime-role acceptance grant map were reviewed at head `012b44493e0e5d6c189eefa1cf8de3a65f181677`.
+
+- The disposable runtime-role harness grants INSERT on `public.key_users(email, display_name, role, active)`, including `role`.
+- It grants INSERT on `public.key_user_credentials(user_id, username, password_hash, provisioned_by, updated_by, idempotency_key, version, last_request_id)`.
+- Migration 029's SECURITY DEFINER trigger classifies a credential INSERT as `system.bootstrap` when `NEW.provisioned_by = NEW.user_id`, `NEW.last_request_id LIKE 'owner-bootstrap:%'`, and the referenced user has `role='admin'`. The activation branch similarly trusts caller-writable `provisioned_by`, `updated_by`, request-id prefix and password transition.
+- Therefore a holder of the runtime database credential can bypass the owner-operated CLI and directly create an admin row plus credential row carrying those values. The trigger then writes a `system.bootstrap` audit event with `actor_id=NULL`, despite no trusted bootstrap invocation. This is not prevented by revoking direct INSERT of `actor_type` on `key_audit_events`.
+- The new negative probe tests only a direct forged INSERT into `key_audit_events`; it does not attempt forged `key_users` + `key_user_credentials` writes under the runtime identity. The positive concurrent CLI test proves advisory-lock serialization among CLI invocations, not provenance against direct runtime SQL.
+
+**Required disposition:** do not merge PR #412. The trigger's caller-controlled marker heuristic is not a trusted provenance boundary. Any correction must make the provenance capability unavailable to the runtime role (for example, a separately authorized owner-bootstrap-only path or a database-enforced capability whose creation/use is outside runtime grants); do not select or implement a privileged role/procedure, secret, bypass, or permission model without the owner's explicit decision. Add a negative acceptance case that attempts the forged credential-row sequence under the exact runtime role and proves it cannot create a `system.bootstrap` audit event.
+
+This finding is based on static review of the PR diff and the exact harness grant map; the forged sequence was not executed against PostgreSQL. Existing exact-head PostgreSQL acceptance failures remain independently unresolved. No database, credentials, migrations, staging or infrastructure were accessed.
+
+**Next action:** retain PR #412 as blocked, record the owner-only provenance decision, and require a revised design plus exact-head disposable PostgreSQL 16 acceptance including the forged credential-row negative probe. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
