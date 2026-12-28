@@ -1714,3 +1714,15 @@ No new failing identities were introduced by PR #391. These inherited failures r
 - The post-merge Source Tree workflow remains red on inherited broad suites. Exact failure-identity comparison against the exact-head run found zero new and zero cleared failures in all six runtime groups: Source Tree Node 22 = 132, Node 24 = 133, Node 26 = 133; Local Admin PostgreSQL Node 22 = 51, Node 24 = 52, Node 26 = 52. The new graceful-shutdown regression itself passes on all three Node versions.
 
 **Boundary:** this is code/test evidence only. No live Railway service, cloudflared tunnel, public domain, database, volume, production secret, real-client data or billable resource was used. Railway TCP/UDP 7844 egress remains unverified; backup/restore/failover and live 10-agent pilot remain blocked. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+### MVP-06 protected staging image artifact hygiene — merged and post-merge verified (2026-12-28)
+
+PR #395 `build(staging): keep the protected image runtime-only and non-root` merged as `0537189c80e57c5c9cf91d7e5304b0dc29e4d084`.
+
+- Added candidate-root `.dockerignore` to exclude tests, scripts, docs, evidence, local data stores, dotenv examples, caches and development artifacts from the staging image context.
+- Added a CI image inspection after the existing synthetic Docker build: the container must run with a non-root UID, retain the required Local Admin/Event Core runtime sources, public UI, staging entrypoint/Caddyfile and migration manifest, and omit development/test directories.
+- Both pre-merge and post-merge image build/content checks passed. Post-merge source-tree run `52321476209` completed all jobs; the image build, non-root/runtime-only inspection, Caddy validation/header normalization and archive checks passed.
+- Full runtime-role and readiness-ledger PostgreSQL 16 acceptance passed again on main. Event Core PostgreSQL 16, session resolver and native Argon2id checks passed across Node 22/24/26.
+- Broad Local Admin/Event Core unit and Local Admin PostgreSQL failure identities exactly match the preceding main baseline across Node 22/24/26; no new failures and no resolved failures. These inherited failures remain visible.
+
+This closes the image-content/non-root code-only hardening item. It does not execute the real tunnel against Railway or establish staging. The remaining operational gate is still the outbound Cloudflare Tunnel 7844 egress/cost boundary and target-host deployment evidence. No Railway resource or billable action was created. Staging remains BLOCKED; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
