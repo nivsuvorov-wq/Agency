@@ -228,11 +228,55 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
   }
 }
 
+const STAGING_SSL_URL_OPTIONS = new Set([
+  'ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'sslpassword', 'sslnegotiation'
+]);
+
+/**
+ * Staging migrations must use the runner's verified-TLS configuration.
+ * Local disposable development/test acceptance may explicitly disable TLS;
+ * staging must not inherit that convenience or accept URL SSL overrides.
+ */
+export function validateMigrationTransport({ environment, connectionString, pgssl, pgsslmode }) {
+  if (!['development', 'test', 'staging'].includes(environment)) {
+    throw new Error('Migration environment must be explicitly set to development, test, or staging.');
+  }
+  if (environment !== 'staging') return true;
+  if (String(pgssl || '').toLowerCase() === 'disable' ||
+      String(pgsslmode || '').toLowerCase() === 'disable') {
+    throw new Error('Staging migration connections require TLS; SSL disable is prohibited.');
+  }
+  let url;
+  try {
+    url = new URL(connectionString);
+  } catch {
+    throw new Error('Staging migration connection URL is invalid.');
+  }
+  if (!['postgres:', 'postgresql:'].includes(url.protocol)) {
+    throw new Error('Staging migration connection must use PostgreSQL.');
+  }
+  if ([...url.searchParams.keys()].some(key => STAGING_SSL_URL_OPTIONS.has(key.toLowerCase()))) {
+    throw new Error('Staging migration connection URL must not contain SSL connection-string overrides.');
+  }
+  return true;
+}
+
 const invoked = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invoked) {
   const connectionString = process.env.DATABASE_MIGRATION_URL;
   if (!connectionString) {
     console.error('REFUSED: DATABASE_MIGRATION_URL is required; DATABASE_URL is never used for schema changes.');
+    process.exit(2);
+  }
+  try {
+    validateMigrationTransport({
+      environment: process.env.KEY_OS_MIGRATION_ENV,
+      connectionString,
+      pgssl: process.env.PGSSL,
+      pgsslmode: process.env.PGSSLMODE
+    });
+  } catch (error) {
+    console.error(`REFUSED: ${error.message}`);
     process.exit(2);
   }
   const client = new pg.Client({
