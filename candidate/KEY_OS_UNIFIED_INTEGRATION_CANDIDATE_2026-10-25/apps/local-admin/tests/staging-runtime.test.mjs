@@ -106,6 +106,15 @@ test('runtime fails closed for non-synthetic data, public database, mismatched s
   assert.throws(() => buildStagingEnvironments(sslDisabled, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const sslModeDisabled = validEnv(); sslModeDisabled.PGSSLMODE = 'disable';
   assert.throws(() => buildStagingEnvironments(sslModeDisabled, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
+  for (const sslOption of [
+    'sslmode=no-verify', 'sslmode=disable', 'sslmode=require', 'sslmode=verify-full',
+    'ssl=false', 'ssl=0', 'sslcert=%2Ftmp%2Fclient.crt', 'sslkey=%2Ftmp%2Fclient.key',
+    'sslrootcert=%2Ftmp%2Fca.crt', 'sslpassword=secret', 'sslnegotiation=direct'
+  ]) {
+    const urlOverride = validEnv();
+    urlOverride.DATABASE_URL += '?' + sslOption;
+    assert.throws(() => buildStagingEnvironments(urlOverride, origin), /staging_database_ssl_connection_string_overrides_not_allowed/, sslOption);
+  }
   const dbNameMismatch = validEnv(); dbNameMismatch.KEY_STAGING_DATABASE_NAME = 'keyos_production';
   assert.throws(() => buildStagingEnvironments(dbNameMismatch, origin), /staging_database_must_be_named_synthetic_and_use_railway_private_network/);
   const misleadingStagingName = validEnv();

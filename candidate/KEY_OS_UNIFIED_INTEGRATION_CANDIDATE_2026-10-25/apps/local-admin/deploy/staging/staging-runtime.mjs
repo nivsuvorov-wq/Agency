@@ -4,6 +4,9 @@ const EMAIL_PATTERN = /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}
 const LOOPBACK_EVENT_CORE_URL = 'http://127.0.0.1:8787';
 const TRUSTED_CADDY_CIDR = '127.0.0.1/32';
 const STAGING_DATABASE_NAME = 'keyos_staging';
+const DATABASE_SSL_URL_OPTIONS = new Set([
+  'ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'sslpassword', 'sslnegotiation'
+]);
 
 export function parseAllowedEmails(value) {
   if (typeof value !== 'string' || !value.trim()) throw new TypeError('staging_email_allowlist_required');
@@ -56,6 +59,11 @@ export function buildStagingEnvironments(env, origin) {
   try { database = new URL(databaseUrl); } catch { throw new TypeError('staging_database_url_invalid'); }
   const databaseName = decodeURIComponent(database.pathname.startsWith('/') ? database.pathname.slice(1) : '');
   const declaredDatabaseName = required(env, 'KEY_STAGING_DATABASE_NAME');
+  const hasDatabaseSslUrlOverride = [...database.searchParams.keys()]
+    .some(key => DATABASE_SSL_URL_OPTIONS.has(key.toLowerCase()));
+  if (hasDatabaseSslUrlOverride) {
+    throw new TypeError('staging_database_ssl_connection_string_overrides_not_allowed');
+  }
   if (!['postgres:', 'postgresql:'].includes(database.protocol) ||
       !database.hostname.endsWith('.railway.internal') || !databaseName ||
       databaseName !== declaredDatabaseName || databaseName !== STAGING_DATABASE_NAME ||
