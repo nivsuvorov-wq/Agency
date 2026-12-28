@@ -489,7 +489,7 @@ Sources reviewed 2026-12-28:
 
 **State:** `PAUSED / NOT CURRENT WORK ORDER`.
 
-The owner-directed repository-wide inventory was previously active. The owner amendment on 2026-12-25 moved product work to Main-first development; the owner-requested G419 documentation context-load reduction is the current bounded process task. The older inventory checkpoint must not be resumed merely because its detailed continuation table remains in historical evidence.
+The owner-directed repository-wide inventory was previously active. The owner amendment on 2026-12-25 moved product work to Main-first development. The owner-requested G419 documentation context-load reduction is now completed by the documentation simplification merged in PR #404; it is historical evidence, not an active task. The older inventory checkpoint must not be resumed merely because its detailed continuation table remains in historical evidence.
 
 The full §3C scope, evidence, PR #151 commit-position checkpoint, exit criteria and execution boundaries were preserved verbatim in the [Release Control History Archive](archive/KEY_OS_RELEASE_CONTROL_HISTORY_2026-12-26.md), under “Historical workstreams moved out of active Release Control”.
 
