@@ -178,3 +178,16 @@ This recurring CI exercise is evidence of logical database dump/restore within o
 6. Only after gates 1–5, conduct an isolated synthetic restore rehearsal and then a synthetic failover/fencing rehearsal. Record actual PostgreSQL/audit recovery points, any file/object scope if later enabled, service restoration time, access-control smoke results, deviations and corrective-action owners.
 
 Until these gates close, §§3–8 remain planning prompts. Do not execute failover, backup, restore, DNS, provider, credential or production-data operations based on this draft.
+
+
+## First-administrator bootstrap and recovery boundary — 2026-12-28
+
+The one-time owner-operated first-administrator bootstrap is a **local initialization procedure**, not a disaster-recovery or failover mechanism.
+
+- It is guarded for an explicitly confirmed disposable local development/test database and loopback PostgreSQL target. It is not a procedure for staging, production, a promoted standby, or an alternate recovery provider.
+- Do not run the bootstrap during incident response to recreate or repair an administrator account. Do not relax its environment/database/role guards, create an out-of-band administrator, or promote an employee role as a recovery workaround.
+- Recovery of an existing agency must restore its accepted PostgreSQL business and audit state and then verify the restored admin account, authentication, session revocation/rotation, authorization and audit-write behavior using the accepted synthetic recovery matrix. The disposable logical dump/restore CI harness does not prove that these controls can be restored from an independent backup.
+- The owner approved creation of the first account as `role=admin`. That approval does **not** approve the separate `system.bootstrap` / `actor_id=NULL` audit representation. The proposed audit actor and its trusted provenance remain unresolved; do not treat bootstrap audit attribution as an accepted recovery invariant or use it to authorize an operational bootstrap.
+- The first-admin CLI's local-only safety checks do not establish an executable production recovery procedure. This runbook remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`.
+
+No recovery action, database access, bootstrap execution, credential operation, provider operation or deployment is authorized by this clarification.
