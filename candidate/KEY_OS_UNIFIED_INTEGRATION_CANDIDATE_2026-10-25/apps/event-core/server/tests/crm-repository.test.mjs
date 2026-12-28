@@ -449,13 +449,16 @@ test('lead relation read keeps D-07 agent scope and excludes task summaries from
   const agentPool = {
     async query(sql, values) {
       agentCalls.push({ sql: String(sql), values });
-      return { rows: [{ lead_id: values[0], contact_id: 'f8b0d1e2-1234-4234-9234-123456789abc', contact_name: 'Agent contact', contact_phone: '+79001234567', contact_email: 'agent-contact@example.test', tasks: [{ id: 'task-1', title: 'Follow up', status: 'open' }] }] };
+      return { rows: [{ lead_id: values[0], contact_id: 'f8b0d1e2-1234-4234-9234-123456789abc', contact_name: 'Agent contact', contact_phone: '+79001234567', contact_email: 'agent-contact@example.test', tasks: [{ id: 'task-1', label: 'Задача по лиду', status: 'open' }] }] };
     }
   };
   const agentRepository = createCrmRepository(agentPool);
   const agent = { userId: 'a8b0d1e2-1234-4234-9234-123456789abc', role: 'agent', active: true };
   const agentItem = await agentRepository.listLeadRelations(agent, leadId);
   assert.equal(agentItem.tasks.length, 1);
+  assert.deepEqual(agentItem.tasks[0], { id: 'task-1', label: 'Задача по лиду', status: 'open' });
+  assert.match(agentCalls[0].sql, /'label', 'Задача по лиду'/);
+  assert.doesNotMatch(agentCalls[0].sql, /t\\.title/);
   assert.match(agentCalls[0].sql, /WHERE t\.lead_id=l\.lead_id AND \$3='agent' AND \(t\.assigned_to=\$2::uuid OR l\.responsible_user_id=\$2::uuid\)/);
   assert.deepEqual(agentCalls[0].values, [leadId, agent.userId, 'agent']);
 
