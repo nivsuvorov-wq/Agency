@@ -2218,3 +2218,11 @@ This resolves inconsistent aggregate counts in earlier overlapping notes; do not
 ### Release Control baseline correction — 2026-12-28
 
 The startup snapshot's application/source-test baseline was incorrectly left at `3fc536d787e9af3e1447a3760850f9d57e50469f`. A direct commit comparison shows `17eb0f7e33686574dbabd9f74d64afae8904910b` is 46 commits ahead and includes changes to the guarded backup/restore assertions and Source Tree CI workflow. A second comparison shows live `main` `3141cee6bef035c4a8ca081002ba0e346d90a299` is 30 commits ahead of `17eb0f7` with documentation-only file changes. The corrected source/test/workflow baseline is therefore `17eb0f7`; the live `main` SHA remains the authority for current documentation. No application or test files were changed by this correction; no tests or Actions were run.
+
+
+### MVP-06 recovery runbook baseline reconciliation — 2026-12-28
+
+- Corrected `docs/infrastructure/DISASTER_RECOVERY_RUNBOOK_V1.md` to use the verified application/source-test/workflow baseline `17eb0f7e33686574dbabd9f74d64afae8904910b` rather than the stale `3fc536d787e9af3e1447a3760850f9d57e50469f`. The runbook now states that subsequent commits through `672016bd6e9fc0e4291f7669e31fd449e9a3fd24` were documentation-only; it also restores the missing line break between operational gates 4 and 5.
+- Re-read the updated runbook and verified the corrected baseline and gate separation. No application source, tests, CI workflow or recovery capability changed; no test or Actions run was performed.
+- **Disposition unchanged:** runbook remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. Independent backup/WAL/PITR, provider recovery/failover, approved RPO/RTO, named operational roster and isolated rehearsal remain absent. Paid egress and all billable infrastructure remain blocked.
+- **Next action:** continue source-backed, non-billable operational-readiness review; do not infer recovery capability from the logical PostgreSQL round-trip test.
