@@ -110,7 +110,7 @@ export function createCrmGlobalSearchRepository(pool) {
           SELECT 'developer',d.id,NULL::uuid,d.name,
                  concat_ws(' · ','Застройщик',NULLIF(d.legal_name,''),d.status),d.updated_at
             FROM key_developers d
-           WHERE position(lower($1) in lower(concat_ws(' ',d.name,d.legal_name,d.website,d.phone,d.email,d.description)))>0
+           WHERE position(lower($1) in lower(concat_ws(' ',d.name,d.legal_name,d.website,d.description)))>0
           UNION ALL
           SELECT 'project',p.id,NULL::uuid,p.name,
                  concat_ws(' · ','Жилой комплекс',NULLIF(p.city,''),NULLIF(d.name,''),p.status),p.updated_at
