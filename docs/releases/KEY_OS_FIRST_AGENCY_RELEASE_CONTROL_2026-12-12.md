@@ -1244,3 +1244,20 @@ Buyer Matching contains a conditional held-showing evidence lookup that first ca
 
 **Next action:** return to the active AP-01 §15.7 static privilege contract review recorded below. Continue the code-only launcher lifecycle review only if it yields a concrete defect; do not create infrastructure or run role probes without the explicit approval and disposable PostgreSQL 16 target already required. Preserve INTERNAL_PRODUCT / NOT_PRODUCTION_READY and Railway 7844 no-resource/no-billable boundaries.
 
+### AP-01 §15.7 Buyer Matching wildcard privilege correction (2026-12-28)
+
+**Correction to the candidate matrix above:** SELECT *, si.* and RETURNING * do **not** require a table-level SELECT grant if the runtime role receives SELECT on every currently referenced column individually. PostgreSQL expands the wildcard against the current row type and checks the resulting column privileges. Therefore the two Buyer Matching rows do not need table-level SELECT exceptions. Use explicit column-level SELECT grants for the exact current column sets below; do not grant table-level SELECT.
+
+| Relation | Current DDL columns requiring SELECT because active code uses wildcard projection |
+|---|---|
+| public.key_buyer_requirements (22) | id, lead_id, property_type, city, districts, budget_min, budget_max, rooms_min, rooms_max, area_min_sqm, area_max_sqm, payment_methods, mortgage_preferred, desired_move_in, notes, status, created_by, updated_by, created_at, updated_at, property_type_explicit, criterion_importance |
+| public.key_buyer_shortlist_items (10) | id, requirement_id, property_id, status, position, note, created_by, updated_by, created_at, updated_at |
+
+**Active source evidence:** buyer-matching-repository.mjs at blob f89dc516932243273c206c53c418688fcfb7299f contains requirement SELECT * (read and row-lock), requirement RETURNING * (insert/update), shortlist SELECT *, shortlist si.* in the scoped update read, and shortlist RETURNING * (insert/update). The module is mounted by first-slice-crm-runtime.mjs blob 104b8fe95cbe3d41fe1b614781674e4966131b4f; the active server composition imports that runtime from server.mjs blob afff8d5f8c428a98d81355433bc9bf180688f7d2.
+
+**DDL evidence:** migration 024 blob c6ac91a6ac0ca85110846e6faf9469545f0f96c5 creates the 20-column requirement table and 10-column shortlist table; migration 025 blob 4f374e1574bd84533d62a5744713ece39407598d adds property_type_explicit and criterion_importance, bringing requirements to 22 columns. The two exact lists above reconcile those migrations.
+
+**Privilege consequence:** this preserves the existing repository/API response shape and does not require a code or UI change merely to avoid table-level SELECT. It still exposes every current column of these two tables to the runtime role, so this is not field minimization. Its security advantage is schema-drift containment: a future added column does not become readable automatically. A later API projection-minimization change can reduce the column set, but must be a separate contract-preserving vertical slice with focused repository/HTTP/UI tests.
+
+**Disposition:** supersedes only the phrase “two deliberately explicit table-level SELECT exceptions” in the prior candidate-matrix entry. Replace it with “two exact per-column SELECT sets covering current wildcard-expanded columns; no table-level SELECT grant.” AP-01 §15.7 remains **MISSING / NOT ACCEPTED** pending independent review of the remaining relation/trigger/sequence/function entries and effective privilege evidence. No grants or probes are authorized.
+
