@@ -34,7 +34,7 @@ NODE
 printf '\n== 1/6 First migration pass ==\n'
 KEY_ALLOW_INTERNAL_MIGRATIONS=1 node scripts/migrate-postgres.mjs
 
-printf '\n== 3/6 Repeat migration pass (must skip both draft migrations) ==\n'
+printf '\n== 2/6 Repeat migration pass (must skip both draft migrations) ==\n'
 second_pass="$(KEY_ALLOW_INTERNAL_MIGRATIONS=1 node scripts/migrate-postgres.mjs 2>&1)"
 printf '%s\n' "$second_pass"
 printf '%s\n' "$second_pass" | grep -q '^SKIP 001_team_scaling_schema_draft.sql' || {
