@@ -66,6 +66,39 @@ export async function assertAuthSessionStore(client, pool) {
   assert.equal(await store.resolveSession({ headers: { cookie: '__Host-key_os_session=' + second.sessionToken } }), null);
   assert.equal(await store.resolveSession({ headers: { cookie: '__Host-key_os_session=' + third.sessionToken } }), null);
 
+  const idleExpired = await store.issueSession({ userId: agentId, requestId: 'pg-session-idle-expiry-1' });
+  await client.query(
+    `UPDATE key_sessions
+     SET created_at=transaction_timestamp() - interval '2 hours',
+         idle_expires_at=transaction_timestamp() - interval '1 second'
+     WHERE token_hash=$1`,
+    [hash(idleExpired.sessionToken)]
+  );
+  const idleExpiredCookie = {
+    headers: { cookie: '__Host-key_os_session=' + idleExpired.sessionToken }
+  };
+  assert.equal(await store.resolveSession(idleExpiredCookie), null,
+    'PostgreSQL must reject a session whose sliding idle expiry has elapsed');
+  assert.equal(await store.loadCsrfTokenHash(hash(idleExpired.sessionToken)), null,
+    'CSRF token lookup must reject a session whose sliding idle expiry has elapsed');
+
+  const absoluteExpired = await store.issueSession({ userId: agentId, requestId: 'pg-session-absolute-expiry-1' });
+  await client.query(
+    `UPDATE key_sessions
+     SET created_at=transaction_timestamp() - interval '9 hours',
+         expires_at=transaction_timestamp() - interval '1 second',
+         idle_expires_at=transaction_timestamp() - interval '2 seconds'
+     WHERE token_hash=$1`,
+    [hash(absoluteExpired.sessionToken)]
+  );
+  const absoluteExpiredCookie = {
+    headers: { cookie: '__Host-key_os_session=' + absoluteExpired.sessionToken }
+  };
+  assert.equal(await store.resolveSession(absoluteExpiredCookie), null,
+    'PostgreSQL must reject a session whose absolute expiry has elapsed');
+  assert.equal(await store.loadCsrfTokenHash(hash(absoluteExpired.sessionToken)), null,
+    'CSRF token lookup must reject a session whose absolute expiry has elapsed');
+
   const inactive = await store.issueSession({ userId: agentId, requestId: 'pg-session-issue-inactive-1' });
   await client.query('UPDATE key_users SET active=false WHERE id=$1', [agentId]);
   assert.equal(await store.resolveSession({ headers: { cookie: '__Host-key_os_session=' + inactive.sessionToken } }), null,
@@ -84,10 +117,10 @@ export async function assertAuthSessionStore(client, pool) {
     [managerId, agentId]
   );
   const counts = Object.fromEntries(audit.rows.map(row => [row.event_type, row.n]));
-  assert.equal(counts['auth.session.issued'], 4);
+  assert.equal(counts['auth.session.issued'], 6);
   assert.equal(counts['auth.session.rotated_out'], 1);
   assert.equal(counts['auth.session.rotated_in'], 1);
   assert.equal(counts['auth.session.revoked'], 1);
   assert.equal(counts['auth.session.revoked_by_admin'], 2);
-  console.log('PASS: Event Core session issue, hash-only storage, sliding idle expiry, CSRF lookup, rotation, logout, revoke-all, active-user check and audit');
+  console.log('PASS: Event Core session issue, hash-only storage, live sliding idle expiry, absolute expiry, CSRF denial at both expiry boundaries, rotation, logout, revoke-all, active-user check and audit');
 }
