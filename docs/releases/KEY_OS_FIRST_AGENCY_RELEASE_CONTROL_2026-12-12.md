@@ -1626,3 +1626,35 @@ The first full-matrix PostgreSQL 16 runs have verified the exact 35-base-table c
 **Correction in PR #391:** removed row-lock clauses only from reads of immutable merge-event rows (merge idempotency lookup, unmerge idempotency lookup and original-event read). Concurrency serialization remains on the transaction-scoped actor/request advisory lock, the mutable review-case row (`FOR UPDATE`) and the source contact pointer row (`FOR UPDATE`). Added a repository regression asserting immutable event reads do not request UPDATE locks while mutable pointer rows remain serialized. No UPDATE/DELETE/TRUNCATE grant was added to merge history.
 
 **Current status:** corrected full PostgreSQL 16 runtime-role acceptance is running in PR #391. Contact identity merge/unmerge and the final HTTP CRM acceptance have not yet passed under the runtime role. Keep full-matrix status NOT ACCEPTED until the complete positive and negative probe set passes on the corrected head.
+
+### AP-01 §15.7 full first-slice runtime-role PostgreSQL 16 acceptance — PASS (2026-12-28)
+
+**Verified head:** PR #391 commit `e6f162c48edf22ea26edb8caf78d2ec37a5019ba`. Dedicated job `Event Core full runtime-role PostgreSQL 16 acceptance` completed SUCCESS against a fresh disposable PostgreSQL 16.15 instance. This supersedes the earlier “running / NOT ACCEPTED” status for the bounded first-slice runtime matrix.
+
+**Effective privilege result**
+- 35 base-table relation column ACLs match the exact SELECT/INSERT/UPDATE allowlists; no broad table-level SELECT/INSERT/UPDATE.
+- Both identity views are owned by `keyos_migrator_acceptance`, with default definer-view options (`reloptions = null`).
+- `key_audit_events_id_seq`: USAGE true, SELECT false, UPDATE false. `key_lead_events_id_seq` and `key_background_job_attempts_id_seq`: USAGE false.
+- Runtime role is login-capable, INHERIT, non-superuser, non-CREATEDB, non-CREATEROLE, non-BYPASSRLS, non-replication; it owns no database/schema/relation, has no role memberships, no database/schema CREATE, and is not a member of the migration role.
+- All 14 negative probes pass: inactive deals/finance/background queue access, MFA writes, assignment/task/property/merge/audit history mutation, audit sequence setval, migration-role escalation, CREATE ROLE and public-schema DDL.
+- No direct application-routine EXECUTE grants are added by the candidate grant map; the active trigger paths execute successfully under the non-owner runtime identity.
+
+**Positive operation result**
+- Session issue/hash-only storage/idle expiry/CSRF/rotation/logout/revoke-all/active-user/audit.
+- Employee credential provisioning, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding.
+- Admin-issued temporary password, hash-only first-login challenge, no pre-activation session, one-time permanent-password change, replay/concurrency protection and audit minimization.
+- Shared HMAC-keyed login rate limiting and bounded cleanup.
+- Real-estate catalogue CRUD/history/audit.
+- Buyer Matching requirement save, property suggestion, shortlist add/read/update and audit.
+- Contact identity review, merge, unmerge and audit.
+- Node HTTP CRM scopes, interaction/task lifecycle, lead status lifecycle, manager reassignment, open-task handoff, idempotent replay, former-owner revocation and audit.
+
+**Two immutable-row locking defects corrected without privilege expansion**
+1. Contact merge history no longer uses `SELECT FOR UPDATE`; transaction advisory request locks plus mutable review-case/contact row locks retain serialization.
+2. Lead status command receipts no longer use `SELECT FOR UPDATE`; the existing actor/request advisory lock serializes idempotency, while the lead row remains locked for the lifecycle transition.
+
+**SELECT matrix correction:** the interaction idempotency replay query filters `key_audit_events.request_id`. Add this column to the runtime SELECT allowlist; the earlier statement that it was not actively read is superseded. No table-level audit SELECT was granted.
+
+**CI baseline comparison:** the broad Local Admin and Event Core unit/contract suites still contain inherited failures. Their exact failing test identities were compared against the immediately preceding baseline across Node 22/24/26; no new failing identities were introduced by PR #391. The Local Admin PostgreSQL acceptance failure set also matches baseline. Targeted Event Core PostgreSQL 16 (Node 22/24/26), readiness-ledger least-privilege, session resolver and native Argon2id jobs pass.
+
+**Boundary remains unchanged:** this acceptance proves the bounded first-slice runtime privilege contract on a disposable PostgreSQL 16 instance only. It does not authorize staging or production deployment, production grants, real client data or paid infrastructure. Staging remains BLOCKED; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
