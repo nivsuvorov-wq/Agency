@@ -38,7 +38,7 @@ Apply `sql/001_init.sql` only after database/privacy review. Run the service beh
 - Body: canonical contract in `../MARKETING_ANALYTICS_INTEGRATION_SPEC.md`.
 - `202`: accepted new submission; `200` with `duplicate:true`: idempotent replay; `401`: invalid signature; `422`: payload validation error; `503`: persistence error safe to retry.
 
-`GET /health` is a liveness check only, not a full dependency readiness check.
+`GET /health` is a liveness check only. Internal loopback-only `GET /ready` is a read-only dependency/schema readiness check: it returns 200 only when the runtime database can read `public.key_schema_migrations` and the complete ordered ledger matches the current source manifest (version, filename and SHA-256 for every active migration). Missing, partial, reordered or checksum-drifted history returns 503 without exposing database details. It never applies migrations. The protected staging launcher waits for `/ready` before announcing readiness. The active manifest currently contains migrations 001–028.
 
 ## Still required before production
 1. Confirm provider and implement its exact signature/envelope adapter.
