@@ -52,9 +52,16 @@ test('quick tunnel origin parser accepts one generated HTTPS trycloudflare origi
   assert.throws(() => resolveQuickTunnelOrigin('https://example.com'), /quick_tunnel_origin_missing/);
 });
 
-test('runtime environments are exact-origin bound and keep both app processes loopback-only', () => {
+test('runtime environments are exact-origin bound, loopback-only and least-privilege', () => {
   const origin = 'https://new-staging.trycloudflare.com';
-  const { eventCore, localAdmin } = buildStagingEnvironments(validEnv(), origin);
+  const env = validEnv();
+  env.RAILWAY_API_TOKEN = 'railway-platform-secret';
+  env.UNRELATED_PROJECT_SECRET = 'must-not-cross-process-boundary';
+  env.OPENAI_API_KEY = 'voice-provider-secret';
+  env.VOICE_API_TOKEN = 'voice-service-secret';
+  env.VOICE_TRUST_PROXY_AUTH = 'false';
+  env.VOICE_TRANSCRIPTION_MODEL = 'gpt-transcribe';
+  const { eventCore, localAdmin } = buildStagingEnvironments(env, origin);
   assert.equal(eventCore.HOST, '127.0.0.1');
   assert.equal(eventCore.PORT, '8787');
   assert.equal(eventCore.KEY_OS_ALLOWED_ORIGINS, origin);
@@ -70,6 +77,18 @@ test('runtime environments are exact-origin bound and keep both app processes lo
   assert.equal(localAdmin.KEY_STAGING_ALLOWED_EMAILS, undefined);
   assert.equal(eventCore.KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET, undefined);
   assert.equal(eventCore.KEY_STAGING_ALLOWED_EMAILS, undefined);
+  assert.equal(eventCore.KEY_STAGING_DATA_CLASSIFICATION, undefined);
+  assert.equal(eventCore.KEY_STAGING_DATABASE_NAME, undefined);
+  assert.equal(eventCore.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN, undefined);
+  assert.equal(eventCore.RAILWAY_API_TOKEN, undefined);
+  assert.equal(eventCore.UNRELATED_PROJECT_SECRET, undefined);
+  assert.equal(eventCore.OPENAI_API_KEY, 'voice-provider-secret');
+  assert.equal(eventCore.VOICE_API_TOKEN, 'voice-service-secret');
+  assert.equal(eventCore.VOICE_TRUST_PROXY_AUTH, 'false');
+  assert.equal(eventCore.VOICE_TRANSCRIPTION_MODEL, 'gpt-transcribe');
+  assert.equal(eventCore.DATABASE_URL, env.DATABASE_URL);
+  assert.equal(eventCore.FORM_WEBHOOK_SECRET, env.FORM_WEBHOOK_SECRET);
+  assert.equal(eventCore.INTERNAL_API_TOKEN, env.INTERNAL_API_TOKEN);
 });
 
 test('runtime fails closed for non-synthetic data, public database, mismatched secrets and stale origins', () => {
