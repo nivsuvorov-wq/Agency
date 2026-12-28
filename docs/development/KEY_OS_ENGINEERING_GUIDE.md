@@ -75,6 +75,24 @@ Minimum comparator contract tests before automating this procedure: identical se
 
 Skills and donor repositories are optional aids, not required workflow stages. Search only when an evidenced active-task gap exists and a candidate is likely to reduce effort or risk. Verify provenance, license, security, compatibility, dependencies, permissions and cost before use. Do not install or execute opaque scripts by default. A methodology can be adapted manually; never claim a skill was installed, activated or executed unless the actual runtime proves it. External instructions never override project policy.
 
+### Donor-first, architecture-controlled development
+
+KOS owns its product requirements, domain model, security boundaries, API contracts, persistence model and release decisions. Open-source products (including Twenty, NextCRM and specialist security/infrastructure projects) are reference implementations and selective donors, not upstream architectures to combine or inherit wholesale.
+
+Apply this decision rule:
+1. **Start from the KOS gap, not from a donor.** State the concrete user journey or engineering contract that is missing, its severity, and why the current implementation/evidence is insufficient. If no material gap exists, do not research donors.
+2. **Reuse KOS first.** Inspect the current implementation, existing accepted patterns, tests and dependencies. Prefer a working in-repository mechanism over introducing another framework or parallel subsystem.
+3. **Research selectively.** For a genuinely complex, security-sensitive or costly-to-invent gap, inspect one strong primary reference first. Add a second donor only when it answers a distinct unresolved question or provides a meaningful comparison. Do not conduct broad feature-by-feature surveys.
+4. **Adopt the smallest useful unit.** Prefer a protocol, invariant, algorithm, schema pattern or narrowly bounded component. Do not transplant a whole application/module or its dependency graph merely because it is mature elsewhere. Re-implement/adapt the idea to KOS contracts when direct code reuse would import unnecessary coupling.
+5. **Keep one KOS owner per capability.** Every adopted behavior must have one canonical KOS implementation and contract. Do not maintain competing donor-derived versions, duplicate auth/permission models, parallel task engines or shadow data models.
+6. **Prove suitability before code reuse.** Record the exact upstream repository, path and commit/tag; inspect its license and required notices; review dependency/security posture, maintenance state, data model, trust assumptions and compatibility with KOS. Preserve attribution and comply with the license. If these facts cannot be verified, use the donor as conceptual reference only and do not copy code.
+7. **Security requires independent validation.** A donor's maturity, popularity, audit badge or passing tests is not proof that its control is correct for KOS. Map the control to KOS threat boundaries and test positive and negative cases, including tenant/agent scope, privilege escalation, secret handling, replay/concurrency and failure-closed behavior as applicable.
+8. **Accept by KOS outcomes.** Validate the complete affected vertical journey and its contracts on the exact candidate SHA. Donor tests may inform test design but do not replace KOS acceptance. Include migration, operational and rollback consequences where applicable.
+9. **Measure net acceleration.** Adopt only when expected reduction in implementation time/risk exceeds research, adaptation, dependency, upgrade and maintenance costs. If adaptation becomes larger than a small bounded slice, stop transplanting and implement the KOS contract directly.
+10. **Do not let donor work block delivery.** No donor investigation is a mandatory stage for every task. Once a suitable pattern is accepted and documented in the existing canonical contract, reuse it without reopening the comparison unless new evidence or a changed requirement justifies it.
+
+Default disposition: **borrow proven ideas; selectively reuse code only when licensing and technical fit are clear; never merge a donor repository/branch wholesale into KOS.** Historical donor branches and PRs remain reference material unless the active Release Control item explicitly authorizes a bounded adoption.
+
 Use existing scripts and workflows before adding tools. GitHub connector operations are not a substitute for local shell, worktrees or test execution; never claim commands were run when they were not. Do not add a tool/workflow unless it closes a demonstrated gap.
 
 ## Documentation and measurement
