@@ -1200,6 +1200,7 @@ Buyer Matching contains a conditional held-showing evidence lookup that first ca
 5. The candidate for key_audit_events_id_seq is USAGE only, because the active INSERT paths rely on the bigserial default. No active runtime use of key_lead_events_id_seq or key_background_job_attempts_id_seq was found. Validate exact sequence ownership and privilege checks on PostgreSQL 16.
 6. No explicit function EXECUTE grant candidate is included. Built-in function availability, pgcrypto/gen_random_uuid resolution, advisory-lock functions and trigger execution must be verified without blanket PUBLIC/schema grants.
 7. No candidate rights are included for absent calendar relations, inactive background-job/workflow modules, finance/deal modules, or legacy lead-event writes. If the server composition changes, recalculate the scope.
+8. The runtime also needs USAGE on schema public to resolve the named relations. PostgreSQL commonly grants this to PUBLIC by default, but the effective schema ACL must be inspected on the exact target; include only USAGE if it is absent. Do not grant CREATE on public.
 
 **Required negative privilege assertions for the runtime role**
 
