@@ -675,9 +675,8 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   assert.equal(taskBeforeCompletion.rowCount, 1);
   assert.equal(taskBeforeCompletion.rows[0].status, 'open', 'follow-up task remains open until the lead-close guard is exercised');
   const taskVersionBeforeCompletion = Number(taskBeforeCompletion.rows[0].assignment_version);
-  const taskCard = agentPage.locator('.crm-task').filter({ hasText: followup.taskTitle });
-  await taskCard.waitFor({ state: 'visible', timeout: 20000 });
-  const completeButton = taskCard.locator('button[data-crm-task-status="completed"]');
+  // Task titles are intentionally absent from agent projections; identify the card by its opaque task ID.
+  const completeButton = agentPage.locator('.crm-task button[data-crm-task-status="completed"][data-task-id="' + followup.taskId + '"]');
   await completeButton.waitFor({ state: 'visible', timeout: 20000 });
   await completeButton.click();
   await completeButton.waitFor({ state: 'detached', timeout: 20000 });
