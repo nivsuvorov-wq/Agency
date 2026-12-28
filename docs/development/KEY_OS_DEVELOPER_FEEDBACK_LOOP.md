@@ -63,7 +63,7 @@ The concise Engineering Guide now owns the current operating rules. The detailed
 
 ### Delivery objectives
 
-Optimize end-to-end lead time from defect/change detection to verified result, not typing speed. Prefer early, cheap, high-signal feedback; parallelize independent work; preserve deterministic evidence and full regression coverage. Spend deeper analysis effort on high-risk or ambiguous changes (authentication, provisioning, authorization, migrations, transactionality, data integrity and security), not on trivial edits.
+Optimize end-to-end lead time from defect/change detection to verified result, not typing speed. Prefer early, cheap, high-signal feedback; preserve deterministic evidence and full regression coverage. Serial execution is the default; parallelize only with actual independent capacity, stable contracts, disjoint ownership and isolated resources. Spend deeper analysis effort on high-risk or ambiguous changes (authentication, provisioning, authorization, migrations, transactionality, data integrity and security), not on trivial edits.
 
 ### Test and verification tiers
 
@@ -142,19 +142,19 @@ Do not infer dependency health from stars, download counts, search snippets or m
 
 ## External skill use
 
-Use the repository's Skills Governance before importing or installing external skills. Skills may contribute review methods and checklists, but their tool requirements, license, source provenance and runtime compatibility must be verified. Claude-specific dynamic workflows are not assumed to run in this ChatGPT/GitHub connector environment. Port useful concepts into first-party procedures rather than claiming unsupported installation or activation.
+If external skill use is justified by an active-task gap, consult Skills Governance before importing or installing it. Skills may contribute review methods and checklists, but their tool requirements, license, source provenance and runtime compatibility must be verified. Claude-specific dynamic workflows are not assumed to run in this ChatGPT/GitHub connector environment. Port useful concepts into first-party procedures rather than claiming unsupported installation or activation.
 
 
 
 ## Owner-approved execution refinements — 2026-12-26
 
-These refinements operationalize the engineering model; they do not weaken the existing L0–L3 gates or authorize product changes.
+Historical execution refinements from 2026-12-26. Apply only where consistent with the current Engineering Guide and Release Control; superseded parallelism limits above are not active policy. These notes do not weaken L0–L3 gates or authorize product changes.
 
 ### Workstream parallelism
 
-- Use up to five independent workstreams for backend/API, frontend/BFF, QA/acceptance, architecture/donor research and DevEx/CI. Scale down when the task does not contain independent work. One integrator owns decomposition, contracts, shared-file boundaries, integration, final review and Release Control.
-- Research and test lanes may run concurrently. Code-writing work must use isolated branches/worktrees or otherwise isolated patches, explicit file ownership and stable interfaces. Never allow concurrent writes to the same file or shared database/state.
-- Up to ten independent test lanes may run concurrently when compute is available and isolation is proven. Ten is a ceiling, not a target. Preserve per-lane logs, exit codes, exact SHA, database/schema/port/temp-path identity and cleanup. If isolation is uncertain, serialize the conflicting lanes.
+- Serial execution is the default. Do not target a number of workstreams or test lanes. Parallel implementation/tests are justified only with real independent execution capacity, stable contracts, disjoint file ownership and isolated databases, fixtures, ports, services and filesystems.
+- Parallel read-only retrieval/analysis is acceptable when it reduces elapsed time. Parallel tool calls are not independent agents. One integrator owns contracts, integration, evidence and Release Control.
+- If isolation is uncertain or the work shares mutable state, serialize it. Preserve per-run logs, exit codes, exact SHA and cleanup evidence for any justified concurrent test execution.
 
 ### Contract-first acceptance
 
