@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', offset: 0, limit: 50, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -748,38 +748,47 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
-async function loadRealEstateCatalog(kind=crmState.catalog.kind){
+async function loadRealEstateCatalog(kind=crmState.catalog.kind,{offset=crmState.catalog.offset}={}){
   if(!CRM_CATALOG_LABELS[kind] || crmState.view !== 'catalog')return;
   const state=crmState.catalog;
+  const kindChanged=kind!==state.kind;
+  if(kindChanged)offset=0;
   const request=Object.freeze({
     sequence:state.requestSequence+1,
     kind,
+    offset,
+    limit:state.limit,
     query:state.query.trim(),
     status:state.status,
     externalAvailability:state.externalAvailability,
+    projectId:kind==='properties'?state.projectId:'',
     workspaceView:crmState.view
   });
   state.requestSequence=request.sequence;
-  state.kind=kind;state.loading=true;state.error='';state.selectedId=null;renderCrmWorkspace();
-  const isCurrentLoad=()=>state.requestSequence===request.sequence&&state.kind===request.kind&&crmState.view===request.workspaceView&&request.workspaceView==='catalog';
+  state.kind=kind;state.offset=offset;if(kindChanged)state.total=0;
+  state.loading=true;state.error='';state.selectedId=null;renderCrmWorkspace();
+  const isCurrentLoad=()=>state.requestSequence===request.sequence&&state.kind===request.kind&&state.offset===request.offset&&crmState.view===request.workspaceView&&request.workspaceView==='catalog';
   try{
     if(request.kind==='projects'&&!state.developers.length){
-      const d=await crmRequest('/api/crm/catalog/developers?limit=100');
+      const d=await crmRequest('/api/crm/catalog/developers?limit=100&offset=0');
       if(!isCurrentLoad())return;
       state.developers=Array.isArray(d.items)?d.items:[];
     }
     if(request.kind==='properties'&&!state.projects.length){
-      const p=await crmRequest('/api/crm/catalog/projects?limit=100');
+      const p=await crmRequest('/api/crm/catalog/projects?limit=100&offset=0');
       if(!isCurrentLoad())return;
       state.projects=Array.isArray(p.items)?p.items:[];
     }
-    const params=new URLSearchParams({limit:'100'});
+    const params=new URLSearchParams({limit:String(request.limit),offset:String(request.offset)});
     if(request.query)params.set('q',request.query);
     if(request.kind==='properties'&&request.externalAvailability)params.set('externalAvailability',request.externalAvailability);
+    if(request.kind==='properties'&&request.projectId)params.set('projectId',request.projectId);
     if(request.kind!=='properties'&&request.status)params.set('status',request.status);
     const response=await crmRequest('/api/crm/catalog/'+request.kind+'?'+params.toString());
     if(!isCurrentLoad())return;
-    state[request.kind]=Array.isArray(response.items)?response.items:[];
+    if(!Array.isArray(response.items)||!Number.isSafeInteger(response.total)||response.total<0)throw new Error('catalog_page_response_invalid');
+    state[request.kind]=response.items;
+    state.total=response.total;
     state.selectedId=state[request.kind][0]?.id||null;
   }catch(error){
     if(!isCurrentLoad())return;
@@ -806,6 +815,14 @@ function renderRealEstateCatalogWorkspace(){
   const filter=kind==='properties'
     ?'<select data-catalog-availability><option value="">Любая доступность</option><option value="unknown" '+(state.externalAvailability==='unknown'?'selected':'')+'>Неизвестно</option><option value="available" '+(state.externalAvailability==='available'?'selected':'')+'>Доступен по источнику</option><option value="unavailable" '+(state.externalAvailability==='unavailable'?'selected':'')+'>Недоступен по источнику</option></select>'
     :'<select data-catalog-status><option value="">Все статусы</option>'+(kind==='developers'?'<option value="active" '+(state.status==='active'?'selected':'')+'>Активен</option><option value="inactive" '+(state.status==='inactive'?'selected':'')+'>Неактивен</option>':'<option value="active" '+(state.status==='active'?'selected':'')+'>Активен</option><option value="completed" '+(state.status==='completed'?'selected':'')+'>Завершён</option><option value="paused" '+(state.status==='paused'?'selected':'')+'>Приостановлен</option><option value="archived" '+(state.status==='archived'?'selected':'')+'>Архив</option>')+'</select>';
+  const projectFilter=kind==='properties'
+    ?'<select data-catalog-project aria-label="Фильтр по жилому комплексу"><option value="">Все жилые комплексы</option>'+state.projects.map(project=>'<option value="'+esc(project.id)+'" '+(state.projectId===project.id?'selected':'')+'>'+esc(project.name)+'</option>').join('')+'</select>'
+    :'';
+  const pageNumber=Math.floor(state.offset/state.limit)+1;
+  const pageCount=Math.max(1,Math.ceil(state.total/state.limit));
+  const first=state.total?state.offset+1:0;
+  const last=Math.min(state.offset+items.length,state.total);
+  const pagination='<div class="crm-catalog-pagination"><span>Показано '+first+'–'+last+' из '+state.total+' · страница '+pageNumber+' / '+pageCount+'</span><div><button type="button" class="outline-button" data-catalog-page="-1" '+(state.loading||state.offset<=0?'disabled':'')+'>Назад</button><button type="button" class="outline-button" data-catalog-page="1" '+(state.loading||state.offset+state.limit>=state.total?'disabled':'')+'>Далее</button></div></div>';
   const details=selected?'<dl class="crm-catalog-details">'+Object.entries(selected).filter(([key,value])=>!['id','created_by','updated_by','version'].includes(key)&&value!==null&&value!=='').map(([key,value])=>'<div><dt>'+esc(key.replace(/_/g,' '))+'</dt><dd>'+esc(String(value))+'</dd></div>').join('')+'</dl>':'<p class="crm-empty">Выберите запись в списке.</p>';
   const createForm=manager?'<form class="crm-catalog-form" data-catalog-create="'+kind+'"><h3>Добавить запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,{})+'</div><button class="primary-button" type="submit">Создать</button></form>':'';
   const editForm=manager&&selected?'<form class="crm-catalog-form" data-catalog-update="'+kind+'" data-record-id="'+esc(selected.id)+'" data-version="'+esc(selected.version)+'"><h3>Изменить выбранную запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,selected)+'</div><button class="primary-button" type="submit">Сохранить</button></form>':'';
@@ -813,9 +830,9 @@ function renderRealEstateCatalogWorkspace(){
     '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button></nav>'+
     '<div class="crm-catalog-tabs">'+tabs+'</div>'+
     (state.error?'<div class="crm-error" role="alert">'+esc(state.error)+'</div>':'')+
-    '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>'+esc(CRM_CATALOG_LABELS[kind])+'</h2><span class="crm-muted">'+items.length+'</span></div>'+
-    '<div class="crm-catalog-toolbar"><input data-catalog-search type="search" value="'+esc(state.query)+'" placeholder="Поиск по каталогу">'+filter+'<button type="button" class="outline-button" data-catalog-refresh>Обновить</button></div>'+
-    (state.loading?'<p class="crm-empty">Загрузка…</p>':rows||'<p class="crm-empty">Записей пока нет.</p>')+'</section>'+
+    '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>'+esc(CRM_CATALOG_LABELS[kind])+'</h2><span class="crm-muted">'+state.total+'</span></div>'+
+    '<div class="crm-catalog-toolbar"><input data-catalog-search type="search" value="'+esc(state.query)+'" placeholder="Поиск по каталогу">'+filter+projectFilter+'<button type="button" class="outline-button" data-catalog-refresh>Обновить</button></div>'+
+    (state.loading?'<p class="crm-empty">Загрузка…</p>':rows||'<p class="crm-empty">Записей пока нет.</p>')+pagination+'</section>'+
     '<section class="crm-panel"><h2>'+(selected?esc(label(selected)):'Карточка объекта')+'</h2>'+details+editForm+createForm+'</section></div>'+
     '<footer class="crm-footer">Каталог Event Core · цены передаются точными десятичными строками · KEY OS не резервирует инвентарь застройщика</footer></div>';
 }
