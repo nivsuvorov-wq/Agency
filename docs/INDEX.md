@@ -74,7 +74,7 @@ PR/branch snapshots in older documents are historical. Use live GitHub state and
 - [Repository cleanup inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — классификация файлов, PR и подтверждённых дубликатов.
 - [Git branch inventory](audits/GIT_BRANCH_INVENTORY_2026-12-14.md) — branch refs, связи с PR и SHA snapshot.
 - [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — ветки без текущей связи с открытыми PR; уникальные изменения и решения по сохранению.
-- [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — historical PR #1–#168 inventory; original summary counts remain a snapshot. PR #169–#216 current dispositions are in Release Control and Repository Cleanup Inventory; PR #151 tree reconciliation is in §9.
+- [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — historical PR #1–#168 inventory; original summary counts remain a snapshot. PR dispositions after this dated snapshot must be read from live GitHub and the current Release Control; do not rely on the old PR range or counts.
 
 ## Устаревшие управляющие документы и исторические snapshots
 
