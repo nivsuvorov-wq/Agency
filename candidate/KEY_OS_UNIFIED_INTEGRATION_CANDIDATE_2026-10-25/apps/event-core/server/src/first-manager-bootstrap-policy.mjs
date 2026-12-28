@@ -20,6 +20,9 @@ export function validateFirstManagerBootstrapTarget({
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) {
     throw new Error('bootstrap_database_url_protocol_invalid');
   }
+  if (url.search || url.hash) {
+    throw new Error('bootstrap_database_url_overrides_not_allowed');
+  }
   if (!LOCAL_DATABASE_HOSTS.has(url.hostname.toLowerCase())) {
     throw new Error('bootstrap_database_host_must_be_loopback');
   }

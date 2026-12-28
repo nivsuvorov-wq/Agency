@@ -27,6 +27,8 @@ test('bootstrap target rejects remote hosts, unsupported environments and produc
     [{ nodeEnv: 'staging', bootstrapEnv: 'local', databaseUrl: localUrl }, /node_environment_not_local/],
     [{ nodeEnv: 'development', bootstrapEnv: 'staging', databaseUrl: localUrl }, /local_environment_only/],
     [{ nodeEnv: 'development', bootstrapEnv: 'local', databaseUrl: 'postgres://u:p@db.internal:5432/key_os_dev' }, /host_must_be_loopback/],
+    [{ nodeEnv: 'development', bootstrapEnv: 'local', databaseUrl: 'postgres://u:p@localhost:5432/key_os_dev?host=db.internal' }, /url_overrides_not_allowed/],
+    [{ nodeEnv: 'development', bootstrapEnv: 'local', databaseUrl: 'postgres://u:p@localhost:5432/key_os_dev#other-db' }, /url_overrides_not_allowed/],
     [{ nodeEnv: 'development', bootstrapEnv: 'local', databaseUrl: 'postgres://u:p@localhost:5432/key_os_prod' }, /database_name_must_identify_non_production/],
     [{ nodeEnv: 'development', bootstrapEnv: 'local', databaseUrl: 'postgres://u:p@localhost:5432/key_os_prod_dev' }, /database_name_must_identify_non_production/],
     [{ nodeEnv: 'development', bootstrapEnv: 'local', databaseUrl: 'mysql://u:p@localhost:3306/key_os_dev' }, /protocol_invalid/],
