@@ -181,6 +181,16 @@ test('staging migration transport requires verified TLS and rejects URL SSL over
   }
 });
 
+test('migration transport refuses missing and unsupported environments before connecting', () => {
+  const connectionString = 'postgres://key_migrator:secret@db.example:5432/keyos_staging';
+  for (const environment of [undefined, '', 'production', 'prod', 'unknown']) {
+    assert.throws(
+      () => validateMigrationTransport({ environment, connectionString, pgssl: 'disable' }),
+      /must be explicitly set/
+    );
+  }
+});
+
 test('local disposable test migrations retain explicit opt-in TLS disable', () => {
   assert.equal(validateMigrationTransport({
     environment: 'test',
