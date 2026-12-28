@@ -1824,3 +1824,52 @@ Do not change D-11: `external_availability` remains the latest external observat
 
 **Scope decision:** keep Finance, deal/booking/commission, attachment/document storage, scanning, calendar/showing/feedback, marketing, workflow automation/outbox, global search, saved views and advanced record-page/widget/object metadata as deferred domains. Do not expand MVP-06 into these domains merely to turn the inherited broad suite green. The next code task must come from a demonstrable defect in an approved first-slice journey; otherwise continue owner/privacy and operational/recovery gates. `TASK-FIELD-01` and `FIELD-05` remain unresolved owner decisions. Railway staging remains BLOCKED by unverified service-specific tunnel egress and the absence of a hard no-billable cost boundary; no Railway resources or billable action were used.
 
+
+
+### MVP-06 TASK-FIELD-01 and FIELD-05 — owner decisions — 2026-12-28
+
+**TASK-FIELD-01 — APPROVED.** Free-text `task.title` must not be returned or rendered in agent-facing task list/detail, task-status mutation responses, or agent lead-relations task summaries. Replace it with fixed structured `task_type: follow_up` (“Последующее действие”). Preserve D-07 exactly (task assignee OR current owner of linked lead); this is field minimization only, with no row-scope change, manager task-summary grant, schema migration or change to persisted title/task creation input. Implementation candidate carries PR #398 source/test changes onto the current-main branch; exact-head CI remains required.
+
+**FIELD-05 — APPROVED.** Developer phone/email are shared business contact fields and may remain visible in property/developer detail to all active agents and managers within the existing catalogue read scope. This is limited to developer business contacts; it does not authorize client personal-contact visibility or any other private fields. No access expansion or projection change is required because the current catalogue already returns these fields to both roles.
+
+**FIELD-05 search boundary — NOT APPROVED.** Global search must not match developer records by phone or email, even if those values are omitted from results, because match/no-match is a record-existence side channel. The global-search repository/route remain dormant/unmounted. Any future activation must exclude developer phone/email from match predicates and include negative tests. The latest main change to global-search interaction behavior is retained by this branch; this decision does not activate global search.
+
+**Separate governance boundary:** developer update audit JSON, catalogue replay snapshots and property history may retain phone/email. FIELD-05 authorizes catalogue detail display only; it does not decide audit-reader access, retention, archival or deletion. Preserve those stores pending a separate policy decision; do not purge or redact data.
+
+**Product and infrastructure boundary:** these decisions do not authorize deployment, staging, paid resources or use of production/client data. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+### TASK-FIELD-01 / FIELD-05 — exact-head CI diagnosis — 2026-12-28
+
+**Current PR:** #400, exact reviewed head `3575cc1ccf7ec73ac6ad6a7a6b7462694a72b0a6`, based on current `main` `763b6922c32c90a869a14ff354b990f6307dc0d9` (0 commits behind). PR #398 was superseded and closed unmerged; do not use its stale branch for integration.
+
+**TASK-FIELD-01 implementation:** the agent task list/detail and lead-relations summaries expose only `task_type: follow_up` (“Последующее действие”), not free-text `task.title`. Task status mutation reads/returns the structured type only. Persisted title and task creation input are unchanged; no schema migration. D-07 row visibility remains executor OR current linked-lead owner. The Chromium acceptance test now identifies the follow-up by opaque task ID rather than title and checks the title-free projection.
+
+**Exact-head focused evidence on `3575cc1`:**
+- Run `52331026790` — focused Event Core unit/contracts, guarded PostgreSQL 16 acceptance, Local Admin syntax and focused BFF/UI contracts: PASS.
+- Run `52331026804` — first CRM cycle integration compatibility audit: PASS.
+- Run `52331026878` — scoped Event Core read-route contracts and lead-record URL/BFF/UI contracts: PASS.
+- The lead operational status slice and focused browser/first-cycle checks passed. D-07 scope and status lifecycle are unchanged.
+
+**Broad CI baseline comparison:** exact workflow/job/runtime comparison against immediately preceding main SHA `763b6922c32c90a869a14ff354b990f6307dc0d9` (baseline Source Tree run `52329812486`) found zero new and zero cleared failure identities in all six comparable groups: Local Admin PostgreSQL 16 on Node 22/24/26 and Source Tree unit/contract suites on Node 22/24/26. The PR Source Tree run `52331026822` remains red on inherited Local Admin and Event Core broad unit/contract suites and Local Admin PostgreSQL acceptance. These failures remain visible; no test was skipped, deleted, weakened, hidden or waived. Do not describe the broad workflow as green.
+
+**Remaining exact-head check:** Local Admin authentication UI run `52331026880` is still `pending` and currently has no jobs reported. It has not passed and must be checked again before merge. Do not rerun or manually dispatch Actions. Once it completes, inspect its exact-head result and merge only if it passes and no new privacy/task-specific failure appears. GitHub currently reports the PR as mergeable, but mergeability is not acceptance.
+
+**FIELD-05 disposition:** developer phone/email display remains approved within the existing catalogue scope for active agents and managers; phone/email search matching remains not approved and global search remains dormant/unmounted. Audit/replay/history retention is unchanged and unresolved.
+
+**Release boundary:** no deployment, staging resource, paid infrastructure, production database or real-client data used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging remains BLOCKED.
+
+
+### TASK-FIELD-01 / FIELD-05 — verified follow-up after exact-head comparison — 2026-12-28
+
+This entry supersedes the earlier exact-head CI diagnosis immediately above where its head/run references differ.
+
+- The privacy implementation was tested at head `3575cc1ccf7ec73ac6ad6a7a6b7462694a72b0a6`, based on `main` `763b6922c32c90a869a14ff354b990f6307dc0d9`. The branch had zero commits behind main.
+- Focused run `52331026790` passed Event Core unit/contracts, guarded PostgreSQL 16 acceptance, Local Admin syntax and focused BFF/UI contracts. Compatibility audit `52331026804`, scoped read/lead-record contracts `52331026878`, and lead operational status slice `52331026790` passed.
+- Broad Source Tree run `52331026822` failed in broad Local Admin/Event Core unit/contract suites and Local Admin PostgreSQL acceptance. Exact failed-identity comparison with baseline run `52329812486` on the same base SHA found zero new and zero cleared failures in all six matching job/runtime groups (Local Admin PostgreSQL and Source Tree, Node 22/24/26). These broad suites remain red and visible; no tests were weakened or waived.
+- Local Admin authentication UI run `52331026880` remained pending with no jobs reported; it was not a pass. No merge was authorized on that intermediate head.
+- A documentation-only RC synchronization commit was then added: `eeb7c5b7d800da7d72fa93c682d7da5ee923c049`. That changed the exact head, so all checks must be re-evaluated on the resulting latest PR head; previous-head checks are evidence for the implementation, not exact-head merge checks.
+- On the new head, workflows have been queued: Source Tree `52331467024`, lead operational status `52331467038`, compatibility audit `52331467047`, lead-record contracts `52331467002`; Local Admin authentication UI `52331466979` is pending. None of these new-head workflows is yet a pass.
+- PR #400 remains open and unmerged. Do not merge until the new exact-head checks complete, the auth UI workflow passes, and no new privacy/task-specific failures appear.
+
+No deployment, staging resource, paid infrastructure, production database or real-client data was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; staging remains BLOCKED.
