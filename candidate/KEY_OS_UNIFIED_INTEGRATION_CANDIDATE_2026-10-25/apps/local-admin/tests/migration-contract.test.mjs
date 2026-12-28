@@ -196,7 +196,6 @@ test('Source Tree reuses the Event Core server dependency install and retries on
   assert.ok(baselineStart >= 0 && localAdminStart > baselineStart,
     'Source Tree baseline job must exist');
   const baseline = workflow.slice(baselineStart, localAdminStart);
-  const installMarker = '- name: Install exact locked Event Core server dependencies';
   assert.equal((baseline.match(/- name: Install exact locked Event Core server dependencies/g) ?? []).length, 1,
     'the Event Core server dependencies must have one primary install step');
   assert.match(baseline, /id: install-event-core-server-deps[\s\S]*?npm ci --ignore-scripts --no-audit --no-fund/,
