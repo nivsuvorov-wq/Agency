@@ -1979,3 +1979,23 @@ Both PRs were closed unmerged. Their branches and full histories remain intact. 
 **Final PR hygiene state:** all 12 PRs present at the start of this triage are now closed unmerged; the repository has zero open PRs. This does not mean all historical branches were deleted or all release gates are complete. Preserve branches as donor/history; do not mass-delete refs. Any future work must start from live main and create a fresh, bounded candidate only after the active Release Control task justifies it.
 
 **Next action remains:** continue the existing non-billable MVP-06 recovery-readiness work from current main. Reuse historical backup/restore or UI-test code only after source-level re-review and exact-head acceptance. No paid infrastructure, deployment, production access or real-client data was used. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+### MVP-06 recovery harness — remove Docker argv password exposure — 2026-12-28
+
+**Integration:** PR #406 `test(recovery): keep backup password out of docker argv` merged by squash into `main` at `c9b6cc99e8ddb631d8c7f1a94029c98b6e4f7942`, from exact tested head `04cede626502bc5f15c4d252ee124a9092f4d58f`.
+
+**Finding and correction:** the opt-in disposable PostgreSQL logical backup/restore harness previously passed the disposable database password to `docker exec` as an argv value (`PGPASSWORD=<secret>`). Process arguments can be observable to other processes running under the same host identity. The harness now places the value in the spawned Docker CLI process environment and passes only the variable name (`--env PGPASSWORD`) in argv. No database URL, password, archive, schema, production backup mechanism or runtime application path changed.
+
+**Focused tests:** added `postgres-backup-restore-assertions.test.mjs` covering password-bearing and password-free Docker invocation construction. Both tests passed in exact-head Source Tree runs on Node 22.23.4, Node 24 and Node 26 (run `52339502665`; source-integrity/unit-test jobs). The Event Core runtime-role acceptance and Event Core PostgreSQL 16 acceptance jobs also passed across their configured Node runtimes.
+
+**Broad-suite baseline comparison:** compared PR run `52339502665` against the immediately preceding main Source Tree run `52333222105`:
+- Source Tree unit/contract failure signatures matched exactly on Node 22.23.4, Node 24 and Node 26. Node 22 retained 130 failed identities; Node 24/26 signature sets were byte-for-byte identical after removing timestamps/durations.
+- Local Admin PostgreSQL broad acceptance failure signatures matched exactly on Node 22.23.4, Node 24 and Node 26 (51 assertions each). These are inherited failures; no new failure identity was introduced by PR #406.
+- No tests were skipped, deleted, weakened, hidden or waived. Broad Source Tree and Local Admin PostgreSQL suites remain red and must not be described as green.
+
+**Post-merge:** PR #406 is closed/merged; current main is `c9b6cc99e8ddb631d8c7f1a94029c98b6e4f7942`. No post-merge push workflow run was returned for this merge commit; acceptance evidence above is from the exact tested PR head. No manual rerun or dispatch was issued.
+
+**Recovery boundary unchanged:** this is still a guarded, opt-in logical round-trip inside one disposable PostgreSQL 16 container. It does not provide independent/off-site backup, backup retention, encryption/key custody, roles/ACL restoration, WAL/PITR, external file/object recovery, provider failover, fencing, DNS cutover or measured RPO/RTO. Runbook remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. Railway egress/cost boundary and independent recovery infrastructure remain external blockers; no billable resource, deployment, production database or real-client data was used.
+
+**Next action:** continue only non-billable recovery-readiness work from current main. Do not provision staging/recovery infrastructure or consume trial credit without separate explicit cost-capped approval. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
