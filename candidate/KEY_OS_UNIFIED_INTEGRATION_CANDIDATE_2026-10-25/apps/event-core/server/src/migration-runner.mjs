@@ -265,6 +265,17 @@ if (invoked) {
     console.error('REFUSED: DATABASE_MIGRATION_URL is required; DATABASE_URL is never used for schema changes.');
     process.exit(2);
   }
+  try {
+    validateMigrationTransport({
+      environment: process.env.KEY_OS_MIGRATION_ENV,
+      connectionString,
+      pgssl: process.env.PGSSL,
+      pgsslmode: process.env.PGSSLMODE
+    });
+  } catch (error) {
+    console.error(`REFUSED: ${error.message}`);
+    process.exit(2);
+  }
   const client = new pg.Client({
     connectionString,
     ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
