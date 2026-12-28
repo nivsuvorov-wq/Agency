@@ -16,7 +16,8 @@ test('owner-approved task read predicate is executor OR current lead owner', asy
   assert.match(captured.sql, /JOIN key_leads AS l ON l\.lead_id = t\.lead_id/);
   assert.match(captured.sql, /\(t\.assigned_to = \$1::uuid OR l\.responsible_user_id = \$1::uuid\)/);
   assert.match(captured.sql, /ORDER BY t\.created_at DESC, t\.id DESC/);
-  assert.doesNotMatch(captured.sql, /t\.description/, 'unused free text must not be returned by task list reads');
+  assert.doesNotMatch(captured.sql, /t\.(?:title|description)/, 'free-text task fields must not be returned by task list reads');
+  assert.match(captured.sql, /'follow_up'::text AS task_type/);
   assert.match(captured.sql, /\(t\.created_at, t\.id\) < \(\$3::timestamptz, \$4::uuid\)/);
   assert.deepEqual(captured.values, [agentId, 20, before.createdAt, taskId]);
 });
@@ -27,7 +28,8 @@ test('single task read applies the same OR visibility rule', async () => {
   const row = await repo.getAssignedTask(principal, taskId);
   assert.equal(row.id, taskId);
   assert.match(captured.sql, /\(t\.assigned_to = \$2::uuid OR l\.responsible_user_id = \$2::uuid\)/);
-  assert.doesNotMatch(captured.sql, /t\.description/, 'unused free text must not be returned by task detail reads');
+  assert.doesNotMatch(captured.sql, /t\.(?:title|description)/, 'free-text task fields must not be returned by task detail reads');
+  assert.match(captured.sql, /'follow_up'::text AS task_type/);
   assert.deepEqual(captured.values, [taskId, agentId]);
 });
 
@@ -39,8 +41,8 @@ test('task status mutation is separate from read visibility and requires explici
       return {
         async query(sql, values) {
           calls.push({ sql, values });
-          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', assignment_version: 4, title: 'Follow up' }] };
-          if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed', assignment_version: 5, title: 'Follow up' }] };
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', assignment_version: 4, task_type: 'follow_up' }] };
+          if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed', assignment_version: 5, task_type: 'follow_up' }] };
           return { rows: [], rowCount: 1 };
         },
         release() { calls.push({ sql: 'RELEASE', values: [] }); }
@@ -64,11 +66,15 @@ test('task status mutation is separate from read visibility and requires explici
   const select = calls.find((call) => /FOR UPDATE OF t/.test(call.sql));
   assert.ok(select, 'status mutation must lock the task');
   assert.match(select.sql, /t\.assignment_version/ , 'locked read must obtain the current shared task version');
+  assert.doesNotMatch(select.sql, /t\.title/, 'status mutation must not read the free-text task title');
+  assert.match(select.sql, /'follow_up'::text AS task_type/);
   assert.match(select.sql, /t\.assigned_to = \$2::uuid/, 'status mutation is assignee-only, not OR visibility');
   assert.doesNotMatch(select.sql, /responsible_user_id/, 'lead-owner read access must not silently grant write access');
   assert.deepEqual(select.values, [taskId, agentId]);
   const update = calls.find((call) => /UPDATE key_tasks/.test(call.sql));
   assert.match(update.sql, /t\.assignment_version = \$4/);
+  assert.doesNotMatch(update.sql, /t\.title/, 'status mutation response must not return the free-text task title');
+  assert.match(update.sql, /'follow_up'::text AS task_type/);
   assert.match(update.sql, /t\.assignment_version = \$4/);
   assert.deepEqual(update.values, [taskId, agentId, 'completed', 4]);
   const audit = calls.find((call) => /INSERT INTO key_audit_events/.test(call.sql));
