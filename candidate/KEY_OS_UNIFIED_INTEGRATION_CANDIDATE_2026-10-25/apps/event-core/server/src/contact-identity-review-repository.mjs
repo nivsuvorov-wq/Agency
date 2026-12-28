@@ -287,7 +287,7 @@ export function createContactIdentityReviewRepository(pool) {
         await assertActiveManager(client, actorId);
         const prior = await client.query(
           `SELECT id,action,request_hash FROM key_contact_merge_events
-            WHERE actor_id=$1::uuid AND request_id=$2 ORDER BY created_at,id FOR UPDATE`,
+            WHERE actor_id=$1::uuid AND request_id=$2 ORDER BY created_at,id`,
           [actorId, requestId]
         );
         if (prior.rowCount) {
