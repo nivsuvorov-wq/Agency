@@ -2671,3 +2671,14 @@ The exact PR #412 diff and its own runtime-role acceptance grant map were review
 This finding is based on static review of the PR diff and the exact harness grant map; the forged sequence was not executed against PostgreSQL. Existing exact-head PostgreSQL acceptance failures remain independently unresolved. No database, credentials, migrations, staging or infrastructure were accessed.
 
 **Next action:** retain PR #412 as blocked, record the owner-only provenance decision, and require a revised design plus exact-head disposable PostgreSQL 16 acceptance including the forged credential-row negative probe. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+
+### MVP-06 CRM HTTP 4xx error disclosure review — 2026-12-28
+
+- Reviewed current-main Event Core `crm-http.mjs`, Local Admin `server.mjs`, real-estate catalogue repository, and CRM repository error construction and response mapping.
+- Event Core CRM catch-all explicitly maps unknown/internal failures to `503 crm_temporarily_unavailable` and comments that SQL messages, connection details and resource existence must not leak. Authentication and authorization failures map to fixed codes. CRM validation responses that expose `error.message` are restricted to repository-generated fixed validation tokens (for example status/lifecycle conflict codes); arbitrary request values are not interpolated into those messages in the reviewed paths.
+- Catalogue repository constructs 422/409 errors from fixed internal code strings; the HTTP layer returns those codes, not submitted field values or SQL diagnostics. The reviewed Local Admin BFF 5xx path returns fixed `internal_error`; non-5xx `error.message` is forwarded, so its safety depends on route/repository errors remaining fixed and non-sensitive. No evidence of caller-supplied values, SQL text, connection details, secrets or raw request bodies entering the reviewed 4xx messages was found.
+- Frontend CRM surfaces display API error codes/messages through textContent or text nodes in the reviewed paths; no HTML interpretation was identified in this targeted pass. This was not an exhaustive audit of every UI sink or every repository error constructor.
+- **Disposition:** no confirmed new 4xx error disclosure defect in the reviewed paths. Keep the scope-limited qualification: full route/error matrix, all downstream repositories, and deployed provider log/error handling remain unverified. No source, test, workflow, schema or runtime changes; no tests, database or deployment executed.
+- **Next action:** continue bounded MVP-06 source/evidence review on current main. Preserve unresolved owner decisions for bootstrap audit provenance and sole-admin continuity/break-glass, and external infrastructure gates for backup/WAL/PITR, retention, monitoring/on-call, provider recovery, measured RPO/RTO, rehearsal and staging. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
