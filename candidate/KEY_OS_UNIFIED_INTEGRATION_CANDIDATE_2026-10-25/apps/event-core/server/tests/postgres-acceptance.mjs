@@ -2697,6 +2697,14 @@ try {
   await assertRelationalIntegrityPreflightRollback();
   console.log('PASS: relational-integrity preflight reports IDs only and migration fails closed without changing source rows');
 
+  if (process.env.RUN_BACKUP_RESTORE_ACCEPTANCE === '1') {
+    const { assertPostgresBackupRestore } = await import('./postgres-backup-restore-assertions.mjs');
+    await assertPostgresBackupRestore({
+      connectionString,
+      schema: freshSchema,
+      containerName: process.env.KEY_OS_POSTGRES_CONTAINER
+    });
+  }
   console.log('PostgreSQL acceptance: PASS');
 } catch (error) {
   console.error('PostgreSQL acceptance: FAIL');
