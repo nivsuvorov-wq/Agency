@@ -195,6 +195,11 @@ test('active-admin offboarding serializes the admin count before changing an adm
     if (sql.includes('SELECT count(*)::int AS active_admin_count')) {
       return { rows: [{ active_admin_count: 2 }], rowCount: 1 };
     }
+    if (sql.includes('UPDATE key_users SET active=false')) return empty();
+    if (sql.includes('WITH changed AS')) return empty();
+    if (sql.includes('UPDATE key_user_activation_tokens')) return empty();
+    if (sql.includes('UPDATE key_user_auth_challenges')) return empty();
+    if (sql.includes('INSERT INTO key_audit_events')) return empty();
     throw new Error('unexpected_query:' + sql);
   });
   const repo = createEmployeeCredentialRepository({ pool, ...config });
