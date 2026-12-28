@@ -180,7 +180,7 @@ export function createContactIdentityReviewRepository(pool) {
         await assertActiveManager(client, actorId);
         const prior = await client.query(
           `SELECT id,action,request_hash FROM key_contact_merge_events
-            WHERE actor_id=$1::uuid AND request_id=$2 ORDER BY created_at,id FOR UPDATE`,
+            WHERE actor_id=$1::uuid AND request_id=$2 ORDER BY created_at,id`,
           [actorId, requestId]
         );
         if (prior.rowCount) {
@@ -301,7 +301,7 @@ export function createContactIdentityReviewRepository(pool) {
         const original = await client.query(
           `SELECT id,review_case_id,source_contact_id,target_contact_id,action
              FROM key_contact_merge_events
-            WHERE id=$1::uuid AND action='merged' FOR UPDATE`,
+            WHERE id=$1::uuid AND action='merged'`,
           [mergeEventId]
         );
         if (!original.rowCount) throw notFound();
