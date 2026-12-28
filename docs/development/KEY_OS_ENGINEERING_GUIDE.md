@@ -16,7 +16,7 @@
 
 ## Parallelism
 
-Prefer 2–3 genuinely independent workstreams when the task naturally decomposes; otherwise work serially. Use at most 5 only with proven independence. There is no quota to fill. Parallel implementation or tests require real independent capacity, stable contracts, disjoint write ownership and isolated databases, fixtures, ports, services and filesystems. Parallel tool calls are not independent agents.
+Serial execution is the default. Parallelize read-only retrieval/analysis when it reduces elapsed time. Parallel implementation or test execution is justified only when the runtime provides actual independent execution capacity, contracts are stable, file ownership is disjoint, and databases, fixtures, ports, services and filesystems are isolated. There is no minimum or target number of workstreams. Parallel tool calls are not independent agents.
 
 ## Branches and integration
 
