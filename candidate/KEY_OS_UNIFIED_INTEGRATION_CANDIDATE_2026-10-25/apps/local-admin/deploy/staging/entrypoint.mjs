@@ -3,7 +3,7 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildStagingEnvironments, parseAllowedEmails, resolveQuickTunnelOrigin } from './staging-runtime.mjs';
+import { buildStagingEnvironments, parseAllowedEmails, resolveQuickTunnelOrigin, waitForStagingReadiness } from './staging-runtime.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const candidateRoot = path.resolve(here, '../../../../');
@@ -81,36 +81,38 @@ function waitForTunnelOrigin(child, timeoutMs = 60000) {
   });
 }
 
-async function waitForLocalAdminAuthProxy(origin) {
+async function requestThroughCaddy({ path, origin, headers = {}, timeoutMs = 1000 }) {
   const publicHost = new URL(origin).host;
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline) {
-    try {
-      const result = await new Promise((resolve, reject) => {
-        const request = http.get({
-          hostname: '127.0.0.1',
-          port: 8080,
-          path: '/api/runtime',
-          headers: {
-            host: publicHost,
-            'CF-Connecting-IP': '127.0.0.1',
-            'X-Forwarded-For': '203.0.113.99'
-          },
-          timeout: 1000
-        }, response => {
-          const chunks = [];
-          response.on('data', chunk => chunks.push(chunk));
-          response.on('end', () => resolve({ status: response.statusCode, body: Buffer.concat(chunks).toString('utf8') }));
-        });
-        request.on('timeout', () => request.destroy(new Error('request_timeout')));
-        request.on('error', reject);
+  return new Promise((resolve, reject) => {
+    const request = http.get({
+      hostname: '127.0.0.1',
+      port: 8080,
+      path,
+      headers: {
+        host: publicHost,
+        'CF-Connecting-IP': '127.0.0.1',
+        'X-Forwarded-For': '203.0.113.99',
+        ...headers
+      },
+      timeout: timeoutMs
+    }, response => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('error', reject);
+      response.on('end', () => {
+        let body;
+        try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+        catch { reject(new Error('staging_readiness_invalid_response')); return; }
+        resolve({ statusCode: response.statusCode, body });
       });
-      const body = JSON.parse(result.body);
-      if (result.status === 200 && body.authProxyEnabled === true && body.mode === 'EVENT_CORE_AUTH') return;
-    } catch {}
-    await delay(250);
-  }
-  throw new Error('local_admin_auth_proxy_not_ready');
+    });
+    request.on('timeout', () => request.destroy(new Error('staging_readiness_request_timeout')));
+    request.on('error', reject);
+  });
+}
+
+async function waitForLocalAdminAuthProxy(origin) {
+  await waitForStagingReadiness({ origin, requestImpl: requestThroughCaddy });
 }
 
 async function shutdown(exitCode = 0) {
