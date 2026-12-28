@@ -5,7 +5,7 @@
 **Рабочая ветка:** `feature/key-os-workflow-steps-integrated` (интеграционный follow-on к `feature/key-os-twenty-workspace-foundation`)  
 **Источник:** `nivsuvorov-wq/Agency-twenty`, branch `c--fix-relation-table-widget-filtering`, audited snapshot `1ca276b12198f7c5c00dfce471c5391eb543cf88`.
 
-> **Current authority notice (2026-12-14):** This file is a historical technical/design reference only. Neither this document nor the Donor Implementation Master Roadmap is the active task-order authority. Use [KEY OS Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) for the sole active backlog, gates and next action; use [Implementation Catalog](KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) for current main source/wiring state. All older branch/status/sequence claims are historical and subordinate to current owner decisions. Actions/tests remain prohibited until explicitly authorized in Release Control by the owner.
+> **Current authority notice (2026-12-14):** This file is a historical technical/design reference only. Neither this document nor the Donor Implementation Master Roadmap is the active task-order authority. Use [KEY OS Release Control](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) for the sole active backlog, gates and next action; use [Implementation Catalog](../KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) for current main source/wiring state. All older branch/status/sequence claims are historical and subordinate to current owner decisions. Actions/tests remain prohibited until explicitly authorized in Release Control by the owner.
 
 ## 1. Стратегия владельца
 
