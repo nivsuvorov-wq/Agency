@@ -62,7 +62,7 @@ const SELECT = {
 };
 const INSERT = {
   key_users: ['email','display_name','role','active'],
-  key_user_credentials: ['user_id','username','password_hash','provisioned_by','updated_by','idempotency_key','version','last_request_id'],
+  key_user_credentials: ['user_id','username','password_hash','activated_at','password_changed_at','provisioned_by','updated_by','idempotency_key','version','last_request_id'],
   key_user_activation_tokens: ['user_id','purpose','token_hash','created_by','expires_at','request_id','last_request_id'],
   key_user_auth_challenges: ['user_id','purpose','token_hash','expires_at','credential_version','last_request_id'],
   key_sessions: ['user_id','token_hash','csrf_token_hash','expires_at','idle_expires_at'],
