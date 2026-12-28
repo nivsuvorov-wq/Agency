@@ -1726,3 +1726,21 @@ PR #395 `build(staging): keep the protected image runtime-only and non-root` mer
 - Broad Local Admin/Event Core unit and Local Admin PostgreSQL failure identities exactly match the preceding main baseline across Node 22/24/26; no new failures and no resolved failures. These inherited failures remain visible.
 
 This closes the image-content/non-root code-only hardening item. It does not execute the real tunnel against Railway or establish staging. The remaining operational gate is still the outbound Cloudflare Tunnel 7844 egress/cost boundary and target-host deployment evidence. No Railway resource or billable action was created. Staging remains BLOCKED; product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+### MVP-06 Railway egress/cost boundary — read-only account verification (2026-12-28)
+
+Read-only Railway MCP snapshot:
+- Authenticated personal workspace: `nivsuvorov-wq's Projects`.
+- Plan: `trial`; projects: 0; resources/containers/volumes/object storage/VMs/agents: 0.
+- Current bill: $0; projected bill: $0; remaining trial credit: $5.
+- No hard usage or agent spend limit is configured (`limits.usage.hard = null`).
+- No Railway project/service exists from which to collect network-flow logs or test a Cloudflare Tunnel handshake.
+
+Public platform evidence:
+- Railway employee response states outbound UDP is supported and outbound protocols are not generally restricted: https://station.railway.com/feedback/allow-outbound-udp-traffic-0f74101c
+- Current Railway outbound networking documentation: https://docs.railway.com/networking/outbound-networking
+- Railway network-flow logs can report protocol, direction, peer, port and dropped status, but only for an existing service: https://docs.railway.com/cli/logs
+
+**Interpretation:** general outbound UDP support makes a protocol-level block less likely, but neither the employee response nor generic docs prove that a service in this workspace can complete the actual Cloudflare Tunnel connection to port 7844. A service-specific egress/network-flow check and real cloudflared handshake are still required. The staging launcher retains cloudflared's automatic protocol selection; no forced HTTP/2 change is justified by current evidence.
+
+**Boundary:** this was read-only account inspection and public-doc review only. No project, service, volume, database, domain, tunnel, deployment or billable resource was created. Because the workspace has no hard spend limit, the $5 trial balance is not a guaranteed cost ceiling. Do not create a temporary Railway project/service or public Quick Tunnel without a separate explicit owner authorization that accepts this bounded resource test. Until then, keep staging BLOCKED and product INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
