@@ -11,7 +11,11 @@ ALTER TABLE key_audit_events
   ADD CONSTRAINT key_audit_events_actor_identity_check
     CHECK (
       (actor_type = 'employee' AND actor_id IS NOT NULL) OR
-      (actor_type = 'system.bootstrap' AND actor_id IS NULL)
+      (
+        actor_type = 'system.bootstrap' AND actor_id IS NULL AND
+        entity_type = 'employee_credential' AND
+        event_type IN ('auth.employee.provisioned', 'auth.employee.activated')
+      )
     );
 
 CREATE OR REPLACE FUNCTION key_user_credentials_audit()
