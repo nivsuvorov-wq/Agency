@@ -1625,7 +1625,7 @@ The first full-matrix PostgreSQL 16 runs have verified the exact 35-base-table c
 
 **Correction in PR #391:** removed row-lock clauses only from reads of immutable merge-event rows (merge idempotency lookup, unmerge idempotency lookup and original-event read). Concurrency serialization remains on the transaction-scoped actor/request advisory lock, the mutable review-case row (`FOR UPDATE`) and the source contact pointer row (`FOR UPDATE`). Added a repository regression asserting immutable event reads do not request UPDATE locks while mutable pointer rows remain serialized. No UPDATE/DELETE/TRUNCATE grant was added to merge history.
 
-**Current status:** corrected full PostgreSQL 16 runtime-role acceptance is running in PR #391. Contact identity merge/unmerge and the final HTTP CRM acceptance have not yet passed under the runtime role. Keep full-matrix status NOT ACCEPTED until the complete positive and negative probe set passes on the corrected head.
+**Interim status at the time of this diagnosis:** the corrected full PostgreSQL 16 runtime-role acceptance was still running. This interim note is superseded by the completed PASS evidence in the following section.
 
 ### AP-01 §15.7 full first-slice runtime-role PostgreSQL 16 acceptance — PASS (2026-12-28)
 
