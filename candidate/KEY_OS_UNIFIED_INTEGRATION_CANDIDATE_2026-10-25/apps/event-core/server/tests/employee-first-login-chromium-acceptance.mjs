@@ -246,7 +246,7 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
   }));
   for (const agent of extraAgents) {
     await client.query(
-      'INSERT INTO key_users (id,email,display_name,role,active) VALUES ($1,$2,$3,\\'agent\\',true)',
+      'INSERT INTO key_users (id,email,display_name,role,active) VALUES ($1,$2,$3,\'agent\',true)',
       [agent.id, agent.email, agent.displayName]
     );
   }
@@ -279,25 +279,25 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
       const leadId = randomUUID();
       const taskTitle = 'TEN_AGENT_TASK_SECRET_' + suffix + '_' + fixtureLeads.length;
       await client.query(
-        'INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\\'\\',\\'\\')',
+        'INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\'\',\'\')',
         [contactId, 'Ten-agent synthetic contact ' + suffix + ' ' + fixtureLeads.length]
       );
       await client.query(
         'INSERT INTO key_leads ' +
         '(lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_id,responsible_user_id) ' +
-        'VALUES ($1,$2,\\'mvp06-ten-agent\\',$3,now(),\\'Ten-agent synthetic pilot\\',\\'Synthetic buyer\\',\\'purchase\\',$4::text,$4::uuid)',
+        'VALUES ($1,$2,\'mvp06-ten-agent\',$3,now(),\'Ten-agent synthetic pilot\',\'Synthetic buyer\',\'purchase\',$4::text,$4::uuid)',
         [leadId, contactId, 'ten-agent-' + suffix + '-' + fixtureLeads.length, agent.id]
       );
       const interaction = await client.query(
         'INSERT INTO key_interactions ' +
         '(contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at) ' +
-        'VALUES ($1,$2,$3,$4,\\'phone\\',\\'outbound\\',now()) RETURNING id',
+        'VALUES ($1,$2,$3,$4,\'phone\',\'outbound\',now()) RETURNING id',
         [contactId, leadId, agent.id, 'ten-agent-interaction-' + randomUUID()]
       );
       await client.query(
         'INSERT INTO key_tasks ' +
         '(contact_id,lead_id,interaction_id,title,assigned_to,created_by,due_at,status) ' +
-        'VALUES ($1,$2,$3,$4,$5,$6,transaction_timestamp() + interval \\'1 day\\',\\'open\\')',
+        'VALUES ($1,$2,$3,$4,$5,$6,transaction_timestamp() + interval \'1 day\',\'open\')',
         [contactId, leadId, interaction.rows[0].id, taskTitle, agent.id, agent.id]
       );
       fixtureLeads.push({ agentId: agent.id, displayName: agent.displayName, leadId, taskTitle });
@@ -316,9 +316,9 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
     const independent = await client.query(
       'SELECT u.id::text AS agent_id, ' +
       '(SELECT COUNT(*)::int FROM key_leads l WHERE l.responsible_user_id=u.id) AS total_leads, ' +
-      '(SELECT COUNT(*)::int FROM key_leads l WHERE l.responsible_user_id=u.id AND l.status <> \\'closed\\') AS active_leads, ' +
+      '(SELECT COUNT(*)::int FROM key_leads l WHERE l.responsible_user_id=u.id AND l.status <> \'closed\') AS active_leads, ' +
       '(SELECT COUNT(*)::int FROM key_tasks t JOIN key_leads l ON l.lead_id=t.lead_id ' +
-      ' WHERE t.assigned_to=u.id AND t.status=\\'open\\') AS open_tasks ' +
+      ' WHERE t.assigned_to=u.id AND t.status=\'open\') AS open_tasks ' +
       'FROM key_users u WHERE u.id = ANY($1::uuid[])',
       [ids]
     );
