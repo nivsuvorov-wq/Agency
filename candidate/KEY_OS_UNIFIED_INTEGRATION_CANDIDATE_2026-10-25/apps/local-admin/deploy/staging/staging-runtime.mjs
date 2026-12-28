@@ -100,3 +100,60 @@ export function buildStagingEnvironments(env, origin) {
   readFirstSliceRuntimeConfig(eventCore);
   return { eventCore, localAdmin };
 }
+
+export async function waitForStagingReadiness({
+  origin,
+  requestImpl,
+  timeoutMs = 15000,
+  retryIntervalMs = 250,
+  runtimeRequestTimeoutMs = 1000,
+  databaseProbeTimeoutMs = 5000,
+  delayImpl = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  nowImpl = Date.now
+} = {}) {
+  if (typeof origin !== 'string' || typeof requestImpl !== 'function') {
+    throw new TypeError('staging_readiness_dependencies_required');
+  }
+  let parsedOrigin;
+  try { parsedOrigin = new URL(origin); } catch { throw new TypeError('staging_readiness_origin_invalid'); }
+  if (parsedOrigin.protocol !== 'https:' || parsedOrigin.origin !== origin ||
+      !parsedOrigin.hostname.endsWith('.trycloudflare.com') || parsedOrigin.pathname !== '/' ||
+      parsedOrigin.search || parsedOrigin.hash || parsedOrigin.username || parsedOrigin.password) {
+    throw new TypeError('staging_readiness_origin_invalid');
+  }
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000 ||
+      !Number.isSafeInteger(retryIntervalMs) || retryIntervalMs < 10 || retryIntervalMs > 5000 ||
+      !Number.isSafeInteger(runtimeRequestTimeoutMs) || runtimeRequestTimeoutMs < 100 || runtimeRequestTimeoutMs > 5000 ||
+      !Number.isSafeInteger(databaseProbeTimeoutMs) || databaseProbeTimeoutMs < 500 || databaseProbeTimeoutMs > 10000 ||
+      typeof delayImpl !== 'function' || typeof nowImpl !== 'function') {
+    throw new TypeError('staging_readiness_timeout_invalid');
+  }
+
+  const deadline = nowImpl() + timeoutMs;
+  // A valid-shaped but nonexistent session forces Event Core to query key_sessions.
+  // The expected 401 proves the BFF, Event Core route and database lookup are reachable without creating a session.
+  const probeCookie = '__Host-key_os_session=' + 'A'.repeat(43);
+  while (nowImpl() < deadline) {
+    try {
+      const runtime = await requestImpl({
+        path: '/api/runtime',
+        origin,
+        headers: {},
+        timeoutMs: runtimeRequestTimeoutMs
+      });
+      if (runtime?.statusCode === 200 && runtime.body?.authProxyEnabled === true &&
+          runtime.body?.mode === 'EVENT_CORE_AUTH') {
+        const session = await requestImpl({
+          path: '/api/crm/me',
+          origin,
+          headers: { cookie: probeCookie },
+          timeoutMs: databaseProbeTimeoutMs
+        });
+        if (session?.statusCode === 401 && session.body?.error === 'unauthorized') return;
+      }
+    } catch {}
+    const remaining = deadline - nowImpl();
+    if (remaining > 0) await delayImpl(Math.min(retryIntervalMs, remaining));
+  }
+  throw new Error('staging_event_core_database_not_ready');
+}
