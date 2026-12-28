@@ -178,8 +178,13 @@ This section supersedes the 2026-12-27 statement that employee deactivation/offb
 - **MFA:** remains deferred for all first-slice roles; MFA enrollment/verification is not exposed through the Local Admin BFF. Do not infer MFA enablement from reserved source modules.
 - **Deployment boundary:** production Argon2/session/rate-limit values, production secrets, mail relay, provider topology, backup/restore/failover and deployment remain separate gates. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
-## Current-main initial administrator bootstrap gap — 2026-12-28
+## Owner-approved first administrator bootstrap — 2026-12-28
 
-- The one-time local bootstrap creates a manager, while agent provisioning and temporary-password reissue are admin-only. No admin bootstrap or role-change route is present; the mounted provisioning route creates agent accounts only.
-- The native employee-auth decision record still marks initial-admin creation OPEN. A freshly bootstrapped manager therefore cannot provision the ten agent accounts without an unapproved out-of-band admin creation path.
-- PR #409 merged as 13bb331d2b97ef6e737f953db9c88bf617f55c02 hardens the local first-manager bootstrap target but does not change its role. Keep onboarding blocked until the owner selects the initial privileged-account bootstrap contract; do not silently elevate the manager or broaden role permissions.
+The owner decided that the one-time owner-operated local bootstrap creates the first `role=admin` account. It is not a manager bootstrap or a role-promotion path.
+
+- The CLI remains local-only, interactive, hidden-password-entry, and bound to the exact loopback development/test database after checking actual connected database identity and a non-superuser/non-CREATEDB/non-CREATEROLE role.
+- It refuses if any manager/admin exists, including inactive accounts. It creates one active admin and a permanent Argon2id credential in one transaction. No public registration, manager promotion or additional-admin path is introduced.
+- The initial admin provisions the ten agent accounts through the existing admin-only agent provisioning/temporary-password flow. Manager provisioning remains separate and is not implied by this decision.
+- Migration 029 adds `key_audit_events.actor_type`. The two bootstrap credential events use `actor_type=system.bootstrap` with `actor_id=NULL`; this non-human subject is not a `key_users` row and cannot authenticate. Ordinary employee audit events remain employee-attributed with non-null `actor_id`.
+- The credential insert/activation and their audit rows remain in one transaction. PostgreSQL acceptance asserts both bootstrap audit records have the system actor and no employee actor ID.
+- Source/CI acceptance is pending on this PR head. No migration was applied to any live database, no real credential was created, and no deployment or production access occurred. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
