@@ -191,7 +191,7 @@ test('active-admin offboarding serializes the admin count before changing an adm
         { id: secondAdminId, role: 'admin', active: true }
       ], rowCount: 2 };
     }
-    if (sql === 'LOCK TABLE key_users IN SHARE ROW EXCLUSIVE MODE') return empty();
+    if (sql.includes('pg_advisory_xact_lock')) return empty();
     if (sql.includes('SELECT count(*)::int AS active_admin_count')) {
       return { rows: [{ active_admin_count: 2 }], rowCount: 1 };
     }
@@ -209,9 +209,10 @@ test('active-admin offboarding serializes the admin count before changing an adm
   assert.equal(result.deactivated, true);
   const sql = pool.calls.map(call => call.sql);
   const rowLock = sql.findIndex(value => value.includes('ORDER BY id FOR UPDATE'));
-  const tableLock = sql.indexOf('LOCK TABLE key_users IN SHARE ROW EXCLUSIVE MODE');
+  const invariantLock = sql.findIndex(value => value.includes('pg_advisory_xact_lock') &&
+    value.includes('key-os:admin-deactivation-invariant'));
   const count = sql.findIndex(value => value.includes('active_admin_count'));
-  assert.ok(rowLock >= 0 && tableLock > rowLock && count > tableLock,
-    'row locks precede the table lock, which precedes the invariant count');
+  assert.ok(rowLock >= 0 && invariantLock > rowLock && count > invariantLock,
+    'row locks precede the transaction advisory lock, which precedes the invariant count');
   assert.equal(sql.some(value => value.includes('UPDATE key_users SET active=false')), true);
 });
