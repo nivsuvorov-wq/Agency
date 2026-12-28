@@ -158,7 +158,7 @@ jobs:
           node --check scripts/bootstrap-first-admin.mjs
           node --check src/first-admin-bootstrap.mjs
           node --check src/first-admin-bootstrap-policy.mjs
-          node --test tests/first-manager-bootstrap-policy.test.mjs tests/first-manager-bootstrap.test.mjs
+          node --test tests/first-admin-bootstrap-policy.test.mjs tests/first-admin-bootstrap.test.mjs
       - name: Event Core server unit and contract tests
         if: always()
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
