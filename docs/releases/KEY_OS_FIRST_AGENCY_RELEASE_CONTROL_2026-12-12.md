@@ -1222,3 +1222,25 @@ Buyer Matching contains a conditional held-showing evidence lookup that first ca
 
 **Next action:** perform an independent source/DDL review of this candidate against the exact active module SHAs, then present the matrix to the owner for approval. Only after explicit approval and an approved disposable PostgreSQL 16 target with the exact runtime credential may a separate probe plan be executed.
 
+### MVP-06 post-merge CI closure — PR #375 and PR #376 (2026-12-28)
+
+**Status: POST-MERGE WORKFLOWS FINISHED; INDEPENDENT ACCEPTANCE GATES PASS; BROAD BASELINE FAILURES PERSIST.** This entry supersedes the pending verification note in the earlier PR #376 record without rewriting history.
+
+**PR #375 — main push run 52300256016**
+- All jobs completed. Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, Node 24 and Node 26 (jobs 161745099707, 161745099343, 161745099353).
+- Native Argon2id and opaque session resolver PostgreSQL tests passed on Node 22/24/26.
+- Local Admin PostgreSQL acceptance remained failed on Node 22/24/26. Source Integrity/Local Admin/Event Core broad unit-contract jobs also remained failed.
+- Protected staging Caddyfile validation, synthetic container build, pinned cloudflared email allowlist flag and Caddy header-normalization integration passed on Node 22. Those four steps were skipped on Node 24/26 because the preceding broad unit/contract step had failed. Normalized release archive/source-tree verification passed on all three.
+- Post-merge baseline comparison against run 52299283952: Local Admin PostgreSQL failure identities remained 51 (Node 22), 52 (Node 24) and 52 (Node 26); Source Integrity failure identities remained 132 (Node 22), 266 (Node 24) and 266 (Node 26). Across all six comparisons, zero new and zero disappeared failure identities.
+
+**PR #376 — main push run 52300771240**
+- All jobs completed; the earlier empty-jobs observation was transient and is closed.
+- Byte-reproducible archive rebuild and exact source artifact upload passed on Node 22.23.4, Node 24 and Node 26. The rebuilt archive SHA-256 remained identical across all three: 344dabfd628c367c2c10bf56dfed6ef7266d740e7d10e75c5843d58c49430731.
+- Event Core PostgreSQL 16 acceptance, native Argon2id and opaque session resolver tests passed on Node 22/24/26.
+- Local Admin PostgreSQL acceptance and broad unit/contract jobs remain failed. Caddyfile/container/cloudflared/header-normalization steps passed on Node 22 and were skipped on Node 24/26 due to the earlier broad test failures; normalized source-tree and reproducible archive gates passed on all three.
+- Post-merge baseline comparison against run 52299283952: Local Admin PostgreSQL failure identities remained 51/52/52 and Source Integrity failure identities remained 132/266/266 on Node 22/24/26 respectively. Across all six comparisons, zero new and zero disappeared failure identities.
+
+**Interpretation:** PRs #375/#376 introduced no newly identified broad-regression failures in these comparisons. This is not a green overall CI result: inherited Local Admin/Event Core unit-contract and Local Admin PostgreSQL failures remain. Event Core PostgreSQL acceptance and the independent archive reproducibility evidence are green. Do not mark the broad regression suite accepted or staging ready.
+
+**Next action:** return to the active AP-01 §15.7 static privilege contract review recorded below. Continue the code-only launcher lifecycle review only if it yields a concrete defect; do not create infrastructure or run role probes without the explicit approval and disposable PostgreSQL 16 target already required. Preserve INTERNAL_PRODUCT / NOT_PRODUCTION_READY and Railway 7844 no-resource/no-billable boundaries.
+
