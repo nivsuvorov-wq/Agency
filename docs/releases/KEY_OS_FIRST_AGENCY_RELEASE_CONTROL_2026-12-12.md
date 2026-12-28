@@ -1824,3 +1824,16 @@ Do not change D-11: `external_availability` remains the latest external observat
 
 **Scope decision:** keep Finance, deal/booking/commission, attachment/document storage, scanning, calendar/showing/feedback, marketing, workflow automation/outbox, global search, saved views and advanced record-page/widget/object metadata as deferred domains. Do not expand MVP-06 into these domains merely to turn the inherited broad suite green. The next code task must come from a demonstrable defect in an approved first-slice journey; otherwise continue owner/privacy and operational/recovery gates. `TASK-FIELD-01` and `FIELD-05` remain unresolved owner decisions. Railway staging remains BLOCKED by unverified service-specific tunnel egress and the absence of a hard no-billable cost boundary; no Railway resources or billable action were used.
 
+
+
+### MVP-06 TASK-FIELD-01 and FIELD-05 — owner decisions — 2026-12-28
+
+**TASK-FIELD-01 — APPROVED.** Free-text `task.title` must not be returned or rendered in agent-facing task list/detail, task-status mutation responses, or agent lead-relations task summaries. Replace it with fixed structured `task_type: follow_up` (“Последующее действие”). Preserve D-07 exactly (task assignee OR current owner of linked lead); this is field minimization only, with no row-scope change, manager task-summary grant, schema migration or change to persisted title/task creation input. Implementation candidate carries PR #398 source/test changes onto the current-main branch; exact-head CI remains required.
+
+**FIELD-05 — APPROVED.** Developer phone/email are shared business contact fields and may remain visible in property/developer detail to all active agents and managers within the existing catalogue read scope. This is limited to developer business contacts; it does not authorize client personal-contact visibility or any other private fields. No access expansion or projection change is required because the current catalogue already returns these fields to both roles.
+
+**FIELD-05 search boundary — NOT APPROVED.** Global search must not match developer records by phone or email, even if those values are omitted from results, because match/no-match is a record-existence side channel. The global-search repository/route remain dormant/unmounted. Any future activation must exclude developer phone/email from match predicates and include negative tests. The latest main change to global-search interaction behavior is retained by this branch; this decision does not activate global search.
+
+**Separate governance boundary:** developer update audit JSON, catalogue replay snapshots and property history may retain phone/email. FIELD-05 authorizes catalogue detail display only; it does not decide audit-reader access, retention, archival or deletion. Preserve those stores pending a separate policy decision; do not purge or redact data.
+
+**Product and infrastructure boundary:** these decisions do not authorize deployment, staging, paid resources or use of production/client data. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
