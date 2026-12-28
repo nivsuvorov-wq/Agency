@@ -426,38 +426,3 @@ test('employee deactivation is an exact admin-auth POST allowlist entry with ses
   })).status, 404);
   assert.equal(calls.length, 1);
 });
-
-
-test('employee deactivation is an exact admin-auth POST allowlist entry with session and CSRF forwarding', async () => {
-  const calls = [];
-  const proxy = createEventCoreAuthProxy({
-    ...config,
-    fetchImpl: async (url, options) => {
-      calls.push({ url: String(url), options });
-      return new Response(JSON.stringify({ ok: true, deactivated: true }), { status: 200 });
-    }
-  });
-  const path = '/api/auth/employees/123e4567-e89b-42d3-a456-426614174000/deactivate';
-  assert.equal((await proxy({ method: 'POST', url: path, body: {} })).status, 401);
-  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie }, body: {} })).status, 403);
-  assert.equal((await proxy({ method: 'GET', url: path, headers: { cookie: sessionCookie }, body: {} })).status, 405);
-  const result = await proxy({
-    method: 'POST', url: path,
-    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
-    body: {}
-  });
-  assert.equal(result.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
-  assert.equal(calls[0].options.method, 'POST');
-  assert.equal(calls[0].options.headers.cookie, sessionCookie);
-  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
-  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
-  assert.equal((await proxy({
-    method: 'POST',
-    url: '/api/auth/employees/not-a-uuid/deactivate',
-    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
-    body: {}
-  })).status, 404);
-  assert.equal(calls.length, 1);
-});
