@@ -16,7 +16,7 @@ function harness(role) {
           phone: role === 'agent' ? '+7 900 000-00-01' : null,
           email: role === 'agent' ? 'assigned@example.test' : null }] };
       }
-      if (String(sql).includes('FROM key_tasks AS t')) {
+      if (String(sql).includes('key_tasks AS t')) {
         return { rows: [{ id: 'e8b0d1e2-1234-4234-9234-123456789abc',
           task_type: 'follow_up', status: 'open', due_at: null, priority: 'normal',
           assigned_to: userId, assignee_name: 'Assigned Agent' }] };
@@ -41,7 +41,7 @@ test('agent lead relations resolve canonical contact points and keep all query s
   assert.equal(result.tasks[0].task_type, 'follow_up');
   assert.equal(Object.hasOwn(result.tasks[0], 'title'), false);
   assert.equal(Object.hasOwn(result.tasks[0], 'description'), false);
-  const taskCall = calls.find(call => call.sql.includes('FROM key_tasks AS t'));
+  const taskCall = calls.find(call => call.sql.includes('key_tasks AS t'));
   assert.ok(taskCall, 'agent task summary query must execute');
   assert.match(taskCall.sql, /t\.assigned_to = \$2::uuid OR l\.responsible_user_id = \$2::uuid/);
   assert.doesNotMatch(taskCall.sql, /t\.(?:title|description)/);
@@ -59,7 +59,7 @@ test('manager lead relations do not expose contact name, phone or email', async 
   assert.match(calls[0].sql, /CASE WHEN \$3='agent' THEN COALESCE\(phone_points/);
   assert.deepEqual(calls[0].values, [leadId, userId, 'manager']);
   assert.deepEqual(result.tasks, [], 'manager task summaries are not authorized');
-  assert.equal(calls.some(call => call.sql.includes('FROM key_tasks AS t')), false,
+  assert.equal(calls.some(call => call.sql.includes('key_tasks AS t')), false,
     'manager requests must not query task summaries');
   assert.deepEqual(calls.slice(1).map(call => call.values), [[leadId], [leadId]]);
 });
