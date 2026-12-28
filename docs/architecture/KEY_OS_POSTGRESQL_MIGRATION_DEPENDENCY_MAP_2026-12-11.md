@@ -410,3 +410,8 @@ Static inspection only; no migration, database, test, Actions, runtime or deploy
 
 The active manifest remains 001–025. Migration 011 creates the base key_deals table and is active. Migration 026_deal_lifecycle.sql is not in the active manifest; it remains under sql/deferred/pr151/. Migration 061_deal_developer_document_handoff.sql is a later extension and is also deferred under sql/deferred/pr151/. Migration 066_deal_document_register.sql remains under sql/deferred/pr154/. The lifecycle repository depends on the 026 event table; the document register depends on its 066 schema. Source presence, migration-runner presence and numeric filenames do not make these deferred DDL files active or applied. No target database ledger was inspected and no migration was executed.
 
+
+
+## Current-main additive migration addendum — 2026-12-28 (029)
+
+Migration 029, `029_system_bootstrap_audit_actor.sql`, follows the active 028 contact-identity migration in the Event Core manifest. It adds a constrained audit actor discriminator: existing and ordinary audit rows remain `actor_type=employee` with a required FK-backed `actor_id`; the one-time owner-operated first-administrator credential provision/activation events are recorded as `actor_type=system.bootstrap` with `actor_id=NULL`. The system actor is not an employee or authentication principal. The migration replaces the credential audit trigger so only the explicit first-admin bootstrap request sequence can use this actor, and only for an admin account. It is registered in the canonical manifest; it must be applied only by the separately authorized manifest runner against a reviewed non-production target. No target database migration is authorized or claimed by this source change.
