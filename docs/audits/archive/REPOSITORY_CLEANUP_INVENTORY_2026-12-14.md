@@ -6,7 +6,7 @@
 **G253 live census main:** `8af826ec19c4a9f37d1bcd4bbdd111f8d104c9f9` (final full branch/PR comparison snapshot; later main commits are documentation-only)  
 **Historical snapshot boundary:** original cleanup snapshot was captured after PR #206; its historical counts are superseded by G245 below.  
 **Cleanup PR #188:** merged into `main` at `45cb8ea2639e42c8d0ec49cba8e3808c3ca2a6a8`  
-**Authority:** task order and exit criteria are in [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
+**Authority:** task order and exit criteria are in [Release Control](../../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). This file is evidence/inventory only.
 
 ## 1. Current repository snapshot
 
