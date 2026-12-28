@@ -618,14 +618,28 @@ async function assertAgentInteractionFollowupBrowser(client, managerPage, agentP
   await form.locator('input[name="dueAt"]').fill(dueLocal);
   await form.locator('input[name="taskTitle"]').fill(taskTitle);
   const initialTaskCount = await agentPage.locator('.crm-task').count();
+  const interactionResponsePromise = agentPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/leads/' + leadId + '/interactions' &&
+    response.request().method() === 'POST'
+  );
   await form.locator('button[type="submit"]').click();
+  const interactionResponse = await interactionResponsePromise;
+  const interactionPayload = await interactionResponse.json();
+  assert.ok(interactionResponse.status() === 200 || interactionResponse.status() === 201,
+    'agent interaction endpoint must accept the atomic command');
+  assert.match(interactionPayload?.item?.interactionId || '', /^[0-9a-f-]{36}$/i,
+    'agent interaction endpoint must return the persisted interaction identifier');
   await agentPage.locator('#toastRegion .toast.success')
     .filter({ hasText: 'Взаимодействие и следующая задача сохранены атомарно.' })
     .waitFor({ state: 'visible', timeout: 20000 });
   await agentPage.waitForFunction(count => document.querySelectorAll('.crm-task').length > count, initialTaskCount, { timeout: 20000 });
-  const interaction = await client.query(`SELECT id, channel, direction, outcome, notes, actor_id
-    FROM key_interactions WHERE lead_id=$1::uuid AND actor_id=$2::uuid AND outcome=$3`, [leadId, agentId, outcome]);
-  assert.equal(interaction.rowCount, 1, 'agent interaction is recorded once');
+  const interaction = await client.query(`SELECT id, lead_id, channel, direction, outcome, notes, actor_id
+    FROM key_interactions WHERE id=$1::uuid`, [interactionPayload.item.interactionId]);
+  assert.equal(interaction.rowCount, 1,
+    'API-returned interaction must be present in PostgreSQL (lead=' + leadId + ', actor=' + agentId + ')');
+  assert.equal(interaction.rows[0].lead_id, leadId, 'interaction must be linked to the submitted lead');
+  assert.equal(interaction.rows[0].actor_id, agentId, 'interaction must identify the acting agent');
+  assert.equal(interaction.rows[0].outcome, outcome, 'interaction outcome must match the submitted form');
   assert.equal(interaction.rows[0].channel, 'phone');
   assert.equal(interaction.rows[0].direction, 'outbound');
   assert.equal(interaction.rows[0].notes, notes, 'interaction notes persist for the owning workflow');
