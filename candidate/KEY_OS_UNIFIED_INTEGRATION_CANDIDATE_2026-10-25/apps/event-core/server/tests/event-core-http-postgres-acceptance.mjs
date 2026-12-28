@@ -41,7 +41,7 @@ async function login(baseUrl, username, password = PASSWORD) {
   };
 }
 
-async function countDomainRows(pool, actorId) {
+async function countDomainRows(observerPool, actorId) {
   const result = await pool.query(
     `SELECT
        (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1) AS interactions,
@@ -58,8 +58,10 @@ async function countDomainRows(pool, actorId) {
  * The caller must pass the isolated schema-scoped pool created by the guarded
  * PostgreSQL acceptance harness. This function never creates or drops schemas.
  */
-export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
-  if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
+export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool = pool, observerPool = pool } = {}) {
+  if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function' ||
+      !fixturePool || typeof fixturePool.query !== 'function' ||
+      !observerPool || typeof observerPool.query !== 'function') {
     throw new TypeError('isolated_transaction_capable_test_pool_required');
   }
 
@@ -244,7 +246,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     });
     assert.equal(otherLeadRead.status, 404, 'agent must not open another agent\'s lead');
 
-    const beforeDenied = await countDomainRows(pool, agentId);
+    const beforeDenied = await countDomainRows(observerPool, agentId);
     const interactionPayload = {
       idempotencyKey: 'http-interaction-' + suffix,
       channel: 'phone',
@@ -265,7 +267,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       { cookie: agentSession.cookie }
     );
     assert.equal(missingCsrf.response.status, 403);
-    assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
+    assert.deepEqual(await countDomainRows(observerPool, agentId), beforeDenied,
       'missing CSRF must leave domain and audit rows unchanged');
 
     const hostileOrigin = await postJson(
@@ -273,18 +275,18 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       { cookie: agentSession.cookie, csrf: agentSession.csrf, origin: 'https://evil.example' }
     );
     assert.equal(hostileOrigin.response.status, 403);
-    assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
+    assert.deepEqual(await countDomainRows(observerPool, agentId), beforeDenied,
       'hostile Origin must leave domain and audit rows unchanged');
 
-    const beforeManagerDenied = await countDomainRows(pool, managerId);
+    const beforeManagerDenied = await countDomainRows(observerPool, managerId);
     const managerWrite = await postJson(
       baseUrl, `/api/crm/leads/${assignedLeadId}/interactions`, interactionPayload,
       { cookie: managerSession.cookie, csrf: managerSession.csrf }
     );
     assert.equal(managerWrite.response.status, 403);
-    assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
+    assert.deepEqual(await countDomainRows(observerPool, agentId), beforeDenied,
       'manager is not granted agent interaction mutation');
-    assert.deepEqual(await countDomainRows(pool, managerId), beforeManagerDenied,
+    assert.deepEqual(await countDomainRows(observerPool, managerId), beforeManagerDenied,
       'manager denial must not write under the manager principal');
 
     const otherLeadWrite = await postJson(
@@ -292,7 +294,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
       { cookie: agentSession.cookie, csrf: agentSession.csrf }
     );
     assert.equal(otherLeadWrite.response.status, 404);
-    assert.deepEqual(await countDomainRows(pool, agentId), beforeDenied,
+    assert.deepEqual(await countDomainRows(observerPool, agentId), beforeDenied,
       'non-owner write must not create interaction, task or audit');
 
     const createLeadAsAgent = await postJson(
@@ -394,13 +396,13 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool } = {}) {
     );
     assert.deepEqual(blockedState.rows[0], { status: 'in_progress', lifecycle_version: '2' });
 
-    const beforeTaskDenied = await countDomainRows(pool, agentId);
+    const beforeTaskDenied = await countDomainRows(observerPool, agentId);
     const taskMissingCsrf = await postJson(
       baseUrl, `/api/crm/tasks/${taskId}/status`, { status: 'completed' },
       { cookie: agentSession.cookie, method: 'PATCH' }
     );
     assert.equal(taskMissingCsrf.response.status, 403);
-    assert.deepEqual(await countDomainRows(pool, agentId), beforeTaskDenied,
+    assert.deepEqual(await countDomainRows(observerPool, agentId), beforeTaskDenied,
       'missing CSRF on task mutation must leave task and audit unchanged');
 
     const taskCompleted = await postJson(
