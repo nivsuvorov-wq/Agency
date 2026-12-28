@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 
-export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, employeeLogoutHandler = null, employeeMfaHandler = null, employeeFirstLoginHandler = null, employeeProvisionHandler = null, employeeDeactivationHandler = null, loginMaxBodyBytes = 4096, logoutMaxBodyBytes = 1024, mfaMaxBodyBytes = 4096, firstLoginMaxBodyBytes = 4096, employeeProvisionMaxBodyBytes = 4096, employeeDeactivationMaxBodyBytes = 1024 }) {
+export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, employeeLogoutHandler = null, employeeMfaHandler = null, employeeFirstLoginHandler = null, employeeProvisionHandler = null, employeeDeactivationHandler = null, readinessHandler = null, loginMaxBodyBytes = 4096, logoutMaxBodyBytes = 1024, mfaMaxBodyBytes = 4096, firstLoginMaxBodyBytes = 4096, employeeProvisionMaxBodyBytes = 4096, employeeDeactivationMaxBodyBytes = 1024 }) {
   if (crmHandler !== null && typeof crmHandler !== 'function') throw new TypeError('crm_handler_must_be_function');
   if (employeeLoginHandler !== null && typeof employeeLoginHandler !== 'function') throw new TypeError('employee_login_handler_must_be_function');
   if (employeeLogoutHandler !== null && typeof employeeLogoutHandler !== 'function') throw new TypeError('employee_logout_handler_must_be_function');
@@ -11,6 +11,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
   if (employeeFirstLoginHandler !== null && typeof employeeFirstLoginHandler !== 'function') throw new TypeError('employee_first_login_handler_must_be_function');
   if (employeeProvisionHandler !== null && typeof employeeProvisionHandler !== 'function') throw new TypeError('employee_provision_handler_must_be_function');
   if (employeeDeactivationHandler !== null && typeof employeeDeactivationHandler !== 'function') throw new TypeError('employee_deactivation_handler_must_be_function');
+  if (readinessHandler !== null && typeof readinessHandler !== 'function') throw new TypeError('readiness_handler_must_be_function');
   if (employeeLoginHandler !== null && (!Number.isSafeInteger(loginMaxBodyBytes) || loginMaxBodyBytes < 256 || loginMaxBodyBytes > 65536)) throw new TypeError('invalid_login_body_limit');
   if (employeeLogoutHandler !== null && (!Number.isSafeInteger(logoutMaxBodyBytes) || logoutMaxBodyBytes < 2 || logoutMaxBodyBytes > 4096)) throw new TypeError('invalid_logout_body_limit');
   if (employeeMfaHandler !== null && (!Number.isSafeInteger(mfaMaxBodyBytes) || mfaMaxBodyBytes < 256 || mfaMaxBodyBytes > 65536)) throw new TypeError('invalid_mfa_body_limit');
@@ -248,6 +249,15 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         return send(result.status, result.body, result.headers);
       }
       if (req.method === 'GET' && url.pathname === '/health') return send(200, { ok: true });
+      if (req.method === 'GET' && url.pathname === '/ready') {
+        if (!readinessHandler) return send(503, { ok: false });
+        try {
+          if (await readinessHandler() !== true) return send(503, { ok: false });
+          return send(200, { ok: true });
+        } catch {
+          return send(503, { ok: false });
+        }
+      }
       if (req.method === 'POST' && url.pathname === '/internal/leads') {
         const auth = req.headers.authorization || '';
         if (auth !== `Bearer ${internalApiToken}`) return send(401, { error: 'unauthorized' });
