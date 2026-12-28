@@ -990,7 +990,7 @@ The runtime composes these repositories over one `DATABASE_URL` pool. The invent
 | `key_user_auth_challenges` | SELECT challenge identity, user, purpose, token hash, credential version, expiry, failed-attempt and consumption state; INSERT challenge fields; UPDATE `failed_attempts, consumed_at, last_request_id`. |
 | `key_user_mfa` | SELECT `user_id, state` through the credential reader only. No MFA write path is composed in the current first-slice runtime. |
 | `key_sessions` | INSERT `user_id, token_hash, csrf_token_hash, expires_at, idle_expires_at`; SELECT session/user/CSRF state; UPDATE `last_seen_at, idle_expires_at, revoked_at`. |
-| `key_login_rate_limit_buckets` | INSERT/upsert `bucket_hash, window_started_at, attempts, blocked_until, updated_at`; bounded DELETE selects/returns `bucket_hash`. |
+| `key_login_rate_limit_buckets` | INSERT `bucket_hash, window_started_at, attempts, blocked_until, updated_at`; ON CONFLICT DO UPDATE `window_started_at, attempts, blocked_until, updated_at`; SELECT conflict-expression/RETURNING fields including `bucket_hash, window_started_at, attempts, blocked_until`; bounded DELETE selects/returns `bucket_hash`. |
 | `key_leads` | SELECT lead identity, contact, request/source/channel, operational and qualification fields, assignment and lifecycle versions; INSERT manual-ingress fields; UPDATE `status, lifecycle_version, updated_at, responsible_user_id, assignment_version`. |
 | `key_lead_status_commands`, `key_lead_assignment_commands` | SELECT/INSERT idempotency `actor_id, request_id, payload_hash, result`. |
 | `key_lead_assignments`, `key_task_assignments` | INSERT assignment history: lead/task IDs, previous/new assignee, actor, request ID and reason where applicable. |
@@ -1010,6 +1010,10 @@ The runtime composes these repositories over one `DATABASE_URL` pool. The invent
 | `key_buyer_shortlist_items` | SELECT/INSERT/UPDATE shortlist identity, requirement/property links, status, position, note, creator/updater and timestamps. Some paths use `SELECT *`, `RETURNING *` and a dynamically assembled UPDATE; exact per-column grants are not yet derivable safely. |
 | `key_calendar_events`, `key_calendar_event_properties` | Conditional SELECT-only held-showing/property evidence lookup. The code first checks `to_regclass('key_calendar_event_properties')`; these tables are not written by this active runtime path. |
 | `public.key_schema_migrations` | Readiness-only SELECT of `version, filename, checksum_sha256`; this is the explicit missing runtime privilege identified in PR #374/AP-01. |
+
+**PostgreSQL column-privilege interpretation**
+
+Column-level SELECT is also required for columns read in WHERE/JOIN predicates, ON CONFLICT expressions and RETURNING clauses; INSERT/UPDATE privileges alone do not satisfy those reads. In particular, the rate-limit upsert reads existing bucket state and returns `blocked_until`. Queries using `SELECT *` or `RETURNING *` cannot be safely represented by a narrow selected-column grant without first resolving the wildcard.
 
 **Sequence and function findings**
 
