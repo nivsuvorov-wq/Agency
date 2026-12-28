@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { bootstrapFirstAdmin } from '../src/first-manager-bootstrap.mjs';
+import { bootstrapFirstAdmin } from '../src/first-admin-bootstrap.mjs';
 
 const TEST_ARGON2ID_HASH = '$argon2id$v=19$m=65536,t=3,p=2$YWJjZGVmZ2hpamtsbW5vcA$YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo';
 
