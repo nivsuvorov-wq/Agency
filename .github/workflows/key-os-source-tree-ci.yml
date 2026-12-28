@@ -34,7 +34,8 @@ permissions:
 
 concurrency:
   group: key-os-source-tree-ci-${{ github.ref }}
-  cancel-in-progress: false
+  # Superseded PR runs are stale; main push runs are never cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CANDIDATE_ROOT: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25
