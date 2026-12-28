@@ -155,3 +155,41 @@ test('property search matches residential complex names without treating availab
   assert.deepEqual(captured.values, ['%Северный%', 25, 0]);
   assert.doesNotMatch(captured.sql, /status\s*=\s*\$/);
 });
+
+test('catalog create and update reject non-manager roles before database access', async () => {
+  const databaseCalls = [];
+  const pool = {
+    async query(...args) {
+      databaseCalls.push({ method: 'query', args });
+      throw new Error('catalog_database_query_not_expected_for_denied_write');
+    },
+    async connect() {
+      databaseCalls.push({ method: 'connect' });
+      throw new Error('catalog_database_connect_not_expected_for_denied_write');
+    }
+  };
+  const repository = createRealEstateCatalogRepository(pool);
+  const developerId = '22222222-2222-4222-8222-222222222222';
+
+  for (const role of ['agent', 'admin', 'operations']) {
+    const actor = Object.freeze({ ...principal, role });
+    await assert.rejects(
+      repository.create(actor, 'developers', {
+        requestId: role + '-developer-create',
+        name: 'Forbidden developer'
+      }),
+      error => error.status === 403 && error.message === 'forbidden'
+    );
+    await assert.rejects(
+      repository.update(actor, 'developers', developerId, {
+        requestId: role + '-developer-update',
+        expectedVersion: 1,
+        name: 'Forbidden developer'
+      }),
+      error => error.status === 403 && error.message === 'forbidden'
+    );
+  }
+
+  assert.deepEqual(databaseCalls, []);
+});
+
