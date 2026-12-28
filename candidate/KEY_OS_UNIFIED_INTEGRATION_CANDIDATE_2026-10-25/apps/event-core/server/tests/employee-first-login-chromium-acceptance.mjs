@@ -616,12 +616,24 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   let form = page.locator('form[data-catalog-create="developers"]');
   await form.waitFor({ state: 'visible', timeout: 20000 });
   await form.locator('input[name="name"]').fill(developerName);
+  const observedCatalogRequests = [];
+  const observedPageErrors = [];
+  const onCatalogRequest = request => {
+    if (request.method() === 'POST') observedCatalogRequests.push({ url: request.url(), method: request.method(), postData: request.postData() });
+  };
+  const onPageError = error => observedPageErrors.push(error.message);
+  page.on('request', onCatalogRequest);
+  page.on('pageerror', onPageError);
   let responsePromise = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/crm/catalog/developers' &&
-    response.request().method() === 'POST'
-  );
+    response.request().method() === 'POST', { timeout: 10000 }
+  ).catch(error => {
+    throw new Error(error.message + '; observed POST requests=' + JSON.stringify(observedCatalogRequests) + '; page errors=' + JSON.stringify(observedPageErrors));
+  });
   await form.locator('button[type="submit"]').click();
   let response = await responsePromise;
+  page.off('request', onCatalogRequest);
+  page.off('pageerror', onPageError);
   const responseBody = await response.text();
   assert.ok(response.status() >= 200 && response.status() < 300,
     'manager must create a developer through the catalog UI; HTTP ' + response.status() + '; response=' + responseBody.slice(0, 2000));
