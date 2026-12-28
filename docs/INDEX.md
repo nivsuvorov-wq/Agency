@@ -11,7 +11,7 @@
 - **Source Manifest** — машиночитаемое зеркало Catalog, без собственной очереди.
 - **End-to-end Architecture Audit** — сквозные архитектурные связи и provenance, reference only.
 - **Acceptance Matrix** — критерии и фактический статус проверок; подготовлено не значит выполнено.
-- **Repository Cleanup Inventory** — состав репозитория, PR/ветки и provenance snapshot.
+- **Archived Repository Cleanup Inventory** — dated repository/branch/PR provenance snapshot; not live state or an active work queue.
 - **Project Context Passport / Product Guardrails / Decision Register** — бизнес-контекст, продуктовые ограничения и owner decisions; применять с учётом дат и статусов конкретных решений.
 
 ## Единственная точка управления
@@ -42,7 +42,7 @@
 - [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) — единственная человекочитаемая карта текущего source/wiring state.
 - [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — машинное зеркало Catalog, не отдельный источник решений.
 
-Пофайловая классификация в Repository Cleanup Inventory — датированный snapshot, а не live-счётчик. Проверяй текущую ветку и точные ссылки перед использованием количества или статуса файлов. Draft/reference не становятся canonical без owner approval.
+Пофайловая классификация сохранена в [архивном Repository Cleanup Inventory](audits/archive/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md). Это датированный snapshot, а не live-счётчик. Проверяй текущую ветку и точные ссылки перед использованием количества или статуса файлов. Draft/reference не становятся canonical без owner approval.
 
 ## Инженерный процесс
 
@@ -71,18 +71,18 @@ PR/branch snapshots in older documents are historical. Use live GitHub state and
 
 ## Repository stabilization evidence
 
-- [Repository cleanup inventory](audits/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — классификация файлов, PR и подтверждённых дубликатов.
-- [Git branch inventory](audits/GIT_BRANCH_INVENTORY_2026-12-14.md) — branch refs, связи с PR и SHA snapshot.
-- [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — ветки без текущей связи с открытыми PR; уникальные изменения и решения по сохранению.
+- [Repository cleanup inventory](audits/archive/REPOSITORY_CLEANUP_INVENTORY_2026-12-14.md) — архивная классификация файлов, PR и provenance snapshot на 2026-12-25; не текущие счётчики.
+- [Git branch inventory](audits/archive/GIT_BRANCH_INVENTORY_2026-12-14.md) — архивный branch-ref/PR/SHA snapshot; перед любым действием сверять live GitHub.
+- [Unassociated branch semantic review](audits/UNASSOCIATED_BRANCH_SEMANTIC_REVIEW_2026-12-14.md) — исторический branch/provenance review; актуальные refs и PR сверять в live GitHub.
 - [PR consolidation register](audits/KEY_OS_PR_CONSOLIDATION_REGISTER_2026-12-13.md) — historical PR #1–#168 inventory; original summary counts remain a snapshot. PR dispositions after this dated snapshot must be read from live GitHub and the current Release Control; do not rely on the old PR range or counts.
 
 ## Устаревшие управляющие документы и исторические snapshots
 
-- [Master readiness and implementation control, 2026-12-12](architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md) — superseded historical consolidation; не использовать как backlog или control.
-- [Donor implementation master roadmap, 2026-12-12](architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md) — стратегическая donor-reference, не задаёт текущую очередь и фазы.
-- [Master capability register, 2026-12-12](architecture/KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md) — исторический snapshot старой ветки; current main смотреть в Implementation Catalog.
-- [Current implementation baseline, 2026-12-11](architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md) — historical source snapshot, superseded by current-main Catalog/Manifest.
-- [Twenty implementation roadmap, 2026-12-10](architecture/KEY_OS_TWENTY_IMPLEMENTATION_ROADMAP_2026-12-10.md) — историческая техническая детализация, не активный план работ.
+- [Master readiness and implementation control, 2026-12-12](architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md) — archived historical consolidation; не использовать как backlog или control.
+- [Donor implementation master roadmap, 2026-12-12](architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md) — archived donor strategy; не задаёт текущую очередь и фазы.
+- [Master capability register, 2026-12-12](architecture/KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md) — archived snapshot старой ветки; current main смотреть в Implementation Catalog.
+- [Current implementation baseline, 2026-12-11](architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md) — archived historical source snapshot, superseded by current-main Catalog/Manifest.
+- [Twenty implementation roadmap, 2026-12-10](architecture/KEY_OS_TWENTY_IMPLEMENTATION_ROADMAP_2026-12-10.md) — archived historical technical detail, not an active work plan.
 
 ## Технические планы и исторические аудиты
 
@@ -94,6 +94,8 @@ PR/branch snapshots in older documents are historical. Use live GitHub state and
 - [Product strategy and phased roadmap](strategy/KEY_OS_PRODUCT_STRATEGY_AND_PHASED_ROADMAP_2026-12-13.md) — стратегия, не текущая инженерная очередь.
 
 ## Архив
+
+Суперседированные snapshots перенесены в подкаталоги `archive/`; исходные пути оставлены как короткие указатели, чтобы не ломать входящие ссылки. Полные документы сохраняются для provenance, но не загружаются в обычный рабочий контекст.
 
 - [Archive README](../archive/README.md) — происхождение и назначение архивных материалов.
 - [Release Control History Archive, 2026-12-26](releases/archive/KEY_OS_RELEASE_CONTROL_HISTORY_2026-12-26.md) — verbatim historical session checkpoints and G-task evidence moved out of the active Release Control; traceability only.
