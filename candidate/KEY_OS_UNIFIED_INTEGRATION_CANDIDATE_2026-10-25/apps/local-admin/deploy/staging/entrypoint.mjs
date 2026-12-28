@@ -83,6 +83,23 @@ function waitForTunnelOrigin(child, timeoutMs = 60000) {
   });
 }
 
+async function waitForEventCoreReadiness(timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const ready = await new Promise(resolve => {
+      const request = http.get({ hostname: '127.0.0.1', port: 8787, path: '/ready', timeout: 6000 }, response => {
+        response.resume();
+        response.on('end', () => resolve(response.statusCode === 200));
+      });
+      request.on('timeout', () => request.destroy(new Error('request_timeout')));
+      request.on('error', () => resolve(false));
+    });
+    if (ready) return;
+    await delay(250);
+  }
+  throw new Error('event_core_database_schema_not_ready');
+}
+
 async function waitForLocalAdminAuthProxy(origin) {
   const publicHost = new URL(origin).host;
   const deadline = Date.now() + 15000;
@@ -141,7 +158,7 @@ async function main() {
 
   const { eventCore, localAdmin } = buildStagingEnvironments(process.env, origin);
   spawnChild('event-core', process.execPath, ['src/server.mjs'], { cwd: eventCoreDir, env: eventCore });
-  await waitForTcp('127.0.0.1', 8787, 'event_core');
+  await waitForEventCoreReadiness();
   supervisor.assertRunning();
 
   spawnChild('local-admin', process.execPath, ['src/server.mjs'], { cwd: localAdminDir, env: localAdmin });
