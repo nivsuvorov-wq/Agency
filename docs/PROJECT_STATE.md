@@ -20,7 +20,7 @@
 |---|---|
 | Active task, order, blockers, gates, release status and delegated actions | [Release Control](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) |
 | Current source paths and runtime wiring | [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) + live source |
-| Machine-readable source inventory | [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json), refreshed when needed |
+| Dated source inventory snapshot | [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json); use only when its audited SHA matches the current source/test baseline |
 | Approved and unresolved architecture decisions | [Architecture Decision Register](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) and explicitly canonical domain decisions |
 | Product scope and non-goals | [Product Guardrails](product/KEY_OS_PRODUCT_GUARDRAILS.md) |
 | Business/owner context | [Project Context Passport](PROJECT_CONTEXT_PASSPORT.md) |
