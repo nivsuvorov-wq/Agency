@@ -2423,3 +2423,9 @@ The startup snapshot's application/source-test baseline was incorrectly left at 
 - Current PR #412 code head: `d49803827a38e2dcddf27765ba02e16d93e9edc0`. Follow-up hardening sets `pg_temp` last in the SECURITY DEFINER search path and adds schema assertions for that fixed path and PUBLIC EXECUTE revocation.
 - Focused run `52368138931`: Event Core unit and contract tests passed; guarded PostgreSQL 16 acceptance failed. Local Admin checks were skipped by fail-fast. The failed-step metadata contains no failure identity or summary. Source Tree run `52368138963` was pending with no job records available at last inspection. Do not infer the PostgreSQL failure cause or claim a pass.
 - PR #412 remains open/unmerged. Revalidate exact head, base ancestry and CI metadata before any merge decision. Owner decision for the `system.bootstrap` audit actor remains pending independently of CI.
+
+### PR #412 current-head CI tracking — 2026-12-28
+
+- Current PR #412 head is `de87df2479972e58b773c5e8e58109cc48277a50`; the latest code-only change corrects the schema-test regex escaping for the SECURITY DEFINER search-path and function-revoke assertions.
+- Workflow `52368761224` (focused Event Core/PostgreSQL 16/Local Admin) is still in progress; the focused Event Core unit/contract step had not yet reported a failure at last inspection and Chromium installation was active. Workflow `52368761227` (committed source tree CI) remains pending with no job records yet. Compatibility audit `52368761196` passed.
+- The preceding exact-head run `52368138931` failed at guarded PostgreSQL 16 acceptance after Event Core unit/contract tests passed. No failure identity was available from permitted metadata. The newer exact-head run must complete before changing the verification status. No rerun was manually initiated.
