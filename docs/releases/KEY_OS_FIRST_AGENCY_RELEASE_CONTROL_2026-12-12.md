@@ -4,7 +4,7 @@
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Authority:** this file is the sole work queue and release-status authority. `docs/PROJECT_STATE.md` is navigation/product context only.
-- **Current source/test `main`:** `3fc536d787e9af3e1447a3760850f9d57e50469f` (live ref verified during Release Control reconciliation on 2026-12-28).
+- **Current source/test `main`:** `f035bfc776da4eea92f561b78fa0db8aae6d12ca` (live ref verified during Release Control reconciliation on 2026-12-28).
 - **Active workstream:** `MVP-06 — MVP regression and pilot readiness`. The synthetic ten-agent first-agency journey has focused integrated acceptance; broad L3 regression and operational/recovery gates remain open. No new first-slice code change is justified without a concrete defect in an approved journey.
 - **Privacy decisions:** TASK-FIELD-01 and FIELD-05 are implemented/recorded in main. Agent task projections hide free-text `task.title` while preserving D-07 row scope. Developer phone/email remain visible only as shared business contacts in the existing catalogue scope; global-search matching by those fields is prohibited. Audit/replay/history retention and access remain unresolved.
 - **Property availability:** D-11 is CLOSED. `external_availability` is an external observation only; show source and check time; never imply reservation or introduce an internal lifecycle.
@@ -99,7 +99,7 @@ The owner reaffirmed that the engineering controls in §§1–6 are mandatory, n
 
 1. **Preflight:** refresh live `main`; read the one active item; inspect overlapping open PRs and recent merges before any branch/PR action. Reuse an existing candidate where scope matches.
 2. **Task packet:** define outcome, acceptance, contracts, file ownership, dependencies and L0/L1/L2 checks in the active work context; do not create a separate document.
-3. **Execution:** prefer 2–3 genuinely independent lanes only when they naturally exist; otherwise serialize. Maximum 5 with proven isolation. One integrator owns the result.
+3. **Execution:** serial by default. Parallelize only when actual independent execution capacity, stable contracts, disjoint file ownership and isolated resources are demonstrated; no lane-count target exists. One integrator owns the result.
 4. **CI:** select checks by impact; start with run/job/step summaries; compare exact failure identities against the same workflow/job/runtime baseline; wait for required checks. Pending is not pass. Do not rerun unchanged failures or read full logs without a concrete unresolved question.
 5. **Integration:** review the complete diff and exact head against current main; merge only under the standing delegated criteria above.
 6. **Closeout:** record exact SHAs, checks, unresolved items and one next action here. Measure the next three completed slices; mark unavailable metrics unavailable. Adopt process changes only after repeatable before/after evidence shows improvement without loss of assurance.
