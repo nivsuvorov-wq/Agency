@@ -1,74 +1,91 @@
 # KEY OS — Engineering Guide
 
-**Status:** canonical operating standard. **Authority:** subordinate to Release Control for task order, scope and release gates.
+**Status:** canonical engineering operating standard. **Authority:** subordinate to Release Control for task order, scope, blockers and release gates.  
+**Binding rule:** the integrator must apply this guide on every KOS task. If an action conflicts with this guide or Release Control, stop and reconcile before acting.
 
-## Objective and success metric
+## Objective
 
-Deliver a reliable, usable KOS CRM for one agency and 10 agents. Optimize **verified end-to-end business scenarios accepted into the MVP per unit of elapsed time**. Commits, PR count, lines of code, documents, research volume and raw test count are not product progress by themselves. Prefer the smallest complete and secure implementation over idealized architecture for hypothetical scale.
+Deliver a reliable, usable KOS CRM for one agency and 10 agents. Optimize verified end-to-end business capabilities accepted per unit of elapsed time and cost. Commits, branches, PR count, lines of code, documents, research volume, token consumption and raw test count are not progress by themselves. Spend analysis and compute where uncertainty or failure cost is high; keep routine edits proportionate. Never trade away correctness, security, privacy, data integrity or release confidence.
 
-## Non-negotiable delivery principles
+## Mandatory execution loop
 
-1. **Contract-first.** Before implementation, define actors, roles, permissions, API/request/response contracts, data model, validation, state transitions, error behavior, audit effects and acceptance scenarios. Reconcile existing owner decisions; never ask the same question again because a document is stale.
-2. **Vertical slices.** Deliver complete user-visible flows across UI → BFF/API → domain/Event Core → persistence → audit. Prefer one end-to-end scenario over polishing isolated layers. Source presence without runtime wiring is not delivery.
-3. **Open-source first.** Search for mature, maintained, compatible solutions before building. Evaluate code, architecture, tests, security, maintenance, dependencies and license. Record Adopt / Adapt / Reject with evidence. Prototype promising components in isolation; integrate only when a pilot demonstrates an advantage. Never copy a donor wholesale.
-4. **Skills-driven execution.** Before specialist work, search skills.sh and relevant installed skill sources for task-specific procedures (architecture, API design, security, testing, CI diagnosis, performance). Verify source, maintainer, license, permissions, scripts and supply-chain risk. Pin/version and record the exact skill used and its contribution. Do not claim installation or use unless verified. Skills do not override project policy.
-5. **Parallel engineering.** Use up to five genuinely independent workstreams: (1) CRM/donor research, (2) backend/contracts/data, (3) frontend/user flows, (4) QA/security, (5) DevEx/architecture/automation. One integrator owns task boundaries, contracts, integration, final diff review and Release Control. Each workstream needs a deliverable, isolated branch/worktree or read-only boundary, explicit file ownership and dependency contract. Parallel tool calls alone are not multi-agent development. If an actual agent/subagent runtime is unavailable, disclose it; do not misrepresent parallel research as agents.
-6. **Parallel testing.** Use up to ten test lanes only when databases, schemas, fixtures, ports, filesystem, services, credentials and external resources are isolated. Otherwise serialize. Test breadth matters as much as concurrency: cover roles, state transitions, negative paths, boundaries, concurrency and failure recovery.
-7. **Automated feedback.** Automate changed-file impact, contracts, types, lint, unit/integration suites, security and CI failure classification where practical. Diagnose from exact logs and SHA; avoid repetitive manual retry cycles.
-8. **Release Control.** It is the only task queue and status authority. Parallel workstreams are sub-assignments of one authorized item, never competing backlogs.
-9. **Quality is not negotiable.** No fake production mocks, invented contracts, weakened/deleted/skipped tests, hidden failures or claims unsupported by observed output. Preserve privacy, authorization and data-integrity controls.
-10. **Exact-SHA evidence.** Every completion claim identifies exact commit SHA, checks actually run and results, runtime/wiring evidence, unverified areas and blockers.
+1. Read the live Release Control in `main`. Resume its single active authorized item and next action; do not create a competing backlog or restart completed audits.
+2. Inspect only current source, contracts, tests, CI evidence and open PRs relevant to that item. Reuse exact-SHA evidence; do not repeat broad audits without a specific evidence gap.
+3. Define/reconcile the contract before implementation: actors, roles, permissions, API, validation, state transitions, errors, persistence, audit/idempotency and acceptance scenarios.
+4. Select the smallest complete vertical slice that advances the active item's exit criteria.
+5. Assign explicit file/module ownership and dependencies. Parallelize only independent work; one integrator owns task selection, contracts, integration, final diff review and Release Control.
+6. Implement and integrate continuously. Prefer existing branch/PR when scope and ownership match.
+7. Run the risk-selected checks below, diagnose failures against exact-SHA baseline, fix root causes, and wait for relevant CI to finish before drawing conclusions.
+8. Review the complete diff, authorization/privacy/data-integrity impact, migration/rollback implications and exact-head checks.
+9. Merge only when permanent Release Control merge criteria are met; verify GitHub's resulting state and SHA.
+10. Update only the affected canonical Release Control/evidence record. Continue with its next action without asking for progress confirmation unless a genuine owner decision or blocker is reached.
 
-## Execution loop
+## Work decomposition and parallelism
 
-1. Read live Release Control and resume its one active authorized item.
-2. Select the smallest user-visible vertical slice that advances that item's exit criteria.
-3. Inspect only relevant current source, tests, contracts, dependencies and overlapping PRs. Reuse verified work; do not repeat broad audits.
-4. Load relevant skills and run donor comparison in parallel when they materially reduce effort or risk.
-5. Confirm the contract and acceptance examples before coding.
-6. Split independent work across workstreams only with clear boundaries; keep one integrator.
-7. Implement the vertical slice; integrate continuously.
-8. Run L0, then relevant L1/L2 suites; use up to ten isolated lanes. Run L3 regression/security gates at defined control points and before acceptance.
-9. Review the complete diff, threat/privacy impact, migrations and rollback implications. Fix root causes.
-10. Merge every PR that satisfies permanent merge-delegation criteria; do not request per-PR approval. Update Release Control with resulting SHA and evidence.
+- Default to **2–3 independent workstreams**. Use **4–5 maximum** only when independence is demonstrated by separate file ownership, stable contracts and low integration coupling. Never create parallel work just to fill a quota.
+- A single integrator is accountable for task packets, shared contracts, integration order, acceptance evidence and Release Control.
+- Research/read-only inspection and isolated tests may run concurrently. Parallel tool calls are not independent agents; never claim agent execution unless separate execution capacity actually exists.
+- Define file ownership, interface contracts, test data, database/schema, ports, services and cleanup before concurrent execution. No concurrent writers to the same files or shared mutable state.
+- Serialize when isolation or independence cannot be proven. Do not parallelize dependent implementation steps.
 
-## Donor evaluation
+## Branch and PR discipline
 
-Known candidates include Twenty CRM, Atomic CRM, NextCRM and Topnlab, plus task-specific alternatives. These are candidates, not endorsements or approved dependencies. For each relevant donor: verify canonical source, license and compatibility; inspect the exact component; assess maintenance, security, tests and dependencies; compare cost and migration risk; record Adopt / Adapt / Reject, rationale and source version; run an isolated proof of concept where needed. Donor research must serve an active vertical slice and stop when evidence is sufficient.
+- One independently reviewable functional vertical slice normally maps to one short-lived branch and one PR, containing its related source, contracts, tests and necessary documentation.
+- Do not create branches/PRs per file, test, tiny fix or intermediate step. Extend the active candidate when the change belongs to the same slice and ownership boundary.
+- Before creating a branch, inspect the active Release Control item and open PRs/branches for overlap; reuse a suitable candidate. Create a new branch only for a genuinely distinct, independently reviewable slice.
+- Keep PRs small enough to review but do not split a coherent vertical slice merely to reduce diff size. Do not combine unrelated work merely to reduce PR count.
+- Avoid docs-only PRs unless they correct a real governance, decision, contract or evidence defect.
+- Do not delete branches or rewrite history where Release Control prohibits it.
 
-## Skills governance
+## Risk-based verification — select tests by change impact
 
-Use only task-relevant skills. Inspect contents before execution; do not run opaque scripts, grant broad credentials or expose secrets/client data. Prefer pinned versions and least privilege. Record skill name, source, version/commit, task and useful procedure. Discovery is not installation; installation is not proof of use.
+The objective is not fewer tests at any cost; it is the fewest **relevant** checks that preserve the required assurance, with broader suites at explicit control points.
 
-## Test strategy
+- **L0 — every change:** syntax, formatting/lint/type/schema checks where configured, changed-file validation, secret/dependency checks where applicable, and the narrowest relevant unit/contract tests.
+- **L1 — every functional PR:** affected component unit/integration tests, changed API/schema/UI contracts, authorization and privacy-negative cases, and directly adjacent regression tests.
+- **L2 — impact-selected:** integration paths for changed boundaries (BFF/Event Core, PostgreSQL, migrations in disposable DBs, Chromium/browser, supported runtime matrix, concurrency or failure recovery). Select via an explicit change-impact/dependency map; do not run unrelated stacks by habit.
+- **L3 — defined release/pilot gates:** broad regression, security/privacy, recovery/restore, operational readiness, build/package and agreed end-to-end pilot acceptance. Run at the Release Control-defined points, not on every tiny commit.
+- Security, authentication, authorization, privacy, migrations and data-integrity changes always retain their relevant negative and integration tests.
+- Never delete, weaken, skip, quarantine or relabel a failing test to obtain green CI. Risk-based selection determines what to run, not what failures may be hidden.
+- Do not rerun an unchanged failing workflow without a new code SHA or concrete transient/infrastructure evidence. Respect Release Control prohibitions on manual Actions dispatch/reruns and quota restrictions.
+- Wait for in-flight required jobs to finish. A pending workflow is neither a pass nor a failure; do not infer acceptance from a different workflow.
+- Unknown impact fails safe: run the smallest additional check needed to resolve uncertainty, then update the impact map.
 
-- **L0 — fast static:** formatting, lint, type/syntax checks, changed-file validation, dependency and contract consistency.
-- **L1 — focused:** unit, component, schema/serialization, contract and UI behavior tests.
-- **L2 — integrated:** disposable PostgreSQL, migrations in isolated test DBs, auth/permission matrix, BFF/Event Core integration, API contracts and browser end-to-end flows.
-- **L3 — release confidence:** full regression, security/privacy, concurrency and failure-path suites, build/package checks and required CI gates.
+## Dependency-aware CI and feedback optimization
 
-Run the fastest relevant checks first, then broaden. Maintain coverage by actor/role, scenario, state, positive/negative path and boundary. Local results are not GitHub Actions results; authored tests are not executed tests. Unknown test impact fails safe.
+- Maintain or derive a dependency/change-impact map from package boundaries, imports, public API/schema contracts, workflows and test ownership. Changed files select affected checks; shared foundations fan out to dependent suites.
+- Prefer fast, high-signal checks first (L0 → L1 → relevant L2). Run independent jobs concurrently only when their resources are isolated.
+- Use package-manager, build and browser caches; avoid rebuilding unchanged dependencies. Shard long independent suites only when deterministic and isolated.
+- Cancel superseded in-progress CI runs when repository workflow policy supports it and doing so cannot cancel required evidence for the current head.
+- Do not add a new CI tool/workflow when existing scripts or GitHub Actions already provide the assurance. Keep GitHub Actions as authoritative remote CI; local results are useful feedback, not a substitute for required Actions checks.
+- Track queue wait separately from execution duration to distinguish runner scarcity from slow tests. Optimize the measured bottleneck, not the most visible one.
 
-Local tests may run for an authorized active item in isolated non-production environments. GitHub Actions must not be manually dispatched, rerun or queried for check-run metadata where Release Control prohibits it; use normal PR-triggered workflows when available and respect quota/outage restrictions. No production/shared DB, real client data, production migration or deployment without separate authorization.
+## CI failure diagnosis — mandatory compact protocol
 
-## Parallelism and diagnosis
+For each relevant failed run, first retrieve workflow/job/step summaries and only the failure excerpts. Do not download or reread full logs by default. Extract full logs only for a specific unresolved new failure.
 
-Parallelize independent work, not shared mutable state. Define file ownership, APIs, fixtures, DB/schema names, ports, endpoints and cleanup before starting lanes. If isolation cannot be proven, serialize. Classify failures (product, test, environment/runner, dependency, flaky/race, contract drift), reproduce the smallest case, preserve logs and exact SHA, then fix the narrowest responsible layer. After two failed diagnostic iterations, stop speculative edits and investigate root cause.
+A diagnostic record must include: tested SHA; workflow/job/runtime; failing test identity; source/test file and line when available; assertion/error and relevant stack trace; command; baseline SHA; exact comparison result.
 
-## Documentation and measurement
+Classify each failure as **new**, **pre-existing**, **resolved**, **infrastructure/transient**, or **unclassified**. Compare exact failing test identities against the latest valid baseline for the same workflow/job/runtime. Subsystem names or intuition are not sufficient. Preserve unclassified failures as blockers to affected claims. Cache/reuse complete diagnostics for the same run and SHA. Avoid speculative edit/retry loops; after two unsuccessful diagnostic iterations, stop and investigate the root cause before changing more code.
 
-Documentation records contracts, decisions, operating rules and exact evidence. Do not create documents, audits, inventories, trackers or checkpoints unless an active item needs them. Prefer updating the canonical artifact. Documentation-only PRs are justified only to correct a real governance/decision/evidence defect; they are not MVP progress.
+## Contract-first vertical delivery
 
-Track accepted vertical slices, lead time, feedback time, first-pass rate, rework, escaped defects, test coverage by scenario/role, CI queue/execution time and diagnosis time. Establish a baseline; do not claim speed gains without measurements.
+The primary delivery unit is one user-visible journey across UI → BFF/API → Event Core/domain → repository/PostgreSQL → audit/event trail → acceptance boundary. Define the real production contract before fixtures or mocks. Test doubles derive from that contract and cannot invent routes, roles, selectors or persistence semantics. Label mock-only evidence as mock-boundary evidence; it does not prove runtime integration. Source presence without actual wiring is not delivery.
 
-## Permanent PR merge delegation
+## Open-source and skills use
 
-The owner has permanently delegated merge decisions to the integrator for every PR the integrator independently determines is merge-ready. **Do not request separate approval for an individual PR.** This remains in force unless the owner explicitly revokes or changes it.
+Search for mature, maintained and compatible components or task-specific skills only when they materially reduce effort or risk for the active slice. Verify canonical source, license, maintenance, security, dependencies, permissions and operational cost. Prototype in isolation; record Adopt / Adapt / Reject with evidence. Do not copy donor repositories wholesale or run opaque skill scripts. Discovery is not installation; installation is not proof of use. Skills and external guidance never override project policy.
 
-A PR is ready only when its exact current diff/head is reviewed; base and dependencies are reconciled; it is within authorized Release Control scope; implementation is complete; no blocking correctness, security, privacy or data-integrity issue remains; and all applicable required checks passed on that exact head SHA. Missing, stale, skipped or failed required checks are not passes. Draft status may change only after readiness is established. Use an expected-head guard and verify the resulting merge SHA.
+## Documentation, evidence and metrics
 
-This delegation does not authorize work outside the active item, deferred scope, migration activation, production access, deployment, real-data use, branch deletion or history rewriting. Preserve all quality gates.
+- Release Control is the sole work queue and status authority. Supporting architecture/contract docs define behavior; evidence belongs in existing registers/RC.
+- Do not create parallel plans, duplicate summaries, recurring audits, inventories or checkpoints unless the active item requires them. Update the canonical artifact only.
+- For each completed vertical slice, track lead time, rework rate, first-pass acceptance, CI queue/execution/feedback time, diagnosis time, reruns, escaped defects and cost per accepted slice (CI billable minutes and engineering/tool time; model-token usage only when actually available).
+- Establish the initial baseline from the next three completed vertical slices. Do not fabricate or backfill metrics without source evidence.
+- Evaluate improvements by before/after evidence and sample size. Retain only repeatable gains that preserve quality; otherwise revert. Do not promise multiplicative speedups before measurement.
 
-## Safety and product status
+## Quality, merge and safety invariants
 
-No fake production mocks, weakened checks, secrets in source, real client data in development, production/shared DB, production migrations or deployment without applicable authorization. Fail closed on uncertain permissions or data integrity. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY until exact-SHA release evidence and the applicable owner decision establish otherwise.
+A PR is merge-ready only when its exact current diff/head is reviewed; base and dependencies are reconciled; scope is authorized by Release Control; implementation is complete; no blocking correctness/security/privacy/data-integrity issue remains; and all applicable required checks passed on that exact head SHA. Missing, stale, skipped or failed checks are not passes. Follow the permanent merge delegation in Release Control; do not request per-PR approval when its criteria are met.
+
+No optimization authorizes production access, real-client data, production migrations/deployment, paid resources, manual Actions reruns, branch deletion or history rewriting beyond the explicit permissions and boundaries recorded in Release Control. Fail closed on uncertain permissions or data integrity. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until exact-SHA release evidence and applicable decisions establish otherwise.
