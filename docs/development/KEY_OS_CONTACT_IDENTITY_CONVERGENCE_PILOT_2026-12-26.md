@@ -284,3 +284,17 @@ The preceding G405 reader paragraph describes the candidate state recorded on th
 - `crm-record-command-repository.updateContactDetails` remains dormant and has no active contact PATCH route.
 
 This correction supersedes the G405 statement only where it implies those contact-point readers/writers are already on `main`. Candidate-branch PostgreSQL proof is not current-main acceptance. Issue #33 remains OPEN; candidate normalization/reviewer/merge policy remains NOT OWNER-APPROVED. No code, schema, migration, index, runtime or production data was changed.
+
+## 17. Current-main integration correction — PR #252 merged (2026-12-28)
+
+The G405 current-main correction above is historical and is superseded by the completed PR #252 integration. Re-fetch against current `main` `372472ef0c34475a6485a86434b72860bceb7c5e` confirms:
+
+- PR #252 is MERGED at `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c`; exact tested application/test head `3c4ac921a63b717bb62b0ca9497ab73434039222` is an ancestor of the PR head, followed only by three documentation commits.
+- Active provider writer `src/repository.mjs` and manager manual writer `src/manual-lead-repository.mjs` both import and use `contact-identity-intake.mjs`; each distinct submission creates its own provisional contact and lead, records every normalized collision candidate, preserves idempotent retry behavior, and does not silently attach or auto-merge.
+- Active first-slice `lead-scope-repository.mjs` and `contact-scope-repository.mjs` project contact values through `key_contact_identity_roots` / `key_contact_identity_point_values`. `first-slice-crm-runtime.mjs` composes both readers and writers.
+- Migration 028 is in the canonical 001–029 manifest. Legacy contact columns and global indexes remain; new writers leave legacy phone/email columns blank. Dormant/deferred readers still using legacy columns remain outside the mounted runtime.
+- Event Core `crm-http.mjs` exposes manager-only review, merge and unmerge routes guarded by `contact.identity.review.agency`; Local Admin BFF `event-core-auth-proxy.mjs` allowlists those routes; `public/app.js` renders the manager review queue and merge history. The manager browser acceptance covers survivor selection, alias merge, preservation of original foreign keys, compensating unmerge, reopening the review case and PII-free append-only audit.
+- Exact tested head `3c4ac921...`: workflow `52135741328` focused Event Core unit/contract + guarded PostgreSQL 16 acceptance + Local Admin BFF/UI tests PASS; workflow `52135741246` contact identity proof and PostgreSQL acceptance PASS; workflow `52135741289` scoped read-route and BFF/UI contracts PASS; workflow `52135741241` Local Admin auth proxy/UI tests PASS. Broad Source Tree workflow `52135741253` FAILED on legacy/deferred unit-contract and Local Admin PostgreSQL lanes; it is not a green release gate.
+- Issue #33 is CLOSED for the owner-approved MVP scope. The 2026-12-27 owner decisions approve normalization, manager-only review/PII boundary, and explicit non-destructive merge/unmerge semantics. Contact-point validation, retention/legal erasure, provider-specific aliases, bulk consolidation, real-data preflight/cutover and deployment remain deferred or separately gated.
+
+Do not rely on the older G405 paragraph or this pilot's earlier `PR #219 DRAFT / Issue #33 OPEN / main unchanged` checkpoints as current status. The canonical Release Control remains the sole active task/status source. No real-data migration, production deployment or legacy-index retirement is authorized.
