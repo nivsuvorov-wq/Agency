@@ -95,3 +95,44 @@ A stage advances on evidence, not task count. Pending, skipped, stale, inaccessi
 - Prefer compact run/job/step summaries and focused failing-step excerpts. Record exact run/job/SHA provenance; reuse completed diagnostics for an unchanged run/SHA. Do not repeat a failed tool request blindly or download full logs without a specific unanswered question.
 - Wait for relevant asynchronous checks to finish; pending is never pass. Continue diagnosis and the authorized queue after results arrive rather than sending progress-only messages.
 - Report at meaningful milestones, blockers and owner-decision points. Include changes made, exact-SHA checks actually verified, unresolved/unverified items, autonomous decisions and one next action. Do not claim a test, merge, deployment or release state that the tool evidence does not establish.
+
+
+## Repeat-error prevention: CI diagnosis and comparison — 2026-12-28
+
+This section records the actual failure modes encountered in the current stabilization work. It is an operational guardrail, not a claim that the comparator is implemented.
+
+### Confirmed process failures and causes
+
+- **Wrong job pairing:** job IDs were manually assembled and associated with the wrong suite/runtime; one comparison even compared a job with itself. Cause: relying on hand-maintained positional arrays and insufficient provenance checks.
+- **False file-path attribution:** test titles were treated as file paths, and missing paths were inferred from assumptions. Cause: grouping before validating the runner's output schema and source-location semantics.
+- **Unreliable cross-runtime parsing:** TAP `location` was assumed to be consistently available across Node 22/24/26; some logs had different structures and incomplete location data. Cause: parser design preceded a verified per-runtime sample and completeness contract.
+- **Oversized log retrieval:** multiple full job logs were fetched together before confirming the endpoint's response shape or whether focused step evidence was sufficient. Cause: skipping the one-job/one-format discovery step and not enforcing compact retrieval.
+- **Premature conclusions:** equal aggregate failure counts or partially parsed identities were treated as evidence of identical failure sets. Cause: comparing counts or incomplete sets without a fail-closed completeness gate.
+
+### Required recovery method
+
+1. Refresh live `main`, active Release Control item, open PRs and recent relevant runs before acting.
+2. Select exactly one representative completed job. Verify its run SHA, job ID, exact job name, suite, runtime, conclusion and failing step from structured metadata before requesting log content.
+3. Inspect only the smallest available failing-step excerpt. If the connector only returns a whole-job log, retrieve one job only; in memory inspect metadata, beginning/end and narrowly selected failure records. Never print or request a batch of full logs as the first diagnostic step.
+4. Establish the exact output schema for that runtime from the sample. Preserve raw test identity separately from source location. A path is valid only when explicitly emitted by a recognized structured field/TAP location/stack frame and its meaning is understood; never derive a path from a test title or guessed directory.
+5. Search the exact test title in repository source only as a separate corroboration step. Record the matched file and line only when the source match is unique and the runtime failure identity matches it. Ambiguous matches remain unclassified.
+6. Before scaling extraction to another runtime, validate a representative sample for that runtime independently. Do not assume Node versions emit equivalent TAP or stack formats.
+7. A comparison row is admissible only with exact candidate/baseline SHAs, run IDs, one-to-one job identity (workflow + exact job/suite + runtime), completed status, recognized complete report, extraction count and parser/method provenance. Reject self-comparison, duplicate/missing/ambiguous pairing, truncation, parse errors and unexplained count inconsistencies.
+8. Compare exact identities only after completeness is proven. Report new, persistent and cleared identities separately; aggregate counts are sanity checks, never substitutes for identity comparison. Missing evidence is `unverified`, not zero failures.
+9. Cache/reuse a completed diagnostic by run ID + job ID + exact SHA + extraction method/version. Do not blindly repeat failed connector calls. If the response is malformed/incomplete, classify it as a tool/retrieval failure, not a CI or application defect.
+10. Update this Release Control with the verified result and one next action. Do not build or claim a production comparator until the extraction contract and its fail-closed tests are implemented and run.
+
+### Methods prohibited after these incidents
+
+- No pairing jobs by array index, guessed IDs, partial display-name similarity or inferred runtime.
+- No comparing a job to itself; candidate and baseline SHAs must differ.
+- No treating test title as file path; no guessed path, inferred owner file or speculative subsystem classification.
+- No assuming one Node runtime's TAP/stack format applies to another.
+- No using aggregate counts/equal totals as proof of equal test identities.
+- No parsing before validating log/report schema, completeness and truncation status.
+- No parallel bulk full-log downloads as the initial diagnostic action; no repeated blind retries after tool errors.
+- No declaring baseline match, test debt classification, CI improvement or root cause from partial/unverified data.
+
+### Status
+
+These controls are documented as a manual recovery procedure. A deterministic automated comparator is still **NOT IMPLEMENTED / NOT VERIFIED**. The previously reported Node 22 path extraction is a single-job observation only; it does not validate Node 24/26 parsing or establish a complete cross-runtime inventory. Do not promote it to a general rule without runtime-specific evidence.
