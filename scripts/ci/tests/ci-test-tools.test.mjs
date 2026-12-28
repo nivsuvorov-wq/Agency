@@ -1,0 +1,192 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCiTestReporter } from '../node-test-reporter.mjs';
+import { parseReportContent, compareReports, compareRuntimeOverlap, compareReportDirectories } from '../compare-test-reports.mjs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+
+const env = {
+  GITHUB_WORKFLOW: 'KEY OS committed source tree CI',
+  GITHUB_WORKFLOW_REF: 'owner/repo/.github/workflows/key-os-source-tree-ci.yml@refs/heads/main',
+  GITHUB_EVENT_NAME: 'push',
+  GITHUB_REF: 'refs/heads/main',
+  GITHUB_RUN_ID: '200',
+  GITHUB_RUN_ATTEMPT: '1',
+  GITHUB_SHA: 'b'.repeat(40),
+  GITHUB_JOB: 'baseline',
+  CI_JOB_NAME: 'Source integrity, unit tests and build',
+  CI_REPORT_SUITE: 'event-core-unit-contract',
+  CI_RUNTIME_LABEL: '22.23.4'
+};
+
+async function collectReporter(events, overrides = {}) {
+  const old = {};
+  for (const key of Object.keys(env)) { old[key] = process.env[key]; process.env[key] = env[key]; }
+  for (const [key, value] of Object.entries(overrides)) process.env[key] = value;
+  try {
+    const source = (async function* () { for (const event of events) yield event; })();
+    const chunks = [];
+    for await (const chunk of createCiTestReporter(source)) chunks.push(chunk);
+    return chunks.join('');
+  } finally {
+    for (const key of Object.keys(env)) {
+      if (old[key] === undefined) delete process.env[key];
+      else process.env[key] = old[key];
+    }
+    for (const key of Object.keys(overrides)) if (!(key in env)) delete process.env[key];
+  }
+}
+
+function report({ runId = '200', sha = 'b'.repeat(40), suite = 'event-core-unit-contract', runtime = '22.23.4', nodeVersion = 'v22.23.4', eventName = 'push', ref = 'refs/heads/main', failures = [], counts = null, complete = true, workflowFile = 'key-os-source-tree-ci.yml', jobKey = 'baseline' } = {}) {
+  const metadata = {
+    workflowName: 'KEY OS committed source tree CI', workflowFile, eventName, ref,
+    runId, runAttempt: 1, headSha: sha, jobKey,
+    jobName: 'Source integrity, unit tests and build', suite,
+    runtimeLabel: runtime, nodeVersion, missing: []
+  };
+  const records = [{ kind: 'run', schemaVersion: 1, metadata }];
+  for (const item of failures) {
+    const [file, nestingText, name] = item.split('::');
+    const nesting = Number(nestingText);
+    const fullName = name;
+    const fullNameHash = createHash('sha256').update(fullName, 'utf8').digest('hex');
+    records.push({ kind: 'failure', identity: `${file}::${nesting}::${fullNameHash}`, identityMissing: false, file, name, fullName, fullNameHash, nesting, line: 10, column: 1, error: { name: 'AssertionError', message: `failed ${item}`, stack: `at test (${item})` } });
+  }
+  const testCounts = counts ?? { tests: failures.length, passed: 0, failed: failures.length, cancelled: 0, skipped: 0, todo: 0 };
+  records.push({ kind: 'summary', complete, success: testCounts.failed === 0, counts: testCounts, durationMs: 1, failureRecords: failures.length, duplicateIdentities: [], eventIntegrityErrors: [], metadataMissing: [], reason: null });
+  return records.map(item => JSON.stringify(item)).join('\n') + '\n';
+}
+
+function parse(input) { return parseReportContent(input, '<test-fixture>'); }
+
+test('Node reporter emits compact failed-test identities, source location and summary', async () => {
+  const cwdFile = path.join(process.cwd(), 'tests', 'sample.test.mjs');
+  const events = [
+    { type: 'test:start', data: { file: cwdFile, name: 'parent', line: 3, nesting: 0 } },
+    { type: 'test:start', data: { file: cwdFile, name: 'child fails', line: 4, nesting: 1 } },
+    { type: 'test:start', data: { file: cwdFile, name: 'suite wrapper', line: 2, nesting: 0 } },
+    { type: 'test:start', data: { file: cwdFile, name: 'expected todo', line: 8, nesting: 0 } },
+    { type: 'test:start', data: { file: cwdFile, name: 'passes', line: 9, nesting: 0 } },
+    { type: 'test:pass', data: { file: cwdFile, name: 'passes', line: 9, nesting: 0, details: { type: 'test' } }},
+    { type: 'test:fail', data: { file: cwdFile, name: 'child fails', line: 4, column: 2, nesting: 1, details: { type: 'test', error: Object.assign(new Error('token=secret-value user@example.com +7 999 123-45-67'), { name: 'AssertionError' }) } } },
+    { type: 'test:fail', data: { file: cwdFile, name: 'parent', line: 3, nesting: 0, details: { type: 'test', error: new Error('1 subtest failed') } } },
+    { type: 'test:fail', data: { file: cwdFile, name: 'suite wrapper', line: 2, nesting: 0, details: { type: 'suite', error: new Error('child failure') } } },
+    { type: 'test:fail', data: { file: cwdFile, name: 'expected todo', line: 8, nesting: 0, todo: 'known', details: { type: 'test', error: new Error('todo failure') } } },
+    { type: 'test:summary', data: { counts: { tests: 4, passed: 1, failed: 2, cancelled: 0, skipped: 0, todo: 1 }, success: false, duration_ms: 12 } }
+  ];
+  const output = await collectReporter(events);
+  const records = output.trim().split('\n').map(JSON.parse);
+  assert.equal(records[0].kind, 'run');
+  assert.deepEqual(records.filter(x => x.kind === 'failure').map(x => x.identity), [
+    `tests/sample.test.mjs::1::${createHash('sha256').update('parent > child fails').digest('hex')}`, `tests/sample.test.mjs::0::${createHash('sha256').update('parent').digest('hex')}`
+  ]);
+  assert.equal(records[1].fullName, 'parent > child fails');
+  assert.equal(records[1].error.message.includes('[REDACTED]'), true);
+  assert.equal(records[1].error.message.includes('[EMAIL]'), true);
+  assert.equal(records[1].error.message.includes('[PHONE]'), true);
+  assert.equal(records.at(-1).complete, true);
+});
+
+test('Node reporter marks missing final summary incomplete', async () => {
+  const output = await collectReporter([{ type: 'test:fail', data: { file: path.join(process.cwd(), 'tests', 'x.test.mjs'), name: 'x', nesting: 0, details: { type: 'test', error: new Error('x') } } }]);
+  const last = JSON.parse(output.trim().split('\n').at(-1));
+  assert.equal(last.complete, false);
+  assert.equal(last.reason, 'missing_final_summary');
+});
+
+test('pair comparator separates new, persistent and cleared identities', () => {
+  const baseline = parse(report({ runId: '100', sha: 'a'.repeat(40), failures: ['a::0::one', 'b::0::two'] }));
+  const candidate = parse(report({ runId: '101', sha: 'b'.repeat(40), failures: ['b::0::two', 'c::0::three'] }));
+  const result = compareReports(candidate, baseline);
+  const id = (file, nesting, name) => `${file}::${nesting}::${createHash('sha256').update(name).digest('hex')}`;
+  assert.deepEqual(result.new.map(x => x.identity), [id('c', 0, 'three')]);
+  assert.deepEqual(result.persistent, [id('b', 0, 'two')]);
+  assert.deepEqual(result.cleared, [id('a', 0, 'one')]);
+});
+
+test('empty complete report is distinct from a missing report', () => {
+  const empty = parse(report({ runId: '101', sha: 'b'.repeat(40), failures: [] }));
+  const baseline = parse(report({ runId: '100', sha: 'a'.repeat(40), failures: [] }));
+  assert.deepEqual(compareReports(empty, baseline).new, []);
+  assert.throws(() => parseReportContent('', 'missing'), { code: 'report_missing' });
+});
+
+test('pair comparator rejects self-comparison and runtime/suite/job mismatches', () => {
+  const base = parse(report({ runId: '100', sha: 'a'.repeat(40) }));
+  assert.throws(() => compareReports(parse(report({ runId: '100', sha: 'b'.repeat(40) })), base), { code: 'self_comparison' });
+  assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), runtime: '24', nodeVersion: 'v24.1.0' })), base), { code: 'job_identity_mismatch' });
+  assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), suite: 'local-admin-unit-contract' })), base), { code: 'job_identity_mismatch' });
+  assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), jobKey: 'other' })), base), { code: 'job_identity_mismatch' });
+  assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), eventName: 'pull_request' })), base), { code: 'job_identity_mismatch' });
+});
+
+test('incomplete summaries, count mismatches, cancelled tests and duplicate identities fail closed', () => {
+  const base = parse(report({ runId: '100', sha: 'a'.repeat(40) }));
+  assert.throws(() => parse(report({ complete: false })), { code: 'report_incomplete' });
+  assert.throws(() => parse(report({ failures: ['a::0::x'], counts: { tests: 1, passed: 0, failed: 0, cancelled: 0, skipped: 0, todo: 0 } })), { code: 'report_count_mismatch' });
+  assert.throws(() => parse(report({ failures: ['a::0::x'], counts: { tests: 2, passed: 0, failed: 1, cancelled: 1, skipped: 0, todo: 0 } })), { code: 'report_count_mismatch' });
+  assert.throws(() => parse(report({ failures: ['a::0::x', 'a::0::x'] })), { code: 'report_identity_ambiguous' });
+  assert.throws(() => parse(report({ failures: ['a::0::x'], counts: { tests: 1, passed: 0, failed: 1, cancelled: 0, skipped: 0, todo: 0 } }).replace(/"identity":"a::0::[0-9a-f]{64}"/, '"identity":null')), { code: 'report_identity_missing' });
+  assert.throws(() => compareReports(parse(report({ runId: '99', sha: 'b'.repeat(40) })), base), { code: 'run_order_invalid' });
+});
+
+test('cross-runtime overlap reports intersection, union and runtime-only identities', () => {
+  const reports = [
+    parse(report({ runId: '200', sha: 'b'.repeat(40), runtime: '22.23.4', nodeVersion: 'v22.23.4', failures: ['shared::0::x', 'node22::0::a', 'partial::0::p'] })),
+    parse(report({ runId: '200', sha: 'b'.repeat(40), runtime: '24', nodeVersion: 'v24.0.0', failures: ['shared::0::x', 'node24::0::b', 'partial::0::p'] })),
+    parse(report({ runId: '200', sha: 'b'.repeat(40), runtime: '26', nodeVersion: 'v26.0.0', failures: ['shared::0::x'] }))
+  ];
+  const result = compareRuntimeOverlap(reports);
+  const id = (file, name) => `${file}::0::${createHash('sha256').update(name).digest('hex')}`;
+  assert.deepEqual(result.intersection, [id('shared', 'x')]);
+  assert.deepEqual(result.union, [id('node22', 'a'), id('node24', 'b'), id('partial', 'p'), id('shared', 'x')]);
+  assert.deepEqual(result.runtimeOnly['22.23.4'], [id('node22', 'a')]);
+  assert.deepEqual(result.runtimeOnly['24'], [id('node24', 'b')]);
+  assert.deepEqual(result.sharedPartial[id('partial', 'p')], ['22.23.4', '24']);
+});
+
+test('cross-runtime overlap rejects missing, duplicate and cross-run reports', () => {
+  const reports = [
+    parse(report({ runId: '200', sha: 'b'.repeat(40), runtime: '22.23.4', nodeVersion: 'v22.23.4' })),
+    parse(report({ runId: '200', sha: 'b'.repeat(40), runtime: '24', nodeVersion: 'v24.0.0' })),
+    parse(report({ runId: '201', sha: 'c'.repeat(40), runtime: '26', nodeVersion: 'v26.0.0' }))
+  ];
+  assert.throws(() => compareRuntimeOverlap(reports), { code: 'runtime_group_mismatch' });
+  assert.throws(() => compareRuntimeOverlap(reports.slice(0, 2)), { code: 'runtime_group_incomplete' });
+});
+
+test('report directories pair by explicit suite/runtime keys and reject missing or duplicate jobs', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'keyos-ci-reports-'));
+  const candidateDir = path.join(root, 'candidate');
+  const baselineDir = path.join(root, 'baseline');
+  mkdirSync(candidateDir); mkdirSync(baselineDir);
+  const suites = ['local-admin-unit-contract', 'event-core-unit-contract'];
+  const runtimes = ['22.23.4', '24', '26'];
+  try {
+    for (const suite of suites) for (const runtime of runtimes) {
+      const major = runtime.split('.')[0];
+      const suffix = runtime === '22.23.4' ? '22.23.4' : `${major}.0.0`;
+      const candidateArtifactDir = path.join(candidateDir, `ci-test-report-${suite}-${runtime}`);
+      const baselineArtifactDir = path.join(baselineDir, `ci-test-report-${suite}-${runtime}`);
+      mkdirSync(candidateArtifactDir); mkdirSync(baselineArtifactDir);
+      writeFileSync(path.join(candidateArtifactDir, 'report.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite, runtime, nodeVersion: `v${suffix}`, failures: [] }));
+      writeFileSync(path.join(baselineArtifactDir, 'report.jsonl'), report({ runId: '100', sha: 'a'.repeat(40), suite, runtime, nodeVersion: `v${suffix}`, failures: [] }));
+    }
+    const result = compareReportDirectories(candidateDir, baselineDir);
+    assert.equal(result.pairs.length, 6);
+    const cli = spawnSync(process.execPath, [new URL('../compare-test-reports.mjs', import.meta.url).pathname, candidateDir, baselineDir], { encoding: 'utf8' });
+    assert.equal(cli.status, 0, cli.stderr);
+    assert.equal(JSON.parse(cli.stdout).pairs.length, 6);
+    assert.equal(result.crossRuntimeCandidate.length, 2);
+    assert.equal(result.crossRuntimeBaseline.length, 2);
+    rmSync(path.join(candidateDir, 'ci-test-report-event-core-unit-contract-26'), { recursive: true, force: true });
+    assert.throws(() => compareReportDirectories(candidateDir, baselineDir), { code: 'job_pair_incomplete' });
+    const duplicateDir = path.join(candidateDir, 'duplicate-artifact');
+    mkdirSync(duplicateDir);
+    writeFileSync(path.join(duplicateDir, 'duplicate.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite: 'event-core-unit-contract', runtime: '24', nodeVersion: 'v24.0.0', failures: [] }));
+    assert.throws(() => compareReportDirectories(candidateDir, baselineDir), { code: 'job_pair_ambiguous' });
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
