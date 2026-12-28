@@ -2077,3 +2077,10 @@ This resolves inconsistent aggregate counts in earlier overlapping notes; do not
 - **Implementation status:** procedure corrected; an automated comparator has NOT yet been implemented or executed. Do not claim the recurring failure is permanently fixed until a comparator exists and its contract tests pass in CI. The GitHub connector path used here did not provide a local shell/test runtime, so no local script execution is claimed.
 - **Next action:** continue the existing non-billable MVP-06 recovery-readiness work. When an existing CI automation change is next in scope, implement the comparator as a narrowly scoped tested utility using the contract above; do not create a standalone workflow or duplicate CI pipeline without evidence it reduces diagnosis time. Keep exact-SHA evidence requirements in force.
 - Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; no infrastructure, deployment, paid resource or live pilot authorization is implied.
+
+### MVP-06 runbook provenance correction — 2026-12-28
+
+- Corrected a stale PR reference in `docs/infrastructure/DISASTER_RECOVERY_RUNBOOK_V1.md`: the committed-source logical backup/restore CI exercise is PR #407, not PR #370. The exact merge SHA and run evidence remain as recorded in the runbook.
+- No recovery capability or approval changed. The exercise remains one disposable PostgreSQL 16 container; independent backup, WAL/PITR, provider failover, RPO/RTO evidence and live pilot remain blocked.
+- No billable resource, deployment, Actions rerun or production/shared database operation was performed.
+- Next action remains non-billable MVP-06 recovery-readiness review; do not advance to infrastructure or failover exercises without the separately required cost-capped approval.
