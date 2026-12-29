@@ -236,7 +236,23 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         } catch { workloadAllowed = false; }
         if (!workloadAllowed) return fail(403, 'forbidden');
         if (typeof leadRepository.getManagerWorkloadSummary !== 'function') return fail(404, 'not_found');
-        const item = await leadRepository.getManagerWorkloadSummary(principal);
+        const summary = await leadRepository.getManagerWorkloadSummary(principal);
+        const item = {
+          totalLeads: summary.totalLeads,
+          unassignedLeads: summary.unassignedLeads,
+          inactiveOwnerLeads: summary.inactiveOwnerLeads,
+          openTasksForInactiveOwners: summary.openTasksForInactiveOwners,
+          agents: Array.isArray(summary.agents) ? summary.agents.map(agent => ({
+            displayName: agent.displayName,
+            total: agent.total,
+            active: agent.active,
+            qualified: agent.qualified,
+            closed: agent.closed,
+            openTasks: agent.openTasks,
+            overdueTasks: agent.overdueTasks,
+            dueTodayTasks: agent.dueTodayTasks
+          })) : []
+        };
         return json(200, { item });
       }
       if (path === '/api/crm/leads' && method === 'GET') {
