@@ -107,7 +107,7 @@ function expectedVersionOf(input){
 }
 async function beginCommand(client,actorId,requestId,commandType,hash){
   const result=await client.query(
-    'SELECT outcome,response_snapshot FROM public.key_catalog_command_begin($1::uuid,$2::text,$3::text,$4::text)',
+    'SELECT outcome,response_snapshot FROM key_catalog_command_begin($1::uuid,$2::text,$3::text,$4::text)',
     [actorId,requestId,commandType,hash]
   );
   const row=result.rows[0];
@@ -121,7 +121,7 @@ async function beginCommand(client,actorId,requestId,commandType,hash){
 }
 async function completeCommand(client,actorId,requestId,entityId,snapshot){
   const result=await client.query(
-    'SELECT public.key_catalog_command_complete($1::uuid,$2::text,$3::uuid,$4::jsonb) AS completed',
+    'SELECT key_catalog_command_complete($1::uuid,$2::text,$3::uuid,$4::jsonb) AS completed',
     [actorId,requestId,entityId,JSON.stringify(snapshot)]
   );
   if(result.rows[0]?.completed!==true)throw conflict('catalog_command_completion_conflict');
