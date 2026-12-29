@@ -62,7 +62,7 @@ export function validateManifest(manifest) {
   ];
   if (manifest.migrations.length !== expected.length ||
       manifest.migrations.some((name, index) => name !== expected[index])) {
-    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–030.');
+    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–031.');
   }
   if (manifest.migrations.some(name => !/^\d{3}_[a-z0-9_]+\.sql$/.test(name) || /preflight/i.test(name))) {
     throw new Error('Manifest contains an invalid migration filename or a preflight script.');
