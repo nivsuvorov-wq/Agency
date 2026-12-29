@@ -71,7 +71,8 @@ test('agent attachment list keeps actionable review feedback but omits internal 
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(Object.hasOwn(result[0],key),false,key+' must not be returned to agents');
  const sql=f.calls.find(call=>call.sql.includes('FROM key_crm_attachments WHERE parent_type=')).sql;
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(sql.includes(key),false,key+' must not be selected for agents');
- assert.match(f.calls.find(call=>call.sql.includes('FROM key_deals d WHERE d.id=$1::uuid')).sql,/responsible_user_id/);
+ const dealScopeQuery=f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid'));
+ assert.match(dealScopeQuery.sql,/responsible_user_id/);
 });
 
 test('former booking agent can list and download deal attachments but cannot upload or delete them',async()=>{
@@ -157,7 +158,7 @@ test('attachment list rejects roles outside the first-slice scope before databas
 });
 
 test('reassigned deal attachments are no longer visible to the previous agent',async()=>{
- const previous=fixture('agent','f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c');
+ const previous=fixture('agent','f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c',propertyId,'deal','deal',dealId,'e4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c');
  await assert.rejects(
   previous.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId}),
   error=>error?.status===404
