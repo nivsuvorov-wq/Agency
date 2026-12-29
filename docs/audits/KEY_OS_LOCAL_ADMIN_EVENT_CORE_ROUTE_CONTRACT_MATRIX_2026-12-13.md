@@ -619,3 +619,15 @@ This addendum supersedes conflicting older row and carry-forward statements abov
 
 No source, test, role grant, route exposure, schema, migration, database, deployment or provider resource was changed by this documentation reconciliation.
 
+
+## G260 — BFF canonical-path alias rejection implemented — 2026-12-29
+
+This section supersedes the earlier carry-forward item above that listed raw-path canonicalization as an open defense-in-depth gap.
+
+- The BFF now extracts the raw request pathname and compares it with the WHATWG URL parser's canonical `target.pathname` before allowlist resolution. If URL parsing normalized the path (including encoded dot-segment aliases), the BFF returns 404 before upstream access.
+- Regression covers `/api/crm/leads/%2e%2e/me` (which previously normalized to `/api/crm/me`): expected 404 and zero upstream calls; the canonical `/api/crm/me` path remains forwarded.
+- PR #438 merged at `6bb11af605db89ee1b54756c06532237423bd053`. Exact-head Local Admin authentication/BFF integration tests passed (run `52562359232`); scoped lead record workspace contracts passed (run `52562359261`); operational-status focused acceptance passed (run `52562359383`). Source-tree run `52562361073` completed with all PostgreSQL 16, runtime-role/least-privilege, opaque-session and Argon2id checks passing; broad unit/contract jobs retained the inherited baseline.
+- Baseline comparison against `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per Node 22.23.4/24/26; **0 new / 0 cleared identities**. Structured failure report validation passed.
+- No privilege escalation or data-scope bypass had been demonstrated before the fix; this was defense-in-depth route canonicalization. No allowlist or permission was broadened.
+- No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used. This is not production acceptance.
+
