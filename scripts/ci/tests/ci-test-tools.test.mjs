@@ -271,10 +271,11 @@ test('workflow run summary treats unknown and conclusion-less completed jobs as 
   const result = summarizeWorkflowRun({
     jobs: [
       { name: 'unknown status', status: 'mystery', conclusion: null },
-      { name: 'missing conclusion', status: 'completed', conclusion: null }
+      { name: 'missing conclusion', status: 'completed', conclusion: null },
+      { name: 'unknown conclusion', status: 'completed', conclusion: 'future_state' }
     ]
   });
-  assert.equal(result.counts.unfinished, 2);
+  assert.equal(result.counts.unfinished, 3);
   assert.equal(result.counts.failed, 0);
 });
 
