@@ -301,7 +301,7 @@ test('shortlist presented state remains unavailable until calendar property evid
   const pool = shortlistPool({ evidenceSchema: false });
   const repository = createBuyerMatchingRepository(pool);
   await assert.rejects(
-    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented', requestId: 'presented-no-calendar-schema' }),
     error => error.message === 'showing_evidence_unavailable'
   );
 });
