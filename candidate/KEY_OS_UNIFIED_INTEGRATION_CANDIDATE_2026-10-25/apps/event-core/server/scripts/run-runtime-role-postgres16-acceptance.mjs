@@ -409,7 +409,7 @@ async function main() {
     const migrated=await runMigrations({client:migrator,migrationsDir,manifestPath,environment:'test',
       confirmedDatabase:databaseName,expectedMigrationRole:migrationRole,runtimeDatabaseUrl:runtimeUrl});
     if(migrated.applied.length!==version||migrated.alreadyApplied!==0) throw new Error('expected clean migration 001 through final manifest version');
-    await grantRuntime(guard);
+    await grantRuntime(migrator);
     const acl=await assertAcl(runtime);
     console.log('PASS: exact per-column ACL, ownership, view, sequence and routine checks: '+JSON.stringify({relations:acl.baseTablesChecked,views:acl.views,sequences:acl.sequences}));
     await expectDenied(runtime,'runtime cannot read raw audit before_state','SELECT before_state FROM public.key_audit_events LIMIT 0');
