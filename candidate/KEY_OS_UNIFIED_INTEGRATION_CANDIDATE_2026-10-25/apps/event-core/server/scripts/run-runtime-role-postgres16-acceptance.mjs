@@ -127,7 +127,7 @@ async function grantRuntime(client) {
   await client.query('GRANT DELETE ON TABLE public.key_login_rate_limit_buckets TO ' + ident(runtimeRole));
   await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values, public.key_audit_event_runtime_projection TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_prune() TO ' + ident(runtimeRole));
-  await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_begin(uuid,text,text,character) TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_begin(uuid,text,text,text) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) TO ' + ident(runtimeRole));
   await client.query('GRANT USAGE ON SEQUENCE public.key_audit_events_id_seq TO ' + ident(runtimeRole));
 }
@@ -229,7 +229,7 @@ async function assertAcl(client) {
   );
   const expectedDirectExec = new Set([
     'key_catalog_command_prune()',
-    'key_catalog_command_begin(uuid,text,text,character)',
+    'key_catalog_command_begin(uuid,text,text,text)',
     'key_catalog_command_complete(uuid,text,uuid,jsonb)'
   ]);
   if (directExec.rowCount !== expectedDirectExec.size ||
