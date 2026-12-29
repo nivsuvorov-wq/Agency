@@ -147,7 +147,10 @@ test('suggestion response exposes only catalogue display fields and the evaluate
   assert.equal(result.items[0].matchingV2SqlMetrics, undefined);
   const requirementRead = pool.calls.find(call => call.sql?.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE'));
   assert.equal(requirementRead.sql.includes('SELECT *'), false);
+  assert.equal(requirementRead.sql.startsWith('SELECT id,'), true);
   assert.equal(requirementRead.sql.includes('created_by'), false);
+  const candidateQuery = pool.calls.find(call => call.sql?.includes('WITH candidates AS'));
+  assert.equal(candidateQuery.values[0], requirementId, 'the internal requirement key remains available to SQL shortlist exclusion');
 });
 
 test('unsupported roles are rejected before database access', async () => {
