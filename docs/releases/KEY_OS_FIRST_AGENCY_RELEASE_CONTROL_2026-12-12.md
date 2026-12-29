@@ -3374,3 +3374,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Post-merge main CI run `52561943781` was triggered and is still in progress at this entry. Its completion must be recorded separately; PR-head acceptance does not substitute for post-merge evidence.
 - No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
+
+
+### PR #437 post-merge main CI completion — 2026-12-29
+
+- Post-merge main workflow run **52561943781** completed. Event Core guarded PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26; Local Admin PostgreSQL 16 acceptance passed on all three runtimes; full Event Core runtime-role PostgreSQL 16, runtime-role least-privilege, opaque-session and Argon2id acceptance passed. Structured CI failure-report validation passed.
+- The three broad source-integrity/unit/contract jobs (Node 22.23.4, 24 and 26) failed at the Local Admin and Event Core unit/contract test steps. The remaining setup, source integrity, Event Core regression/build, bootstrap guard, migration sequence/readiness/schema contract and report-upload steps passed. This is not an overall green CI result.
+- Exact PR-head run **52561502581** for the same one-test-file change had already been compared with baseline **52527629421** across all six suite/runtime pairs: 0 new / 0 cleared failure identities (Event Core 79 and Local Admin 48 per runtime). The post-merge run did not execute a separate baseline identity comparison; do not claim a new exact-main comparison.
+- This post-merge run resolves the prior main-only Node 22.23.4 guarded PostgreSQL job-level failure recorded for run **52558190911**: the corresponding guarded PostgreSQL 16 acceptance passed on Node 22.23.4 in run 52561943781. This does not resolve PR #430 or #432, whose own exact-head acceptance failures remain unchanged and were not rerun.
+- No manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
