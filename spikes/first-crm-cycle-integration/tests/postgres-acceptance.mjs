@@ -176,6 +176,8 @@ try {
       ])
     ) minimized
   `);
+  await client.query(await migration('031_crm_audit_scoped_read_functions.sql'));
+  console.log('PASS: scoped audit read functions installed in the isolated integration schema');
   const indexes = await client.query(
     `SELECT indexname FROM pg_indexes
      WHERE schemaname = current_schema()
