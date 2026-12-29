@@ -2651,6 +2651,8 @@ try {
     'Stage 4 catalogue and property-history tables must exist in the isolated schema');
   await client.query(await sql('../sql/030_stage4_audit_history_replay_retention.sql'));
   console.log('PASS: Stage 4 audit/history minimization and replay retention migration');
+  await client.query(await sql('../sql/031_crm_audit_scoped_read_functions.sql'));
+  console.log('PASS: scoped CRM audit readers and runtime view access revocation');
   const backfilledIdentity = await client.query(
     `SELECT kind,normalized_value,normalization_version
        FROM key_contact_points WHERE contact_id=$1 ORDER BY kind`,
