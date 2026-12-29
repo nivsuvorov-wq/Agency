@@ -327,6 +327,18 @@ async function main() {
     const target=await assertLivePostgresTestTarget(guard,{connectionString:testUrl,allowDestructiveTests});
     console.log('DISPOSABLE TARGET VERIFIED: PostgreSQL 16 ' + target.database + ' ' + target.serverAddress);
     await migrator.connect(); await runtime.connect();
+    const bootstrapIdentity = await guard.query(
+      "SELECT r.rolcanlogin,r.rolsuper,r.rolcreatedb,r.rolcreaterole,r.rolbypassrls,r.rolreplication,r.rolinherit," +
+      "EXISTS(SELECT 1 FROM pg_auth_members WHERE member=r.oid OR roleid=r.oid) AS has_role_membership " +
+      "FROM pg_roles r WHERE r.rolname=$1",
+      [bootstrapRole]
+    );
+    const bootstrapRoleState = bootstrapIdentity.rows[0];
+    if (!bootstrapRoleState || !bootstrapRoleState.rolcanlogin || bootstrapRoleState.rolsuper ||
+        bootstrapRoleState.rolcreatedb || bootstrapRoleState.rolcreaterole || bootstrapRoleState.rolbypassrls ||
+        bootstrapRoleState.rolreplication || bootstrapRoleState.rolinherit || bootstrapRoleState.has_role_membership) {
+      throw new Error('Bootstrap login must be NOINHERIT, non-privileged and have no role memberships: ' + JSON.stringify(bootstrapRoleState));
+    }
     const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
     const migrationsDir=path.resolve(root,'sql'), manifestPath=path.resolve(root,'sql/migrations.manifest.json');
     const manifest=JSON.parse(await readFile(manifestPath,'utf8'));

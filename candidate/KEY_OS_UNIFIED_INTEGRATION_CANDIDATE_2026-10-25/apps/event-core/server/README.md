@@ -206,8 +206,17 @@ Requirements: Node.js 22+ and PostgreSQL 16+ for Event Core. This candidate is
    `node --env-file=.env scripts/bootstrap-first-admin.mjs`.
    This is local-only: `KEY_OS_BOOTSTRAP_ENV=local`, unset/`development`/`test`
    `NODE_ENV`, a loopback PostgreSQL host, and a database name explicitly marked
-   `dev`, `test` or `local` are required. The connected database must match the
-   URL and use a non-superuser role without `CREATEDB` or `CREATEROLE`. The
+   `dev`, `test` or `local` are required. It connects through
+   `KEY_OS_BOOTSTRAP_DATABASE_URL` as `keyos_bootstrap_owner`, never through
+   `DATABASE_URL` or the migration URL. Provision that login out-of-band before
+   migration 029 (for example, as the database owner: `CREATE ROLE
+   keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD '<owner-managed-secret>';`).
+   It must have no role memberships, no elevated role attributes, and its
+   credential must remain separate from application runtime. Migration 029
+   grants only schema USAGE, SELECT/INSERT on `key_users`, and
+   SELECT/INSERT/UPDATE on `key_user_credentials`. The CLI verifies both
+   `current_user` and `session_user` equal `keyos_bootstrap_owner`; PostgreSQL's
+   `session_user` is the provenance signal used by the audit trigger. The
    interactive confirmation must include the exact database name. The command
    refuses to proceed if a manager/admin already exists.
 
