@@ -291,7 +291,7 @@ async function buyerMatchingRuntime(owner, pool) {
   }
   const repo=createBuyerMatchingRepository(pool), principal={userId:actor,role:'manager',active:true};
   const saved=await repo.save(principal,lead,{city:'Воронеж',budgetMin:5000000,budgetMax:9000000,roomsMin:2,propertyTypeExplicit:true,criterionImportance:{city:'required',budget:'preferred'},requestId:randomUUID()});
-  if(!saved?.requirement?.id) throw new Error('Buyer Matching requirement save failed');
+  if(saved?.requirement?.city!=='Воронеж') throw new Error('Buyer Matching requirement save failed');
   const suggestions=await repo.suggest(principal,lead,{limit:10});
   if(!suggestions.items.some(item=>item.id===property)) throw new Error('Buyer Matching suggestion failed');
   const added=await repo.addProperty(principal,lead,property,{requestId:randomUUID(),note:'runtime acceptance'});

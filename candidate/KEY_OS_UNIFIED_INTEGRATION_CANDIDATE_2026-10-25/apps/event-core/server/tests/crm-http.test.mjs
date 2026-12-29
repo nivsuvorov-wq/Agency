@@ -700,8 +700,8 @@ test('buyer intake rejects non-purchase request types and legacy seller/rental f
 test('buyer matching read route requires role-mapped lead-read action before repository access', async () => {
   const calls = [];
   const buyerMatchingRepository = {
-    async get(p, id) { calls.push(['get', p.userId, p.role, id]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'shortlist-1' }] }; },
-    async suggest(p, id, options) { calls.push(['suggest', p.userId, p.role, id, options.limit]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'property-1', matchingV2: { disposition: 'qualified' } }] }; },
+    async get(p, id) { calls.push(['get', p.userId, p.role, id]); return { requirement: { id: 'requirement-id', city: 'Воронеж', notes: 'Контекст', created_by: 'internal-actor' }, items: [{ id: 'shortlist-1', status: 'proposed', note: 'internal note', created_at: 'internal timestamp', property_id: 'internal-property', project_name: 'ЖК Центр', unit_number: '12', developer_name: 'Застройщик', city: 'Воронеж', price: 5000000, currency: 'RUB', property_status: 'available', availability_source_kind: 'manual', availability_source_label: 'Прайс', availability_checked_at: '2026-12-29T10:00:00Z' }] }; },
+    async suggest(p, id, options) { calls.push(['suggest', p.userId, p.role, id, options.limit]); return { requirement: { city: 'Воронеж' }, items: [{ id: 'property-1', rooms: 2, matching_v2_sql_metrics: { internal: true }, matchingV2SqlMetrics: { internal: true }, matchingV2: { disposition: 'qualified' }, layout_url: 'private-layout' }] }; },
     async save() {}, async addProperty() {}, async updateItem() {}
   };
   const authorizedActions = [];
@@ -712,8 +712,18 @@ test('buyer matching read route requires role-mapped lead-read action before rep
   const response = await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
   assert.equal(response.status, 200);
   assert.equal(response.body.requirement.city, 'Воронеж');
+  assert.equal(response.body.requirement.notes, 'Контекст');
+  assert.equal(response.body.requirement.created_by, undefined);
+  assert.equal(response.body.requirement.id, undefined);
   assert.equal(response.body.shortlist[0].id, 'shortlist-1');
+  assert.equal(response.body.shortlist[0].note, undefined);
+  assert.equal(response.body.shortlist[0].created_at, undefined);
+  assert.equal(response.body.shortlist[0].property_id, undefined);
   assert.equal(response.body.suggestions[0].matchingV2.disposition, 'qualified');
+  assert.equal(response.body.suggestions[0].matchingV2SqlMetrics, undefined);
+  assert.equal(response.body.suggestions[0].matching_v2_sql_metrics, undefined);
+  assert.equal(response.body.suggestions[0].rooms, undefined);
+  assert.equal(response.body.suggestions[0].layout_url, undefined);
   assert.deepEqual(authorizedActions, ['lead.read.assigned']);
   assert.deepEqual(calls, [['get', agentId, 'agent', leadId], ['suggest', agentId, 'agent', leadId, 20]]);
   assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching?limit=500' })).status, 400);

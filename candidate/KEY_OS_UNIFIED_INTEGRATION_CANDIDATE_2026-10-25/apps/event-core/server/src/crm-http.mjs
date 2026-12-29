@@ -435,10 +435,30 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           buyerMatchingRepository.suggest(principal, leadId, { limit: 20 })
         ]);
         if (!current && !suggestions) return fail(404, 'not_found');
+        const pick = (value, fields) => {
+          if (!value) return null;
+          const projected = {};
+          for (const field of fields) if (Object.hasOwn(value, field)) projected[field] = value[field];
+          return projected;
+        };
+        const requirementFields = [
+          'property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max',
+          'area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in',
+          'notes','status','property_type_explicit','criterion_importance'
+        ];
+        const shortlistFields = [
+          'id','status','unit_number','price','currency','property_status',
+          'availability_source_kind','availability_source_label','availability_checked_at',
+          'project_name','city','developer_name'
+        ];
+        const suggestionFields = [
+          'id','unit_number','project_name','developer_name','city','price','currency',
+          'property_status','availability_source_kind','availability_source_label','availability_checked_at','matchingV2'
+        ];
         return json(200, {
-          requirement: current?.requirement || suggestions.requirement || null,
-          shortlist: current?.items || [],
-          suggestions: suggestions.items || []
+          requirement: pick(current?.requirement || suggestions.requirement, requirementFields),
+          shortlist: (current?.items || []).map(item => pick(item, shortlistFields)),
+          suggestions: (suggestions.items || []).map(item => pick(item, suggestionFields))
         });
       }
       const buyerRequirementMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-requirement$', 'i'));
