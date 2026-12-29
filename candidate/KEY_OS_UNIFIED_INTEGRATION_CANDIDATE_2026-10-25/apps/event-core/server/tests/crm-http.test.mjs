@@ -1139,6 +1139,33 @@ test('catalogue create and update require catalog.manage and mutation integrity 
   assert.equal(invalidQueryCalls, 0, 'unknown query keys must be rejected before action policy');
 });
 
+test('catalogue create and update fail closed when the named-action policy throws', async () => {
+  const developerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const createBody = { requestId: 'catalog-create-policy-error', name: 'Developer' };
+  const updateBody = { requestId: 'catalog-update-policy-error', expectedVersion: 3, name: 'Updated Developer' };
+  for (const [url, method, body] of [
+    ['/api/crm/catalog/developers', 'POST', createBody],
+    ['/api/crm/catalog/developers/' + developerId, 'PATCH', updateBody]
+  ]) {
+    let integrityCalls = 0;
+    let repositoryCalls = 0;
+    const handler = harness({
+      resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+      authorizeAction: async () => { throw new Error('policy_unavailable'); },
+      verifyMutationRequest: async () => { integrityCalls++; return true; },
+      realEstateCatalogRepository: {
+        async create() { repositoryCalls++; },
+        async update() { repositoryCalls++; }
+      }
+    }).handler;
+    const response = await handler({ method, url, body });
+    assert.equal(response.status, 503);
+    assert.deepEqual(response.body, { error: 'crm_temporarily_unavailable' });
+    assert.equal(integrityCalls, 0, 'policy failure must stop before mutation-integrity verification');
+    assert.equal(repositoryCalls, 0, 'policy failure must stop before catalogue repository access');
+  }
+});
+
 test('catalogue GET returns snapshot page totals and forwards the complete validated filter set', async () => {
   const calls = [];
   const { handler } = harness({
