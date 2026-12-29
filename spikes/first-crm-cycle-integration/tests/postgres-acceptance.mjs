@@ -162,9 +162,19 @@ try {
   // repositories; full migration 030 owns the production projection definition.
   await client.query(`
     CREATE VIEW key_audit_event_runtime_projection AS
-    SELECT id,actor_id,event_type,entity_type,entity_id,after_state,
-           NULL::text AS changed_fields_label,request_id,occurred_at
-    FROM key_audit_events
+    SELECT a.id,a.actor_id,a.event_type,a.entity_type,a.entity_id,
+           minimized.after_state,NULL::text AS changed_fields_label,a.request_id,a.occurred_at
+    FROM key_audit_events a
+    CROSS JOIN LATERAL (
+      SELECT COALESCE(jsonb_object_agg(e.key,e.value),'{}'::jsonb) AS after_state
+      FROM jsonb_each(COALESCE(a.after_state,'{}'::jsonb)) e(key,value)
+      WHERE e.key = ANY(ARRAY[
+        'status','responsibleUserId','assignedTo','leadId','dealId','propertyId',
+        'previousAssigneeId','newAssigneeId','agentId','payloadHash','changedFields',
+        'version','lifecycleVersion','assignmentVersion','contactId','taskId',
+        'interactionId','channel','direction','priority','dueAt','noteChanged'
+      ])
+    ) minimized
   `);
   const indexes = await client.query(
     `SELECT indexname FROM pg_indexes
