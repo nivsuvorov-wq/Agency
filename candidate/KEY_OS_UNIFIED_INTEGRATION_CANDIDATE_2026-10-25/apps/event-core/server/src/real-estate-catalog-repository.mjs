@@ -15,9 +15,9 @@ const COLUMNS=Object.freeze({
   availabilityCheckedAt:'availability_checked_at',priceCheckedAt:'price_checked_at'
 });
 const SPECS=Object.freeze({
-  developers:{table:'key_developers',fields:['name','legalName','website','phone','email','description','status'],select:'id,name,legal_name,website,phone,email,description,status,created_by,updated_by,created_at,updated_at,version',order:'name ASC'},
-  projects:{table:'key_projects',fields:['developerId','name','city','address','description','website','status'],select:'id,developer_id,name,city,address,description,website,status,created_by,updated_by,created_at,updated_at,version',order:'name ASC'},
-  properties:{table:'key_properties',fields:['projectId','building','section','unitNumber','rooms','areaSqm','floor','floorsTotal','price','currency','finishing','layoutUrl','description','externalAvailability','sourceKind','sourceLabel','sourceNote','availabilityCheckedAt','priceCheckedAt'],select:'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_by,updated_by,created_at,updated_at,version',order:'updated_at DESC'}
+  developers:{table:'key_developers',fields:['name','legalName','website','phone','email','description','status'],select:'id,name,legal_name,website,phone,email,description,status,created_by,updated_by,created_at,updated_at,version',readSelect:'id,name,legal_name,website,phone,email,description,status,created_at,updated_at,version',order:'name ASC'},
+  projects:{table:'key_projects',fields:['developerId','name','city','address','description','website','status'],select:'id,developer_id,name,city,address,description,website,status,created_by,updated_by,created_at,updated_at,version',readSelect:'id,developer_id,name,city,address,description,website,status,created_at,updated_at,version',order:'name ASC'},
+  properties:{table:'key_properties',fields:['projectId','building','section','unitNumber','rooms','areaSqm','floor','floorsTotal','price','currency','finishing','layoutUrl','description','externalAvailability','sourceKind','sourceLabel','sourceNote','availabilityCheckedAt','priceCheckedAt'],select:'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_by,updated_by,created_at,updated_at,version',readSelect:'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_at,updated_at,version',order:'updated_at DESC'}
 });
 
 function validatePrincipal(principal){
@@ -183,7 +183,7 @@ export function createRealEstateCatalogRepository(pool){
       const {whereSql,values}=buildCatalogFilters(kind,filters);
       const pageValues=[...values,limit,offset];
       const result=await pool.query(
-        'SELECT '+spec.select+' FROM '+spec.table+whereSql+
+        'SELECT '+spec.readSelect+' FROM '+spec.table+whereSql+
         ' ORDER BY '+spec.order+',id DESC NULLS LAST LIMIT $'+(pageValues.length-1)+' OFFSET $'+pageValues.length,
         pageValues
       );
@@ -211,7 +211,7 @@ export function createRealEstateCatalogRepository(pool){
         inTransaction=true;
         const pageValues=[...values,limit,offset];
         const page=await client.query(
-          'SELECT '+spec.select+' FROM '+spec.table+whereSql+
+          'SELECT '+spec.readSelect+' FROM '+spec.table+whereSql+
           ' ORDER BY '+spec.order+',id DESC NULLS LAST LIMIT $'+(pageValues.length-1)+' OFFSET $'+pageValues.length,
           pageValues
         );

@@ -193,3 +193,47 @@ test('catalog create and update reject non-manager roles before database access'
   assert.deepEqual(databaseCalls, []);
 });
 
+
+
+test('catalogue collection read projections omit internal actor IDs for list and listPage across every entity kind', async () => {
+  const expected = {
+    developers: 'id,name,legal_name,website,phone,email,description,status,created_at,updated_at,version',
+    projects: 'id,developer_id,name,city,address,description,website,status,created_at,updated_at,version',
+    properties: 'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,description,external_availability,source_kind,source_label,source_note,availability_checked_at,price_checked_at,created_at,updated_at,version'
+  };
+  const calls = [];
+  const client = {
+    async query(sql, values) {
+      calls.push({ method: 'client', sql, values });
+      if (sql === 'COMMIT' || sql === 'ROLLBACK' || sql.startsWith('BEGIN')) return { rows: [] };
+      if (sql.includes('COUNT(*)')) return { rows: [{ total: 0 }] };
+      return { rows: [] };
+    },
+    release() {}
+  };
+  const pool = {
+    async query(sql, values) {
+      calls.push({ method: 'pool', sql, values });
+      return { rows: [] };
+    },
+    async connect() { return client; }
+  };
+  const repository = createRealEstateCatalogRepository(pool);
+
+  for (const [kind, projection] of Object.entries(expected)) {
+    for (const method of ['list', 'listPage']) {
+      calls.length = 0;
+      if (method === 'list') {
+        const items = await repository.list(principal, kind, { limit: 10, offset: 0 });
+        assert.deepEqual(items, []);
+      } else {
+        const page = await repository.listPage(principal, kind, { limit: 10, offset: 0 });
+        assert.deepEqual(page, { items: [], total: 0 });
+      }
+      const readSql = calls.find(call => call.sql.startsWith('SELECT ') && !call.sql.includes('COUNT(*)'))?.sql;
+      assert.ok(readSql, kind + ' ' + method + ' collection read query must exist');
+      assert.ok(readSql.includes('SELECT ' + projection + ' FROM '), kind + ' ' + method + ' must preserve its approved display projection');
+      assert.doesNotMatch(readSql, /\bcreated_by\b|\bupdated_by\b/, kind + ' ' + method + ' must not transfer internal actor IDs');
+    }
+  }
+});
