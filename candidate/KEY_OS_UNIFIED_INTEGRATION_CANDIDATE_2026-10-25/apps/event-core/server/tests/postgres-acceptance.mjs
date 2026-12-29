@@ -2628,8 +2628,8 @@ try {
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
-  const buyerMatchingSchema = await assertBuyerMatchingSchema(client);
   const buyerMatching = await assertBuyerMatchingV2Migration(client);
+  const buyerMatchingSchema = await assertBuyerMatchingSchema(client);
   console.log('PASS: Buyer Matching schema and SQL/JS parity, source observations and shortlist availability guards', buyerMatchingSchema, buyerMatching);
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
   await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
