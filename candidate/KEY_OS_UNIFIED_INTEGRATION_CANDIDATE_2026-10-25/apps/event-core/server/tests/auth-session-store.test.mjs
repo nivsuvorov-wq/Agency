@@ -202,9 +202,12 @@ test('session rotation atomically issues a replacement and revokes the old sessi
 test('revoke-all requires a dedicated policy and fails closed on policy exceptions', async () => {
   const pool = createPool(async sql => {
     if (sql === 'BEGIN' || sql === 'ROLLBACK') return empty();
-    if (sql.includes('FROM key_users')) return {
-      rows: [{ id: actorId, role: 'manager', active: true }],
-      rowCount: 1
+    if (sql.includes('FROM key_users') && sql.includes('id = ANY($1::uuid[])')) return {
+      rows: [
+        { id: actorId, role: 'manager', active: true },
+        { id: targetId, role: 'agent', active: true }
+      ],
+      rowCount: 2
     };
     throw new Error('mutation_must_not_run');
   });
@@ -224,11 +227,14 @@ test('revoke-all requires a dedicated policy and fails closed on policy exceptio
 });
 
 test('authorized revoke-all audits every revoked session without exposing token hashes', async () => {
-  const pool = createPool(async sql => {
+  const pool = createPool(async (sql, values) => {
     if (sql === 'BEGIN' || sql === 'COMMIT') return empty();
-    if (sql.includes('FROM key_users')) {
-      const id = pool.calls.filter(call => call.sql.includes('FROM key_users')).length === 1 ? actorId : targetId;
-      return { rows: [{ id, role: id === actorId ? 'admin' : 'agent', active: true }], rowCount: 1 };
+    if (sql.includes('FROM key_users') && sql.includes('id = ANY($1::uuid[])')) {
+      assert.deepEqual(values[0], [actorId, targetId], 'actor and target employee locks use stable sorted order');
+      return { rows: [
+        { id: actorId, role: 'admin', active: true },
+        { id: targetId, role: 'agent', active: true }
+      ], rowCount: 2 };
     }
     if (sql.includes('WITH changed AS')) return { rows: [{ entity_id: sessionId }, { entity_id: replacementId }], rowCount: 2 };
     throw new Error('unexpected_query');

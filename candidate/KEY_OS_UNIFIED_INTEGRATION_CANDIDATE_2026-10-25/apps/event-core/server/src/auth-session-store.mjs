@@ -257,15 +257,13 @@ export function createPostgresAuthSessionStore({
       const request = requestId(command.requestId);
       if (typeof authorizeRevokeAllSessions !== 'function') throw forbidden();
       return withTransaction(pool, async client => {
-        const actorResult = await client.query(
-          'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
-          [actorId]
+        // Use the same globally sorted employee-row lock order as offboarding.
+        const usersResult = await client.query(
+          'SELECT id, role, active FROM key_users WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE',
+          [[...new Set([actorId, targetUserId])].sort()]
         );
-        const targetResult = await client.query(
-          'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
-          [targetUserId]
-        );
-        const actor = actorResult.rows[0], target = targetResult.rows[0];
+        const users = new Map(usersResult.rows.map(user => [user.id, user]));
+        const actor = users.get(actorId), target = users.get(targetUserId);
         if (!actor || actor.active !== true || !target) throw forbidden();
         let allowed = false;
         try {

@@ -102,6 +102,15 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        // Serialize with employee deactivation and reject stale principals before
+        // locking or mutating a task. Keep this actor-row lock through audit commit.
+        const actor = await client.query(
+          'SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE',
+          [principal.userId]
+        );
+        if (!actor.rowCount || actor.rows[0].active !== true || actor.rows[0].role !== principal.role) {
+          throw denied();
+        }
         const current = await client.query(
           `SELECT t.id, t.contact_id, t.lead_id, 'follow_up'::text AS task_type, t.status, t.assignment_version, t.updated_at
            FROM key_tasks AS t

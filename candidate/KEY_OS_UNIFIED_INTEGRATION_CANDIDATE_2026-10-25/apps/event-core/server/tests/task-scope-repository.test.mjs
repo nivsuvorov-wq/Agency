@@ -41,6 +41,7 @@ test('task status mutation is separate from read visibility and requires explici
       return {
         async query(sql, values) {
           calls.push({ sql, values });
+          if (/FROM key_users/.test(sql)) return { rowCount: 1, rows: [{ id: agentId, role: 'agent', active: true }] };
           if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', assignment_version: 4, task_type: 'follow_up' }] };
           if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed', assignment_version: 5, task_type: 'follow_up' }] };
           return { rows: [], rowCount: 1 };
@@ -63,7 +64,10 @@ test('task status mutation is separate from read visibility and requires explici
   });
   const updated = await repo.updateAssignedTaskStatus(principal, taskId, 'completed', { requestId: 'req-123' });
   assert.equal(updated.status, 'completed');
-  const select = calls.find((call) => /FOR UPDATE OF t/.test(call.sql));
+  const actorLock = calls.findIndex(call => /FROM key_users/.test(call.sql));
+  const selectIndex = calls.findIndex(call => /FOR UPDATE OF t/.test(call.sql));
+  const select = calls[selectIndex];
+  assert.ok(actorLock >= 0 && selectIndex > actorLock, 'active actor must be locked before task row');
   assert.ok(select, 'status mutation must lock the task');
   assert.match(select.sql, /t\.assignment_version/ , 'locked read must obtain the current shared task version');
   assert.doesNotMatch(select.sql, /t\.title/, 'status mutation must not read the free-text task title');
@@ -83,6 +87,32 @@ test('task status mutation is separate from read visibility and requires explici
   assert.ok(calls.findIndex((call) => /INSERT INTO key_audit_events/.test(call.sql)) < calls.findIndex((call) => call.sql === 'COMMIT'));
 });
 
+test('task status mutation rejects a stale principal after employee deactivation before task access', async () => {
+  const calls = [];
+  const repo = createTaskScopeRepository({
+    async query() { return { rows: [] }; },
+    async connect() {
+      return {
+        async query(sql, values = []) {
+          calls.push({ sql, values });
+          if (/FROM key_users/.test(sql)) return { rowCount: 0, rows: [] };
+          return { rowCount: 0, rows: [] };
+        },
+        release() {}
+      };
+    }
+  }, {
+    statusMutationPolicy: 'task_assignee',
+    statusTransitionPolicy: async () => true
+  });
+  await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'completed'),
+    error => error?.status === 403);
+  assert.ok(calls.some(call => /FROM key_users/.test(call.sql)));
+  assert.equal(calls.some(call => /FROM key_tasks/.test(call.sql)), false);
+  assert.equal(calls.some(call => /UPDATE key_tasks/.test(call.sql)), false);
+  assert.equal(calls.some(call => /INSERT INTO key_audit_events/.test(call.sql)), false);
+});
+
 test('locked transition policy denies forbidden transitions without updating or auditing', async () => {
   const calls = [];
   const repo = createTaskScopeRepository({
@@ -91,6 +121,7 @@ test('locked transition policy denies forbidden transitions without updating or 
       return {
         async query(sql) {
           calls.push(sql);
+          if (/FROM key_users/.test(sql)) return { rowCount: 1, rows: [{ id: agentId, role: 'agent', active: true }] };
           if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'cancelled' }] };
           return { rows: [] };
         },
@@ -120,6 +151,7 @@ test('audit failure rolls back the task status mutation', async () => {
       return {
         async query(sql) {
           calls.push(sql);
+          if (/FROM key_users/.test(sql)) return { rowCount: 1, rows: [{ id: agentId, role: 'agent', active: true }] };
           if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open' }] };
           if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed' }] };
           if (/INSERT INTO key_audit_events/.test(sql)) throw new Error('audit storage unavailable');
@@ -215,6 +247,7 @@ test('owner-approved transition graph is a hard repository guard even if injecte
       return {
         async query(sql) {
           calls.push(sql);
+          if (/FROM key_users/.test(sql)) return { rowCount: 1, rows: [{ id: agentId, role: 'agent', active: true }] };
           if (/SELECT t\.id, t\.contact_id/.test(sql)) {
             return { rows: [{ id: taskId, status: 'completed', assignment_version: 7 }] };
           }
