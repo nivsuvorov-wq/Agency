@@ -3343,3 +3343,21 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **No release behavior changed.** PR #436 is closed unmerged; the branch contains only an unaccepted proposal. No schema/migration, role grant, route exposure, UI/BFF, database, deployment, paid resource or provider change occurred.
 - **Next:** continue with other independently approved MVP-06 checks. Keep contact/task named-action expansion out of the active queue unless the owner explicitly revises Gate A.
 
+
+### MVP-06 route-contract reconciliation and catalogue write-route test candidate — 2026-12-29
+
+- Reconciled stale route/security snapshots against current main and controlling owner policy:
+  - Buyer Matching GET uses the existing role-specific `lead.read.assigned` / `lead.read.agency` actions before repository access; source tests cover both mappings and fail-closed behavior. The old route-matrix claim of a missing named action is superseded.
+  - Assignment preview chooses `lead.assign` for an unassigned lead and `lead.reassign` for an assigned lead under the locked lead state; both paths have focused repository tests. The old preview-mismatch claim is superseded.
+  - D-08 shared-contact visibility remains an assigned-linked-lead repository policy, not a new named action; contact detail remains agent-only, unexposed through BFF/UI.
+  - D-07 task visibility remains assignee OR current linked-lead owner repository scope, not a separate `task.read.visible` action.
+  - FIELD-05 developer phone/email visibility is approved for existing catalogue detail projections to active agents and managers; global-search matching by these fields remains prohibited and global search dormant.
+- Documentation reconciliation committed on main:
+  - route caller contract matrix: `e37c210aa9ed136e235b49faeb18701fa1597e58`;
+  - route/role/action matrix: `c6135f532a4d013342aeb3fa171327b89ffaa9f7`;
+  - Gate A Buyer Matching read-action correction: `52ac7f8e8225cf0f54de617ac1f0a76e3a7ceb31`.
+- **PR #437** adds test-only HTTP-handler coverage for catalogue developer create/update: manager `catalog.manage` authorization before mutation-integrity verification and repository access; agent/action denial; rejected mutation integrity; unsupported query rejection before policy evaluation. Head: `c4be8815284afc626da12e898ea1fcd7af5a63a0`. It is OPEN / NOT MERGED.
+- At the latest check, no Actions workflow run and no commit status checks were reported for the PR #437 head. No manual rerun was initiated. Do not merge until exact-head focused checks and applicable guarded PostgreSQL acceptance are available and pass.
+- Existing broad-suite inherited baseline remains unchanged; do not describe aggregate CI as green. PR #430 and #432 remain open on their previously recorded acceptance blockers; no reruns authorized.
+- No application source or runtime behavior changed on main in this continuation. No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
