@@ -4,6 +4,8 @@
 -- Catalogue response snapshots expire after 24 hours; their technical tombstones expire 90 days later.
 -- Existing payload minimization is performed once by this migration while append-only triggers are paused.
 
+BEGIN;
+
 CREATE OR REPLACE FUNCTION key_os_audit_state_allowlist(p_state jsonb)
 RETURNS jsonb
 LANGUAGE sql
@@ -386,3 +388,5 @@ $$;
 REVOKE ALL ON FUNCTION key_catalog_command_prune() FROM PUBLIC;
 REVOKE ALL ON FUNCTION key_catalog_command_begin(uuid,text,text,character) FROM PUBLIC;
 REVOKE ALL ON FUNCTION key_catalog_command_complete(uuid,text,uuid,jsonb) FROM PUBLIC;
+
+COMMIT;
