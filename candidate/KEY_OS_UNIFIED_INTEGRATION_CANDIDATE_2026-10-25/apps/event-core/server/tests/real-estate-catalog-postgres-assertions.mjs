@@ -57,6 +57,22 @@ export async function assertRealEstateCatalog(client,pool){
     [manager.userId,tombstoneRequest,'b'.repeat(64),tombstoneEntity]
   );
 
+  const scheduledPruneRequest='catalog-scheduled-prune-'+randomUUID();
+  const scheduledPruneEntity=randomUUID();
+  await client.query(
+    `INSERT INTO key_catalog_commands(actor_id,request_id,command_type,payload_hash,entity_id,response_snapshot,completed_at,response_snapshot_expires_at,tombstone_expires_at)
+     VALUES($1::uuid,$2,'developers.create',$3,$4::uuid,$5::jsonb,now()-interval '25 hours',now()-interval '1 hour',now()+interval '89 days')`,
+    [manager.userId,scheduledPruneRequest,'c'.repeat(64),scheduledPruneEntity,JSON.stringify({id:scheduledPruneEntity,name:'private replay payload'})]
+  );
+  const pruneResult=await client.query('SELECT * FROM public.key_catalog_command_prune()');
+  assert.ok(Number(pruneResult.rows[0].redacted_count)>=1,'scheduled retention must redact snapshots after 24 hours');
+  assert.ok(Number(pruneResult.rows[0].deleted_count)>=1,'scheduled retention must delete tombstones after 90 additional days');
+  const scheduledSnapshot=await client.query(
+    'SELECT response_snapshot FROM key_catalog_commands WHERE actor_id=$1::uuid AND request_id=$2',
+    [manager.userId,scheduledPruneRequest]
+  );
+  assert.equal(scheduledSnapshot.rows[0].response_snapshot,null,'periodic retention must remove the full replay payload');
+
   const project=await repository.create(manager,'projects',{
     requestId:'catalog-project-'+randomUUID(),
     developerId:developer.id,
