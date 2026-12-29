@@ -144,7 +144,7 @@ test('suggestion response exposes only catalogue display fields and the evaluate
     'currency','developer_name','id','matchingV2','price','project_name','property_status','unit_number'
   ].sort());
   assert.equal(result.items[0].matchingV2.disposition, 'qualified');
-  assert.equal(result.items[0].matchingV2SqlMetrics, undefined);
+  assert.deepEqual(result.items[0].matchingV2SqlMetrics, { coveragePercent: 100 });
   const requirementRead = pool.calls.find(call => call.sql?.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE'));
   assert.equal(requirementRead.sql.includes('SELECT *'), false);
   assert.equal(requirementRead.sql.startsWith('SELECT id,'), true);
