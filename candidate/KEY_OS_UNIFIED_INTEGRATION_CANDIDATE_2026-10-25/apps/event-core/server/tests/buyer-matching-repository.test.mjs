@@ -246,3 +246,18 @@ test('buyer requirement rejects fractional room counts before opening a database
     assert.equal(pool.calls.length, 0, field + ' must be validated before acquiring a connection');
   }
 });
+
+
+test('buyer requirement rejects boolean and blank-string numeric inputs before database access', async () => {
+  for (const value of [true, false, '   ']) {
+    const pool = scopedPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(
+      repository.save(principal('agent', agentId), leadId, {
+        city: 'Воронеж', budgetMin: value, requestId: 'invalid-budget-input'
+      }),
+      error => error.message === 'invalid_budgetMin'
+    );
+    assert.equal(pool.calls.length, 0, 'invalid numeric input must be rejected before acquiring a connection');
+  }
+});
