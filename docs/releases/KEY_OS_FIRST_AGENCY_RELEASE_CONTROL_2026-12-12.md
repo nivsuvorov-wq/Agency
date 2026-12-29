@@ -3070,3 +3070,35 @@ This entry supersedes the earlier sentence in the Stage 4 queue claiming that th
 - attachment-scan-recovery.mjs is bounded recovery for stale attachment scan jobs; it is not disaster recovery, database backup or service failover.
 - No separate observability, incident-management, alert-routing, on-call, provider-control-plane or operational-roster implementation was found in the current repository tree. The DR runbook remains the planning artifact and is still non-executable.
 - Disposition unchanged: this source inventory confirms the open operational gates; it does not authorize creation of resources or assignment of operational roles. Next action remains owner decisions on named accountability/on-call, independent backup/retention, RPO/RTO, and isolated recovery exercise authorization. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+### Operational-readiness evidence reconciliation — staging, health/readiness and provider gate — 2026-12-29
+
+This completes the non-invasive inventory requested by the preceding queue item. It does not authorize deployment or provider operations.
+
+#### Verified in current source and disposable CI
+
+- **Event Core liveness/readiness:** `GET /health` is liveness only. Loopback-only `GET /ready` performs a read-only query of `public.key_schema_migrations` and checks the full ordered version/filename/SHA-256 ledger against the active 001–030 source manifest. It fails closed with 503 on DB failure or ledger mismatch and never applies migrations. The staging launcher waits for it before starting Local Admin. It does not check worker/scheduler health, object storage, external providers, alerting or business availability.
+- **Staging runtime source:** `Dockerfile.staging` pins Node 22.23.4, Caddy 2.11.8 and cloudflared 2026.9.2 by digest. `staging-runtime.mjs` restricts the configuration to synthetic data, exact database name `keyos_staging` on Railway private networking, TLS enabled, matching BFF identity secrets and exact origin settings. The launcher starts Caddy, cloudflared Quick Tunnel, Event Core and Local Admin; it does not start the separate background worker or scheduler.
+- **Ingress/process controls:** Caddy binds to loopback, requires Cloudflare client identity, canonicalizes X-Forwarded-For and strips alternate client-supplied proxy headers. The staging-only process supervisor shuts down sibling processes after an unexpected exit with bounded SIGTERM/SIGKILL; it does not restart them or replace a platform supervisor.
+- **Exact CI evidence:** post-merge Source Tree workflow `52512135963` on merge commit `b323aee1b2d0891795459e6d55caa437da8920f2` passed Caddyfile validation, the pinned staging Docker build, non-root/no-development-assets checks, the cloudflared `--allowed-mail` flag check and real Caddy header-normalization integration. Local Admin staging runtime/process-supervisor tests and Event Core readiness tests are part of the unit suites and are not among the recorded baseline failure identities. The container/Caddy integration steps run on Node 22.23.4 only.
+- **Migration runner:** the active manifest and runner now validate 001–030. In the same post-merge workflow, job `162460270301` passed migration-runner unit tests and guarded `npm run test:migrations:postgres` using disposable PostgreSQL 16 `keyos_test`, separate migration/runtime roles and fresh/idempotent/checksum/unknown-history/rollback checks. Event Core PostgreSQL acceptance passed on Node 22.23.4/24/26. This proves CI behavior only, not a migrated provider database.
+
+#### Provider and operational facts that remain unverified
+
+- The 2026-12-28 read-only Railway account inspection recorded a $5 trial credit, $0 usage and zero projects. No Railway project/service/database/bucket/volume, Cloudflare tunnel, custom domain, secret set or deployment is evidenced.
+- Railway egress on TCP/UDP 7844 remains unverified. There is no Railway runtime to test from; GitHub Actions egress cannot establish Railway egress. No resource-free egress probe is available through the connected integration. Do not create a temporary service/tunnel or run a paid probe.
+- No independent monitoring, external health probe, metrics/telemetry exporter, tracing, alert-delivery path, log-retention policy or on-call routing is provisioned.
+- Worker and scheduler remain separate entrypoints without package start scripts, health endpoints or deployed supervision; the staging entrypoint does not launch them.
+- No independent backup target/account, WAL/PITR archive, encryption/key-custody process, recovery compute, off-site restore rehearsal or approved backup-retention/deletion procedure exists. Existing backups may retain pre-Stage-4 payloads.
+- RPO ≤60 minutes and RTO ≤4 hours remain proposals, not approved SLOs or demonstrated recovery capability. Named service owner, incident commander, infrastructure operator, application verifier, communications owner and on-call coverage remain unassigned.
+
+#### Minimal owner-decision list — next gate
+
+1. **Staging authorization and cost boundary:** whether to create one isolated synthetic-only Railway project/service and `keyos_staging` database, use the protected Cloudflare Quick Tunnel, and what one-time/monthly spend cap, expiry and allowed resources apply. Current account has no project; no resource is created by default.
+2. **Operational accountability:** name the service owner, incident commander, infrastructure operator, application verifier, communications owner and on-call coverage.
+3. **Recovery policy:** approve or replace RPO/RTO proposals; select an independent backup provider/account, retention period, encryption/key custody and deletion-protection procedure; authorize a synthetic restore exercise.
+4. **Monitoring/alerting:** select an external monitoring/alert-delivery route and cost/recipient boundary, or explicitly defer it for the internal pilot.
+5. **Data/legal boundary:** confirm whether staging remains synthetic-only. Any real personal data requires separate jurisdiction, DPA/subprocessor and legal review before provisioning.
+
+**No resource, provider, network probe, migration, secret, DNS, backup, restore, deployment or real-data operation was performed.** Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
