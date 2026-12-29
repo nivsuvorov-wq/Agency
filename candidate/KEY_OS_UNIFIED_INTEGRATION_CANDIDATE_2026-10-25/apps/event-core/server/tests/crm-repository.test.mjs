@@ -455,7 +455,7 @@ test('lead relation read keeps D-07 agent scope and excludes task summaries from
   const managerItem = await managerRepository.listLeadRelations(manager, leadId);
   assert.equal(managerItem.contact_id, null, 'manager lead relations must not expose the linked contact identifier');
   assert.equal(managerItem.contact_name, null);
-  assert.match(managerCalls[0].sql, /CASE WHEN \\$3='agent' THEN l\\.contact_id ELSE NULL END AS contact_id/);
+  assert.match(managerCalls[0].sql, /CASE WHEN \$3='agent' THEN l\.contact_id ELSE NULL END AS contact_id/);
   assert.equal(managerItem.contact_phone, null);
   assert.equal(managerItem.contact_email, null);
   assert.deepEqual(managerItem.tasks, []);
