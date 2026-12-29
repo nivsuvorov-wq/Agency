@@ -382,14 +382,14 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
       'replay audit function must constrain results to the exact actor, request and entity IDs');
 
     const managerActivity = await pool.query(
-      'SELECT id,event_type,entity_type,entity_id,actor_id,occurred_at,task_status FROM key_crm_lead_activity_events($1::uuid,$2::uuid,$3::integer)',
+      'SELECT id,event_type,channel,direction,outcome,task_status,occurred_at,actor_name FROM key_crm_lead_activity_events($1::uuid,$2::uuid,$3::integer)',
       [managerId, assignedLeadId, 100]
     );
-    assert.ok(managerActivity.rows.some(row => row.event_type === 'interaction.recorded' && row.entity_id === created.payload.item.interactionId));
-    assert.ok(managerActivity.rows.some(row => row.event_type === 'task.created' && row.entity_id === taskId && row.task_status === 'open'));
+    assert.ok(managerActivity.rows.some(row => row.event_type === 'interaction.recorded' && row.channel === 'phone'));
+    assert.ok(managerActivity.rows.some(row => row.event_type === 'task.created' && row.task_status === 'open'));
     assert.deepEqual(Object.keys(managerActivity.rows[0] || {}).sort(),
-      ['actor_id','entity_id','entity_type','event_type','id','occurred_at','task_status'].sort(),
-      'manager audit function must return only the fixed event projection, never JSON state');
+      ['actor_name','channel','direction','event_type','id','occurred_at','outcome','task_status'].sort(),
+      'manager audit function must return only the fixed UI projection, never internal IDs or JSON state');
     const agentActivity = await pool.query(
       'SELECT id FROM key_crm_lead_activity_events($1::uuid,$2::uuid,$3::integer)',
       [agentId, assignedLeadId, 100]
