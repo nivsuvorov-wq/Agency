@@ -631,3 +631,15 @@ This section supersedes the earlier carry-forward item above that listed raw-pat
 - No privilege escalation or data-scope bypass had been demonstrated before the fix; this was defense-in-depth route canonicalization. No allowlist or permission was broadened.
 - No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used. This is not production acceptance.
 
+
+## G261 — catalogue write-route policy-exception coverage — 2026-12-29
+
+This section supersedes the older row 12–13 wording that no focused route-level create/update tests exist. It does not claim full repository command acceptance.
+
+- **HTTP handler coverage now present:** PR #437 added tests for manager `catalog.manage` authorization before mutation-integrity verification and repository access; agent/action denial; rejected mutation-integrity verification; and unsupported query keys rejected before policy evaluation.
+- **Policy exception coverage now present:** PR #439 adds create/update cases where `authorizeAction` throws. Both return the fail-closed 503 response before mutation-integrity verification or repository access.
+- **Repository-level coverage:** current `real-estate-catalog-repository.test.mjs` asserts non-manager create/update rejection before DB access. It does not yet provide positive transaction-level create/update tests or focused stale-version/rollback assertions. The PostgreSQL acceptance harness does not currently contain direct catalogue create/update command cases.
+- **Disposition:** route authorization and fail-closed ordering are SOURCE_TESTED; repository command transaction, idempotency, audit and optimistic-version behavior remain source implementation / focused repository-test gap / NOT ACCEPTED. Do not equate mocked HTTP handler tests with successful database command acceptance.
+- PR #437 merged at `958845153484842025ca00c1959b57962b03dbe0`; PR #439 merged at `af99148cb44d8befa66b3ad9fce5ecc0b0909507`. Exact-head focused tests and guarded PostgreSQL acceptance passed on both PRs. Their broad source-tree suites retained inherited identities only (0 new / 0 cleared against baseline).
+- No schema, migration, command semantics, retention, audit payload, permission or deployment behavior changed in these test-only PRs.
+
