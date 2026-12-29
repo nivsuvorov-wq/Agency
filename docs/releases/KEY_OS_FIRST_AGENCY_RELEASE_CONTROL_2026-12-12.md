@@ -3422,3 +3422,15 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Broad unit/contract jobs remain failed on the known baseline. Structured failure identity comparison against baseline `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per runtime; **0 new / 0 cleared identities** in every pair. Structured report validation passed. Aggregate CI is not green.
 - No application runtime, schema/migration, permission, audit/retention, UI/BFF, infrastructure, deployment or product-scope change. No manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
 - Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+### PR #439 catalogue policy-exception fail-closed regression — accepted and merged — 2026-12-29
+
+- PR #439 merged by squash at `af99148cb44d8befa66b3ad9fce5ecc0b0909507`.
+- Added test-only coverage for catalogue developer create/update when `authorizeAction` throws: both routes return 503 and make zero mutation-integrity or repository calls.
+- Exact-head focused Event Core unit/contract + guarded PostgreSQL 16 + Local Admin acceptance: run `52563139081`, all steps passed. Scoped Event Core read-route contracts and lead-record URL/BFF/UI contracts: run `52563139233`, both jobs passed.
+- Source-tree run `52563139135`: all PostgreSQL 16, runtime-role/least-privilege, opaque-session and Argon2id checks passed; structured report validation passed. Broad unit/contract jobs failed on inherited identities only. Comparison with baseline `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per Node 22.23.4/24/26; **0 new / 0 cleared identities**.
+- This remains route-level mock coverage. Repository create/update positive transaction tests, stale-version/rollback acceptance and catalog command PostgreSQL cases remain gaps; do not claim catalogue command DB acceptance from these handler tests.
+- No separate push-triggered post-merge workflow was returned for the merge SHA. No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
