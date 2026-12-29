@@ -110,7 +110,12 @@ async function main() {
              session_user AS session_role_name,
              r.rolsuper AS is_superuser,
              r.rolcreatedb AS can_create_database,
-             r.rolcreaterole AS can_create_roles
+             r.rolcreaterole AS can_create_roles,
+             r.rolcanlogin AS can_login,
+             r.rolbypassrls AS can_bypass_rls,
+             r.rolreplication AS can_replicate,
+             r.rolinherit AS inherits_roles,
+             EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member=r.oid OR m.roleid=r.oid) AS has_role_membership
       FROM pg_roles AS r
       WHERE r.rolname = current_user
     `);

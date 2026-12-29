@@ -47,7 +47,12 @@ export function validateFirstAdminBootstrapDatabaseIdentity({
   expectedRoleName,
   isSuperuser,
   canCreateDatabase,
-  canCreateRoles
+  canCreateRoles,
+  canLogin,
+  canBypassRls,
+  canReplicate,
+  inheritsRoles,
+  hasRoleMembership
 } = {}) {
   if (typeof databaseName !== 'string' || databaseName !== expectedDatabaseName ||
       typeof roleName !== 'string' || roleName !== expectedRoleName ||
@@ -56,10 +61,16 @@ export function validateFirstAdminBootstrapDatabaseIdentity({
   }
   if (typeof isSuperuser !== 'boolean' ||
       typeof canCreateDatabase !== 'boolean' ||
-      typeof canCreateRoles !== 'boolean') {
+      typeof canCreateRoles !== 'boolean' ||
+      typeof canLogin !== 'boolean' ||
+      typeof canBypassRls !== 'boolean' ||
+      typeof canReplicate !== 'boolean' ||
+      typeof inheritsRoles !== 'boolean' ||
+      typeof hasRoleMembership !== 'boolean') {
     throw new Error('bootstrap_database_role_privileges_unverifiable');
   }
-  if (isSuperuser || canCreateDatabase || canCreateRoles) {
+  if (isSuperuser || canCreateDatabase || canCreateRoles || !canLogin ||
+      canBypassRls || canReplicate || inheritsRoles || hasRoleMembership) {
     throw new Error('bootstrap_database_role_too_privileged');
   }
   return true;

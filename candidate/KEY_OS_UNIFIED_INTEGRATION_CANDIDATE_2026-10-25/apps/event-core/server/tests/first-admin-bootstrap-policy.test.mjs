@@ -57,7 +57,12 @@ test('bootstrap verifies connected database identity and least-privileged role a
     expectedRoleName: 'keyos_bootstrap_owner',
     isSuperuser: false,
     canCreateDatabase: false,
-    canCreateRoles: false
+    canCreateRoles: false,
+    canLogin: true,
+    canBypassRls: false,
+    canReplicate: false,
+    inheritsRoles: false,
+    hasRoleMembership: false
   }), true);
 });
 
@@ -70,7 +75,12 @@ test('bootstrap refuses mismatched database identity, superuser and role escalat
     expectedRoleName: 'keyos_bootstrap_owner',
     isSuperuser: false,
     canCreateDatabase: false,
-    canCreateRoles: false
+    canCreateRoles: false,
+    canLogin: true,
+    canBypassRls: false,
+    canReplicate: false,
+    inheritsRoles: false,
+    hasRoleMembership: false
   };
   assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({
     ...base, databaseName: 'key_os_prod'
