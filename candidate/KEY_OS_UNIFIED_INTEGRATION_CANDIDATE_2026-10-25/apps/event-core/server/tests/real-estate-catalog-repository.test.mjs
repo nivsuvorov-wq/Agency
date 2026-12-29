@@ -223,6 +223,6 @@ test('catalogue collection read projections omit internal actor IDs for every en
     const readSql = calls.find(call => call.sql.startsWith('SELECT ') && !call.sql.includes('COUNT(*)'))?.sql;
     assert.ok(readSql, kind + ' collection read query must exist');
     assert.ok(readSql.includes('SELECT ' + projection + ' FROM '), kind + ' must preserve its approved display projection');
-    assert.doesNotMatch(readSql, /\\bcreated_by\\b|\\bupdated_by\\b/, kind + ' collection reads must not transfer internal actor IDs');
+    assert.doesNotMatch(readSql, /\bcreated_by\b|\bupdated_by\b/, kind + ' collection reads must not transfer internal actor IDs');
   }
 });
