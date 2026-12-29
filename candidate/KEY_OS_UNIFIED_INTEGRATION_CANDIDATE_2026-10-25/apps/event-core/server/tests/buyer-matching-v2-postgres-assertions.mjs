@@ -14,6 +14,8 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query(await sql('../sql/024_buyer_matching.sql'));
 
   const actorId = randomUUID();
+  const agentActorId = randomUUID();
+  const replacementAgentId = randomUUID();
   const contactId = (await client.query(
     `INSERT INTO key_contacts(name,phone,email)
      VALUES('Buyer Matching Migration','+7 999 111-22-33',$1) RETURNING id`,
@@ -24,6 +26,11 @@ export async function assertBuyerMatchingV2Migration(client) {
     `INSERT INTO key_users(id,email,display_name,role)
      VALUES($1,$2,'Buyer Matching Actor','manager')`,
     [actorId, `buyer-matching-actor-${randomUUID()}@example.test`]
+  );
+  await client.query(
+    `INSERT INTO key_users(id,email,display_name,role)
+     VALUES($1,$2,'Buyer Matching Agent','agent'),($3,$4,'Replacement Buyer Matching Agent','agent')`,
+    [agentActorId, `buyer-matching-agent-${randomUUID()}@example.test`, replacementAgentId, `buyer-matching-replacement-${randomUUID()}@example.test`]
   );
   await client.query(
     `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type)
@@ -141,6 +148,19 @@ export async function assertBuyerMatchingV2Migration(client) {
     repository.save(principal,leadId,{...savePayload,city:'Липецк'}),
     error=>error?.status===409&&error?.code==='KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT'
   );
+
+  // A replay must not disclose a stored response after the lead is reassigned away from the actor.
+  await client.query('UPDATE key_leads SET responsible_user_id=$2 WHERE lead_id=$1',[leadId,agentActorId]);
+  const agentPrincipal={active:true,role:'agent',userId:agentActorId};
+  const agentSavePayload={city:'Воронеж',requestId:randomUUID()};
+  const agentSaved=await repository.save(agentPrincipal,leadId,agentSavePayload);
+  const agentReplay=await repository.save(agentPrincipal,leadId,agentSavePayload);
+  assert.equal(JSON.stringify(agentReplay),JSON.stringify(agentSaved),'assigned agent must replay the original response');
+  await client.query('UPDATE key_leads SET responsible_user_id=$2 WHERE lead_id=$1',[leadId,replacementAgentId]);
+  assert.equal(await repository.save(agentPrincipal,leadId,agentSavePayload),null,
+    'replay must be hidden after the lead is reassigned away from the original actor');
+  await client.query('UPDATE key_leads SET responsible_user_id=NULL WHERE lead_id=$1',[leadId]);
+
   const result = await repository.suggest(principal, leadId, { limit: 10 });
   assert.ok(result.items.every(item => item.property_status === 'available'));
   assert.ok(result.items.every(item => item.availability_source_kind === 'developer'));
@@ -199,6 +219,10 @@ export async function assertBuyerMatchingV2Migration(client) {
       paymentMethods: 'required'
     }), actorId]
   )).rows[0].id;
+  await assert.rejects(
+    repository.save(principal,secondLeadId,savePayload),
+    error=>error?.status===409&&error?.code==='KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT'
+  );
   const mixed = await repository.suggest(principal, secondLeadId, { limit: 10 });
   assert.equal(mixed.items.length, fixture.length);
   for (const item of mixed.items) {
