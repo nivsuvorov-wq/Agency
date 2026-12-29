@@ -183,3 +183,26 @@ This section supersedes conflicting 2026-11-01 and 2026-12-13 source-state state
 5. **Hosting:** Railway remains a preferred candidate only for a future synthetic-data staging environment. No Railway project/resource, service, database, bucket, secrets, production topology or real-data processing is approved or evidenced.
 
 **Current decision remains unchanged:** do not deploy either current entrypoint as a production service. This addendum is a source-state correction, not a deployment authorization or acceptance result. Product remains `PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## Current-main staging, health/readiness and provider reconciliation — 2026-12-29
+
+This addendum supersedes the 2026-12-24 statement that a distinct Event Core readiness contract is not present. It updates source/CI evidence only; it does not authorize or evidence a Railway deployment.
+
+### What is implemented and verified without creating provider resources
+
+- **Event Core liveness:** `GET /health` returns `200 {ok:true}`; it is a liveness response only and does not check PostgreSQL or other dependencies.
+- **Event Core readiness:** `GET /ready` is restricted to loopback peers. It returns 200 only when the runtime can read `public.key_schema_migrations` and the complete ordered ledger exactly matches the current source manifest (version, filename and SHA-256). Missing, partial, reordered or checksum-drifted history, an unavailable database or an absent handler returns 503 without database details. It is read-only and never applies migrations. The staging launcher waits for this check before starting Local Admin.
+- **Scope limitation:** `/ready` verifies schema/migration readiness, not worker/scheduler health, file storage, external providers, metrics, alert delivery or end-to-end business availability. It is loopback-only and is not exposed as a public provider health probe through Caddy.
+- **Protected staging source:** `Dockerfile.staging` pins Node 22.23.4, Caddy 2.11.8 and cloudflared 2026.9.2 images by digest. The image is built non-root and excludes development/test assets. `staging-runtime.mjs` requires synthetic-only classification, a private `.railway.internal` database named exactly `keyos_staging`, TLS not disabled, matching 32-byte BFF identity secrets and exact public-origin configuration.
+- **Ingress and process controls:** the entrypoint starts Caddy, cloudflared Quick Tunnel, Event Core and Local Admin; waits for Event Core `/ready`; and waits for the Local Admin auth proxy. Caddy binds loopback, rejects requests without Cloudflare client identity, replaces X-Forwarded-For with the Cloudflare-derived value and strips alternate client-supplied proxy headers. The staging process supervisor shuts down sibling processes after an unexpected child exit; it does not provide automatic restart or a production service supervisor. The staging entrypoint does not start the separate background worker or scheduler.
+- **CI evidence:** post-merge Source Tree workflow `52512135963` on merge commit `b323aee1b2d0891795459e6d55caa437da8920f2` passed the Caddyfile validation, pinned staging Docker build, non-root/development-asset check, cloudflared `--allowed-mail` flag check and real Caddy header-normalization integration test. The Local Admin unit suite also includes staging runtime, ingress and process-supervisor tests; none is in the recorded baseline failure identities. Docker/Caddy integration steps run on Node 22.23.4 only. This is CI evidence, not a deployed staging exercise.
+
+### What remains unverified / owner-gated
+
+- **No provider resources:** the 2026-12-28 read-only Railway account inspection recorded a $5 trial credit, $0 usage and zero projects. No Railway project, service, PostgreSQL instance, bucket, volume, custom domain, secret set or deployment is evidenced.
+- **Egress:** TCP/UDP 7844 remains unverified from Railway. No Railway runtime exists from which to test it; a GitHub Actions runner is a different network and cannot establish Railway egress. No no-resource egress-probe path is available through the connected integration. Do not create a temporary service/tunnel or run a paid probe to resolve this.
+- **External monitoring:** no independent health probe, metrics/telemetry exporter, tracing pipeline, alert-delivery path, log-retention policy or on-call routing is provisioned.
+- **Worker/scheduler operations:** they remain separate entrypoints without package start scripts, a deployed supervisor, readiness endpoints or alerting. They are not launched by the staging entrypoint.
+- **Recovery:** no independent backup target/account, WAL/PITR archive, encryption/key-custody process, recovery compute, off-site restore rehearsal or approved RPO/RTO exists. The logical dump/restore acceptance remains inside one disposable PostgreSQL 16 instance.
+- **Authorization:** no provider resource, egress probe, migration, database, secret, tunnel, DNS record, deployment or real-data operation is authorized by this addendum. Railway remains a candidate for synthetic-data staging only. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
