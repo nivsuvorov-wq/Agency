@@ -107,7 +107,7 @@ test('agent property attachments require a property linked to the agent current 
  const assigned=fixture('agent',userId,propertyId,'deal');
  const visible=await assigned.repository.list({userId,role:'agent',active:true},{parentType:'property',parentId:propertyId});
  assert.equal(visible.length,1);
- const scopeSql=assigned.calls.find(call=>call.sql.includes('FROM key_properties p WHERE p.id=$1::uuid')).sql;
+ const scopeSql=assigned.calls.find(call=>call.sql.includes('FROM key_properties p')&&call.sql.includes('WHERE p.id=$1::uuid')).sql;
  assert.match(scopeSql,/FROM key_deals d JOIN key_leads l/);
  assert.match(scopeSql,/l\.responsible_user_id=\$2::uuid/);
  assert.match(scopeSql,/key_calendar_event_properties/);
@@ -128,7 +128,7 @@ test('agent property attachments are visible for an explicitly assigned showing'
  const f=fixture('agent',userId,propertyId,'showing');
  const visible=await f.repository.list({userId,role:'agent',active:true},{parentType:'property',parentId:propertyId});
  assert.equal(visible.length,1);
- const scopeSql=f.calls.find(call=>call.sql.includes('FROM key_properties p WHERE p.id=$1::uuid')).sql;
+ const scopeSql=f.calls.find(call=>call.sql.includes('FROM key_properties p')&&call.sql.includes('WHERE p.id=$1::uuid')).sql;
  assert.match(scopeSql,/e\.event_purpose='showing'/);
  assert.match(scopeSql,/e\.status IN \('scheduled','completed'\)/);
  assert.match(scopeSql,/e\.responsible_agent_id=\$2::uuid/);
@@ -139,7 +139,7 @@ test('manager property attachment access remains agency-wide and agent property 
  const manager=fixture('manager');
  const visible=await manager.repository.list({userId,role:'manager',active:true},{parentType:'property',parentId:propertyId});
  assert.equal(visible.length,1);
- const managerSql=manager.calls.find(call=>call.sql.includes('FROM key_properties p WHERE p.id=$1::uuid')).sql;
+ const managerSql=manager.calls.find(call=>call.sql.includes('FROM key_properties p')&&call.sql.includes('WHERE p.id=$1::uuid')).sql;
  assert.doesNotMatch(managerSql,/key_deals|key_calendar_event_properties/);
  const agent=fixture('agent');
  await assert.rejects(
