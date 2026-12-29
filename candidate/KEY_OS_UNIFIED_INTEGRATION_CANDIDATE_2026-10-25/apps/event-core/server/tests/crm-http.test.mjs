@@ -128,7 +128,12 @@ test('manager workload requires both manager actions before returning aggregate 
   });
   const response = await manager.handler({ method: 'GET', url: '/api/crm/workload' });
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body, { item: summary });
+  assert.deepEqual(response.body, { item: {
+    totalLeads: 12, unassignedLeads: 2, inactiveOwnerLeads: 1,
+    openTasksForInactiveOwners: 3,
+    agents: [{ id: agentId, displayName: 'Agent One', total: 4, active: 3, qualified: 2, closed: 1,
+      openTasks: 5, overdueTasks: 2, dueTodayTasks: 3 }]
+  } });
   assert.deepEqual(sequence, [
     ['action', 'lead.read.agency'],
     ['action', 'lead.assign'],
