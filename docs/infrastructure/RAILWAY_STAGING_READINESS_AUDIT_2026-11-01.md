@@ -200,7 +200,7 @@ This addendum supersedes the 2026-12-24 statement that a distinct Event Core rea
 
 ### What remains unverified / owner-gated
 
-- **No provider resources:** the 2026-12-28 read-only Railway account inspection recorded a $5 trial credit, $0 usage and zero projects. No Railway project, service, PostgreSQL instance, bucket, volume, custom domain, secret set or deployment is evidenced.
+- **Provider state (corrected 2026-12-29):** the 2026-12-28 inspection was a historical snapshot showing $0 usage and zero projects. An empty KEY OS Staging project shell was subsequently created by mistake on 2026-12-29. It has no service, PostgreSQL instance, bucket, volume, custom domain, secret set or deployment. Owner has explicitly set spend authorization to $0 and prohibited Railway provisioning/runtime.
 - **Egress:** TCP/UDP 7844 remains unverified from Railway. No Railway runtime exists from which to test it; a GitHub Actions runner is a different network and cannot establish Railway egress. No no-resource egress-probe path is available through the connected integration. Do not create a temporary service/tunnel or run a paid probe to resolve this.
 - **External monitoring:** no independent health probe, metrics/telemetry exporter, tracing pipeline, alert-delivery path, log-retention policy or on-call routing is provisioned.
 - **Worker/scheduler operations:** they remain separate entrypoints without package start scripts, a deployed supervisor, readiness endpoints or alerting. They are not launched by the staging entrypoint.
@@ -210,13 +210,13 @@ This addendum supersedes the 2026-12-24 statement that a distinct Event Core rea
 
 ## Railway connected and staging project shell created — 2026-12-29
 
-- Owner confirmed a $5 monthly spend ceiling. Railway MCP authentication is active for `nivsuvorov-wq`.
+- **Superseded:** owner does not authorize any spend; project budget is $0. The earlier “5” was not a $5 monthly ceiling. Railway must not be used for provisioning/runtime. Railway MCP authentication is irrelevant to project authorization.
 - Created **KEY OS Staging** project in the personal workspace, environment `staging`.
   - Project ID: `2ce8e456-aad2-4004-a962-725322ed2e6e`
   - Environment ID: `01b640cd-3d63-4ad3-a8b2-0ddd0f03e60e`
 - Environment inventory is empty: no services, databases, volumes, buckets or shared variables. No source, secrets or deployments exist.
-- Billing read: trial plan, $5 credit balance, $0 current/projected bill; usage hard/soft limits are both unset (`null`). Current-period project usage is $0. Trial credit is not a hard spending cap; the connected Railway controls expose no way to enforce the owner's $5/month ceiling.
-- **Provisioning gate remains closed:** do not create Postgres or application services until a hard platform limit or separately accepted enforceable cost-control mechanism is available. Do not treat the $5 trial credit as a cap on liability.
+- Historical billing snapshot: trial plan, $5 trial credit, $0 current/projected bill; usage hard/soft limits were unset (`null`). These credits are not a spending authorization or hard cap. Owner's later explicit decision sets authorized spend to $0.
+- **Provisioning gate is closed:** do not create Postgres/application services, tunnels, paid probes or any provider resources. No cost-control workaround or trial-credit interpretation authorizes spend.
 - No egress probe, deployment, migration, database or real-data operation was performed.
 
 
