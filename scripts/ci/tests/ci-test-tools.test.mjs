@@ -283,3 +283,15 @@ test('workflow run summary rejects malformed input', () => {
   assert.throws(() => summarizeWorkflowRun(null), /must be an object/);
   assert.throws(() => summarizeWorkflowRun({ jobs: {} }), /jobs must be an array/);
 });
+
+
+test('workflow run summary separates neutral terminal jobs from unfinished jobs', () => {
+  const result = summarizeWorkflowRun({
+    jobs: [
+      { name: 'neutral', status: 'completed', conclusion: 'neutral', steps: [] },
+      { name: 'still running', status: 'in_progress', conclusion: 'failure', steps: [{ name: 'test step', conclusion: 'failure' }] }
+    ]
+  });
+  assert.deepEqual(result.counts, { total: 2, successful: 0, skipped: 0, neutral: 1, failed: 0, unfinished: 1 });
+  assert.equal(result.failedJobs.length, 0);
+});
