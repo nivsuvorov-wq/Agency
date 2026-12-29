@@ -79,6 +79,11 @@ function normalizeShortlist(input){
 export function createBuyerMatchingRepository(pool){
  if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('transaction_capable_pool_required');
  async function lockLead(client,principal,leadId){
+  // The trusted HTTP principal may have been resolved before offboarding began.
+  // Lock the active employee row first and retain it until this transaction ends.
+  const actor=await client.query(
+   'SELECT id,role,active FROM key_users WHERE id=$1::uuid FOR SHARE',[principal.userId]);
+  if(!actor.rowCount||actor.rows[0].active!==true||actor.rows[0].role!==principal.role)throw denied();
   const result=await client.query(
    `SELECT l.lead_id FROM key_leads l
     WHERE l.lead_id=$1::uuid
