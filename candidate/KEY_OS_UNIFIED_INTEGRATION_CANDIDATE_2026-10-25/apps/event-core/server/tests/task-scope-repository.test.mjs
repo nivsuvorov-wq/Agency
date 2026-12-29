@@ -12,11 +12,13 @@ test('owner-approved task read predicate is executor OR current lead owner', asy
   const before = { createdAt: '2026-10-20T10:00:00.000Z', id: taskId };
   const rows = await repo.listAssignedTasks(principal, { limit: 20, before });
   assert.equal(rows[0].id, taskId);
+  const projection = captured.sql.split('FROM key_tasks AS t')[0];
   assert.equal(TASK_VISIBILITY_POLICY, 'task_assignee_or_lead_owner');
   assert.match(captured.sql, /JOIN key_leads AS l ON l\.lead_id = t\.lead_id/);
   assert.match(captured.sql, /\(t\.assigned_to = \$1::uuid OR l\.responsible_user_id = \$1::uuid\)/);
   assert.match(captured.sql, /ORDER BY t\.created_at DESC, t\.id DESC/);
-  assert.doesNotMatch(captured.sql, /t\.(?:title|description)/, 'free-text task fields must not be returned by task list reads');
+  assert.doesNotMatch(projection, /t\.(?:title|description|contact_id|lead_id|interaction_id|assigned_to|created_by|updated_at)/, 'task list projection must expose only UI fields plus the pagination timestamp');
+  assert.match(captured.sql, /SELECT t\.id, 'follow_up'::text AS task_type,\s*t\.due_at, t\.priority, t\.status, t\.created_at/);
   assert.match(captured.sql, /'follow_up'::text AS task_type/);
   assert.match(captured.sql, /\(t\.created_at, t\.id\) < \(\$3::timestamptz, \$4::uuid\)/);
   assert.deepEqual(captured.values, [agentId, 20, before.createdAt, taskId]);
@@ -26,9 +28,11 @@ test('single task read applies the same OR visibility rule', async () => {
   let captured;
   const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId }] }; } });
   const row = await repo.getAssignedTask(principal, taskId);
+  const projection = captured.sql.split('FROM key_tasks AS t')[0];
   assert.equal(row.id, taskId);
   assert.match(captured.sql, /\(t\.assigned_to = \$2::uuid OR l\.responsible_user_id = \$2::uuid\)/);
-  assert.doesNotMatch(captured.sql, /t\.(?:title|description)/, 'free-text task fields must not be returned by task detail reads');
+  assert.doesNotMatch(projection, /t\.(?:title|description|contact_id|lead_id|interaction_id|assigned_to|created_by|created_at|updated_at)/, 'task detail projection must expose only UI-consumed fields');
+  assert.match(captured.sql, /SELECT t\.id, 'follow_up'::text AS task_type,\s*t\.due_at, t\.priority, t\.status/);
   assert.match(captured.sql, /'follow_up'::text AS task_type/);
   assert.deepEqual(captured.values, [taskId, agentId]);
 });
