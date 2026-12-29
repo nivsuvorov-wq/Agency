@@ -45,11 +45,11 @@ export function createLeadDetailsCommandRepository(pool) {
         if (!actor.rowCount) throw denied();
 
         const prior = await client.query(
-          'SELECT entity_id, after_state FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type=\'lead\' AND event_type=\'lead.details_updated\' AND request_id=$2 ORDER BY occurred_at DESC LIMIT 1',
+          'SELECT entity_id, after_state->>\'payloadHash\' AS payload_hash FROM key_audit_event_runtime_projection WHERE actor_id=$1::uuid AND entity_type=\'lead\' AND event_type=\'lead.details_updated\' AND request_id=$2 ORDER BY occurred_at DESC LIMIT 1',
           [principal.userId, requestId]
         );
         if (prior.rowCount) {
-          if (prior.rows[0].entity_id !== leadId || prior.rows[0].after_state?.payloadHash !== payloadHash) throw conflict('lead_details_idempotency_conflict');
+          if (prior.rows[0].entity_id !== leadId || prior.rows[0].payload_hash !== payloadHash) throw conflict('lead_details_idempotency_conflict');
           const current = await client.query(
             'SELECT l.lead_id, l.contact_id, l.source, l.channel, l.property, l.interest_type, l.interest, l.next_action, l.assignment_version, l.updated_at FROM key_leads AS l WHERE l.lead_id=$1::uuid',
             [leadId]

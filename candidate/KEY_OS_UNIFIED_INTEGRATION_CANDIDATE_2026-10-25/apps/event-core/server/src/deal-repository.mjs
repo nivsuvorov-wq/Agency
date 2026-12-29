@@ -84,7 +84,7 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
           `SELECT d.id, d.lead_id, d.contact_id, d.booking_agent_id, d.booked_at,
                   d.project_ref, d.property_ref,
                   (SELECT count(*)::int
-                   FROM key_audit_events a
+                   FROM key_audit_event_runtime_projection a
                    WHERE a.actor_id=d.created_by
                      AND a.request_id=d.idempotency_key
                      AND a.event_type='deal.booked'

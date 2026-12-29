@@ -48,7 +48,7 @@ const SELECT = {
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
   key_tasks: ['id','contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority','status','assignment_version','created_at','updated_at'],
   key_interactions: ['id','contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
-  key_audit_events: ['id','actor_id','actor_type','event_type','entity_type','entity_id','after_state','request_id','occurred_at'],
+  key_audit_events: ['id','actor_id','actor_type','event_type','entity_type','entity_id','request_id','occurred_at'],
   key_contacts: ['id','name','merged_into_contact_id','active_merge_event_id'],
   key_contact_points: ['id','contact_id','kind','display_value','normalized_value','is_primary','created_at'],
   key_contact_identity_review_cases: ['id','lead_id','provisional_contact_id','status','match_summary','created_at'],
@@ -57,7 +57,6 @@ const SELECT = {
   key_developers: ['id','name','legal_name','website','phone','email','description','status','created_by','updated_by','created_at','updated_at','version'],
   key_projects: ['id','developer_id','name','city','address','description','website','status','created_by','updated_by','created_at','updated_at','version'],
   key_properties: ['id','project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','created_by','updated_by','created_at','updated_at','version'],
-  key_catalog_commands: ['actor_id','request_id','command_type','payload_hash','entity_id','response_snapshot','completed_at'],
   key_buyer_requirements: ['id','lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','created_by','updated_by','created_at','updated_at','property_type_explicit','criterion_importance'],
   key_buyer_shortlist_items: ['id','requirement_id','property_id','status','position','note','created_by','updated_by','created_at','updated_at'],
   key_schema_migrations: ['version','filename','checksum_sha256']
@@ -86,7 +85,6 @@ const INSERT = {
   key_projects: ['developer_id','name','city','address','description','website','status','created_by','updated_by'],
   key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','created_by','updated_by'],
   key_property_history: ['property_id','actor_id','event_type','before_state','after_state'],
-  key_catalog_commands: ['actor_id','request_id','command_type','payload_hash'],
   key_buyer_requirements: ['lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','created_by','updated_by'],
   key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by']
 };
@@ -104,7 +102,6 @@ const UPDATE = {
   key_developers: ['name','legal_name','website','phone','email','description','status','updated_by','updated_at','version'],
   key_projects: ['developer_id','name','city','address','description','website','status','updated_by','updated_at','version'],
   key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','updated_by','updated_at','version'],
-  key_catalog_commands: ['entity_id','response_snapshot','completed_at'],
   key_buyer_requirements: ['property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','updated_by','updated_at'],
   key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at']
 };
@@ -128,7 +125,10 @@ async function grantRuntime(client) {
   await grantMap(client, INSERT, 'INSERT');
   await grantMap(client, UPDATE, 'UPDATE');
   await client.query('GRANT DELETE ON TABLE public.key_login_rate_limit_buckets TO ' + ident(runtimeRole));
-  await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values TO ' + ident(runtimeRole));
+  await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values, public.key_audit_event_runtime_projection TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_prune() TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_begin(uuid,text,text,text) TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) TO ' + ident(runtimeRole));
   await client.query('GRANT USAGE ON SEQUENCE public.key_audit_events_id_seq TO ' + ident(runtimeRole));
 }
 
@@ -155,9 +155,9 @@ async function assertAcl(client) {
   const views = await client.query(
     'SELECT c.relname,c.relowner::regrole::text owner,c.reloptions FROM pg_class c ' +
     'JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=\'public\' ' +
-    'AND c.relname IN (\'key_contact_identity_roots\',\'key_contact_identity_point_values\') ORDER BY c.relname'
+    'AND c.relname IN (\'key_contact_identity_roots\',\'key_contact_identity_point_values\',\'key_audit_event_runtime_projection\') ORDER BY c.relname'
   );
-  if (views.rowCount !== 2 || views.rows.some(v => v.owner !== migrationRole ||
+  if (views.rowCount !== 3 || views.rows.some(v => v.owner !== migrationRole ||
       (v.reloptions || []).some(x => x === 'security_invoker=true'))) {
     throw new Error('Identity view ownership/security mismatch: ' + JSON.stringify(views.rows));
   }
@@ -207,22 +207,44 @@ async function assertAcl(client) {
       if (bad.length) throw new Error(kind + ' ACL mismatch on ' + table + ': ' + JSON.stringify(bad));
     }
   }
+  const sensitiveAcl = await client.query(
+    'SELECT has_column_privilege(current_user,\'public.key_audit_events\',\'before_state\',\'SELECT\') audit_before,' +
+    'has_column_privilege(current_user,\'public.key_audit_events\',\'after_state\',\'SELECT\') audit_after,' +
+    'has_table_privilege(current_user,\'public.key_property_history\',\'SELECT\') history_table_select,' +
+    'EXISTS(SELECT 1 FROM information_schema.columns c WHERE c.table_schema=\'public\' AND c.table_name=\'key_catalog_commands\' AND ' +
+    '(has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'SELECT\') OR ' +
+    'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'INSERT\') OR ' +
+    'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'UPDATE\'))) command_direct_access'
+  );
+  const sensitive = sensitiveAcl.rows[0];
+  if (sensitive.audit_before || sensitive.audit_after || sensitive.history_table_select || sensitive.command_direct_access) {
+    throw new Error('Sensitive payload/direct command ACL must remain unavailable: ' + JSON.stringify(sensitive));
+  }
+
 
   const directExec = await client.query(
     'SELECT p.oid::regprocedure::text routine FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
     'CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault(\'f\',p.proowner))) acl ' +
     'WHERE n.nspname=\'public\' AND acl.grantee=(current_user::regrole)::oid AND acl.privilege_type=\'EXECUTE\''
   );
-  if (directExec.rowCount) throw new Error('Unexpected direct function EXECUTE: ' + JSON.stringify(directExec.rows));
+  const expectedDirectExec = new Set([
+    'key_catalog_command_prune()',
+    'key_catalog_command_begin(uuid,text,text,text)',
+    'key_catalog_command_complete(uuid,text,uuid,jsonb)'
+  ]);
+  if (directExec.rowCount !== expectedDirectExec.size ||
+      directExec.rows.some(row => !expectedDirectExec.has(row.routine))) {
+    throw new Error('Unexpected direct function EXECUTE: ' + JSON.stringify(directExec.rows));
+  }
   const definer = await client.query(
-    'SELECT p.oid::regprocedure::text routine,p.proowner::regrole::text owner,p.proconfig ' +
+    'SELECT p.proname,p.proowner::regrole::text owner,p.proconfig ' +
     'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
-    'WHERE n.nspname=\'public\' AND p.prosecdef=true'
+    'WHERE n.nspname=\'public\' AND p.prosecdef=true ORDER BY p.proname'
   );
-  const expectedDefiner = definer.rows.length === 1 ? definer.rows[0] : null;
-  if (!expectedDefiner || expectedDefiner.routine !== 'key_user_credentials_audit()' ||
-      expectedDefiner.owner !== migrationRole ||
-      !(expectedDefiner.proconfig || []).includes('search_path=pg_catalog, pg_temp')) {
+  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete']);
+  if (definer.rowCount !== expectedDefiners.size ||
+      definer.rows.some(row => !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
+        !(row.proconfig || []).includes(row.proname === 'key_user_credentials_audit' ? 'search_path=pg_catalog, pg_temp' : 'search_path=pg_catalog, public, pg_temp'))) {
     throw new Error('Unexpected SECURITY DEFINER routine boundary: ' + JSON.stringify(definer.rows));
   }
   const definerTrigger = await client.query(
@@ -349,6 +371,13 @@ async function main() {
     await grantRuntime(guard);
     const acl=await assertAcl(runtime);
     console.log('PASS: exact per-column ACL, ownership, view, sequence and routine checks: '+JSON.stringify({relations:acl.baseTablesChecked,views:acl.views,sequences:acl.sequences}));
+    await expectDenied(runtime,'runtime cannot read raw audit before_state','SELECT before_state FROM public.key_audit_events LIMIT 0');
+    await expectDenied(runtime,'runtime cannot read raw audit after_state','SELECT after_state FROM public.key_audit_events LIMIT 0');
+    await expectDenied(runtime,'runtime cannot read property history JSON','SELECT before_state FROM public.key_property_history LIMIT 0');
+    await expectDenied(runtime,'runtime cannot read replay snapshots directly','SELECT response_snapshot FROM public.key_catalog_commands LIMIT 0');
+    await expectDenied(runtime,'runtime cannot insert catalogue command directly',"INSERT INTO public.key_catalog_commands(actor_id,request_id,command_type,payload_hash) VALUES(gen_random_uuid(),'acl-probe','developer.create',repeat('a',64))");
+    await expectDenied(runtime,'runtime cannot update catalogue command directly',"UPDATE public.key_catalog_commands SET response_snapshot=NULL WHERE false");
+    await runtime.query('SELECT id,after_state,changed_fields_label FROM public.key_audit_event_runtime_projection LIMIT 0');
 
     console.log('RUN: runtime cannot assume bootstrap-only role');
     await expectDenied(runtime, 'runtime cannot assume bootstrap-only role', 'SET ROLE keyos_bootstrap_owner');
@@ -410,7 +439,7 @@ async function main() {
       postgresVersion:16,migrationRole,runtimeRole,migrations:version,readinessLedgerRows:ledger.rowCount,
       positiveSuites:['first-admin bootstrap audit','auth sessions','employee credentials','temporary-password first login','login rate limiting',
         'catalogue CRUD','Buyer Matching','contact identity review/merge/unmerge','Node HTTP CRM lifecycle/assignment/handoff'],
-      negativePrivilegeProbes:16,bootstrapRole,privilegeModel:'column-level SELECT/INSERT/UPDATE; actor_type is SELECT-only for runtime; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
+      negativePrivilegeProbes:22,bootstrapRole,privilegeModel:'column-level SELECT/INSERT/UPDATE; actor_type is SELECT-only for runtime; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
   } finally {
     await runtimePool.end().catch(()=>{}); await bootstrapPool.end().catch(()=>{}); await ownerPool.end().catch(()=>{});
     await runtime.end().catch(()=>{}); await migrator.end().catch(()=>{}); await guard.end().catch(()=>{});

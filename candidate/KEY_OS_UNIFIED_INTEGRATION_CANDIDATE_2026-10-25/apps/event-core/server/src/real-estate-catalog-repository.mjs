@@ -106,31 +106,40 @@ function expectedVersionOf(input){
   return input.expectedVersion;
 }
 async function beginCommand(client,actorId,requestId,commandType,hash){
-  const inserted=await client.query(
-    'INSERT INTO key_catalog_commands(actor_id,request_id,command_type,payload_hash) VALUES($1::uuid,$2,$3,$4) ON CONFLICT(actor_id,request_id) DO NOTHING RETURNING actor_id',
+  const result=await client.query(
+    'SELECT outcome,response_snapshot FROM key_catalog_command_begin($1::uuid,$2::text,$3::text,$4::text)',
     [actorId,requestId,commandType,hash]
   );
-  if(inserted.rowCount)return {replay:false};
-  const existing=await client.query(
-    'SELECT command_type,payload_hash,entity_id,response_snapshot,completed_at FROM key_catalog_commands WHERE actor_id=$1::uuid AND request_id=$2 FOR UPDATE',
-    [actorId,requestId]
-  );
-  const row=existing.rows[0];
-  if(!row||row.command_type!==commandType||row.payload_hash!==hash)throw conflict('catalog_idempotency_key_reused');
-  if(!row.completed_at||!row.response_snapshot)throw conflict('catalog_command_incomplete');
-  return {replay:true,snapshot:row.response_snapshot};
+  const row=result.rows[0];
+  if(!row)throw conflict('catalog_command_begin_failed');
+  if(row.outcome==='started')return {replay:false};
+  if(row.outcome==='replay')return {replay:true,snapshot:row.response_snapshot};
+  if(row.outcome==='conflict')throw conflict('catalog_idempotency_key_reused');
+  if(row.outcome==='incomplete')throw conflict('catalog_command_incomplete');
+  if(row.outcome==='expired')throw conflict('catalog_idempotency_window_expired');
+  throw conflict('catalog_command_begin_failed');
 }
 async function completeCommand(client,actorId,requestId,entityId,snapshot){
   const result=await client.query(
-    'UPDATE key_catalog_commands SET entity_id=$3::uuid,response_snapshot=$4::jsonb,completed_at=now() WHERE actor_id=$1::uuid AND request_id=$2 AND completed_at IS NULL',
+    'SELECT key_catalog_command_complete($1::uuid,$2::text,$3::uuid,$4::jsonb) AS completed',
     [actorId,requestId,entityId,JSON.stringify(snapshot)]
   );
-  if(result.rowCount!==1)throw conflict('catalog_command_completion_conflict');
+  if(result.rows[0]?.completed!==true)throw conflict('catalog_command_completion_conflict');
+}
+function propertyHistoryState(row){
+  const fields=['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version'];
+  return Object.fromEntries(fields.filter(key=>row?.[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]));
+}
+function catalogAuditState(entityType,row){
+  const fields=entityType==='property'
+    ? ['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version']
+    : ['status','version'];
+  return Object.fromEntries(fields.filter(key=>row?.[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]));
 }
 async function appendAudit(client,principal,eventType,entityType,entityId,beforeState,afterState,requestId){
   await client.query(
     'INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,$2,$3,$4::uuid,$5::jsonb,$6::jsonb,$7,now())',
-    [principal.userId,eventType,entityType,entityId,JSON.stringify(beforeState||{}),JSON.stringify(afterState||{}),requestId]
+    [principal.userId,eventType,entityType,entityId,JSON.stringify(catalogAuditState(entityType,beforeState||{})),JSON.stringify(catalogAuditState(entityType,afterState||{})),requestId]
   );
 }
 
@@ -253,10 +262,10 @@ export function createRealEstateCatalogRepository(pool){
         if(kind==='properties'){
           await client.query(
             "INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,'created','{}'::jsonb,$3::jsonb)",
-            [item.id,principal.userId,JSON.stringify(item)]
+            [item.id,principal.userId,JSON.stringify(propertyHistoryState(item))]
           );
         }
-        await appendAudit(client,principal,SINGULAR[kind]+'.created',SINGULAR[kind],item.id,{}, {fields:columns.filter(c=>!['created_by','updated_by'].includes(c))},requestId);
+        await appendAudit(client,principal,SINGULAR[kind]+'.created',SINGULAR[kind],item.id,{},item,requestId);
         await completeCommand(client,principal.userId,requestId,item.id,item);
         await client.query('COMMIT');
         return item;
@@ -313,12 +322,11 @@ export function createRealEstateCatalogRepository(pool){
           const events=[];
           if(changed(before.price,after.price))events.push('price_changed');
           if(changed(before.external_availability,after.external_availability))events.push('availability_changed');
-          if(['source_kind','source_label','source_note','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
-          if(!events.length)events.push('details_changed');
+          if(['source_kind','source_label','availability_checked_at','price_checked_at'].some(key=>changed(before[key],after[key])))events.push('source_changed');
           for(const eventType of events){
             await client.query(
               'INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
-              [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]
+              [id,principal.userId,eventType,JSON.stringify(propertyHistoryState(before)),JSON.stringify(propertyHistoryState(after))]
             );
           }
         }

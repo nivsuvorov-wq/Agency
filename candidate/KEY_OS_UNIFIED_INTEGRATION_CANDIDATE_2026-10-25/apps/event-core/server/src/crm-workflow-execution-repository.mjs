@@ -170,7 +170,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       // Read the canonical audit row; never trust a caller-provided event snapshot.
       const source = await db.query(
         `SELECT id, actor_id, event_type, entity_type, entity_id, after_state, occurred_at
-         FROM key_audit_events WHERE id=$1::bigint FOR SHARE`,
+         FROM key_audit_event_runtime_projection WHERE id=$1::bigint`,
         [requested.sourceEventId]
       );
       if (!source.rowCount) throw invalid('workflow_trigger_source_event_not_found');

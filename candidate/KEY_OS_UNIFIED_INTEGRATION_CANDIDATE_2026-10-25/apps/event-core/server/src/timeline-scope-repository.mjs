@@ -83,7 +83,7 @@ export function createTimelineScopeRepository(pool) {
              END AS title,
              NULL::text AS channel,
              NULL::text AS direction,
-             CASE WHEN a.event_type='lead.details_updated' THEN a.after_state->>'changedFieldsLabel' ELSE NULL::text END AS outcome,
+             CASE WHEN a.event_type='lead.details_updated' THEN a.changed_fields_label ELSE NULL::text END AS outcome,
              NULL::text AS notes,
              COALESCE(a.after_state->>'status', t.status) AS task_status,
              a.actor_id,
@@ -91,7 +91,7 @@ export function createTimelineScopeRepository(pool) {
              NULL::text AS event_purpose,
              NULL::text AS location,
              '[]'::jsonb AS properties
-           FROM key_audit_events AS a
+           FROM key_audit_event_runtime_projection AS a
            LEFT JOIN key_tasks AS t
              ON a.entity_type = 'task' AND t.id = a.entity_id
            LEFT JOIN key_users AS u ON u.id = a.actor_id

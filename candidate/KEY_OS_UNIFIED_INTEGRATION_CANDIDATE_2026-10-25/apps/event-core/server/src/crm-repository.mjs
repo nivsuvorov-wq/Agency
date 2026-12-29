@@ -206,7 +206,7 @@ export function createCrmRepository(pool) {
             status: currentStatus, lifecycleVersion: currentVersion
           }), JSON.stringify({
             status: targetStatus, lifecycleVersion: currentVersion + 1,
-            reason: reason || null
+            reasonProvided: Boolean(reason)
           }), requestId]
         );
         const result = {
@@ -292,7 +292,7 @@ export function createCrmRepository(pool) {
                  WHERE a.event_type='task.created'
                    AND a.entity_type='task' AND a.entity_id=t.id
                )::int AS task_audit_count
-             FROM key_audit_events a
+             FROM key_audit_event_runtime_projection a
              WHERE a.actor_id=i.actor_id AND a.request_id=i.idempotency_key
            ) AS audit ON TRUE
            WHERE i.actor_id=$1 AND i.idempotency_key=$2`,
@@ -433,7 +433,7 @@ export function createCrmRepository(pool) {
              END AS task_status,
              a.occurred_at,
              COALESCE(NULLIF(u.display_name, ''), 'Сотрудник') AS actor_name
-           FROM key_audit_events a
+           FROM key_audit_event_runtime_projection a
            LEFT JOIN key_interactions i
              ON a.entity_type='interaction'
             AND a.event_type='interaction.recorded'

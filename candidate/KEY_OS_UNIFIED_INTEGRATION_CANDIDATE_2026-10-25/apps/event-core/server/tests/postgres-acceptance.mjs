@@ -2639,6 +2639,17 @@ try {
   );
   await client.query(await sql('../sql/028_contact_identity_review.sql'));
   await client.query(await sql('../sql/029_system_bootstrap_audit_actor.sql'));
+  await client.query(`SET search_path TO "${freshSchema}", public`);
+  // Re-apply the idempotent catalogue prerequisite after helper assertions that
+  // may switch the connection search_path; Stage 4 must target this isolated schema.
+  await client.query(await sql('../sql/023_real_estate_catalog.sql'));
+  const stage4Prerequisites = await client.query(
+    "SELECT to_regclass('key_catalog_commands') AS commands,to_regclass('key_property_history') AS history"
+  );
+  assert.ok(stage4Prerequisites.rows[0].commands && stage4Prerequisites.rows[0].history,
+    'Stage 4 catalogue and property-history tables must exist in the isolated schema');
+  await client.query(await sql('../sql/030_stage4_audit_history_replay_retention.sql'));
+  console.log('PASS: Stage 4 audit/history minimization and replay retention migration');
   const backfilledIdentity = await client.query(
     `SELECT kind,normalized_value,normalization_version
        FROM key_contact_points WHERE contact_id=$1 ORDER BY kind`,

@@ -46,7 +46,7 @@ export function createWorkflowTriggerOutboxRepository() {
       const audit = await transactionClient.query(
         `SELECT id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
                 to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS occurred_at, after_state
-         FROM key_audit_events
+         FROM key_audit_event_runtime_projection
          WHERE id = $1::bigint`,
         [id]
       );
@@ -67,7 +67,7 @@ export function createWorkflowTriggerOutboxRepository() {
         `INSERT INTO key_workflow_trigger_outbox
            (source_event_id, event_type, entity_type, entity_id, occurred_at, payload, event_fingerprint)
          SELECT a.id, a.event_type, a.entity_type, a.entity_id, a.occurred_at, a.after_state, $6
-         FROM key_audit_events a
+         FROM key_audit_event_runtime_projection a
          WHERE a.id = $1::bigint
            AND a.event_type = $2
            AND a.entity_type = $3

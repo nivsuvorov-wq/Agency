@@ -13,6 +13,7 @@ const concurrency = boundedInt(process.env.KEY_JOB_CONCURRENCY, 4, 1, 20);
 const maxBackoffMs = boundedInt(process.env.KEY_JOB_MAX_BACKOFF_MS, 15 * 60 * 1000, 1000, 24 * 60 * 60 * 1000);
 const attachmentRecoveryIntervalMs = boundedInt(process.env.KEY_ATTACHMENT_RECOVERY_INTERVAL_MS, 60000, 5000, 300000);
 const attachmentScanStaleAfterSeconds = boundedInt(process.env.KEY_ATTACHMENT_SCAN_STALE_AFTER_SECONDS, 900, 60, 86400);
+const catalogRetentionIntervalMs = 60 * 1000;
 
 function boundedInt(raw, fallback, min, max) {
   const value = raw == null || raw === '' ? fallback : Number(raw);
@@ -41,6 +42,7 @@ const pool = new Pool({
 const repository = createBackgroundJobRepository(pool);
 const attachmentScanRecovery = createAttachmentScanRecovery(pool);
 let nextAttachmentRecoveryAt = 0;
+let nextCatalogRetentionAt = 0;
 const handlers = new Map([
   ['system.noop.v1', { async handle() { return; } }],
   ['calendar.meeting_reminder.v1', { handle: createMeetingReminderHandler(pool) }]
@@ -112,6 +114,19 @@ async function run() {
   while (!stopping) {
     try {
       await repository.recoverExpiredLeases({ limit: 100 });
+      if (Date.now() >= nextCatalogRetentionAt) {
+        nextCatalogRetentionAt = Date.now() + catalogRetentionIntervalMs;
+        try {
+          const pruned = await pool.query('SELECT redacted_count,deleted_count FROM public.key_catalog_command_prune()');
+          const redacted = Number(pruned.rows[0]?.redacted_count || 0);
+          const deleted = Number(pruned.rows[0]?.deleted_count || 0);
+          if (redacted || deleted) {
+            process.stdout.write(JSON.stringify({ event: 'catalog_replay_retention_pruned', redacted, deleted }) + '\\n');
+          }
+        } catch {
+          process.stderr.write(JSON.stringify({ event: 'catalog_replay_retention_prune_failed' }) + '\\n');
+        }
+      }
       if (Date.now() >= nextAttachmentRecoveryAt) {
         const recovered = await attachmentScanRecovery.recoverStaleScans({
           limit: 50, staleAfterSeconds: attachmentScanStaleAfterSeconds

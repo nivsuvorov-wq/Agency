@@ -20,7 +20,7 @@ function fakeClient({ audit = auditRow, existing = null, insertRow = null } = {}
       if (sql.includes('INSERT INTO key_workflow_trigger_outbox')) {
         return insertRow ? { rowCount: 1, rows: [insertRow] } : { rowCount: 0, rows: [] };
       }
-      if (sql.includes('FROM key_audit_events')) return { rowCount: audit ? 1 : 0, rows: audit ? [audit] : [] };
+      if (sql.includes('FROM key_audit_event_runtime_projection')) return { rowCount: audit ? 1 : 0, rows: audit ? [audit] : [] };
       if (sql.includes('FROM key_workflow_trigger_outbox')) return { rowCount: existing ? 1 : 0, rows: existing ? [existing] : [] };
       throw new Error('unexpected_sql');
     }
@@ -62,7 +62,7 @@ test('idempotent duplicate returns existing row only when fingerprint matches', 
   client.query = async (sql, params) => {
     client.calls.push({ sql, params });
     if (sql.includes('INSERT INTO key_workflow_trigger_outbox')) return { rowCount: 0, rows: [] };
-    if (sql.includes('FROM key_audit_events')) return { rowCount: 1, rows: [auditRow] };
+    if (sql.includes('FROM key_audit_event_runtime_projection')) return { rowCount: 1, rows: [auditRow] };
     if (sql.includes('FROM key_workflow_trigger_outbox')) return { rowCount: 1, rows: [{ ...client.existing, event_fingerprint: fingerprint }] };
     throw new Error('unexpected_sql');
   };
@@ -174,7 +174,7 @@ test('re-reads canonical persisted audit row before outbox insert', async () => 
     transactionClient: client
   });
   assert.equal(result.created, true);
-  const auditRead = client.calls.find(call => call.sql.includes('FROM key_audit_events'));
+  const auditRead = client.calls.find(call => call.sql.includes('FROM key_audit_event_runtime_projection'));
   assert.ok(auditRead.sql.includes("to_char(occurred_at AT TIME ZONE 'UTC'"),
     'fingerprint timestamp must originate from a canonical UTC database representation');
   const insert = client.calls.find(call => call.sql.includes('INSERT INTO key_workflow_trigger_outbox'));
