@@ -258,6 +258,15 @@ export function createCrmRepository(pool) {
           'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
           [`crm-command:${actorId}:${idempotencyKey}`]
         );
+        // Serialize employee offboarding against every command. This lock is acquired
+        // before domain rows and before replay lookup, so a stale pre-deactivation
+        // principal cannot mutate data or retrieve a stored command result.
+        const actor = await client.query(
+          'SELECT id FROM key_users WHERE id=$1 AND active=true FOR SHARE',
+          [actorId]
+        );
+        if (!actor.rowCount) throw forbidden('actor_not_active');
+
         // Lock and authorize the lead before touching its contact or writing anything.
         // Assignment/handoff must take this same lead-row lock, so ownership cannot
         // change between this check and the interaction/task/audit commit.
@@ -343,11 +352,6 @@ export function createCrmRepository(pool) {
         );
         if (!contact.rowCount) throw badInput('contact_not_found');
 
-        const actor = await client.query(
-          'SELECT id FROM key_users WHERE id=$1 AND active=true',
-          [actorId]
-        );
-        if (!actor.rowCount) throw badInput('actor_not_active');
         const interaction = await client.query(
           `INSERT INTO key_interactions
              (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
