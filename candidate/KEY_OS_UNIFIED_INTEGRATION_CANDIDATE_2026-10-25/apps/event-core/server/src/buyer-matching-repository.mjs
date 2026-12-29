@@ -18,6 +18,7 @@ function boundedText(value,key,max){
 }
 function amount(value,key,{integer=false}={}){
  if(value==null||value==='')return null;
+ if((typeof value!=='number'&&typeof value!=='string')||(typeof value==='string'&&!value.trim()))throw invalid('invalid_'+key);
  const n=Number(value);
  if(!Number.isFinite(n)||n<0||(integer&&!Number.isInteger(n)))throw invalid('invalid_'+key);
  return n;
