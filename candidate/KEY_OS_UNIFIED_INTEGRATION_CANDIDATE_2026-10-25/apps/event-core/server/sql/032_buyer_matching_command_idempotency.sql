@@ -7,7 +7,7 @@ BEGIN;
 CREATE TABLE key_buyer_command_idempotency (
   actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   lead_id uuid NOT NULL REFERENCES key_leads(lead_id) ON DELETE RESTRICT,
-  request_id text NOT NULL CHECK (length(trim(request_id)) BETWEEN 1 AND 200),
+  request_id text NOT NULL CHECK (length(trim(request_id)) BETWEEN 1 AND 200 AND request_id !~ '[[:cntrl:]]'),
   command_type text NOT NULL CHECK (command_type IN (
     'buyer_requirement.save','buyer_shortlist.add','buyer_shortlist.update'
   )),
