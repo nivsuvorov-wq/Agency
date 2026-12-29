@@ -636,6 +636,31 @@ test('manager can create a lead with a new contact only after CSRF and named per
   assert.equal((await handler({ method: 'GET', url: '/api/crm/agents?role=manager' })).status, 400);
 });
 
+test('manager assignable-agent directory response is explicitly allowlisted', async () => {
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    employeeDirectoryRepository: {
+      async listAssignableAgents() {
+        return [{
+          id: agentId,
+          display_name: 'Agent One',
+          email: 'agent@example.test',
+          phone: '+7 900 000-00-00',
+          password_hash: 'must-not-cross-http',
+          session_id_hash: 'must-not-cross-http'
+        }];
+      }
+    },
+    authorizeAction: async (_principal, action) => action === 'lead.assign'
+  });
+  const response = await handler({ method: 'GET', url: '/api/crm/agents?limit=100' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, {
+    items: [{ id: agentId, display_name: 'Agent One', email: 'agent@example.test' }]
+  });
+});
+ 
 test('lead creation rejects browser-supplied actor identity and agents cannot create leads or enumerate staff', async () => {
   let writes = 0;
   const agentHandler = createCrmHttpHandler({
