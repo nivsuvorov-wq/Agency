@@ -46,6 +46,15 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
   await client.query(await sql('../sql/032_buyer_matching_command_idempotency.sql'));
 
+  await assert.rejects(
+    client.query(
+      `INSERT INTO key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash)
+       VALUES($1,$2,'invalid' || chr(10) || 'request','buyer_requirement.save',repeat('a',64))`,
+      [actorId,leadId]
+    ),
+    error => error?.code === '23514'
+  );
+
   const legacy = await client.query(
     `SELECT property_type,property_type_explicit,criterion_importance
      FROM key_buyer_requirements WHERE id=$1`,
