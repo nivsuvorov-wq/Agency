@@ -553,6 +553,35 @@ test('list routes parse composite time/id cursors and reject legacy UUID-only cu
 });
 
 
+test('authenticated handler forwards the Buyer Matching repository to the CRM route factory', async () => {
+  const calls = [];
+  const buyerMatchingRepository = {
+    async get(principal, id) {
+      calls.push(['get', principal.userId, id]);
+      return { requirement: { property_type: 'apartment' }, items: [] };
+    },
+    async suggest(principal, id, options) {
+      calls.push(['suggest', principal.userId, id, options]);
+      return { requirement: { property_type: 'apartment' }, items: [] };
+    }
+  };
+  const handler = createAuthenticatedCrmHttpHandler({
+    resolveSession: async () => ({ userId: agentId, sessionIdHash: 'b'.repeat(64) }),
+    loadUser: async () => ({ id: agentId, role: 'agent', active: true }),
+    authorizeAction: async () => true,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; }, async updateAssignedTaskStatus() { return null; } },
+    buyerMatchingRepository
+  });
+  const response = await handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/buyer-matching' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [
+    ['get', agentId, leadId],
+    ['suggest', agentId, leadId, { limit: 20 }]
+  ]);
+  assert.deepEqual(response.body.requirement, { property_type: 'apartment' });
+});
+
 test('authenticated handler distinguishes invalid sessions from auth dependency outages', async () => {
   const base = {
     leadRepository: { async listAssignedLeads() { throw new Error('must not query'); }, async getAssignedLead() { throw new Error('must not query'); } },
