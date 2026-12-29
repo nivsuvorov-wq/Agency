@@ -206,3 +206,15 @@ This addendum supersedes the 2026-12-24 statement that a distinct Event Core rea
 - **Worker/scheduler operations:** they remain separate entrypoints without package start scripts, a deployed supervisor, readiness endpoints or alerting. They are not launched by the staging entrypoint.
 - **Recovery:** no independent backup target/account, WAL/PITR archive, encryption/key-custody process, recovery compute, off-site restore rehearsal or approved RPO/RTO exists. The logical dump/restore acceptance remains inside one disposable PostgreSQL 16 instance.
 - **Authorization:** no provider resource, egress probe, migration, database, secret, tunnel, DNS record, deployment or real-data operation is authorized by this addendum. Railway remains a candidate for synthetic-data staging only. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## Railway connected and staging project shell created — 2026-12-29
+
+- Owner confirmed a $5 monthly spend ceiling. Railway MCP authentication is active for `nivsuvorov-wq`.
+- Created **KEY OS Staging** project in the personal workspace, environment `staging`.
+  - Project ID: `2ce8e456-aad2-4004-a962-725322ed2e6e`
+  - Environment ID: `01b640cd-3d63-4ad3-a8b2-0ddd0f03e60e`
+- Environment inventory is empty: no services, databases, volumes, buckets or shared variables. No source, secrets or deployments exist.
+- Billing read: trial plan, $5 credit balance, $0 current/projected bill; usage hard/soft limits are both unset (`null`). Current-period project usage is $0. Trial credit is not a hard spending cap; the connected Railway controls expose no way to enforce the owner's $5/month ceiling.
+- **Provisioning gate remains closed:** do not create Postgres or application services until a hard platform limit or separately accepted enforceable cost-control mechanism is available. Do not treat the $5 trial credit as a cap on liability.
+- No egress probe, deployment, migration, database or real-data operation was performed.
