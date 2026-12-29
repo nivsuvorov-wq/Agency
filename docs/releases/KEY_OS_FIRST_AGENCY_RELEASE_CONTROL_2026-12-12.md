@@ -3425,3 +3425,11 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 
+
+
+### Catalogue repository bounded transaction review — 2026-12-29
+
+- Reviewed the active `real-estate-catalog-repository.mjs` create/update paths and existing repository tests after PR #439. The implementation uses one transaction for command receipt, parent-row validation, entity write, property-history append (properties only), minimized audit append, command completion and commit; failures roll back and release the client. Update locks the target row, enforces expected version, revalidates changed parent references, and records property-history events only for the allowlisted business-state changes.
+- The current repository test file primarily covers parameterized reads, repeatable-read page consistency, role denial and collection read projections. It does **not** yet provide real PostgreSQL transaction acceptance for catalogue developer/project/property create/update, command replay/conflict, stale-version rollback, property-history atomicity or audit atomicity. This is a test/evidence gap, not a confirmed implementation defect. Do not mark catalogue command DB acceptance complete or claim these paths are fully accepted.
+- No additional source/test change was justified by this bounded review. No CI rerun, manual Actions dispatch, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+- PR #430 and #432 remain open and blocked on their own exact-head guarded PostgreSQL acceptance failures. Do not merge or rerun without explicit authorization. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
