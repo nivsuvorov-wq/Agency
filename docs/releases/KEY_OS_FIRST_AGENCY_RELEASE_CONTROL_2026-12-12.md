@@ -3086,7 +3086,7 @@ This completes the non-invasive inventory requested by the preceding queue item.
 
 #### Provider and operational facts that remain unverified
 
-- The 2026-12-28 read-only Railway account inspection recorded a $5 trial credit, $0 usage and zero projects. No Railway project/service/database/bucket/volume, Cloudflare tunnel, custom domain, secret set or deployment is evidenced.
+- Historical pre-creation snapshot only: the 2026-12-28 read-only Railway inspection recorded $0 usage and zero projects. On 2026-12-29 an empty KEY OS Staging project shell was subsequently created by mistake. The later owner decision explicitly sets project spend to $0 and prohibits Railway provisioning/runtime; see the immediately following owner-decision entry. The shell has no services, database, bucket, volume, variables or deployment.
 - Railway egress on TCP/UDP 7844 remains unverified. There is no Railway runtime to test from; GitHub Actions egress cannot establish Railway egress. No resource-free egress probe is available through the connected integration. Do not create a temporary service/tunnel or run a paid probe.
 - No independent monitoring, external health probe, metrics/telemetry exporter, tracing, alert-delivery path, log-retention policy or on-call routing is provisioned.
 - Worker and scheduler remain separate entrypoints without package start scripts, health endpoints or deployed supervision; the staging entrypoint does not launch them.
@@ -3095,13 +3095,13 @@ This completes the non-invasive inventory requested by the preceding queue item.
 
 #### Minimal owner-decision list — next gate
 
-1. **Staging authorization and cost boundary:** whether to create one isolated synthetic-only Railway project/service and `keyos_staging` database, use the protected Cloudflare Quick Tunnel, and what one-time/monthly spend cap, expiry and allowed resources apply. Current account has no project; no resource is created by default.
+1. **Staging authorization and cost boundary — CLOSED AS REJECTED:** owner explicitly authorized $0 spend and rejected paid infrastructure. Do not create a Railway service/database, Cloudflare tunnel, hosted staging or any provider resource. The empty project shell is not authorization.
 2. **Operational accountability:** name the service owner, incident commander, infrastructure operator, application verifier, communications owner and on-call coverage.
 3. **Recovery policy:** approve or replace RPO/RTO proposals; select an independent backup provider/account, retention period, encryption/key custody and deletion-protection procedure; authorize a synthetic restore exercise.
 4. **Monitoring/alerting:** select an external monitoring/alert-delivery route and cost/recipient boundary, or explicitly defer it for the internal pilot.
 5. **Data/legal boundary:** confirm whether staging remains synthetic-only. Any real personal data requires separate jurisdiction, DPA/subprocessor and legal review before provisioning.
 
-**No resource, provider, network probe, migration, secret, DNS, backup, restore, deployment or real-data operation was performed.** Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+**No service/database/bucket/volume, network probe, migration, secret, DNS, backup target, restore exercise, deployment or real-data operation was performed.** An empty Railway project shell was created earlier and remains inert; the owner subsequently prohibited any Railway provisioning/runtime. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 
 ### Railway connection and isolated staging shell created — 2026-12-29
