@@ -3,6 +3,7 @@ import { createPrincipalResolver } from './authz.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const json = (status, body, headers = {}) => ({ status, body, headers: { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8', ...headers } });
 const fail = (status, error) => json(status, { error });
+const validCommandRequestId = value => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 200 && !/[\\u0000-\\u001f\\u007f]/.test(value);
 
 const BUYER_REQUIREMENT_RESPONSE_FIELDS = Object.freeze([
   'property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max',
@@ -515,7 +516,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (typeof authorizeAction !== 'function' ||
             await authorizeAction(principal, 'buyer_requirement.update', { resourceType: 'lead', resourceId: buyerRequirementMatch[1] }) !== true) return fail(403, 'forbidden');
         const body = request?.body;
-        if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'invalid_requirement_payload');
+        if (!body || typeof body !== 'object' || Array.isArray(body) || !validCommandRequestId(body.requestId)) return fail(400, 'invalid_requirement_payload');
         const result = await buyerMatchingRepository.save(principal, buyerRequirementMatch[1], body);
         return result ? json(200, {
           requirement: projectBuyerRequirement(result.requirement),
@@ -537,7 +538,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !['propertyId', 'position', 'note', 'requestId'].includes(key)) ||
-            typeof body.propertyId !== 'string') return fail(400, 'invalid_shortlist_payload');
+            typeof body.propertyId !== 'string' || !validCommandRequestId(body.requestId)) return fail(400, 'invalid_shortlist_payload');
         const result = await buyerMatchingRepository.addProperty(principal, shortlistAddMatch[1], body.propertyId, body);
         return result ? json(result.duplicate ? 200 : 201, {
           duplicate: result.duplicate === true,
@@ -558,7 +559,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             await authorizeAction(principal, 'buyer_shortlist.update', { resourceType: 'lead', resourceId: shortlistUpdateMatch[1] }) !== true) return fail(403, 'forbidden');
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            Object.keys(body).some(key => !['status', 'position', 'note', 'requestId'].includes(key))) return fail(400, 'invalid_shortlist_payload');
+            Object.keys(body).some(key => !['status', 'position', 'note', 'requestId'].includes(key)) || !validCommandRequestId(body.requestId)) return fail(400, 'invalid_shortlist_payload');
         const item = await buyerMatchingRepository.updateItem(principal, shortlistUpdateMatch[1], shortlistUpdateMatch[2], body);
         return item ? json(200, { item: projectBuyerShortlistMutationItem(item) }) : fail(404, 'not_found');
       }
@@ -692,6 +693,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return fail(400, 'invalid_interaction_payload');
       }
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') return fail(409, 'contact_identity_conflict');
+      if (error?.code === 'KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT') return fail(409, error.message || 'idempotency_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
       if (error?.status === 409 || error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' ||
