@@ -41,7 +41,7 @@ export async function assertRealEstateCatalog(client,pool){
     repository.create(manager,'developers',expiredInput),
     error=>error?.status===409&&error.message==='catalog_idempotency_window_expired'
   );
-  await client.query('SELECT * FROM public.key_catalog_command_prune()');
+  await client.query('SELECT * FROM key_catalog_command_prune()');
   const expiredSnapshot=await client.query(
     'SELECT response_snapshot FROM key_catalog_commands WHERE actor_id=$1::uuid AND request_id=$2',
     [manager.userId,expiredRequest]
@@ -65,7 +65,7 @@ export async function assertRealEstateCatalog(client,pool){
      VALUES($1::uuid,$2,'developers.create',$3,$4::uuid,$5::jsonb,now()-interval '25 hours',now()-interval '1 hour',now()+interval '89 days')`,
     [manager.userId,scheduledPruneRequest,'c'.repeat(64),scheduledPruneEntity,JSON.stringify({id:scheduledPruneEntity,name:'private replay payload'})]
   );
-  const pruneResult=await client.query('SELECT * FROM public.key_catalog_command_prune()');
+  const pruneResult=await client.query('SELECT * FROM key_catalog_command_prune()');
   assert.ok(Number(pruneResult.rows[0].redacted_count)>=1,'scheduled retention must redact snapshots after 24 hours');
   assert.ok(Number(pruneResult.rows[0].deleted_count)>=1,'scheduled retention must delete tombstones after 90 additional days');
   const scheduledSnapshot=await client.query(
