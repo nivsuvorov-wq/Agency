@@ -107,11 +107,6 @@ try {
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 1;
 
-  // Seed a legacy runtime grant so migration 031 must revoke it; a failed attempt must restore it.
-  await migrationClient.query('GRANT SELECT ON TABLE public.key_audit_event_runtime_projection TO keyos_runtime_acceptance');
-  const legacyViewGrant = await migrationClient.query("SELECT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS allowed");
-  if (!legacyViewGrant.rows[0]?.allowed) throw new Error('Rollback fixture could not establish the legacy runtime audit-view grant.');
-
   // Prove PostgreSQL transaction rollback on the current final migration, including ACL changes.
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
   let rollbackRefused = false;
@@ -149,14 +144,19 @@ try {
         to_regprocedure('public.key_catalog_command_prune()') IS NOT NULL AS prior_stage4_prune_routine_preserved,
         to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NULL AS scoped_replay_routine_rolled_back,
         to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NULL AS scoped_activity_routine_rolled_back,
-        has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS legacy_view_grant_restored
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].scoped_replay_routine_rolled_back || !rollbackState.rows[0].scoped_activity_routine_rolled_back || !rollbackState.rows[0].legacy_view_grant_restored) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].scoped_replay_routine_rolled_back || !rollbackState.rows[0].scoped_activity_routine_rolled_back) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
     await rm(rollbackFixtureDir, { recursive: true, force: true });
   }
+
+  // Seed a pre-existing runtime grant after migrations 001–030 have been installed.
+  // The successful 031 migration must revoke it as part of the same transaction.
+  await migrationClient.query('GRANT SELECT ON TABLE public.key_audit_event_runtime_projection TO keyos_runtime_acceptance');
+  const legacyViewGrant = await migrationClient.query("SELECT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS allowed");
+  if (!legacyViewGrant.rows[0]?.allowed) throw new Error('Could not establish the legacy runtime audit-view grant before migration 031.');
 
   const first = await runMigrations({
     client: migrationClient,
