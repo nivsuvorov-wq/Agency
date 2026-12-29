@@ -38,12 +38,20 @@ function scopedPool({ assigned = true, requirement = null, actorActive = true } 
             };
             return { rowCount: 1, rows: [storedRequirement] };
           }
-          if (sql.includes('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid')) {
+          if (sql.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid') && !sql.includes('FOR UPDATE')) {
             return storedRequirement
               ? { rowCount: 1, rows: [storedRequirement] }
               : { rowCount: 0, rows: [] };
           }
-          if (sql.includes('SELECT si.id,si.property_id')) return { rowCount: 0, rows: [] };
+          if (sql.includes('WITH candidates AS')) return { rowCount: 1, rows: [{
+            id: 'f8b0d1e2-1234-4234-9234-123456789abc', unit_number: '12', project_name: 'ЖК Центр',
+            developer_name: 'Застройщик', city: 'Воронеж', price: 5000000, currency: 'RUB',
+            property_status: 'available', availability_source_kind: 'manual',
+            availability_source_label: 'Прайс', availability_checked_at: '2026-12-29T10:00:00.000Z',
+            rooms: 2, area_sqm: 60, address: 'Центральный район', updated_at: '2026-12-29T09:00:00.000Z',
+            matching_v2_sql_metrics: { coveragePercent: 100 }
+          }] };
+          if (sql.includes('SELECT si.id,si.status')) return { rowCount: 0, rows: [] };
           if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
           throw new Error('unexpected_transaction_query: ' + sql);
         },
@@ -73,7 +81,16 @@ test('manager repository scope can read agency-wide lead buyer requirements', as
   const repository = createBuyerMatchingRepository(pool);
   const result = await repository.get(principal('manager', managerId), leadId);
   assert.equal(result.requirement.city, 'Воронеж');
+  assert.equal(result.requirement.id, undefined);
+  assert.equal(result.requirement.created_by, undefined);
   assert.deepEqual(result.items, []);
+  const requirementRead = pool.calls.find(call => call.sql?.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid'));
+  assert.match(requirementRead.sql, /SELECT id,property_type,city,districts,budget_min,budget_max/);
+  assert.equal(requirementRead.sql.includes('SELECT *'), false);
+  for (const field of ['created_by','updated_by','created_at','updated_at']) assert.equal(requirementRead.sql.includes(field), false);
+  const shortlistRead = pool.calls.find(call => call.sql?.includes('SELECT si.id,si.status'));
+  assert.ok(shortlistRead);
+  for (const field of ['si.note','si.created_at','si.updated_at','p.layout_url','p.description','pr.address']) assert.equal(shortlistRead.sql.includes(field), false);
   const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
   assert.deepEqual(scope.values, [leadId, 'manager', managerId]);
   assert.match(scope.sql, /l\.request_type='purchase'/);
@@ -104,6 +121,33 @@ test('saving an empty property type preserves the non-null legacy apartment defa
   const typeIndex = insert.sql.slice(insert.sql.indexOf('(') + 1, insert.sql.indexOf(')')).split(',').indexOf('property_type');
   assert.ok(typeIndex >= 0);
   assert.equal(insert.values[typeIndex], 'apartment');
+});
+
+test('suggestion response exposes only catalogue display fields and the evaluated explanation', async () => {
+  const requirement = {
+    id: requirementId, lead_id: leadId, status: 'active', property_type: 'apartment',
+    property_type_explicit: false, criterion_importance: {}, city: 'Воронеж', districts: [],
+    budget_min: null, budget_max: null, rooms_min: null, rooms_max: null,
+    area_min_sqm: null, area_max_sqm: null, payment_methods: [], mortgage_preferred: null,
+    desired_move_in: null, notes: 'Важный контекст покупателя', created_by: managerId,
+    updated_by: managerId, created_at: '2026-12-29T09:00:00.000Z', updated_at: '2026-12-29T09:00:00.000Z'
+  };
+  const pool = scopedPool({ requirement });
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.suggest(principal('manager', managerId), leadId);
+  assert.equal(result.requirement.notes, 'Важный контекст покупателя');
+  assert.equal(result.requirement.created_by, undefined);
+  assert.equal(result.requirement.id, undefined);
+  assert.equal(result.items.length, 1);
+  assert.deepEqual(Object.keys(result.items[0]).sort(), [
+    'availability_checked_at','availability_source_kind','availability_source_label','city',
+    'currency','developer_name','id','matchingV2','price','project_name','property_status','unit_number'
+  ].sort());
+  assert.equal(result.items[0].matchingV2.disposition, 'qualified');
+  assert.equal(result.items[0].matchingV2SqlMetrics, undefined);
+  const requirementRead = pool.calls.find(call => call.sql?.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE'));
+  assert.equal(requirementRead.sql.includes('SELECT *'), false);
+  assert.equal(requirementRead.sql.includes('created_by'), false);
 });
 
 test('unsupported roles are rejected before database access', async () => {
