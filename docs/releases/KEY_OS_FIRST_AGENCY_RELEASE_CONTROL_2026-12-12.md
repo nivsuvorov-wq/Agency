@@ -3608,7 +3608,7 @@ This completes the non-invasive inventory requested by the preceding queue item.
 
 - Structured reports still contain exactly 79 Event Core and 48 Local Admin failures on each Node 22.23.4/24/26 runtime. Identity comparison against baseline `52527629421` is **0 new / 0 cleared** in all six suite/runtime pairs.
 - **Event Core (79):**
-  - 74 failures are in deferred-domain or supporting-contract families: workflow trigger/outbox (7), Tochka statement registry/import (8), deal assignment/finance/documents (10), attachments (7), calendar/showings/feedback (10), marketing spend/campaign (7), object metadata/relations/layout/widgets/KPI (16), plus remaining showing/timeline/attachment/capability contract cases (6).
+  - 74 failures are in deferred-domain or supporting-contract families: workflow trigger/outbox (11), Tochka statement registry/import (9), deal assignment/finance/documents (10), attachments (8), calendar/showings/feedback/timeline (12), marketing spend/campaign (6), and object metadata/relations/layout/widgets/KPI (18).
   - 5 failures are UI navigation expectations: four catalogue URL/history/selection-restoration assertions and one global-search interaction-navigation assertion. These are known non-blocking navigation debt; global search and restorable catalogue deep links are not MVP-01–05 exit criteria.
   - No failure identity in this report is in the first-slice lead lifecycle, task scope/status, contact identity, assignment/handoff, Buyer Matching repository/HTTP, catalogue write authorization, catalogue PostgreSQL integrity or current auth/session acceptance suites.
 - **Local Admin (48):**
