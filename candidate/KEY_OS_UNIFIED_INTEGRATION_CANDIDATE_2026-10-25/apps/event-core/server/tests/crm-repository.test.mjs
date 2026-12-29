@@ -4,7 +4,7 @@ import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
 function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
-  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true } = {}) {
+  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true, actorActive = true } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -29,8 +29,8 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
           rows: leadExists ? [{ lead_id: values[0], responsible_user_id: leadOwnerId }] : []
         };
       }
-      if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
-        return { rowCount: 1, rows: [{ id: values[0] }] };
+      if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true FOR SHARE')) {
+        return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0] }] : [] };
       }
       if (String(sql).includes('INSERT INTO key_interactions')) {
         interactionCount += 1;
@@ -130,6 +130,22 @@ test('CRM command rejects a missing lead before contact access or writes', async
   assert.ok(sql.includes('ROLLBACK'));
 });
 
+test('CRM command rejects an inactive employee before lead lookup, replay lookup or writes', async () => {
+  const pool = mockPool({ actorActive: false });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_PERMISSION_DENIED' && error.status === 403
+  );
+  const sql = pool.calls.map(call => call.sql);
+  assert.ok(sql.some(entry => entry.includes('FROM key_users') && entry.includes('FOR SHARE')));
+  assert.equal(sql.some(entry => entry.includes('FROM key_leads')), false);
+  assert.equal(sql.some(entry => entry.includes('FROM key_interactions i')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_audit_events')), false);
+});
+
 test('CRM command creates interaction and next task inside one transaction', async () => {
   const pool = mockPool();
   const repo = createCrmRepository(pool);
@@ -143,8 +159,11 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_tasks')));
   assert.equal(sql.filter((entry) => entry.includes('INSERT INTO key_audit_events')).length, 2);
   assert.equal(sql.at(-1), 'COMMIT');
+  const actorLockIndex = sql.findIndex(entry => entry.includes('FROM key_users') && entry.includes('FOR SHARE'));
   const leadLockIndex = sql.findIndex(entry => entry.includes('FROM key_leads') && entry.includes('FOR UPDATE'));
   const contactLockIndex = sql.findIndex(entry => entry.includes('FROM key_contacts WHERE id=$1 FOR UPDATE'));
+  assert.ok(actorLockIndex > 0 && leadLockIndex > actorLockIndex,
+    'active actor must be locked before domain rows and replay lookup');
   const interactionInsertIndex = sql.findIndex(entry => entry.includes('INSERT INTO key_interactions'));
   assert.ok(leadLockIndex > 0 && contactLockIndex > leadLockIndex && interactionInsertIndex > contactLockIndex,
     'lead ownership must be locked and checked before contact lock and domain writes');
