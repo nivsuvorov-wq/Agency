@@ -280,7 +280,7 @@ CREATE OR REPLACE FUNCTION key_catalog_command_prune()
 RETURNS TABLE(redacted_count bigint,deleted_count bigint)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path FROM CURRENT
+SET search_path=pg_catalog,pg_temp
 AS $$
 DECLARE redacted bigint; deleted bigint;
 BEGIN
@@ -300,7 +300,7 @@ CREATE OR REPLACE FUNCTION key_catalog_command_begin(
 RETURNS TABLE(outcome text,response_snapshot jsonb)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path FROM CURRENT
+SET search_path=pg_catalog,pg_temp
 AS $$
 DECLARE inserted_count integer; command_row key_catalog_commands%ROWTYPE;
 BEGIN
@@ -346,7 +346,7 @@ CREATE OR REPLACE FUNCTION key_catalog_command_complete(
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path FROM CURRENT
+SET search_path=pg_catalog,pg_temp
 AS $$
 DECLARE updated_count integer; completed_time timestamptz:=clock_timestamp();
 BEGIN
@@ -361,6 +361,18 @@ BEGIN
     RAISE EXCEPTION 'catalog command completion conflict' USING ERRCODE='23514';
   END IF;
   RETURN true;
+END;
+$$;
+
+-- Pin every routine that resolves application objects to this migration's schema.
+DO $$
+DECLARE schema_name text:=current_schema();
+BEGIN
+  EXECUTE format('ALTER FUNCTION %I.key_audit_events_minimize_payload() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
+  EXECUTE format('ALTER FUNCTION %I.key_property_history_minimize_payload() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
+  EXECUTE format('ALTER FUNCTION %I.key_catalog_command_prune() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
+  EXECUTE format('ALTER FUNCTION %I.key_catalog_command_begin(uuid,text,text,character) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
+  EXECUTE format('ALTER FUNCTION %I.key_catalog_command_complete(uuid,text,uuid,jsonb) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
 END;
 $$;
 
