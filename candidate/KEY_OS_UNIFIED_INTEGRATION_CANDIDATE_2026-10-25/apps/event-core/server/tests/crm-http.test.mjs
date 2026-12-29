@@ -159,6 +159,8 @@ test('contact detail is delegated to the contact-scoped repository; listing/sear
   const response = await handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` });
   assert.equal(response.status, 200);
   assert.deepEqual(calls.at(-1), ['contact-get', agentId, leadId]);
+  assert.equal((await handler({ method: 'GET', url: `/api/crm/contacts/${leadId}?unexpected=1` })).status, 400);
+  assert.equal(calls.length, 1, 'unsupported contact detail query parameters must be rejected before repository access');
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts' })).status, 404);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts/not-a-uuid' })).status, 400);
 });
