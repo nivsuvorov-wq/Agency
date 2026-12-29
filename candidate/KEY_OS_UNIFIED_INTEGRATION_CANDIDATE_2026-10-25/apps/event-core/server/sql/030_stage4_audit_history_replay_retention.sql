@@ -308,7 +308,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp
 AS $$
-DECLARE inserted_count integer; command_row key_catalog_commands%ROWTYPE;
+DECLARE inserted_count integer; command_row record;
 BEGIN
   PERFORM key_catalog_command_prune();
 
