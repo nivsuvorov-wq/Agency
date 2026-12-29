@@ -604,8 +604,8 @@ jobs:
       - name: Compare exact-run failure identities with pinned baseline
         run: |
           set -euo pipefail
-          node scripts/ci/compare-test-reports.mjs \\
-            "$RUNNER_TEMP/ci-test-reports" \\
+          node scripts/ci/compare-test-reports.mjs \
+            "$RUNNER_TEMP/ci-test-reports" \
             "$RUNNER_TEMP/ci-baseline-reports" | tee "$RUNNER_TEMP/ci-test-reports/comparison.json"
       - name: Upload report-set validation and baseline comparison
         if: always()
