@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCiTestReporter } from '../node-test-reporter.mjs';
+import { classifyChangedPaths } from '../change-impact.mjs';
 import { parseReportContent, compareReports, compareRuntimeOverlap, compareReportDirectories, validateReportDirectory } from '../compare-test-reports.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -203,4 +204,42 @@ test('report directories pair by explicit suite/runtime keys and reject missing 
     assert.throws(() => compareReportDirectories(candidateDir, baselineDir), { code: 'job_pair_ambiguous' });
     assert.throws(() => validateReportDirectory(candidateDir), { code: 'job_pair_ambiguous' });
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+
+test('change impact classifier keeps documentation-only changes at L0', () => {
+  const result = classifyChangedPaths(['docs/releases/RC.md', 'README.md']);
+  assert.deepEqual(result.tiers, ['L0']);
+  assert.equal(result.failClosed, false);
+  assert.ok(result.decisions.every(item => item.reason === 'documentation_only'));
+});
+
+test('change impact classifier selects database and security tiers conservatively', () => {
+  const result = classifyChangedPaths([
+    'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/migrations/031_example.sql',
+    'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs',
+    'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js'
+  ]);
+  assert.deepEqual(result.tiers, ['L0', 'L1', 'L2', 'L3']);
+  assert.equal(result.decisions[0].reason, 'database_schema_or_migration');
+  assert.equal(result.decisions[1].reason, 'security_privacy_or_audit_boundary');
+  assert.equal(result.decisions[2].reason, 'local_admin_browser_surface');
+});
+
+test('change impact classifier fails closed for unknown candidate and invalid paths', () => {
+  const result = classifyChangedPaths([
+    'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/unmapped/file.bin',
+    '../outside/repository'
+  ]);
+  assert.deepEqual(result.tiers, ['L0', 'L1', 'L2', 'L3']);
+  assert.equal(result.failClosed, true);
+  assert.ok(result.decisions.every(item => item.reason.endsWith('fail_closed')));
+});
+
+test('change impact classifier does not mistake application tests for documentation', () => {
+  const result = classifyChangedPaths([
+    'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-scope-repository.test.mjs'
+  ]);
+  assert.deepEqual(result.tiers, ['L0', 'L1', 'L2']);
+  assert.equal(result.decisions[0].reason, 'application_runtime_or_contract');
 });
