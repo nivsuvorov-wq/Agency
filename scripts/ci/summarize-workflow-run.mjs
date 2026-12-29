@@ -23,7 +23,7 @@ export function summarizeWorkflowRun(run) {
     const failedSteps = steps
       .filter(step => step && FAILURE_CONCLUSIONS.has(step.conclusion))
       .map(step => cleanText(step.name) || 'unnamed step');
-    const active = ACTIVE_STATUSES.has(status) || status === 'unknown';
+    const active = ACTIVE_STATUSES.has(status) || status === 'unknown' || (status === 'completed' && conclusion === null);
     const failed = FAILURE_CONCLUSIONS.has(conclusion) || failedSteps.length > 0;
     return {
       name: cleanText(job.name) || 'unnamed job',
