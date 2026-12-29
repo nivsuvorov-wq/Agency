@@ -18,6 +18,7 @@ function boundedText(value,key,max){
 }
 function amount(value,key,{integer=false}={}){
  if(value==null||value==='')return null;
+ if((typeof value!=='number'&&typeof value!=='string')||(typeof value==='string'&&!value.trim()))throw invalid('invalid_'+key);
  const n=Number(value);
  if(!Number.isFinite(n)||n<0||(integer&&!Number.isInteger(n)))throw invalid('invalid_'+key);
  return n;
@@ -34,7 +35,7 @@ function normalizeRequirement(input){
  const out={};
  for(const [key,column] of Object.entries(REQUIREMENT_FIELDS)){
   if(!(key in input))continue;
-  if(['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'].includes(key))out[column]=amount(input[key],key);
+  if(['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'].includes(key))out[column]=amount(input[key],key,{integer:key==='roomsMin'||key==='roomsMax'});
   else if(['districts','paymentMethods'].includes(key))out[column]=stringArray(input[key],key);
   else if(key==='propertyType'){
    out[column]=input[key]==null||input[key]===''?'apartment':boundedText(input[key],key,160);
@@ -51,7 +52,7 @@ function normalizeRequirement(input){
    out[column]=input[key];
   }else if(key==='desiredMoveIn'){
    const v=input[key];if(v==null||v==='')out[column]=null;
-   else if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+'T00:00:00Z')))throw invalid('invalid_desiredMoveIn');
+   else if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+'T00:00:00Z'))||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)throw invalid('invalid_desiredMoveIn');
    else out[column]=v;
   }else if(key==='status'){
    if(!['active','paused','closed'].includes(input[key]))throw invalid_status();
@@ -71,7 +72,7 @@ function normalizeShortlist(input){
  if(Object.keys(input).some(k=>!allowed.includes(k)))throw invalid('invalid_shortlist_fields');
  const out={};
  if('status'in input){if(!['proposed','presented','interested','rejected','removed'].includes(input.status))throw invalid('invalid_shortlist_status');out.status=input.status;}
- if('position'in input){const n=Number(input.position);if(!Number.isInteger(n)||n<0||n>10000)throw invalid('invalid_shortlist_position');out.position=n;}
+ if('position'in input){const value=input.position;if((typeof value!=='number'&&typeof value!=='string')||(typeof value==='string'&&!value.trim()))throw invalid('invalid_shortlist_position');const n=Number(value);if(!Number.isInteger(n)||n<0||n>10000)throw invalid('invalid_shortlist_position');out.position=n;}
  if('note'in input)out.note=boundedText(input.note,'note',1000);
  return out;
 }

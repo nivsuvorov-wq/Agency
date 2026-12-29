@@ -142,6 +142,18 @@ function shortlistPool({ requirementStatus = 'active', propertyAvailable = true,
   return pool;
 }
 
+test('shortlist position rejects booleans and blank strings before database access', async () => {
+  for (const position of [true, false, '   ']) {
+    const pool = shortlistPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(
+      repository.addProperty(principal('manager', managerId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc', { position }),
+      error => error.message === 'invalid_shortlist_position'
+    );
+    assert.equal(pool.calls.length, 0, 'invalid position must be rejected before acquiring a connection');
+  }
+});
+
 test('shortlist cannot be marked presented without a completed held showing for the same lead and property', async () => {
   const pool = shortlistPool({ heldShowing: false });
   const repository = createBuyerMatchingRepository(pool);
@@ -216,5 +228,48 @@ test('unsupported roles are rejected before database access for every Buyer Matc
     const repository = createBuyerMatchingRepository(pool);
     await assert.rejects(invoke(repository), error => error.status === 403);
     assert.equal(pool.calls.length, 0, 'unsupported role must be rejected before acquiring a database connection');
+  }
+});
+
+
+test('buyer requirement rejects impossible calendar dates before opening a database transaction', async () => {
+  const pool = scopedPool();
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.save(principal('agent', agentId), leadId, {
+      city: 'Воронеж', desiredMoveIn: '2026-02-31', requestId: 'invalid-calendar-date'
+    }),
+    error => error.message === 'invalid_desiredMoveIn'
+  );
+  assert.equal(pool.calls.length, 0, 'invalid calendar dates must be rejected before acquiring a connection');
+});
+
+
+test('buyer requirement rejects fractional room counts before opening a database transaction', async () => {
+  for (const field of ['roomsMin', 'roomsMax']) {
+    const pool = scopedPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(
+      repository.save(principal('agent', agentId), leadId, {
+        city: 'Воронеж', [field]: 1.5, requestId: 'fractional-' + field
+      }),
+      error => error.message === 'invalid_' + field
+    );
+    assert.equal(pool.calls.length, 0, field + ' must be validated before acquiring a connection');
+  }
+});
+
+
+test('buyer requirement rejects boolean and blank-string numeric inputs before database access', async () => {
+  for (const value of [true, false, '   ']) {
+    const pool = scopedPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(
+      repository.save(principal('agent', agentId), leadId, {
+        city: 'Воронеж', budgetMin: value, requestId: 'invalid-budget-input'
+      }),
+      error => error.message === 'invalid_budgetMin'
+    );
+    assert.equal(pool.calls.length, 0, 'invalid numeric input must be rejected before acquiring a connection');
   }
 });
