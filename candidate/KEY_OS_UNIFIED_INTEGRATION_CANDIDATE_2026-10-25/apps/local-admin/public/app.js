@@ -217,11 +217,18 @@ async function crmRequest(path, options = {}) {
 }
 async function buyerCommandRequestId(key, payload) {
   const serialized = JSON.stringify(payload);
-  let fingerprint = serialized;
+  let fingerprint;
   try {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized));
     fingerprint = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
-  } catch {}
+  } catch {
+    // The fallback is only a local retry discriminator; never persist the raw payload.
+    let hash = 2166136261;
+    for (let index = 0; index < serialized.length; index += 1) {
+      hash = Math.imul(hash ^ serialized.charCodeAt(index), 16777619);
+    }
+    fingerprint = 'fallback-' + (hash >>> 0).toString(16);
+  }
   const actor = crmState.user?.id || 'anonymous';
   const storageKey = 'keyos:buyer-command:' + actor + ':' + key;
   const memory = crmState.buyerMatching.pendingRequests[key];
