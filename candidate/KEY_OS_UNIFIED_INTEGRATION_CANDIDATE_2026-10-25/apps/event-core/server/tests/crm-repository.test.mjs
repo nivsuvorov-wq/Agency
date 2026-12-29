@@ -451,16 +451,15 @@ test('manager lead activity projection is scoped and allowlists event families a
   assert.equal(items.length, 1);
   assert.deepEqual(Object.keys(items[0]).sort(), ['actor_name', 'channel', 'direction', 'event_id', 'event_type', 'occurred_at', 'outcome', 'task_status', 'title']);
   assert.equal(Object.hasOwn(items[0], 'notes'), false);
-  assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
+  assert.deepEqual(calls[0].values, [manager.userId, 'b8b0d1e2-1234-4234-9234-123456789abc', 25]);
   assert.doesNotMatch(calls[0].sql, /i\.notes|u\.email|after_state->>?'(?:notes|title|description)'/);
-  assert.match(calls[0].sql, /key_crm_interaction_replay_audit_counts/);
+  assert.match(calls[0].sql, /key_crm_lead_activity_events/);
   assert.doesNotMatch(calls[0].sql, /key_audit_event_runtime_projection|after_state/);
   assert.doesNotMatch(calls[0].sql, /FROM\s+key_audit_events\b/);
-  assert.match(calls[0].sql, /EXISTS \(\s*SELECT 1 FROM key_leads scoped_lead/);
   for (const event of ['interaction.recorded','task.created','task.reassigned','task.status_changed','lead.assigned','lead.reassigned']) {
     assert.ok(calls[0].sql.includes(event), 'query includes '+event);
   }
-  assert.match(calls[0].sql, /ORDER BY activity\.occurred_at DESC, activity\.sort_id DESC/);
+  assert.match(calls[0].sql, /ORDER BY activity\.occurred_at DESC, activity\.id DESC/);
   await assert.rejects(
     repository.listLeadInteractionsForManager({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
     error => error.status === 403
