@@ -98,7 +98,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const [, kind, id] = catalogItemMatch;
         const item = await realEstateCatalogRepository.update(principal, kind, id, request?.body);
-        return item ? json(200, { item: projectBuyerShortlistMutationItem(item) }) : fail(404, 'not_found');
+        return item ? json(200, { item }) : fail(404, 'not_found');
       }
       const catalogMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)$/);
       if (catalogMatch) {
@@ -521,7 +521,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !['status', 'position', 'note', 'requestId'].includes(key))) return fail(400, 'invalid_shortlist_payload');
         const item = await buyerMatchingRepository.updateItem(principal, shortlistUpdateMatch[1], shortlistUpdateMatch[2], body);
-        return item ? json(200, { item }) : fail(404, 'not_found');
+        return item ? json(200, { item: projectBuyerShortlistMutationItem(item) }) : fail(404, 'not_found');
       }
       const statusMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/status$/);
       if (statusMatch) {
