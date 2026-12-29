@@ -231,3 +231,18 @@ test('buyer requirement rejects impossible calendar dates before opening a datab
   );
   assert.equal(pool.calls.length, 0, 'invalid calendar dates must be rejected before acquiring a connection');
 });
+
+
+test('buyer requirement rejects fractional room counts before opening a database transaction', async () => {
+  for (const field of ['roomsMin', 'roomsMax']) {
+    const pool = scopedPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(
+      repository.save(principal('agent', agentId), leadId, {
+        city: 'Воронеж', [field]: 1.5, requestId: 'fractional-' + field
+      }),
+      error => error.message === 'invalid_' + field
+    );
+    assert.equal(pool.calls.length, 0, field + ' must be validated before acquiring a connection');
+  }
+});
