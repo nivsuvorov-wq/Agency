@@ -3675,3 +3675,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Subsequent phases, gated on evidence: (1) single-pass CI status collection from one `gh run view --json` response, highlighting only failed or unfinished jobs and never repeatedly polling completed jobs; (2) automated failure identity/baseline summaries using existing JSONL artifacts; (3) impact-based test selection with fail-closed fallback and a shadow/advisory period; (4) measured PR/branch lifecycle and RC synchronization improvements.
 - Measurement plan over the next 5–10 PRs: record time from first commit to merge, workflow runs/jobs per PR, manual diagnostic tool calls, time spent classifying failures, new failure identities, and post-merge regressions. Compare against this baseline before claiming time/cost savings.
 - No infrastructure, external CI provider, paid service, live database, deployment or provider-backed probe is in scope. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+### Engineering efficiency — Phase 2: single-pass CI run summary — IN REVIEW — 2026-12-29
+
+- PR #455 adds `scripts/ci/summarize-workflow-run.mjs`, a dependency-free formatter for one `gh run view --json` response. It emits run identity/status, job counts, failed jobs with failed step names, and unfinished jobs only; it does not fetch logs, poll GitHub, or include log URLs.
+- Unknown job states and completed jobs without a conclusion are treated as unfinished, not passed. Skipped jobs remain distinct from successful jobs. The tool is read-only and does not trigger or rerun workflows.
+- Invocation: `gh run view <run-id> --json databaseId,name,status,conclusion,headSha,jobs | node scripts/ci/summarize-workflow-run.mjs`.
+- Three regression tests cover failed/unfinished reporting, fail-closed unknown states, and malformed input. The existing CI tooling test file runs this coverage in the existing workflow.
+- PR #455 exact-head CI is pending. No workflow gating, test skipping, paid infrastructure, manual rerun, shared/live DB, deployment or provider-backed probe is introduced.
