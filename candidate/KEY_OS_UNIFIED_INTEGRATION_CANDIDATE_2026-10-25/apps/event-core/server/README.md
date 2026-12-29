@@ -253,3 +253,6 @@ The numbered migration instructions in the historical body above describe an ear
 - Current runtime source/wiring and product status are defined by the Implementation Catalog and Release Control. Calendar/showing routes remain absent; deal lifecycle 026/061 and document register 066 remain deferred; Finance Core has persistence primitives but no finance API/workspace; attachments are not wired; MFA is deferred. Source presence is not acceptance.
 
 No script, package, SQL, manifest, database or runtime was changed or executed by this clarification. Current product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+Bootstrap provenance is enforced by PostgreSQL `session_user`: migration 029 recognizes `system.bootstrap` only from the dedicated `keyos_bootstrap_owner` login. Keep `KEY_OS_BOOTSTRAP_DATABASE_URL` unavailable to the running application and provision the login out-of-band before applying migration 029.
