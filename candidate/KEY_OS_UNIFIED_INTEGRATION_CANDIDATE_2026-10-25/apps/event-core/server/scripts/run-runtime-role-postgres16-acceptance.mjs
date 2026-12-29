@@ -126,6 +126,7 @@ async function grantRuntime(client) {
   await grantMap(client, UPDATE, 'UPDATE');
   await client.query('GRANT DELETE ON TABLE public.key_login_rate_limit_buckets TO ' + ident(runtimeRole));
   await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values, public.key_audit_event_runtime_projection TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_prune() TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_begin(uuid,text,text,character) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) TO ' + ident(runtimeRole));
   await client.query('GRANT USAGE ON SEQUENCE public.key_audit_events_id_seq TO ' + ident(runtimeRole));
@@ -227,6 +228,7 @@ async function assertAcl(client) {
     'WHERE n.nspname=\'public\' AND acl.grantee=(current_user::regrole)::oid AND acl.privilege_type=\'EXECUTE\''
   );
   const expectedDirectExec = new Set([
+    'key_catalog_command_prune()',
     'key_catalog_command_begin(uuid,text,text,character)',
     'key_catalog_command_complete(uuid,text,uuid,jsonb)'
   ]);
@@ -239,7 +241,7 @@ async function assertAcl(client) {
     'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
     'WHERE n.nspname=\'public\' AND p.prosecdef=true ORDER BY p.proname'
   );
-  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_begin','key_catalog_command_complete']);
+  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete']);
   if (definer.rowCount !== expectedDefiners.size ||
       definer.rows.some(row => !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
         !(row.proconfig || []).includes('search_path=pg_catalog, pg_temp'))) {
