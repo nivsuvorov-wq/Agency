@@ -81,7 +81,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         let directoryAllowed = false;
         try { directoryAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.assign') === true; } catch { directoryAllowed = false; }
         if (!directoryAllowed) return fail(403, 'forbidden');
-        const items = await employeeDirectoryRepository.listAssignableAgents(principal, { limit });
+        const directory = await employeeDirectoryRepository.listAssignableAgents(principal, { limit });
+        const items = Array.isArray(directory) ? directory.map(agent => ({
+          id: agent.id,
+          display_name: agent.display_name,
+          email: agent.email
+        })) : [];
         return json(200, { items });
       }
 
