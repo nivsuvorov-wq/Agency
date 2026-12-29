@@ -217,6 +217,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
         if (!contactRepository || typeof contactRepository.getContactForAssignedLead !== 'function') return fail(404, 'not_found');
         const item = await contactRepository.getContactForAssignedLead(principal, contactMatch[1]);
@@ -239,6 +240,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, { item });
       }
       if (path === '/api/crm/leads' && method === 'GET') {
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit', 'before'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
         const limit = parseLimit(url.searchParams.get('limit'));
         const beforeToken = url.searchParams.get('before');
@@ -255,6 +258,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       const assignmentMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/assignment$/);
       if (assignmentMatch) {
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(assignmentMatch[1])) return fail(400, 'invalid_resource_id');
         if (!assignmentRuntime) return fail(404, 'not_found');
         if (method === 'GET') {
@@ -311,7 +315,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (interactionMatch) {
         if (method === 'GET') {
           if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
-          if ([...url.searchParams.keys()].some(key => key !== 'limit')) return fail(400, 'invalid_query');
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => key !== 'limit') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
           if (principal.role !== 'manager' || !await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
           let timelineAllowed = false;
           try { timelineAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.activity.read.agency', { resourceType: 'lead', resourceId: interactionMatch[1] }) === true; }
@@ -326,6 +331,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return json(200, { items });
         }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(interactionMatch[1])) return fail(400, 'invalid_resource_id');
         if (!crmRepository || typeof crmRepository.recordInteractionAndCreateTask !== 'function') {
           return fail(404, 'not_found');
@@ -546,6 +552,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
         if (!await canReadLead(principal, authorizeAction)) return fail(403, 'forbidden');
         const item = principal.role === 'manager'
@@ -554,6 +561,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (path === '/api/crm/tasks' && method === 'GET') {
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit', 'before'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'task');
@@ -563,11 +572,13 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       const taskMatch = path.match(/^\/api\/crm\/tasks\/([^/]+)(?:\/status)?$/);
       if (taskMatch && method === 'GET' && !path.endsWith('/status')) {
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
         const item = await taskRepository.getAssignedTask(principal, taskMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (taskMatch && path.endsWith('/status') && method === 'PATCH') {
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
         const statusBody = request?.body;
         if (!statusBody || typeof statusBody !== 'object' || Array.isArray(statusBody) ||

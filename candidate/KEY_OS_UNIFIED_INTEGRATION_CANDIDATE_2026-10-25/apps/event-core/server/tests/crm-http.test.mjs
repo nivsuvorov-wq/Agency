@@ -159,6 +159,8 @@ test('contact detail is delegated to the contact-scoped repository; listing/sear
   const response = await handler({ method: 'GET', url: `/api/crm/contacts/${leadId}` });
   assert.equal(response.status, 200);
   assert.deepEqual(calls.at(-1), ['contact-get', agentId, leadId]);
+  assert.equal((await handler({ method: 'GET', url: `/api/crm/contacts/${leadId}?unexpected=1` })).status, 400);
+  assert.equal(calls.length, 1, 'unsupported contact detail query parameters must be rejected before repository access');
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts' })).status, 404);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts/not-a-uuid' })).status, 400);
 });
@@ -201,6 +203,9 @@ test('status update requires a named action permission and delegates scoped upda
   } });
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'completed' }, requestId: 'req-http-1' })).status, 200);
   assert.deepEqual(calls.at(-1), ['task-status', agentId, taskId, 'completed', { requestId: 'req-http-1' }]);
+  assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status?unexpected=1`, body: { status: 'completed' }, requestId: 'req-http-query' })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: `/api/crm/tasks/${taskId}?unexpected=1` })).status, 400);
+  assert.equal(calls.length, 1, 'unsupported task detail/status query parameters must be rejected before repository access');
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'deleted' } })).status, 400);
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'completed', actorId: agentId } })).status, 400,
     'task status command must reject caller-supplied identity and unknown fields');
@@ -225,6 +230,8 @@ test('manager assignment routes delegate preview and atomic assignment to the as
     resolvePrincipal: async () => manager,
     assignmentRuntime
   });
+  assert.equal((await handler({ method: 'GET', url: `/api/crm/leads/${leadId}/assignment?unexpected=1` })).status, 400);
+  assert.equal(calls.length, 0, 'assignment preview must reject unsupported query parameters before runtime access');
   const preview = await handler({
     method: 'GET', url: `/api/crm/leads/${leadId}/assignment`, requestId: 'preview-1'
   });
@@ -232,6 +239,11 @@ test('manager assignment routes delegate preview and atomic assignment to the as
   assert.equal(preview.body.item.leadVersion, 1);
   assert.deepEqual(calls[0], ['preview', 'preview-1', leadId]);
 
+  assert.equal((await handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/assignment?unexpected=1`,
+    body: { targetAgentId: otherId, expectedCurrentAssigneeId: null, expectedLeadVersion: 1, requestId: 'assignment-query-reject' }
+  })).status, 400);
+  assert.equal(calls.length, 1, 'assignment mutation must reject query parameters before runtime access');
   const response = await handler({
     method: 'POST',
     url: `/api/crm/leads/${leadId}/assignment`,
@@ -328,6 +340,12 @@ test('interaction route scopes the lead and derives contact and actor from trust
       return true;
     }
   });
+  assert.equal((await handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/interactions?unexpected=1`,
+    body: { idempotencyKey: 'interaction-query-reject', channel: 'phone', direction: 'outbound', occurredAt: '2026-12-09T12:00:00.000Z', nextTask: { title: 'Follow up', dueAt: '2026-12-10T12:00:00.000Z' } }
+  })).status, 400);
+  assert.equal(calls.length, 0);
+  assert.equal(crmCalls.length, 0, 'interaction mutation must reject query parameters before repository access');
   const response = await handler({
     method: 'POST',
     url: `/api/crm/leads/${leadId}/interactions`,
@@ -482,6 +500,13 @@ test('invalid query/resource IDs are rejected and database errors are masked', a
   const broken = harness({ leadRepository: { async listAssignedLeads() { throw new Error('SQL password leaked'); } } });
   assert.equal((await broken.handler({ method: 'GET', url: '/api/crm/leads?limit=1000' })).status, 400);
   assert.equal((await broken.handler({ method: 'GET', url: '/api/crm/leads/not-a-uuid' })).status, 400);
+  const routeChecks = harness();
+  assert.equal((await routeChecks.handler({ method: 'GET', url: '/api/crm/leads?limit=20&unexpected=1' })).status, 400);
+  assert.equal((await routeChecks.handler({ method: 'GET', url: '/api/crm/leads?limit=20&limit=30' })).status, 400);
+  assert.equal((await routeChecks.handler({ method: 'GET', url: `/api/crm/leads/${leadId}?unexpected=1` })).status, 400);
+  assert.equal((await routeChecks.handler({ method: 'GET', url: '/api/crm/tasks?limit=20&unexpected=1' })).status, 400);
+  assert.equal((await routeChecks.handler({ method: 'GET', url: '/api/crm/tasks?limit=20&limit=30' })).status, 400);
+  assert.equal(routeChecks.calls.length, 0, 'lead/task list and detail must reject unsupported or duplicate query parameters before repository access');
   const response = await broken.handler({ method: 'GET', url: '/api/crm/leads' });
   assert.equal(response.status, 503);
   assert.equal(JSON.stringify(response.body).includes('SQL password leaked'), false);
@@ -954,6 +979,8 @@ test('manager-only lead activity checks named permission and lead scope before r
       }
     }
   });
+  assert.equal((await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions?limit=20&limit=10` })).status, 400);
+  assert.deepEqual(sequence, [], 'duplicate interaction pagination keys must be rejected before authorization or repository access');
   const response = await manager.handler({ method: 'GET', url: `/api/crm/leads/${unassignedLeadId}/interactions?limit=20` });
   assert.equal(response.status, 200);
   assert.deepEqual(Object.keys(response.body.items[0]).sort(), ['actor_name', 'channel', 'direction', 'event_id', 'event_type', 'occurred_at', 'outcome', 'task_status', 'title']);
