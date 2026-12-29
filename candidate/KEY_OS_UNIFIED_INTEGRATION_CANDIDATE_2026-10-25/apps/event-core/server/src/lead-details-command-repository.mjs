@@ -45,7 +45,7 @@ export function createLeadDetailsCommandRepository(pool) {
         if (!actor.rowCount) throw denied();
 
         const prior = await client.query(
-          'SELECT entity_id, after_state->>\\'payloadHash\\' AS payload_hash FROM key_audit_event_runtime_projection WHERE actor_id=$1::uuid AND entity_type=\'lead\' AND event_type=\'lead.details_updated\' AND request_id=$2 ORDER BY occurred_at DESC LIMIT 1',
+          'SELECT entity_id, after_state->>\'payloadHash\' AS payload_hash FROM key_audit_event_runtime_projection WHERE actor_id=$1::uuid AND entity_type=\'lead\' AND event_type=\'lead.details_updated\' AND request_id=$2 ORDER BY occurred_at DESC LIMIT 1',
           [principal.userId, requestId]
         );
         if (prior.rowCount) {
