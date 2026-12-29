@@ -561,6 +561,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (path === '/api/crm/tasks' && method === 'GET') {
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit', 'before'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'task');
