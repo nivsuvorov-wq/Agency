@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createRealEstateCatalogRepository } from '../src/real-estate-catalog-repository.mjs';
 
 export async function assertRealEstateCatalog(client,pool){
@@ -16,13 +16,45 @@ export async function assertRealEstateCatalog(client,pool){
   const repository=createRealEstateCatalogRepository(pool);
 
   const developerRequest='catalog-developer-'+randomUUID();
-  const developerInput={requestId:developerRequest,name:'A1 Developer '+randomUUID().slice(0,8),legalName:'A1 Legal'};
+  const developerInput={requestId:developerRequest,name:'A1 Developer '+randomUUID().slice(0,8),legalName:'A1 Legal',phone:'+7 900 000-00-00',email:'private-developer@example.test',description:'PRIVATE DEVELOPER DESCRIPTION'};
   const developer=await repository.create(manager,'developers',developerInput);
   const developerReplay=await repository.create(manager,'developers',developerInput);
   assert.equal(developerReplay.id,developer.id,'same request ID must replay the original create result');
   await assert.rejects(
     repository.create(manager,'developers',{requestId:developerRequest,name:'Different payload'}),
     error=>error?.status===409&&error.message==='catalog_idempotency_key_reused'
+  );
+
+  const expiredRequest='catalog-expired-'+randomUUID();
+  const expiredName='Expired replay fixture '+randomUUID();
+  const expiredInput={requestId:expiredRequest,name:expiredName};
+  const expiredHash=createHash('sha256').update(JSON.stringify({
+    commandType:'developers.create',kind:'developers',id:null,data:{name:expiredName},expectedVersion:null
+  })).digest('hex');
+  const expiredEntityId=randomUUID();
+  await client.query(
+    `INSERT INTO key_catalog_commands(actor_id,request_id,command_type,payload_hash,entity_id,response_snapshot,completed_at,response_snapshot_expires_at,tombstone_expires_at)
+     VALUES($1::uuid,$2,'developers.create',$3,$4::uuid,$5::jsonb,now()-interval '25 hours',now()-interval '1 hour',now()+interval '89 days')`,
+    [manager.userId,expiredRequest,expiredHash,expiredEntityId,JSON.stringify({id:expiredEntityId,name:expiredName})]
+  );
+  await assert.rejects(
+    repository.create(manager,'developers',expiredInput),
+    error=>error?.status===409&&error.message==='catalog_idempotency_window_expired'
+  );
+  const expiredSnapshot=await client.query(
+    'SELECT response_snapshot FROM key_catalog_commands WHERE actor_id=$1::uuid AND request_id=$2',
+    [manager.userId,expiredRequest]
+  );
+  assert.equal(expiredSnapshot.rows[0].response_snapshot,null,'expired response payload must be redacted while the tombstone remains');
+  const expiredReplayEntity=await client.query('SELECT id FROM key_developers WHERE name=$1',[expiredName]);
+  assert.equal(expiredReplayEntity.rowCount,0,'expired replay must not execute the original command again');
+
+  const tombstoneRequest='catalog-tombstone-expired-'+randomUUID();
+  const tombstoneEntity=randomUUID();
+  await client.query(
+    `INSERT INTO key_catalog_commands(actor_id,request_id,command_type,payload_hash,entity_id,response_snapshot,completed_at,response_snapshot_expires_at,tombstone_expires_at)
+     VALUES($1::uuid,$2,'developers.create',$3,$4::uuid,NULL,now()-interval '92 days',now()-interval '91 days',now()-interval '1 day')`,
+    [manager.userId,tombstoneRequest,'b'.repeat(64),tombstoneEntity]
   );
 
   const project=await repository.create(manager,'projects',{
@@ -47,6 +79,8 @@ export async function assertRealEstateCatalog(client,pool){
     externalAvailability:'available',
     sourceKind:'manual',
     sourceLabel:'Ручная проверка',
+    description:'PRIVATE PROPERTY DESCRIPTION',
+    sourceNote:'PRIVATE SOURCE NOTE',
     availabilityCheckedAt:firstCheck,
     priceCheckedAt:firstCheck
   });
@@ -123,10 +157,27 @@ export async function assertRealEstateCatalog(client,pool){
     error=>error?.status===422&&error.message==='invalid_externalAvailability'
   );
 
-  const history=await client.query('SELECT event_type FROM key_property_history WHERE property_id=$1::uuid ORDER BY occurred_at,id',[property.id]);
+  const history=await client.query('SELECT event_type,before_state,after_state FROM key_property_history WHERE property_id=$1::uuid ORDER BY occurred_at,id',[property.id]);
   assert.ok(history.rows.some(row=>row.event_type==='created'));
   assert.ok(history.rows.some(row=>row.event_type==='price_changed'));
   assert.ok(history.rows.some(row=>row.event_type==='availability_changed'));
+  const historyAllowed=new Set(['price','currency','external_availability','source_kind','source_label','availability_checked_at','price_checked_at','version']);
+  for(const row of history.rows)for(const state of [row.before_state,row.after_state]){
+    assert.ok(Object.keys(state).every(key=>historyAllowed.has(key)),'property history must contain only approved fields');
+  }
+  assert.ok(history.rows.some(row=>row.after_state.source_label==='Ручная проверка'));
+  const auditPayloads=await client.query(
+    `SELECT entity_type,before_state,after_state FROM key_audit_events
+     WHERE actor_id=$1::uuid AND entity_type IN ('developer','project','property')`,
+    [manager.userId]
+  );
+  const propertyAuditAllowed=new Set(['price','currency','external_availability','source_kind','source_label','availability_checked_at','price_checked_at','version']);
+  for(const row of auditPayloads.rows)for(const state of [row.before_state,row.after_state]){
+    const allowed=row.entity_type==='property'?propertyAuditAllowed:new Set(['status','version']);
+    assert.ok(Object.keys(state).every(key=>allowed.has(key)),'catalogue audit JSON must be allowlisted');
+  }
+  const sensitiveText=JSON.stringify({developerInput,history:history.rows,audit:auditPayloads.rows});
+  assert.doesNotMatch(sensitiveText,/PRIVATE DEVELOPER DESCRIPTION|PRIVATE PROPERTY DESCRIPTION|PRIVATE SOURCE NOTE|private-developer@example\.test|\\+7 900 000-00-00/);
   await assert.rejects(
     client.query("UPDATE key_property_history SET event_type='tampered' WHERE property_id=$1::uuid",[property.id]),
     error=>error?.code==='55000'
@@ -153,6 +204,12 @@ export async function assertRealEstateCatalog(client,pool){
   assert.equal(race.filter(result=>result.status==='fulfilled').length,1,'only one stale-version writer may win');
   assert.equal(race.filter(result=>result.status==='rejected'&&result.reason?.status===409).length,1,'losing stale-version writer must receive conflict');
 
+  await repository.create(manager,'developers',{requestId:'catalog-prune-trigger-'+randomUUID(),name:'Prune trigger '+randomUUID()});
+  const prunedTombstone=await client.query(
+    'SELECT 1 FROM key_catalog_commands WHERE actor_id=$1::uuid AND request_id=$2',
+    [manager.userId,tombstoneRequest]
+  );
+  assert.equal(prunedTombstone.rowCount,0,'tombstones older than 90 days must be pruned');
   const audit=await client.query(
     "SELECT count(*)::int AS count FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type IN ('developer','project','property')",
     [manager.userId]
