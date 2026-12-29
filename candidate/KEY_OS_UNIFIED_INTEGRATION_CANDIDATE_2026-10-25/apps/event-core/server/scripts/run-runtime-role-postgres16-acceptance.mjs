@@ -131,10 +131,15 @@ async function grantRuntime(client) {
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_prune() TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_begin(uuid,text,text,text) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) TO ' + ident(runtimeRole));
+  await client.query('GRANT USAGE ON SEQUENCE public.key_audit_events_id_seq TO ' + ident(runtimeRole));
+}
+
+async function grantBuyerMatchingRuntime(client) {
+  // The migration connection owns migration 032's SECURITY DEFINER routines.
+  // Keep the existing guard-owned schema/table grants separate.
   await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_prune() TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_begin(uuid,uuid,text,text,text) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb) TO ' + ident(runtimeRole));
-  await client.query('GRANT USAGE ON SEQUENCE public.key_audit_events_id_seq TO ' + ident(runtimeRole));
 }
 
 async function assertAcl(client) {
@@ -409,7 +414,8 @@ async function main() {
     const migrated=await runMigrations({client:migrator,migrationsDir,manifestPath,environment:'test',
       confirmedDatabase:databaseName,expectedMigrationRole:migrationRole,runtimeDatabaseUrl:runtimeUrl});
     if(migrated.applied.length!==version||migrated.alreadyApplied!==0) throw new Error('expected clean migration 001 through final manifest version');
-    await grantRuntime(migrator);
+    await grantRuntime(guard);
+    await grantBuyerMatchingRuntime(migrator);
     const acl=await assertAcl(runtime);
     console.log('PASS: exact per-column ACL, ownership, view, sequence and routine checks: '+JSON.stringify({relations:acl.baseTablesChecked,views:acl.views,sequences:acl.sequences}));
     await expectDenied(runtime,'runtime cannot read raw audit before_state','SELECT before_state FROM public.key_audit_events LIMIT 0');
