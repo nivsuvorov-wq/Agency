@@ -218,3 +218,16 @@ test('unsupported roles are rejected before database access for every Buyer Matc
     assert.equal(pool.calls.length, 0, 'unsupported role must be rejected before acquiring a database connection');
   }
 });
+
+
+test('buyer requirement rejects impossible calendar dates before opening a database transaction', async () => {
+  const pool = scopedPool();
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.save(principal('agent', agentId), leadId, {
+      city: 'Воронеж', desiredMoveIn: '2026-02-31', requestId: 'invalid-calendar-date'
+    }),
+    error => error.message === 'invalid_desiredMoveIn'
+  );
+  assert.equal(pool.calls.length, 0, 'invalid calendar dates must be rejected before acquiring a connection');
+});
