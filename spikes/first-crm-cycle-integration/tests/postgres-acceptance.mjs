@@ -157,6 +157,15 @@ try {
      RETURNING id`
   );
   await client.query(await migration('028_contact_identity_review.sql'));
+  // This integration spike intentionally stops at migrations 001–009 + 028.
+  // Provide the minimized audit-view contract consumed by current Event Core
+  // repositories; full migration 030 owns the production projection definition.
+  await client.query(`
+    CREATE VIEW key_audit_event_runtime_projection AS
+    SELECT id,actor_id,event_type,entity_type,entity_id,after_state,
+           NULL::text AS changed_fields_label,request_id,occurred_at
+    FROM key_audit_events
+  `);
   const indexes = await client.query(
     `SELECT indexname FROM pg_indexes
      WHERE schemaname = current_schema()
