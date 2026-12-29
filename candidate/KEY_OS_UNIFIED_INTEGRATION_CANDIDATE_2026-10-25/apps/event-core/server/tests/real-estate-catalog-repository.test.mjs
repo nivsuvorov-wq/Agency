@@ -295,3 +295,85 @@ test('catalogue developer audit snapshots contain only allowlisted workflow stat
   assert.ok(calls.some(call => call.sql === 'COMMIT'));
   assert.ok(!calls.some(call => call.sql === 'ROLLBACK'));
 });
+
+
+test('catalogue property history and audit snapshots retain only approved business-state fields', async () => {
+  const propertyId = '33333333-3333-4333-8333-333333333333';
+  const projectId = '44444444-4444-4444-8444-444444444444';
+  const before = {
+    id: propertyId, project_id: projectId, building: 'A', section: '1', unit_number: '101',
+    rooms: '2', area_sqm: '55.00', floor: 3, floors_total: 12, price: '1500000.00',
+    currency: 'RUB', finishing: 'white_box', layout_url: 'https://example.test/layout-before',
+    description: 'private property description', external_availability: 'available',
+    source_kind: 'developer', source_label: 'Private source label', source_note: 'private source note',
+    availability_checked_at: new Date('2026-01-01T00:00:00.000Z'),
+    price_checked_at: new Date('2026-01-02T00:00:00.000Z'),
+    created_by: principal.userId, updated_by: principal.userId,
+    created_at: new Date('2026-01-01T00:00:00.000Z'), updated_at: new Date('2026-01-02T00:00:00.000Z'), version: 1
+  };
+  const after = {
+    ...before, price: '2000000.00', price_checked_at: new Date('2026-02-02T00:00:00.000Z'),
+    source_note: 'new private source note', description: 'new private description', version: 2
+  };
+  const historyValues = [];
+  let auditValues;
+  const client = {
+    async query(sql, values = []) {
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [] };
+      if (sql.startsWith('SELECT outcome,response_snapshot FROM key_catalog_command_begin')) {
+        return { rows: [{ outcome: 'started', response_snapshot: null }] };
+      }
+      if (sql.startsWith('SELECT id,project_id,building,section,unit_number')) return { rows: [before], rowCount: 1 };
+      if (sql.startsWith('UPDATE key_properties')) return { rows: [after], rowCount: 1 };
+      if (sql.startsWith('INSERT INTO key_property_history')) {
+        historyValues.push(values);
+        return { rows: [], rowCount: 1 };
+      }
+      if (sql.startsWith('INSERT INTO key_audit_events')) {
+        auditValues = values;
+        return { rows: [], rowCount: 1 };
+      }
+      if (sql.startsWith('SELECT key_catalog_command_complete')) return { rows: [{ completed: true }] };
+      throw new Error('unexpected_property_catalogue_sql: ' + sql);
+    },
+    release() {}
+  };
+  const pool = {
+    async query() { throw new Error('pool_query_not_expected_for_update'); },
+    async connect() { return client; }
+  };
+  const repository = createRealEstateCatalogRepository(pool);
+
+  const updated = await repository.update(principal, 'properties', propertyId, {
+    requestId: 'property-history-allowlist', expectedVersion: 1,
+    price: '2000000', priceCheckedAt: '2026-02-02T00:00:00.000Z',
+    sourceNote: 'new private source note', description: 'new private description'
+  });
+
+  assert.equal(updated.version, 2);
+  assert.deepEqual(historyValues.map(values => values[2]), ['price_changed', 'source_changed']);
+  const allowed = ['price', 'currency', 'external_availability', 'source_kind', 'availability_checked_at', 'price_checked_at', 'version'].sort();
+  const assertAllowlistedState = state => {
+    assert.deepEqual(Object.keys(state).sort(), allowed);
+    assert.equal(state.price, '1500000.00');
+    assert.equal(state.currency, 'RUB');
+    assert.equal(state.external_availability, 'available');
+    assert.equal(state.source_kind, 'developer');
+  };
+  for (const values of historyValues) {
+    assertAllowlistedState(JSON.parse(values[3]));
+    const afterState = JSON.parse(values[4]);
+    assert.deepEqual(Object.keys(afterState).sort(), allowed);
+    assert.equal(afterState.price, '2000000.00');
+    assert.equal(afterState.version, 2);
+  }
+  assert.ok(auditValues, 'property update must append its immutable audit event');
+  assertAllowlistedState(JSON.parse(auditValues[4]));
+  const auditAfter = JSON.parse(auditValues[5]);
+  assert.deepEqual(Object.keys(auditAfter).sort(), allowed);
+  assert.equal(auditAfter.price, '2000000.00');
+  const persistedHistoryAndAudit = JSON.stringify({ historyValues, auditValues });
+  for (const forbidden of ['Private source label', 'private source note', 'new private source note', 'private property description', 'new private description', 'https://example.test/layout-before']) {
+    assert.equal(persistedHistoryAndAudit.includes(forbidden), false, 'history/audit must not retain ' + forbidden);
+  }
+});
