@@ -1,4 +1,4 @@
-# Current operational snapshot — 2026-12-28
+# Current operational snapshot — 2026-12-29
 
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
@@ -11,7 +11,7 @@
 - **Property availability:** D-11 is CLOSED. `external_availability` is an external observation only; show source and check time; never imply reservation or introduce an internal lifecycle.
 - **Current release blockers:** broad inherited Source Tree/Local Admin failures remain visible; staging and live pilot remain BLOCKED. The live egress/network verification needs a disposable environment, but any Railway/paid-resource test requires separate explicit owner cost approval. No resource or billable action is authorized by this snapshot.
 - **Recovery runbook:** `docs/infrastructure/DISASTER_RECOVERY_RUNBOOK_V1.md` has been reconciled to accepted first-slice auth/CRM scope, PR #366 trusted-edge/Caddy evidence and the single disposable PR #407 logical backup/restore test (merge `17eb0f7e33686574dbabd9f74d64afae8904910b`; exact-head run `52340433138`; post-merge run `52340971629`). It remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`; independent backup, WAL/PITR, provider recovery, failover and approved RPO/RTO do not exist.
-- **Next action:** continue MVP-06 with impact-selected checks and incremental failure triage. Do not spend the critical path completing an exhaustive historical failure inventory. Investigate only newly observed failures or known failures newly relevant to changed code/active MVP gates; keep unchanged unrelated failures in the baseline ledger. Broad regression remains required at integration/release gates. Continue non-billable recovery-readiness work; keep the paid network test blocked and do not create infrastructure, deployment or production access.
+- **Next action:** finish the active bounded regression for the manager assignable-agent directory policy gate (branch `test/assignable-agent-directory-policy-guard`), then continue only with demonstrable first-slice gaps and MVP-06 recovery/operational evidence. PR #430 remains blocked on its own Node 22 guarded PostgreSQL acceptance; PR #432 remains blocked on guarded PostgreSQL acceptance. No manual Actions reruns are authorized. Do not create infrastructure, deployment or production access.
 - **Superseded PR disposition:** #365 closed after its unique runbook improvements were ported and reconciled with newer PR #370 evidence; #368 closed after its PR #366 evidence was recorded here; #371 closed because current main already uses the stronger `.crm-header`-scoped logout selector. No unique accepted implementation was discarded; no branches were deleted.
 - **Safety:** no production/shared DB, real client data, paid resources, manual Actions reruns, deployment, branch deletion or history rewriting outside the explicit Release Control delegation.
 
@@ -3253,4 +3253,24 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Disposition:** no new regression attributable to PR #433 was detected. Aggregate unit/contract jobs remain failed on the inherited baseline; overall CI is not green. The focused catalogue regression and guarded PostgreSQL acceptance already passed on the PR head.
 - **Open blockers unchanged:** PR #430 remains open pending its own authorized Node 22.23.4 acceptance rerun or an identified/resolved failure; PR #432 remains open pending its guarded PostgreSQL acceptance blocker being resolved. No rerun was initiated. Buyer Matching command idempotency remains OPEN / NOT ACCEPTED pending owner decision on replay scope and retention.
 - **Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+
+
+
+### Current-main reconciliation — FIELD-05 and catalogue collection projection — 2026-12-29
+
+- **FIELD-05 is RESOLVED for the existing catalogue surface.** Owner approval on 2026-12-28 and merged PR #399 (`763b6922c32c90a869a14ff354b990f6307dc0d9`) permit developer phone/email as shared business contacts in the existing catalogue detail projection for active agents and managers. Developer phone/email must not be used as global-search match predicates; global search remains dormant/unmounted. Audit/replay/property-history retention is a separate unresolved policy boundary.
+- Any earlier checkpoint/table/audit text in this file or supporting security inventories that says FIELD-05 is OPEN is a dated historical snapshot and is superseded by the owner decision and merged implementation above. Do not reopen or re-ask this decision, and do not mask the approved catalogue fields.
+- PR #433 (`ca948ea78ff948676252a2b0760e70e93754c494`) separately removed internal `created_by` / `updated_by` identifiers from developer/project/property collection reads while preserving existing display fields and command projections. It did not alter FIELD-05.
+- **Still unresolved:** audit/replay/property-history access and retention, TASK-FIELD-01 only to the extent any remaining stored free-text surfaces are outside the already-merged projection fix, and the recovery/operational gates described above. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+
+### Manager assignable-agent directory policy guard — regression candidate — 2026-12-29
+
+- **Active route:** `GET /api/crm/agents` is manager-only, rejects unsupported/duplicate query keys before policy/repository access, requires named action `lead.assign`, and delegates to the active-agent-only directory repository. The repository independently requires an active server-session manager principal and returns only directory fields.
+- **Gap being closed:** existing route tests prove manager success and agent denial, but did not explicitly lock in the fail-closed behavior when the `lead.assign` policy adapter denies or throws, nor the pre-policy rejection of duplicate/unsupported query keys.
+- **Regression candidate:** branch `test/assignable-agent-directory-policy-guard`, commit `1bca27aea52a88b1501cb8335658627be567f3cd`. Test asserts invalid queries do not invoke authorization or repository access and policy denial/failure does not read the employee directory.
+- **Status:** focused and source-tree CI pending. No runtime source, schema, migration, permission grant, UI, or product behavior changed. Do not merge until the exact-head regression and applicable acceptance pass.
+- **Other blockers:** PR #430 remains OPEN at `dafe9149e1311b587d96a6e6ebec705cab3dcbc6`; PR #432 remains OPEN at `adb01afdbb171bdcdd6fcbd257aca38c6cd03d00`. No reruns were initiated or authorized.
+- **Safety:** no shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
 
