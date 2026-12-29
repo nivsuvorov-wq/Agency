@@ -3232,3 +3232,13 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Disposition:** no new active first-slice authorization, scope or mutation defect was established in this bounded source/test review. No source or test change was justified; no CI rerun was initiated.
 - **Outstanding items unchanged:** PR #430 remains OPEN because its Node 22.23.4 guarded PostgreSQL acceptance failed on its own exact head; later PR #431 Node 22 acceptance does not execute PR #430 added regression, so it is not substituted as proof. Do not rerun without explicit authorization. Buyer Matching command idempotency remains OPEN / NOT ACCEPTED pending the owner decision on replay scope and retention. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 - **Safety:** no shared/live database, real user data, paid resource, Railway/provider action, deployment or external probe was used.
+
+
+### MVP-06 manager lead-relations contact identifier projection — PR #432 — 2026-12-29
+
+- **Finding:** the mounted lead-relations route returns a lead's `contact_id` for manager principals, although the accepted manager lead projection boundary excludes contact linkage/PII. The route is composed by the active first-slice runtime, explicitly allowlisted by the Local Admin BFF and called by the authenticated UI; this is not merely dormant repository source.
+- **Correction proposed:** PR #432 changes the SQL projection to return `l.contact_id` only for agent principals and `NULL` for managers. Agent contact projection and existing task scope remain unchanged.
+- **Regression:** repository contract test asserts manager `contact_id` is null and checks the SQL projection; the existing agent projection test remains intact.
+- **Status:** PR #432 OPEN; exact-head CI/guarded PostgreSQL acceptance pending. Do not merge until required focused acceptance passes. No local or CI test result is claimed yet.
+- **Safety:** source/test/documentation only; no schema, migration, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+- **Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` unchanged.
