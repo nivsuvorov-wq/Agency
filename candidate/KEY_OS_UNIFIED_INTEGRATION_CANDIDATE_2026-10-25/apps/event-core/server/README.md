@@ -221,7 +221,9 @@ Requirements: Node.js 22+ and PostgreSQL 16+ for Event Core. This candidate is
    grants only schema USAGE, SELECT/INSERT on `key_users`, and
    SELECT/INSERT/UPDATE on `key_user_credentials` in the active migration schema. The CLI verifies both
    `current_user` and `session_user` equal `keyos_bootstrap_owner`; PostgreSQL's
-   `session_user` is the provenance signal used by the audit trigger. The
+   `session_user` is the provenance signal used by the audit trigger. The CLI
+   also rejects role inheritance, role memberships, `BYPASSRLS`, replication and
+   other elevated attributes. The
    interactive confirmation must include the exact database name. The command
    refuses to proceed if a manager/admin already exists.
 
