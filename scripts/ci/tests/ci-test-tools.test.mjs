@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCiTestReporter } from '../node-test-reporter.mjs';
 import { classifyChangedPaths } from '../change-impact.mjs';
+import { summarizeWorkflowRun } from '../summarize-workflow-run.mjs';
 import { parseReportContent, compareReports, compareRuntimeOverlap, compareReportDirectories, validateReportDirectory } from '../compare-test-reports.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -242,4 +243,55 @@ test('change impact classifier does not mistake application tests for documentat
   ]);
   assert.deepEqual(result.tiers, ['L0', 'L1', 'L2']);
   assert.equal(result.decisions[0].reason, 'application_runtime_or_contract');
+});
+
+
+test('workflow run summary reports only failed and unfinished jobs', () => {
+  const result = summarizeWorkflowRun({
+    id: 321,
+    name: 'KEY OS CI',
+    status: 'completed',
+    conclusion: 'failure',
+    headSha: 'a'.repeat(40),
+    jobs: [
+      { name: 'unit', status: 'completed', conclusion: 'failure', steps: [{ name: 'unit tests', conclusion: 'failure' }] },
+      { name: 'postgres', status: 'completed', conclusion: 'success', steps: [] },
+      { name: 'queued security check', status: 'queued', conclusion: null, steps: [] },
+      { name: 'optional', status: 'completed', conclusion: 'skipped', steps: [] }
+    ]
+  });
+  assert.deepEqual(result.counts, { total: 4, successful: 1, skipped: 1, neutral: 0, failed: 1, unfinished: 1 });
+  assert.equal(result.failedJobs[0].name, 'unit');
+  assert.deepEqual(result.failedJobs[0].failedSteps, ['unit tests']);
+  assert.equal(result.unfinishedJobs[0].name, 'queued security check');
+  assert.equal(JSON.stringify(result).includes('logs_url'), false);
+});
+
+test('workflow run summary treats unknown and conclusion-less completed jobs as unfinished', () => {
+  const result = summarizeWorkflowRun({
+    jobs: [
+      { name: 'unknown status', status: 'mystery', conclusion: null },
+      { name: 'missing conclusion', status: 'completed', conclusion: null },
+      { name: 'unknown conclusion', status: 'completed', conclusion: 'future_state' }
+    ]
+  });
+  assert.equal(result.counts.unfinished, 3);
+  assert.equal(result.counts.failed, 0);
+});
+
+test('workflow run summary rejects malformed input', () => {
+  assert.throws(() => summarizeWorkflowRun(null), /must be an object/);
+  assert.throws(() => summarizeWorkflowRun({ jobs: {} }), /jobs must be an array/);
+});
+
+
+test('workflow run summary separates neutral terminal jobs from unfinished jobs', () => {
+  const result = summarizeWorkflowRun({
+    jobs: [
+      { name: 'neutral', status: 'completed', conclusion: 'neutral', steps: [] },
+      { name: 'still running', status: 'in_progress', conclusion: 'failure', steps: [{ name: 'test step', conclusion: 'failure' }] }
+    ]
+  });
+  assert.deepEqual(result.counts, { total: 2, successful: 0, skipped: 0, neutral: 1, failed: 0, unfinished: 1 });
+  assert.equal(result.failedJobs.length, 0);
 });
