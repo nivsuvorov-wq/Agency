@@ -104,7 +104,7 @@ $$;
 
 -- Pin SECURITY DEFINER lookup to the schema in which this migration was applied.
 -- This keeps isolated-schema acceptance equivalent to the canonical public schema.
-DO $
+DO $audit_scope$
 DECLARE schema_name text;
 BEGIN
   SELECT n.nspname INTO schema_name
@@ -120,7 +120,7 @@ BEGIN
     schema_name, schema_name
   );
 END;
-$;
+$audit_scope$;
 
 REVOKE ALL ON VIEW key_audit_event_runtime_projection FROM PUBLIC;
 REVOKE ALL ON FUNCTION key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) FROM PUBLIC;
