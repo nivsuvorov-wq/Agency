@@ -36,12 +36,31 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   else if(parentType==='contact')sql=principal.role==='manager'
    ? "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id)"
    : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid)";
-  else if(parentType==='deal')sql=principal.role==='manager'
-   ? "SELECT d.id FROM key_deals d WHERE d.id=$1::uuid"
-   : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid";
-  else {
+  else if(parentType==='deal'){
+   if(principal.role==='manager')sql="SELECT d.id FROM key_deals d WHERE d.id=$1::uuid";
+   else if(write)sql="SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid";
+   else sql="SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND (l.responsible_user_id=$2::uuid OR d.booking_agent_id=$2::uuid)";
+  }else if(parentType==='property'){
    if(write&&principal.role!=='manager')throw denied();
-   sql="SELECT p.id FROM key_properties p WHERE p.id=$1::uuid";
+   if(principal.role==='manager')sql="SELECT p.id FROM key_properties p WHERE p.id=$1::uuid";
+   else sql=`SELECT p.id FROM key_properties p
+    WHERE p.id=$1::uuid AND (
+     EXISTS(
+      SELECT 1 FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id
+      WHERE d.property_id=p.id AND l.responsible_user_id=$2::uuid
+     )
+     OR EXISTS(
+      SELECT 1 FROM key_calendar_event_properties ep
+      JOIN key_calendar_events e ON e.id=ep.event_id
+      WHERE ep.property_id=p.id AND e.event_purpose='showing'
+       AND e.status IN ('scheduled','completed')
+       AND (
+        e.responsible_agent_id=$2::uuid
+        OR EXISTS(SELECT 1 FROM key_leads l WHERE l.lead_id=e.lead_id AND l.responsible_user_id=$2::uuid)
+        OR EXISTS(SELECT 1 FROM key_calendar_event_attendees a WHERE a.event_id=e.id AND a.user_id=$2::uuid)
+       )
+     )
+    )`;
   }
   const result=await client.query(sql,values);
   if(!result.rowCount)throw notFound();
@@ -247,14 +266,16 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   },
   async createDownload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
-   const r=await pool.query("SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid",[attachmentId]);
-   if(!r.rowCount)throw notFound();
-   const row=r.rows[0];
-   await withTransaction(pool,client=>authorizeParent(client,principal,row.parent_type,row.parent_id,false));
-   if(row.state!=='available')throw Object.assign(new Error('attachment_not_available'),{status:409});
-   const signed=await storage.createDownloadUrl({attachmentId});
-   await pool.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'download_authorized','{}'::jsonb)",[attachmentId,principal.userId]);
-   return {url:signed.url,expiresIn:signed.expiresIn};
+   return withTransaction(pool,async client=>{
+    const r=await client.query("SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE",[attachmentId]);
+    if(!r.rowCount)throw notFound();
+    const row=r.rows[0];
+    await authorizeParent(client,principal,row.parent_type,row.parent_id,false);
+    if(row.state!=='available')throw Object.assign(new Error('attachment_not_available'),{status:409});
+    const signed=await storage.createDownloadUrl({attachmentId});
+    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'download_authorized','{}'::jsonb)",[attachmentId,principal.userId]);
+    return {url:signed.url,expiresIn:signed.expiresIn};
+   });
   },
   async delete(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
