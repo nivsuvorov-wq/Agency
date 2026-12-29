@@ -260,7 +260,7 @@ test('workflow run summary reports only failed and unfinished jobs', () => {
       { name: 'optional', status: 'completed', conclusion: 'skipped', steps: [] }
     ]
   });
-  assert.deepEqual(result.counts, { total: 4, successful: 1, skipped: 1, failed: 1, unfinished: 1 });
+  assert.deepEqual(result.counts, { total: 4, successful: 1, skipped: 1, neutral: 0, failed: 1, unfinished: 1 });
   assert.equal(result.failedJobs[0].name, 'unit');
   assert.deepEqual(result.failedJobs[0].failedSteps, ['unit tests']);
   assert.equal(result.unfinishedJobs[0].name, 'queued security check');
