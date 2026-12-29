@@ -4,6 +4,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const json = (status, body, headers = {}) => ({ status, body, headers: { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8', ...headers } });
 const fail = (status, error) => json(status, { error });
 
+function projectBuyerShortlistMutationItem(item) {
+  if (!item || typeof item !== 'object') return null;
+  return { id: item.id, status: item.status };
+}
+
 function parseLimit(value) {
   if (value === null) return 50;
   if (!/^[0-9]{1,3}$/.test(value)) return NaN;
@@ -495,7 +500,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             Object.keys(body).some(key => !['propertyId', 'position', 'note', 'requestId'].includes(key)) ||
             typeof body.propertyId !== 'string') return fail(400, 'invalid_shortlist_payload');
         const result = await buyerMatchingRepository.addProperty(principal, shortlistAddMatch[1], body.propertyId, body);
-        return result ? json(result.duplicate ? 200 : 201, result) : fail(404, 'not_found');
+        return result ? json(result.duplicate ? 200 : 201, {
+          duplicate: result.duplicate === true,
+          item: projectBuyerShortlistMutationItem(result.item)
+        }) : fail(404, 'not_found');
       }
       const shortlistUpdateMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/shortlist/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i'));
       if (shortlistUpdateMatch) {
@@ -513,7 +521,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !['status', 'position', 'note', 'requestId'].includes(key))) return fail(400, 'invalid_shortlist_payload');
         const item = await buyerMatchingRepository.updateItem(principal, shortlistUpdateMatch[1], shortlistUpdateMatch[2], body);
-        return item ? json(200, { item }) : fail(404, 'not_found');
+        return item ? json(200, { item: projectBuyerShortlistMutationItem(item) }) : fail(404, 'not_found');
       }
       const statusMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/status$/);
       if (statusMatch) {
