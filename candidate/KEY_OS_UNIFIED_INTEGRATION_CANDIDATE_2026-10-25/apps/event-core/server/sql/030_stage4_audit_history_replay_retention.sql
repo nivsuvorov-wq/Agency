@@ -386,7 +386,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION key_catalog_command_prune() FROM PUBLIC;
-REVOKE ALL ON FUNCTION key_catalog_command_begin(uuid,text,text,character) FROM PUBLIC;
+REVOKE ALL ON FUNCTION key_catalog_command_begin(uuid,text,text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION key_catalog_command_complete(uuid,text,uuid,jsonb) FROM PUBLIC;
 
 COMMIT;
