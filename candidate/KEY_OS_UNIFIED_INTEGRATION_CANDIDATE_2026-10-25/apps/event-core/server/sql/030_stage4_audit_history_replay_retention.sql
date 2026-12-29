@@ -137,7 +137,23 @@ CREATE OR REPLACE VIEW public.key_audit_event_runtime_projection
 WITH (security_barrier = true)
 AS
 SELECT id, actor_id, actor_type, event_type, entity_type, entity_id,
-       before_state, after_state, request_id, occurred_at
+       before_state, after_state,
+       CASE WHEN pg_catalog.jsonb_typeof(after_state->'changedFields')='array' THEN (
+         SELECT pg_catalog.string_agg(
+           CASE field.value
+             WHEN 'source' THEN 'источник'
+             WHEN 'channel' THEN 'канал'
+             WHEN 'property' THEN 'объект'
+             WHEN 'interest_type' THEN 'тип интереса'
+             WHEN 'interest' THEN 'потребность клиента'
+             WHEN 'next_action' THEN 'следующее действие'
+             ELSE NULL
+           END, ', ' ORDER BY field.ordinality
+         )
+         FROM pg_catalog.jsonb_array_elements_text(after_state->'changedFields')
+           WITH ORDINALITY AS field(value, ordinality)
+       ) ELSE NULL END AS changed_fields_label,
+       request_id, occurred_at
 FROM public.key_audit_events;
 
 -- Replace the catalogue command guard with a lifecycle that permits only:
