@@ -143,7 +143,7 @@ try {
         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_catalog_commands' AND column_name IN ('response_snapshot_expires_at','tombstone_expires_at')) AS prior_stage4_retention_columns_preserved,
         to_regprocedure('public.key_catalog_command_prune()') IS NOT NULL AS prior_stage4_prune_routine_preserved,
         to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NULL AS scoped_replay_routine_rolled_back,
-        to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NULL AS scoped_activity_routine_rolled_back,
+        to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NULL AS scoped_activity_routine_rolled_back
     `);
     if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].scoped_replay_routine_rolled_back || !rollbackState.rows[0].scoped_activity_routine_rolled_back) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
