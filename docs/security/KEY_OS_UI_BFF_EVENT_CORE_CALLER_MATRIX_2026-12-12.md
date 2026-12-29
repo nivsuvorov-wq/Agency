@@ -161,7 +161,7 @@ The contact-leads widget has no pagination contract: Event Core repository retur
 
 The catalogue UI reads developers, projects and properties through `GET /api/crm/catalog/{developers,projects,properties}`. BFF permits `q,limit,offset,projectId,status`; Event Core validates them and returns `items,total,limit,offset`. The repository performs item and count queries in one read-only REPEATABLE READ transaction. Property picker loads exact lots and uses the returned project name; status is labelled as informational and no inventory mutation is performed by KEY OS.
 
-Developer phone/email are returned by the repository and rendered in the generic detail projection for both agents and managers. The FIELD-05 visibility policy remains unresolved and is not changed by this audit. A dedicated manager contact-detail endpoint remains an open UX/API decision.
+Developer phone/email are returned by the repository and rendered in the generic detail projection for both active agents and managers. This visibility is owner-approved by FIELD-05 (2026-12-28) and implemented/recorded by merged PR #399. Phone/email are excluded from dormant global-search match predicates; global search remains unmounted. A dedicated manager contact-detail endpoint remains a separate open UX/API decision.
 
 A truncated catalogue `listPage()` and missing standalone `count()` method were repaired. Repository snapshot/filter-parity tests and added contact-scope regression tests are authored but NOT_RUN. No browser/runtime acceptance is implied.
 
@@ -324,7 +324,7 @@ No server was started in this review. Source mounting does not establish success
 
 ### Open field and acceptance items
 
-- FIELD-05 remains OPEN: developer phone/email are returned by the catalogue repository and rendered by the generic detail renderer to both roles. Do not mask or expand visibility without an owner decision.
+- FIELD-05 is OWNER-APPROVED for the existing catalogue scope: developer phone/email remain visible to active agents and managers as shared business contacts; global-search matching by these fields is prohibited and the search route remains dormant. Do not infer client personal-contact visibility or audit/replay retention approval.
 - Buyer Matching action roles/scope are accepted at source-policy level through PR #178, but tests, SQL/JS parity, disposable PostgreSQL and browser/E2E acceptance were deferred.
 - Native-field projection, free-text content policy and all response schemas are not fully closed by this caller scan.
 - Tests and syntax checks are `NOT_RUN` in this revalidation. No Actions, PostgreSQL, migration, server, browser, deployment or production operation was performed.
