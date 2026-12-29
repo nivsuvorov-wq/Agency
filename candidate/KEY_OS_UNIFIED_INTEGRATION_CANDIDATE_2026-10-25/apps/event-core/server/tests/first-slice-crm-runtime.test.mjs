@@ -9,7 +9,7 @@ const taskId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 const origin = 'https://crm.example.test';
 
-function fakePool() {
+function fakePool({ actorRole = 'agent' } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -31,7 +31,10 @@ function fakePool() {
           calls.push({ kind: 'client', sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
           if (sql.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
-          if (sql.includes('SELECT id, role, active') && sql.includes('FROM key_users')) {
+          if (sql.includes('SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE')) {
+            return { rowCount: 1, rows: [{ id: agentId, role: actorRole, active: true }] };
+          }
+          if (sql.includes('SELECT id, role, active') && sql.includes('WHERE id = ANY($1::uuid[])')) {
             return { rowCount: 2, rows: [
               { id: agentId, role: 'manager', active: true },
               { id: 'd8b0d1e2-1234-4234-9234-123456789abc', role: 'agent', active: true }
@@ -135,7 +138,7 @@ test('composed CRM handler reads through scoped repositories and denies manager 
 });
 
 test('actual Node HTTP boundary assigns an unassigned lead through the manager runtime', async () => {
-  const pool = fakePool();
+  const pool = fakePool({ actorRole: 'manager' });
   const crm = createFirstSliceCrmRuntime({ pool, authRuntime: authRuntime('manager') });
   const targetAgentId = 'd8b0d1e2-1234-4234-9234-123456789abc';
   await withServer({ crmHandler: crm.handleCrmRequest }, async baseUrl => {
