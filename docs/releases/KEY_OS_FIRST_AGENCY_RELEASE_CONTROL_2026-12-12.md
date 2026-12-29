@@ -3361,3 +3361,16 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Existing broad-suite inherited baseline remains unchanged; do not describe aggregate CI as green. PR #430 and #432 remain open on their previously recorded acceptance blockers; no reruns authorized.
 - No application source or runtime behavior changed on main in this continuation. No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
+
+### PR #437 catalogue write-route authorization tests — accepted and merged — 2026-12-29
+
+- PR #437 merged by squash at `958845153484842025ca00c1959b57962b03dbe0`.
+- Added one focused HTTP-handler regression test covering both `POST /api/crm/catalog/developers` and `PATCH /api/crm/catalog/developers/:id`: manager `catalog.manage` authorization precedes mutation-integrity verification and repository access; agent/action denial and rejected integrity stop before repository access; unknown query keys are rejected before action policy evaluation.
+- Exact PR-head workflow evidence:
+  - focused Event Core unit/contract + guarded PostgreSQL 16 + focused Local Admin BFF/UI acceptance: run `52561502601`, all steps passed;
+  - scoped Event Core read-route contracts and lead-record URL/BFF/UI contracts: run `52561502618`, both jobs passed;
+  - source-tree broad unit/contract jobs: run `52561502581`, failed only in the known broad suites. Structured identity comparison with baseline `52527629421` across all six suite/runtime pairs found **0 new / 0 cleared identities**: Event Core 79 and Local Admin 48 per Node 22.23.4/24/26. Structured report validation passed.
+- PR #437 was one test file only; no application runtime, repository, schema, permission, BFF/UI or product behavior changed.
+- Post-merge main CI run `52561943781` was triggered and is still in progress at this entry. Its completion must be recorded separately; PR-head acceptance does not substitute for post-merge evidence.
+- No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
