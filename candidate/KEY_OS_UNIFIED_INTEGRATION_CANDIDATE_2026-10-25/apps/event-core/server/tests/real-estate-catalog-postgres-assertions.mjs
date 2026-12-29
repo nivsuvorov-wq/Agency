@@ -41,6 +41,7 @@ export async function assertRealEstateCatalog(client,pool){
     repository.create(manager,'developers',expiredInput),
     error=>error?.status===409&&error.message==='catalog_idempotency_window_expired'
   );
+  await client.query('SELECT * FROM public.key_catalog_command_prune()');
   const expiredSnapshot=await client.query(
     'SELECT response_snapshot FROM key_catalog_commands WHERE actor_id=$1::uuid AND request_id=$2',
     [manager.userId,expiredRequest]

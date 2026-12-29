@@ -11,7 +11,10 @@ test('unwraps only a matched outer transaction pair', () => {
   assert.equal(unwrapOuterTransaction(sql), '-- migration comment\nCREATE TABLE example(id int);\n');
 });
 
-test('unwraps outer transaction after a commented header and blank line', () => {\n  const sql = '-- migration header\\n-- second line\\n\\nBEGIN;\\nSELECT 1;\\nCOMMIT;\\n';\n  assert.equal(unwrapOuterTransaction(sql), '-- migration header\\n-- second line\\n\\nSELECT 1;\\n');\n});\n\ntest('preserves PL/pgSQL BEGIN blocks when no outer wrapper exists', () => {
+test('unwraps outer transaction after a commented header and blank line', () => {
+  const sql = '-- migration header\n-- second line\n\nBEGIN;\nSELECT 1;\nCOMMIT;\n';
+  assert.equal(unwrapOuterTransaction(sql), '-- migration header\n-- second line\n\nSELECT 1;\n');
+});
   const sql = 'CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$ BEGIN NULL; END; $$;';
   assert.equal(unwrapOuterTransaction(sql), sql);
 });
