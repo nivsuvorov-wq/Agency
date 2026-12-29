@@ -202,9 +202,12 @@ test('session rotation atomically issues a replacement and revokes the old sessi
 test('revoke-all requires a dedicated policy and fails closed on policy exceptions', async () => {
   const pool = createPool(async sql => {
     if (sql === 'BEGIN' || sql === 'ROLLBACK') return empty();
-    if (sql.includes('FROM key_users')) return {
-      rows: [{ id: actorId, role: 'manager', active: true }],
-      rowCount: 1
+    if (sql.includes('FROM key_users') && sql.includes('id = ANY($1::uuid[])')) return {
+      rows: [
+        { id: actorId, role: 'manager', active: true },
+        { id: targetId, role: 'agent', active: true }
+      ],
+      rowCount: 2
     };
     throw new Error('mutation_must_not_run');
   });
