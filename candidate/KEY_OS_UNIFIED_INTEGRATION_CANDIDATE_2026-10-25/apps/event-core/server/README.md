@@ -89,11 +89,12 @@ cd server
 npm install
 docker compose -f docker-compose.postgres-test.yml up -d --wait
 KEY_OS_TEST_DATABASE_URL='postgres://keyos_test:keyos_test_local_only@127.0.0.1:55432/keyos_test' \
+KEY_OS_BOOTSTRAP_DATABASE_URL='postgres://keyos_bootstrap_owner:keyos_bootstrap_local_only@127.0.0.1:55432/keyos_test' \
 KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 PGSSL=disable npm run test:postgres
 docker compose -f docker-compose.postgres-test.yml down -v
 ```
 
-This compose file binds only to `127.0.0.1` and uses a disposable in-memory database volume. Both `npm run test:postgres` and `npm run test:postgres:safe` invoke the same guarded runner. The runner validates the URL before opening a socket, then verifies the live database/user, PostgreSQL 16 version, TCP server and client addresses that are loopback or RFC1918 private (for the documented local Docker bridge; null/Unix-socket and public addresses are rejected), absence of relations/routines/types/extensions in `public`, and absence of stale `keyos_it_*` schemas. The acceptance harness repeats the live-target guard itself, so direct invocation of `tests/postgres-acceptance.mjs` cannot bypass the target checks. The harness creates random temporary schemas and removes only those schemas afterward. The explicit opt-in flag is still required because the harness creates and drops database objects. Never use these credentials or this command against production or a database containing real client data. The PostgreSQL acceptance result remains unverified until the command has actually run successfully. The guarded PostgreSQL harness also invokes `tests/event-core-http-postgres-acceptance.mjs`, which exercises the mounted Node HTTP server with the real auth and CRM runtimes against the isolated test schema. It is an authored acceptance suite, not evidence of a passing run until the guarded command has executed successfully.
+The compose initialization script creates a separate `keyos_bootstrap_owner` login with `NOINHERIT`; it is granted only the required credential-table privileges by migration 029. Its local-only password must never be reused elsewhere. This compose file binds only to `127.0.0.1` and uses a disposable in-memory database volume. Both `npm run test:postgres` and `npm run test:postgres:safe` invoke the same guarded runner. The runner validates the URL before opening a socket, then verifies the live database/user, PostgreSQL 16 version, TCP server and client addresses that are loopback or RFC1918 private (for the documented local Docker bridge; null/Unix-socket and public addresses are rejected), absence of relations/routines/types/extensions in `public`, and absence of stale `keyos_it_*` schemas. The acceptance harness repeats the live-target guard itself, so direct invocation of `tests/postgres-acceptance.mjs` cannot bypass the target checks. The harness creates random temporary schemas and removes only those schemas afterward. The explicit opt-in flag is still required because the harness creates and drops database objects. Never use these credentials or this command against production or a database containing real client data. The PostgreSQL acceptance result remains unverified until the command has actually run successfully. The guarded PostgreSQL harness also invokes `tests/event-core-http-postgres-acceptance.mjs`, which exercises the mounted Node HTTP server with the real auth and CRM runtimes against the isolated test schema. It is an authored acceptance suite, not evidence of a passing run until the guarded command has executed successfully.
 
 ### Authentication/RBAC primitives and automated gates
 
@@ -203,11 +204,26 @@ Requirements: Node.js 22+ and PostgreSQL 16+ for Event Core. This candidate is
    `http://127.0.0.1:4173`. Event Core auth mode is enabled only when both
    `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set.
 8. Bootstrap the first administrator only after the reviewed migrations and Event Core are ready:
-   `node --env-file=.env scripts/bootstrap-first-admin.mjs`.
+   `node --env-file=.env --env-file=.env.bootstrap scripts/bootstrap-first-admin.mjs`.
+   Keep the owner-only connection string in a separate `.env.bootstrap` file
+   created from `.env.bootstrap.example`; restrict it to the owner and do not
+   place it in `.env` or load it into the running application process. The ordinary `.env.example` contains
+   no bootstrap credential.
    This is local-only: `KEY_OS_BOOTSTRAP_ENV=local`, unset/`development`/`test`
    `NODE_ENV`, a loopback PostgreSQL host, and a database name explicitly marked
-   `dev`, `test` or `local` are required. The connected database must match the
-   URL and use a non-superuser role without `CREATEDB` or `CREATEROLE`. The
+   `dev`, `test` or `local` are required. It connects through
+   `KEY_OS_BOOTSTRAP_DATABASE_URL` as `keyos_bootstrap_owner`, never through
+   `DATABASE_URL` or the migration URL. Provision that login out-of-band before
+   migration 029 (for example, as the database owner: `CREATE ROLE
+   keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD '<owner-managed-secret>';`).
+   It must have no role memberships, no elevated role attributes, and its
+   credential must remain separate from application runtime. Migration 029
+   grants only schema USAGE, SELECT/INSERT on `key_users`, and
+   SELECT/INSERT/UPDATE on `key_user_credentials` in the active migration schema. The CLI verifies both
+   `current_user` and `session_user` equal `keyos_bootstrap_owner`; PostgreSQL's
+   `session_user` is the provenance signal used by the audit trigger. The CLI
+   also rejects role inheritance, role memberships, `BYPASSRLS`, replication and
+   other elevated attributes. The
    interactive confirmation must include the exact database name. The command
    refuses to proceed if a manager/admin already exists.
 
@@ -244,3 +260,6 @@ The numbered migration instructions in the historical body above describe an ear
 - Current runtime source/wiring and product status are defined by the Implementation Catalog and Release Control. Calendar/showing routes remain absent; deal lifecycle 026/061 and document register 066 remain deferred; Finance Core has persistence primitives but no finance API/workspace; attachments are not wired; MFA is deferred. Source presence is not acceptance.
 
 No script, package, SQL, manifest, database or runtime was changed or executed by this clarification. Current product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+Bootstrap provenance is enforced by PostgreSQL `session_user`: migration 029 recognizes `system.bootstrap` only from the dedicated `keyos_bootstrap_owner` login. Keep `KEY_OS_BOOTSTRAP_DATABASE_URL` unavailable to the running application and provision the login out-of-band before applying migration 029.

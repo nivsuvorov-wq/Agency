@@ -30,8 +30,9 @@ function validateInput(input) {
 /**
  * One-time, owner-operated first-admin bootstrap. This deliberately bypasses
  * the ordinary admin-authorized provisioning repository because no admin
- * exists yet. The transaction locks the identity tables and refuses to run if
- * ANY manager/admin account already exists, including inactive accounts.
+ * exists yet. A transaction-scoped advisory lock serializes bootstrap attempts;
+ * the command refuses to run if ANY manager/admin account already exists,
+ * including inactive accounts.
  */
 export async function bootstrapFirstAdmin({ pool, hashPassword, input } = {}) {
   if (!pool || typeof pool.connect !== 'function') {
@@ -44,8 +45,6 @@ export async function bootstrapFirstAdmin({ pool, hashPassword, input } = {}) {
   try {
     await client.query('BEGIN');
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended('key-os:first-admin-bootstrap', 0))");
-    await client.query('LOCK TABLE key_users, key_user_credentials IN SHARE ROW EXCLUSIVE MODE');
-
     const existing = await client.query(
       "SELECT id FROM key_users WHERE role IN ('manager', 'admin') LIMIT 1"
     );
@@ -66,7 +65,7 @@ export async function bootstrapFirstAdmin({ pool, hashPassword, input } = {}) {
     if (typeof userId !== 'string') throw new Error('first_admin_insert_failed');
 
     await client.query(
-      'INSERT INTO key_user_credentials (user_id, username, password_hash, activated_at, password_changed_at, provisioned_by, updated_by, idempotency_key, version, last_request_id) VALUES ($1,$2,NULL,NULL,NULL,$1,$1,$3,1,$4)',
+      'INSERT INTO key_user_credentials (user_id, username, password_hash, provisioned_by, updated_by, idempotency_key, version, last_request_id) VALUES ($1,$2,NULL,$1,$1,$3,1,$4)',
       [userId, input.username, idempotencyKey, requestId]
     );
     await client.query(

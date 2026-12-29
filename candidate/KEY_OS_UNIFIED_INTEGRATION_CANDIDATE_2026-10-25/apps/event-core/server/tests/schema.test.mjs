@@ -157,4 +157,9 @@ test('first-admin bootstrap audit actor is explicit and non-human', async () => 
   assert.match(migration, /owner-bootstrap:%/);
   assert.match(migration, /system bootstrap audit actor is reserved for the first admin/i);
   assert.match(migration, /actor_type, event_type, entity_type/i);
+  assert.match(migration, /SECURITY DEFINER\s+SET search_path = pg_catalog, pg_temp/i);
+  assert.match(migration, /TG_TABLE_SCHEMA/);
+  assert.match(migration, /INSERT INTO %I\.key_audit_events/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION (?:public\.)?key_user_credentials_audit\(\) FROM PUBLIC/i);
+  assert.match(migration, /session_user = 'keyos_bootstrap_owner'/i);
 });

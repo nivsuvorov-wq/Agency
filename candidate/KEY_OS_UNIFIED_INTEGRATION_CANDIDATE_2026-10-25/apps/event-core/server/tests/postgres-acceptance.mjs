@@ -14,11 +14,12 @@ import { assertBuyerMatchingSchema, assertBuyerMatchingV2Migration } from './buy
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { assertFirstAdminBootstrap } from './first-admin-bootstrap-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
+const bootstrapConnectionString = process.env.KEY_OS_BOOTSTRAP_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
-if (!connectionString || !explicitConsent) {
+if (!connectionString || !bootstrapConnectionString || !explicitConsent) {
   console.error(
-    'REFUSED: set KEY_OS_TEST_DATABASE_URL to a disposable PostgreSQL database and ' +
+    'REFUSED: set KEY_OS_TEST_DATABASE_URL and KEY_OS_BOOTSTRAP_DATABASE_URL to isolated disposable PostgreSQL logins and ' +
     'KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1. No database was contacted.'
   );
   process.exit(2);
@@ -30,6 +31,15 @@ try {
     connectionString,
     allowDestructiveTests: process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS
   });
+  const testTarget = new URL(connectionString);
+  const bootstrapTarget = new URL(bootstrapConnectionString);
+  if (bootstrapTarget.username !== 'keyos_bootstrap_owner' ||
+      bootstrapTarget.protocol !== testTarget.protocol ||
+      bootstrapTarget.hostname !== testTarget.hostname ||
+      (bootstrapTarget.port || '5432') !== (testTarget.port || '5432') ||
+      bootstrapTarget.pathname !== testTarget.pathname) {
+    throw new Error('KEY_OS_BOOTSTRAP_DATABASE_URL must use keyos_bootstrap_owner on the exact same disposable database target');
+  }
 } catch (error) {
   console.error(error.message);
   process.exit(2);
@@ -65,11 +75,17 @@ const concurrentPool = new Pool({
   ssl: process.env.PGSSL === 'disable' ? false : undefined,
   application_name: 'key-os-postgres-concurrency-tests'
 });
+const bootstrapPool = new Pool({
+  connectionString: bootstrapConnectionString,
+  max: 2,
+  ssl: process.env.PGSSL === 'disable' ? false : undefined,
+  application_name: 'key-os-owner-bootstrap-tests'
+});
 
-function scopedPool(schema) {
+function scopedPool(schema, pool = concurrentPool) {
   return {
     async connect() {
-      const connection = await concurrentPool.connect();
+      const connection = await pool.connect();
       try {
         await connection.query(`SET search_path TO "${schema}", public`);
         return connection;
@@ -2680,7 +2696,7 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
   await client.query(await sql('../sql/029_system_bootstrap_audit_actor.sql'));
-  await assertFirstAdminBootstrap(client, scopedPool(bootstrapSchema));
+  await assertFirstAdminBootstrap(client, scopedPool(bootstrapSchema, bootstrapPool));
 
   await createSchema(legacySchema);
   await assertForwardMigration();
@@ -2729,4 +2745,5 @@ try {
   }
   await client.end().catch(() => {});
   await concurrentPool.end().catch(() => {});
+  await bootstrapPool.end().catch(() => {});
 }

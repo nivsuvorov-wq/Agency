@@ -13,5 +13,7 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+    volumes:
+      - ./scripts/init-bootstrap-role.sql:/docker-entrypoint-initdb.d/10-bootstrap-role.sql:ro
     tmpfs:
       - /var/lib/postgresql/data

@@ -21,7 +21,9 @@ ALTER TABLE key_audit_events
 CREATE OR REPLACE FUNCTION key_user_credentials_audit()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $bootstrap_audit$
 DECLARE
   event_name text;
   audit_actor_id uuid;
@@ -30,9 +32,11 @@ DECLARE
 BEGIN
   IF TG_OP = 'INSERT' THEN
     event_name := 'auth.employee.provisioned';
-    IF NEW.provisioned_by = NEW.user_id AND
+    IF session_user = 'keyos_bootstrap_owner' AND
+       NEW.provisioned_by = NEW.user_id AND
        NEW.last_request_id LIKE 'owner-bootstrap:%' THEN
-      SELECT role INTO bootstrap_role FROM key_users WHERE id = NEW.user_id;
+      EXECUTE format('SELECT role FROM %I.key_users WHERE id = $1', TG_TABLE_SCHEMA)
+        INTO bootstrap_role USING NEW.user_id;
       IF bootstrap_role IS DISTINCT FROM 'admin' THEN
         RAISE EXCEPTION 'system bootstrap audit actor is reserved for the first admin';
       END IF;
@@ -41,15 +45,15 @@ BEGIN
     ELSE
       audit_actor_id := NEW.provisioned_by;
     END IF;
-    INSERT INTO key_audit_events
-      (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
-    VALUES (
+    EXECUTE format(
+      'INSERT INTO %I.key_audit_events (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+      TG_TABLE_SCHEMA
+    ) USING
       audit_actor_id, audit_actor_type, event_name, 'employee_credential', NEW.user_id,
       '{}'::jsonb,
       jsonb_build_object('userId', NEW.user_id, 'activated', false,
                          'mustChangePassword', false, 'version', NEW.version),
-      NEW.last_request_id, NEW.created_at
-    );
+      NEW.last_request_id, NEW.created_at;
   ELSE
     event_name := CASE
       WHEN NEW.must_change_password = true AND
@@ -61,10 +65,12 @@ BEGIN
         THEN 'auth.employee.activated'
       ELSE 'auth.employee.password_changed'
     END;
-    IF NEW.provisioned_by = NEW.user_id AND NEW.updated_by = NEW.user_id AND
+    IF session_user = 'keyos_bootstrap_owner' AND
+       NEW.provisioned_by = NEW.user_id AND NEW.updated_by = NEW.user_id AND
        NEW.last_request_id LIKE 'owner-bootstrap:%' AND
        OLD.password_hash IS NULL AND NEW.password_hash IS NOT NULL THEN
-      SELECT role INTO bootstrap_role FROM key_users WHERE id = NEW.user_id;
+      EXECUTE format('SELECT role FROM %I.key_users WHERE id = $1', TG_TABLE_SCHEMA)
+        INTO bootstrap_role USING NEW.user_id;
       IF bootstrap_role IS DISTINCT FROM 'admin' THEN
         RAISE EXCEPTION 'system bootstrap audit actor is reserved for the first admin';
       END IF;
@@ -73,9 +79,10 @@ BEGIN
     ELSE
       audit_actor_id := NEW.updated_by;
     END IF;
-    INSERT INTO key_audit_events
-      (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
-    VALUES (
+    EXECUTE format(
+      'INSERT INTO %I.key_audit_events (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+      TG_TABLE_SCHEMA
+    ) USING
       audit_actor_id, audit_actor_type, event_name, 'employee_credential', NEW.user_id,
       jsonb_build_object('activated', OLD.activated_at IS NOT NULL,
                          'mustChangePassword', OLD.must_change_password, 'version', OLD.version),
@@ -83,14 +90,28 @@ BEGIN
                          'mustChangePassword', NEW.must_change_password,
                          'temporaryPasswordExpiresAt', NEW.temporary_password_expires_at,
                          'version', NEW.version),
-      NEW.last_request_id, NEW.updated_at
-    );
+      NEW.last_request_id, NEW.updated_at;
   END IF;
   RETURN NEW;
 END;
-$$;
+$bootstrap_audit$;
 
 COMMENT ON COLUMN key_audit_events.actor_type IS
   'employee identifies an authenticated employee actor; system.bootstrap identifies only the one-time owner-operated first-admin bootstrap and is never a login principal.';
+
+COMMENT ON FUNCTION key_user_credentials_audit() IS
+  'SECURITY DEFINER trigger: the runtime role cannot write actor_type directly; only credential lifecycle triggers classify the system.bootstrap actor.';
+
+REVOKE ALL ON FUNCTION key_user_credentials_audit() FROM PUBLIC;
+
+-- Provision this dedicated login out-of-band before applying migrations.
+-- Use the active migration schema so disposable schema-isolated acceptance works too.
+DO $bootstrap_grants$
+BEGIN
+  EXECUTE format('GRANT USAGE ON SCHEMA %I TO keyos_bootstrap_owner', current_schema());
+  EXECUTE format('GRANT SELECT, INSERT ON TABLE %I.key_users TO keyos_bootstrap_owner', current_schema());
+  EXECUTE format('GRANT SELECT, INSERT, UPDATE ON TABLE %I.key_user_credentials TO keyos_bootstrap_owner', current_schema());
+END;
+$bootstrap_grants$;
 
 COMMIT;

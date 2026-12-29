@@ -52,10 +52,17 @@ test('bootstrap verifies connected database identity and least-privileged role a
   assert.equal(validateFirstAdminBootstrapDatabaseIdentity({
     databaseName: 'key_os_dev',
     expectedDatabaseName: 'key_os_dev',
-    roleName: 'key_runtime',
+    roleName: 'keyos_bootstrap_owner',
+    sessionRoleName: 'keyos_bootstrap_owner',
+    expectedRoleName: 'keyos_bootstrap_owner',
     isSuperuser: false,
     canCreateDatabase: false,
-    canCreateRoles: false
+    canCreateRoles: false,
+    canLogin: true,
+    canBypassRls: false,
+    canReplicate: false,
+    inheritsRoles: false,
+    hasRoleMembership: false
   }), true);
 });
 
@@ -63,10 +70,17 @@ test('bootstrap refuses mismatched database identity, superuser and role escalat
   const base = {
     databaseName: 'key_os_dev',
     expectedDatabaseName: 'key_os_dev',
-    roleName: 'key_runtime',
+    roleName: 'keyos_bootstrap_owner',
+    sessionRoleName: 'keyos_bootstrap_owner',
+    expectedRoleName: 'keyos_bootstrap_owner',
     isSuperuser: false,
     canCreateDatabase: false,
-    canCreateRoles: false
+    canCreateRoles: false,
+    canLogin: true,
+    canBypassRls: false,
+    canReplicate: false,
+    inheritsRoles: false,
+    hasRoleMembership: false
   };
   assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({
     ...base, databaseName: 'key_os_prod'
@@ -83,4 +97,6 @@ test('bootstrap refuses mismatched database identity, superuser and role escalat
   assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({
     ...base, canCreateRoles: undefined
   }), /privileges_unverifiable/);
+  assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({ ...base, roleName: 'keyos_runtime_acceptance' }), /identity_mismatch/);
+  assert.throws(() => validateFirstAdminBootstrapDatabaseIdentity({ ...base, sessionRoleName: 'keyos_runtime_acceptance' }), /identity_mismatch/);
 });
