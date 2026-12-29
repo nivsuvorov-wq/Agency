@@ -216,6 +216,24 @@ test('exact request replay returns the stored result without a second mutation o
   assert.equal(replayPool.calls.some(x => x.sql.includes('INSERT INTO key_audit_events')), false);
 });
 
+test('agent replay after lead reassignment is concealed before prior receipt lookup', async () => {
+  const prior = {
+    payload_hash: '0'.repeat(64),
+    result: { lead_id: leadId, status: 'in_progress', lifecycle_version: 2, changed: true }
+  };
+  const pool = harness({
+    status: 'in_progress', version: 2, assignee: otherId,
+    priorCommand: prior
+  });
+  const replay = await createCrmRepository(pool).transitionLeadStatus(input());
+  assert.equal(replay, null, 'former owner must not recover a prior lead-status result after reassignment');
+  assert.equal(pool.calls.some(x => x.sql.includes('FROM key_lead_status_commands')), false,
+    'current lead ownership must be revalidated before replay receipt lookup');
+  assert.equal(pool.calls.some(x => x.sql.includes('UPDATE key_leads')), false);
+  assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_audit_events')), false);
+  assert.ok(pool.calls.some(x => x.sql === 'ROLLBACK'));
+});
+
 test('same request id with a changed payload conflicts', async () => {
   const pool = harness({ priorCommand: {
     payload_hash: '0'.repeat(64),
