@@ -3300,3 +3300,15 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Other blockers unchanged:** PR #430 remains OPEN pending its own Node 22.23.4 guarded PostgreSQL acceptance; PR #432 remains OPEN pending its guarded PostgreSQL blocker. The post-merge Node 22.23.4 guarded PostgreSQL job failure in run `52558190911` remains unresolved; no manual Actions rerun is authorized. Broad inherited Event Core/Local Admin unit/contract identities remain 79/48 per runtime with 0 new/0 cleared in the latest comparisons.
 - **Safety:** no shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
+
+
+### MVP-06 local focused regression verification — 2026-12-29
+
+- **Source used:** normalized source artifact from exact PR #434 merge commit `9f5a354106ba309073fac57c046129fb766ae550`. No application source changes have occurred after that merge; subsequent main changes in this sequence are documentation-only.
+- **Runtime:** local Node.js `v22.16.0` (not the CI-pinned `22.23.4`); this is supplementary focused verification, not a replacement for GitHub Actions acceptance.
+- **HTTP/auth/catalogue/contact group:** `crm-http.test.mjs`, `contact-scope-repository.test.mjs`, `authz.test.mjs`, `employee-directory-repository.test.mjs`, `real-estate-catalog-repository.test.mjs` — **71 passed, 0 failed, 0 skipped**.
+- **Command/scope/concurrency group:** `crm-repository.test.mjs`, `task-scope-repository.test.mjs`, `lead-assignment-repository.test.mjs`, `contact-identity-review-repository.test.mjs`, `manual-lead-repository.test.mjs`, `buyer-matching-repository.test.mjs` — **79 passed, 0 failed, 0 skipped**.
+- **Combined:** **150 focused tests passed, 0 failed, 0 skipped**. This confirms the current source behavior for the selected HTTP, auth, catalogue projection, contact scope, lead/task ownership, assignment, contact-identity and command paths. It does not cover PostgreSQL acceptance, the full broad unit/contract suites, L3, browser pilot, recovery, or Buyer Matching command idempotency acceptance.
+- **Open blockers unchanged:** PR #430 and PR #432 remain blocked on their recorded guarded PostgreSQL acceptance failures; post-merge Node 22.23.4 guarded PostgreSQL failure in run `52558190911` remains unresolved. No manual Actions rerun was initiated or authorized.
+- **Safety:** local disposable source extraction only; no shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+
