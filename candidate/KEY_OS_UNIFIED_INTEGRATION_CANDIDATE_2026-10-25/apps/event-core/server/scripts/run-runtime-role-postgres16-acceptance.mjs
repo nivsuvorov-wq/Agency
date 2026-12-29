@@ -125,7 +125,9 @@ async function grantRuntime(client) {
   await grantMap(client, INSERT, 'INSERT');
   await grantMap(client, UPDATE, 'UPDATE');
   await client.query('GRANT DELETE ON TABLE public.key_login_rate_limit_buckets TO ' + ident(runtimeRole));
-  await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values, public.key_audit_event_runtime_projection TO ' + ident(runtimeRole));
+  await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_lead_activity_events(uuid,uuid,integer) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_prune() TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_begin(uuid,text,text,text) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) TO ' + ident(runtimeRole));
@@ -211,13 +213,17 @@ async function assertAcl(client) {
     'SELECT has_column_privilege(current_user,\'public.key_audit_events\',\'before_state\',\'SELECT\') audit_before,' +
     'has_column_privilege(current_user,\'public.key_audit_events\',\'after_state\',\'SELECT\') audit_after,' +
     'has_table_privilege(current_user,\'public.key_property_history\',\'SELECT\') history_table_select,' +
+    'has_table_privilege(current_user,\\'public.key_audit_event_runtime_projection\\',\\'SELECT\\') audit_projection_select,' +
+    'has_function_privilege(current_user,\\'public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)\\',\\'EXECUTE\\') audit_replay_function_execute,' +
+    'has_function_privilege(current_user,\\'public.key_crm_lead_activity_events(uuid,uuid,integer)\\',\\'EXECUTE\\') audit_activity_function_execute,' +
     'EXISTS(SELECT 1 FROM information_schema.columns c WHERE c.table_schema=\'public\' AND c.table_name=\'key_catalog_commands\' AND ' +
     '(has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'SELECT\') OR ' +
     'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'INSERT\') OR ' +
     'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'UPDATE\'))) command_direct_access'
   );
   const sensitive = sensitiveAcl.rows[0];
-  if (sensitive.audit_before || sensitive.audit_after || sensitive.history_table_select || sensitive.command_direct_access) {
+  if (sensitive.audit_before || sensitive.audit_after || sensitive.history_table_select || sensitive.audit_projection_select ||
+      !sensitive.audit_replay_function_execute || !sensitive.audit_activity_function_execute || sensitive.command_direct_access) {
     throw new Error('Sensitive payload/direct command ACL must remain unavailable: ' + JSON.stringify(sensitive));
   }
 
@@ -230,7 +236,9 @@ async function assertAcl(client) {
   const expectedDirectExec = new Set([
     'key_catalog_command_prune()',
     'key_catalog_command_begin(uuid,text,text,text)',
-    'key_catalog_command_complete(uuid,text,uuid,jsonb)'
+    'key_catalog_command_complete(uuid,text,uuid,jsonb)',
+    'key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)',
+    'key_crm_lead_activity_events(uuid,uuid,integer)'
   ]);
   if (directExec.rowCount !== expectedDirectExec.size ||
       directExec.rows.some(row => !expectedDirectExec.has(row.routine))) {
@@ -241,7 +249,7 @@ async function assertAcl(client) {
     'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
     'WHERE n.nspname=\'public\' AND p.prosecdef=true ORDER BY p.proname'
   );
-  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete']);
+  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events']);
   if (definer.rowCount !== expectedDefiners.size ||
       definer.rows.some(row => !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
         !(row.proconfig || []).includes(row.proname === 'key_user_credentials_audit' ? 'search_path=pg_catalog, pg_temp' : 'search_path=pg_catalog, public, pg_temp'))) {
@@ -377,7 +385,7 @@ async function main() {
     await expectDenied(runtime,'runtime cannot read replay snapshots directly','SELECT response_snapshot FROM public.key_catalog_commands LIMIT 0');
     await expectDenied(runtime,'runtime cannot insert catalogue command directly',"INSERT INTO public.key_catalog_commands(actor_id,request_id,command_type,payload_hash) VALUES(gen_random_uuid(),'acl-probe','developer.create',repeat('a',64))");
     await expectDenied(runtime,'runtime cannot update catalogue command directly',"UPDATE public.key_catalog_commands SET response_snapshot=NULL WHERE false");
-    await runtime.query('SELECT id,after_state,changed_fields_label FROM public.key_audit_event_runtime_projection LIMIT 0');
+    await expectDenied(runtime,'runtime cannot query the broad minimized audit view','SELECT id,after_state,changed_fields_label FROM public.key_audit_event_runtime_projection LIMIT 0');
 
     console.log('RUN: runtime cannot assume bootstrap-only role');
     await expectDenied(runtime, 'runtime cannot assume bootstrap-only role', 'SET ROLE keyos_bootstrap_owner');
@@ -439,7 +447,7 @@ async function main() {
       postgresVersion:16,migrationRole,runtimeRole,migrations:version,readinessLedgerRows:ledger.rowCount,
       positiveSuites:['first-admin bootstrap audit','auth sessions','employee credentials','temporary-password first login','login rate limiting',
         'catalogue CRUD','Buyer Matching','contact identity review/merge/unmerge','Node HTTP CRM lifecycle/assignment/handoff'],
-      negativePrivilegeProbes:22,bootstrapRole,privilegeModel:'column-level SELECT/INSERT/UPDATE; actor_type is SELECT-only for runtime; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
+      negativePrivilegeProbes:23,bootstrapRole,privilegeModel:'column-level SELECT/INSERT/UPDATE; audit JSON unavailable directly; scoped audit reads only through two fixed-purpose SECURITY DEFINER functions; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
   } finally {
     await runtimePool.end().catch(()=>{}); await bootstrapPool.end().catch(()=>{}); await ownerPool.end().catch(()=>{});
     await runtime.end().catch(()=>{}); await migrator.end().catch(()=>{}); await guard.end().catch(()=>{});
