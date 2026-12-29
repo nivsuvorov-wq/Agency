@@ -27,7 +27,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
        COALESCE(c.name,'') AS subject,
        CASE WHEN a.after_state->>'responsibleUserId'=$1 THEN 'Руководитель назначил вам новую заявку' ELSE 'Руководитель переназначил заявку другому агенту' END AS message,
        l.lead_id AS entity_id,'lead' AS entity_type
-     FROM key_audit_events a JOIN key_leads l ON l.lead_id=a.entity_id
+     FROM key_audit_event_runtime_projection a JOIN key_leads l ON l.lead_id=a.entity_id
      LEFT JOIN key_contacts c ON c.id=l.contact_id
      WHERE a.entity_type='lead' AND a.event_type IN ('lead.assigned','lead.reassigned')
        AND (a.after_state->>'responsibleUserId'=$1 OR a.before_state->>'responsibleUserId'=$1)
@@ -40,7 +40,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
        t.title AS subject,
        COALESCE(u.display_name,'Сотрудник')||' изменил статус на '||COALESCE(a.after_state->>'status','неизвестно') AS message,
        t.id AS entity_id,'task' AS entity_type
-     FROM key_audit_events a JOIN key_tasks t ON t.id=a.entity_id
+     FROM key_audit_event_runtime_projection a JOIN key_tasks t ON t.id=a.entity_id
      LEFT JOIN key_users u ON u.id=a.actor_id
      WHERE a.entity_type='task' AND a.event_type='task.status_changed'
        AND u.role='agent' AND a.occurred_at>=now()-interval '30 days'
@@ -53,7 +53,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
        t.title AS subject,
        CASE WHEN a.after_state->>'assignedTo'=$1 THEN 'Руководитель назначил вам эту задачу' ELSE 'Руководитель переназначил задачу' END AS message,
        t.id AS entity_id,'task' AS entity_type
-     FROM key_audit_events a JOIN key_tasks t ON t.id=a.entity_id
+     FROM key_audit_event_runtime_projection a JOIN key_tasks t ON t.id=a.entity_id
      WHERE a.entity_type='task' AND a.event_type='task.reassigned'
        AND (a.after_state->>'assignedTo'=$1 OR a.before_state->>'assignedTo'=$1)
        AND a.occurred_at>=now()-interval '30 days'
