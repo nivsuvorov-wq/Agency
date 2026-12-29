@@ -30,7 +30,7 @@ export function classifyChangedPaths(paths) {
     } else if (/\/(?:sql|migrations)\//.test(file) || /\.sql$/.test(file)) {
       tiers = ['L0', 'L1', 'L2', 'L3'];
       reason = 'database_schema_or_migration';
-    } else if (/\/(?:auth|authz|session|identity|contact-identity)[^/]*\.mjs$/.test(file) ||
+    } else if (/(?:^|\\/)(?:auth|authz|session|identity|contact-identity)(?:[./_-]|$)/i.test(file) ||
                /(?:authz|authorization|permission|privacy|redact|audit|retention)/i.test(file)) {
       tiers = ['L0', 'L1', 'L2', 'L3'];
       reason = 'security_privacy_or_audit_boundary';
