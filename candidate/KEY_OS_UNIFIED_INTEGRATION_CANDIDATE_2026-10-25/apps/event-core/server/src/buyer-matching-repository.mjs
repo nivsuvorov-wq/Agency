@@ -18,11 +18,11 @@ function canonical(value){
 function commandPayloadHash(value){
  return createHash('sha256').update(JSON.stringify(canonical(value)),'utf8').digest('hex');
 }
-async function beginCommand(client,principal,requestId,commandType,payload){
+async function beginCommand(client,principal,leadId,requestId,commandType,payload){
  const payloadHash=commandPayloadHash(payload);
  const result=await client.query(
-  'SELECT outcome,response_snapshot FROM key_buyer_command_begin($1::uuid,$2::text,$3::text,$4::text)',
-  [principal.userId,requestId,commandType,payloadHash]
+  'SELECT outcome,response_snapshot FROM public.key_buyer_command_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::text)',
+  [principal.userId,leadId,requestId,commandType,payloadHash]
  );
  const row=result.rows[0];
  if(row?.outcome==='started')return {replay:false,payloadHash};
@@ -31,10 +31,10 @@ async function beginCommand(client,principal,requestId,commandType,payload){
  if(row?.outcome==='expired')throw idempotencyConflict('buyer_command_replay_expired');
  throw idempotencyConflict('buyer_command_incomplete');
 }
-async function completeCommand(client,principal,requestId,commandType,payloadHash,response){
+async function completeCommand(client,principal,leadId,requestId,commandType,payloadHash,response){
  const result=await client.query(
-  'SELECT key_buyer_command_complete($1::uuid,$2::text,$3::text,$4::text,$5::jsonb) AS completed',
-  [principal.userId,requestId,commandType,payloadHash,JSON.stringify(response)]
+  'SELECT public.key_buyer_command_complete($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::jsonb) AS completed',
+  [principal.userId,leadId,requestId,commandType,payloadHash,JSON.stringify(response)]
  );
  if(result.rows[0]?.completed!==true)throw idempotencyConflict('buyer_command_completion_conflict');
 }
@@ -178,7 +178,7 @@ export function createBuyerMatchingRepository(pool){
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
-    const command=await beginCommand(client,principal,requestId,commandType,{leadId,data});
+    const command=await beginCommand(client,principal,leadId,requestId,commandType,{leadId,data});
     if(command.replay){await client.query('COMMIT');return command.response;}
     const current=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
     const before=current.rows[0]||null;
@@ -201,7 +201,7 @@ export function createBuyerMatchingRepository(pool){
       VALUES($1::uuid,$2,'buyer_requirement',$3::uuid,$4::jsonb,$5::jsonb,$6,now())`,
      [principal.userId,before?'buyer_requirement.updated':'buyer_requirement.created',after.id,JSON.stringify(auditView(before)),JSON.stringify(auditView(after)),requestId]);
     const resultView=await read(client,leadId);
-    await completeCommand(client,principal,requestId,commandType,command.payloadHash,resultView);
+    await completeCommand(client,principal,leadId,requestId,commandType,command.payloadHash,resultView);
     await client.query('COMMIT');return resultView;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
@@ -213,7 +213,7 @@ export function createBuyerMatchingRepository(pool){
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
-    const command=await beginCommand(client,principal,requestId,commandType,{leadId,propertyId,data});
+    const command=await beginCommand(client,principal,leadId,requestId,commandType,{leadId,propertyId,data});
     if(command.replay){await client.query('COMMIT');return command.response;}
     const req=await client.query('SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
     if(!req.rowCount)throw invalid('buyer_requirement_required');
@@ -248,7 +248,7 @@ export function createBuyerMatchingRepository(pool){
       [principal.userId,item.id,JSON.stringify({status:existing.rows[0]?.status||null}),JSON.stringify({status:item.status,position:item.position}),requestId]);
     }
     const response={item,duplicate:!created&&existing.rows[0]?.status!=='removed'};
-    await completeCommand(client,principal,requestId,commandType,command.payloadHash,response);
+    await completeCommand(client,principal,leadId,requestId,commandType,command.payloadHash,response);
     await client.query('COMMIT');return response;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
@@ -412,7 +412,7 @@ export function createBuyerMatchingRepository(pool){
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
-    const command=await beginCommand(client,principal,requestId,commandType,{leadId,itemId,data});
+    const command=await beginCommand(client,principal,leadId,requestId,commandType,{leadId,itemId,data});
     if(command.replay){await client.query('COMMIT');return command.response;}
     const current=await client.query(`SELECT si.* FROM key_buyer_shortlist_items si
       JOIN key_buyer_requirements r ON r.id=si.requirement_id
@@ -468,7 +468,7 @@ export function createBuyerMatchingRepository(pool){
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,'buyer_shortlist_item.updated','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
      [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position,note_changed:false}),JSON.stringify({status:after.status,position:after.position,note_changed:before.note!==after.note}),requestId]);
-    await completeCommand(client,principal,requestId,commandType,command.payloadHash,after);
+    await completeCommand(client,principal,leadId,requestId,commandType,command.payloadHash,after);
     await client.query('COMMIT');return after;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   }
