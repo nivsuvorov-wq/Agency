@@ -218,3 +218,16 @@ This addendum supersedes the stale 2026-12-28 bootstrap-provenance statement abo
 - **Exercise gate:** no independent restore or provider failover/fencing rehearsal has been performed. Any future exercise must use synthetic data, an approved isolated environment and a named owner/operator/verifier; it must not be inferred from CI acceptance.
 
 **Current disposition remains:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. The application/product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No live/shared database, production/staging environment, real user data, credential operation, provider operation or deployment was accessed or changed by this documentation update.
+
+
+## Current-main correction — trusted bootstrap provenance and Stage 4 data retention — 2026-12-29
+
+This addendum supersedes the historical bootstrap-provenance paragraph immediately above where it says that trusted `system.bootstrap` attribution remains unresolved. It does not convert this runbook into an executable recovery procedure.
+
+- **Trusted bootstrap provenance is implemented:** PR #412 merged at `4473678d317bfa98493a73265aeb398aa32ce4de`. The owner-approved one-time bootstrap path uses the dedicated `keyos_bootstrap_owner` login role as the trusted provenance boundary. The owner-operated bootstrap remains limited to an explicitly confirmed disposable local development/test database. It is not a staging, production, failover or incident-recovery procedure.
+- **Stage 4 audit/history/replay policy is implemented in source:** PR #425 merged at `b323aee1b2d0891795459e6d55caa437da8920f2`. Migration 030 minimizes active audit/property-history payloads and bounds catalogue replay retention. The migration has not been applied to any live/shared database.
+- **Backup limitation:** Stage 4 active-database pruning does not retroactively redact existing backup/archive copies. No independent backup target, backup-retention/deletion procedure, WAL/PITR archive, encryption/key-custody process, alternate recovery compute or off-site restore rehearsal is established. Treat any backup created before migration 030 is applied as potentially containing the earlier unminimized payloads.
+- **Recovery evidence remains limited:** PR #407's logical dump/restore acceptance runs only inside one disposable PostgreSQL 16 container. It does not prove independent backup, provider recovery, fencing, DNS cutover or service RPO/RTO.
+- **Runbook status unchanged:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. The proposed RPO ≤60 minutes and RTO ≤4 hours remain unapproved. No provider, operational role, on-call roster, break-glass procedure or failover authority is created by these source merges.
+
+No bootstrap, migration, backup, restore, provider, credential, DNS, production/staging or real-data operation is authorized by this addendum.
