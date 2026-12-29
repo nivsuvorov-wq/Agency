@@ -3333,3 +3333,13 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Together with the Event Core focused checks above, this gives **203 passing focused tests** across the selected Event Core and Local Admin first-slice surfaces. The separate 44 Local Admin failures remain exact inherited baseline identities from the mixed-domain file; they are not counted as passing.
 - This remains local Node.js `v22.16.0` supplementary verification, not full CI, PostgreSQL, browser pilot, L3 or production acceptance. No source changes, CI reruns or external resources were used.
 
+
+
+### D-05 contact/task read-action proposal disposition — 2026-12-29
+
+- **Candidate PR #436 closed unmerged.** It proposed adding `contact.read.via_assigned_lead` and `task.read.visible` to the current first-slice action map and gating the active Event Core contact/task GET handlers with those actions. No candidate source, test or policy changes were merged.
+- **Controlling decision:** Gate A acceptance matrix §§249–250 states D-07 task visibility is an owner-decided repository invariant (assignee OR current owner of linked lead), and explicitly says `task.read.visible` is not an approved D-05 action. Gate A §§258–259 says to park both `contact.read.via_assigned_lead` and `task.read.visible` until policy and release scope are explicitly approved. This later, controlling Gate A decision supersedes conflicting older D-05 draft and archived implementation snapshots.
+- **Current behavior remains intentional:** contact detail stays limited by the active-agent/assigned-lead repository predicate, with no BFF allowlist or standalone UI caller; task reads remain limited by the assignee-or-current-lead-owner SQL predicate. Do not add named actions, expand exposure, or change these read routes without a new explicit owner decision.
+- **No release behavior changed.** PR #436 is closed unmerged; the branch contains only an unaccepted proposal. No schema/migration, role grant, route exposure, UI/BFF, database, deployment, paid resource or provider change occurred.
+- **Next:** continue with other independently approved MVP-06 checks. Keep contact/task named-action expansion out of the active queue unless the owner explicitly revises Gate A.
+
