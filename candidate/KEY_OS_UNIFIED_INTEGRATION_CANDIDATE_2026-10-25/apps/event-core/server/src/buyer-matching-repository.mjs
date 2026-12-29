@@ -34,7 +34,7 @@ function normalizeRequirement(input){
  const out={};
  for(const [key,column] of Object.entries(REQUIREMENT_FIELDS)){
   if(!(key in input))continue;
-  if(['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'].includes(key))out[column]=amount(input[key],key);
+  if(['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'].includes(key))out[column]=amount(input[key],key,{integer:key==='roomsMin'||key==='roomsMax'});
   else if(['districts','paymentMethods'].includes(key))out[column]=stringArray(input[key],key);
   else if(key==='propertyType'){
    out[column]=input[key]==null||input[key]===''?'apartment':boundedText(input[key],key,160);
