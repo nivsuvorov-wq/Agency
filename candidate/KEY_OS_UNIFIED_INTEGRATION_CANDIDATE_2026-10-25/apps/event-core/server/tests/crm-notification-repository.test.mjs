@@ -30,7 +30,7 @@ test('notification list binds agent identity to personal and assignment-derived 
   const by = fragment => calls.find(call => call.sql.includes(fragment));
   assert.deepEqual(by("a.event_type IN ('lead.assigned','lead.reassigned')").params, [agentId, 37]);
   assert.deepEqual(by("a.event_type='task.reassigned'").params, [agentId, 37]);
-  assert.match(by("a.event_type='task.reassigned'").sql, /a\.after_state->>'assignedTo'=\$1 OR a\.before_state->>'assignedTo'=\$1/);
+  assert.match(by("a.event_type='task.reassigned'").sql, /a\.after_state->>'assignedTo'=\$1 OR a\.after_state->>'previousAssigneeId'=\$1/);
   assert.deepEqual(by("n.recipient_id=$1::uuid").params, [agentId, 37]);
   assert.deepEqual(by("x.user_id=$1::uuid").params, [agentId, 37]);
   assert.deepEqual(by("SELECT notification_key FROM key_notification_receipts").params, [agentId]);
