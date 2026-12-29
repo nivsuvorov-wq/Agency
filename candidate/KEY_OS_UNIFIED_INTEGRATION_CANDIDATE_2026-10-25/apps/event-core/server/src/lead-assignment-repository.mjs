@@ -313,7 +313,7 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
              VALUES ($1::uuid, 'task.reassigned', 'task', $2::uuid, $3::jsonb, $4::jsonb, $5)`,
             [actorId, handoff.taskId,
               JSON.stringify({ assignedTo: handoff.expectedAssigneeId, assignmentVersion: handoff.expectedVersion }),
-              JSON.stringify({ assignedTo: handoff.newAssigneeId, assignmentVersion: handoff.expectedVersion + 1 }),
+              JSON.stringify({ assignedTo: handoff.newAssigneeId, previousAssigneeId: handoff.expectedAssigneeId, assignmentVersion: handoff.expectedVersion + 1 }),
               command.requestId]
           );
         }
@@ -324,7 +324,7 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
            VALUES ($1::uuid, $2, 'lead', $3::uuid, $4::jsonb, $5::jsonb, $6)`,
           [actorId, isReassignment ? 'lead.reassigned' : 'lead.assigned', command.leadId,
             JSON.stringify({ responsibleUserId: currentAssigneeId, assignmentVersion: command.expectedLeadVersion }),
-            JSON.stringify({ responsibleUserId: command.targetAgentId,
+            JSON.stringify({ responsibleUserId: command.targetAgentId, previousAssigneeId: currentAssigneeId,
               assignmentVersion: Number(updatedLead.rows[0].assignment_version),
               changedTaskCount: changedTaskIds.length }),
             command.requestId]
