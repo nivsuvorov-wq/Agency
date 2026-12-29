@@ -30,7 +30,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
      FROM key_audit_event_runtime_projection a JOIN key_leads l ON l.lead_id=a.entity_id
      LEFT JOIN key_contacts c ON c.id=l.contact_id
      WHERE a.entity_type='lead' AND a.event_type IN ('lead.assigned','lead.reassigned')
-       AND (a.after_state->>'responsibleUserId'=$1 OR a.before_state->>'responsibleUserId'=$1)
+       AND (a.after_state->>'responsibleUserId'=$1 OR a.after_state->>'previousAssigneeId'=$1)
        AND a.occurred_at>=now()-interval '30 days'
      ORDER BY a.occurred_at DESC LIMIT $2
     `,[actor,limit]),
@@ -55,7 +55,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
        t.id AS entity_id,'task' AS entity_type
      FROM key_audit_event_runtime_projection a JOIN key_tasks t ON t.id=a.entity_id
      WHERE a.entity_type='task' AND a.event_type='task.reassigned'
-       AND (a.after_state->>'assignedTo'=$1 OR a.before_state->>'assignedTo'=$1)
+       AND (a.after_state->>'assignedTo'=$1 OR a.after_state->>'previousAssigneeId'=$1)
        AND a.occurred_at>=now()-interval '30 days'
      ORDER BY a.occurred_at DESC LIMIT $2
     `,[actor,limit]),
