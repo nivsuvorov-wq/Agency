@@ -136,14 +136,14 @@ BEGIN
       AND acl.privilege_type='SELECT'
   LOOP
     EXECUTE format(
-      'REVOKE ALL ON VIEW %I.key_audit_event_runtime_projection FROM %I',
+      'REVOKE ALL ON TABLE %I.key_audit_event_runtime_projection FROM %I',
       schema_name, grantee.role_name
     );
   END LOOP;
 END;
 $audit_scope$;
 
-REVOKE ALL ON VIEW key_audit_event_runtime_projection FROM PUBLIC;
+REVOKE ALL ON TABLE key_audit_event_runtime_projection FROM PUBLIC;
 REVOKE ALL ON FUNCTION key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION key_crm_lead_activity_events(uuid,uuid,integer) FROM PUBLIC;
 
