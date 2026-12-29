@@ -3312,3 +3312,16 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Open blockers unchanged:** PR #430 and PR #432 remain blocked on their recorded guarded PostgreSQL acceptance failures; post-merge Node 22.23.4 guarded PostgreSQL failure in run `52558190911` remains unresolved. No manual Actions rerun was initiated or authorized.
 - **Safety:** local disposable source extraction only; no shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
 
+
+
+### MVP-06 Local Admin UI/BFF focused regression baseline comparison — 2026-12-29
+
+- **Source used:** same normalized source artifact from PR #434 merge `9f5a354106ba309073fac57c046129fb766ae550`; no application-source commits followed.
+- **Selected tests:** nine Local Admin UI/BFF contract and request-sequencing files covering lead status, contact identity review, lead reassignment, catalogue BFF, lead/catalogue/CRM request sequencing, auth UI and Event Core auth proxy.
+- **Result:** 109 tests executed: **65 passed, 44 failed, 0 skipped**. All 44 failures occurred in `crm-ui-request-sequence.test.mjs`, which also contains tests for deferred CRM domains not present in the first-slice UI.
+- **Baseline comparison:** each of the 44 failing test identities exactly matches the Local Admin structured failure report from both the current post-merge run `52558190911` and baseline run `52527629421`. The current and baseline Local Admin reports each contain 48 failure identities. **44/44 selected failures are inherited; 0 new identities** were observed. The four baseline failures outside this selected file were not part of this focused run.
+- **Disposition:** do not change or suppress these inherited deferred-domain tests merely to make the focused selection green. The selected first-slice UI/BFF tests passed; the broad Local Admin suite remains failed on its known baseline and must not be described as green.
+- **Runtime caveat:** local Node.js `v22.16.0`, not CI-pinned `22.23.4`; supplementary evidence only.
+- **Open blockers unchanged:** PR #430 and PR #432 guarded PostgreSQL acceptance; post-merge Node 22.23.4 guarded PostgreSQL job failure in `52558190911`; no manual Actions rerun authorized.
+- **Safety:** local disposable source extraction only; no shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+
