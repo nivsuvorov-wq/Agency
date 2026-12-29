@@ -7,7 +7,7 @@ const managerId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 const requirementId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 
-function scopedPool({ assigned = true, requirement = null } = {}) {
+function scopedPool({ assigned = true, requirement = null, actorActive = true } = {}) {
   const calls = [];
   let storedRequirement = requirement;
   const pool = {
@@ -21,6 +21,7 @@ function scopedPool({ assigned = true, requirement = null } = {}) {
         async query(sql, values = []) {
           calls.push({ kind: 'client', sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: values[1] === 'manager' ? 'manager' : 'agent', active: true }] : [] };
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) {
             const allowed = values[1] === 'manager' || (values[1] === 'agent' && assigned);
             return { rowCount: allowed ? 1 : 0, rows: allowed ? [{ lead_id: leadId }] : [] };
@@ -78,6 +79,19 @@ test('manager repository scope can read agency-wide lead buyer requirements', as
   assert.match(scope.sql, /l\.request_type='purchase'/);
 });
 
+test('Buyer Matching rejects a stale principal after employee deactivation before lead or buyer data access', async () => {
+  const pool = scopedPool({ actorActive: false });
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.save(principal('manager', managerId), leadId, { city: 'Воронеж' }),
+    error => error?.status === 403
+  );
+  assert.ok(pool.calls.some(call => call.sql?.includes('FROM key_users') && call.sql.includes('FOR SHARE')));
+  assert.equal(pool.calls.some(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l')), false);
+  assert.equal(pool.calls.some(call => call.sql?.includes('key_buyer_requirements')), false);
+  assert.equal(pool.calls.some(call => call.sql?.includes('INSERT INTO key_audit_events')), false);
+});
+
 test('saving an empty property type preserves the non-null legacy apartment default', async () => {
   const pool = scopedPool();
   const repository = createBuyerMatchingRepository(pool);
@@ -103,7 +117,7 @@ test('unsupported roles are rejected before database access', async () => {
 });
 
 
-function shortlistPool({ requirementStatus = 'active', propertyAvailable = true, evidenceSchema = true, heldShowing = false, itemBelongsToLead = true } = {}) {
+function shortlistPool({ requirementStatus = 'active', propertyAvailable = true, evidenceSchema = true, heldShowing = false, itemBelongsToLead = true, actorActive = true } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -113,6 +127,7 @@ function shortlistPool({ requirementStatus = 'active', propertyAvailable = true,
         async query(sql, values = []) {
           calls.push({ sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: 'manager', active: true }] : [] };
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
           if (sql.includes('SELECT si.* FROM key_buyer_shortlist_items')) {
             return itemBelongsToLead ? { rowCount: 1, rows: [{ id: 'e8b0d1e2-1234-4234-9234-123456789abc', property_id: 'f8b0d1e2-1234-4234-9234-123456789abc', status: 'proposed', position: 0, note: '' }] } : { rowCount: 0, rows: [] };
