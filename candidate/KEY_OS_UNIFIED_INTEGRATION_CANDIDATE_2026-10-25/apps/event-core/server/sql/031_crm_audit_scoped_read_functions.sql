@@ -44,11 +44,12 @@ CREATE OR REPLACE FUNCTION key_crm_lead_activity_events(
 RETURNS TABLE(
   id bigint,
   event_type text,
-  entity_type text,
-  entity_id uuid,
-  actor_id uuid,
+  channel text,
+  direction text,
+  outcome text,
+  task_status text,
   occurred_at timestamptz,
-  task_status text
+  actor_name text
 )
 LANGUAGE plpgsql
 STABLE
@@ -64,16 +65,17 @@ BEGIN
   SELECT
     a.id,
     a.event_type,
-    a.entity_type,
-    a.entity_id,
-    a.actor_id,
-    a.occurred_at,
+    i.channel,
+    i.direction,
+    i.outcome,
     CASE
       WHEN a.entity_type='task'
        AND a.event_type IN ('task.created','task.status_changed')
         THEN COALESCE(a.after_state->>'status', t.status)
       ELSE NULL::text
-    END
+    END,
+    a.occurred_at,
+    COALESCE(NULLIF(u.display_name, ''), 'Сотрудник')
   FROM key_audit_events AS a
   JOIN key_users AS manager
     ON manager.id=p_manager_id
@@ -91,6 +93,7 @@ BEGIN
    AND a.event_type IN ('task.created','task.reassigned','task.status_changed')
    AND t.id=a.entity_id
    AND t.lead_id=p_lead_id
+  LEFT JOIN key_users AS u ON u.id=a.actor_id
   WHERE
     (a.entity_type='interaction' AND a.event_type='interaction.recorded' AND i.id IS NOT NULL)
     OR
