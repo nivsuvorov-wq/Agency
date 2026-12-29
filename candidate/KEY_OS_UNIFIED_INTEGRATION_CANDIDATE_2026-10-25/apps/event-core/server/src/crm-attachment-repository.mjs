@@ -58,7 +58,13 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     const r=await client.query(`SELECT ${projection}
       FROM key_crm_attachments WHERE parent_type=$1 AND parent_id=$2::uuid AND state<>'deleted'
       ORDER BY created_at DESC,id DESC LIMIT $3`,[parentType,parentId,limit]);
-    return r.rows;
+    if(principal.role==='manager')return r.rows;
+    return r.rows.map(row=>({
+     id:row.id,parent_type:row.parent_type,parent_id:row.parent_id,
+     original_filename:row.original_filename,detected_media_type:row.detected_media_type,
+     byte_size:row.byte_size,state:row.state,review_status:row.review_status,
+     review_note:row.review_note,created_at:row.created_at,scanned_at:row.scanned_at
+    }));
    });
   },
   async createUploadIntent(principal,input={}){
