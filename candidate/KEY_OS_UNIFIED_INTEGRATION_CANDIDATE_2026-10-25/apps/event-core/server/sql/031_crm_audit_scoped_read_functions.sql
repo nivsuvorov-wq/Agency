@@ -14,8 +14,18 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path=pg_catalog, pg_temp
-AS $
+AS $replay_audit$
+DECLARE audit_schema text;
 BEGIN
+  SELECT schemas.nspname INTO audit_schema
+  FROM unnest(pg_catalog.current_schemas(false)) WITH ORDINALITY AS schemas(nspname, position)
+  WHERE schemas.nspname NOT IN ('pg_catalog', 'information_schema')
+    AND schemas.nspname NOT LIKE 'pg_temp_%'
+  ORDER BY schemas.position
+  LIMIT 1;
+  IF audit_schema IS NULL THEN
+    RAISE EXCEPTION 'scoped replay audit function cannot resolve its application schema';
+  END IF;
   RETURN QUERY EXECUTE format(
     'SELECT ' ||
     'count(*) FILTER (WHERE a.event_type=''interaction.recorded'' AND a.entity_type=''interaction'' AND a.entity_id=$3)::integer, ' ||
@@ -24,10 +34,10 @@ BEGIN
     'WHERE a.actor_id=$1 AND a.request_id=$2 AND (' ||
     '(a.event_type=''interaction.recorded'' AND a.entity_type=''interaction'' AND a.entity_id=$3) OR ' ||
     '(a.event_type=''task.created'' AND a.entity_type=''task'' AND a.entity_id=$4))',
-    current_schema()
+    audit_schema
   ) USING p_actor_id, p_request_id, p_interaction_id, p_task_id;
 END;
-$;
+$replay_audit$;
 
 CREATE OR REPLACE FUNCTION key_crm_lead_activity_events(
   p_manager_id uuid,
