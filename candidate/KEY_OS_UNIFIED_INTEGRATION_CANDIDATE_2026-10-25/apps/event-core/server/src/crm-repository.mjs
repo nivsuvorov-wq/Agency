@@ -477,7 +477,8 @@ export function createCrmRepository(pool) {
           !UUID.test(principal.userId || '')) throw forbidden('lead_relation_read_required');
       const id = requiredUuid(leadId, 'lead_id');
       const result = await pool.query(
-        `SELECT l.lead_id, l.contact_id,
+        `SELECT l.lead_id,
+                CASE WHEN $3='agent' THEN l.contact_id ELSE NULL END AS contact_id,
                 CASE WHEN $3='agent' THEN c.name ELSE NULL END AS contact_name,
                 CASE WHEN $3='agent' THEN COALESCE(phone_points.display_values[1],'') ELSE NULL END AS contact_phone,
                 CASE WHEN $3='agent' THEN COALESCE(email_points.display_values[1],'') ELSE NULL END AS contact_email,

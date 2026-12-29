@@ -1476,10 +1476,11 @@ async function assertCrmInteractionTaskAtomicity() {
   const unrelatedLeadActivity = await repository.listLeadInteractionsForManager(managerPrincipal, randomUUID(), { limit: 10 });
   assert.deepEqual(unrelatedLeadActivity, [], 'repository must independently scope activity to an existing lead');
   const managerRelations = await repository.listLeadRelations(managerPrincipal, leadId);
-  assert.equal(managerRelations.contact_id, contactId);
+  assert.equal(managerRelations.contact_id, null, 'manager relation projection must not expose the linked contact identifier');
   assert.equal(managerRelations.contact_name, null, 'manager relation view must not expose contact PII');
   assert.deepEqual(managerRelations.tasks, [], 'manager lead visibility must not grant task visibility under D-05');
   const agentRelations = await repository.listLeadRelations({ userId: actorId, role: 'agent', active: true }, leadId);
+  assert.equal(agentRelations.contact_id, contactId, 'agent relation projection retains the linked contact identifier');
   assert.equal(agentRelations.contact_name, 'CRM Slice Contact');
   assert.equal(agentRelations.tasks.length, 1, 'agent sees tasks assigned to that agent');
   const unrelatedAgentRelations = await repository.listLeadRelations({ userId: otherActorId, role: 'agent', active: true }, leadId);
