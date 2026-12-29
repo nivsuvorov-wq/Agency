@@ -199,7 +199,7 @@ export function createBuyerMatchingRepository(pool){
     const auditView=value=>{if(!value)return {};const {notes,...safe}=value;return safe;};
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,$2,'buyer_requirement',$3::uuid,$4::jsonb,$5::jsonb,$6,now())`,
-     [principal.userId,before?'buyer_requirement.updated':'buyer_requirement.created',after.id,JSON.stringify(auditView(before)),JSON.stringify(auditView(after)),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+     [principal.userId,before?'buyer_requirement.updated':'buyer_requirement.created',after.id,JSON.stringify(auditView(before)),JSON.stringify(auditView(after)),requestId]);
     const resultView=await read(client,leadId);
     await completeCommand(client,principal,requestId,commandType,command.payloadHash,resultView);
     await client.query('COMMIT');return resultView;
@@ -245,7 +245,7 @@ export function createBuyerMatchingRepository(pool){
     if(created||existing.rows[0]?.status==='removed'){
      await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
        VALUES($1::uuid,'buyer_shortlist_item.added','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
-      [principal.userId,item.id,JSON.stringify({status:existing.rows[0]?.status||null}),JSON.stringify({status:item.status,position:item.position}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+      [principal.userId,item.id,JSON.stringify({status:existing.rows[0]?.status||null}),JSON.stringify({status:item.status,position:item.position}),requestId]);
     }
     const response={item,duplicate:!created&&existing.rows[0]?.status!=='removed'};
     await completeCommand(client,principal,requestId,commandType,command.payloadHash,response);
@@ -467,7 +467,7 @@ export function createBuyerMatchingRepository(pool){
     const after=updated.rows[0];
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,'buyer_shortlist_item.updated','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
-     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position,note_changed:false}),JSON.stringify({status:after.status,position:after.position,note_changed:before.note!==after.note}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position,note_changed:false}),JSON.stringify({status:after.status,position:after.position,note_changed:before.note!==after.note}),requestId]);
     await completeCommand(client,principal,requestId,commandType,command.payloadHash,after);
     await client.query('COMMIT');return after;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
