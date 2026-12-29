@@ -72,7 +72,7 @@ function normalizeShortlist(input){
  if(Object.keys(input).some(k=>!allowed.includes(k)))throw invalid('invalid_shortlist_fields');
  const out={};
  if('status'in input){if(!['proposed','presented','interested','rejected','removed'].includes(input.status))throw invalid('invalid_shortlist_status');out.status=input.status;}
- if('position'in input){const n=Number(input.position);if(!Number.isInteger(n)||n<0||n>10000)throw invalid('invalid_shortlist_position');out.position=n;}
+ if('position'in input){const value=input.position;if((typeof value!=='number'&&typeof value!=='string')||(typeof value==='string'&&!value.trim()))throw invalid('invalid_shortlist_position');const n=Number(value);if(!Number.isInteger(n)||n<0||n>10000)throw invalid('invalid_shortlist_position');out.position=n;}
  if('note'in input)out.note=boundedText(input.note,'note',1000);
  return out;
 }
