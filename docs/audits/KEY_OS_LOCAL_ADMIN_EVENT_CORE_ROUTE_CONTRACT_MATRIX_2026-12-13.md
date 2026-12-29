@@ -643,3 +643,11 @@ This section supersedes the older row 12–13 wording that no focused route-leve
 - PR #437 merged at `958845153484842025ca00c1959b57962b03dbe0`; PR #439 merged at `af99148cb44d8befa66b3ad9fce5ecc0b0909507`. Exact-head focused tests and guarded PostgreSQL acceptance passed on both PRs. Their broad source-tree suites retained inherited identities only (0 new / 0 cleared against baseline).
 - No schema, migration, command semantics, retention, audit payload, permission or deployment behavior changed in these test-only PRs.
 
+
+## G262 — catalogue developer audit minimization test added — 2026-12-29
+
+- PR #440 adds a repository-level unit regression for developer update audit JSON: before/after snapshots contain only `status` and `version`; phone, email and description values are absent; the mocked transaction commits without rollback.
+- This is direct test evidence for the Stage 4 immutable-audit allowlist. It does not test the PostgreSQL implementation, command replay snapshot contents, property-history retention or deletion.
+- Remaining catalogue command gaps: no positive PostgreSQL create/update command acceptance, no dedicated stale-version/rollback integration case and no live/shared DB validation. Keep these distinct from the now-covered HTTP action gate and audit JSON unit contract.
+- Exact-head source-tree CI and post-merge run `52564592427` both preserved the inherited broad failure baseline (Event Core 79 / Local Admin 48 per Node 22.23.4/24/26; 0 new / 0 cleared identities); all guarded PostgreSQL 16 acceptance jobs passed.
+
