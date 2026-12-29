@@ -18,6 +18,7 @@ CREATE TABLE key_buyer_command_idempotency (
   response_snapshot_expires_at timestamptz,
   tombstone_expires_at timestamptz,
   PRIMARY KEY(actor_id,request_id,command_type),
+  CHECK (response_snapshot IS NULL OR jsonb_typeof(response_snapshot)='object'),
   CHECK (
     (completed_at IS NULL AND response_snapshot IS NULL
       AND response_snapshot_expires_at IS NULL AND tombstone_expires_at IS NULL)
