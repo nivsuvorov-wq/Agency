@@ -268,3 +268,16 @@ This addendum supersedes older §19/§20 statements in this matrix that assignme
 - **Authentication:** BFF auth allowlist remains POST login only. MFA is deferred; the reserved Event Core route returns 404. The Local Admin MFA panels/footnote are stale UI scaffolding, not an enabled capability. No logout route/UI is mounted.
 
 Current BFF allowlist is the explicit 15-pattern first-slice CRM array plus login; use the current route contract matrix and source, not historical §10/§20 statements. Contact list remains 404 and direct contact detail is not BFF-exposed. No route, action, permission, UI or source changed; no acceptance was executed.
+
+## Current-main route/action reconciliation — D-05, D-07, D-08 and FIELD-05 — 2026-12-29
+
+This addendum supersedes older current-main statements in this matrix where they conflict with the current Release Control and Gate A owner-policy record.
+
+- **Lead collection/detail GET:** role-specific `lead.read.assigned` / `lead.read.agency` checks are implemented before repository access; missing, denied or throwing policy fails closed.
+- **Buyer Matching GET:** uses those same existing role-specific lead-read actions (agent: `lead.read.assigned`; manager: `lead.read.agency`) before repository access. No separate `buyer_matching.read` action is introduced. Repository purchase-lead and actor/agency scope remains mandatory.
+- **Contact detail:** D-08 shared-contact visibility is enforced by the active-agent/assigned-linked-lead repository predicate. The route is not BFF-exposed and has no current UI caller. Gate A says not to add a separate `contact.read.via_assigned_lead` action absent a new owner decision.
+- **Task list/detail:** D-07 read visibility is enforced by repository scope (task assignee OR current owner of linked lead). Gate A explicitly says this is not a separate `task.read.visible` D-05 action. Managers have no general task-list/detail grant.
+- **Assignment preview:** the transaction-owning repository reads the locked lead state and authorizes `lead.assign` for an unassigned lead or `lead.reassign` for an already-assigned lead. Both branches have focused source tests.
+- **FIELD-05:** developer phone/email are approved shared business-contact fields in existing catalogue detail projections for active agents and managers. They remain excluded from global-search match predicates; global search is dormant and unmounted. Audit/replay/property-history retention is a separate unresolved governance decision.
+- These are source/policy reconciliations, not runtime acceptance. Exact-SHA Actions, PostgreSQL, browser and Gate A evidence remain separate. No new permission, route, projection or deployment is authorized by this addendum.
+
