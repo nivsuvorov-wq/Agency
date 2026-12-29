@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Buyer Matching command idempotency: actor + request ID + command type.
 -- Response snapshots live for 24 hours; a redacted tombstone remains for 90 additional days.
 -- Runtime can invoke only the fixed-purpose routines, never read or mutate the ledger table.
@@ -241,3 +243,5 @@ BEGIN
   END IF;
 END;
 $buyer_command_acl$;
+
+COMMIT;
