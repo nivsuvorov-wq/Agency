@@ -3602,3 +3602,18 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Opaque-session Node 26 failed at **Initialize containers**; no test step ran. The corresponding exact-head PR job passed on Node 26. Classify as an infrastructure/container-initialization failure, not an application assertion failure; do not manually rerun without owner approval.
 - Broad source-tree unit/contract jobs remain failed on the inherited baseline. Identity comparison with baseline `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per runtime; **0 new / 0 cleared identities**.
 - No new application regression was identified. Aggregate CI remains not green; no tests skipped/waived and no manual rerun.
+
+
+### MVP-06 inherited broad-suite failure classification — refreshed from post-merge run 52587305966 — 2026-12-29
+
+- Structured reports still contain exactly 79 Event Core and 48 Local Admin failures on each Node 22.23.4/24/26 runtime. Identity comparison against baseline `52527629421` is **0 new / 0 cleared** in all six suite/runtime pairs.
+- **Event Core (79):**
+  - 74 failures are in deferred-domain or supporting-contract families: workflow trigger/outbox (7), Tochka statement registry/import (8), deal assignment/finance/documents (10), attachments (7), calendar/showings/feedback (10), marketing spend/campaign (7), object metadata/relations/layout/widgets/KPI (16), plus remaining showing/timeline/attachment/capability contract cases (6).
+  - 5 failures are UI navigation expectations: four catalogue URL/history/selection-restoration assertions and one global-search interaction-navigation assertion. These are known non-blocking navigation debt; global search and restorable catalogue deep links are not MVP-01–05 exit criteria.
+  - No failure identity in this report is in the first-slice lead lifecycle, task scope/status, contact identity, assignment/handoff, Buyer Matching repository/HTTP, catalogue write authorization, catalogue PostgreSQL integrity or current auth/session acceptance suites.
+- **Local Admin (48):**
+  - 44 failures are concentrated in `crm-ui-request-sequence.test.mjs`, whose assertions cover deferred finance, attachment review, deal documents, calendar/showings, custom fields/object metadata, saved object views, widgets/layout, sales analytics and KPI loaders. Several are source-shape expectations for loaders absent from the mounted first-slice UI; they do not prove a runtime defect in the current lead/task/Buyer Matching workflows.
+  - The remaining four are two marketing-attribution UI contracts and two finance/payment contracts, all deferred from MVP-01–05.
+  - The source-shape failures around saved lead views, related-object navigation and object-record loading were checked against the mounted `app.js`: these loaders are not present, while the actual first-slice lead list, lead detail, Buyer Matching, timeline, relations, task and catalogue loaders are separate. No source correction is justified without a pilot requirement for those deferred surfaces.
+- **Disposition:** keep all tests intact and visible; classify these unchanged failures as inherited deferred-domain / navigation-contract debt, not a reason to block unrelated first-slice work and not proof of MVP completion. Revisit at the relevant Phase 2/3 integration gate or if pilot acceptance explicitly adds the UI navigation behavior. Aggregate CI remains not green.
+- No tests were skipped or weakened; no manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
