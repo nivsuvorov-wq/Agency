@@ -37,6 +37,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   )).rows[0].id;
 
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/032_buyer_matching_command_idempotency.sql'));
   const legacy = await client.query(
     `SELECT property_type,property_type_explicit,criterion_importance
      FROM key_buyer_requirements WHERE id=$1`,
@@ -209,7 +210,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   ));
 
   // Shortlist presentation must be revalidated against the live requirement and inventory.
-  const firstShortlist = await repository.addProperty(principal, leadId, fixture[0].id);
+  const firstShortlist = await repository.addProperty(principal, leadId, fixture[0].id, { requestId: randomUUID() });
   const shortlistRead = await repository.get(principal, leadId);
   assert.equal(shortlistRead.items[0].availability_source_label, 'Buyer Matching fixture');
   assert.ok(shortlistRead.items[0].availability_checked_at, 'shortlist read must retain the availability observation timestamp');
@@ -217,23 +218,23 @@ export async function assertBuyerMatchingV2Migration(client) {
   // A positive "presented" case belongs to the calendar/CRM integration acceptance suite.
   await client.query("UPDATE key_buyer_requirements SET status='paused' WHERE id=$1", [requirementId]);
   await assert.rejects(
-    repository.updateItem(principal, leadId, firstShortlist.item.id, { status: 'interested' }),
+    repository.updateItem(principal, leadId, firstShortlist.item.id, { status: 'interested', requestId: randomUUID() }),
     error => error?.message === 'buyer_requirement_not_active'
   );
   await client.query("UPDATE key_buyer_requirements SET status='active' WHERE id=$1", [requirementId]);
 
-  const secondShortlist = await repository.addProperty(principal, leadId, fixture[1].id);
+  const secondShortlist = await repository.addProperty(principal, leadId, fixture[1].id, { requestId: randomUUID() });
 
   // Manual shortlist insertion must enforce the same project/developer eligibility as suggestions.
   await client.query("UPDATE key_projects SET status='paused' WHERE id=$1", [projectId]);
   await assert.rejects(
-    repository.addProperty(principal, leadId, fixture[2].id),
+    repository.addProperty(principal, leadId, fixture[2].id, { requestId: randomUUID() }),
     error => error?.message === 'property_not_available'
   );
   await client.query("UPDATE key_projects SET status='active' WHERE id=$1", [projectId]);
   await client.query("UPDATE key_developers SET status='inactive' WHERE id=$1", [developerId]);
   await assert.rejects(
-    repository.addProperty(principal, leadId, fixture[3].id),
+    repository.addProperty(principal, leadId, fixture[3].id, { requestId: randomUUID() }),
     error => error?.message === 'property_not_available'
   );
   await client.query("UPDATE key_developers SET status='active' WHERE id=$1", [developerId]);
@@ -243,11 +244,11 @@ export async function assertBuyerMatchingV2Migration(client) {
   assert.ok(!unavailableSuggestions.items.some(item => item.id === fixture[1].id),
     'unavailable external observations must be excluded from suggestions');
   await assert.rejects(
-    repository.addProperty(principal, leadId, fixture[1].id),
+    repository.addProperty(principal, leadId, fixture[1].id, { requestId: randomUUID() }),
     error => error?.message === 'property_not_available'
   );
   await assert.rejects(
-    repository.updateItem(principal, leadId, secondShortlist.item.id, { status: 'presented' }),
+    repository.updateItem(principal, leadId, secondShortlist.item.id, { status: 'presented', requestId: randomUUID() }),
     error => error?.message === 'property_not_available'
   );
   await client.query("UPDATE key_properties SET external_availability='available',availability_checked_at=now() WHERE id=$1", [fixture[1].id]);
@@ -270,6 +271,7 @@ export async function assertBuyerMatchingV2Migration(client) {
 export async function assertBuyerMatchingSchema(client) {
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/032_buyer_matching_command_idempotency.sql'));
 
   const columns = await client.query(
     `SELECT table_name,column_name,data_type
