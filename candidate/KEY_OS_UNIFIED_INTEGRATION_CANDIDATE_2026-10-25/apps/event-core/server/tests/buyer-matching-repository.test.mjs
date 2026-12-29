@@ -166,7 +166,7 @@ test('shortlist item from another lead cannot be updated through the supplied le
   assert.equal(result, null);
   const parentScopedLookup = pool.calls.find(call => call.sql.includes('SELECT si.* FROM key_buyer_shortlist_items'));
   assert.ok(parentScopedLookup);
-  assert.match(parentScopedLookup.sql.replace(/\\s+/g, ' '), /JOIN key_buyer_requirements r ON r\.id=si\.requirement_id WHERE r\.lead_id=\$1::uuid AND si\.id=\$2::uuid/);
+  assert.match(parentScopedLookup.sql.replace(/\s+/g, ' '), /JOIN key_buyer_requirements r ON r\.id=si\.requirement_id WHERE r\.lead_id=\$1::uuid AND si\.id=\$2::uuid/);
   assert.deepEqual(parentScopedLookup.values, [leadId, 'e8b0d1e2-1234-4234-9234-123456789abc']);
   assert.equal(pool.calls.some(call => call.sql.startsWith('UPDATE key_buyer_shortlist_items')), false);
   assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_audit_events')), false);
