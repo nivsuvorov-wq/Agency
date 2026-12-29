@@ -282,21 +282,21 @@ export async function assertBuyerMatchingV2Migration(client) {
 
   const expiredRequestId=randomUUID(),expiredHash='a'.repeat(64);
   await client.query(
-    `INSERT INTO key_buyer_command_idempotency(actor_id,request_id,command_type,payload_hash,completed_at,response_snapshot_expires_at,tombstone_expires_at)
-     VALUES($1,$2,'buyer_requirement.save',$3,now()-interval '25 hours',now()-interval '1 hour',now()+interval '90 days')`,
-    [actorId,expiredRequestId,expiredHash]
+    `INSERT INTO key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash,completed_at,response_snapshot_expires_at,tombstone_expires_at)
+     VALUES($1,$2,$3,'buyer_requirement.save',$4,now()-interval '25 hours',now()-interval '1 hour',now()+interval '90 days')`,
+    [actorId,leadId,expiredRequestId,expiredHash]
   );
   const expired=await client.query(
-    'SELECT outcome FROM key_buyer_command_begin($1::uuid,$2::text,$3::text,$4::text)',
-    [actorId,expiredRequestId,'buyer_requirement.save',expiredHash]
+    'SELECT outcome FROM public.key_buyer_command_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::text)',
+    [actorId,leadId,expiredRequestId,'buyer_requirement.save',expiredHash]
   );
   assert.equal(expired.rows[0].outcome,'expired','expired response snapshot must remain a non-replayable technical tombstone');
 
   const obsoleteRequestId=randomUUID();
   await client.query(
-    `INSERT INTO key_buyer_command_idempotency(actor_id,request_id,command_type,payload_hash,completed_at,response_snapshot_expires_at,tombstone_expires_at)
-     VALUES($1,$2,'buyer_requirement.save',$3,now()-interval '92 days',now()-interval '91 days',now()-interval '1 day')`,
-    [actorId,obsoleteRequestId,expiredHash]
+    `INSERT INTO key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash,completed_at,response_snapshot_expires_at,tombstone_expires_at)
+     VALUES($1,$2,$3,'buyer_requirement.save',$4,now()-interval '92 days',now()-interval '91 days',now()-interval '1 day')`,
+    [actorId,leadId,obsoleteRequestId,expiredHash]
   );
   await client.query('SELECT * FROM key_buyer_command_prune()');
   const obsolete=await client.query('SELECT 1 FROM key_buyer_command_idempotency WHERE actor_id=$1 AND request_id=$2',[actorId,obsoleteRequestId]);
