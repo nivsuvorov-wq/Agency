@@ -127,7 +127,7 @@ async function completeCommand(client,actorId,requestId,entityId,snapshot){
   if(result.rows[0]?.completed!==true)throw conflict('catalog_command_completion_conflict');
 }
 function propertyHistoryState(row){
-  const fields=['price','currency','external_availability','source_kind','source_label','availability_checked_at','price_checked_at','version'];
+  const fields=['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version'];
   return Object.fromEntries(fields.filter(key=>row?.[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]));
 }
 function catalogAuditState(entityType,row){
