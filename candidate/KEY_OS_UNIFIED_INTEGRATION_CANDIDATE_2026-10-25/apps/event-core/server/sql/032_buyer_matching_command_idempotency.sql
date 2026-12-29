@@ -214,7 +214,7 @@ END;
 $$;
 
 DO $buyer_command_acl$
-DECLARE schema_name text;
+DECLARE schema_name text; grantee record; routine record;
 BEGIN
   schema_name:=current_schema();
   IF schema_name IS NULL OR NOT EXISTS (
@@ -229,6 +229,39 @@ BEGIN
   EXECUTE format('ALTER FUNCTION %I.key_buyer_command_prune() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
   EXECUTE format('ALTER FUNCTION %I.key_buyer_command_begin(uuid,uuid,text,text,text) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
   EXECUTE format('ALTER FUNCTION %I.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
+
+  FOR grantee IN
+    SELECT DISTINCT acl.grantee::regrole::text AS role_name
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    CROSS JOIN LATERAL pg_catalog.aclexplode(
+      COALESCE(c.relacl,pg_catalog.acldefault('r',c.relowner))
+    ) AS acl
+    WHERE n.nspname=schema_name AND c.relname='key_buyer_command_idempotency'
+      AND acl.grantee<>0 AND acl.grantee<>c.relowner
+  LOOP
+    EXECUTE format('REVOKE ALL ON TABLE %I.key_buyer_command_idempotency FROM %I',schema_name,grantee.role_name);
+  END LOOP;
+
+  FOR routine IN
+    SELECT p.oid::regprocedure AS signature,p.proowner,p.proacl
+    FROM pg_catalog.pg_proc p
+    JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname=schema_name AND p.proname IN (
+      'key_buyer_command_guard','key_buyer_command_prune',
+      'key_buyer_command_begin','key_buyer_command_complete'
+    )
+  LOOP
+    FOR grantee IN
+      SELECT DISTINCT acl.grantee::regrole::text AS role_name
+      FROM pg_catalog.aclexplode(
+        COALESCE(routine.proacl,pg_catalog.acldefault('f',routine.proowner))
+      ) AS acl
+      WHERE acl.grantee<>0 AND acl.grantee<>routine.proowner
+    LOOP
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %I',routine.signature,grantee.role_name);
+    END LOOP;
+  END LOOP;
 
   EXECUTE format('REVOKE ALL ON TABLE %I.key_buyer_command_idempotency FROM PUBLIC',schema_name);
   EXECUTE format('REVOKE ALL ON FUNCTION %I.key_buyer_command_guard() FROM PUBLIC',schema_name);
