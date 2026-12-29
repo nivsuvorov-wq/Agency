@@ -21,7 +21,7 @@ function commandPayloadHash(value){
 async function beginCommand(client,principal,leadId,requestId,commandType,payload){
  const payloadHash=commandPayloadHash(payload);
  const result=await client.query(
-  'SELECT outcome,response_snapshot FROM public.key_buyer_command_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::text)',
+  'SELECT outcome,response_snapshot FROM key_buyer_command_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::text)',
   [principal.userId,leadId,requestId,commandType,payloadHash]
  );
  const row=result.rows[0];
@@ -33,7 +33,7 @@ async function beginCommand(client,principal,leadId,requestId,commandType,payloa
 }
 async function completeCommand(client,principal,leadId,requestId,commandType,payloadHash,response){
  const result=await client.query(
-  'SELECT public.key_buyer_command_complete($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::jsonb) AS completed',
+  'SELECT key_buyer_command_complete($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::jsonb) AS completed',
   [principal.userId,leadId,requestId,commandType,payloadHash,JSON.stringify(response)]
  );
  if(result.rows[0]?.completed!==true)throw idempotencyConflict('buyer_command_completion_conflict');
