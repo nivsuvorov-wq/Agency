@@ -719,6 +719,35 @@ test('buyer matching read fails closed when mapped lead-read action is missing, 
   }
   assert.equal(repositoryCalls, 0);
 });
+test('buyer matching mutation routes reject malformed envelopes, unknown keys and query parameters before repository access', async () => {
+  let repositoryCalls = 0;
+  const buyerMatchingRepository = {
+    async save() { repositoryCalls++; return { requirement: {}, items: [] }; },
+    async addProperty() { repositoryCalls++; return { duplicate: false, item: {} }; },
+    async updateItem() { repositoryCalls++; return {}; }
+  };
+  const agent = harness({
+    buyerMatchingRepository,
+    authorizeAction: async () => true,
+    verifyMutationRequest: async () => true
+  });
+  const requirementUrl = '/api/crm/leads/' + leadId + '/buyer-requirement';
+  const shortlistUrl = '/api/crm/leads/' + leadId + '/shortlist';
+  const itemUrl = shortlistUrl + '/' + taskId;
+
+  for (const body of [null, [], 'not-an-object']) {
+    assert.equal((await agent.handler({ method: 'POST', url: requirementUrl, body })).status, 400);
+    assert.equal((await agent.handler({ method: 'POST', url: shortlistUrl, body })).status, 400);
+    assert.equal((await agent.handler({ method: 'PATCH', url: itemUrl, body })).status, 400);
+  }
+  assert.equal((await agent.handler({ method: 'POST', url: requirementUrl + '?unexpected=1', body: { city: 'Воронеж' } })).status, 400);
+  assert.equal((await agent.handler({ method: 'POST', url: shortlistUrl + '?unexpected=1', body: { propertyId: otherId } })).status, 400);
+  assert.equal((await agent.handler({ method: 'PATCH', url: itemUrl + '?unexpected=1', body: { status: 'removed' } })).status, 400);
+  assert.equal((await agent.handler({ method: 'POST', url: shortlistUrl, body: { propertyId: otherId, actorId: otherId } })).status, 400);
+  assert.equal((await agent.handler({ method: 'PATCH', url: itemUrl, body: { status: 'removed', actorId: otherId } })).status, 400);
+  assert.equal(repositoryCalls, 0, 'malformed Buyer Matching requests must not reach repository methods');
+});
+
 test('buyer matching writes require CSRF verification and named capabilities', async () => {
   const calls = [];
   const buyerMatchingRepository = {
