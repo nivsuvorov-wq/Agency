@@ -123,8 +123,6 @@ SET search_path=pg_catalog,pg_temp
 AS $$
 DECLARE inserted_count integer; command_row record; actor_role text;
 BEGIN
-  PERFORM key_buyer_command_prune();
-
   SELECT role INTO actor_role
   FROM key_users
   WHERE id=p_actor_id AND active IS TRUE AND role IN ('agent','manager')
@@ -141,6 +139,8 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
   END IF;
+
+  PERFORM key_buyer_command_prune();
 
   INSERT INTO key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash)
   VALUES(p_actor_id,p_lead_id,p_request_id,p_command_type,p_payload_hash::character(64))
