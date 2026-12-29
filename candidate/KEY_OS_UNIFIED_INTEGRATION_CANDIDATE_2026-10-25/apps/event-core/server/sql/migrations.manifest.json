@@ -30,6 +30,7 @@
     "027_employee_temporary_password_first_login.sql",
     "028_contact_identity_review.sql",
     "029_system_bootstrap_audit_actor.sql",
-    "030_stage4_audit_history_replay_retention.sql"
+    "030_stage4_audit_history_replay_retention.sql",
+    "031_crm_audit_scoped_read_functions.sql"
   ]
 }

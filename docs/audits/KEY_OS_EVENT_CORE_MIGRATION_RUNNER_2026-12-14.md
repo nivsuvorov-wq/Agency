@@ -91,8 +91,14 @@ The opening 2026-12-14 notice is the controlling historical correction for this 
 
 This addendum supersedes the 2026-12-24 section that described the runner acceptance harness as stale and not run.
 
-- The active Event Core manifest is the contiguous sequence **001–030**, ending with `030_stage4_audit_history_replay_retention.sql`. `src/migration-runner.mjs` validates this exact sequence; `tests/migration-runner.test.mjs` asserts it.
+- The active Event Core manifest is the contiguous sequence **001–031**, ending with `031_crm_audit_scoped_read_functions.sql`. Migration 031 narrows runtime audit access to two fixed-purpose `SECURITY DEFINER` functions; `src/migration-runner.mjs` and migration-runner tests validate the exact 001–031 sequence.
 - Post-merge Source Tree workflow `52512135963` tested merge commit `b323aee1b2d0891795459e6d55caa437da8920f2`. Job `162460270301` passed both isolated migration-runner unit tests and `npm run test:migrations:postgres` using disposable PostgreSQL 16 `keyos_test`, distinct migration/runtime roles, fresh manifest application, idempotent rerun, checksum/history rejection and rollback acceptance. Event Core PostgreSQL acceptance passed on Node 22.23.4/24/26 in the same workflow.
 - Runtime `GET /ready` is a loopback-only, read-only check of the complete ordered `key_schema_migrations` ledger against the active source manifest and checksums. The runtime role receives only the read needed for this probe; the handler never applies migrations.
 - These results establish migration-runner and schema behavior in disposable CI only. No live/shared/staging database ledger was inspected or modified; no migration was applied outside the disposable CI database. Target database migration state remains UNKNOWN / NOT VERIFIED. Any target execution still requires separately authorized target identity, ledger reconciliation, migration credential and controlled procedure.
 - Stage 4 migration 030 is source-committed and post-merge tested; its data minimization and replay-retention effects have not been applied to any live/shared database. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+### Follow-up — scoped audit reader migration 031 (2026-12-29)
+
+- The active manifest now ends at migration 031; this supersedes the earlier 001–030 statement above.
+- The migration is source-only until the exact-head disposable PostgreSQL 16 migration-runner, runtime-role ACL and HTTP acceptance gates pass. No shared/live/staging database is migrated or inferred from this source change.

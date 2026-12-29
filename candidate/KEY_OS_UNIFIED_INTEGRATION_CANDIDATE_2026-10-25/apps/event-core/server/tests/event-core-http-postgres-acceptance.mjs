@@ -368,6 +368,38 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     assert.ok(created.payload?.item?.taskId);
     const taskId = created.payload.item.taskId;
 
+    const replayAudit = await pool.query(
+      'SELECT interaction_audit_count,task_audit_count FROM key_crm_interaction_replay_audit_counts($1::uuid,$2::text,$3::uuid,$4::uuid)',
+      [agentId, interactionPayload.idempotencyKey, created.payload.item.interactionId, taskId]
+    );
+    assert.deepEqual(replayAudit.rows[0], { interaction_audit_count: 1, task_audit_count: 1 },
+      'runtime can verify only the two audit identities required for idempotent interaction replay');
+    const unrelatedReplayAudit = await pool.query(
+      'SELECT interaction_audit_count,task_audit_count FROM key_crm_interaction_replay_audit_counts($1::uuid,$2::text,$3::uuid,$4::uuid)',
+      [otherAgentId, interactionPayload.idempotencyKey, created.payload.item.interactionId, taskId]
+    );
+    assert.deepEqual(unrelatedReplayAudit.rows[0], { interaction_audit_count: 0, task_audit_count: 0 },
+      'replay audit function must constrain results to the exact actor, request and entity IDs');
+
+    const managerActivity = await pool.query(
+      'SELECT id,event_type,channel,direction,outcome,task_status,occurred_at,actor_name FROM key_crm_lead_activity_events($1::uuid,$2::uuid,$3::integer)',
+      [managerId, assignedLeadId, 100]
+    );
+    assert.ok(managerActivity.rows.some(row => row.event_type === 'interaction.recorded' && row.channel === 'phone'));
+    assert.ok(managerActivity.rows.some(row => row.event_type === 'task.created' && row.task_status === 'open'));
+    assert.deepEqual(Object.keys(managerActivity.rows[0] || {}).sort(),
+      ['actor_name','channel','direction','event_type','id','occurred_at','outcome','task_status'].sort(),
+      'manager audit function must return only the fixed UI projection, never internal IDs or JSON state');
+    const agentActivity = await pool.query(
+      'SELECT id FROM key_crm_lead_activity_events($1::uuid,$2::uuid,$3::integer)',
+      [agentId, assignedLeadId, 100]
+    );
+    assert.equal(agentActivity.rowCount, 0, 'lead activity function requires an active manager principal');
+    await assert.rejects(
+      pool.query('SELECT * FROM key_crm_lead_activity_events($1::uuid,$2::uuid,$3::integer)', [managerId, assignedLeadId, 101]),
+      error => error?.code === '22023'
+    );
+
     const startStatus = await postJson(
       baseUrl, `/api/crm/leads/${assignedLeadId}/status`,
       { status: 'in_progress', expectedLifecycleVersion: 1 },

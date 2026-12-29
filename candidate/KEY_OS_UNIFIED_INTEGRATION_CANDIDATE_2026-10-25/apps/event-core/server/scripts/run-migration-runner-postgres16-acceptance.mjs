@@ -107,8 +107,7 @@ try {
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 1;
 
-  // Prove PostgreSQL transaction rollback on the current final migration.
-  // Its DDL and ledger row must both roll back before the real migration is applied.
+  // Prove PostgreSQL transaction rollback on the current final migration, including ACL changes.
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
   let rollbackRefused = false;
   try {
@@ -140,16 +139,24 @@ try {
         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_contacts' AND column_name='merged_into_contact_id') AS prior_contact_merge_columns_preserved,
         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_audit_events' AND column_name='actor_type') AS bootstrap_actor_ddl_preserved,
         (SELECT is_nullable='YES' FROM information_schema.columns WHERE table_schema='public' AND table_name='key_audit_events' AND column_name='actor_id') AS bootstrap_actor_nullable_preserved,
-        to_regclass('public.key_audit_event_runtime_projection') IS NULL AS stage4_projection_rolled_back,
-        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_catalog_commands' AND column_name IN ('response_snapshot_expires_at','tombstone_expires_at')) AS stage4_retention_columns_rolled_back,
-        to_regprocedure('public.key_catalog_command_prune()') IS NULL AS stage4_prune_routine_rolled_back
+        to_regclass('public.key_audit_event_runtime_projection') IS NOT NULL AS prior_stage4_projection_preserved,
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_catalog_commands' AND column_name IN ('response_snapshot_expires_at','tombstone_expires_at')) AS prior_stage4_retention_columns_preserved,
+        to_regprocedure('public.key_catalog_command_prune()') IS NOT NULL AS prior_stage4_prune_routine_preserved,
+        to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NULL AS scoped_replay_routine_rolled_back,
+        to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NULL AS scoped_activity_routine_rolled_back
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].stage4_projection_rolled_back || !rollbackState.rows[0].stage4_retention_columns_rolled_back || !rollbackState.rows[0].stage4_prune_routine_rolled_back) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].scoped_replay_routine_rolled_back || !rollbackState.rows[0].scoped_activity_routine_rolled_back) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
     await rm(rollbackFixtureDir, { recursive: true, force: true });
   }
+
+  // Seed a pre-existing runtime grant after migrations 001–030 have been installed.
+  // The successful 031 migration must revoke it as part of the same transaction.
+  await migrationClient.query('GRANT SELECT ON TABLE public.key_audit_event_runtime_projection TO keyos_runtime_acceptance');
+  const legacyViewGrant = await migrationClient.query("SELECT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS allowed");
+  if (!legacyViewGrant.rows[0]?.allowed) throw new Error('Could not establish the legacy runtime audit-view grant before migration 031.');
 
   const first = await runMigrations({
     client: migrationClient,
@@ -162,6 +169,15 @@ try {
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
     throw new Error(`Rollback recovery expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  }
+
+  const migratedAuditAcl = await migrationClient.query(
+    "SELECT NOT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS view_select_revoked, " +
+    "to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NOT NULL AS replay_function_created, " +
+    "to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS activity_function_created"
+  );
+  if (!migratedAuditAcl.rows[0]?.view_select_revoked || !migratedAuditAcl.rows[0]?.replay_function_created || !migratedAuditAcl.rows[0]?.activity_function_created) {
+    throw new Error('Scoped audit migration did not revoke the legacy view grant and create both fixed-purpose functions.');
   }
 
   const second = await runMigrations({

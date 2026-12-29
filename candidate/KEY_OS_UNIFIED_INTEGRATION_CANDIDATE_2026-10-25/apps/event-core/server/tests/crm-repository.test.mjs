@@ -322,8 +322,9 @@ test('CRM replay audit verification is scoped to the exact interaction and task 
   const result = await repo.recordInteractionAndCreateTask(command);
   assert.equal(result.duplicate, true);
   const priorQuery = pool.calls.find(call => call.sql.includes('FROM key_interactions i'));
-  assert.match(priorQuery.sql, /a\.entity_type='interaction' AND a\.entity_id=i\.id/);
-  assert.match(priorQuery.sql, /a\.entity_type='task' AND a\.entity_id=t\.id/);
+  assert.match(priorQuery.sql, /key_crm_interaction_replay_audit_counts/);
+  assert.match(priorQuery.sql, /i\.actor_id, i\.idempotency_key, i\.id, t\.id/);
+  assert.doesNotMatch(priorQuery.sql, /key_audit_event_runtime_projection|key_audit_events|after_state/);
 });
 
 test('CRM idempotent replay requires exactly one audit event of each expected type', async () => {
@@ -451,15 +452,15 @@ test('manager lead activity projection is scoped and allowlists event families a
   assert.equal(items.length, 1);
   assert.deepEqual(Object.keys(items[0]).sort(), ['actor_name', 'channel', 'direction', 'event_id', 'event_type', 'occurred_at', 'outcome', 'task_status', 'title']);
   assert.equal(Object.hasOwn(items[0], 'notes'), false);
-  assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
+  assert.deepEqual(calls[0].values, [manager.userId, 'b8b0d1e2-1234-4234-9234-123456789abc', 25]);
   assert.doesNotMatch(calls[0].sql, /i\.notes|u\.email|after_state->>?'(?:notes|title|description)'/);
-  assert.match(calls[0].sql, /key_audit_event_runtime_projection/);
+  assert.match(calls[0].sql, /key_crm_lead_activity_events/);
+  assert.doesNotMatch(calls[0].sql, /key_audit_event_runtime_projection|after_state|key_interactions|key_users/);
   assert.doesNotMatch(calls[0].sql, /FROM\s+key_audit_events\b/);
-  assert.match(calls[0].sql, /EXISTS \(\s*SELECT 1 FROM key_leads scoped_lead/);
   for (const event of ['interaction.recorded','task.created','task.reassigned','task.status_changed','lead.assigned','lead.reassigned']) {
     assert.ok(calls[0].sql.includes(event), 'query includes '+event);
   }
-  assert.match(calls[0].sql, /ORDER BY activity\.occurred_at DESC, activity\.sort_id DESC/);
+  assert.match(calls[0].sql, /ORDER BY activity\.occurred_at DESC, activity\.id DESC/);
   await assert.rejects(
     repository.listLeadInteractionsForManager({ userId: manager.userId, role: 'admin', active: true }, 'b8b0d1e2-1234-4234-9234-123456789abc'),
     error => error.status === 403
@@ -514,4 +515,32 @@ test('lead relation read keeps D-07 agent scope and excludes task summaries from
     managerRepository.listLeadRelations({ userId: manager.userId, role: 'admin', active: true }, leadId),
     error => error.status === 403
   );
+});
+
+
+test('manager activity uses a fixed-purpose lead-scoped audit function', async () => {
+  const managerId = 'b8b0d1e2-1234-4234-9234-123456789abc';
+  const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const calls = [];
+  const pool = {
+    async query(sql, values) {
+      calls.push({ sql: String(sql), values });
+      return { rowCount: 0, rows: [] };
+    }
+  };
+  const repository = createCrmRepository(pool);
+  await repository.listLeadInteractionsForManager(
+    { userId: managerId, role: 'manager', active: true }, leadId, { limit: 25 }
+  );
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /key_crm_lead_activity_events/);
+  assert.doesNotMatch(calls[0].sql, /key_audit_event_runtime_projection|after_state/);
+  assert.deepEqual(calls[0].values, [managerId, leadId, 25]);
+  await assert.rejects(
+    repository.listLeadInteractionsForManager(
+      { userId: managerId, role: 'agent', active: true }, leadId
+    ),
+    /manager_activity_read_required/
+  );
+  assert.equal(calls.length, 1, 'unauthorized principal must not reach the database function');
 });
