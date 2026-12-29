@@ -375,7 +375,7 @@ async function main() {
     await expectDenied(runtime,'runtime cannot read replay snapshots directly','SELECT response_snapshot FROM public.key_catalog_commands LIMIT 0');
     await expectDenied(runtime,'runtime cannot insert catalogue command directly',"INSERT INTO public.key_catalog_commands(actor_id,request_id,command_type,payload_hash) VALUES(gen_random_uuid(),'acl-probe','developer.create',repeat('a',64))");
     await expectDenied(runtime,'runtime cannot update catalogue command directly',"UPDATE public.key_catalog_commands SET response_snapshot=NULL WHERE false");
-    await runtime.query('SELECT id,before_state,after_state FROM public.key_audit_event_runtime_projection LIMIT 0');
+    await runtime.query('SELECT id,after_state,changed_fields_label FROM public.key_audit_event_runtime_projection LIMIT 0');
 
     console.log('RUN: runtime cannot assume bootstrap-only role');
     await expectDenied(runtime, 'runtime cannot assume bootstrap-only role', 'SET ROLE keyos_bootstrap_owner');
