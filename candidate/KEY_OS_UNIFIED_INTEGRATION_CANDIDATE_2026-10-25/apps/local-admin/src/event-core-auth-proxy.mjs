@@ -109,6 +109,15 @@ function configurationUrl(value, label, { httpsOnly = false } = {}) {
   return url;
 }
 
+function rawRequestPathname(value) {
+  const input = String(value || '/');
+  const absoluteOrigin = input.match(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i);
+  const pathAndQuery = absoluteOrigin ? input.slice(absoluteOrigin[0].length) : input;
+  const end = pathAndQuery.search(/[?#]/);
+  const pathname = end < 0 ? pathAndQuery : pathAndQuery.slice(0, end);
+  return pathname || '/';
+}
+
 function resolveCrmRoute(pathname, method) {
   for (const route of CRM_ROUTES) {
     if (!route.pattern.test(pathname)) continue;
@@ -152,10 +161,12 @@ export function createEventCoreAuthProxy({
   if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes < 1024 || maxResponseBytes > 262144) throw new TypeError('event_core_response_limit_invalid');
 
   return async function proxyEventCoreRequest(request = {}) {
+    const rawUrl = request.url || '/';
     let target;
-    try { target = new URL(request.url || '/', upstream); }
+    try { target = new URL(rawUrl, upstream); }
     catch { return { status: 400, body: { error: 'invalid_request' }, headers: {} }; }
-    if (target.origin !== upstream.origin || target.hash) {
+    if (target.origin !== upstream.origin || target.hash ||
+        rawRequestPathname(rawUrl) !== target.pathname) {
       return { status: 404, body: { error: 'not_found' }, headers: {} };
     }
 

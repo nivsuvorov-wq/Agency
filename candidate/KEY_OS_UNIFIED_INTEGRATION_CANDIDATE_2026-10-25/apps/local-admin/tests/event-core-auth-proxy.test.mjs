@@ -29,6 +29,35 @@ test('password login replaces browser Origin and preserves the session cookie', 
   assert.equal(calls[0].options.redirect, 'manual');
 });
 
+test('BFF rejects non-canonical path aliases before upstream allowlist routing', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify({ user: { id: 'agent-1', role: 'agent' } }), { status: 200 });
+    }
+  });
+
+  const alias = await proxy({
+    method: 'GET',
+    url: '/api/crm/leads/%2e%2e/me',
+    headers: { cookie: sessionCookie }
+  });
+  assert.equal(alias.status, 404);
+  assert.deepEqual(alias.body, { error: 'not_found' });
+  assert.equal(calls.length, 0, 'non-canonical alias must not reach the upstream service');
+
+  const canonical = await proxy({
+    method: 'GET',
+    url: '/api/crm/me',
+    headers: { cookie: sessionCookie }
+  });
+  assert.equal(canonical.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/me');
+});
+
 test('first-login password change is a public same-origin POST backed only by the challenge token', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
