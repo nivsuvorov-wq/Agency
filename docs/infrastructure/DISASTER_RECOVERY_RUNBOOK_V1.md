@@ -191,3 +191,30 @@ The one-time owner-operated first-administrator bootstrap is a **local initializ
 - The first-admin CLI's local-only safety checks do not establish an executable production recovery procedure. This runbook remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`.
 
 No recovery action, database access, bootstrap execution, credential operation, provider operation or deployment is authorized by this clarification.
+
+
+## Current-main correction after PR #412 and PR #425 — 2026-12-29
+
+This addendum supersedes the stale 2026-12-28 bootstrap-provenance statement above. It updates source/acceptance facts only; it does not approve provider operations, deployment, backup provisioning or disaster recovery.
+
+### First-administrator bootstrap provenance
+
+- Trusted `system.bootstrap` audit provenance is implemented on main by PR #412, merge commit `4473678d317bfa98493a73265aeb398aa32ce4de`. The dedicated `keyos_bootstrap_owner` login is the trusted PostgreSQL `session_user`; it is separate from runtime and migration roles, has no role memberships or elevated database-creation privileges, and is restricted to the first-admin credential transition. Caller-controlled request IDs or application markers cannot forge this actor type.
+- The first-admin command remains a one-time local initialization procedure for an explicitly guarded disposable local database. This implementation does not authorize running bootstrap during incident response, against staging/production, on a promoted standby, or against a shared database. Recovery of an existing agency must restore its existing admin and audit state from a separately validated backup, then verify authentication, session revocation/rotation, authorization and audit-write behavior.
+
+### Audit/history and replay retention
+
+- Owner-approved Stage 4 controls are implemented on main by PR #425, merge commit `b323aee1b2d0891795459e6d55caa437da8920f2`; migration 030 is committed but has not been applied to any live/shared database.
+- Immutable audit events retain event metadata and allowlisted identifiers/workflow state only. Property history retains price, currency, external availability, source kind, verification timestamps and version. Runtime has no direct raw audit JSON, property-history or catalogue-command table read; application paths use the minimized audit projection and fixed-purpose replay/prune functions.
+- Catalogue response snapshots expire after 24 hours; technical tombstones remain for 90 additional days. Expired retries within that horizon conflict deterministically and do not re-execute the original command. Free-text lead close/reopen reasons are not retained; only a `reasonProvided` marker remains.
+- This changes active database payload retention only. It does not purge copies in backups or archives, provision an archive target, or establish backup deletion schedules. Existing backups may retain older payloads until a separately approved backup-retention procedure applies.
+
+### Remaining recovery and operations gates — still open
+
+- **No independent recovery domain:** no production/staging primary or standby, independent backup target/account, WAL/PITR archive, recovery compute, object/file replication, DNS/control plane or provider-specific fencing/promotion procedure has been provisioned or exercised. The accepted logical PostgreSQL dump/restore test remains confined to one disposable PostgreSQL 16 container.
+- **No operational roster or alerting:** named service owner, incident commander, infrastructure operator, application verifier, communications owner, on-call coverage, independent monitoring and alert delivery remain unestablished. Do not invent names or infer on-call responsibility from repository access.
+- **No approved objectives:** RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not approved SLOs or demonstrated capabilities.
+- **Staging/provider gate:** the synthetic staging and egress/provider prerequisites recorded in the 2026-12-28 operational reconciliation remain unresolved. No service, tunnel, database, bucket, recovery job, billable probe or provider resource is authorized by this addendum.
+- **Exercise gate:** no independent restore or provider failover/fencing rehearsal has been performed. Any future exercise must use synthetic data, an approved isolated environment and a named owner/operator/verifier; it must not be inferred from CI acceptance.
+
+**Current disposition remains:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. The application/product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No live/shared database, production/staging environment, real user data, credential operation, provider operation or deployment was accessed or changed by this documentation update.
