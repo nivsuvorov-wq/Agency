@@ -370,8 +370,11 @@ $$;
 
 -- Pin every routine that resolves application objects to this migration's schema.
 DO $$
-DECLARE schema_name text:=current_schema();
+DECLARE schema_name text;
 BEGIN
+  SELECT n.nspname INTO schema_name
+  FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+  WHERE c.oid='key_catalog_commands'::regclass;
   EXECUTE format('ALTER FUNCTION %I.key_audit_events_minimize_payload() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
   EXECUTE format('ALTER FUNCTION %I.key_property_history_minimize_payload() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
   EXECUTE format('ALTER FUNCTION %I.key_catalog_command_prune() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
