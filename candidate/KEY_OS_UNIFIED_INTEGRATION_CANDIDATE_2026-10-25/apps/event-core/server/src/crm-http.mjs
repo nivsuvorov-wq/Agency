@@ -4,6 +4,40 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const json = (status, body, headers = {}) => ({ status, body, headers: { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8', ...headers } });
 const fail = (status, error) => json(status, { error });
 
+const BUYER_REQUIREMENT_RESPONSE_FIELDS = Object.freeze([
+  'property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max',
+  'area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in',
+  'notes','status','property_type_explicit','criterion_importance'
+]);
+const BUYER_SHORTLIST_RESPONSE_FIELDS = Object.freeze([
+  'id','status','unit_number','price','currency','property_status',
+  'availability_source_kind','availability_source_label','availability_checked_at',
+  'project_name','city','developer_name'
+]);
+const BUYER_SUGGESTION_RESPONSE_FIELDS = Object.freeze([
+  'id','unit_number','project_name','developer_name','city','price','currency',
+  'property_status','availability_source_kind','availability_source_label','availability_checked_at','matchingV2'
+]);
+
+function pickBuyerResponseFields(value, fields) {
+  if (!value || typeof value !== 'object') return null;
+  const projected = {};
+  for (const field of fields) if (Object.hasOwn(value, field)) projected[field] = value[field];
+  return projected;
+}
+
+function projectBuyerRequirement(value) {
+  return pickBuyerResponseFields(value, BUYER_REQUIREMENT_RESPONSE_FIELDS);
+}
+
+function projectBuyerShortlistItem(value) {
+  return pickBuyerResponseFields(value, BUYER_SHORTLIST_RESPONSE_FIELDS);
+}
+
+function projectBuyerSuggestion(value) {
+  return pickBuyerResponseFields(value, BUYER_SUGGESTION_RESPONSE_FIELDS);
+}
+
 function projectBuyerShortlistMutationItem(item) {
   if (!item || typeof item !== 'object') return null;
   return { id: item.id, status: item.status };
@@ -462,30 +496,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           buyerMatchingRepository.suggest(principal, leadId, { limit: 20 })
         ]);
         if (!current && !suggestions) return fail(404, 'not_found');
-        const pick = (value, fields) => {
-          if (!value) return null;
-          const projected = {};
-          for (const field of fields) if (Object.hasOwn(value, field)) projected[field] = value[field];
-          return projected;
-        };
-        const requirementFields = [
-          'property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max',
-          'area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in',
-          'notes','status','property_type_explicit','criterion_importance'
-        ];
-        const shortlistFields = [
-          'id','status','unit_number','price','currency','property_status',
-          'availability_source_kind','availability_source_label','availability_checked_at',
-          'project_name','city','developer_name'
-        ];
-        const suggestionFields = [
-          'id','unit_number','project_name','developer_name','city','price','currency',
-          'property_status','availability_source_kind','availability_source_label','availability_checked_at','matchingV2'
-        ];
         return json(200, {
-          requirement: pick(current?.requirement || suggestions.requirement, requirementFields),
-          shortlist: (current?.items || []).map(item => pick(item, shortlistFields)),
-          suggestions: (suggestions.items || []).map(item => pick(item, suggestionFields))
+          requirement: projectBuyerRequirement(current?.requirement || suggestions.requirement),
+          shortlist: (current?.items || []).map(projectBuyerShortlistItem),
+          suggestions: (suggestions.items || []).map(projectBuyerSuggestion)
         });
       }
       const buyerRequirementMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/buyer-requirement$', 'i'));
@@ -503,7 +517,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'invalid_requirement_payload');
         const result = await buyerMatchingRepository.save(principal, buyerRequirementMatch[1], body);
-        return result ? json(200, { requirement: result.requirement, shortlist: result.items }) : fail(404, 'not_found');
+        return result ? json(200, {
+          requirement: projectBuyerRequirement(result.requirement),
+          shortlist: (Array.isArray(result.items) ? result.items : []).map(projectBuyerShortlistItem)
+        }) : fail(404, 'not_found');
       }
       const shortlistAddMatch = path.match(new RegExp('^/api/crm/leads/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/shortlist$', 'i'));
       if (shortlistAddMatch) {

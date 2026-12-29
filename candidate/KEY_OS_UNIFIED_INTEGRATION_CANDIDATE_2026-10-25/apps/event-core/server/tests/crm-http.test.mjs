@@ -848,7 +848,26 @@ test('buyer matching writes require CSRF verification and named capabilities', a
   const calls = [];
   const buyerMatchingRepository = {
     async get() { return null; }, async suggest() { return { requirement: null, items: [] }; },
-    async save(p, id, body) { calls.push(['save', p.role, id, body.requestId]); return { requirement: { city: body.city }, items: [] }; },
+    async save(p, id, body) {
+      calls.push(['save', p.role, id, body.requestId]);
+      return {
+        requirement: {
+          id: 'internal-requirement', city: body.city, notes: 'Контекст',
+          created_by: 'internal-actor', updated_by: 'internal-actor',
+          created_at: 'internal-created', updated_at: 'internal-updated'
+        },
+        items: [{
+          id: 'shortlist-saved', status: 'proposed', note: 'private shortlist note',
+          requirement_id: 'internal-requirement', property_id: 'internal-property',
+          position: 4, created_by: 'internal-actor', updated_by: 'internal-actor',
+          created_at: 'internal-created', updated_at: 'internal-updated',
+          unit_number: '12', price: 5000000, currency: 'RUB', property_status: 'available',
+          availability_source_kind: 'manual', availability_source_label: 'Прайс',
+          availability_checked_at: '2026-12-29T10:00:00Z',
+          project_name: 'ЖК Центр', city: 'Воронеж', developer_name: 'Застройщик'
+        }]
+      };
+    },
     async addProperty(p, id, propertyId) {
       calls.push(['add', p.role, id, propertyId]);
       return { duplicate: false, item: {
@@ -872,6 +891,16 @@ test('buyer matching writes require CSRF verification and named capabilities', a
   const agent = harness({ buyerMatchingRepository, authorizeAction });
   const save = await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/buyer-requirement', body: { city: 'Воронеж', requestId: 'req-1' } });
   assert.equal(save.status, 200);
+  assert.deepEqual(save.body, {
+    requirement: { city: 'Воронеж', notes: 'Контекст' },
+    shortlist: [{
+      id: 'shortlist-saved', status: 'proposed', unit_number: '12',
+      price: 5000000, currency: 'RUB', property_status: 'available',
+      availability_source_kind: 'manual', availability_source_label: 'Прайс',
+      availability_checked_at: '2026-12-29T10:00:00Z',
+      project_name: 'ЖК Центр', city: 'Воронеж', developer_name: 'Застройщик'
+    }]
+  });
   const add = await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist', body: { propertyId: otherId, requestId: 'req-2' } });
   assert.equal(add.status, 201);
   assert.deepEqual(add.body, { duplicate: false, item: { id: 'item-1', status: 'proposed' } });
