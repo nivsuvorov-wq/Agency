@@ -14,7 +14,7 @@ export function sha256(value) {
 // runner owns the transaction, so remove only a matched outer pair. Procedural
 // BEGIN blocks inside PL/pgSQL function bodies are intentionally untouched.
 export function unwrapOuterTransaction(sql) {
-  const leading = /^(\s*(?:(?:--[^\n]*(?:\n|$))|(?:\/\*[\s\S]*?\*\/\s*))*)BEGIN\s*;\s*/i;
+  const leading = /^(\s*(?:(?:--[^\n]*(?:\n|$))|(?:\/\*[\s\S]*?\*\/\s*))*)\s*BEGIN\s*;\s*/i;
   const trailing = /\s*COMMIT\s*;\s*(?:--[^\n]*(?:\n|$)\s*)*$/i;
   const hasBegin = leading.test(sql);
   const hasCommit = trailing.test(sql);
