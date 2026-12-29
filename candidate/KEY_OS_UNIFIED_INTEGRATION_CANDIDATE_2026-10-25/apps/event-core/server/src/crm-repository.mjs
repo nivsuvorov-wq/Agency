@@ -413,18 +413,13 @@ export function createCrmRepository(pool) {
              WHEN 'lead.assigned' THEN 'Лид назначен'
              WHEN 'lead.reassigned' THEN 'Лид переназначен'
            END AS title,
-           i.channel,
-           i.direction,
-           i.outcome,
+           activity.channel,
+           activity.direction,
+           activity.outcome,
            activity.task_status,
            activity.occurred_at,
-           COALESCE(NULLIF(u.display_name, ''), 'Сотрудник') AS actor_name
+           activity.actor_name
          FROM key_crm_lead_activity_events($1::uuid, $2::uuid, $3::integer) AS activity
-         LEFT JOIN key_interactions i
-           ON activity.entity_type='interaction'
-          AND activity.event_type='interaction.recorded'
-          AND i.id=activity.entity_id
-         LEFT JOIN key_users u ON u.id=activity.actor_id
          ORDER BY activity.occurred_at DESC, activity.id DESC`,
         [principal.userId, id, limit]
       );
