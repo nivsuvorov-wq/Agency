@@ -3232,3 +3232,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Disposition:** no new active first-slice authorization, scope or mutation defect was established in this bounded source/test review. No source or test change was justified; no CI rerun was initiated.
 - **Outstanding items unchanged:** PR #430 remains OPEN because its Node 22.23.4 guarded PostgreSQL acceptance failed on its own exact head; later PR #431 Node 22 acceptance does not execute PR #430 added regression, so it is not substituted as proof. Do not rerun without explicit authorization. Buyer Matching command idempotency remains OPEN / NOT ACCEPTED pending the owner decision on replay scope and retention. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
 - **Safety:** no shared/live database, real user data, paid resource, Railway/provider action, deployment or external probe was used.
+
+### MVP-06 catalogue collection response minimization — acceptance pending — 2026-12-29
+
+- **Finding:** active Event Core catalogue collection reads used the write/audit projection, returning `created_by` and `updated_by` employee identifiers for developers, projects and properties. The authenticated UI filters both fields and has no caller dependency on them. The earlier PR #209/#213 donor proposal was closed/superseded without being merged; current main still contained the broader collection projection.
+- **Correction proposed:** introduce a distinct `readSelect` for each catalogue entity and use it only for `list()` / `listPage()` collection reads. Keep the existing full `select` for transactional create/update row reads and response snapshots so command replay semantics are unchanged. Display fields, including owner-approved developer business contacts, remain unchanged.
+- **Regression:** added a repository test asserting exact collection projections for all three entity kinds and proving `created_by` / `updated_by` are absent from each SQL read.
+- **Scope:** two Event Core source/test files plus this Release Control entry. No schema, migration, role/action, route, UI, retention, audit, replay, infrastructure, deployment or product-scope change.
+- **Status:** implementation is on `fix/catalog-read-projection-actor-ids`; focused and guarded PostgreSQL acceptance are pending. Do not merge until exact-head acceptance is reviewed. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- **Safety:** no shared/live database, real user data, paid resource, Railway/provider action, deployment or external probe used.
