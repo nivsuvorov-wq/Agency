@@ -161,7 +161,7 @@ test('Buyer Matching save replays the original response and rejects payload chan
 });
 
 test('Buyer Matching mutations require a bounded non-empty request ID before acquiring a connection', async () => {
-  for (const requestId of [undefined, '', '   ', 'x'.repeat(201), 'bad\\u0000key']) {
+  for (const requestId of [undefined, '', '   ', 'x'.repeat(201), 'bad' + String.fromCharCode(0) + 'key']) {
     const pool = scopedPool();
     const repository = createBuyerMatchingRepository(pool);
     await assert.rejects(
