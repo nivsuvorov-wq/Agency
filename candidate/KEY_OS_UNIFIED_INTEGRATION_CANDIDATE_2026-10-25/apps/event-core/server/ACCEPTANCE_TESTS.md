@@ -21,10 +21,11 @@ Run only against a dedicated disposable PostgreSQL database after confirming the
 ```sh
 cd server
 KEY_OS_TEST_DATABASE_URL='postgres://…/key_os_disposable_test' \\
+KEY_OS_BOOTSTRAP_DATABASE_URL='postgres://keyos_bootstrap_owner:…@127.0.0.1:5432/key_os_disposable_test' \\
 KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 npm run test:postgres
 ```
 
-The harness creates uniquely named temporary schemas and drops those schemas at exit. It does not validate that the database itself is disposable; the operator is responsible for selecting the correct test database. Never point it at production or a database containing real client data.
+Provision the dedicated `keyos_bootstrap_owner` NOINHERIT login before migration 029; it must have no role memberships or elevated attributes. The bootstrap URL must target the same disposable database as the test URL. The harness creates uniquely named temporary schemas and drops those schemas at exit. It does not validate that the database itself is disposable; the operator is responsible for selecting the correct test database. Never point it at production or a database containing real client data.
 
 - [ ] On a disposable PostgreSQL instance, apply `001_init.sql`, verify schema/indexes, and test equivalent phone formats.
 - [ ] For an existing database, preflight duplicate normalized phone keys, then apply `002_phone_key_normalization.sql`; verify generated values and the unique index.
