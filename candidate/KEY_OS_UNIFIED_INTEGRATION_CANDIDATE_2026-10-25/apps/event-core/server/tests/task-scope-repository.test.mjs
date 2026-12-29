@@ -122,7 +122,7 @@ test('locked transition policy denies forbidden transitions without updating or 
         async query(sql) {
           calls.push(sql);
           if (/FROM key_users/.test(sql)) return { rowCount: 1, rows: [{ id: agentId, role: 'agent', active: true }] };
-          if (/SELECT t\.id, t\.contact_id/.test(sql) return { rows: [{ id: taskId, status: 'cancelled' }] };
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'cancelled' }] };
           return { rows: [] };
         },
         release() { calls.push('RELEASE'); }
@@ -152,7 +152,7 @@ test('audit failure rolls back the task status mutation', async () => {
         async query(sql) {
           calls.push(sql);
           if (/FROM key_users/.test(sql)) return { rowCount: 1, rows: [{ id: agentId, role: 'agent', active: true }] };
-          if (/SELECT t\.id, t\.contact_id/.test(sql) return { rows: [{ id: taskId, status: 'open' }] };
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open' }] };
           if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed' }] };
           if (/INSERT INTO key_audit_events/.test(sql)) throw new Error('audit storage unavailable');
           return { rows: [] };
@@ -248,7 +248,7 @@ test('owner-approved transition graph is a hard repository guard even if injecte
         async query(sql) {
           calls.push(sql);
           if (/FROM key_users/.test(sql)) return { rowCount: 1, rows: [{ id: agentId, role: 'agent', active: true }] };
-          if (/SELECT t\.id, t\.contact_id/.test(sql) {
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) {
             return { rows: [{ id: taskId, status: 'completed', assignment_version: 7 }] };
           }
           return { rows: [] };
