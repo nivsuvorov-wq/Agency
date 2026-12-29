@@ -12,8 +12,6 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query(await sql('../sql/005_crm_audit_events.sql'));
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
-  await client.query(await sql('../sql/004_responsible_user_fk.sql'));
-  await client.query(await sql('../sql/022_lead_request_type_purchase.sql'));
 
   const actorId = randomUUID();
   const contactId = (await client.query(
