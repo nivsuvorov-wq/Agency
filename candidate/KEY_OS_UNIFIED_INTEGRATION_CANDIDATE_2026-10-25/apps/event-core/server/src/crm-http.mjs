@@ -248,6 +248,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           inactiveOwnerLeads: summary.inactiveOwnerLeads,
           openTasksForInactiveOwners: summary.openTasksForInactiveOwners,
           agents: Array.isArray(summary.agents) ? summary.agents.map(agent => ({
+            id: agent.id,
             displayName: agent.displayName,
             total: agent.total,
             active: agent.active,
