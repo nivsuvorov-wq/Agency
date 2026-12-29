@@ -211,7 +211,7 @@ export function createRealEstateCatalogRepository(pool){
         inTransaction=true;
         const pageValues=[...values,limit,offset];
         const page=await client.query(
-          'SELECT '+spec.select+' FROM '+spec.table+whereSql+
+          'SELECT '+spec.readSelect+' FROM '+spec.table+whereSql+
           ' ORDER BY '+spec.order+',id DESC NULLS LAST LIMIT $'+(pageValues.length-1)+' OFFSET $'+pageValues.length,
           pageValues
         );
