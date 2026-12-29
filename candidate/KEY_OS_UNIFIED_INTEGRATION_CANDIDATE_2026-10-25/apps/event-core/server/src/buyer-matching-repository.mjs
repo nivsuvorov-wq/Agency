@@ -7,7 +7,7 @@ const idempotencyConflict=code=>Object.assign(new Error(code),{status:409,code:'
 function normalizeRequestId(value){
  if(typeof value!=='string')throw invalid('invalid_request_id');
  const id=value.trim();
- if(!id||id.length>200||/[\\u0000-\\u001f\\u007f]/.test(id))throw invalid('invalid_request_id');
+ if(!id||id.length>200||/[\u0000-\u001f\u007f]/.test(id))throw invalid('invalid_request_id');
  return id;
 }
 function canonical(value){
