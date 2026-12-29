@@ -1104,7 +1104,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE: '100',
     KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS: '1800',
     KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS: '28800',
-    KEY_OS_LOGIN_MAX_BODY_BYTES: '4096'
+    KEY_OS_LOGIN_MAX_BODY_BYTES: '4096',
+    KEY_OS_TEST_DIAGNOSTICS: '1'
   };
   const authConfig = readFirstSliceRuntimeConfig(serverEnv);
   const localAdminEnv = {
