@@ -38,12 +38,12 @@ function scopedPool({ assigned = true, requirement = null, actorActive = true } 
             };
             return { rowCount: 1, rows: [storedRequirement] };
           }
-          if (sql.includes('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid')) {
+          if (sql.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid') && !sql.includes('FOR UPDATE')) {
             return storedRequirement
               ? { rowCount: 1, rows: [storedRequirement] }
               : { rowCount: 0, rows: [] };
           }
-          if (sql.includes('SELECT si.id,si.property_id')) return { rowCount: 0, rows: [] };
+          if (sql.includes('SELECT si.id,si.status')) return { rowCount: 0, rows: [] };
           if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
           throw new Error('unexpected_transaction_query: ' + sql);
         },
@@ -73,7 +73,15 @@ test('manager repository scope can read agency-wide lead buyer requirements', as
   const repository = createBuyerMatchingRepository(pool);
   const result = await repository.get(principal('manager', managerId), leadId);
   assert.equal(result.requirement.city, 'Воронеж');
+  assert.equal(result.requirement.id, undefined);
+  assert.equal(result.requirement.created_by, undefined);
   assert.deepEqual(result.items, []);
+  const requirementRead = pool.calls.find(call => call.sql?.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid'));
+  assert.match(requirementRead.sql, /SELECT id,property_type,city,districts,budget_min,budget_max/);
+  assert.doesNotMatch(requirementRead.sql, /SELECT \\*|created_by|updated_by|created_at|updated_at/);
+  const shortlistRead = pool.calls.find(call => call.sql?.includes('SELECT si.id,si.status'));
+  assert.ok(shortlistRead);
+  assert.doesNotMatch(shortlistRead.sql, /si\\.note|si\\.created_at|si\\.updated_at|p\\.layout_url|p\\.description|pr\\.address/);
   const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
   assert.deepEqual(scope.values, [leadId, 'manager', managerId]);
   assert.match(scope.sql, /l\.request_type='purchase'/);
