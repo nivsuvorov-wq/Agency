@@ -23,18 +23,18 @@ function scopedPool({ assigned = true, requirement = null, actorActive = true } 
           calls.push({ kind: 'client', sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
           if (sql.includes('key_buyer_command_begin')) {
-            const key = values.slice(0, 3).join(':');
+            const key = [values[0], values[2], values[3]].join(':');
             const prior = commands.get(key);
-            if (!prior) { commands.set(key, { hash: values[3], snapshot: null }); return { rowCount: 1, rows: [{ outcome: 'started', response_snapshot: null }] }; }
-            if (prior.hash !== values[3]) return { rowCount: 1, rows: [{ outcome: 'conflict', response_snapshot: null }] };
+            if (!prior) { commands.set(key, { hash: values[4], snapshot: null }); return { rowCount: 1, rows: [{ outcome: 'started', response_snapshot: null }] }; }
+            if (prior.hash !== values[4]) return { rowCount: 1, rows: [{ outcome: 'conflict', response_snapshot: null }] };
             return prior.snapshot === null
               ? { rowCount: 1, rows: [{ outcome: 'incomplete', response_snapshot: null }] }
               : { rowCount: 1, rows: [{ outcome: 'replay', response_snapshot: prior.snapshot }] };
           }
           if (sql.includes('key_buyer_command_complete')) {
-            const key = values.slice(0, 3).join(':');
+            const key = [values[0], values[2], values[3]].join(':');
             const prior = commands.get(key);
-            if (prior) prior.snapshot = JSON.parse(values[4]);
+            if (prior) prior.snapshot = JSON.parse(values[5]);
             return { rowCount: 1, rows: [{ completed: true }] };
           }
           if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: values[0] === managerId ? 'manager' : 'agent', active: true }] : [] };
