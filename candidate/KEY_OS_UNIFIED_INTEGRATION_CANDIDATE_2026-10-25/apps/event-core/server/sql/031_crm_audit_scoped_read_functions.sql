@@ -13,7 +13,7 @@ RETURNS TABLE(interaction_audit_count integer, task_audit_count integer)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path=pg_catalog, public, pg_temp
+SET search_path=pg_catalog, pg_temp
 AS $$
   SELECT
     count(*) FILTER (
@@ -26,7 +26,7 @@ AS $$
         AND a.entity_type='task'
         AND a.entity_id=p_task_id
     )::integer
-  FROM public.key_audit_events AS a
+  FROM key_audit_events AS a
   WHERE a.actor_id=p_actor_id
     AND a.request_id=p_request_id
     AND (
@@ -53,7 +53,7 @@ RETURNS TABLE(
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path=pg_catalog, public, pg_temp
+SET search_path=pg_catalog, pg_temp
 AS $$
 BEGIN
   IF p_limit IS NULL OR p_limit < 1 OR p_limit > 100 THEN
@@ -74,19 +74,19 @@ BEGIN
         THEN COALESCE(a.after_state->>'status', t.status)
       ELSE NULL::text
     END
-  FROM public.key_audit_events AS a
-  JOIN public.key_users AS manager
+  FROM key_audit_events AS a
+  JOIN key_users AS manager
     ON manager.id=p_manager_id
    AND manager.active=true
    AND manager.role='manager'
-  JOIN public.key_leads AS scoped_lead
+  JOIN key_leads AS scoped_lead
     ON scoped_lead.lead_id=p_lead_id
-  LEFT JOIN public.key_interactions AS i
+  LEFT JOIN key_interactions AS i
     ON a.entity_type='interaction'
    AND a.event_type='interaction.recorded'
    AND i.id=a.entity_id
    AND i.lead_id=p_lead_id
-  LEFT JOIN public.key_tasks AS t
+  LEFT JOIN key_tasks AS t
     ON a.entity_type='task'
    AND a.event_type IN ('task.created','task.reassigned','task.status_changed')
    AND t.id=a.entity_id
@@ -101,6 +101,26 @@ BEGIN
   LIMIT p_limit;
 END;
 $$;
+
+-- Pin SECURITY DEFINER lookup to the schema in which this migration was applied.
+-- This keeps isolated-schema acceptance equivalent to the canonical public schema.
+DO $
+DECLARE schema_name text;
+BEGIN
+  SELECT n.nspname INTO schema_name
+  FROM pg_catalog.pg_class c
+  JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+  WHERE c.oid='key_audit_events'::regclass;
+  EXECUTE format(
+    'ALTER FUNCTION %I.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) SET search_path=pg_catalog, %I, pg_temp',
+    schema_name, schema_name
+  );
+  EXECUTE format(
+    'ALTER FUNCTION %I.key_crm_lead_activity_events(uuid,uuid,integer) SET search_path=pg_catalog, %I, pg_temp',
+    schema_name, schema_name
+  );
+END;
+$;
 
 REVOKE ALL ON VIEW key_audit_event_runtime_projection FROM PUBLIC;
 REVOKE ALL ON FUNCTION key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) FROM PUBLIC;
