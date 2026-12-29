@@ -142,6 +142,18 @@ function shortlistPool({ requirementStatus = 'active', propertyAvailable = true,
   return pool;
 }
 
+test('shortlist position rejects booleans and blank strings before database access', async () => {
+  for (const position of [true, false, '   ']) {
+    const pool = shortlistPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(
+      repository.addProperty(principal('manager', managerId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc', { position }),
+      error => error.message === 'invalid_shortlist_position'
+    );
+    assert.equal(pool.calls.length, 0, 'invalid position must be rejected before acquiring a connection');
+  }
+});
+
 test('shortlist cannot be marked presented without a completed held showing for the same lead and property', async () => {
   const pool = shortlistPool({ heldShowing: false });
   const repository = createBuyerMatchingRepository(pool);
