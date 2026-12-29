@@ -395,3 +395,14 @@ Current main snapshot `264d572ede2a8722f5fc7f4377e7b2d6ed9637f4` is 152 commits 
 - **Implementation candidate:** branch `fix/mvp04-external-availability-contract-2026-12-27` / PR #241 aligns Buyer Matching repository reads, suggestion filters, add/update guards, PostgreSQL fixtures, SQL/JS parity assertions and Local Admin rendering. The schema-only acceptance work from PR #239 is incorporated and expanded to assert the migration-023 observation fields/checks; the PostgreSQL harness now invokes both schema and repository parity assertions.
 - **Acceptance remains NOT RUN.** The current main at candidate creation is `932f7ec6904b72190ccaf3aa123b8f8f7de5ec35`; PR #241 is a candidate, not main acceptance. No PostgreSQL 16, Node test, browser acceptance or GitHub Actions run is claimed. Gate A A-35–A-43, A-46 and A-48 remain NOT RUN until exact-head disposable PostgreSQL and browser evidence is recorded.
 - **Remaining owner-policy gaps:** Buyer Matching GET named-action mapping and the shortlist predecessor-state transition graph remain OPEN. Existing role/resource checks and held-showing fail-closed guard are preserved; no new grant or transition rule is inferred. Calendar/showing positive path remains outside MVP-04.
+
+## G259 — Buyer Matching read-action and current-main source reconciliation — 2026-12-29
+
+This section supersedes the older §13 carry-forward statement that Buyer Matching GET named-action mapping remains open. The owner resolved this on 2026-12-27 in D-05 policy §20.
+
+- Buyer Matching GET reuses existing role-specific lead-read actions: agent `lead.read.assigned`; manager `lead.read.agency`. No new `buyer_matching.read` action is authorized.
+- Current `crm-http.mjs` enforces the mapped action before Buyer Matching repository access; unsupported roles and missing, denied or throwing policies fail closed. `crm-http.test.mjs` covers both role mappings, pre-repository ordering and negative policy cases.
+- Buyer Matching repository lead scope remains independently mandatory. This action mapping does not replace purchase-lead validation, assignment/agency scope, or field projection.
+- **Acceptance status is unchanged:** Buyer Matching Gate A rows A-35–A-43, A-46 and A-48 remain NOT RUN unless an exact-SHA evidence entry elsewhere in the active Release Control states otherwise. The shortlist predecessor-state transition graph remains an owner-policy gap; do not infer transitions. Calendar/showing positive acceptance remains deferred.
+- This is a source/policy correction only. No test execution, Actions rerun, PostgreSQL operation, migration, browser test, deployment or product-scope change occurred.
+
