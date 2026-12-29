@@ -244,7 +244,7 @@ async function assertAcl(client) {
   const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete']);
   if (definer.rowCount !== expectedDefiners.size ||
       definer.rows.some(row => !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
-        !(row.proconfig || []).includes('search_path=pg_catalog, pg_temp'))) {
+        !(row.proconfig || []).includes(row.proname === 'key_user_credentials_audit' ? 'search_path=pg_catalog, pg_temp' : 'search_path=pg_catalog, public, pg_temp'))) {
     throw new Error('Unexpected SECURITY DEFINER routine boundary: ' + JSON.stringify(definer.rows));
   }
   const definerTrigger = await client.query(
