@@ -3383,3 +3383,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Exact PR-head run **52561502581** for the same one-test-file change had already been compared with baseline **52527629421** across all six suite/runtime pairs: 0 new / 0 cleared failure identities (Event Core 79 and Local Admin 48 per runtime). The post-merge run did not execute a separate baseline identity comparison; do not claim a new exact-main comparison.
 - This post-merge run resolves the prior main-only Node 22.23.4 guarded PostgreSQL job-level failure recorded for run **52558190911**: the corresponding guarded PostgreSQL 16 acceptance passed on Node 22.23.4 in run 52561943781. This does not resolve PR #430 or #432, whose own exact-head acceptance failures remain unchanged and were not rerun.
 - No manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+### PR #437 post-merge CI result — 2026-12-29
+
+- Post-merge main workflow `52561943781` completed with overall **failure** only because the broad Event Core and Local Admin unit/contract jobs retain their inherited baseline failures. Structured failure report validation passed.
+- All focused/operational acceptance jobs passed: Event Core full runtime-role PostgreSQL 16, Event Core least-privilege PostgreSQL 16, Event Core PostgreSQL 16 committed-source matrix on Node 22.23.4/24/26, Local Admin PostgreSQL 16 committed-source matrix on Node 22.23.4/24/26, opaque-session resolver unit/PostgreSQL checks on all three runtimes, and native Argon2id runtime checks on all three runtimes.
+- Structured identity comparison against baseline run `52527629421` across all six broad suite/runtime pairs: Event Core **79** failures per Node 22.23.4/24/26 and Local Admin **48** per Node 22.23.4/24/26; **0 new / 0 cleared identities** in every pair.
+- The post-merge run therefore confirms no new broad-suite regression from PR #437, but aggregate CI is not green. The catalogue write-route tests themselves passed in PR-head focused run `52561502601`; no source/runtime acceptance beyond those checks is implied.
+- No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
+
