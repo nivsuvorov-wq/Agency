@@ -3102,3 +3102,16 @@ This completes the non-invasive inventory requested by the preceding queue item.
 5. **Data/legal boundary:** confirm whether staging remains synthetic-only. Any real personal data requires separate jurisdiction, DPA/subprocessor and legal review before provisioning.
 
 **No resource, provider, network probe, migration, secret, DNS, backup, restore, deployment or real-data operation was performed.** Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+### Railway connection and isolated staging shell created — 2026-12-29
+
+- Railway MCP authentication is confirmed for the existing owner account `nivsuvorov-wq`.
+- Created project **KEY OS Staging** in the personal workspace `nivsuvorov-wq's Projects`, with one environment named `staging`.
+  - Project ID: `2ce8e456-aad2-4004-a962-725322ed2e6e`
+  - Environment ID: `01b640cd-3d63-4ad3-a8b2-0ddd0f03e60e`
+- Read-only environment inventory confirms **zero services, databases, volumes, buckets and shared variables**. No source was attached, no image deployed, no secrets created, no database provisioned, and no deployment triggered.
+- Current workspace bill read: plan `trial`; current/projected bill $0; trial credit balance $5; usage hard limit `null`, usage soft limit `null`. Current-period project usage query returned $0. Railway exposes no hard $5 monthly spend cap through the available connected controls.
+- Owner's $5/month ceiling is therefore **not technically enforceable at the workspace level** with the current plan/configuration. Trial credit is not a hard cap and does not guarantee spend cannot exceed $5. Do not provision a database or app service until a platform-enforced hard limit or a separately accepted cost-control method is established. No assumptions that credits cap liability.
+- Staging remains synthetic-data-only. Existing source preconditions (private Railway networking, exact `keyos_staging` DB name, TLS, matching BFF identity secrets, Cloudflare ingress) are still required before any deployment.
+- No Railway deployment, external egress probe, migration, production/staging DB operation or real-data operation was performed.
