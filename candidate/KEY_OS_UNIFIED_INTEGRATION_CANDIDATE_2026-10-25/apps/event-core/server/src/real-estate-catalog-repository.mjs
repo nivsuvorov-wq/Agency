@@ -107,7 +107,7 @@ function expectedVersionOf(input){
 }
 async function beginCommand(client,actorId,requestId,commandType,hash){
   const result=await client.query(
-    'SELECT outcome,response_snapshot FROM public.key_catalog_command_begin($1::uuid,$2::text,$3::text,$4::character(64))',
+    'SELECT outcome,response_snapshot FROM public.key_catalog_command_begin($1::uuid,$2::text,$3::text,$4::text)',
     [actorId,requestId,commandType,hash]
   );
   const row=result.rows[0];
