@@ -206,7 +206,7 @@ export function createCrmRepository(pool) {
             status: currentStatus, lifecycleVersion: currentVersion
           }), JSON.stringify({
             status: targetStatus, lifecycleVersion: currentVersion + 1,
-            reason: reason || null
+            reasonProvided: Boolean(reason)
           }), requestId]
         );
         const result = {
