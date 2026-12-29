@@ -201,6 +201,9 @@ test('status update requires a named action permission and delegates scoped upda
   } });
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'completed' }, requestId: 'req-http-1' })).status, 200);
   assert.deepEqual(calls.at(-1), ['task-status', agentId, taskId, 'completed', { requestId: 'req-http-1' }]);
+  assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status?unexpected=1`, body: { status: 'completed' }, requestId: 'req-http-query' })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: `/api/crm/tasks/${taskId}?unexpected=1` })).status, 400);
+  assert.equal(calls.length, 1, 'unsupported task detail/status query parameters must be rejected before repository access');
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'deleted' } })).status, 400);
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'completed', actorId: agentId } })).status, 400,
     'task status command must reject caller-supplied identity and unknown fields');
