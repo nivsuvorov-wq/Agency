@@ -433,7 +433,7 @@ export function createCrmRepository(pool) {
              END AS task_status,
              a.occurred_at,
              COALESCE(NULLIF(u.display_name, ''), 'Сотрудник') AS actor_name
-           FROM key_audit_events a
+           FROM key_audit_event_runtime_projection a
            LEFT JOIN key_interactions i
              ON a.entity_type='interaction'
             AND a.event_type='interaction.recorded'
