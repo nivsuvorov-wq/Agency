@@ -125,7 +125,7 @@ test('saving an empty property type preserves the non-null legacy apartment defa
   assert.equal(insert.values[typeIndex], 'apartment');
 });
 
-test('suggestion response exposes only catalogue display fields and the evaluated explanation', async () => {
+test('suggestion repository retains evaluator inputs and independent SQL parity metrics', async () => {
   const requirement = {
     id: requirementId, lead_id: leadId, status: 'active', property_type: 'apartment',
     property_type_explicit: false, criterion_importance: {}, city: 'Воронеж', districts: [],
@@ -141,12 +141,10 @@ test('suggestion response exposes only catalogue display fields and the evaluate
   assert.equal(result.requirement.created_by, undefined);
   assert.equal(result.requirement.id, undefined);
   assert.equal(result.items.length, 1);
-  assert.deepEqual(Object.keys(result.items[0]).sort(), [
-    'availability_checked_at','availability_source_kind','availability_source_label','city',
-    'currency','developer_name','id','matchingV2','price','project_name','property_status','unit_number'
-  ].sort());
   assert.equal(result.items[0].matchingV2.disposition, 'qualified');
   assert.deepEqual(result.items[0].matchingV2SqlMetrics, { coveragePercent: 100 });
+  assert.equal(result.items[0].rooms, 2, 'the evaluator input remains available inside the repository');
+  assert.equal(result.items[0].address, 'Центральный район');
   const requirementRead = pool.calls.find(call => call.sql?.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE'));
   assert.equal(requirementRead.sql.includes('SELECT *'), false);
   assert.equal(requirementRead.sql.startsWith('SELECT id,'), true);
