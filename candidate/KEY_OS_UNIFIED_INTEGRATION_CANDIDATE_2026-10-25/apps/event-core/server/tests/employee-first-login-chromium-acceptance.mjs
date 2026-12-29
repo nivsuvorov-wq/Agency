@@ -870,12 +870,16 @@ async function assertLeadStatusLifecycleBrowser(client, managerPage, agentPage, 
   current = await client.query('SELECT status, lifecycle_version FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
   assert.equal(current.rows[0].status, 'in_progress', 'manager can reopen a closed lead');
   assert.equal(Number(current.rows[0].lifecycle_version), initialVersion + 3);
-  const audit = await client.query(`SELECT after_state->>'status' AS status, after_state->>'reason' AS reason
+  const audit = await client.query(`SELECT after_state->>'status' AS status,
+      after_state->>'reasonProvided' AS reason_provided,
+      after_state ? 'reason' AS contains_free_text_reason
     FROM key_audit_events WHERE entity_type='lead' AND entity_id=$1::uuid AND event_type='lead.status_changed'
     ORDER BY occurred_at ASC, id ASC`, [leadId]);
   assert.deepEqual(audit.rows.map(row => row.status), ['in_progress', 'closed', 'in_progress']);
-  assert.equal(audit.rows[1].reason, closeReason);
-  assert.equal(audit.rows[2].reason, reopenReason);
+  assert.equal(audit.rows[1].reason_provided, 'true');
+  assert.equal(audit.rows[2].reason_provided, 'true');
+  assert.ok(audit.rows.every(row => row.contains_free_text_reason === false),
+    'audit retains only a reason-provided marker, never the free-text reason');
   console.log('PASS: Chromium lead lifecycle → agent starts work, close blocked by open task, close after completion, manager reopens with reason and versioned audit');
 }
 async function assertManagerCatalogCreateBrowser(client, page, managerId) {
