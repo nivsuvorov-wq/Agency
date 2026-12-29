@@ -3486,3 +3486,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Aggregate CI remains not green. No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
 
 
+
+### PR #442 property-history and audit allowlist regression — merged — 2026-12-29
+
+- PR #442 merged by squash at `3cff99470be55a12579885c66517ba2b91269236`.
+- Added a repository-level unit regression proving property-history and immutable-audit snapshots contain only `price`, `currency`, `external_availability`, `source_kind`, verification timestamps and `version`. Description, source note, source label and layout URL are excluded. Expected `price_changed` and `source_changed` events are asserted.
+- Exact-head source-tree run `52565774118`: all committed-source PostgreSQL 16 acceptance jobs passed on Node 22.23.4/24/26, including Event Core runtime-role and least-privilege, Local Admin PostgreSQL, opaque-session and Argon2id checks. Structured failure report validation passed.
+- Broad unit/contract jobs remain failed on the inherited baseline. Comparison with `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per Node 22.23.4/24/26; **0 new / 0 cleared identities**. The new property-history test introduced no new broad-suite failure.
+- Post-merge main workflow `52566114390` was queued at this entry; record its result separately. No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
+
