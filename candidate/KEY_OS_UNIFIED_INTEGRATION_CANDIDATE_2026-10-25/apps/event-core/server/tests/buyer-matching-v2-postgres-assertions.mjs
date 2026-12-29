@@ -375,7 +375,8 @@ export async function assertBuyerMatchingSchema(client) {
      WHERE conrelid IN (
        'key_buyer_requirements'::regclass,
        'key_buyer_shortlist_items'::regclass,
-       'key_properties'::regclass
+       'key_properties'::regclass,
+       'key_buyer_command_idempotency'::regclass
      )`
   );
   const byName = new Map(constraints.rows.map(row => [row.conname, row]));
