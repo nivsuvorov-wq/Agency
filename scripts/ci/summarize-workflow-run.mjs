@@ -26,7 +26,7 @@ export function summarizeWorkflowRun(run) {
       .filter(step => step && FAILURE_CONCLUSIONS.has(step.conclusion))
       .map(step => cleanText(step.name) || 'unnamed step');
     const active = ACTIVE_STATUSES.has(status) || !KNOWN_STATUSES.has(status) || (status === 'completed' && !KNOWN_CONCLUSIONS.has(conclusion));
-    const failed = FAILURE_CONCLUSIONS.has(conclusion) || failedSteps.length > 0;
+    const failed = status === 'completed' && (FAILURE_CONCLUSIONS.has(conclusion) || failedSteps.length > 0);
     return {
       name: cleanText(job.name) || 'unnamed job',
       status,
@@ -39,8 +39,9 @@ export function summarizeWorkflowRun(run) {
 
   const failedJobs = jobs.filter(job => job.failed);
   const unfinishedJobs = jobs.filter(job => job.active);
-  const skippedJobs = jobs.filter(job => job.conclusion === 'skipped');
-  const successfulJobs = jobs.filter(job => job.conclusion === 'success');
+  const skippedJobs = jobs.filter(job => !job.active && job.conclusion === 'skipped');
+  const successfulJobs = jobs.filter(job => !job.active && job.conclusion === 'success');
+  const neutralJobs = jobs.filter(job => !job.active && job.conclusion === 'neutral');
   return {
     schemaVersion: 1,
     run: {
@@ -54,6 +55,7 @@ export function summarizeWorkflowRun(run) {
       total: jobs.length,
       successful: successfulJobs.length,
       skipped: skippedJobs.length,
+      neutral: neutralJobs.length,
       failed: failedJobs.length,
       unfinished: unfinishedJobs.length
     },
