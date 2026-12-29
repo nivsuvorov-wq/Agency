@@ -504,7 +504,9 @@ test('invalid query/resource IDs are rejected and database errors are masked', a
   assert.equal((await routeChecks.handler({ method: 'GET', url: '/api/crm/leads?limit=20&unexpected=1' })).status, 400);
   assert.equal((await routeChecks.handler({ method: 'GET', url: '/api/crm/leads?limit=20&limit=30' })).status, 400);
   assert.equal((await routeChecks.handler({ method: 'GET', url: `/api/crm/leads/${leadId}?unexpected=1` })).status, 400);
-  assert.equal(routeChecks.calls.length, 0, 'lead list/detail must reject unsupported or duplicate query parameters before repository access');
+  assert.equal((await routeChecks.handler({ method: 'GET', url: '/api/crm/tasks?limit=20&unexpected=1' })).status, 400);
+  assert.equal((await routeChecks.handler({ method: 'GET', url: '/api/crm/tasks?limit=20&limit=30' })).status, 400);
+  assert.equal(routeChecks.calls.length, 0, 'lead/task list and detail must reject unsupported or duplicate query parameters before repository access');
   const response = await broken.handler({ method: 'GET', url: '/api/crm/leads' });
   assert.equal(response.status, 503);
   assert.equal(JSON.stringify(response.body).includes('SQL password leaked'), false);
