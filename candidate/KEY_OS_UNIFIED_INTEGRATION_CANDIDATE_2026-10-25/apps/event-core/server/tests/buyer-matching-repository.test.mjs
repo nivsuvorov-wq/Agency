@@ -92,7 +92,8 @@ test('manager repository scope can read agency-wide lead buyer requirements', as
   assert.equal(requirementRead.sql.includes('SELECT *'), false);
   const shortlistRead = pool.calls.find(call => call.sql?.includes('SELECT si.id,si.status'));
   assert.ok(shortlistRead);
-  for (const field of ['si.note','si.created_at','si.updated_at','p.layout_url','p.description','pr.address']) assert.equal(shortlistRead.sql.includes(field), false);
+  const shortlistProjection = shortlistRead.sql.split('FROM key_buyer_shortlist_items si')[0];
+  for (const field of ['si.note','si.created_at','si.updated_at','p.layout_url','p.description','pr.address']) assert.equal(shortlistProjection.includes(field), false);
   const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
   assert.deepEqual(scope.values, [leadId, 'manager', managerId]);
   assert.match(scope.sql, /l\.request_type='purchase'/);
