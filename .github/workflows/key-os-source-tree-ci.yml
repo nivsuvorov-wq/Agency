@@ -271,6 +271,13 @@ jobs:
           done
           docker logs keyos-eventcore-postgres
           exit 1
+      - name: Provision isolated owner bootstrap login
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec keyos-eventcore-postgres psql -v ON_ERROR_STOP=1 -U keyos_test -d keyos_test -c "
+            CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only';
+          "
       - name: Install exact locked Event Core server dependencies
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: npm ci --ignore-scripts --no-audit --no-fund
