@@ -322,8 +322,9 @@ test('CRM replay audit verification is scoped to the exact interaction and task 
   const result = await repo.recordInteractionAndCreateTask(command);
   assert.equal(result.duplicate, true);
   const priorQuery = pool.calls.find(call => call.sql.includes('FROM key_interactions i'));
-  assert.match(priorQuery.sql, /a\.entity_type='interaction' AND a\.entity_id=i\.id/);
-  assert.match(priorQuery.sql, /a\.entity_type='task' AND a\.entity_id=t\.id/);
+  assert.match(priorQuery.sql, /key_crm_interaction_replay_audit_counts/);
+  assert.match(priorQuery.sql, /i\.actor_id, i\.idempotency_key, i\.id, t\.id/);
+  assert.doesNotMatch(priorQuery.sql, /key_audit_event_runtime_projection|key_audit_events|after_state/);
 });
 
 test('CRM idempotent replay requires exactly one audit event of each expected type', async () => {
