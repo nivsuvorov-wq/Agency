@@ -75,7 +75,7 @@ const INSERT = {
   key_task_assignments: ['task_id','lead_id','previous_assignee_id','new_assignee_id','actor_id','request_id'],
   key_tasks: ['contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority'],
   key_interactions: ['contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
-  key_audit_events: ['actor_id','event_type','entity_type','entity_id','before_state','after_state','request_id','occurred_at'],
+  key_audit_events: ['actor_id','event_type','entity_type','entity_id','request_id','occurred_at'],
   key_contacts: ['name','phone','email','first_touch','last_paid_touch','created_at','updated_at'],
   key_contact_points: ['contact_id','kind','display_value','normalized_value','normalization_version','is_primary'],
   key_contact_identity_review_cases: ['lead_id','provisional_contact_id','match_summary'],
