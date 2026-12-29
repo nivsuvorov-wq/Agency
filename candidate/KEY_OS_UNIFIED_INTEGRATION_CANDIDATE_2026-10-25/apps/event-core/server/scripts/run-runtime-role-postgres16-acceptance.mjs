@@ -17,10 +17,12 @@ import { createContactIdentityReviewRepository } from '../src/contact-identity-r
 
 const runtimeRole = 'keyos_runtime_acceptance';
 const migrationRole = 'keyos_migrator_acceptance';
+const bootstrapRole = 'keyos_bootstrap_owner';
 const databaseName = 'keyos_test';
 const testUrl = process.env.KEY_OS_TEST_DATABASE_URL;
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
 const runtimeUrl = process.env.DATABASE_URL;
+const bootstrapUrl = process.env.KEY_OS_BOOTSTRAP_DATABASE_URL;
 const allowDestructiveTests = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS;
 
 function sameTarget(a, b) {
@@ -307,9 +309,10 @@ async function contactIdentityRuntime(owner,pool) {
 }
 
 async function main() {
-  if(!testUrl||!migrationUrl||!runtimeUrl) throw new Error('all three isolated database URLs are required');
+  if(!testUrl||!migrationUrl||!runtimeUrl||!bootstrapUrl) throw new Error('all four isolated database URLs are required');
   validatePostgresTestTarget({connectionString:testUrl,allowDestructiveTests});
-  if(!sameTarget(testUrl,migrationUrl)||!sameTarget(testUrl,runtimeUrl)) throw new Error('all roles must target the exact disposable loopback database');
+  if(!sameTarget(testUrl,migrationUrl)||!sameTarget(testUrl,runtimeUrl)||!sameTarget(testUrl,bootstrapUrl)) throw new Error('all roles must target the exact disposable loopback database');
+  if(new URL(bootstrapUrl).username!==bootstrapRole||new URL(bootstrapUrl).username===new URL(runtimeUrl).username||new URL(bootstrapUrl).username===new URL(migrationUrl).username) throw new Error('bootstrap URL must use the dedicated non-runtime, non-migration login role');
   if(process.env.KEY_OS_MIGRATION_ENV!=='test'||process.env.KEY_OS_MIGRATION_CONFIRM_DATABASE!==databaseName||
      process.env.KEY_OS_MIGRATION_ROLE!==migrationRole||process.env.KEY_OS_RUNTIME_ROLE!==runtimeRole) throw new Error('exact test role/environment confirmation is required');
 
@@ -318,6 +321,7 @@ async function main() {
   const runtime=new pg.Client({connectionString:runtimeUrl,ssl:false,application_name:'key-os-runtime-acl-runtime'});
   const ownerPool=new pg.Pool({connectionString:testUrl,ssl:false,max:4,application_name:'key-os-runtime-acl-fixtures'});
   const runtimePool=new pg.Pool({connectionString:runtimeUrl,ssl:false,max:4,application_name:'key-os-runtime-acl-app'});
+  const bootstrapPool=new pg.Pool({connectionString:bootstrapUrl,ssl:false,max:2,application_name:'key-os-owner-bootstrap'});
   try {
     await guard.connect();
     const target=await assertLivePostgresTestTarget(guard,{connectionString:testUrl,allowDestructiveTests});
@@ -334,8 +338,10 @@ async function main() {
     const acl=await assertAcl(runtime);
     console.log('PASS: exact per-column ACL, ownership, view, sequence and routine checks: '+JSON.stringify({relations:acl.baseTablesChecked,views:acl.views,sequences:acl.sequences}));
 
-    console.log('RUN: first-admin bootstrap audit under runtime role');
-    await assertFirstAdminBootstrap(guard, runtimePool);
+    console.log('RUN: runtime cannot assume bootstrap-only role');
+    await expectDenied(runtime, 'runtime cannot assume bootstrap-only role', 'SET ROLE keyos_bootstrap_owner');
+    console.log('RUN: trusted first-admin bootstrap and forged runtime provenance rejection');
+    await assertFirstAdminBootstrap(guard, bootstrapPool, runtimePool);
     await expectDenied(runtime, 'runtime cannot directly forge system bootstrap audit actor',
       `INSERT INTO public.key_audit_events
          (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id)
@@ -387,9 +393,9 @@ async function main() {
       postgresVersion:16,migrationRole,runtimeRole,migrations:version,readinessLedgerRows:ledger.rowCount,
       positiveSuites:['first-admin bootstrap audit','auth sessions','employee credentials','temporary-password first login','login rate limiting',
         'catalogue CRUD','Buyer Matching','contact identity review/merge/unmerge','Node HTTP CRM lifecycle/assignment/handoff'],
-      negativePrivilegeProbes:15,privilegeModel:'column-level SELECT/INSERT/UPDATE; actor_type is SELECT-only for runtime; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
+      negativePrivilegeProbes:16,bootstrapRole,privilegeModel:'column-level SELECT/INSERT/UPDATE; actor_type is SELECT-only for runtime; bounded DELETE only for rate-limit cleanup; audit sequence USAGE only'},null,2));
   } finally {
-    await runtimePool.end().catch(()=>{}); await ownerPool.end().catch(()=>{});
+    await runtimePool.end().catch(()=>{}); await bootstrapPool.end().catch(()=>{}); await ownerPool.end().catch(()=>{});
     await runtime.end().catch(()=>{}); await migrator.end().catch(()=>{}); await guard.end().catch(()=>{});
   }
 }
