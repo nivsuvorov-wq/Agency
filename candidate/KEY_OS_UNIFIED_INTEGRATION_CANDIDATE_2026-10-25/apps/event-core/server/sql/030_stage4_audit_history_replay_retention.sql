@@ -17,7 +17,7 @@ AS $$
   FROM pg_catalog.jsonb_each(COALESCE(p_state,'{}'::jsonb)) AS e(key,value)
   WHERE e.key = ANY(ARRAY[
     'status','responsibleUserId','assignedTo','leadId','dealId','propertyId',
-    'contactId','taskId','interactionId','responsibleAgentId','eventId','attachmentId','evidenceAttachmentId',
+    'contactId','taskId','interactionId','responsibleAgentId','bookingAgentId','eventId','attachmentId','evidenceAttachmentId',
     'attendeeIds','propertyIds','channel','direction','priority','eventPurpose','attendanceResult','reaction','requestType',
     'dueAt','startsAt','endsAt','signedAt','noteChanged','note_changed','correctionReasonProvided','isRequired','alreadyLinked','enabled',
     'previousAssigneeId','newAssigneeId','provisionedBy','agentId','payloadHash',
@@ -59,7 +59,7 @@ AS $$
       THEN pg_catalog.jsonb_typeof(e.value)='string'
        AND length(e.value #>> '{}')<=40
        AND e.value #>> '{}' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9:.+-]+Z?)?$'
-    WHEN e.key IN ('contactId','taskId','interactionId','responsibleAgentId','eventId','attachmentId','evidenceAttachmentId')
+    WHEN e.key IN ('contactId','taskId','interactionId','responsibleAgentId','bookingAgentId','eventId','attachmentId','evidenceAttachmentId')
       THEN pg_catalog.jsonb_typeof(e.value)='string'
        AND e.value #>> '{}' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
     WHEN e.key IN ('attendeeIds','propertyIds')
