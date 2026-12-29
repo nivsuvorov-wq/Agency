@@ -94,7 +94,7 @@ export function createCrmWorkflowEngineRepository(pool){
     for(const workflow of workflows.rows){
      if(remaining<=0)break;
      const events=await client.query(`SELECT a.id,a.entity_type,a.entity_id,a.event_type,a.after_state,a.occurred_at
-       FROM key_audit_events a
+       FROM key_audit_event_runtime_projection a
        WHERE a.event_type=$1 AND a.occurred_at >= $2
          AND NOT EXISTS(SELECT 1 FROM key_crm_workflow_runs r WHERE r.workflow_id=$3::uuid AND r.source_event_id=a.id)
        ORDER BY a.id ASC LIMIT $4`,[workflow.trigger_event_type,workflow.created_at,workflow.id,remaining]);
