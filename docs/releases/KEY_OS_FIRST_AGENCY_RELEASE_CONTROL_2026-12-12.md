@@ -3392,3 +3392,15 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - The post-merge run therefore confirms no new broad-suite regression from PR #437, but aggregate CI is not green. The catalogue write-route tests themselves passed in PR-head focused run `52561502601`; no source/runtime acceptance beyond those checks is implied.
 - No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
 
+
+### PR #438 BFF canonical-path hardening — accepted and merged — 2026-12-29
+
+- PR #438 merged by squash at `6bb11af605db89ee1b54756c06532237423bd053`.
+- BFF compares the raw request pathname with the URL parser's canonical pathname before allowlist routing. Encoded dot-segment and other URL-normalized aliases are rejected with 404 before upstream calls.
+- Regression proves `/api/crm/leads/%2e%2e/me` is rejected with zero upstream calls while canonical `/api/crm/me` still forwards.
+- Exact-head focused evidence: Local Admin auth proxy/UI test run `52562359232` passed, including focused authentication/BFF integration tests; lead-record workspace contracts `52562359261` passed; operational-status focused acceptance `52562359383` passed. Source-tree run `52562361073`: all PostgreSQL 16, runtime-role/least-privilege, opaque-session and Argon2id checks passed; structured report validation passed.
+- Broad suite identity comparison with baseline `52527629421`: Event Core 79 and Local Admin 48 failures per Node 22.23.4/24/26; **0 new / 0 cleared identities** in all six pairs. Aggregate source-tree run remains failed on inherited broad-suite baseline; do not describe overall CI as green.
+- No separate push-triggered post-merge workflow was returned for this commit. Exact-head PR checks above are the acceptance evidence. No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
