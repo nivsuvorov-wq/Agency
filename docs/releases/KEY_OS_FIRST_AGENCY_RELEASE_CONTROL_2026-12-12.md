@@ -3245,3 +3245,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Disposition:** PR #433 accepted and merged after exact-head focused and guarded acceptance. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Safety:** no shared/live database, real user data, paid resource, Railway/provider action, deployment or external probe used.
 
+### Post-merge main CI for catalogue projection correction — 2026-12-29
+
+- **Commit under test:** `ca948ea78ff948676252a2b0760e70e93754c494` (PR #433 squash merge).
+- **Push workflow:** `52555382508` completed. Event Core PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26; Local Admin PostgreSQL 16 acceptance passed on all three runtimes; Event Core full runtime-role PostgreSQL 16 and least-privilege acceptance passed; opaque-session PostgreSQL and native Argon2id checks passed; structured failure-report validation passed.
+- **Unit/contract baseline comparison:** exact failure identities compared against main baseline `52527629421` for all six pairs (Event Core and Local Admin × Node 22.23.4/24/26): **0 new / 0 cleared identities**. Counts remain 79 Event Core and 48 Local Admin failures per runtime, all inherited baseline identities.
+- **Disposition:** no new regression attributable to PR #433 was detected. Aggregate unit/contract jobs remain failed on the inherited baseline; overall CI is not green. The focused catalogue regression and guarded PostgreSQL acceptance already passed on the PR head.
+- **Open blockers unchanged:** PR #430 remains open pending its own authorized Node 22.23.4 acceptance rerun or an identified/resolved failure; PR #432 remains open pending its guarded PostgreSQL acceptance blocker being resolved. No rerun was initiated. Buyer Matching command idempotency remains OPEN / NOT ACCEPTED pending owner decision on replay scope and retention.
+- **Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+
