@@ -19,7 +19,7 @@ AS $$
     'status','responsibleUserId','assignedTo','leadId','dealId','propertyId',
     'contactId','taskId','interactionId','responsibleAgentId','bookingAgentId','eventId','attachmentId','evidenceAttachmentId',
     'attendeeIds','propertyIds','channel','direction','priority','eventPurpose','attendanceResult','reaction','requestType',
-    'dueAt','startsAt','endsAt','signedAt','noteChanged','note_changed','correctionReasonProvided','isRequired','alreadyLinked','enabled',
+    'dueAt','startsAt','endsAt','signedAt','noteChanged','note_changed','correctionReasonProvided','reasonProvided','isRequired','alreadyLinked','enabled',
     'previousAssigneeId','newAssigneeId','provisionedBy','agentId','payloadHash',
     'changedFields','version','lifecycleVersion','assignmentVersion','role',
     'active','mustChangePassword','actorType','purpose','state','commandType',
@@ -70,7 +70,7 @@ AS $$
     WHEN e.key IN ('channel','direction','priority','eventPurpose','attendanceResult','reaction','requestType')
       THEN pg_catalog.jsonb_typeof(e.value)='string'
        AND e.value #>> '{}' ~ '^[A-Za-z0-9_.:-]{1,80}$'
-    WHEN e.key IN ('noteChanged','note_changed','correctionReasonProvided','isRequired','alreadyLinked','enabled')
+    WHEN e.key IN ('noteChanged','note_changed','correctionReasonProvided','reasonProvided','isRequired','alreadyLinked','enabled')
       THEN pg_catalog.jsonb_typeof(e.value)='boolean'
     WHEN e.key IN ('dueAt','startsAt','endsAt','signedAt')
       THEN pg_catalog.jsonb_typeof(e.value)='string'
@@ -118,6 +118,9 @@ SET before_state=key_os_audit_state_allowlist(before_state),
           THEN pg_catalog.jsonb_set(COALESCE(after_state,'{}'::jsonb),'{previousAssigneeId}',before_state->'responsibleUserId',true)
         WHEN event_type='task.reassigned' AND before_state ? 'assignedTo'
           THEN pg_catalog.jsonb_set(COALESCE(after_state,'{}'::jsonb),'{previousAssigneeId}',before_state->'assignedTo',true)
+        WHEN event_type='lead.status_changed' AND after_state ? 'reason'
+          THEN pg_catalog.jsonb_set(COALESCE(after_state,'{}'::jsonb),'{reasonProvided}',
+            pg_catalog.to_jsonb(COALESCE(NULLIF(pg_catalog.btrim(after_state->>'reason'),''),'')<>''),true)
         ELSE after_state
       END
     );
