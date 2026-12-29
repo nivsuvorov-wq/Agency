@@ -205,3 +205,13 @@ The dated route-count/assignment-absence statements in the branch snapshot above
 - Buyer Matching GET remains a distinct named-read-action gap; the lead/task/contact read gaps in G170 also remain. Do not treat the write approvals as a blanket read grant.
 
 The old statement that assignment preview/commit are blocked and any pre-PR178 Buyer Matching write-policy uncertainty are superseded. The audit remains partial static evidence, not authorization certification or production acceptance. No source, route, policy or permission changed.
+
+### Current-main decision reconciliation — contact scope and FIELD-05 — 2026-12-29
+
+The dated statements above that list FIELD-05 as an outstanding owner decision are historical and superseded by the owner decisions and merged implementation recorded in the current Release Control.
+
+- **D-08 / AUTH-02 contact-sharing policy is resolved:** an agent may read a shared contact only through at least one currently assigned linked lead. This does not expose another agent's lead or private records. Manager-wide lead-read does not imply contact-detail access. The active contact-detail route remains agent-only; contact list/search is disabled.
+- **FIELD-05 is resolved for the existing catalogue projection:** active agents and managers may see developer phone/email as shared business contacts. Developer phone/email are excluded from global-search match predicates; global search remains dormant/unmounted. This does not approve client contact exposure or broader catalogue access.
+- **Not resolved by these decisions:** FIELD-04 dedicated manager contact-detail UX/API; audit/replay/property-history readers and retention; free-text descriptions/notes; and the remaining route/action coverage audit.
+- **No new permissions or routes** are granted by this documentation correction. The current RC is the authoritative status source; preserve older audit entries as dated history, not current policy.
+
