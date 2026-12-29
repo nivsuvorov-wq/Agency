@@ -4,9 +4,9 @@ BEGIN;
 -- Response snapshots live for 24 hours; a redacted tombstone remains for 90 additional days.
 -- Runtime can invoke only the fixed-purpose routines, never read or mutate the ledger table.
 
-CREATE TABLE public.key_buyer_command_idempotency (
-  actor_id uuid NOT NULL REFERENCES public.key_users(id) ON DELETE RESTRICT,
-  lead_id uuid NOT NULL REFERENCES public.key_leads(lead_id) ON DELETE RESTRICT,
+CREATE TABLE key_buyer_command_idempotency (
+  actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
+  lead_id uuid NOT NULL REFERENCES key_leads(lead_id) ON DELETE RESTRICT,
   request_id text NOT NULL CHECK (length(trim(request_id)) BETWEEN 1 AND 200),
   command_type text NOT NULL CHECK (command_type IN (
     'buyer_requirement.save','buyer_shortlist.add','buyer_shortlist.update'
@@ -32,13 +32,13 @@ CREATE TABLE public.key_buyer_command_idempotency (
   )
 );
 CREATE INDEX key_buyer_command_snapshot_expiry_idx
-  ON public.key_buyer_command_idempotency(response_snapshot_expires_at)
+  ON key_buyer_command_idempotency(response_snapshot_expires_at)
   WHERE response_snapshot IS NOT NULL;
 CREATE INDEX key_buyer_command_tombstone_expiry_idx
-  ON public.key_buyer_command_idempotency(tombstone_expires_at)
+  ON key_buyer_command_idempotency(tombstone_expires_at)
   WHERE response_snapshot IS NULL;
 
-CREATE OR REPLACE FUNCTION public.key_buyer_command_guard()
+CREATE OR REPLACE FUNCTION key_buyer_command_guard()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path=pg_catalog,pg_temp
@@ -86,10 +86,10 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER key_buyer_command_guard_trigger
-  BEFORE UPDATE OR DELETE ON public.key_buyer_command_idempotency
-  FOR EACH ROW EXECUTE FUNCTION public.key_buyer_command_guard();
+  BEFORE UPDATE OR DELETE ON key_buyer_command_idempotency
+  FOR EACH ROW EXECUTE FUNCTION key_buyer_command_guard();
 
-CREATE OR REPLACE FUNCTION public.key_buyer_command_prune()
+CREATE OR REPLACE FUNCTION key_buyer_command_prune()
 RETURNS TABLE(redacted_count bigint,deleted_count bigint)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -97,13 +97,13 @@ SET search_path=pg_catalog,pg_temp
 AS $$
 DECLARE redacted bigint; deleted bigint;
 BEGIN
-  UPDATE public.key_buyer_command_idempotency
+  UPDATE key_buyer_command_idempotency
   SET response_snapshot=NULL
   WHERE response_snapshot IS NOT NULL
     AND response_snapshot_expires_at<=clock_timestamp();
   GET DIAGNOSTICS redacted=ROW_COUNT;
 
-  DELETE FROM public.key_buyer_command_idempotency
+  DELETE FROM key_buyer_command_idempotency
   WHERE response_snapshot IS NULL
     AND tombstone_expires_at<=clock_timestamp();
   GET DIAGNOSTICS deleted=ROW_COUNT;
@@ -112,7 +112,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.key_buyer_command_begin(
+CREATE OR REPLACE FUNCTION key_buyer_command_begin(
   p_actor_id uuid,p_lead_id uuid,p_request_id text,p_command_type text,p_payload_hash text
 )
 RETURNS TABLE(outcome text,response_snapshot jsonb)
@@ -122,11 +122,11 @@ SET search_path=pg_catalog,pg_temp
 AS $$
 DECLARE inserted_count integer; command_row record;
 BEGIN
-  PERFORM public.key_buyer_command_prune();
+  PERFORM key_buyer_command_prune();
 
   PERFORM 1
-  FROM public.key_users AS u
-  JOIN public.key_leads AS l ON l.lead_id=p_lead_id
+  FROM key_users AS u
+  JOIN key_leads AS l ON l.lead_id=p_lead_id
   WHERE u.id=p_actor_id AND u.active IS TRUE AND u.role IN ('agent','manager')
     AND l.request_type='purchase'
     AND (u.role='manager' OR l.responsible_user_id=u.id)
@@ -136,7 +136,7 @@ BEGIN
     RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
   END IF;
 
-  INSERT INTO public.key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash)
+  INSERT INTO key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash)
   VALUES(p_actor_id,p_lead_id,p_request_id,p_command_type,p_payload_hash::character(64))
   ON CONFLICT(actor_id,request_id,command_type) DO NOTHING;
   GET DIAGNOSTICS inserted_count=ROW_COUNT;
@@ -147,7 +147,7 @@ BEGIN
   END IF;
 
   SELECT * INTO command_row
-  FROM public.key_buyer_command_idempotency
+  FROM key_buyer_command_idempotency
   WHERE actor_id=p_actor_id AND request_id=p_request_id AND command_type=p_command_type
   FOR UPDATE;
   IF NOT FOUND THEN
@@ -172,7 +172,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.key_buyer_command_complete(
+CREATE OR REPLACE FUNCTION key_buyer_command_complete(
   p_actor_id uuid,p_lead_id uuid,p_request_id text,p_command_type text,p_payload_hash text,p_response_snapshot jsonb
 )
 RETURNS boolean
@@ -186,8 +186,8 @@ BEGIN
     RAISE EXCEPTION 'Buyer Matching command response snapshot is required' USING ERRCODE='22023';
   END IF;
   PERFORM 1
-  FROM public.key_users AS u
-  JOIN public.key_leads AS l ON l.lead_id=p_lead_id
+  FROM key_users AS u
+  JOIN key_leads AS l ON l.lead_id=p_lead_id
   WHERE u.id=p_actor_id AND u.active IS TRUE AND u.role IN ('agent','manager')
     AND l.request_type='purchase'
     AND (u.role='manager' OR l.responsible_user_id=u.id)
@@ -197,7 +197,7 @@ BEGIN
     RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
   END IF;
 
-  UPDATE public.key_buyer_command_idempotency
+  UPDATE key_buyer_command_idempotency
   SET response_snapshot=p_response_snapshot,
       completed_at=completed_time,
       response_snapshot_expires_at=completed_time+interval '24 hours',
