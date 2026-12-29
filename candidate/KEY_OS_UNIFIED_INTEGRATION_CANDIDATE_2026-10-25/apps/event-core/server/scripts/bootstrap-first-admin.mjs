@@ -59,7 +59,7 @@ async function readHidden(prompt) {
 
 async function main() {
   if (!stdin.isTTY || !stdout.isTTY) throw new Error('interactive_tty_required');
-  const databaseUrl = required('DATABASE_URL');
+  const databaseUrl = required('KEY_OS_BOOTSTRAP_DATABASE_URL');
   const target = validateFirstAdminBootstrapTarget({
     nodeEnv: process.env.NODE_ENV,
     bootstrapEnv: required('KEY_OS_BOOTSTRAP_ENV'),
@@ -107,6 +107,7 @@ async function main() {
     const identity = await pool.query(`
       SELECT current_database() AS database_name,
              current_user AS role_name,
+             session_user AS session_role_name,
              r.rolsuper AS is_superuser,
              r.rolcreatedb AS can_create_database,
              r.rolcreaterole AS can_create_roles
@@ -116,7 +117,8 @@ async function main() {
     if (identity.rowCount !== 1) throw new Error('bootstrap_database_role_identity_unavailable');
     validateFirstAdminBootstrapDatabaseIdentity({
       ...identity.rows[0],
-      expectedDatabaseName: target.databaseName
+      expectedDatabaseName: target.databaseName,
+      expectedRoleName: 'keyos_bootstrap_owner'
     });
     const result = await bootstrapFirstAdmin({
       pool,

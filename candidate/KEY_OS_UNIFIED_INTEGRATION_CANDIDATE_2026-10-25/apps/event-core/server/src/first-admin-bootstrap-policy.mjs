@@ -43,12 +43,15 @@ export function validateFirstAdminBootstrapDatabaseIdentity({
   databaseName,
   expectedDatabaseName,
   roleName,
+  sessionRoleName,
+  expectedRoleName,
   isSuperuser,
   canCreateDatabase,
   canCreateRoles
 } = {}) {
   if (typeof databaseName !== 'string' || databaseName !== expectedDatabaseName ||
-      typeof roleName !== 'string' || !roleName.trim()) {
+      typeof roleName !== 'string' || roleName !== expectedRoleName ||
+      typeof sessionRoleName !== 'string' || sessionRoleName !== expectedRoleName) {
     throw new Error('bootstrap_connected_database_identity_mismatch');
   }
   if (typeof isSuperuser !== 'boolean' ||

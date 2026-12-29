@@ -32,7 +32,8 @@ DECLARE
 BEGIN
   IF TG_OP = 'INSERT' THEN
     event_name := 'auth.employee.provisioned';
-    IF NEW.provisioned_by = NEW.user_id AND
+    IF session_user = 'keyos_bootstrap_owner' AND
+       NEW.provisioned_by = NEW.user_id AND
        NEW.last_request_id LIKE 'owner-bootstrap:%' THEN
       EXECUTE format('SELECT role FROM %I.key_users WHERE id = $1', TG_TABLE_SCHEMA)
         INTO bootstrap_role USING NEW.user_id;
@@ -64,7 +65,8 @@ BEGIN
         THEN 'auth.employee.activated'
       ELSE 'auth.employee.password_changed'
     END;
-    IF NEW.provisioned_by = NEW.user_id AND NEW.updated_by = NEW.user_id AND
+    IF session_user = 'keyos_bootstrap_owner' AND
+       NEW.provisioned_by = NEW.user_id AND NEW.updated_by = NEW.user_id AND
        NEW.last_request_id LIKE 'owner-bootstrap:%' AND
        OLD.password_hash IS NULL AND NEW.password_hash IS NOT NULL THEN
       EXECUTE format('SELECT role FROM %I.key_users WHERE id = $1', TG_TABLE_SCHEMA)
@@ -101,5 +103,10 @@ COMMENT ON FUNCTION public.key_user_credentials_audit() IS
   'SECURITY DEFINER trigger: the runtime role cannot write actor_type directly; only credential lifecycle triggers classify the system.bootstrap actor.';
 
 REVOKE ALL ON FUNCTION public.key_user_credentials_audit() FROM PUBLIC;
+
+-- Provision this dedicated login out-of-band before applying migrations.
+GRANT USAGE ON SCHEMA public TO keyos_bootstrap_owner;
+GRANT SELECT, INSERT ON TABLE public.key_users TO keyos_bootstrap_owner;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.key_user_credentials TO keyos_bootstrap_owner;
 
 COMMIT;
