@@ -91,12 +91,12 @@ test('manager repository scope can read agency-wide lead buyer requirements', as
   assert.ok(requirementRead);
   const requirementProjection = requirementRead.sql.slice(0, requirementRead.sql.toUpperCase().indexOf('FROM'));
   assert.match(requirementProjection, /SELECT id,property_type,city,districts,budget_min,budget_max/);
-  assert.doesNotMatch(requirementProjection, /\b(created_by|updated_by|created_at|updated_at)\b/);
+  for (const field of ['created_by','updated_by','created_at','updated_at']) assert.equal(requirementProjection.includes(field), false, `requirement projection includes ${field}`);
   const shortlistRead = pool.calls.find(call => call.sql?.includes('SELECT si.id,si.status'));
   assert.ok(shortlistRead);
   const shortlistProjection = shortlistRead.sql.slice(0, shortlistRead.sql.toUpperCase().indexOf('FROM'));
-  assert.match(shortlistProjection, /SELECT si\.id,si\.status/);
-  assert.doesNotMatch(shortlistProjection, /\bsi\.(?:note|created_at|updated_at)\b|\bp\.(?:layout_url|description)\b|\bpr\.address\b/);
+  assert.ok(shortlistProjection.startsWith('SELECT si.id,si.status,'), 'shortlist query must project only UI display fields');
+  for (const field of ['si.note','si.created_at','si.updated_at','p.layout_url','p.description','pr.address']) assert.equal(shortlistProjection.includes(field), false, `shortlist projection includes ${field}`);
   const scope = pool.calls.find(call => call.sql?.includes('SELECT l.lead_id FROM key_leads l'));
   assert.deepEqual(scope.values, [leadId, 'manager', managerId]);
   assert.match(scope.sql, /l\.request_type='purchase'/);
