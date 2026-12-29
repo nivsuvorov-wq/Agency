@@ -66,9 +66,8 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
         cursorClause = 'AND (t.created_at, t.id) < ($3::timestamptz, $4::uuid)';
       }
       const result = await pool.query(
-        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, 'follow_up'::text AS task_type,
-                t.assigned_to, t.created_by, t.due_at, t.priority, t.status,
-                t.created_at, t.updated_at
+        `SELECT t.id, 'follow_up'::text AS task_type,
+                t.due_at, t.priority, t.status, t.created_at
          FROM key_tasks AS t
          JOIN key_leads AS l ON l.lead_id = t.lead_id
          WHERE ${listReadPredicate} ${cursorClause}
@@ -81,9 +80,8 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
       validatePrincipal(principal);
       validateTaskId(taskId);
       const result = await pool.query(
-        `SELECT t.id, t.contact_id, t.lead_id, t.interaction_id, 'follow_up'::text AS task_type,
-                t.assigned_to, t.created_by, t.due_at, t.priority, t.status,
-                t.created_at, t.updated_at
+        `SELECT t.id, 'follow_up'::text AS task_type,
+                t.due_at, t.priority, t.status
          FROM key_tasks AS t
          JOIN key_leads AS l ON l.lead_id = t.lead_id
          WHERE t.id = $1::uuid AND ${actorReadPredicate}
