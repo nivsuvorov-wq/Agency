@@ -3503,3 +3503,13 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Aggregate CI remains not green. No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
 
 
+
+
+### PR #441 Node 22 guarded acceptance failure — bounded source/configuration diagnosis — 2026-12-29
+
+- Reviewed the exact workflow definition and exact PR diff after the Node 22.23.4 Event Core committed-source PostgreSQL 16 acceptance job failed in run `52564515098`.
+- The failing job completed PostgreSQL startup, owner-role provisioning, and locked dependency installation; the only failed step was the guarded acceptance command. The Node 24/26 legs passed.
+- Workflow configuration deliberately enables two additional suites only on Node 22.23.4: Chromium browser acceptance (`RUN_CHROMIUM_ACCEPTANCE=1`) and disposable-container logical backup/restore acceptance (`RUN_BACKUP_RESTORE_ACCEPTANCE=1`). These are therefore the only acceptance-path differences identified from workflow configuration. Permitted step metadata cannot distinguish which assertion failed; do not infer a root cause.
+- PR #441 changes exactly one file: `tests/real-estate-catalog-postgres-assertions.mjs`, which is exercised by the separate full runtime-role acceptance job; that exact job passed on the PR head. The failed committed-source guarded acceptance path does not import this runtime-role assertion helper. No evidence currently ties the Node 22 failure to the PR change.
+- Post-merge main workflow `52564592427` subsequently passed the Node 22.23.4, Node 24 and Node 26 committed-source PostgreSQL acceptance jobs, including the Node 22-only optional checks. This makes an intermittent runner/environment or optional-suite failure plausible, but does not establish which one or prove a root cause.
+- Disposition unchanged: PR #441 **OPEN / BLOCKED**. No full logs opened, no manual rerun, no code change, no CI trigger, no shared/live database, paid resource or deployment. Reconsider only with authorized fresh exact-head evidence or a narrowly identified cause.
