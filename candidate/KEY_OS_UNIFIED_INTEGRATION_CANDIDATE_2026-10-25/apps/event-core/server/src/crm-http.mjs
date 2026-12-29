@@ -217,6 +217,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
         if (!contactRepository || typeof contactRepository.getContactForAssignedLead !== 'function') return fail(404, 'not_found');
         const item = await contactRepository.getContactForAssignedLead(principal, contactMatch[1]);
