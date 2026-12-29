@@ -121,18 +121,23 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp
 AS $$
-DECLARE inserted_count integer; command_row record;
+DECLARE inserted_count integer; command_row record; actor_role text;
 BEGIN
   PERFORM key_buyer_command_prune();
 
+  SELECT role INTO actor_role
+  FROM key_users
+  WHERE id=p_actor_id AND active IS TRUE AND role IN ('agent','manager')
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
+  END IF;
+
   PERFORM 1
-  FROM key_users AS u
-  JOIN key_leads AS l ON l.lead_id=p_lead_id
-  WHERE u.id=p_actor_id AND u.active IS TRUE AND u.role IN ('agent','manager')
-    AND l.request_type='purchase'
-    AND (u.role='manager' OR l.responsible_user_id=u.id)
-  FOR SHARE OF u
-  FOR UPDATE OF l;
+  FROM key_leads
+  WHERE lead_id=p_lead_id AND request_type='purchase'
+    AND (actor_role='manager' OR responsible_user_id=p_actor_id)
+  FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
   END IF;
@@ -181,19 +186,24 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp
 AS $$
-DECLARE updated_count integer; completed_time timestamptz:=clock_timestamp();
+DECLARE updated_count integer; completed_time timestamptz:=clock_timestamp(); actor_role text;
 BEGIN
   IF p_response_snapshot IS NULL THEN
     RAISE EXCEPTION 'Buyer Matching command response snapshot is required' USING ERRCODE='22023';
   END IF;
+  SELECT role INTO actor_role
+  FROM key_users
+  WHERE id=p_actor_id AND active IS TRUE AND role IN ('agent','manager')
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
+  END IF;
+
   PERFORM 1
-  FROM key_users AS u
-  JOIN key_leads AS l ON l.lead_id=p_lead_id
-  WHERE u.id=p_actor_id AND u.active IS TRUE AND u.role IN ('agent','manager')
-    AND l.request_type='purchase'
-    AND (u.role='manager' OR l.responsible_user_id=u.id)
-  FOR SHARE OF u
-  FOR UPDATE OF l;
+  FROM key_leads
+  WHERE lead_id=p_lead_id AND request_type='purchase'
+    AND (actor_role='manager' OR responsible_user_id=p_actor_id)
+  FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
   END IF;
