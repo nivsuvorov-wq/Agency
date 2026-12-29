@@ -316,3 +316,16 @@ This addendum supersedes the audit-ACL statements in “Current-main runtime ACL
 - The view is not row- or event-type-scoped at the database layer: a holder of the runtime credential can read every row's minimized `after_state` through the view. Mounted first-slice `crm-repository` paths use the view for replay-audit counts and a scalar task-status projection; they do not return the JSON column in HTTP responses. `timeline-scope-repository`, workflow/outbox, notification, and lead-details command consumers are not composed by `first-slice-crm-runtime`; some dormant modules still depend on `after_state` fields.
 - **Residual access boundary:** application repositories enforce actor/lead scope, but the runtime database credential itself can query the complete minimized audit view. Narrowing that database-level boundary requires a consumer-by-consumer contract for mounted and dormant modules; do not remove `after_state`, add a new view/function, or change grants without owner approval and corresponding disposable PostgreSQL acceptance.
 - **Evidence boundary:** this is source and disposable PostgreSQL 16 acceptance evidence only. It does not establish effective grants, role memberships, ownership or credential scope in any live/shared database. No live database, production/staging environment, real user data, paid resource or deployment was accessed or changed.
+
+
+## Owner-approved narrowing of runtime audit access — 2026-12-29
+
+**Owner decision: APPROVED — option 2.** Remove direct runtime `SELECT` on `key_audit_event_runtime_projection`; retain only fixed-purpose database functions with bounded outputs for the two mounted CRM consumers.
+
+- `key_crm_interaction_replay_audit_counts(actor_id, request_id, interaction_id, task_id)` returns only the two integer audit-presence counts required to validate an interaction/task idempotent replay. It does not return event rows or JSON state and constrains all four identifiers in the query.
+- `key_crm_lead_activity_events(manager_id, lead_id, limit)` requires an active manager and an existing lead, enforces a 1–100 result limit, and returns only event ID/type/entity/actor/time plus the scalar task status. It never returns `after_state`, arbitrary JSON, notes or contact data.
+- Both routines are `SECURITY DEFINER`, owned by the migration role in the disposable acceptance harness, use a fixed `pg_catalog, public, pg_temp` search path, and revoke default `PUBLIC` execution. Runtime receives only explicit `EXECUTE` on these two signatures. Runtime receives no `SELECT` on the broad audit view; raw audit JSON remains unavailable.
+- Dormant consumers (`timeline-scope`, workflow/outbox, notification and lead-details command modules) are not wired into the first-slice runtime and receive no function or view access. Do not grant them access as part of this change.
+- Acceptance must verify both positive function behavior and bounded outputs, wrong-principal/identifier behavior, invalid limits, function ownership/search path/EXECUTE ACL, and denial of direct view/raw JSON reads using a disposable PostgreSQL 16 database. This source/acceptance policy does not establish effective grants in any live/shared environment.
+
+Implementation is tracked in the active Release Control under “MVP-06 — scoped audit database access”. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
