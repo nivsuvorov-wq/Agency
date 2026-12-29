@@ -227,7 +227,7 @@ test('revoke-all requires a dedicated policy and fails closed on policy exceptio
 });
 
 test('authorized revoke-all audits every revoked session without exposing token hashes', async () => {
-  const pool = createPool(async sql => {
+  const pool = createPool(async (sql, values) => {
     if (sql === 'BEGIN' || sql === 'COMMIT') return empty();
     if (sql.includes('FROM key_users') && sql.includes('id = ANY($1::uuid[])')) {
       assert.deepEqual(values[0], [actorId, targetId], 'actor and target employee locks use stable sorted order');
