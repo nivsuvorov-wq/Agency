@@ -143,8 +143,17 @@ test('temporary-password reissue rotates the hash, revokes sessions and invalida
   const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
     if (sql.includes('pg_advisory_xact_lock')) return empty();
-    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: actorId, role: 'admin', active: true }], rowCount: 1 };
-    if (sql.includes('WHERE c.username_normalized=lower($1)')) return { rows: [{ id: userId, role: 'agent', active: true, version: 3 }], rowCount: 1 };
+    if (sql.includes('WHERE c.username_normalized=lower($1)')) return { rows: [{ id: userId }], rowCount: 1 };
+    if (sql.includes('SELECT id, role, active FROM key_users WHERE id = ANY($1::uuid[])')) {
+      assert.deepEqual(values[0], [actorId, userId], 'actor and target employee locks use stable sorted order');
+      return { rows: [
+        { id: actorId, role: 'admin', active: true },
+        { id: userId, role: 'agent', active: true }
+      ], rowCount: 2 };
+    }
+    if (sql.includes('SELECT version FROM key_user_credentials WHERE user_id=$1 FOR UPDATE')) {
+      return { rows: [{ version: 3 }], rowCount: 1 };
+    }
     if (sql.includes('UPDATE key_user_credentials') && sql.includes('must_change_password=true')) {
       assert.equal(values[1], phc);
       assert.equal(values[2], actorId);
