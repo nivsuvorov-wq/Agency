@@ -3442,3 +3442,11 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - The recorded runtime-role/least-privilege acceptance job for run `52550519088` passed. This is valid existing evidence for catalogue CRUD under the disposable runtime-role harness. It does not imply a separate post-change rerun or current production database state. No additional catalogue acceptance gap should be inferred from the prior note.
 - The broad committed-source PostgreSQL acceptance job failures in that run were reported only at the guarded PostgreSQL acceptance step; no specific catalogue assertion failure was identified in the permitted step summaries. Do not attribute those failures to the catalogue without structured evidence.
 - No test or source changes, CI rerun, manual Actions dispatch, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+
+
+### PR #441 catalogue failed-transaction rollback acceptance — open — 2026-12-29
+
+- PR #441: https://github.com/nivsuvorov-wq/Agency/pull/441; branch `test/catalog-transaction-rollback-acceptance`; head `a0ffcfdc3736b9582917dbaee7423e1dd7e03724`.
+- Test-only additions to the existing disposable PostgreSQL 16 `assertRealEstateCatalog` runtime-role acceptance: (1) a project create rejected for a missing developer must leave no command receipt, and retrying the same request ID with a valid parent must succeed; (2) a property update rejected for a missing project must leave property fields/version, property-history count and audit count unchanged, and leave no command receipt.
+- No application source, schema/migration, permission, audit/retention, UI, deployment or infrastructure changes. No manual Actions rerun requested or initiated. At the initial check, no pull_request workflow run had yet been returned for the PR head; acceptance is PENDING / NOT VERIFIED until normal CI reports completion.
+- PR #430 and #432 remain open/blocked. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
