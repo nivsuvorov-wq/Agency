@@ -1120,3 +1120,43 @@ test('catalogue GET rejects duplicate and unsupported pagination/filter query ke
   }
   assert.equal(repositoryCalls, 0);
 });
+
+
+test('assignable-agent directory fails closed on policy denial and rejects invalid query keys before repository access', async () => {
+  const managerId = otherId;
+  let repositoryCalls = 0;
+  let authorizationCalls = 0;
+  const makeHandler = authorizeAction => createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) }),
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    employeeDirectoryRepository: {
+      async listAssignableAgents() {
+        repositoryCalls++;
+        return [{ id: agentId, display_name: 'Agent One', email: 'agent@example.test' }];
+      }
+    },
+    authorizeAction: async (_principal, action) => {
+      authorizationCalls++;
+      assert.equal(action, 'lead.assign');
+      return authorizeAction();
+    }
+  });
+
+  for (const invalidUrl of [
+    '/api/crm/agents?role=manager',
+    '/api/crm/agents?limit=10&limit=20'
+  ]) {
+    const response = await makeHandler(() => true)({ method: 'GET', url: invalidUrl });
+    assert.equal(response.status, 400);
+  }
+  assert.equal(authorizationCalls, 0, 'invalid query must be rejected before policy evaluation');
+  assert.equal(repositoryCalls, 0, 'invalid query must be rejected before directory access');
+
+  for (const policyResult of [() => false, () => { throw new Error('policy_unavailable'); }]) {
+    const response = await makeHandler(policyResult)({ method: 'GET', url: '/api/crm/agents?limit=20' });
+    assert.equal(response.status, 403);
+  }
+  assert.equal(repositoryCalls, 0, 'policy denial or failure must not read the employee directory');
+  assert.equal(authorizationCalls, 2);
+});
