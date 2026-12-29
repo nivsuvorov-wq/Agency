@@ -237,3 +237,61 @@ test('catalogue collection read projections omit internal actor IDs for list and
     }
   }
 });
+
+
+test('catalogue developer audit snapshots contain only allowlisted workflow state, never contact or free-text fields', async () => {
+  const developerId = '22222222-2222-4222-8222-222222222222';
+  const before = {
+    id: developerId, name: 'Developer', legal_name: 'Legal Name', website: 'https://before.example.test',
+    phone: '+7 900 000-00-01', email: 'before@example.test', description: 'private old description',
+    status: 'active', created_by: principal.userId, updated_by: principal.userId,
+    created_at: new Date('2026-01-01T00:00:00.000Z'), updated_at: new Date('2026-01-02T00:00:00.000Z'), version: 4
+  };
+  const after = {
+    ...before, phone: '+7 900 000-00-02', email: 'after@example.test',
+    description: 'private updated description', version: 5
+  };
+  let auditValues;
+  const calls = [];
+  const client = {
+    async query(sql, values = []) {
+      calls.push({ sql, values });
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [] };
+      if (sql.startsWith('SELECT outcome,response_snapshot FROM key_catalog_command_begin')) {
+        return { rows: [{ outcome: 'started', response_snapshot: null }] };
+      }
+      if (sql.startsWith('SELECT id,name,legal_name,website,phone,email,description,status')) {
+        return { rows: [before], rowCount: 1 };
+      }
+      if (sql.startsWith('UPDATE key_developers')) return { rows: [after], rowCount: 1 };
+      if (sql.startsWith('INSERT INTO key_audit_events')) {
+        auditValues = values;
+        return { rows: [], rowCount: 1 };
+      }
+      if (sql.startsWith('SELECT key_catalog_command_complete')) return { rows: [{ completed: true }] };
+      throw new Error('unexpected_catalogue_sql: ' + sql);
+    },
+    release() {}
+  };
+  const pool = {
+    async query() { throw new Error('pool_query_not_expected_for_update'); },
+    async connect() { return client; }
+  };
+  const repository = createRealEstateCatalogRepository(pool);
+
+  const updated = await repository.update(principal, 'developers', developerId, {
+    requestId: 'developer-audit-minimization', expectedVersion: 4,
+    phone: after.phone, email: after.email, description: after.description
+  });
+
+  assert.equal(updated.version, 5);
+  assert.ok(auditValues, 'developer update must append its immutable audit event');
+  assert.deepEqual(JSON.parse(auditValues[4]), { status: 'active', version: 4 });
+  assert.deepEqual(JSON.parse(auditValues[5]), { status: 'active', version: 5 });
+  const auditJson = JSON.stringify(auditValues);
+  for (const forbidden of ['+7 900 000-00-01', '+7 900 000-00-02', 'before@example.test', 'after@example.test', 'private old description', 'private updated description']) {
+    assert.equal(auditJson.includes(forbidden), false, 'audit must not retain ' + forbidden);
+  }
+  assert.ok(calls.some(call => call.sql === 'COMMIT'));
+  assert.ok(!calls.some(call => call.sql === 'ROLLBACK'));
+});
