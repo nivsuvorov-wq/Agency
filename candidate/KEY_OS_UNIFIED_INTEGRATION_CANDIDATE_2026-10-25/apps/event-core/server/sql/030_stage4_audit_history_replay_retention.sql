@@ -128,7 +128,7 @@ CREATE OR REPLACE VIEW public.key_audit_event_runtime_projection
 WITH (security_barrier = true)
 AS
 SELECT id, actor_id, actor_type, event_type, entity_type, entity_id,
-       before_state, after_state,
+       after_state,
        CASE WHEN pg_catalog.jsonb_typeof(after_state->'changedFields')='array' THEN (
          SELECT pg_catalog.string_agg(
            CASE field.value
