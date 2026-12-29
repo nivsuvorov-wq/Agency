@@ -201,7 +201,7 @@ test('report directories pair by explicit suite/runtime keys and reject missing 
     assert.throws(() => validateReportDirectory(candidateDir), { code: 'job_pair_incomplete' });
     const duplicateDir = path.join(candidateDir, 'duplicate-artifact');
     mkdirSync(duplicateDir);
-    writeFileSync(path.join(duplicateDir, 'duplicate.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite: 'event-core-unit-contract', runtime: '24', nodeVersion: 'v24.0.0', failures: [] }));
+    writeFileSync(path.join(duplicateDir, 'duplicate.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite: 'event-core-unit-contract', runtime: '24', nodeVersion: 'v24.0.0', eventName: 'pull_request', ref: 'refs/pull/455/merge', failures: [] }));
     assert.throws(() => compareReportDirectories(candidateDir, baselineDir), { code: 'job_pair_ambiguous' });
     assert.throws(() => validateReportDirectory(candidateDir), { code: 'job_pair_ambiguous' });
   } finally { rmSync(root, { recursive: true, force: true }); }
