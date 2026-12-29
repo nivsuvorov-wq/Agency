@@ -133,8 +133,10 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
-  NEW.before_state:=key_os_audit_state_allowlist(NEW.before_state);
-  NEW.after_state:=key_os_audit_state_allowlist(NEW.after_state);
+  EXECUTE format('SELECT %I.key_os_audit_state_allowlist($1)',TG_TABLE_SCHEMA)
+    INTO NEW.before_state USING NEW.before_state;
+  EXECUTE format('SELECT %I.key_os_audit_state_allowlist($1)',TG_TABLE_SCHEMA)
+    INTO NEW.after_state USING NEW.after_state;
   RETURN NEW;
 END;
 $$;
@@ -149,8 +151,10 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
-  NEW.before_state:=key_os_property_history_state_allowlist(NEW.before_state);
-  NEW.after_state:=key_os_property_history_state_allowlist(NEW.after_state);
+  EXECUTE format('SELECT %I.key_os_property_history_state_allowlist($1)',TG_TABLE_SCHEMA)
+    INTO NEW.before_state USING NEW.before_state;
+  EXECUTE format('SELECT %I.key_os_property_history_state_allowlist($1)',TG_TABLE_SCHEMA)
+    INTO NEW.after_state USING NEW.after_state;
   RETURN NEW;
 END;
 $$;
