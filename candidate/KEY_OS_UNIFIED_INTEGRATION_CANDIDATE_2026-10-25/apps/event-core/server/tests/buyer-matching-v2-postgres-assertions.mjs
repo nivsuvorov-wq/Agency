@@ -290,7 +290,7 @@ export async function assertBuyerMatchingV2Migration(client) {
     [actorId,leadId,expiredRequestId,expiredHash]
   );
   const expired=await client.query(
-    'SELECT outcome FROM public.key_buyer_command_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::text)',
+    'SELECT outcome FROM key_buyer_command_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::text)',
     [actorId,leadId,expiredRequestId,'buyer_requirement.save',expiredHash]
   );
   assert.equal(expired.rows[0].outcome,'expired','expired response snapshot must remain a non-replayable technical tombstone');
@@ -328,7 +328,7 @@ export async function assertBuyerMatchingSchema(client) {
     `SELECT table_name,column_name,data_type
      FROM information_schema.columns
      WHERE table_schema=current_schema()
-       AND table_name IN ('key_buyer_requirements','key_buyer_shortlist_items','key_properties')`
+       AND table_name IN ('key_buyer_requirements','key_buyer_shortlist_items','key_properties','key_buyer_command_idempotency')`
   );
   const actual = new Set(columns.rows.map(row => row.table_name + '.' + row.column_name));
   const required = [
@@ -347,7 +347,15 @@ export async function assertBuyerMatchingSchema(client) {
     'key_properties.source_kind',
     'key_properties.source_label',
     'key_properties.availability_checked_at',
-    'key_properties.price_checked_at'
+    'key_properties.price_checked_at',
+    'key_buyer_command_idempotency.actor_id',
+    'key_buyer_command_idempotency.lead_id',
+    'key_buyer_command_idempotency.request_id',
+    'key_buyer_command_idempotency.command_type',
+    'key_buyer_command_idempotency.payload_hash',
+    'key_buyer_command_idempotency.response_snapshot',
+    'key_buyer_command_idempotency.response_snapshot_expires_at',
+    'key_buyer_command_idempotency.tombstone_expires_at'
   ];
   for (const column of required) {
     assert.ok(actual.has(column), 'missing Buyer Matching schema column: ' + column);
@@ -361,6 +369,7 @@ export async function assertBuyerMatchingSchema(client) {
   assert.equal(types.get('key_properties.source_label'), 'text');
   assert.equal(types.get('key_properties.availability_checked_at'), 'timestamp with time zone');
   assert.equal(types.get('key_properties.price_checked_at'), 'timestamp with time zone');
+  assert.equal(types.get('key_buyer_command_idempotency.response_snapshot'), 'jsonb');
 
   const constraints = await client.query(
     `SELECT conname,contype,pg_get_constraintdef(oid) AS definition
@@ -376,7 +385,8 @@ export async function assertBuyerMatchingSchema(client) {
     'key_buyer_requirements_lead_id_key',
     'key_buyer_shortlist_items_requirement_id_property_id_key',
     'key_buyer_requirements_criterion_importance_object_chk',
-    'key_buyer_requirements_criterion_importance_values_chk'
+    'key_buyer_requirements_criterion_importance_values_chk',
+    'key_buyer_command_idempotency_pkey'
   ]) {
     assert.ok(byName.has(name), 'missing Buyer Matching constraint: ' + name);
   }
