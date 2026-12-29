@@ -3325,3 +3325,11 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Open blockers unchanged:** PR #430 and PR #432 guarded PostgreSQL acceptance; post-merge Node 22.23.4 guarded PostgreSQL job failure in `52558190911`; no manual Actions rerun authorized.
 - **Safety:** local disposable source extraction only; no shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
 
+
+
+### MVP-06 Local Admin first-slice UI/BFF clean focused subset — 2026-12-29
+
+- Re-ran the eight first-slice Local Admin UI/BFF contract files without the mixed-domain `crm-ui-request-sequence.test.mjs`: **53 passed, 0 failed, 0 skipped**.
+- Together with the Event Core focused checks above, this gives **203 passing focused tests** across the selected Event Core and Local Admin first-slice surfaces. The separate 44 Local Admin failures remain exact inherited baseline identities from the mixed-domain file; they are not counted as passing.
+- This remains local Node.js `v22.16.0` supplementary verification, not full CI, PostgreSQL, browser pilot, L3 or production acceptance. No source changes, CI reruns or external resources were used.
+
