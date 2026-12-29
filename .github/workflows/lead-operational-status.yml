@@ -75,12 +75,17 @@ jobs:
           tests/migration-runner.test.mjs
 
       - name: Provision dedicated bootstrap-only PostgreSQL login
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         env:
-          PGPASSWORD: keyos_test_only
-        run: >-
-          psql postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
-          -v ON_ERROR_STOP=1
-          -c "CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only'"
+          KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const client = new pg.Client({ connectionString: process.env.KEY_OS_TEST_DATABASE_URL });
+          await client.connect();
+          await client.query("CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only'");
+          await client.end();
+          NODE
 
       - name: Run guarded PostgreSQL 16 acceptance
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
