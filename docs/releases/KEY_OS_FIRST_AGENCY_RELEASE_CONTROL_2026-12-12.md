@@ -3477,3 +3477,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Event Core committed-source PostgreSQL 16 acceptance Node 22.23.4 (job `162640114655`) **FAIL** at the single step `Run guarded PostgreSQL 16 acceptance`. Permitted job-step metadata does not expose the failing assertion; no full log was opened and no rerun initiated. Keep PR #441 **OPEN / BLOCKED** pending an authorized, narrowly identified resolution or fresh exact-head acceptance evidence; do not merge on the runtime-role pass alone.
 - Structured failure report artifacts were compared with baseline run `52527629421` across all six suite/runtime pairs. Event Core: 79 failures each on Node 22.23.4/24/26; Local Admin: 48 failures each on Node 22.23.4/24/26; **0 new / 0 cleared identities in all six pairs**. Structured report validation passed. Broad unit/contract failures are unchanged from baseline and are not introduced by PR #441.
 - Workflow overall remains **FAIL** because of inherited source-tree unit/contract failures and the unexplained Node 22.23.4 guarded PostgreSQL acceptance failure. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+### PR #440 post-merge CI result — 2026-12-29
+
+- Post-merge main workflow `52564592427` completed with overall **failure** only because broad Event Core and Local Admin unit/contract jobs retain the inherited baseline. Structured failure report validation passed.
+- All PostgreSQL 16, runtime-role/least-privilege, opaque-session and Argon2id acceptance jobs passed across Node 22.23.4/24/26, including the Event Core committed-source acceptance matrix and Local Admin PostgreSQL matrix.
+- Structured failure identity comparison against baseline `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per Node 22.23.4/24/26; **0 new / 0 cleared identities** in every pair. PR #440 introduced no new broad-suite failure.
+- Aggregate CI remains not green. No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
+
+
