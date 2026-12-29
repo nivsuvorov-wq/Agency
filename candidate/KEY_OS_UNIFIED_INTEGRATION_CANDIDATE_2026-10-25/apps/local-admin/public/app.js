@@ -163,7 +163,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0 }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -211,9 +211,42 @@ async function crmRequest(path, options = {}) {
       forbidden: 'У вашей учётной записи нет доступа к этому действию.',
       mutation_request_rejected: 'Проверка безопасности не пройдена. Войдите повторно.',
       crm_temporarily_unavailable: 'CRM временно недоступна.' };
-    throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
+    const error = new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status))); error.status = response.status; error.code = body.error || ''; throw error;
   }
   return body;
+}
+async function buyerCommandRequestId(key, payload) {
+  const serialized = JSON.stringify(payload);
+  let fingerprint = serialized;
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized));
+    fingerprint = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+  } catch {}
+  const actor = crmState.user?.id || 'anonymous';
+  const storageKey = 'keyos:buyer-command:' + actor + ':' + key;
+  const memory = crmState.buyerMatching.pendingRequests[key];
+  if (memory?.fingerprint === fingerprint) return memory.requestId;
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+    if (stored?.fingerprint === fingerprint && typeof stored.requestId === 'string') {
+      crmState.buyerMatching.pendingRequests[key] = stored;
+      return stored.requestId;
+    }
+  } catch {}
+  const pending = { fingerprint, requestId: crypto.randomUUID() };
+  crmState.buyerMatching.pendingRequests[key] = pending;
+  try { sessionStorage.setItem(storageKey, JSON.stringify(pending)); } catch {}
+  return pending.requestId;
+}
+function finishBuyerCommand(key, requestId) {
+  const actor = crmState.user?.id || 'anonymous';
+  const storageKey = 'keyos:buyer-command:' + actor + ':' + key;
+  const pending = crmState.buyerMatching.pendingRequests[key];
+  if (pending?.requestId === requestId) delete crmState.buyerMatching.pendingRequests[key];
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+    if (stored?.requestId === requestId) sessionStorage.removeItem(storageKey);
+  } catch {}
 }
 let crmLeadListLoadSequence = 0;
 async function loadCrmLeads({ append = false, render = true } = {}) {
@@ -962,14 +995,18 @@ document.addEventListener('submit', async event => {
       propertyTypeExplicit:data.get('propertyTypeExplicit')==='on', paymentMethods:String(data.get('paymentMethods')||'').split(',').map(x=>x.trim()).filter(Boolean),
       criterionImportance:Object.fromEntries(['city','districts','budget','rooms','area','propertyType','paymentMethods','mortgagePreferred','desiredMoveIn'].map(key=>[key,data.get('importance_'+key)])),
       mortgagePreferred:mortgage===''?null:mortgage==='true', desiredMoveIn:data.get('desiredMoveIn')||null,
-      notes:data.get('notes')||'', requestId:crypto.randomUUID()
+      notes:data.get('notes')||''
     };
+    const requestKey='save:'+requirementForm.dataset.leadId;
+    const requestId=await buyerCommandRequestId(requestKey,body);
+    body.requestId=requestId;
     const button=requirementForm.querySelector('button[type="submit"]'); button.disabled=true;
     try {
       await crmRequest('/api/crm/leads/'+encodeURIComponent(requirementForm.dataset.leadId)+'/buyer-requirement',{method:'POST',body});
+      finishBuyerCommand(requestKey,requestId);
       toast('Требования сохранены. Подбор пересчитан.');
       await loadBuyerMatching(requirementForm.dataset.leadId);
-    } catch(error) { crmState.buyerMatching.error=error.message; renderCrmWorkspace(); }
+    } catch(error) { if(error.status===409)finishBuyerCommand(requestKey,requestId); crmState.buyerMatching.error=error.message; renderCrmWorkspace(); }
     finally { if(button.isConnected)button.disabled=false; }
     return;
   }
@@ -1092,11 +1129,14 @@ document.addEventListener('click', async event => {
   if(addBuyerProperty){
     const button=addBuyerProperty,propertyId=button.dataset.bmAdd,leadId=crmState.selectedLeadId;
     button.disabled=true;
+    const requestKey='add:'+leadId+':'+propertyId, payload={propertyId};
+    const requestId=await buyerCommandRequestId(requestKey,payload);
     try{
-      await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist',{method:'POST',body:{propertyId,requestId:crypto.randomUUID()}});
+      await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist',{method:'POST',body:{...payload,requestId}});
+      finishBuyerCommand(requestKey,requestId);
       toast('Объект добавлен в shortlist.');
       await loadBuyerMatching(leadId);
-    }catch(error){crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
+    }catch(error){if(error.status===409)finishBuyerCommand(requestKey,requestId);crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
     return;
   }
   const taskAction = event.target.closest('[data-crm-task-status]');
@@ -1143,11 +1183,14 @@ document.addEventListener('change', async event => {
   if(shortlistStatus){
     const select=shortlistStatus,leadId=crmState.selectedLeadId;
     select.disabled=true;
+    const itemId=select.dataset.bmShortlistStatus,requestKey='update:'+leadId+':'+itemId,payload={status:select.value};
+    const requestId=await buyerCommandRequestId(requestKey,payload);
     try{
-      await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist/'+encodeURIComponent(select.dataset.bmShortlistStatus),{method:'PATCH',body:{status:select.value,requestId:crypto.randomUUID()}});
+      await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist/'+encodeURIComponent(itemId),{method:'PATCH',body:{...payload,requestId}});
+      finishBuyerCommand(requestKey,requestId);
       toast('Статус объекта в shortlist обновлён.');
       await loadBuyerMatching(leadId);
-    }catch(error){crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
+    }catch(error){if(error.status===409)finishBuyerCommand(requestKey,requestId);crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
     return;
   }
   const select = event.target.closest('[data-crm-assign]');
