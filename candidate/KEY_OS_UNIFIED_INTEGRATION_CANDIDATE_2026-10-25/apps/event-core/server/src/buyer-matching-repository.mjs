@@ -76,6 +76,17 @@ function normalizeShortlist(input){
  if('note'in input)out.note=boundedText(input.note,'note',1000);
  return out;
 }
+function projectRequirement(row){
+ if(!row)return null;
+ return {
+  property_type:row.property_type,city:row.city,districts:row.districts,
+  budget_min:row.budget_min,budget_max:row.budget_max,rooms_min:row.rooms_min,rooms_max:row.rooms_max,
+  area_min_sqm:row.area_min_sqm,area_max_sqm:row.area_max_sqm,
+  payment_methods:row.payment_methods,mortgage_preferred:row.mortgage_preferred,
+  desired_move_in:row.desired_move_in,notes:row.notes,status:row.status,
+  property_type_explicit:row.property_type_explicit,criterion_importance:row.criterion_importance
+ };
+}
 export function createBuyerMatchingRepository(pool){
  if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('transaction_capable_pool_required');
  async function lockLead(client,principal,leadId){
@@ -93,20 +104,26 @@ export function createBuyerMatchingRepository(pool){
   return result.rowCount>0;
  }
  async function read(client,leadId){
-  const req=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid',[leadId]);
+  const req=await client.query(
+   `SELECT id,property_type,city,districts,budget_min,budget_max,rooms_min,rooms_max,
+           area_min_sqm,area_max_sqm,payment_methods,mortgage_preferred,desired_move_in,
+           notes,status,property_type_explicit,criterion_importance
+    FROM key_buyer_requirements WHERE lead_id=$1::uuid`,[leadId]);
   if(!req.rowCount)return null;
   const items=await client.query(
-   `SELECT si.id,si.property_id,si.status,si.position,si.note,si.created_at,si.updated_at,
-           p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.external_availability AS property_status,p.source_kind AS availability_source_kind,p.source_label AS availability_source_label,p.availability_checked_at,
-           pr.id AS project_id,pr.name AS project_name,pr.city,pr.address,
-           d.id AS developer_id,d.name AS developer_name
+   `SELECT si.id,si.status,
+           p.unit_number,p.price,p.currency,
+           p.external_availability AS property_status,
+           p.source_kind AS availability_source_kind,
+           p.source_label AS availability_source_label,p.availability_checked_at,
+           pr.name AS project_name,pr.city,d.name AS developer_name
     FROM key_buyer_shortlist_items si
     JOIN key_properties p ON p.id=si.property_id
     JOIN key_projects pr ON pr.id=p.project_id
     JOIN key_developers d ON d.id=pr.developer_id
     WHERE si.requirement_id=$1::uuid
     ORDER BY si.position,si.created_at,si.id`,[req.rows[0].id]);
-  return {requirement:req.rows[0],items:items.rows};
+  return {requirement:projectRequirement(req.rows[0]),items:items.rows};
  }
  return Object.freeze({
   async get(principal,leadId){
@@ -196,11 +213,15 @@ export function createBuyerMatchingRepository(pool){
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
-    const requirement=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',[leadId]);
-    if(!requirement.rowCount||requirement.rows[0].status!=='active'){await client.query('COMMIT');return {requirement:requirement.rows[0]||null,items:[]};}
+    const requirement=await client.query(
+     `SELECT property_type,city,districts,budget_min,budget_max,rooms_min,rooms_max,
+             area_min_sqm,area_max_sqm,payment_methods,mortgage_preferred,desired_move_in,
+             notes,status,property_type_explicit,criterion_importance
+      FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE`,[leadId]);
+    if(!requirement.rowCount||requirement.rows[0].status!=='active'){await client.query('COMMIT');return {requirement:projectRequirement(requirement.rows[0]),items:[]};}
     const r=requirement.rows[0];
     const hasCriteria=Boolean((typeof r.city==='string'&&r.city.trim().length>0)||r.districts?.length||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null||r.property_type_explicit||r.payment_methods?.length||r.mortgage_preferred!=null||r.desired_move_in);
-    if(!hasCriteria){await client.query('COMMIT');return {requirement:r,items:[]};}
+    if(!hasCriteria){await client.query('COMMIT');return {requirement:projectRequirement(r),items:[]};}
     const result=await client.query(
      `WITH candidates AS (
        SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.external_availability AS property_status,p.source_kind AS availability_source_kind,p.source_label AS availability_source_label,p.availability_checked_at,p.updated_at,
@@ -331,12 +352,14 @@ export function createBuyerMatchingRepository(pool){
      [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,
       r.criterion_importance||{},r.property_type_explicit===true,r.property_type,r.payment_methods||[],r.mortgage_preferred,r.desired_move_in,limit]);
     const items=result.rows.map(item=>({
-     ...item,
-     matchingV2:evaluateBuyerPropertyMatchV2(r,item),
-     matchingV2SqlMetrics:item.matching_v2_sql_metrics
+     id:item.id,unit_number:item.unit_number,project_name:item.project_name,
+     developer_name:item.developer_name,city:item.city,price:item.price,currency:item.currency,
+     property_status:item.property_status,availability_source_kind:item.availability_source_kind,
+     availability_source_label:item.availability_source_label,availability_checked_at:item.availability_checked_at,
+     matchingV2:evaluateBuyerPropertyMatchV2(r,item)
     }));
     // SQL owns canonical ordering; do not re-sort the limited candidate page in JavaScript.
-    await client.query('COMMIT');return {requirement:r,items};
+    await client.query('COMMIT');return {requirement:projectRequirement(r),items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async updateItem(principal,leadId,itemId,input){
