@@ -181,7 +181,7 @@ export function createLeadScopeRepository(pool) {
            ), 0)::int AS "openTasksForInactiveOwners",
            COALESCE((
              SELECT jsonb_agg(jsonb_build_object(
-               'displayName', display_name,
+               'id', id, 'displayName', display_name,
                'total', total, 'active', active, 'qualified', qualified, 'closed', closed,
                'openTasks', open_tasks, 'overdueTasks', overdue_tasks, 'dueTodayTasks', due_today_tasks
              ) ORDER BY lower(display_name), id)
