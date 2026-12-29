@@ -3688,10 +3688,14 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - No separate post-merge push workflow was expected for this documentation-only RC update; exact-PR-head evidence above is the validation record. No manual Actions rerun was initiated. No workflow gating, test skipping, paid infrastructure, shared/live DB, deployment or provider-backed probe was introduced.
 
 
-### Engineering efficiency — Phase 3: automated baseline failure comparison — IN REVIEW — 2026-12-29
+### Engineering efficiency — Phase 3: automated baseline failure comparison — MERGED — 2026-12-29
 
 - Adds automatic comparison of the six exact-run Event Core / Local Admin JSONL failure reports against pinned baseline run `52527629421` inside the existing structured-report validation job.
 - Comparator identity matching is adjusted to allow the candidate run to be a `pull_request` event on `refs/pull/*/merge` while the pinned baseline is a `push` on `main`; workflow, job, suite and runtime identity must still match exactly. Cross-runtime consistency remains checked within each run family.
 - New failure identities fail the comparison step; unchanged failures and cleared failures are reported without treating an unchanged baseline as clean CI. Missing, malformed, incomplete, duplicate or mismatched reports remain fail-closed.
 - The comparison summary is uploaded alongside the report-set validation summary. Baseline artifacts are fetched read-only using the workflow's existing `actions: read` permission. No workflow rerun, test skipping, or release-gate weakening is introduced.
-- PR #456 validation pending. The baseline run is pinned explicitly; changing it requires a deliberate RC update and a verified replacement baseline artifact set.
+- PR #456 (`https://github.com/nivsuvorov-wq/Agency/pull/456`) merged as `d9e89253a585a3e36d5c0e3433bf0bfd1001c390` at exact head `28719522d70b9ca44b2ae4b66307791ecd27f79c`.
+- Exact-head workflow `52596929482` completed all 18 jobs. The focused CI tooling contract suite passed (14 tests); structured report validation and pinned-baseline comparison passed. All PostgreSQL 16 acceptance, runtime-role/least-privilege, opaque-session and Argon2id jobs passed.
+- Automated comparison against baseline run `52527629421`: all six suite/runtime pairs had 0 new and 0 cleared identities; Event Core retained 79 and Local Admin 48 persistent failures per runtime. The broad unit/contract jobs still fail on the known baseline, so the workflow is not clean green. The comparator step succeeds only when no new identities are present; cleared identities remain visible in the report.
+- A short-lived `ci-tool-test-output` artifact (7 days) captures only the focused tooling test output to avoid opening full workflow logs when these contracts fail.
+- Baseline run ID is pinned explicitly; changing it requires a deliberate RC update and a verified replacement baseline artifact set. No manual Actions rerun, test skipping, paid infrastructure, shared/live DB, deployment or provider-backed probe was used.
