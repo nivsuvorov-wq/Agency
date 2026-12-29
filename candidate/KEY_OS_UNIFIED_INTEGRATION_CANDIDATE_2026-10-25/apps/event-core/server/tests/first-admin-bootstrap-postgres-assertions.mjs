@@ -130,4 +130,5 @@ export async function assertFirstAdminBootstrap(client, bootstrapPool, runtimePo
     throw error;
   } finally { runtimeClient.release(); }
   console.log('PASS: trusted bootstrap login creates system.bootstrap; runtime marker forgery remains employee-attributed and rolls back');
+  return result.userId;
 }

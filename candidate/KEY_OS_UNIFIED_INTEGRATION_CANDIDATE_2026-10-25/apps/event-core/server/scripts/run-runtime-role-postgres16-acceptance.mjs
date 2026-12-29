@@ -353,7 +353,12 @@ async function main() {
     console.log('RUN: runtime cannot assume bootstrap-only role');
     await expectDenied(runtime, 'runtime cannot assume bootstrap-only role', 'SET ROLE keyos_bootstrap_owner');
     console.log('RUN: trusted first-admin bootstrap and forged runtime provenance rejection');
-    await assertFirstAdminBootstrap(guard, bootstrapPool, runtimePool);
+    const bootstrapFixtureUserId = await assertFirstAdminBootstrap(guard, bootstrapPool, runtimePool);
+    // Remove only the synthetic bootstrap principal so later credential/offboarding
+    // acceptance starts from its original one-admin fixture. Audit rows remain for review.
+    await guard.query('DELETE FROM key_user_credentials WHERE user_id=$1', [bootstrapFixtureUserId]);
+    const removedBootstrapUser = await guard.query('DELETE FROM key_users WHERE id=$1', [bootstrapFixtureUserId]);
+    if (removedBootstrapUser.rowCount !== 1) throw new Error('synthetic bootstrap fixture cleanup failed');
     await expectDenied(runtime, 'runtime cannot directly forge system bootstrap audit actor',
       `INSERT INTO public.key_audit_events
          (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id)

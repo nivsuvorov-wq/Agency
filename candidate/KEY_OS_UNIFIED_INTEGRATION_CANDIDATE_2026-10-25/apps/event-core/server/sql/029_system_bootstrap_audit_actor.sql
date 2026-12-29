@@ -99,14 +99,19 @@ $bootstrap_audit$;
 COMMENT ON COLUMN key_audit_events.actor_type IS
   'employee identifies an authenticated employee actor; system.bootstrap identifies only the one-time owner-operated first-admin bootstrap and is never a login principal.';
 
-COMMENT ON FUNCTION public.key_user_credentials_audit() IS
+COMMENT ON FUNCTION key_user_credentials_audit() IS
   'SECURITY DEFINER trigger: the runtime role cannot write actor_type directly; only credential lifecycle triggers classify the system.bootstrap actor.';
 
-REVOKE ALL ON FUNCTION public.key_user_credentials_audit() FROM PUBLIC;
+REVOKE ALL ON FUNCTION key_user_credentials_audit() FROM PUBLIC;
 
 -- Provision this dedicated login out-of-band before applying migrations.
-GRANT USAGE ON SCHEMA public TO keyos_bootstrap_owner;
-GRANT SELECT, INSERT ON TABLE public.key_users TO keyos_bootstrap_owner;
-GRANT SELECT, INSERT, UPDATE ON TABLE public.key_user_credentials TO keyos_bootstrap_owner;
+-- Use the active migration schema so disposable schema-isolated acceptance works too.
+DO $bootstrap_grants$
+BEGIN
+  EXECUTE format('GRANT USAGE ON SCHEMA %I TO keyos_bootstrap_owner', current_schema());
+  EXECUTE format('GRANT SELECT, INSERT ON TABLE %I.key_users TO keyos_bootstrap_owner', current_schema());
+  EXECUTE format('GRANT SELECT, INSERT, UPDATE ON TABLE %I.key_user_credentials TO keyos_bootstrap_owner', current_schema());
+END;
+$bootstrap_grants$;
 
 COMMIT;
