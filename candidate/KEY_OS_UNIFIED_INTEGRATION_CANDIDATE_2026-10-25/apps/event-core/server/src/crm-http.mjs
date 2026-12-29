@@ -3,7 +3,7 @@ import { createPrincipalResolver } from './authz.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const json = (status, body, headers = {}) => ({ status, body, headers: { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8', ...headers } });
 const fail = (status, error) => json(status, { error });
-const validCommandRequestId = value => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 200 && !/[\\u0000-\\u001f\\u007f]/.test(value);
+const validCommandRequestId = value => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 200 && !/[\u0000-\u001f\u007f]/.test(value);
 
 const BUYER_REQUIREMENT_RESPONSE_FIELDS = Object.freeze([
   'property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max',
