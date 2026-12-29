@@ -52,36 +52,54 @@ test('Local Admin BFF forwards only allowlisted developer catalogue GET and POST
   });
 
   const upstreamPort = await listen(upstream);
-  const localPort = await freePort();
   const serverPath = fileURLToPath(new URL('../src/server.mjs', import.meta.url));
-  const child = spawn(process.execPath, [serverPath], {
-    env: {
-      ...process.env,
-      HOST: '127.0.0.1',
-      PORT: String(localPort),
-      KEY_EVENT_CORE_URL: 'http://127.0.0.1:' + upstreamPort,
-      KEY_EVENT_CORE_ORIGIN: 'https://crm.local'
-    },
-    stdio: 'ignore'
-  });
+  let child = null;
+  let base = null;
+  let ready = false;
+  let startupError = '';
   t.after(async () => {
-    child.kill('SIGTERM');
+    child?.kill('SIGTERM');
     upstream.closeAllConnections?.();
     await new Promise(resolve => upstream.close(resolve));
   });
 
-  const base = 'http://127.0.0.1:' + localPort;
-  let ready = false;
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    if (child.exitCode !== null) throw new Error('Local Admin child exited before readiness');
-    try {
-      const response = await fetch(base + '/api/runtime');
-      if (response.ok && (await response.json()).authProxyEnabled === true) {
-        ready = true;
-        break;
-      }
-    } catch {}
-    await delay(50);
+  // freePort releases its reservation before the child binds. Retry only the
+  // resulting address-in-use race; preserve all other startup failures.
+  for (let startupAttempt = 0; startupAttempt < 3 && !ready; startupAttempt += 1) {
+    const localPort = await freePort();
+    base = 'http://127.0.0.1:' + localPort;
+    startupError = '';
+    child = spawn(process.execPath, [serverPath], {
+      env: {
+        ...process.env,
+        HOST: '127.0.0.1',
+        PORT: String(localPort),
+        KEY_EVENT_CORE_URL: 'http://127.0.0.1:' + upstreamPort,
+        KEY_EVENT_CORE_ORIGIN: 'https://crm.local'
+      },
+      stdio: ['ignore', 'ignore', 'pipe']
+    });
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', chunk => { startupError += chunk; });
+
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      if (child.exitCode !== null) break;
+      try {
+        const response = await fetch(base + '/api/runtime');
+        if (response.ok && (await response.json()).authProxyEnabled === true) {
+          ready = true;
+          break;
+        }
+      } catch {}
+      await delay(50);
+    }
+    if (!ready && child.exitCode !== null && /EADDRINUSE/.test(startupError) && startupAttempt < 2) {
+      child = null;
+      continue;
+    }
+    if (!ready) {
+      throw new Error('Local Admin child exited before readiness' + (startupError ? ': ' + startupError.trim() : ''));
+    }
   }
   assert.equal(ready, true, 'Local Admin BFF must start in Event Core auth mode');
 
