@@ -105,17 +105,17 @@ async function main() {
       max: 1
     });
     const identity = await pool.query(`
-      SELECT current_database() AS database_name,
-             current_user AS role_name,
-             session_user AS session_role_name,
-             r.rolsuper AS is_superuser,
-             r.rolcreatedb AS can_create_database,
-             r.rolcreaterole AS can_create_roles,
-             r.rolcanlogin AS can_login,
-             r.rolbypassrls AS can_bypass_rls,
-             r.rolreplication AS can_replicate,
-             r.rolinherit AS inherits_roles,
-             EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member=r.oid OR m.roleid=r.oid) AS has_role_membership
+      SELECT current_database() AS "databaseName",
+             current_user AS "roleName",
+             session_user AS "sessionRoleName",
+             r.rolsuper AS "isSuperuser",
+             r.rolcreatedb AS "canCreateDatabase",
+             r.rolcreaterole AS "canCreateRoles",
+             r.rolcanlogin AS "canLogin",
+             r.rolbypassrls AS "canBypassRls",
+             r.rolreplication AS "canReplicate",
+             r.rolinherit AS "inheritsRoles",
+             EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member=r.oid OR m.roleid=r.oid) AS "hasRoleMembership"
       FROM pg_roles AS r
       WHERE r.rolname = current_user
     `);
