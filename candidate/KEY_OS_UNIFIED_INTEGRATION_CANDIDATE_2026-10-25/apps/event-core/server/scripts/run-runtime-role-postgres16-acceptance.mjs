@@ -132,8 +132,8 @@ async function grantRuntime(client) {
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_begin(uuid,text,text,text) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_prune() TO ' + ident(runtimeRole));
-  await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_begin(uuid,text,text,text) TO ' + ident(runtimeRole));
-  await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_complete(uuid,text,text,text,jsonb) TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_begin(uuid,uuid,text,text,text) TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb) TO ' + ident(runtimeRole));
   await client.query('GRANT USAGE ON SEQUENCE public.key_audit_events_id_seq TO ' + ident(runtimeRole));
 }
 
@@ -220,8 +220,8 @@ async function assertAcl(client) {
     'has_function_privilege(current_user,\'public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)\',\'EXECUTE\') audit_replay_function_execute,' +
     'has_function_privilege(current_user,\'public.key_crm_lead_activity_events(uuid,uuid,integer)\',\'EXECUTE\') audit_activity_function_execute,' +
     'has_function_privilege(current_user,\'public.key_buyer_command_prune()\',\'EXECUTE\') buyer_command_prune_execute,' +
-    'has_function_privilege(current_user,\'public.key_buyer_command_begin(uuid,text,text,text)\',\'EXECUTE\') buyer_command_begin_execute,' +
-    'has_function_privilege(current_user,\'public.key_buyer_command_complete(uuid,text,text,text,jsonb)\',\'EXECUTE\') buyer_command_complete_execute,' +
+    'has_function_privilege(current_user,\'public.key_buyer_command_begin(uuid,uuid,text,text,text)\',\'EXECUTE\') buyer_command_begin_execute,' +
+    'has_function_privilege(current_user,\'public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)\',\'EXECUTE\') buyer_command_complete_execute,' +
     'EXISTS(SELECT 1 FROM information_schema.columns c WHERE c.table_schema=\'public\' AND c.table_name=\'key_buyer_command_idempotency\' AND ' +
     '(has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'SELECT\') OR ' +
     'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'INSERT\') OR ' +
@@ -250,8 +250,8 @@ async function assertAcl(client) {
     'key_catalog_command_begin(uuid,text,text,text)',
     'key_catalog_command_complete(uuid,text,uuid,jsonb)',
     'key_buyer_command_prune()',
-    'key_buyer_command_begin(uuid,text,text,text)',
-    'key_buyer_command_complete(uuid,text,text,text,jsonb)',
+    'key_buyer_command_begin(uuid,uuid,text,text,text)',
+    'key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)',
     'key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)',
     'key_crm_lead_activity_events(uuid,uuid,integer)'
   ]);
