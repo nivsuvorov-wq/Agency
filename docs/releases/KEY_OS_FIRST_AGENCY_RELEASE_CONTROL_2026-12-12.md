@@ -3242,3 +3242,14 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Status:** PR #432 OPEN; exact-head CI/guarded PostgreSQL acceptance pending. Do not merge until required focused acceptance passes. No local or CI test result is claimed yet.
 - **Safety:** source/test/documentation only; no schema, migration, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
 - **Product status:** `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` unchanged.
+
+
+#### PR #432 acceptance update — 2026-12-29
+
+- Exact PR head `7ecbd4434c5b7e748dd3843899f948fa5dff833a`: lead record workspace/scoped read-route contracts and URL/BFF/UI contracts passed; first CRM cycle integration compatibility audit passed.
+- Focused Event Core/PostgreSQL 16/Local Admin acceptance run `52550519185` failed at `Run guarded PostgreSQL 16 acceptance`. The available job-step summary does not identify the failing assertion; no full job log was opened and no rerun was initiated.
+- Source-tree run `52550519088`: runtime-role/least-privilege, full runtime-role PostgreSQL acceptance, opaque-session tests, Argon2id and structured failure-report validation passed. Guarded Event Core PostgreSQL acceptance failed on Node 22.23.4, 24 and 26; Local Admin PostgreSQL acceptance failed during container initialization on Node 24 (Node 22.23.4 and 26 passed).
+- Structured unit/contract failure identity comparison with baseline run `52527629421`: Event Core 79 failures per Node 22.23.4/24/26, with **0 new / 0 cleared identities** in every runtime pair. These are inherited baseline failures, not evidence that the new repository regression failed.
+- Bounded follow-up review of manager workload, assignable-agent directory, assignment preview/command, catalog collection/item routes, contact reads and contact-identity review routes found no additional confirmed HTTP authorization/query/scope defect. Assignment preview re-resolves the trusted principal and enforces active-manager plus action policy under transaction locks.
+- **Disposition:** PR #432 remains OPEN / BLOCKED pending a passing focused guarded PostgreSQL 16 acceptance or a narrowly identified and resolved failure. Do not merge based on the passing route-contract jobs alone. No CI rerun was initiated.
+- No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
