@@ -3642,6 +3642,16 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - `crm-http.mjs` at `a4694f5588824a75953510fddc520ea326467f9a` preserves manager timeline authorization and the separate agent/manager read boundaries. No new active first-slice privacy exposure was found.
 - Disposition: **NO NEW ACTIVE DEFECT / NO CHANGE**. Do not repeat this bounded check unless the route, projection, caller or policy changes. Continue MVP-06 L3 checks on remaining unreviewed mounted first-slice read surfaces.
 
+### MVP-06 L3 privacy check — task, assignment and catalogue read projections — 2026-12-29
+
+- Bounded current-main review of remaining first-slice reads after the relation/timeline/contact pass. No authorization scope was widened.
+- `task-scope-repository.mjs` (`dd8b55b4a4a2198e26da88e856748d359633935f`) returns explicit UI projections only: task list `id/task_type/due_at/priority/status/created_at`; task detail `id/task_type/due_at/priority/status`. Both require an active agent and a linked lead; visibility is assignee OR current responsible agent. The repository tests (`112cbfdefc36a43e8315d358561e9648707afcbe`) explicitly reject title, description, contact/lead/interaction IDs, assignee/creator IDs and unrelated timestamps in read projections. The Local Admin task caller consumes only ID, fixed type, status, priority and due date; BFF paths are exact UUID routes with query allowlists. Task detail has no current UI caller. No new defect.
+- `lead-assignment-repository.mjs` (`f0366c8014f1b0ebba0d4c7609c2ddd338fe3449`) preview revalidates and locks the active manager and lead, checks the explicit assign/reassign action, and returns only lead ID/current assignee/lead version plus open-task ID/assignee/due/priority/version. It does not return task title/description or contact data. The manager UI consumes these fields for explicit per-task handoff. No new defect.
+- `employee-directory-repository.mjs` (`303e55ab8b61b20105f445311fbae78fc2a9d358`) requires an active server-session manager, selects active agents only, and returns the three assignment-directory fields ID/display name/email. The UI uses ID for assignment mapping and email only as a fallback label when display name is blank. PR #458 adds an HTTP allowlist for exactly these three fields; unexpected phone, password-hash or session-hash values cannot cross the response boundary. This does not broaden the directory's existing manager-only `lead.assign` scope.
+- Catalogue reads use explicit per-kind `readSelect` projections, not `SELECT *`, and omit internal actor IDs. Developer phone/email and property source/description fields are rendered by the existing catalogue UI under `catalog.read`; preserve them only within that existing catalogue scope. Global-search matching on developer phone/email remains prohibited. No catalogue scope or data field was expanded in this pass.
+- PR #458 (`https://github.com/nivsuvorov-wq/Agency/pull/458`) merged as `fbd737f62371f8a07ef6436b754ed2070901f97a` at exact head `ef1b25b87483d844aef322a996932e561350da2b`. Focused Event Core/PostgreSQL 16/Local Admin acceptance `52599994698` and scoped read-route/lead-record contracts `52599994505` passed. Source-tree run `52599994546` completed all 18 jobs; PostgreSQL 16 and security checks plus structured report validation/baseline comparison passed. Broad unit/contract jobs remain on the known baseline: Event Core 79 and Local Admin 48 per runtime, 0 new / 0 cleared identities across six pairs. This is not clean-green CI.
+- Disposition: **NO NEW ACTIVE TASK-READ OR ASSIGNMENT-READ DEFECT / RESPONSE ALLOWLIST MERGED**. Employee email remains confined to the existing manager assignable-agent directory because the UI uses it as a fallback; no additional employee fields are exposed. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
 
 ### PR #452 — Buyer Matching shortlist mutation response minimization — MERGED — 2026-12-29
 
@@ -3653,17 +3663,11 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Buyer Matching command idempotency remains OPEN / NOT ACCEPTED pending owner decision on replay scope and retention semantics. No new command receipt table, migration or retention rule was introduced.
 - Disposition: **MERGED**. No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
 
-### PR #453 — Minimize manager workload employee projection — OPEN / BLOCKED — 2026-12-29
+### PR #453 — Minimize manager workload employee projection — CLOSED / SUPERSEDED — 2026-12-29
 
-- PR: https://github.com/nivsuvorov-wq/Agency/pull/453
-- Exact current head: `68e0f56c0317f3e90dd4888fe22e7f9890be14c9`; base SHA: `e341d107a3fd502676205250592c42efc4f14f0d`. The branch predates PR #452 and must be updated to current main before any merge.
-- Finding: manager workload UI renders only agent display name and aggregate lead/task counts. The manager-only `GET /api/crm/workload` response previously included each employee's email and ID even though the UI does not consume either field. The separate assignable-agent directory remains unchanged because it serves assignment selection.
-- Change: remove employee email from the workload SQL CTE/grouping/JSON aggregate; retain agent ID inside the repository result for PostgreSQL acceptance and internal matching; apply an explicit HTTP response allowlist that omits both ID and email and returns only display name plus aggregate counts. No role, permission, assignment, task-scope, schema, migration or workflow behavior changes.
-- Regression coverage: repository tests assert workload SQL does not select email and retains the internal ID key; HTTP tests provide repository ID/email fields and assert neither crosses the API boundary.
-- Exact-head focused Event Core unit/contract tests passed in run `52592018959`; guarded PostgreSQL 16 acceptance failed and Local Admin checks were skipped. Exact-head lead-record URL/BFF/UI and scoped Event Core read-route contracts passed in run `52592018963`.
-- Exact-head source-tree run `52592018907`: Event Core committed-source PostgreSQL 16 Node 24/26 passed; Node 22.23.4 guarded PostgreSQL acceptance failed. Local Admin committed-source PostgreSQL 16 Node 22.23.4/24/26 passed; Event Core full runtime-role/least-privilege, opaque-session and Argon2id checks passed; structured failure-report validation passed. Broad unit/contract reports versus baseline `52527629421`: Event Core 79 and Local Admin 48 failures per runtime, 0 new / 0 cleared identities across all six pairs.
-- The permitted workflow metadata does not identify the failing PostgreSQL assertion. No full logs were opened; no manual Actions rerun was initiated. Do not treat Node 24/26 passes as proof that the Node 22.23.4 acceptance failure is harmless.
-- Disposition: **OPEN / BLOCKED**. No shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+- PR #453 was closed unmerged after its branch diverged from current main. It is superseded by PR #457, merged as `f6ea9ad9b3d2e5eb195c4f8b3b4b2877e2f12b82`.
+- The original PR response allowlist removed both employee email and internal agent ID. The ten-agent acceptance uses internal agent ID to map aggregate rows to independently queried database counts. The current-main replacement retained ID while removing email; Node 22.23.4 PostgreSQL 16 acceptance then passed on exact-head and post-merge runs.
+- No manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
 
 
 ### Engineering efficiency workstream — OWNER APPROVED / ACTIVE — 2026-12-29
