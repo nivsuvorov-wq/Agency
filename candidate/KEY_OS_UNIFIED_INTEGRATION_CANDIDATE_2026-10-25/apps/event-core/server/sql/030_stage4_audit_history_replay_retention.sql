@@ -31,9 +31,9 @@ AS $$
     'changedFields', CASE WHEN pg_catalog.jsonb_typeof(p_state->'changedFields')='array'
       AND p_state->'changedFields' <@ '["source","channel","property","interest_type","interest","next_action"]'::jsonb
       THEN p_state->'changedFields' END,
-    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' THEN p_state->'version' END,
-    'lifecycleVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'lifecycleVersion')='number' THEN p_state->'lifecycleVersion' END,
-    'assignmentVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'assignmentVersion')='number' THEN p_state->'assignmentVersion' END,
+    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' OR p_state->>'version' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'version')::numeric) END,
+    'lifecycleVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'lifecycleVersion')='number' OR p_state->>'lifecycleVersion' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'lifecycleVersion')::numeric) END,
+    'assignmentVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'assignmentVersion')='number' OR p_state->>'assignmentVersion' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'assignmentVersion')::numeric) END,
     'role', CASE WHEN p_state->>'role' IN ('agent','manager','admin') THEN p_state->'role' END,
     'active', CASE WHEN pg_catalog.jsonb_typeof(p_state->'active')='boolean' THEN p_state->'active' END,
     'mustChangePassword', CASE WHEN pg_catalog.jsonb_typeof(p_state->'mustChangePassword')='boolean' THEN p_state->'mustChangePassword' END,
@@ -44,7 +44,7 @@ AS $$
     'reasonCode', CASE WHEN p_state->>'reasonCode' ~ '^[a-z0-9_.:-]{1,80}$' THEN p_state->'reasonCode' END,
     'fromStatus', CASE WHEN p_state->>'fromStatus' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'fromStatus' END,
     'toStatus', CASE WHEN p_state->>'toStatus' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'toStatus' END,
-    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','null') THEN p_state->'price' END,
+    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','string') AND p_state->>'price' ~ '^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?, THEN pg_catalog.to_jsonb((p_state->>'price')::numeric) END,
     'currency', CASE WHEN p_state->>'currency' ~ '^[A-Z]{3}$' THEN p_state->'currency' END,
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'externalAvailability', CASE WHEN p_state->>'externalAvailability' IN ('available','unavailable','unknown') THEN p_state->'externalAvailability' END,
@@ -73,7 +73,7 @@ PARALLEL SAFE
 SET search_path = pg_catalog, pg_temp
 AS $$
   SELECT pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(
-    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','null') THEN p_state->'price' END,
+    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','string') AND p_state->>'price' ~ '^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?, THEN pg_catalog.to_jsonb((p_state->>'price')::numeric) END,
     'currency', CASE WHEN p_state->>'currency' ~ '^[A-Z]{3}$' THEN p_state->'currency' END,
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'source_kind', CASE WHEN p_state->>'source_kind' IN ('manual','nmarket_pro','developer','partner','other') THEN p_state->'source_kind' END,
@@ -83,7 +83,7 @@ AS $$
       AND length(p_state->>'availability_checked_at')<=40 THEN p_state->'availability_checked_at' END,
     'price_checked_at', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price_checked_at')='string'
       AND length(p_state->>'price_checked_at')<=40 THEN p_state->'price_checked_at' END,
-    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' THEN p_state->'version' END
+    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' OR p_state->>'version' ~ '^[0-9]{1,18} THEN pg_catalog.to_jsonb((p_state->>'version')::numeric) END
   ))
 $$;
 
@@ -356,9 +356,9 @@ REVOKE ALL ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb)
     'changedFields', CASE WHEN pg_catalog.jsonb_typeof(p_state->'changedFields')='array'
       AND p_state->'changedFields' <@ '["source","channel","property","interest_type","interest","next_action"]'::jsonb
       THEN p_state->'changedFields' END,
-    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' THEN p_state->'version' END,
-    'lifecycleVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'lifecycleVersion')='number' THEN p_state->'lifecycleVersion' END,
-    'assignmentVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'assignmentVersion')='number' THEN p_state->'assignmentVersion' END,
+    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' OR p_state->>'version' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'version')::numeric) END,
+    'lifecycleVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'lifecycleVersion')='number' OR p_state->>'lifecycleVersion' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'lifecycleVersion')::numeric) END,
+    'assignmentVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'assignmentVersion')='number' OR p_state->>'assignmentVersion' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'assignmentVersion')::numeric) END,
     'role', CASE WHEN p_state->>'role' IN ('agent','manager','admin') THEN p_state->'role' END,
     'active', CASE WHEN pg_catalog.jsonb_typeof(p_state->'active')='boolean' THEN p_state->'active' END,
     'mustChangePassword', CASE WHEN pg_catalog.jsonb_typeof(p_state->'mustChangePassword')='boolean' THEN p_state->'mustChangePassword' END,
@@ -369,7 +369,7 @@ REVOKE ALL ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb)
     'reasonCode', CASE WHEN p_state->>'reasonCode' ~ '^[a-z0-9_.:-]{1,80}$' THEN p_state->'reasonCode' END,
     'fromStatus', CASE WHEN p_state->>'fromStatus' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'fromStatus' END,
     'toStatus', CASE WHEN p_state->>'toStatus' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'toStatus' END,
-    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','null') THEN p_state->'price' END,
+    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','string') AND p_state->>'price' ~ '^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?, THEN pg_catalog.to_jsonb((p_state->>'price')::numeric) END,
     'currency', CASE WHEN p_state->>'currency' ~ '^[A-Z]{3}$' THEN p_state->'currency' END,
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'externalAvailability', CASE WHEN p_state->>'externalAvailability' IN ('available','unavailable','unknown') THEN p_state->'externalAvailability' END,
@@ -398,7 +398,7 @@ PARALLEL SAFE
 SET search_path = pg_catalog, pg_temp
 AS $$
   SELECT pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(
-    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','null') THEN p_state->'price' END,
+    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','string') AND p_state->>'price' ~ '^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?, THEN pg_catalog.to_jsonb((p_state->>'price')::numeric) END,
     'currency', CASE WHEN p_state->>'currency' ~ '^[A-Z]{3}$' THEN p_state->'currency' END,
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'source_kind', CASE WHEN p_state->>'source_kind' IN ('manual','nmarket_pro','developer','partner','other') THEN p_state->'source_kind' END,
@@ -408,7 +408,7 @@ AS $$
       AND length(p_state->>'availability_checked_at')<=40 THEN p_state->'availability_checked_at' END,
     'price_checked_at', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price_checked_at')='string'
       AND length(p_state->>'price_checked_at')<=40 THEN p_state->'price_checked_at' END,
-    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' THEN p_state->'version' END
+    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' OR p_state->>'version' ~ '^[0-9]{1,18} THEN pg_catalog.to_jsonb((p_state->>'version')::numeric) END
   ))
 $$;
 
@@ -676,14 +676,14 @@ $$;
 REVOKE ALL ON FUNCTION public.key_catalog_command_begin(uuid,text,text,character) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) FROM PUBLIC;
  THEN p_state->'agentId' END,
-    'periodMonth', CASE WHEN p_state->>'periodMonth' ~ '^\\d{4}-\\d{2}
+    'periodMonth', CASE WHEN p_state->>'periodMonth' ~ '^[0-9]{4}-[0-9]{2}$' THEN p_state->'periodMonth' END,
     'payloadHash', CASE WHEN p_state->>'payloadHash' ~ '^[0-9a-f]{64}$' THEN p_state->'payloadHash' END,
     'changedFields', CASE WHEN pg_catalog.jsonb_typeof(p_state->'changedFields')='array'
       AND p_state->'changedFields' <@ '["source","channel","property","interest_type","interest","next_action"]'::jsonb
       THEN p_state->'changedFields' END,
-    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' THEN p_state->'version' END,
-    'lifecycleVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'lifecycleVersion')='number' THEN p_state->'lifecycleVersion' END,
-    'assignmentVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'assignmentVersion')='number' THEN p_state->'assignmentVersion' END,
+    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' OR p_state->>'version' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'version')::numeric) END,
+    'lifecycleVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'lifecycleVersion')='number' OR p_state->>'lifecycleVersion' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'lifecycleVersion')::numeric) END,
+    'assignmentVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'assignmentVersion')='number' OR p_state->>'assignmentVersion' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'assignmentVersion')::numeric) END,
     'role', CASE WHEN p_state->>'role' IN ('agent','manager','admin') THEN p_state->'role' END,
     'active', CASE WHEN pg_catalog.jsonb_typeof(p_state->'active')='boolean' THEN p_state->'active' END,
     'mustChangePassword', CASE WHEN pg_catalog.jsonb_typeof(p_state->'mustChangePassword')='boolean' THEN p_state->'mustChangePassword' END,
@@ -694,7 +694,7 @@ REVOKE ALL ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb)
     'reasonCode', CASE WHEN p_state->>'reasonCode' ~ '^[a-z0-9_.:-]{1,80}$' THEN p_state->'reasonCode' END,
     'fromStatus', CASE WHEN p_state->>'fromStatus' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'fromStatus' END,
     'toStatus', CASE WHEN p_state->>'toStatus' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'toStatus' END,
-    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','null') THEN p_state->'price' END,
+    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','string') AND p_state->>'price' ~ '^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?, THEN pg_catalog.to_jsonb((p_state->>'price')::numeric) END,
     'currency', CASE WHEN p_state->>'currency' ~ '^[A-Z]{3}$' THEN p_state->'currency' END,
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'externalAvailability', CASE WHEN p_state->>'externalAvailability' IN ('available','unavailable','unknown') THEN p_state->'externalAvailability' END,
@@ -723,7 +723,7 @@ PARALLEL SAFE
 SET search_path = pg_catalog, pg_temp
 AS $$
   SELECT pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(
-    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','null') THEN p_state->'price' END,
+    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','string') AND p_state->>'price' ~ '^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?, THEN pg_catalog.to_jsonb((p_state->>'price')::numeric) END,
     'currency', CASE WHEN p_state->>'currency' ~ '^[A-Z]{3}$' THEN p_state->'currency' END,
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'source_kind', CASE WHEN p_state->>'source_kind' IN ('manual','nmarket_pro','developer','partner','other') THEN p_state->'source_kind' END,
@@ -733,7 +733,7 @@ AS $$
       AND length(p_state->>'availability_checked_at')<=40 THEN p_state->'availability_checked_at' END,
     'price_checked_at', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price_checked_at')='string'
       AND length(p_state->>'price_checked_at')<=40 THEN p_state->'price_checked_at' END,
-    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' THEN p_state->'version' END
+    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' OR p_state->>'version' ~ '^[0-9]{1,18} THEN pg_catalog.to_jsonb((p_state->>'version')::numeric) END
   ))
 $$;
 
@@ -1001,14 +1001,14 @@ $$;
 REVOKE ALL ON FUNCTION public.key_catalog_command_begin(uuid,text,text,character) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) FROM PUBLIC;
  THEN p_state->'periodMonth' END,
-    'metricCount', CASE WHEN pg_catalog.jsonb_typeof(p_state->'metricCount')='number' THEN p_state->'metricCount' END,
+    'metricCount', CASE WHEN pg_catalog.jsonb_typeof(p_state->'metricCount')='number' OR p_state->>'metricCount' ~ '^[0-9]{1,9}$' THEN pg_catalog.to_jsonb((p_state->>'metricCount')::numeric) END,
     'payloadHash', CASE WHEN p_state->>'payloadHash' ~ '^[0-9a-f]{64}$' THEN p_state->'payloadHash' END,
     'changedFields', CASE WHEN pg_catalog.jsonb_typeof(p_state->'changedFields')='array'
       AND p_state->'changedFields' <@ '["source","channel","property","interest_type","interest","next_action"]'::jsonb
       THEN p_state->'changedFields' END,
-    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' THEN p_state->'version' END,
-    'lifecycleVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'lifecycleVersion')='number' THEN p_state->'lifecycleVersion' END,
-    'assignmentVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'assignmentVersion')='number' THEN p_state->'assignmentVersion' END,
+    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' OR p_state->>'version' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'version')::numeric) END,
+    'lifecycleVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'lifecycleVersion')='number' OR p_state->>'lifecycleVersion' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'lifecycleVersion')::numeric) END,
+    'assignmentVersion', CASE WHEN pg_catalog.jsonb_typeof(p_state->'assignmentVersion')='number' OR p_state->>'assignmentVersion' ~ '^[0-9]{1,18}, THEN pg_catalog.to_jsonb((p_state->>'assignmentVersion')::numeric) END,
     'role', CASE WHEN p_state->>'role' IN ('agent','manager','admin') THEN p_state->'role' END,
     'active', CASE WHEN pg_catalog.jsonb_typeof(p_state->'active')='boolean' THEN p_state->'active' END,
     'mustChangePassword', CASE WHEN pg_catalog.jsonb_typeof(p_state->'mustChangePassword')='boolean' THEN p_state->'mustChangePassword' END,
@@ -1019,7 +1019,7 @@ REVOKE ALL ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb)
     'reasonCode', CASE WHEN p_state->>'reasonCode' ~ '^[a-z0-9_.:-]{1,80}$' THEN p_state->'reasonCode' END,
     'fromStatus', CASE WHEN p_state->>'fromStatus' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'fromStatus' END,
     'toStatus', CASE WHEN p_state->>'toStatus' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'toStatus' END,
-    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','null') THEN p_state->'price' END,
+    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','string') AND p_state->>'price' ~ '^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?, THEN pg_catalog.to_jsonb((p_state->>'price')::numeric) END,
     'currency', CASE WHEN p_state->>'currency' ~ '^[A-Z]{3}$' THEN p_state->'currency' END,
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'externalAvailability', CASE WHEN p_state->>'externalAvailability' IN ('available','unavailable','unknown') THEN p_state->'externalAvailability' END,
@@ -1048,7 +1048,7 @@ PARALLEL SAFE
 SET search_path = pg_catalog, pg_temp
 AS $$
   SELECT pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(
-    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','null') THEN p_state->'price' END,
+    'price', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price') IN ('number','string') AND p_state->>'price' ~ '^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?, THEN pg_catalog.to_jsonb((p_state->>'price')::numeric) END,
     'currency', CASE WHEN p_state->>'currency' ~ '^[A-Z]{3}$' THEN p_state->'currency' END,
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'source_kind', CASE WHEN p_state->>'source_kind' IN ('manual','nmarket_pro','developer','partner','other') THEN p_state->'source_kind' END,
@@ -1058,7 +1058,7 @@ AS $$
       AND length(p_state->>'availability_checked_at')<=40 THEN p_state->'availability_checked_at' END,
     'price_checked_at', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price_checked_at')='string'
       AND length(p_state->>'price_checked_at')<=40 THEN p_state->'price_checked_at' END,
-    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' THEN p_state->'version' END
+    'version', CASE WHEN pg_catalog.jsonb_typeof(p_state->'version')='number' OR p_state->>'version' ~ '^[0-9]{1,18} THEN pg_catalog.to_jsonb((p_state->>'version')::numeric) END
   ))
 $$;
 
