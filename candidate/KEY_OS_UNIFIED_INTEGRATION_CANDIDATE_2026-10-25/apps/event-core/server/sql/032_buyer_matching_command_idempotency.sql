@@ -4,6 +4,7 @@
 
 CREATE TABLE public.key_buyer_command_idempotency (
   actor_id uuid NOT NULL REFERENCES public.key_users(id) ON DELETE RESTRICT,
+  lead_id uuid NOT NULL REFERENCES public.key_leads(lead_id) ON DELETE RESTRICT,
   request_id text NOT NULL CHECK (length(trim(request_id)) BETWEEN 1 AND 200),
   command_type text NOT NULL CHECK (command_type IN (
     'buyer_requirement.save','buyer_shortlist.add','buyer_shortlist.update'
@@ -54,6 +55,7 @@ BEGIN
   IF TG_OP='UPDATE' THEN
     IF OLD.completed_at IS NULL AND NEW.completed_at IS NOT NULL
        AND NEW.actor_id IS NOT DISTINCT FROM OLD.actor_id
+       AND NEW.lead_id IS NOT DISTINCT FROM OLD.lead_id
        AND NEW.request_id IS NOT DISTINCT FROM OLD.request_id
        AND NEW.command_type IS NOT DISTINCT FROM OLD.command_type
        AND NEW.payload_hash IS NOT DISTINCT FROM OLD.payload_hash
@@ -67,6 +69,7 @@ BEGIN
        AND NEW.response_snapshot IS NULL
        AND OLD.response_snapshot_expires_at<=clock_timestamp()
        AND NEW.actor_id IS NOT DISTINCT FROM OLD.actor_id
+       AND NEW.lead_id IS NOT DISTINCT FROM OLD.lead_id
        AND NEW.request_id IS NOT DISTINCT FROM OLD.request_id
        AND NEW.command_type IS NOT DISTINCT FROM OLD.command_type
        AND NEW.payload_hash IS NOT DISTINCT FROM OLD.payload_hash
@@ -108,7 +111,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.key_buyer_command_begin(
-  p_actor_id uuid,p_request_id text,p_command_type text,p_payload_hash text
+  p_actor_id uuid,p_lead_id uuid,p_request_id text,p_command_type text,p_payload_hash text
 )
 RETURNS TABLE(outcome text,response_snapshot jsonb)
 LANGUAGE plpgsql
@@ -119,8 +122,20 @@ DECLARE inserted_count integer; command_row record;
 BEGIN
   PERFORM public.key_buyer_command_prune();
 
-  INSERT INTO public.key_buyer_command_idempotency(actor_id,request_id,command_type,payload_hash)
-  VALUES(p_actor_id,p_request_id,p_command_type,p_payload_hash::character(64))
+  PERFORM 1
+  FROM public.key_users AS u
+  JOIN public.key_leads AS l ON l.lead_id=p_lead_id
+  WHERE u.id=p_actor_id AND u.active IS TRUE AND u.role IN ('agent','manager')
+    AND l.request_type='purchase'
+    AND (u.role='manager' OR l.responsible_user_id=u.id)
+  FOR SHARE OF u
+  FOR UPDATE OF l;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
+  END IF;
+
+  INSERT INTO public.key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash)
+  VALUES(p_actor_id,p_lead_id,p_request_id,p_command_type,p_payload_hash::character(64))
   ON CONFLICT(actor_id,request_id,command_type) DO NOTHING;
   GET DIAGNOSTICS inserted_count=ROW_COUNT;
 
@@ -137,7 +152,8 @@ BEGIN
     RETURN QUERY SELECT 'missing'::text,NULL::jsonb;
     RETURN;
   END IF;
-  IF command_row.payload_hash IS DISTINCT FROM p_payload_hash::character(64) THEN
+  IF command_row.lead_id IS DISTINCT FROM p_lead_id
+     OR command_row.payload_hash IS DISTINCT FROM p_payload_hash::character(64) THEN
     RETURN QUERY SELECT 'conflict'::text,NULL::jsonb;
     RETURN;
   END IF;
@@ -155,7 +171,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.key_buyer_command_complete(
-  p_actor_id uuid,p_request_id text,p_command_type text,p_payload_hash text,p_response_snapshot jsonb
+  p_actor_id uuid,p_lead_id uuid,p_request_id text,p_command_type text,p_payload_hash text,p_response_snapshot jsonb
 )
 RETURNS boolean
 LANGUAGE plpgsql
@@ -167,12 +183,24 @@ BEGIN
   IF p_response_snapshot IS NULL THEN
     RAISE EXCEPTION 'Buyer Matching command response snapshot is required' USING ERRCODE='22023';
   END IF;
+  PERFORM 1
+  FROM public.key_users AS u
+  JOIN public.key_leads AS l ON l.lead_id=p_lead_id
+  WHERE u.id=p_actor_id AND u.active IS TRUE AND u.role IN ('agent','manager')
+    AND l.request_type='purchase'
+    AND (u.role='manager' OR l.responsible_user_id=u.id)
+  FOR SHARE OF u
+  FOR UPDATE OF l;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Buyer Matching command scope denied' USING ERRCODE='42501';
+  END IF;
+
   UPDATE public.key_buyer_command_idempotency
   SET response_snapshot=p_response_snapshot,
       completed_at=completed_time,
       response_snapshot_expires_at=completed_time+interval '24 hours',
       tombstone_expires_at=completed_time+interval '91 days'
-  WHERE actor_id=p_actor_id AND request_id=p_request_id
+  WHERE actor_id=p_actor_id AND lead_id=p_lead_id AND request_id=p_request_id
     AND command_type=p_command_type AND payload_hash=p_payload_hash::character(64)
     AND completed_at IS NULL;
   GET DIAGNOSTICS updated_count=ROW_COUNT;
@@ -197,19 +225,19 @@ BEGIN
 
   EXECUTE format('ALTER FUNCTION %I.key_buyer_command_guard() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
   EXECUTE format('ALTER FUNCTION %I.key_buyer_command_prune() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
-  EXECUTE format('ALTER FUNCTION %I.key_buyer_command_begin(uuid,text,text,text) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
-  EXECUTE format('ALTER FUNCTION %I.key_buyer_command_complete(uuid,text,text,text,jsonb) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
+  EXECUTE format('ALTER FUNCTION %I.key_buyer_command_begin(uuid,uuid,text,text,text) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
+  EXECUTE format('ALTER FUNCTION %I.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
 
   EXECUTE format('REVOKE ALL ON TABLE %I.key_buyer_command_idempotency FROM PUBLIC',schema_name);
   EXECUTE format('REVOKE ALL ON FUNCTION %I.key_buyer_command_guard() FROM PUBLIC',schema_name);
   EXECUTE format('REVOKE ALL ON FUNCTION %I.key_buyer_command_prune() FROM PUBLIC',schema_name);
-  EXECUTE format('REVOKE ALL ON FUNCTION %I.key_buyer_command_begin(uuid,text,text,text) FROM PUBLIC',schema_name);
-  EXECUTE format('REVOKE ALL ON FUNCTION %I.key_buyer_command_complete(uuid,text,text,text,jsonb) FROM PUBLIC',schema_name);
+  EXECUTE format('REVOKE ALL ON FUNCTION %I.key_buyer_command_begin(uuid,uuid,text,text,text) FROM PUBLIC',schema_name);
+  EXECUTE format('REVOKE ALL ON FUNCTION %I.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb) FROM PUBLIC',schema_name);
 
   IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='keyos_runtime') THEN
     EXECUTE format('GRANT EXECUTE ON FUNCTION %I.key_buyer_command_prune() TO keyos_runtime',schema_name);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %I.key_buyer_command_begin(uuid,text,text,text) TO keyos_runtime',schema_name);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %I.key_buyer_command_complete(uuid,text,text,text,jsonb) TO keyos_runtime',schema_name);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %I.key_buyer_command_begin(uuid,uuid,text,text,text) TO keyos_runtime',schema_name);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %I.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb) TO keyos_runtime',schema_name);
   END IF;
 END;
 $buyer_command_acl$;
