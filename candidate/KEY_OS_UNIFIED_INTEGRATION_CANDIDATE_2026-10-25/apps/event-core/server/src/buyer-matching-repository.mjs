@@ -51,7 +51,7 @@ function normalizeRequirement(input){
    out[column]=input[key];
   }else if(key==='desiredMoveIn'){
    const v=input[key];if(v==null||v==='')out[column]=null;
-   else if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+'T00:00:00Z')))throw invalid('invalid_desiredMoveIn');
+   else if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+'T00:00:00Z'))||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)throw invalid('invalid_desiredMoveIn');
    else out[column]=v;
   }else if(key==='status'){
    if(!['active','paused','closed'].includes(input[key]))throw invalid_status();
