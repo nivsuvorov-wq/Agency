@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -328,7 +329,7 @@ async function buyerMatchingRuntime(owner, pool) {
   const savePayload={city:'Воронеж',budgetMin:5000000,budgetMax:9000000,roomsMin:2,propertyTypeExplicit:true,criterionImportance:{city:'required',budget:'preferred'},requestId:randomUUID()};
   const saved=await repo.save(principal,lead,savePayload);
   const saveReplay=await repo.save(principal,lead,savePayload);
-  if(JSON.stringify(saveReplay)!==JSON.stringify(saved)) throw new Error('Buyer Matching save replay did not return the original response');
+  if(!isDeepStrictEqual(JSON.parse(JSON.stringify(saveReplay)),JSON.parse(JSON.stringify(saved)))) throw new Error('Buyer Matching save replay did not return the original response');
   await expectIdempotencyConflict(()=>repo.save(principal,lead,{...savePayload,city:'Липецк'}),'Buyer Matching save payload conflict');
   if(saved?.requirement?.city!=='Воронеж') throw new Error('Buyer Matching requirement save failed');
   const suggestions=await repo.suggest(principal,lead,{limit:10});
@@ -336,7 +337,7 @@ async function buyerMatchingRuntime(owner, pool) {
   const addPayload={requestId:randomUUID(),note:'runtime acceptance'};
   const added=await repo.addProperty(principal,lead,property,addPayload);
   const addReplay=await repo.addProperty(principal,lead,property,addPayload);
-  if(JSON.stringify(addReplay)!==JSON.stringify(added)||addReplay.duplicate!==false) throw new Error('Buyer Matching add replay did not return the original response');
+  if(!isDeepStrictEqual(JSON.parse(JSON.stringify(addReplay)),JSON.parse(JSON.stringify(added)))||addReplay.duplicate!==false) throw new Error('Buyer Matching add replay did not return the original response');
   if(!added?.item?.id) throw new Error('Buyer Matching shortlist insert failed');
   const read=await repo.get(principal,lead);
   if(!read?.items?.some(item=>item.id===added.item.id)) throw new Error('Buyer Matching shortlist read failed');
@@ -347,7 +348,7 @@ async function buyerMatchingRuntime(owner, pool) {
   const updatePayload={status:'interested',note:'runtime acceptance update',requestId:updateRequestId};
   const updated=await repo.updateItem(principal,lead,added.item.id,updatePayload);
   const updateReplay=await repo.updateItem(principal,lead,added.item.id,updatePayload);
-  if(JSON.stringify(updateReplay)!==JSON.stringify(updated)) throw new Error('Buyer Matching update replay did not return the original response');
+  if(!isDeepStrictEqual(JSON.parse(JSON.stringify(updateReplay)),JSON.parse(JSON.stringify(updated)))) throw new Error('Buyer Matching update replay did not return the original response');
   await expectIdempotencyConflict(()=>repo.updateItem(principal,lead,added.item.id,{status:'rejected',note:'changed payload',requestId:updateRequestId}),'Buyer Matching update payload conflict');
   console.log('BUYER UPDATE RESULT: '+JSON.stringify(updated));
   if(updated?.status!=='interested') throw new Error('Buyer Matching shortlist update failed');
