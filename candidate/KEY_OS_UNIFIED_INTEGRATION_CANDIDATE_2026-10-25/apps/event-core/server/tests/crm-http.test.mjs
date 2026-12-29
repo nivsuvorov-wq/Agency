@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency', 'contact.read.via_assigned_lead', 'task.read.visible'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -163,6 +163,47 @@ test('contact detail is delegated to the contact-scoped repository; listing/sear
   assert.equal(calls.length, 1, 'unsupported contact detail query parameters must be rejected before repository access');
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts' })).status, 404);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/contacts/not-a-uuid' })).status, 400);
+});
+
+test('contact and task reads require approved D-05 actions before scoped repository access', async () => {
+  const sequence = [];
+  const agent = harness({
+    authorizeAction: async (_principal, action) => {
+      sequence.push(['action', action]);
+      return ['contact.read.via_assigned_lead', 'task.read.visible'].includes(action);
+    },
+    contactRepository: {
+      async getContactForAssignedLead(p, id) { sequence.push(['contact', p.userId, id]); return { id }; }
+    },
+    taskRepository: {
+      async listAssignedTasks(p, options) { sequence.push(['task-list', p.userId, options.limit]); return []; },
+      async getAssignedTask(p, id) { sequence.push(['task-detail', p.userId, id]); return { id }; }
+    }
+  });
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/contacts/' + contactId })).status, 200);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/tasks?limit=20' })).status, 200);
+  assert.equal((await agent.handler({ method: 'GET', url: '/api/crm/tasks/' + taskId })).status, 200);
+  assert.deepEqual(sequence, [
+    ['action', 'contact.read.via_assigned_lead'], ['contact', agentId, contactId],
+    ['action', 'task.read.visible'], ['task-list', agentId, 20],
+    ['action', 'task.read.visible'], ['task-detail', agentId, taskId]
+  ]);
+
+  for (const authorizeAction of [null, async () => false, async () => { throw new Error('policy_unavailable'); }]) {
+    let repositoryCalls = 0;
+    const denied = harness({
+      authorizeAction,
+      contactRepository: { async getContactForAssignedLead() { repositoryCalls++; return { id: contactId }; } },
+      taskRepository: {
+        async listAssignedTasks() { repositoryCalls++; return []; },
+        async getAssignedTask() { repositoryCalls++; return { id: taskId }; }
+      }
+    });
+    for (const url of ['/api/crm/contacts/' + contactId, '/api/crm/tasks?limit=20', '/api/crm/tasks/' + taskId]) {
+      assert.equal((await denied.handler({ method: 'GET', url })).status, 403);
+    }
+    assert.equal(repositoryCalls, 0, 'missing, denied or failing named-action policy must deny before scoped reads');
+  }
 });
 
 test('status mutation fails closed when host CSRF/Origin guard is not configured or rejects the request', async () => {
