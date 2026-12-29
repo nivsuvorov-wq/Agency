@@ -605,7 +605,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (process.env.KEY_OS_TEST_DATABASE_URL) {
         const errorCode = typeof error?.code === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(error.code) ? error.code : 'unknown';
         const errorName = typeof error?.name === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(error.name) ? error.name : 'Error';
-        process.stderr.write(JSON.stringify({ event: 'crm_request_failed', method, path, errorName, errorCode }) + '\\n');
+        const errorMessage = errorCode === '42883' && typeof error?.message === 'string' ? error.message.slice(0, 300) : undefined;\n        process.stderr.write(JSON.stringify({ event: 'crm_request_failed', method, path, errorName, errorCode, errorMessage }) + '\\n');
       }
       if (error?.status === 422) return fail(400, error.message || 'invalid_catalog_payload');
       if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
