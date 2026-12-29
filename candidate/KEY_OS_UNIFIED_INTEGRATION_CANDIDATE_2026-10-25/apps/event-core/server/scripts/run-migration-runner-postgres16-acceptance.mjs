@@ -156,6 +156,12 @@ try {
     await rm(rollbackFixtureDir, { recursive: true, force: true });
   }
 
+  // Seed the legacy runtime view grant after migrations 001–031 are present.
+  // Migration 031 must revoke this inherited permission transactionally.
+  await migrationClient.query('GRANT SELECT ON TABLE public.key_audit_event_runtime_projection TO keyos_runtime_acceptance');
+  const legacyViewGrant = await migrationClient.query("SELECT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS allowed");
+  if (!legacyViewGrant.rows[0]?.allowed) throw new Error('Could not establish the legacy runtime audit-view grant before migration 032.');
+
   const first = await runMigrations({
     client: migrationClient,
     migrationsDir,
