@@ -110,10 +110,16 @@ $$;
 DO $audit_scope$
 DECLARE schema_name text; grantee record;
 BEGIN
-  SELECT n.nspname INTO schema_name
-  FROM pg_catalog.pg_class c
-  JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
-  WHERE c.oid='key_audit_events'::regclass;
+  schema_name := current_schema();
+  IF schema_name IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=schema_name AND c.relname='key_audit_events'
+      AND c.relkind IN ('r','p')
+  ) THEN
+    RAISE EXCEPTION 'scoped audit migration requires key_audit_events in the current schema';
+  END IF;
   EXECUTE format(
     'ALTER FUNCTION %I.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) SET search_path=pg_catalog, %I, pg_temp',
     schema_name, schema_name
@@ -127,10 +133,13 @@ BEGIN
   FOR grantee IN
     SELECT DISTINCT acl.grantee::regrole::text AS role_name
     FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
     CROSS JOIN LATERAL pg_catalog.aclexplode(
       COALESCE(c.relacl, pg_catalog.acldefault('r', c.relowner))
     ) AS acl
-    WHERE c.oid='key_audit_event_runtime_projection'::regclass
+    WHERE n.nspname=schema_name
+      AND c.relname='key_audit_event_runtime_projection'
+      AND c.relkind='v'
       AND acl.grantee<>0
       AND acl.grantee<>c.relowner
       AND acl.privilege_type='SELECT'
