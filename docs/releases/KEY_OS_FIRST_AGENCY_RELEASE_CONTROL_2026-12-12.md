@@ -3115,3 +3115,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Owner's $5/month ceiling is therefore **not technically enforceable at the workspace level** with the current plan/configuration. Trial credit is not a hard cap and does not guarantee spend cannot exceed $5. Do not provision a database or app service until a platform-enforced hard limit or a separately accepted cost-control method is established. No assumptions that credits cap liability.
 - Staging remains synthetic-data-only. Existing source preconditions (private Railway networking, exact `keyos_staging` DB name, TLS, matching BFF identity secrets, Cloudflare ingress) are still required before any deployment.
 - No Railway deployment, external egress probe, migration, production/staging DB operation or real-data operation was performed.
+
+
+### Owner decision: zero spending / no paid infrastructure — 2026-12-29
+
+- **Explicit owner instruction:** the owner does not want to pay for hosting or infrastructure. Treat the allowed spend for this project as **$0**. This supersedes any interpretation of the earlier reply “5” as a $5/month budget. No paid plan, paid resource, paid probe, trial-to-paid conversion, card requirement, subscription or billable deployment is authorized.
+- **Railway disposition:** Railway must not be used for provisioning or runtime. The already-created **KEY OS Staging** project is an empty administrative shell only; its environment contains zero services, databases, volumes, buckets and variables. It has no deployment and no current resource usage. Do not add resources or enable billing. No deletion is required to maintain the $0 boundary; do not make further Railway changes.
+- **Permitted continuation:** continue source-level work, local/disposable synthetic tests and existing no-cost GitHub repository workflows only where they do not incur user charges. If a workflow, provider or tool could create a charge or require payment details, stop before that action.
+- **Staging/pilot gate:** remains BLOCKED. No live egress test, Cloudflare tunnel, provider database, backup service, monitoring subscription or hosted deployment. Do not present trial credits as free long-term infrastructure.
+- **Next action:** continue MVP-06 using source-only and existing CI evidence; prioritize confirmed regressions in approved first-slice journeys. Keep independent backup, monitoring and live staging gates explicitly blocked where they require external resources or owner decisions. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
