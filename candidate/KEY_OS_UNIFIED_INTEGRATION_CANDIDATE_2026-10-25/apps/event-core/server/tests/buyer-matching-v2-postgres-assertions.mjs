@@ -12,6 +12,8 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query(await sql('../sql/005_crm_audit_events.sql'));
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
+  await client.query(await sql('../sql/004_responsible_user_fk.sql'));
+  await client.query(await sql('../sql/022_lead_request_type_purchase.sql'));
 
   const actorId = randomUUID();
   const contactId = (await client.query(
@@ -37,6 +39,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   )).rows[0].id;
 
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/032_buyer_matching_command_idempotency.sql'));
 
   const legacy = await client.query(
     `SELECT property_type,property_type_explicit,criterion_importance
@@ -320,7 +323,6 @@ export async function assertBuyerMatchingV2Migration(client) {
 export async function assertBuyerMatchingSchema(client) {
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
-  await client.query(await sql('../sql/032_buyer_matching_command_idempotency.sql'));
 
   const columns = await client.query(
     `SELECT table_name,column_name,data_type
