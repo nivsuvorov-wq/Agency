@@ -214,7 +214,7 @@ export function createBuyerMatchingRepository(pool){
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
     const requirement=await client.query(
-     `SELECT property_type,city,districts,budget_min,budget_max,rooms_min,rooms_max,
+     `SELECT id,property_type,city,districts,budget_min,budget_max,rooms_min,rooms_max,
              area_min_sqm,area_max_sqm,payment_methods,mortgage_preferred,desired_move_in,
              notes,status,property_type_explicit,criterion_importance
       FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE`,[leadId]);
