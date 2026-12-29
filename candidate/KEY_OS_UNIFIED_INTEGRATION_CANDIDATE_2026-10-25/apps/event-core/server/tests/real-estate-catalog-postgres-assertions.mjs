@@ -25,6 +25,30 @@ export async function assertRealEstateCatalog(client,pool){
     error=>error?.status===409&&error.message==='catalog_idempotency_key_reused'
   );
 
+  const failedCreateRequest='catalog-failed-parent-'+randomUUID();
+  const missingDeveloperId=randomUUID();
+  await assert.rejects(
+    repository.create(manager,'projects',{
+      requestId:failedCreateRequest,
+      developerId:missingDeveloperId,
+      name:'Must roll back '+randomUUID()
+    }),
+    error=>error?.status===422&&error.message==='developer_not_found_or_inactive'
+  );
+  const failedCreateReceipt=await client.query(
+    'SELECT 1 FROM key_catalog_commands WHERE actor_id=$1::uuid AND request_id=$2',
+    [manager.userId,failedCreateRequest]
+  );
+  assert.equal(failedCreateReceipt.rowCount,0,'failed create must roll back its idempotency receipt');
+  const retryAfterCreateRollback=await repository.create(manager,'projects',{
+    requestId:failedCreateRequest,
+    developerId:developer.id,
+    name:'Retry after rolled-back create '+randomUUID().slice(0,8),
+    city:'Voronezh',
+    status:'active'
+  });
+  assert.ok(retryAfterCreateRollback.id,'same request ID may be retried after the failed transaction rolled back');
+
   const expiredRequest='catalog-expired-'+randomUUID();
   const expiredName='Expired replay fixture '+randomUUID();
   const expiredInput={requestId:expiredRequest,name:expiredName};
@@ -104,6 +128,44 @@ export async function assertRealEstateCatalog(client,pool){
   const exactPrice=await client.query('SELECT price::text AS price,external_availability,availability_checked_at,price_checked_at FROM key_properties WHERE id=$1::uuid',[property.id]);
   assert.equal(exactPrice.rows[0].price,'1234567.89','numeric money must retain exact decimal precision');
   assert.equal(exactPrice.rows[0].external_availability,'available');
+
+  const failedUpdateRequest='catalog-failed-update-parent-'+randomUUID();
+  const historyCountBeforeFailedUpdate=await client.query(
+    'SELECT count(*)::int AS count FROM key_property_history WHERE property_id=$1::uuid',[property.id]
+  );
+  const auditCountBeforeFailedUpdate=await client.query(
+    "SELECT count(*)::int AS count FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type='property' AND entity_id=$2::uuid",
+    [manager.userId,property.id]
+  );
+  await assert.rejects(
+    repository.update(manager,'properties',property.id,{
+      requestId:failedUpdateRequest,
+      expectedVersion:Number(property.version),
+      projectId:randomUUID(),
+      description:'Must not persist'
+    }),
+    error=>error?.status===422&&error.message==='project_not_found_or_unavailable'
+  );
+  const unchangedAfterFailedUpdate=await client.query(
+    'SELECT project_id,version,description FROM key_properties WHERE id=$1::uuid',[property.id]
+  );
+  assert.equal(unchangedAfterFailedUpdate.rows[0].project_id,project.id,'failed parent validation must not change the property relation');
+  assert.equal(Number(unchangedAfterFailedUpdate.rows[0].version),Number(property.version),'failed update must not increment the record version');
+  assert.notEqual(unchangedAfterFailedUpdate.rows[0].description,'Must not persist','failed update payload must not persist');
+  const historyCountAfterFailedUpdate=await client.query(
+    'SELECT count(*)::int AS count FROM key_property_history WHERE property_id=$1::uuid',[property.id]
+  );
+  const auditCountAfterFailedUpdate=await client.query(
+    "SELECT count(*)::int AS count FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type='property' AND entity_id=$2::uuid",
+    [manager.userId,property.id]
+  );
+  assert.equal(historyCountAfterFailedUpdate.rows[0].count,historyCountBeforeFailedUpdate.rows[0].count,'failed update must not append property history');
+  assert.equal(auditCountAfterFailedUpdate.rows[0].count,auditCountBeforeFailedUpdate.rows[0].count,'failed update must not append audit');
+  const failedUpdateReceipt=await client.query(
+    'SELECT 1 FROM key_catalog_commands WHERE actor_id=$1::uuid AND request_id=$2',
+    [manager.userId,failedUpdateRequest]
+  );
+  assert.equal(failedUpdateReceipt.rowCount,0,'failed update must roll back its idempotency receipt');
 
   const updateRequest='catalog-update-'+randomUUID();
   const updateInput={
