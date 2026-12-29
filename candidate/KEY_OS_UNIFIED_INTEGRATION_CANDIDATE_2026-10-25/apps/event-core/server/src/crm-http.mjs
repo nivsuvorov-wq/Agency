@@ -686,7 +686,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, contactIdentityReviewRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, authorizeAction, verifyMutationRequest });
 }
