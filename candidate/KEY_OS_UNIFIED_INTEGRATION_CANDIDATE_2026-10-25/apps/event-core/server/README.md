@@ -263,3 +263,15 @@ No script, package, SQL, manifest, database or runtime was changed or executed b
 
 
 Bootstrap provenance is enforced by PostgreSQL `session_user`: migration 029 recognizes `system.bootstrap` only from the dedicated `keyos_bootstrap_owner` login. Keep `KEY_OS_BOOTSTRAP_DATABASE_URL` unavailable to the running application and provision the login out-of-band before applying migration 029.
+
+
+## Current-main migration 030 and readiness contract — 2026-12-29
+
+This addendum supersedes the earlier 001–025 manifest, stale runner-acceptance and “no readiness” statements above.
+
+- The active canonical migration manifest is the contiguous sequence **001–030**. Migration 030 is `030_stage4_audit_history_replay_retention.sql`; the canonical runner and unit tests validate the exact 001–030 sequence.
+- Post-merge CI on main merge commit `b323aee1b2d0891795459e6d55caa437da8920f2` passed `npm run test:migrations:postgres` in disposable PostgreSQL 16 (`keyos_test`), job `162460270301`, with separate migration/runtime roles. Event Core PostgreSQL 16 acceptance passed on Node 22.23.4/24/26. This is not evidence that any staging/shared/production database has been migrated.
+- `GET /health` is liveness only. Loopback-only `GET /ready` checks that the runtime can read the complete ordered `public.key_schema_migrations` ledger and that version, filename and SHA-256 values match the active source manifest. It is read-only, returns 503 on mismatch/unavailability and never applies migrations. The protected staging launcher waits for it before starting Local Admin.
+- The staging image/Caddy/Quick Tunnel launcher is source-only. The CI build and Caddy header-normalization checks passed, but no Railway service, database, bucket, tunnel, domain or deployment exists. Do not infer target readiness or run migrations against a target from CI evidence.
+- The earlier statements about migration 023 being final, the runner harness being stale, and the absence of a readiness endpoint are historical and superseded. The legacy `scripts/migrate-event-core.mjs` and Local Admin's `db:migrate:internal` remain non-canonical; do not invoke them.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; no real client data or production use is approved.
