@@ -213,9 +213,9 @@ async function assertAcl(client) {
     'SELECT has_column_privilege(current_user,\'public.key_audit_events\',\'before_state\',\'SELECT\') audit_before,' +
     'has_column_privilege(current_user,\'public.key_audit_events\',\'after_state\',\'SELECT\') audit_after,' +
     'has_table_privilege(current_user,\'public.key_property_history\',\'SELECT\') history_table_select,' +
-    'has_table_privilege(current_user,\\'public.key_audit_event_runtime_projection\\',\\'SELECT\\') audit_projection_select,' +
-    'has_function_privilege(current_user,\\'public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)\\',\\'EXECUTE\\') audit_replay_function_execute,' +
-    'has_function_privilege(current_user,\\'public.key_crm_lead_activity_events(uuid,uuid,integer)\\',\\'EXECUTE\\') audit_activity_function_execute,' +
+    'has_table_privilege(current_user,\'public.key_audit_event_runtime_projection\',\'SELECT\') audit_projection_select,' +
+    'has_function_privilege(current_user,\'public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)\',\'EXECUTE\') audit_replay_function_execute,' +
+    'has_function_privilege(current_user,\'public.key_crm_lead_activity_events(uuid,uuid,integer)\',\'EXECUTE\') audit_activity_function_execute,' +
     'EXISTS(SELECT 1 FROM information_schema.columns c WHERE c.table_schema=\'public\' AND c.table_name=\'key_catalog_commands\' AND ' +
     '(has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'SELECT\') OR ' +
     'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'INSERT\') OR ' +
