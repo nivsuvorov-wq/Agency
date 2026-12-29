@@ -127,7 +127,7 @@ test('pair comparator rejects self-comparison and runtime/suite/job mismatches',
   assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), runtime: '24', nodeVersion: 'v24.1.0' })), base), { code: 'job_identity_mismatch' });
   assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), suite: 'local-admin-unit-contract' })), base), { code: 'job_identity_mismatch' });
   assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), jobKey: 'other' })), base), { code: 'job_identity_mismatch' });
-  assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), eventName: 'pull_request' })), base), { code: 'job_identity_mismatch' });
+  assert.doesNotThrow(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), eventName: 'pull_request', ref: 'refs/pull/455/merge' })), base));
 });
 
 test('incomplete summaries, count mismatches, cancelled tests and duplicate identities fail closed', () => {
@@ -179,7 +179,7 @@ test('report directories pair by explicit suite/runtime keys and reject missing 
       const candidateArtifactDir = path.join(candidateDir, `ci-test-report-${suite}-${runtime}`);
       const baselineArtifactDir = path.join(baselineDir, `ci-test-report-${suite}-${runtime}`);
       mkdirSync(candidateArtifactDir); mkdirSync(baselineArtifactDir);
-      writeFileSync(path.join(candidateArtifactDir, 'report.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite, runtime, nodeVersion: `v${suffix}`, failures: [] }));
+      writeFileSync(path.join(candidateArtifactDir, 'report.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite, runtime, nodeVersion: `v${suffix}`, eventName: 'pull_request', ref: 'refs/pull/455/merge', failures: [] }));
       writeFileSync(path.join(baselineArtifactDir, 'report.jsonl'), report({ runId: '100', sha: 'a'.repeat(40), suite, runtime, nodeVersion: `v${suffix}`, failures: [] }));
     }
     const result = compareReportDirectories(candidateDir, baselineDir);
@@ -201,7 +201,7 @@ test('report directories pair by explicit suite/runtime keys and reject missing 
     assert.throws(() => validateReportDirectory(candidateDir), { code: 'job_pair_incomplete' });
     const duplicateDir = path.join(candidateDir, 'duplicate-artifact');
     mkdirSync(duplicateDir);
-    writeFileSync(path.join(duplicateDir, 'duplicate.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite: 'event-core-unit-contract', runtime: '24', nodeVersion: 'v24.0.0', failures: [] }));
+    writeFileSync(path.join(duplicateDir, 'duplicate.jsonl'), report({ runId: '200', sha: 'b'.repeat(40), suite: 'event-core-unit-contract', runtime: '24', nodeVersion: 'v24.0.0', eventName: 'pull_request', ref: 'refs/pull/455/merge', failures: [] }));
     assert.throws(() => compareReportDirectories(candidateDir, baselineDir), { code: 'job_pair_ambiguous' });
     assert.throws(() => validateReportDirectory(candidateDir), { code: 'job_pair_ambiguous' });
   } finally { rmSync(root, { recursive: true, force: true }); }

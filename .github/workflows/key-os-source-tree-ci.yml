@@ -237,7 +237,18 @@ jobs:
           retention-days: 30
       - name: CI failure report and comparator contract tests
         if: matrix.node-version == '22.23.4' && always()
-        run: node --test --test-concurrency=1 scripts/ci/tests/ci-test-tools.test.mjs
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 scripts/ci/tests/ci-test-tools.test.mjs 2>&1 | tee "$RUNNER_TEMP/ci-tool-tests.txt"
+      - name: Upload CI tooling contract test output
+        if: always() && matrix.node-version == '22.23.4'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-tool-test-output
+          path: ${{ runner.temp }}/ci-tool-tests.txt
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Verify byte-reproducible archive from committed source
         id: rebuild_archive
@@ -592,11 +603,28 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ci-test-reports"
           node scripts/ci/compare-test-reports.mjs validate "$RUNNER_TEMP/ci-test-reports" | tee "$RUNNER_TEMP/ci-test-reports/validation.json"
-      - name: Upload report-set validation summary
-        if: success()
+      - name: Download pinned baseline failure report artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ci-test-report-*
+          path: ${{ runner.temp }}/ci-baseline-reports
+          merge-multiple: true
+          repository: ${{ github.repository }}
+          run-id: 52527629421
+          github-token: ${{ github.token }}
+      - name: Compare exact-run failure identities with pinned baseline
+        run: |
+          set -euo pipefail
+          node scripts/ci/compare-test-reports.mjs \
+            "$RUNNER_TEMP/ci-test-reports" \
+            "$RUNNER_TEMP/ci-baseline-reports" | tee "$RUNNER_TEMP/ci-test-reports/comparison.json"
+      - name: Upload report-set validation and baseline comparison
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ci-test-report-set-validation
-          path: ${{ runner.temp }}/ci-test-reports/validation.json
+          name: ci-test-report-set-analysis
+          path: |
+            ${{ runner.temp }}/ci-test-reports/validation.json
+            ${{ runner.temp }}/ci-test-reports/comparison.json
           if-no-files-found: ignore
           retention-days: 30

@@ -85,7 +85,8 @@ export function parseReportFile(filePath) {
 
 function metadataKey(report) {
   const m = report.metadata;
-  return [m.workflowName, m.workflowFile, m.eventName, m.ref, m.jobKey, m.jobName, m.suite, m.runtimeLabel, m.nodeVersion].join('\u0000');
+  // Pull-request and main-push reports are comparable when the executed workflow/job/runtime contract is identical.
+  return [m.workflowName, m.workflowFile, m.jobKey, m.jobName, m.suite, m.runtimeLabel, m.nodeVersion].join('\u0000');
 }
 
 function assertPair(candidate, baseline) {

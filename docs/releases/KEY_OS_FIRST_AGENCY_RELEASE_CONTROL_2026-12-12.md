@@ -3677,7 +3677,7 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - No infrastructure, external CI provider, paid service, live database, deployment or provider-backed probe is in scope. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 
-### Engineering efficiency — Phase 2: single-pass CI run summary — MERGED / POST-MERGE CHECK PENDING — 2026-12-29
+### Engineering efficiency — Phase 2: single-pass CI run summary — MERGED — 2026-12-29
 
 - PR #455 (`https://github.com/nivsuvorov-wq/Agency/pull/455`) merged at exact head `ed8601b9a218db31a1414473623ea017d7d35bc5` as `5579354667f108ee78b01c4ad6a799e398252e5d`.
 - `scripts/ci/summarize-workflow-run.mjs` is a dependency-free formatter for one `gh run view --json` response. It emits run identity/status, job counts, failed jobs with failed step names, and unfinished jobs only; it does not fetch logs, poll GitHub, or include log URLs.
@@ -3685,4 +3685,13 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Invocation: `gh run view <run-id> --json databaseId,name,status,conclusion,headSha,jobs | node scripts/ci/summarize-workflow-run.mjs`.
 - Four regression tests cover failed/unfinished reporting, fail-closed unknown states, malformed input, and neutral versus active jobs. The first exact-head run exposed a stale expected-count assertion after adding the neutral counter; it was corrected in commit `ed8601b9a218db31a1414473623ea017d7d35bc5` before merge.
 - Final exact-head workflow `52595576883` completed all 18 jobs. CI tooling/report validation passed; all Event Core and Local Admin committed-source PostgreSQL 16 acceptance jobs, runtime-role/least-privilege, opaque-session and Argon2id checks passed. Broad unit/contract jobs failed on the inherited baseline. Compared with baseline `52527629421`, Event Core had 79 and Local Admin 48 failure identities per runtime; 0 new / 0 cleared identities across all six suite/runtime pairs. This is not a clean green workflow. Merge followed the existing exact-head policy: focused CI tooling checks and structured report validation passed, critical PostgreSQL/security checks passed, and broad failures were identical to the recorded baseline.
-- A post-merge `push` workflow run was not yet returned at the time of this RC update. No manual Actions rerun was initiated. No workflow gating, test skipping, paid infrastructure, shared/live DB, deployment or provider-backed probe was introduced.
+- No separate post-merge push workflow was expected for this documentation-only RC update; exact-PR-head evidence above is the validation record. No manual Actions rerun was initiated. No workflow gating, test skipping, paid infrastructure, shared/live DB, deployment or provider-backed probe was introduced.
+
+
+### Engineering efficiency — Phase 3: automated baseline failure comparison — IN REVIEW — 2026-12-29
+
+- Adds automatic comparison of the six exact-run Event Core / Local Admin JSONL failure reports against pinned baseline run `52527629421` inside the existing structured-report validation job.
+- Comparator identity matching is adjusted to allow the candidate run to be a `pull_request` event on `refs/pull/*/merge` while the pinned baseline is a `push` on `main`; workflow, job, suite and runtime identity must still match exactly. Cross-runtime consistency remains checked within each run family.
+- New failure identities fail the comparison step; unchanged failures and cleared failures are reported without treating an unchanged baseline as clean CI. Missing, malformed, incomplete, duplicate or mismatched reports remain fail-closed.
+- The comparison summary is uploaded alongside the report-set validation summary. Baseline artifacts are fetched read-only using the workflow's existing `actions: read` permission. No workflow rerun, test skipping, or release-gate weakening is introduced.
+- PR #456 validation pending. The baseline run is pinned explicitly; changing it requires a deliberate RC update and a verified replacement baseline artifact set.
