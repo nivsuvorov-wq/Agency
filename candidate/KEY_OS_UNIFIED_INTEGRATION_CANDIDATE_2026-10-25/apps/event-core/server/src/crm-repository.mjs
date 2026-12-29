@@ -292,7 +292,7 @@ export function createCrmRepository(pool) {
                  WHERE a.event_type='task.created'
                    AND a.entity_type='task' AND a.entity_id=t.id
                )::int AS task_audit_count
-             FROM key_audit_events a
+             FROM key_audit_event_runtime_projection a
              WHERE a.actor_id=i.actor_id AND a.request_id=i.idempotency_key
            ) AS audit ON TRUE
            WHERE i.actor_id=$1 AND i.idempotency_key=$2`,
