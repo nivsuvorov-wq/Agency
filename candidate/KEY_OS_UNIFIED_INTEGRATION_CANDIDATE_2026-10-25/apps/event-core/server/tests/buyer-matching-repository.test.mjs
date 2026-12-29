@@ -314,7 +314,7 @@ test('shortlist active status and inventory are revalidated before interested/pr
   );
   const unavailable = createBuyerMatchingRepository(shortlistPool({ propertyAvailable: false }));
   await assert.rejects(
-    unavailable.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    unavailable.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented', requestId: 'unavailable-inventory' }),
     error => error.message === 'property_not_available'
   );
 });
