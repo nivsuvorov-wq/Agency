@@ -4,7 +4,7 @@
 -- Catalogue response snapshots expire after 24 hours; their technical tombstones expire 90 days later.
 -- Existing payload minimization is performed once by this migration while append-only triggers are paused.
 
-CREATE OR REPLACE FUNCTION public.key_os_audit_state_allowlist(p_state jsonb)
+CREATE OR REPLACE FUNCTION key_os_audit_state_allowlist(p_state jsonb)
 RETURNS jsonb
 LANGUAGE sql
 IMMUTABLE
@@ -78,7 +78,7 @@ AS $$
   END
 $$;
 
-CREATE OR REPLACE FUNCTION public.key_os_property_history_state_allowlist(p_state jsonb)
+CREATE OR REPLACE FUNCTION key_os_property_history_state_allowlist(p_state jsonb)
 RETURNS jsonb
 LANGUAGE sql
 IMMUTABLE
@@ -106,10 +106,10 @@ AS $$
 $$;
 
 -- One-time minimization of existing payloads. Event identity and ledger metadata are unchanged.
-ALTER TABLE public.key_audit_events DISABLE TRIGGER USER;
-UPDATE public.key_audit_events
-SET before_state=public.key_os_audit_state_allowlist(before_state),
-    after_state=public.key_os_audit_state_allowlist(
+ALTER TABLE key_audit_events DISABLE TRIGGER USER;
+UPDATE key_audit_events
+SET before_state=key_os_audit_state_allowlist(before_state),
+    after_state=key_os_audit_state_allowlist(
       CASE
         WHEN event_type IN ('lead.assigned','lead.reassigned')
              AND before_state ? 'responsibleUserId'
@@ -119,48 +119,48 @@ SET before_state=public.key_os_audit_state_allowlist(before_state),
         ELSE after_state
       END
     );
-ALTER TABLE public.key_audit_events ENABLE TRIGGER USER;
+ALTER TABLE key_audit_events ENABLE TRIGGER USER;
 
-ALTER TABLE public.key_property_history DISABLE TRIGGER USER;
-UPDATE public.key_property_history
-SET before_state=public.key_os_property_history_state_allowlist(before_state),
-    after_state=public.key_os_property_history_state_allowlist(after_state);
-ALTER TABLE public.key_property_history ENABLE TRIGGER USER;
+ALTER TABLE key_property_history DISABLE TRIGGER USER;
+UPDATE key_property_history
+SET before_state=key_os_property_history_state_allowlist(before_state),
+    after_state=key_os_property_history_state_allowlist(after_state);
+ALTER TABLE key_property_history ENABLE TRIGGER USER;
 
-CREATE OR REPLACE FUNCTION public.key_audit_events_minimize_payload()
+CREATE OR REPLACE FUNCTION key_audit_events_minimize_payload()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
-  NEW.before_state:=public.key_os_audit_state_allowlist(NEW.before_state);
-  NEW.after_state:=public.key_os_audit_state_allowlist(NEW.after_state);
+  NEW.before_state:=key_os_audit_state_allowlist(NEW.before_state);
+  NEW.after_state:=key_os_audit_state_allowlist(NEW.after_state);
   RETURN NEW;
 END;
 $$;
-DROP TRIGGER IF EXISTS key_audit_events_minimize_payload_trigger ON public.key_audit_events;
+DROP TRIGGER IF EXISTS key_audit_events_minimize_payload_trigger ON key_audit_events;
 CREATE TRIGGER key_audit_events_minimize_payload_trigger
-  BEFORE INSERT ON public.key_audit_events
-  FOR EACH ROW EXECUTE FUNCTION public.key_audit_events_minimize_payload();
+  BEFORE INSERT ON key_audit_events
+  FOR EACH ROW EXECUTE FUNCTION key_audit_events_minimize_payload();
 
-CREATE OR REPLACE FUNCTION public.key_property_history_minimize_payload()
+CREATE OR REPLACE FUNCTION key_property_history_minimize_payload()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
-  NEW.before_state:=public.key_os_property_history_state_allowlist(NEW.before_state);
-  NEW.after_state:=public.key_os_property_history_state_allowlist(NEW.after_state);
+  NEW.before_state:=key_os_property_history_state_allowlist(NEW.before_state);
+  NEW.after_state:=key_os_property_history_state_allowlist(NEW.after_state);
   RETURN NEW;
 END;
 $$;
-DROP TRIGGER IF EXISTS key_property_history_minimize_payload_trigger ON public.key_property_history;
+DROP TRIGGER IF EXISTS key_property_history_minimize_payload_trigger ON key_property_history;
 CREATE TRIGGER key_property_history_minimize_payload_trigger
-  BEFORE INSERT ON public.key_property_history
-  FOR EACH ROW EXECUTE FUNCTION public.key_property_history_minimize_payload();
+  BEFORE INSERT ON key_property_history
+  FOR EACH ROW EXECUTE FUNCTION key_property_history_minimize_payload();
 
 -- Runtime can read only the minimized after-state projection, not raw before/after JSON.
-CREATE OR REPLACE VIEW public.key_audit_event_runtime_projection
+CREATE OR REPLACE VIEW key_audit_event_runtime_projection
 WITH (security_barrier=true)
 AS
 SELECT id,actor_id,actor_type,event_type,entity_type,entity_id,after_state,
@@ -180,12 +180,12 @@ SELECT id,actor_id,actor_type,event_type,entity_type,entity_id,after_state,
       WITH ORDINALITY AS field(value,ordinality)
   ) ELSE NULL END AS changed_fields_label,
   request_id,occurred_at
-FROM public.key_audit_events;
+FROM key_audit_events;
 
 -- Catalogue replay payload is separate from the immutable audit ledger.
-DROP TRIGGER IF EXISTS key_catalog_commands_guard_trigger ON public.key_catalog_commands;
+DROP TRIGGER IF EXISTS key_catalog_commands_guard_trigger ON key_catalog_commands;
 
-ALTER TABLE public.key_catalog_commands
+ALTER TABLE key_catalog_commands
   ADD COLUMN IF NOT EXISTS response_snapshot_expires_at timestamptz,
   ADD COLUMN IF NOT EXISTS tombstone_expires_at timestamptz;
 
@@ -194,29 +194,29 @@ DECLARE item record;
 BEGIN
   FOR item IN
     SELECT conname FROM pg_catalog.pg_constraint
-    WHERE conrelid='public.key_catalog_commands'::regclass
+    WHERE conrelid='key_catalog_commands'::regclass
       AND contype='c' AND pg_catalog.pg_get_constraintdef(oid) LIKE '%response_snapshot%'
   LOOP
-    EXECUTE format('ALTER TABLE public.key_catalog_commands DROP CONSTRAINT %I',item.conname);
+    EXECUTE format('ALTER TABLE key_catalog_commands DROP CONSTRAINT %I',item.conname);
   END LOOP;
 END;
 $$;
 
-UPDATE public.key_catalog_commands
+UPDATE key_catalog_commands
 SET response_snapshot_expires_at=completed_at+interval '24 hours',
     tombstone_expires_at=completed_at+interval '91 days'
 WHERE completed_at IS NOT NULL AND response_snapshot_expires_at IS NULL;
 
-UPDATE public.key_catalog_commands
+UPDATE key_catalog_commands
 SET response_snapshot=NULL
 WHERE completed_at IS NOT NULL AND response_snapshot IS NOT NULL
   AND response_snapshot_expires_at<=clock_timestamp();
 
-DELETE FROM public.key_catalog_commands
+DELETE FROM key_catalog_commands
 WHERE completed_at IS NOT NULL AND response_snapshot IS NULL
   AND tombstone_expires_at<=clock_timestamp();
 
-ALTER TABLE public.key_catalog_commands
+ALTER TABLE key_catalog_commands
   ADD CONSTRAINT key_catalog_commands_retention_check CHECK (
     (completed_at IS NULL AND entity_id IS NULL AND response_snapshot IS NULL
       AND response_snapshot_expires_at IS NULL AND tombstone_expires_at IS NULL)
@@ -226,7 +226,7 @@ ALTER TABLE public.key_catalog_commands
       AND tombstone_expires_at>response_snapshot_expires_at)
   );
 
-CREATE OR REPLACE FUNCTION public.key_catalog_commands_guard()
+CREATE OR REPLACE FUNCTION key_catalog_commands_guard()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp
@@ -273,40 +273,40 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER key_catalog_commands_guard_trigger
-  BEFORE UPDATE OR DELETE ON public.key_catalog_commands
-  FOR EACH ROW EXECUTE FUNCTION public.key_catalog_commands_guard();
+  BEFORE UPDATE OR DELETE ON key_catalog_commands
+  FOR EACH ROW EXECUTE FUNCTION key_catalog_commands_guard();
 
-CREATE OR REPLACE FUNCTION public.key_catalog_command_prune()
+CREATE OR REPLACE FUNCTION key_catalog_command_prune()
 RETURNS TABLE(redacted_count bigint,deleted_count bigint)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path=pg_catalog,pg_temp
+SET search_path FROM CURRENT
 AS $$
 DECLARE redacted bigint; deleted bigint;
 BEGIN
-  UPDATE public.key_catalog_commands SET response_snapshot=NULL
+  UPDATE key_catalog_commands SET response_snapshot=NULL
   WHERE response_snapshot IS NOT NULL AND response_snapshot_expires_at<=clock_timestamp();
   GET DIAGNOSTICS redacted=ROW_COUNT;
-  DELETE FROM public.key_catalog_commands
+  DELETE FROM key_catalog_commands
   WHERE response_snapshot IS NULL AND tombstone_expires_at<=clock_timestamp();
   GET DIAGNOSTICS deleted=ROW_COUNT;
   RETURN QUERY SELECT redacted,deleted;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.key_catalog_command_begin(
+CREATE OR REPLACE FUNCTION key_catalog_command_begin(
   p_actor_id uuid,p_request_id text,p_command_type text,p_payload_hash character(64)
 )
 RETURNS TABLE(outcome text,response_snapshot jsonb)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path=pg_catalog,pg_temp
+SET search_path FROM CURRENT
 AS $$
-DECLARE inserted_count integer; command_row public.key_catalog_commands%ROWTYPE;
+DECLARE inserted_count integer; command_row key_catalog_commands%ROWTYPE;
 BEGIN
-  PERFORM public.key_catalog_command_prune();
+  PERFORM key_catalog_command_prune();
 
-  INSERT INTO public.key_catalog_commands(actor_id,request_id,command_type,payload_hash)
+  INSERT INTO key_catalog_commands(actor_id,request_id,command_type,payload_hash)
   VALUES(p_actor_id,p_request_id,p_command_type,p_payload_hash)
   ON CONFLICT(actor_id,request_id) DO NOTHING;
   GET DIAGNOSTICS inserted_count=ROW_COUNT;
@@ -316,7 +316,7 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT * INTO command_row FROM public.key_catalog_commands
+  SELECT * INTO command_row FROM key_catalog_commands
   WHERE actor_id=p_actor_id AND request_id=p_request_id FOR UPDATE;
   IF NOT FOUND THEN
     RETURN QUERY SELECT 'missing'::text,NULL::jsonb;
@@ -340,17 +340,17 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.key_catalog_command_complete(
+CREATE OR REPLACE FUNCTION key_catalog_command_complete(
   p_actor_id uuid,p_request_id text,p_entity_id uuid,p_response_snapshot jsonb
 )
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path=pg_catalog,pg_temp
+SET search_path FROM CURRENT
 AS $$
 DECLARE updated_count integer; completed_time timestamptz:=clock_timestamp();
 BEGIN
-  UPDATE public.key_catalog_commands
+  UPDATE key_catalog_commands
   SET entity_id=p_entity_id,response_snapshot=p_response_snapshot,
       completed_at=completed_time,
       response_snapshot_expires_at=completed_time+interval '24 hours',
@@ -364,6 +364,6 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.key_catalog_command_prune() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.key_catalog_command_begin(uuid,text,text,character) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION key_catalog_command_prune() FROM PUBLIC;
+REVOKE ALL ON FUNCTION key_catalog_command_begin(uuid,text,text,character) FROM PUBLIC;
+REVOKE ALL ON FUNCTION key_catalog_command_complete(uuid,text,uuid,jsonb) FROM PUBLIC;
