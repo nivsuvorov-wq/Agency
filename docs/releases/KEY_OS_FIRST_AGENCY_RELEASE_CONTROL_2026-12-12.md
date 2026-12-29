@@ -3792,3 +3792,13 @@ This completes the non-invasive inventory requested by the preceding queue item.
 
 - PR #462 opened-to-merged elapsed time: 4m16s; 2 associated completed workflow runs (the first exact-head attempt exposed two stale multiline SQL test matchers; the second exact-head run passed the attachment tests and was used for merge). No manual workflow rerun.
 - Nine-PR sample (#454–#462): mean opened-to-merged time 4m51s; median 4m19s; 20 associated completed workflow runs. This remains a GitHub PR lifecycle proxy, not first-commit-to-merge lead time or proof of causal engineering speedup. Continue collecting comparable PRs and retain the existing measurement caveats.
+
+
+### MVP-06 — scoped audit database access — OWNER APPROVED / IMPLEMENTATION IN PROGRESS — 2026-12-29
+
+- Owner approved option 2: remove runtime `SELECT` on `key_audit_event_runtime_projection` and replace its two mounted first-slice CRM reads with fixed-purpose database functions. The broad view remains available only to its owner/migration context; raw `before_state`/`after_state` base-table columns remain denied to runtime.
+- Planned fixed-purpose contracts: (1) interaction replay returns only the two integer counts for the exact actor/request/interaction/task tuple; (2) manager lead activity requires an active manager and existing lead, caps the result at 100 and returns only event identity/type/entity/actor/time plus scalar task status. Neither function returns JSON state or free text. Both are `SECURITY DEFINER` with a fixed search path, migration ownership, `PUBLIC` execution revoked and explicit runtime `EXECUTE` grants.
+- Dormant timeline/workflow/outbox/notification/lead-details consumers are not granted access or wired into the active runtime. No generic audit reader is introduced.
+- Implementation branch: `fix/scoped-audit-read-functions`. Migration `031_crm_audit_scoped_read_functions.sql` is registered after migration 030; CRM repository queries, unit contracts, HTTP/PostgreSQL acceptance and runtime-role ACL harness are being updated together.
+- Merge gates: exact-head migration-runner + PostgreSQL 16 runtime-role acceptance; positive scoped function behavior and output allowlists; invalid-limit and wrong-principal/identifier cases; direct view/raw JSON denial; SECURITY DEFINER owner/search-path/EXECUTE ACL checks; focused unit/HTTP contracts; structured broad-suite comparison against pinned baseline. Pending is not pass; do not merge on source inspection alone.
+- No live/shared DB, production credentials, paid resource, deployment or provider-backed probe is authorized or used. This is a source and disposable-PostgreSQL change only. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
