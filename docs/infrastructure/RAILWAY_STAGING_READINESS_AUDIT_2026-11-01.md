@@ -218,3 +218,12 @@ This addendum supersedes the 2026-12-24 statement that a distinct Event Core rea
 - Billing read: trial plan, $5 credit balance, $0 current/projected bill; usage hard/soft limits are both unset (`null`). Current-period project usage is $0. Trial credit is not a hard spending cap; the connected Railway controls expose no way to enforce the owner's $5/month ceiling.
 - **Provisioning gate remains closed:** do not create Postgres or application services until a hard platform limit or separately accepted enforceable cost-control mechanism is available. Do not treat the $5 trial credit as a cap on liability.
 - No egress probe, deployment, migration, database or real-data operation was performed.
+
+
+## Owner decision: no spending, Railway not to be used — 2026-12-29
+
+- Owner explicitly clarified that they do not want to pay. Project spend authorization is **$0**; the previous “5” must not be interpreted as a $5 budget.
+- Do not provision, deploy, enable paid features, convert a trial, attach payment details, run billable probes or create hosted infrastructure in Railway or another provider.
+- The already-created **KEY OS Staging** Railway project is an empty shell: zero services, databases, volumes, buckets, variables or deployments. No resources are running. Leave it empty; no further Railway actions.
+- Continue only source-level development and existing no-cost local/disposable synthetic checks and GitHub workflows. Stop before any action that may incur user charges.
+- Staging, live network verification, provider database, external backup, monitoring subscription and pilot remain blocked. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
