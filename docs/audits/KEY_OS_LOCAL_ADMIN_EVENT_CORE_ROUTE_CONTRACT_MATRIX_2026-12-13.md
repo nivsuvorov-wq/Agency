@@ -651,3 +651,12 @@ This section supersedes the older row 12–13 wording that no focused route-leve
 - Remaining catalogue command gaps: no positive PostgreSQL create/update command acceptance, no dedicated stale-version/rollback integration case and no live/shared DB validation. Keep these distinct from the now-covered HTTP action gate and audit JSON unit contract.
 - Exact-head source-tree CI and post-merge run `52564592427` both preserved the inherited broad failure baseline (Event Core 79 / Local Admin 48 per Node 22.23.4/24/26; 0 new / 0 cleared identities); all guarded PostgreSQL 16 acceptance jobs passed.
 
+
+## G263 — property-history allowlist regression added — 2026-12-29
+
+- PR #442 adds a repository-level unit regression for property updates. Property-history and immutable-audit before/after JSON must contain exactly: `price`, `currency`, `external_availability`, `source_kind`, `availability_checked_at`, `price_checked_at`, and `version`.
+- The test changes free-text `description` and `source_note` alongside price and asserts those values, `source_label`, and layout URL are absent from history/audit payloads. It also checks the expected `price_changed` and `source_changed` event types.
+- PR #442 merged at `3cff99470be55a12579885c66517ba2b91269236`. Exact-head source-tree run `52565774118` executed the Event Core server tests; the new test introduced no failure identity. All committed-source PostgreSQL 16 acceptance jobs passed on Node 22.23.4/24/26; runtime-role/least-privilege, Local Admin PostgreSQL, opaque-session and Argon2id checks passed.
+- Broad suite identities remain inherited (Event Core 79 / Local Admin 48 per Node runtime; 0 new / 0 cleared against baseline). Aggregate CI remains red.
+- This is unit-test evidence for the Stage 4 field allowlist, not a decision on history retention, readers, archive/deletion, or production acceptance.
+
