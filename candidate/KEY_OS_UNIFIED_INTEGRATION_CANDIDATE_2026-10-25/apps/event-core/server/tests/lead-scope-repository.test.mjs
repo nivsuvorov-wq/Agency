@@ -62,7 +62,7 @@ test('manager workload summary is a single aggregate without lead or contact row
     totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 1,
     openTasksForInactiveOwners: 2,
     agents: [{
-      id: otherId, displayName: 'Agent Two', email: 'agent2@example.test',
+      displayName: 'Agent Two',
       total: 1, active: 1, qualified: 1, closed: 0,
       openTasks: 3, overdueTasks: 1, dueTodayTasks: 2
     }]
@@ -80,6 +80,7 @@ test('manager workload summary is a single aggregate without lead or contact row
   assert.match(captured.sql, /responsible_user_id IS NULL/);
   assert.match(captured.sql, /NOT EXISTS/);
   assert.doesNotMatch(captured.sql, /key_contacts|contact_name|contact_phone|contact_email|SELECT l\.lead_id/);
+  assert.equal(captured.sql.toLowerCase().includes('email'), false, 'workload aggregate must not select employee email');
 });
 
 
@@ -90,7 +91,7 @@ test('manager workload summary includes bounded task counts without exposing tas
     totalLeads: 3, unassignedLeads: 1, inactiveOwnerLeads: 1,
     openTasksForInactiveOwners: 2,
     agents: [{
-      id: otherId, displayName: 'Agent Two', email: 'agent2@example.test',
+      displayName: 'Agent Two',
       total: 1, active: 1, qualified: 1, closed: 0,
       openTasks: 3, overdueTasks: 1, dueTodayTasks: 2
     }]
@@ -112,6 +113,7 @@ test('manager workload summary includes bounded task counts without exposing tas
   assert.match(captured.sql, /date_trunc\('day', transaction_timestamp\(\)\)/);
   assert.match(captured.sql, /openTasksForInactiveOwners/);
   assert.doesNotMatch(captured.sql, /key_contacts|contact_name|contact_phone|contact_email|\bt\.(?:title|description|id)\b/);
+  assert.equal(captured.sql.toLowerCase().includes('email'), false, 'workload aggregate must not select employee email');
 });
 
 test('manager workload summary rejects non-manager and inactive principals before database access', async () => {
