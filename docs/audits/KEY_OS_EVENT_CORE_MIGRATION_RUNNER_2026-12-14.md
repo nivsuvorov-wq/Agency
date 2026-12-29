@@ -101,4 +101,4 @@ This addendum supersedes the 2026-12-24 section that described the runner accept
 ### Follow-up — scoped audit reader migration 031 (2026-12-29)
 
 - The active manifest now ends at migration 031; this supersedes the earlier 001–030 statement above.
-- The migration is source-only until the exact-head disposable PostgreSQL 16 migration-runner, runtime-role ACL and HTTP acceptance gates pass. No shared/live/staging database is migrated or inferred from this source change.
+- PR #463 merged as `cc008c204a06f3e573c6f32bb533334a2fd635a4`. Exact-head and post-merge disposable PostgreSQL 16 checks passed: migration runner (including rollback of 031 and restoration/revocation of a pre-existing runtime view grant), runtime-role ACL, full runtime-role route acceptance, and Event Core HTTP acceptance. Main push run `52617691581` confirms the merged commit. No shared/live/staging database is migrated or inferred from this source change.
