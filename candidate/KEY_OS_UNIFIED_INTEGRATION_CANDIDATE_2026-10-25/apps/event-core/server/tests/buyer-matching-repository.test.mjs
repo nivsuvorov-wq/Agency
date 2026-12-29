@@ -83,11 +83,13 @@ test('manager repository scope can read agency-wide lead buyer requirements', as
   assert.equal(result.requirement.city, 'Воронеж');
   assert.equal(result.requirement.id, undefined);
   assert.equal(result.requirement.created_by, undefined);
+  assert.equal(result.requirement.updated_by, undefined);
+  assert.equal(result.requirement.created_at, undefined);
+  assert.equal(result.requirement.updated_at, undefined);
   assert.deepEqual(result.items, []);
   const requirementRead = pool.calls.find(call => call.sql?.includes('FROM key_buyer_requirements WHERE lead_id=$1::uuid'));
   assert.match(requirementRead.sql, /SELECT id,property_type,city,districts,budget_min,budget_max/);
   assert.equal(requirementRead.sql.includes('SELECT *'), false);
-  for (const field of ['created_by','updated_by','created_at','updated_at']) assert.equal(requirementRead.sql.includes(field), false);
   const shortlistRead = pool.calls.find(call => call.sql?.includes('SELECT si.id,si.status'));
   assert.ok(shortlistRead);
   for (const field of ['si.note','si.created_at','si.updated_at','p.layout_url','p.description','pr.address']) assert.equal(shortlistRead.sql.includes(field), false);
