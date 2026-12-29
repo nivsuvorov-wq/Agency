@@ -1,5 +1,6 @@
 const ACTIVE_STATUSES = new Set(['queued', 'in_progress', 'pending', 'waiting', 'requested']);
 const KNOWN_STATUSES = new Set([...ACTIVE_STATUSES, 'completed']);
+const KNOWN_CONCLUSIONS = new Set(['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral', 'stale', 'startup_failure']);
 const FAILURE_CONCLUSIONS = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure', 'stale']);
 
 function cleanText(value) {
@@ -24,7 +25,7 @@ export function summarizeWorkflowRun(run) {
     const failedSteps = steps
       .filter(step => step && FAILURE_CONCLUSIONS.has(step.conclusion))
       .map(step => cleanText(step.name) || 'unnamed step');
-    const active = ACTIVE_STATUSES.has(status) || !KNOWN_STATUSES.has(status) || (status === 'completed' && conclusion === null);
+    const active = ACTIVE_STATUSES.has(status) || !KNOWN_STATUSES.has(status) || (status === 'completed' && !KNOWN_CONCLUSIONS.has(conclusion));
     const failed = FAILURE_CONCLUSIONS.has(conclusion) || failedSteps.length > 0;
     return {
       name: cleanText(job.name) || 'unnamed job',
