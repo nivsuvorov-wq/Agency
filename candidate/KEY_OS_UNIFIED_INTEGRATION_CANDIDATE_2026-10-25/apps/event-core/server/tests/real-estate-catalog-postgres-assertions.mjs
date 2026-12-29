@@ -161,21 +161,23 @@ export async function assertRealEstateCatalog(client,pool){
   assert.ok(history.rows.some(row=>row.event_type==='created'));
   assert.ok(history.rows.some(row=>row.event_type==='price_changed'));
   assert.ok(history.rows.some(row=>row.event_type==='availability_changed'));
-  const historyAllowed=new Set(['price','currency','external_availability','source_kind','source_label','availability_checked_at','price_checked_at','version']);
+  const historyAllowed=new Set(['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version']);
   for(const row of history.rows)for(const state of [row.before_state,row.after_state]){
     assert.ok(Object.keys(state).every(key=>historyAllowed.has(key)),'property history must contain only approved fields');
   }
-  assert.ok(history.rows.some(row=>row.after_state.source_label==='Ручная проверка'));
+  assert.ok(history.rows.some(row=>row.after_state.source_kind==='manual'));
+  assert.ok(history.rows.every(row=>!Object.hasOwn(row.after_state,'source_label')),'free-text source labels must not enter property history');
   const auditPayloads=await client.query(
     `SELECT entity_type,before_state,after_state FROM key_audit_events
      WHERE actor_id=$1::uuid AND entity_type IN ('developer','project','property')`,
     [manager.userId]
   );
-  const propertyAuditAllowed=new Set(['price','currency','external_availability','source_kind','source_label','availability_checked_at','price_checked_at','version']);
+  const propertyAuditAllowed=new Set(['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version']);
   for(const row of auditPayloads.rows)for(const state of [row.before_state,row.after_state]){
     const allowed=row.entity_type==='property'?propertyAuditAllowed:new Set(['status','version']);
     assert.ok(Object.keys(state).every(key=>allowed.has(key)),'catalogue audit JSON must be allowlisted');
   }
+  assert.ok(auditPayloads.rows.filter(row=>row.entity_type==='property').every(row=>!Object.hasOwn(row.after_state,'source_label')),'free-text source labels must not enter audit history');
   const sensitiveText=JSON.stringify({history:history.rows,audit:auditPayloads.rows});
   assert.doesNotMatch(sensitiveText,/PRIVATE DEVELOPER DESCRIPTION|PRIVATE PROPERTY DESCRIPTION|PRIVATE SOURCE NOTE|private-developer@example\.test|\\+7 900 000-00-00/);
   await assert.rejects(
