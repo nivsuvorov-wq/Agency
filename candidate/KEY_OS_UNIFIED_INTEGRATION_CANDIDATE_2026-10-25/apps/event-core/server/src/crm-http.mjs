@@ -220,6 +220,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
         if (!contactRepository || typeof contactRepository.getContactForAssignedLead !== 'function') return fail(404, 'not_found');
+        let contactReadAllowed = false;
+        try { contactReadAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'contact.read.via_assigned_lead') === true; }
+        catch { contactReadAllowed = false; }
+        if (!contactReadAllowed) return fail(403, 'forbidden');
         const item = await contactRepository.getContactForAssignedLead(principal, contactMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
@@ -567,6 +571,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'task');
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
+        let taskReadAllowed = false;
+        try { taskReadAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'task.read.visible') === true; }
+        catch { taskReadAllowed = false; }
+        if (!taskReadAllowed) return fail(403, 'forbidden');
         const items = await taskRepository.listAssignedTasks(principal, { limit, before });
         return json(200, { items });
       }
@@ -574,6 +582,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (taskMatch && method === 'GET' && !path.endsWith('/status')) {
         if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
+        let taskReadAllowed = false;
+        try { taskReadAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'task.read.visible') === true; }
+        catch { taskReadAllowed = false; }
+        if (!taskReadAllowed) return fail(403, 'forbidden');
         const item = await taskRepository.getAssignedTask(principal, taskMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
