@@ -126,7 +126,7 @@ test('shortlist presentation revalidates active requirement and external availab
   assert.ok(postgresAssertions.includes("error?.message === 'property_not_available'"));
   assert.ok(postgresAssertions.includes("external_availability='unavailable',availability_checked_at=now()"));
   assert.ok(postgresAssertions.includes('unavailable external observations must be excluded from suggestions'));
-  assert.ok(postgresAssertions.includes('repository.addProperty(principal, leadId, fixture[1].id)'));
+  assert.ok(postgresAssertions.includes('repository.addProperty(principal, leadId, fixture[1].id, { requestId:'));
   assert.ok(postgresAssertions.includes("availability_source_label === 'Buyer Matching fixture'"));
   assert.ok(postgresAssertions.includes("received_at,request_type)"));
   assert.ok(postgresAssertions.includes("now(),'purchase')"));
