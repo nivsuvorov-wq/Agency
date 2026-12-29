@@ -3536,3 +3536,36 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Initial PR #443 run exposed an over-broad test assertion that included the required ownership predicate in its forbidden-column scan. The assertion was corrected to inspect only the SELECT projection; PR #443 was closed as superseded and PR #444 carried the corrected test. The first run's assertion failures were test-authoring errors, not application regressions.
 - Post-merge main workflow run was not returned for merge commit at time of this entry; exact-head PR acceptance above is the available evidence. No manual Actions rerun, shared/live DB, real user data, paid resource, deployment or provider-backed action used.
 - Disposition: **MERGED**. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; MVP-06 remains ACTIVE.
+
+
+### PR #445 manager lead-relations contact ID projection — accepted and merged — 2026-12-29
+
+- PR #445 squash merge: `29241269cc306928614e939a5beeecb3ac389364`; exact PR head `7115517c5052cbb78a04ff648d4beac321dd0526`.
+- Manager lead-relations projection now returns SQL `NULL` for `contact_id`; agent principals retain the linked contact ID. Regression checks cover the manager NULL projection and role-conditional SQL.
+- Exact-head focused lead-record URL/BFF/UI and scoped Event Core read-route contracts passed (run `52581784253`); first CRM-cycle integration compatibility audit passed (`52581784169`); operational-status focused acceptance passed (`52581784260`).
+- Post-merge source-tree run `52582377376`: Event Core and Local Admin committed-source PostgreSQL 16 acceptance passed on Node 22.23.4/24/26; full Event Core runtime-role and least-privilege acceptance, opaque-session, Argon2id and structured report validation passed. Broad unit/contract jobs remain failed on the established baseline; aggregate CI is not green.
+- PR #432 is closed unmerged as superseded; its prior blocked head is historical, not an active blocker.
+
+### PR #446 interaction replay ownership regression — accepted and merged — 2026-12-29
+
+- PR #446 squash merge: `3e16eec9253c6399086deec8e694ffa5fbc106d8`; exact PR head `2311238ca6571fd2efd1c9dc0dc988abc74f134b`.
+- Test-only regression proves a former lead owner cannot retrieve an existing interaction/follow-up replay after reassignment. Ownership validation precedes prior receipt lookup; denial causes no contact read, interaction/task write or audit write.
+- Exact-head lead-record workspace/scoped read-route contracts passed (`52582634119`). Post-merge source-tree run `52583053463`: all Event Core and Local Admin committed-source PostgreSQL 16 legs on Node 22.23.4/24/26, full runtime-role/least-privilege, opaque-session, Argon2id and structured report validation passed. Broad unit/contract jobs remain failed on the established baseline.
+
+### PR #448 catalogue failed-transaction rollback acceptance — accepted and merged — 2026-12-29
+
+- PR #448 squash merge: `d1af4f0ef943be7a012c69ea0e58204866fe6278`; exact PR head `71e07fcbabb795faa1397a2dce84c63fdb519460`.
+- Test-only additions to disposable PostgreSQL 16 runtime-role catalogue acceptance:
+  1. A project create rejected for a missing developer leaves no command receipt; retrying the same request ID with a valid developer succeeds.
+  2. A property update rejected for a missing project leaves the project relation, version and persisted description unchanged; it appends neither property history nor audit and leaves no command receipt.
+- Exact-head source-tree run `52583252089`: full Event Core runtime-role and least-privilege acceptance; Event Core committed-source PostgreSQL 16 on Node 22.23.4/24/26; Local Admin committed-source PostgreSQL 16 on Node 22.23.4/24/26; opaque-session, Argon2id and structured report validation all passed.
+- Broad source-integrity/unit/contract jobs failed at the known Local Admin and Event Core unit/contract steps. Structured reports compared with baseline `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failure identities per runtime; **0 new / 0 cleared identities** in every pair. No tests skipped or waived.
+- Post-merge main run `52583639279`: all PostgreSQL 16, runtime-role/least-privilege, opaque-session, Argon2id and structured report validation jobs passed. Broad unit/contract jobs remain failed on the inherited baseline; aggregate CI is not green.
+
+### Current PR queue reconciliation — 2026-12-29
+
+- PRs #445, #446 and #448 are merged; their exact-head and post-merge acceptance evidence is recorded above.
+- PRs #430, #432, #441 and #447 are closed unmerged/superseded; their earlier CI outcomes are historical and are not current-main blockers.
+- Aggregate broad unit/contract CI remains failed on the unchanged inherited baseline. Do not describe CI as fully green.
+- No manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; MVP-06 remains ACTIVE and no production/pilot release authorization is implied.
