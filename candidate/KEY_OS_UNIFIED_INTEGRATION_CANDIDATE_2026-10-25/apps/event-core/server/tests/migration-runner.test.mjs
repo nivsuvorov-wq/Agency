@@ -120,7 +120,7 @@ test('fresh install applies all 30 migrations and records each checksum', async 
   const result = await runMigrations(f.args);
   assert.equal(result.applied.length, 30);
   assert.equal(f.state.ledger.length, 30);
-  assert.equal(f.state.commits, 29);
+  assert.equal(f.state.commits, 30);
   assert.equal(f.state.rollbacks, 0);
 });
 
@@ -130,7 +130,7 @@ test('second invocation is idempotent and applies nothing', async t => {
   const firstCommitCount = f.state.commits;
   const second = await runMigrations(f.args);
   assert.equal(second.applied.length, 0);
-  assert.equal(second.alreadyApplied, 29);
+  assert.equal(second.alreadyApplied, 30);
   assert.equal(f.state.commits, firstCommitCount);
 });
 
@@ -139,7 +139,7 @@ test('checksum drift is rejected before any new migration executes', async t => 
   await runMigrations(f.args);
   await writeFile(path.join(f.sqlDir, MIGRATIONS[0]), 'CREATE TABLE changed(id integer);\n');
   await assert.rejects(runMigrations(f.args), /Checksum mismatch/);
-  assert.equal(f.state.commits, 29);
+  assert.equal(f.state.commits, 30);
   assert.equal(f.state.migrationSql.length, 30);
 });
 
