@@ -3277,3 +3277,14 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Other blockers:** PR #430 remains OPEN at `dafe9149e1311b587d96a6e6ebec705cab3dcbc6`; PR #432 remains OPEN at `adb01afdbb171bdcdd6fcbd257aca38c6cd03d00`. No manual Actions reruns were initiated or authorized.
 - **Safety:** no shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
 
+
+
+### Contact-detail and identity-review route scope recheck — 2026-12-29
+
+- **Contact detail:** active Event Core exposes only `GET /api/crm/contacts/:id`; the collection/list endpoint remains disabled. The repository requires an active agent principal and an explicitly assigned linked lead, and returns the minimized canonical contact projection. The PostgreSQL acceptance fixture proves two agents may each read the shared contact through their own assigned lead, a third unrelated agent cannot, and contact sharing does not expose the other agent's lead.
+- **Decision reconciliation:** D-08 / shared-contact lead-scoped visibility is owner-approved and recorded in the canonical data-model and operating-process contracts. Older October spike notes that label AUTH-02 unresolved are historical and superseded; do not reopen this decision or introduce a primary contact owner.
+- **Identity review:** manager-only review/merge/unmerge routes require `contact.identity.review.agency`; repository access follows role/action checks. HTTP tests cover agent/policy denial before repository access, exact request body allowlists, CSRF denial, and opaque request IDs. Local Admin BFF route allowlist tests cover the same manager review surface.
+- **Disposition:** bounded source/test review found no new active first-slice route-scope or field-projection defect. No source/test change was justified and no CI rerun was initiated. This is not a production or live-pilot acceptance.
+- **Outstanding gates:** audit/replay/property-history access and retention remain unresolved; PR #430 and #432 remain blocked as recorded above; the post-merge Node 22.23.4 guarded PostgreSQL job failure in run `52558190911` remains unrerun pending explicit authorization.
+- **Safety:** no shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+
