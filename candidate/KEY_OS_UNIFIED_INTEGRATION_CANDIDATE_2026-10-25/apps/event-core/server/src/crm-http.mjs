@@ -602,9 +602,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (method !== 'GET' && !(method === 'PATCH' && path.endsWith('/status'))) return fail(405, 'method_not_allowed');
       return fail(404, 'not_found');
     } catch (error) {
-      if (process.env.KEY_OS_TEST_DIAGNOSTICS === '1') {
-        process.stderr.write(JSON.stringify({ event: 'crm_http_failure', code: error?.code || null, status: error?.status || null, message: error?.message || 'unknown' }) + '\\n');
-      }
       if (error?.status === 422) return fail(400, error.message || 'invalid_catalog_payload');
       if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
       if (error?.status === 401) return fail(401, 'unauthorized');
