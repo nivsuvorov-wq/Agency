@@ -103,7 +103,7 @@ test('unsupported roles are rejected before database access', async () => {
 });
 
 
-function shortlistPool({ requirementStatus = 'active', propertyAvailable = true, evidenceSchema = true, heldShowing = false } = {}) {
+function shortlistPool({ requirementStatus = 'active', propertyAvailable = true, evidenceSchema = true, heldShowing = false, itemBelongsToLead = true } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -115,7 +115,7 @@ function shortlistPool({ requirementStatus = 'active', propertyAvailable = true,
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
           if (sql.includes('SELECT si.* FROM key_buyer_shortlist_items')) {
-            return { rowCount: 1, rows: [{ id: 'e8b0d1e2-1234-4234-9234-123456789abc', property_id: 'f8b0d1e2-1234-4234-9234-123456789abc', status: 'proposed', position: 0, note: '' }] };
+            return itemBelongsToLead ? { rowCount: 1, rows: [{ id: 'e8b0d1e2-1234-4234-9234-123456789abc', property_id: 'f8b0d1e2-1234-4234-9234-123456789abc', status: 'proposed', position: 0, note: '' }] } : { rowCount: 0, rows: [] };
           }
           if (sql.includes('SELECT id,status FROM key_buyer_requirements')) {
             return { rowCount: 1, rows: [{ id: requirementId, status: requirementStatus }] };
@@ -152,6 +152,24 @@ test('shortlist position rejects booleans and blank strings before database acce
     );
     assert.equal(pool.calls.length, 0, 'invalid position must be rejected before acquiring a connection');
   }
+});
+
+test('shortlist item from another lead cannot be updated through the supplied lead route', async () => {
+  const pool = shortlistPool({ itemBelongsToLead: false });
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.updateItem(
+    principal('manager', managerId),
+    leadId,
+    'e8b0d1e2-1234-4234-9234-123456789abc',
+    { status: 'removed' }
+  );
+  assert.equal(result, null);
+  const parentScopedLookup = pool.calls.find(call => call.sql.includes('SELECT si.* FROM key_buyer_shortlist_items'));
+  assert.ok(parentScopedLookup);
+  assert.match(parentScopedLookup.sql.replace(/\\s+/g, ' '), /JOIN key_buyer_requirements r ON r\.id=si\.requirement_id WHERE r\.lead_id=\$1::uuid AND si\.id=\$2::uuid/);
+  assert.deepEqual(parentScopedLookup.values, [leadId, 'e8b0d1e2-1234-4234-9234-123456789abc']);
+  assert.equal(pool.calls.some(call => call.sql.startsWith('UPDATE key_buyer_shortlist_items')), false);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_audit_events')), false);
 });
 
 test('shortlist cannot be marked presented without a completed held showing for the same lead and property', async () => {
