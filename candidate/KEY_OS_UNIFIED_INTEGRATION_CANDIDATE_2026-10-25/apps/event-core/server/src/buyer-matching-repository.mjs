@@ -352,11 +352,9 @@ export function createBuyerMatchingRepository(pool){
      [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,
       r.criterion_importance||{},r.property_type_explicit===true,r.property_type,r.payment_methods||[],r.mortgage_preferred,r.desired_move_in,limit]);
     const items=result.rows.map(item=>({
-     id:item.id,unit_number:item.unit_number,project_name:item.project_name,
-     developer_name:item.developer_name,city:item.city,price:item.price,currency:item.currency,
-     property_status:item.property_status,availability_source_kind:item.availability_source_kind,
-     availability_source_label:item.availability_source_label,availability_checked_at:item.availability_checked_at,
-     matchingV2:evaluateBuyerPropertyMatchV2(r,item)
+     ...item,
+     matchingV2:evaluateBuyerPropertyMatchV2(r,item),
+     matchingV2SqlMetrics:item.matching_v2_sql_metrics
     }));
     // SQL owns canonical ordering; do not re-sort the limited candidate page in JavaScript.
     await client.query('COMMIT');return {requirement:projectRequirement(r),items};
