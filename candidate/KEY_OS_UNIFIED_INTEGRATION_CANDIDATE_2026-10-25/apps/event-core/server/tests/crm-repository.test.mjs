@@ -453,7 +453,8 @@ test('manager lead activity projection is scoped and allowlists event families a
   assert.equal(Object.hasOwn(items[0], 'notes'), false);
   assert.deepEqual(calls[0].values, ['b8b0d1e2-1234-4234-9234-123456789abc', 25]);
   assert.doesNotMatch(calls[0].sql, /i\.notes|u\.email|after_state->>?'(?:notes|title|description)'/);
-  assert.match(calls[0].sql, /key_audit_event_runtime_projection/);
+  assert.match(calls[0].sql, /key_crm_interaction_replay_audit_counts/);
+  assert.doesNotMatch(calls[0].sql, /key_audit_event_runtime_projection|after_state/);
   assert.doesNotMatch(calls[0].sql, /FROM\s+key_audit_events\b/);
   assert.match(calls[0].sql, /EXISTS \(\s*SELECT 1 FROM key_leads scoped_lead/);
   for (const event of ['interaction.recorded','task.created','task.reassigned','task.status_changed','lead.assigned','lead.reassigned']) {
@@ -514,4 +515,32 @@ test('lead relation read keeps D-07 agent scope and excludes task summaries from
     managerRepository.listLeadRelations({ userId: manager.userId, role: 'admin', active: true }, leadId),
     error => error.status === 403
   );
+});
+
+
+test('manager activity uses a fixed-purpose lead-scoped audit function', async () => {
+  const managerId = 'b8b0d1e2-1234-4234-9234-123456789abc';
+  const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const calls = [];
+  const pool = {
+    async query(sql, values) {
+      calls.push({ sql: String(sql), values });
+      return { rowCount: 0, rows: [] };
+    }
+  };
+  const repository = createCrmRepository(pool);
+  await repository.listLeadInteractionsForManager(
+    { userId: managerId, role: 'manager', active: true }, leadId, { limit: 25 }
+  );
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /key_crm_lead_activity_events/);
+  assert.doesNotMatch(calls[0].sql, /key_audit_event_runtime_projection|after_state/);
+  assert.deepEqual(calls[0].values, [managerId, leadId, 25]);
+  await assert.rejects(
+    repository.listLeadInteractionsForManager(
+      { userId: managerId, role: 'agent', active: true }, leadId
+    ),
+    /manager_activity_read_required/
+  );
+  assert.equal(calls.length, 1, 'unauthorized principal must not reach the database function');
 });
