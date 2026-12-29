@@ -417,22 +417,33 @@ export function createEmployeeCredentialRepository({
 
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, request, 'employee-temporary-password-reissue');
-        const actor = await lockActor(client, actorId);
-        const targetResult = await client.query(
-          `SELECT u.id, u.role, u.active, c.version
+        // Resolve the immutable username to an ID, then lock actor and target
+        // together in the same sorted order used by employee deactivation.
+        const candidate = await client.query(
+          `SELECT u.id
            FROM key_user_credentials AS c
            JOIN key_users AS u ON u.id=c.user_id
-           WHERE c.username_normalized=lower($1)
-           FOR UPDATE OF c, u`,
+           WHERE c.username_normalized=lower($1)`,
           [login]
         );
-        const target = targetResult.rows[0];
-        if (!target || target.active !== true || target.role !== 'agent') throw conflict();
+        const targetUserId = candidate.rows[0]?.id;
+        if (!targetUserId) throw conflict();
+        const lockedUsers = await lockUsers(client, [actorId, targetUserId]);
+        const actor = lockedUsers.find(user => user.id === actorId);
+        const targetUser = lockedUsers.find(user => user.id === targetUserId);
+        if (!actor || actor.active !== true || !targetUser ||
+            targetUser.active !== true || targetUser.role !== 'agent') throw conflict();
         await authorize(authorizeIssueTemporaryPassword, {
           actor: { id: actor.id, role: actor.role },
-          target: { id: target.id, role: target.role, active: target.active },
+          target: { id: targetUser.id, role: targetUser.role, active: targetUser.active },
           purpose: 'temporary_password'
         });
+        const credentialResult = await client.query(
+          'SELECT version FROM key_user_credentials WHERE user_id=$1 FOR UPDATE',
+          [targetUserId]
+        );
+        if (credentialResult.rowCount !== 1) throw conflict();
+        const target = { ...targetUser, version: credentialResult.rows[0].version };
         const updated = await client.query(
           `UPDATE key_user_credentials
            SET password_hash=$2, activated_at=COALESCE(activated_at,now()),
