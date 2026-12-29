@@ -136,7 +136,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   const saved=await repository.save(principal,leadId,savePayload);
   const saveAuditBefore=await client.query('SELECT count(*)::integer AS count FROM key_audit_events WHERE actor_id=$1 AND request_id=$2',[actorId,saveRequestId]);
   const replayedSave=await repository.save(principal,leadId,savePayload);
-  assert.deepEqual(replayedSave,saved,'same actor/key/type/payload must replay the original requirement response');
+  assert.equal(JSON.stringify(replayedSave),JSON.stringify(saved),'same actor/key/type/payload must replay the original requirement wire response');
   const saveAuditAfter=await client.query('SELECT count(*)::integer AS count FROM key_audit_events WHERE actor_id=$1 AND request_id=$2',[actorId,saveRequestId]);
   assert.equal(saveAuditAfter.rows[0].count,saveAuditBefore.rows[0].count,'save replay must not append another audit event');
   await assert.rejects(
@@ -229,7 +229,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   const firstShortlist = await repository.addProperty(principal, leadId, fixture[0].id, { requestId: saveRequestId });
   const addAuditBefore=await client.query('SELECT count(*)::integer AS count FROM key_audit_events WHERE actor_id=$1 AND request_id=$2',[actorId,saveRequestId]);
   const replayedAdd=await repository.addProperty(principal, leadId, fixture[0].id, { requestId: saveRequestId });
-  assert.deepEqual(replayedAdd,firstShortlist,'shortlist add replay must preserve the original created response, not return duplicate=true');
+  assert.equal(JSON.stringify(replayedAdd),JSON.stringify(firstShortlist),'shortlist add replay must preserve the original wire response, not return duplicate=true');
   const addAuditAfter=await client.query('SELECT count(*)::integer AS count FROM key_audit_events WHERE actor_id=$1 AND request_id=$2',[actorId,saveRequestId]);
   assert.equal(addAuditAfter.rows[0].count,addAuditBefore.rows[0].count,'shortlist add replay must not append another audit event');
   const shortlistRead = await repository.get(principal, leadId);
@@ -241,7 +241,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   const updatePayload={status:'interested',requestId:updateRequestId};
   const updatedItem=await repository.updateItem(principal,leadId,firstShortlist.item.id,updatePayload);
   const replayedUpdate=await repository.updateItem(principal,leadId,firstShortlist.item.id,updatePayload);
-  assert.deepEqual(replayedUpdate,updatedItem,'shortlist update replay must return the original row snapshot');
+  assert.equal(JSON.stringify(replayedUpdate),JSON.stringify(updatedItem),'shortlist update replay must return the original row wire snapshot');
   await assert.rejects(
     repository.updateItem(principal,leadId,firstShortlist.item.id,{status:'rejected',requestId:updateRequestId}),
     error=>error?.status===409&&error?.code==='KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT'
