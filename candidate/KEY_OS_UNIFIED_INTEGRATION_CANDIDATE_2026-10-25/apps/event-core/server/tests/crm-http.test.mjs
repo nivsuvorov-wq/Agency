@@ -640,6 +640,8 @@ test('manager assignable-agent directory response is explicitly allowlisted', as
   const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
   const handler = createCrmHttpHandler({
     resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    leadRepository: {},
+    taskRepository: {},
     employeeDirectoryRepository: {
       async listAssignableAgents() {
         return [{
