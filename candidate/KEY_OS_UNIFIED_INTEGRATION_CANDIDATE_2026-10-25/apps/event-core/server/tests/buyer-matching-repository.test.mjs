@@ -21,7 +21,7 @@ function scopedPool({ assigned = true, requirement = null, actorActive = true } 
         async query(sql, values = []) {
           calls.push({ kind: 'client', sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
-          if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: values[1] === 'manager' ? 'manager' : 'agent', active: true }] : [] };
+          if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: values[0] === managerId ? 'manager' : 'agent', active: true }] : [] };
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) {
             const allowed = values[1] === 'manager' || (values[1] === 'agent' && assigned);
             return { rowCount: allowed ? 1 : 0, rows: allowed ? [{ lead_id: leadId }] : [] };
