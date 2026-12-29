@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { runMigrations } from '../src/migration-runner.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
@@ -18,6 +18,7 @@ import { createContactIdentityReviewRepository } from '../src/contact-identity-r
 const runtimeRole = 'keyos_runtime_acceptance';
 const migrationRole = 'keyos_migrator_acceptance';
 const bootstrapRole = 'keyos_bootstrap_owner';
+let acceptanceStage = 'startup';
 const databaseName = 'keyos_test';
 const testUrl = process.env.KEY_OS_TEST_DATABASE_URL;
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
@@ -411,9 +412,11 @@ async function main() {
     const migrationsDir=path.resolve(root,'sql'), manifestPath=path.resolve(root,'sql/migrations.manifest.json');
     const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
     const version=manifest.migrations.length;
+    acceptanceStage='migration_installation';
     const migrated=await runMigrations({client:migrator,migrationsDir,manifestPath,environment:'test',
       confirmedDatabase:databaseName,expectedMigrationRole:migrationRole,runtimeDatabaseUrl:runtimeUrl});
     if(migrated.applied.length!==version||migrated.alreadyApplied!==0) throw new Error('expected clean migration 001 through final manifest version');
+    acceptanceStage='runtime_acl_setup_and_verification';
     await grantRuntime(guard);
     await grantBuyerMatchingRuntime(migrator);
     const acl=await assertAcl(runtime);
@@ -458,10 +461,13 @@ async function main() {
       throw error;
     }
     console.log('PASS: real-estate catalogue CRUD');
+    acceptanceStage='buyer_matching_runtime_role_acceptance';
     console.log('RUN: Buyer Matching');
     await buyerMatchingRuntime(ownerPool,runtimePool);
+    acceptanceStage='contact_identity_runtime_role_acceptance';
     console.log('RUN: contact identity');
     await contactIdentityRuntime(ownerPool,runtimePool);
+    acceptanceStage='node_http_crm_runtime_role_acceptance';
     console.log('RUN: Node HTTP CRM lifecycle/assignment/handoff');
     await assertEventCoreHttpPostgresAcceptance({pool:runtimePool,fixturePool:ownerPool,observerPool:ownerPool});
 
@@ -492,4 +498,20 @@ async function main() {
     await runtime.end().catch(()=>{}); await migrator.end().catch(()=>{}); await guard.end().catch(()=>{});
   }
 }
-main().catch(error=>{console.error('FAIL: '+(error.stack||error.message));process.exitCode=2;});
+main().catch(async error=>{
+  console.error('FAIL: '+(error.stack||error.message));
+  const reportPath=process.env.KEY_OS_ACCEPTANCE_REPORT_PATH;
+  if(reportPath){
+    try{
+      await writeFile(reportPath,JSON.stringify({
+        status:'failed',stage:acceptanceStage,
+        error:{
+          name:error?.name||'Error',code:error?.code||null,message:String(error?.message||error),
+          constraint:error?.constraint||null,detail:error?.detail||null,
+          schema:error?.schema||null,table:error?.table||null,routine:error?.routine||null
+        }
+      },null,2));
+    }catch(reportError){console.error('Could not write structured acceptance report:',reportError?.message||reportError);}
+  }
+  process.exitCode=2;
+});
