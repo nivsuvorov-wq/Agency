@@ -117,8 +117,14 @@ BEGIN
     JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname=schema_name AND c.relname='key_audit_events'
       AND c.relkind IN ('r','p')
+  ) OR NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=schema_name AND c.relname='key_audit_event_runtime_projection'
+      AND c.relkind='v'
   ) THEN
-    RAISE EXCEPTION 'scoped audit migration requires key_audit_events in the current schema';
+    RAISE EXCEPTION 'scoped audit migration requires the audit table and projection view in the current schema';
   END IF;
   EXECUTE format(
     'ALTER FUNCTION %I.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) SET search_path=pg_catalog, %I, pg_temp',
@@ -149,11 +155,20 @@ BEGIN
       schema_name, grantee.role_name
     );
   END LOOP;
+
+  EXECUTE format(
+    'REVOKE ALL ON TABLE %I.key_audit_event_runtime_projection FROM PUBLIC',
+    schema_name
+  );
+  EXECUTE format(
+    'REVOKE ALL ON FUNCTION %I.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) FROM PUBLIC',
+    schema_name
+  );
+  EXECUTE format(
+    'REVOKE ALL ON FUNCTION %I.key_crm_lead_activity_events(uuid,uuid,integer) FROM PUBLIC',
+    schema_name
+  );
 END;
 $audit_scope$;
-
-REVOKE ALL ON TABLE key_audit_event_runtime_projection FROM PUBLIC;
-REVOKE ALL ON FUNCTION key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION key_crm_lead_activity_events(uuid,uuid,integer) FROM PUBLIC;
 
 COMMIT;
