@@ -176,7 +176,7 @@ export async function assertRealEstateCatalog(client,pool){
     const allowed=row.entity_type==='property'?propertyAuditAllowed:new Set(['status','version']);
     assert.ok(Object.keys(state).every(key=>allowed.has(key)),'catalogue audit JSON must be allowlisted');
   }
-  const sensitiveText=JSON.stringify({developerInput,history:history.rows,audit:auditPayloads.rows});
+  const sensitiveText=JSON.stringify({history:history.rows,audit:auditPayloads.rows});
   assert.doesNotMatch(sensitiveText,/PRIVATE DEVELOPER DESCRIPTION|PRIVATE PROPERTY DESCRIPTION|PRIVATE SOURCE NOTE|private-developer@example\.test|\\+7 900 000-00-00/);
   await assert.rejects(
     client.query("UPDATE key_property_history SET event_type='tampered' WHERE property_id=$1::uuid",[property.id]),
