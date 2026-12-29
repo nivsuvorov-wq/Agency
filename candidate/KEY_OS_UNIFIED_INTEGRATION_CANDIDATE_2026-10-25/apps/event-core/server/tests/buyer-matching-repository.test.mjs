@@ -151,7 +151,7 @@ test('Buyer Matching save replays the original response and rejects payload chan
   const payload = { city: 'Воронеж', requestId: 'save-idempotency-1' };
   const first = await repository.save(principal('agent', agentId), leadId, payload);
   const replay = await repository.save(principal('agent', agentId), leadId, payload);
-  assert.equal(JSON.stringify(replay), JSON.stringify(first));
+  assert.deepEqual(JSON.parse(JSON.stringify(replay)), JSON.parse(JSON.stringify(first)));
   assert.equal(pool.calls.filter(call => call.sql?.startsWith('INSERT INTO key_buyer_requirements')).length, 1);
   await assert.rejects(
     repository.save(principal('agent', agentId), leadId, { city: 'Липецк', requestId: payload.requestId }),
