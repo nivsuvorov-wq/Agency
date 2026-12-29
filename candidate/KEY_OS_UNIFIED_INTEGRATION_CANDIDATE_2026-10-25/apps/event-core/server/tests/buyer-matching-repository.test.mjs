@@ -367,9 +367,9 @@ test('adding an eligible property creates one shortlist item and a minimized aud
   assert.ok(insert);
   const audit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
   assert.ok(audit);
-  assert.equal(audit.values[4], JSON.stringify({ status: null }));
-  assert.equal(audit.values[5], JSON.stringify({ status: 'proposed', position: 3 }));
-  assert.equal(audit.values[6], 'shortlist-add-1');
+  assert.equal(audit.values[2], JSON.stringify({ status: null }));
+  assert.equal(audit.values[3], JSON.stringify({ status: 'proposed', position: 3 }));
+  assert.equal(audit.values[4], 'shortlist-add-1');
   assert.ok(pool.calls.some(call => call.sql === 'COMMIT'));
   assert.equal(pool.calls.some(call => call.sql === 'ROLLBACK'), false);
 });
@@ -413,9 +413,9 @@ test('adding a previously removed property reactivates the existing row and reco
   assert.equal(pool.calls.some(call => call.sql.startsWith('INSERT INTO key_buyer_shortlist_items')), false);
   const audit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
   assert.ok(audit);
-  assert.equal(audit.values[4], JSON.stringify({ status: 'removed' }));
-  assert.equal(audit.values[5], JSON.stringify({ status: 'proposed', position: 4 }));
-  assert.equal(audit.values[6], 'shortlist-add-again');
+  assert.equal(audit.values[2], JSON.stringify({ status: 'removed' }));
+  assert.equal(audit.values[3], JSON.stringify({ status: 'proposed', position: 4 }));
+  assert.equal(audit.values[4], 'shortlist-add-again');
   assert.ok(pool.calls.some(call => call.sql === 'COMMIT'));
 });
 
