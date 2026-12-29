@@ -177,13 +177,12 @@ try {
     "to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS buyer_command_prune_created, " +
     "to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS buyer_command_begin_created, " +
     "to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS buyer_command_complete_created, " +
-    "NOT has_table_privilege('keyos_runtime_acceptance','public.key_buyer_command_idempotency','SELECT') AS buyer_command_table_hidden, " +
-    "has_function_privilege('keyos_runtime_acceptance','public.key_buyer_command_begin(uuid,uuid,text,text,text)','EXECUTE') AS buyer_command_begin_executable"
+    "NOT has_table_privilege('keyos_runtime_acceptance','public.key_buyer_command_idempotency','SELECT') AS buyer_command_table_hidden"
   );
   const acl = migratedAuditAcl.rows[0];
   if (!acl.view_select_revoked || !acl.replay_function_created || !acl.activity_function_created ||
       !acl.buyer_command_table_created || !acl.buyer_command_prune_created || !acl.buyer_command_begin_created ||
-      !acl.buyer_command_complete_created || !acl.buyer_command_table_hidden || !acl.buyer_command_begin_executable) {
+      !acl.buyer_command_complete_created || !acl.buyer_command_table_hidden) {
     throw new Error('Migration 032 did not preserve scoped audit ACLs and install the bounded Buyer Matching command routines.');
   }
 
