@@ -132,7 +132,7 @@ function propertyHistoryState(row){
 }
 function catalogAuditState(entityType,row){
   const fields=entityType==='property'
-    ? ['price','currency','external_availability','source_kind','source_label','availability_checked_at','price_checked_at','version']
+    ? ['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version']
     : ['status','version'];
   return Object.fromEntries(fields.filter(key=>row?.[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]));
 }
