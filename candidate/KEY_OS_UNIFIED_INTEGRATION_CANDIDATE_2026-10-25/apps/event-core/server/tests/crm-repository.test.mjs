@@ -117,6 +117,31 @@ test('CRM command rejects a former lead owner before contact access or any write
   assert.equal(sql.includes('COMMIT'), false);
 });
 
+test('interaction replay after lead reassignment is denied before prior receipt lookup', async () => {
+  const pool = mockPool({
+    leadOwnerId: 'c8b0d1e2-1234-4234-9234-123456789abc',
+    priorInteraction: {
+      interaction_id: 'interaction-existing',
+      task_id: 'task-existing'
+    }
+  });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_PERMISSION_DENIED' && error.status === 403
+  );
+  const sql = pool.calls.map(call => call.sql);
+  assert.ok(sql.some(entry => entry.includes('FROM key_leads') && entry.includes('FOR UPDATE')));
+  assert.equal(sql.some(entry => entry.includes('FROM key_interactions i')), false,
+    'former owner must not retrieve an interaction replay result after reassignment');
+  assert.equal(sql.some(entry => entry.includes('FROM key_contacts')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_audit_events')), false);
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(sql.includes('COMMIT'), false);
+});
+
 test('CRM command rejects a missing lead before contact access or writes', async () => {
   const pool = mockPool({ leadExists: false });
   const repo = createCrmRepository(pool);
