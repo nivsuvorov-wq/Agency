@@ -301,7 +301,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION key_catalog_command_begin(
-  p_actor_id uuid,p_request_id text,p_command_type text,p_payload_hash character(64)
+  p_actor_id uuid,p_request_id text,p_command_type text,p_payload_hash text
 )
 RETURNS TABLE(outcome text,response_snapshot jsonb)
 LANGUAGE plpgsql
@@ -313,7 +313,7 @@ BEGIN
   PERFORM key_catalog_command_prune();
 
   INSERT INTO key_catalog_commands(actor_id,request_id,command_type,payload_hash)
-  VALUES(p_actor_id,p_request_id,p_command_type,p_payload_hash)
+  VALUES(p_actor_id,p_request_id,p_command_type,p_payload_hash::character(64))
   ON CONFLICT(actor_id,request_id) DO NOTHING;
   GET DIAGNOSTICS inserted_count=ROW_COUNT;
 
@@ -380,7 +380,7 @@ BEGIN
   EXECUTE format('ALTER FUNCTION %I.key_audit_events_minimize_payload() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
   EXECUTE format('ALTER FUNCTION %I.key_property_history_minimize_payload() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
   EXECUTE format('ALTER FUNCTION %I.key_catalog_command_prune() SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
-  EXECUTE format('ALTER FUNCTION %I.key_catalog_command_begin(uuid,text,text,character) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
+  EXECUTE format('ALTER FUNCTION %I.key_catalog_command_begin(uuid,text,text,text) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
   EXECUTE format('ALTER FUNCTION %I.key_catalog_command_complete(uuid,text,uuid,jsonb) SET search_path=pg_catalog, %I, pg_temp',schema_name,schema_name);
 END;
 $$;
