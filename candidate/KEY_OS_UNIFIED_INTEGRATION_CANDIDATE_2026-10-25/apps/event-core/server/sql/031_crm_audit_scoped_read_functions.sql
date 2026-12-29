@@ -10,31 +10,24 @@ CREATE OR REPLACE FUNCTION key_crm_interaction_replay_audit_counts(
   p_task_id uuid
 )
 RETURNS TABLE(interaction_audit_count integer, task_audit_count integer)
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path=pg_catalog, pg_temp
-AS $$
-  SELECT
-    count(*) FILTER (
-      WHERE a.event_type='interaction.recorded'
-        AND a.entity_type='interaction'
-        AND a.entity_id=p_interaction_id
-    )::integer,
-    count(*) FILTER (
-      WHERE a.event_type='task.created'
-        AND a.entity_type='task'
-        AND a.entity_id=p_task_id
-    )::integer
-  FROM key_audit_events AS a
-  WHERE a.actor_id=p_actor_id
-    AND a.request_id=p_request_id
-    AND (
-      (a.event_type='interaction.recorded' AND a.entity_type='interaction' AND a.entity_id=p_interaction_id)
-      OR
-      (a.event_type='task.created' AND a.entity_type='task' AND a.entity_id=p_task_id)
-    );
-$$;
+AS $
+BEGIN
+  RETURN QUERY EXECUTE format(
+    'SELECT ' ||
+    'count(*) FILTER (WHERE a.event_type=''interaction.recorded'' AND a.entity_type=''interaction'' AND a.entity_id=$3)::integer, ' ||
+    'count(*) FILTER (WHERE a.event_type=''task.created'' AND a.entity_type=''task'' AND a.entity_id=$4)::integer ' ||
+    'FROM %I.key_audit_events AS a ' ||
+    'WHERE a.actor_id=$1 AND a.request_id=$2 AND (' ||
+    '(a.event_type=''interaction.recorded'' AND a.entity_type=''interaction'' AND a.entity_id=$3) OR ' ||
+    '(a.event_type=''task.created'' AND a.entity_type=''task'' AND a.entity_id=$4))',
+    current_schema()
+  ) USING p_actor_id, p_request_id, p_interaction_id, p_task_id;
+END;
+$;
 
 CREATE OR REPLACE FUNCTION key_crm_lead_activity_events(
   p_manager_id uuid,
