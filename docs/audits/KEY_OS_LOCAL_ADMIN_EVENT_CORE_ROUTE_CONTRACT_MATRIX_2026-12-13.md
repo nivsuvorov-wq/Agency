@@ -660,3 +660,10 @@ This section supersedes the older row 12–13 wording that no focused route-leve
 - Broad suite identities remain inherited (Event Core 79 / Local Admin 48 per Node runtime; 0 new / 0 cleared against baseline). Aggregate CI remains red.
 - This is unit-test evidence for the Stage 4 field allowlist, not a decision on history retention, readers, archive/deletion, or production acceptance.
 
+
+## G264 — PR #442 post-merge confirmation — 2026-12-29
+
+- Post-merge main workflow `52566114390` completed with all PostgreSQL 16/runtime-role/least-privilege/opaque-session/Argon2id acceptance jobs passing.
+- Broad suite identity comparison against baseline `52527629421`: 0 new / 0 cleared identities across all six Event Core/Local Admin × Node 22.23.4/24/26 pairs. Aggregate CI remains red on inherited failures.
+- This confirms no new failure from PR #442; it does not establish production readiness or resolve catalogue replay/history retention governance.
+
