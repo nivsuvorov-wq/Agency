@@ -3460,3 +3460,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Broad Event Core/Local Admin unit/contract jobs remain failed on the inherited baseline. Comparison with baseline `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per Node 22.23.4/24/26; **0 new / 0 cleared identities**. The new audit test introduced no new failure identity. Aggregate CI is not green.
 - Post-merge main workflow `52564592427` was queued at this entry; record its outcome separately. No manual rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe was used.
 
+
+
+### PR #441 exact-head catalogue rollback acceptance — partial CI evidence — 2026-12-29
+
+- Exact PR head `a0ffcfdc3736b9582917dbaee7423e1dd7e03724`, workflow run `52564515098`.
+- The full disposable PostgreSQL 16 runtime-role privilege and route acceptance job `162640114714` completed **PASS**. This job executes `assertRealEstateCatalog(guard,runtimePool)`; therefore the new failed-create receipt rollback/retry and failed-property-update no-side-effects assertions passed against PostgreSQL 16 under the runtime role.
+- Runtime-role least-privilege acceptance job `162640114801` also completed **PASS**. Event Core committed-source PostgreSQL 16 acceptance on Node 24 and Node 26 and Local Admin committed-source PostgreSQL 16 acceptance on Node 22.23.4/24/26 completed **PASS**.
+- At this checkpoint, Event Core committed-source PostgreSQL 16 acceptance on Node 22.23.4 and source-tree jobs on Node 22.23.4 were still in progress; source-tree unit/contract jobs on Node 24 and 26 had failed at the existing Event Core/Local Admin unit/contract steps. Overall workflow remains **IN PROGRESS / NOT GREEN**; no overall pass is claimed. Do not manually rerun.
+- PR #441 remains open pending completion and review of its exact-head required checks. No application/schema/permission/retention changes, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
