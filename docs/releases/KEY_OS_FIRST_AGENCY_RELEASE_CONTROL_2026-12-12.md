@@ -3677,10 +3677,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - No infrastructure, external CI provider, paid service, live database, deployment or provider-backed probe is in scope. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 
-### Engineering efficiency — Phase 2: single-pass CI run summary — IN REVIEW — 2026-12-29
+### Engineering efficiency — Phase 2: single-pass CI run summary — MERGED / POST-MERGE CHECK PENDING — 2026-12-29
 
-- PR #455 adds `scripts/ci/summarize-workflow-run.mjs`, a dependency-free formatter for one `gh run view --json` response. It emits run identity/status, job counts, failed jobs with failed step names, and unfinished jobs only; it does not fetch logs, poll GitHub, or include log URLs.
-- Unknown job states and completed jobs without a conclusion are treated as unfinished, not passed. Skipped jobs remain distinct from successful jobs. The tool is read-only and does not trigger or rerun workflows.
+- PR #455 (`https://github.com/nivsuvorov-wq/Agency/pull/455`) merged at exact head `ed8601b9a218db31a1414473623ea017d7d35bc5` as `5579354667f108ee78b01c4ad6a799e398252e5d`.
+- `scripts/ci/summarize-workflow-run.mjs` is a dependency-free formatter for one `gh run view --json` response. It emits run identity/status, job counts, failed jobs with failed step names, and unfinished jobs only; it does not fetch logs, poll GitHub, or include log URLs.
+- Unknown job states and completed jobs without a known conclusion are treated as unfinished, not passed. Skipped and neutral jobs are distinct from successful jobs. A running job is not classified as failed merely because one step has failed; failure requires a completed job.
 - Invocation: `gh run view <run-id> --json databaseId,name,status,conclusion,headSha,jobs | node scripts/ci/summarize-workflow-run.mjs`.
-- Three regression tests cover failed/unfinished reporting, fail-closed unknown states, and malformed input. The existing CI tooling test file runs this coverage in the existing workflow.
-- PR #455 exact-head CI is pending. No workflow gating, test skipping, paid infrastructure, manual rerun, shared/live DB, deployment or provider-backed probe is introduced.
+- Four regression tests cover failed/unfinished reporting, fail-closed unknown states, malformed input, and neutral versus active jobs. The first exact-head run exposed a stale expected-count assertion after adding the neutral counter; it was corrected in commit `ed8601b9a218db31a1414473623ea017d7d35bc5` before merge.
+- Final exact-head workflow `52595576883` completed all 18 jobs. CI tooling/report validation passed; all Event Core and Local Admin committed-source PostgreSQL 16 acceptance jobs, runtime-role/least-privilege, opaque-session and Argon2id checks passed. Broad unit/contract jobs failed on the inherited baseline. Compared with baseline `52527629421`, Event Core had 79 and Local Admin 48 failure identities per runtime; 0 new / 0 cleared identities across all six suite/runtime pairs. This is not a clean green workflow. Merge followed the existing exact-head policy: focused CI tooling checks and structured report validation passed, critical PostgreSQL/security checks passed, and broad failures were identical to the recorded baseline.
+- A post-merge `push` workflow run was not yet returned at the time of this RC update. No manual Actions rerun was initiated. No workflow gating, test skipping, paid infrastructure, shared/live DB, deployment or provider-backed probe was introduced.
