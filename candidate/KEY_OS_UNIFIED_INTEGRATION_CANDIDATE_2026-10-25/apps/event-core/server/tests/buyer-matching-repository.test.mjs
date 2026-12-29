@@ -306,3 +306,135 @@ test('buyer requirement rejects boolean and blank-string numeric inputs before d
     assert.equal(pool.calls.length, 0, 'invalid numeric input must be rejected before acquiring a connection');
   }
 });
+
+
+function addPropertyPool({ requirementStatus = 'active', propertyAvailable = true, existingStatus = null, actorActive = true } = {}) {
+  const calls = [];
+  const itemId = 'e8b0d1e2-1234-4234-9234-123456789abc';
+  const propertyId = 'f8b0d1e2-1234-4234-9234-123456789abc';
+  const pool = {
+    calls,
+    async query() { throw new Error('unexpected_pool_query'); },
+    async connect() {
+      return {
+        async query(sql, values = []) {
+          calls.push({ sql, values });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: 'manager', active: true }] : [] };
+          if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
+          if (sql.includes('SELECT id,status FROM key_buyer_requirements')) {
+            return { rowCount: 1, rows: [{ id: requirementId, status: requirementStatus }] };
+          }
+          if (sql.includes('SELECT p.id') && sql.includes('FOR SHARE OF p,pr,d')) {
+            return { rowCount: propertyAvailable ? 1 : 0, rows: propertyAvailable ? [{ id: propertyId }] : [] };
+          }
+          if (sql.includes('SELECT * FROM key_buyer_shortlist_items WHERE requirement_id=$1::uuid AND property_id=$2::uuid')) {
+            return existingStatus
+              ? { rowCount: 1, rows: [{ id: itemId, property_id: propertyId, status: existingStatus, position: 1, note: 'old note' }] }
+              : { rowCount: 0, rows: [] };
+          }
+          if (sql.startsWith('INSERT INTO key_buyer_shortlist_items')) {
+            return { rowCount: 1, rows: [{ id: itemId, property_id: propertyId, status: 'proposed', position: values[2], note: values[3] }] };
+          }
+          if (sql.startsWith("UPDATE key_buyer_shortlist_items SET status='proposed'")) {
+            return { rowCount: 1, rows: [{ id: itemId, property_id: propertyId, status: 'proposed', position: values[1], note: values[2] }] };
+          }
+          if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
+          throw new Error('unexpected_transaction_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  return pool;
+}
+
+test('adding an eligible property creates one shortlist item and a minimized audit event', async () => {
+  const pool = addPropertyPool();
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.addProperty(
+    principal('manager', managerId),
+    leadId,
+    'f8b0d1e2-1234-4234-9234-123456789abc',
+    { position: 3, note: 'Buyer requested a follow-up', requestId: 'shortlist-add-1' }
+  );
+
+  assert.equal(result.duplicate, false);
+  assert.equal(result.item.status, 'proposed');
+  assert.equal(result.item.position, 3);
+  assert.equal(result.item.note, 'Buyer requested a follow-up');
+  const insert = pool.calls.find(call => call.sql.startsWith('INSERT INTO key_buyer_shortlist_items'));
+  assert.ok(insert);
+  const audit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
+  assert.ok(audit);
+  assert.equal(audit.values[2], JSON.stringify({ status: null }));
+  assert.equal(audit.values[3], JSON.stringify({ status: 'proposed', position: 3 }));
+  assert.equal(audit.values[4], 'shortlist-add-1');
+  assert.ok(pool.calls.some(call => call.sql === 'COMMIT'));
+  assert.equal(pool.calls.some(call => call.sql === 'ROLLBACK'), false);
+});
+
+test('adding an already-listed property is a no-write duplicate and emits no second audit event', async () => {
+  const pool = addPropertyPool({ existingStatus: 'proposed' });
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.addProperty(
+    principal('manager', managerId),
+    leadId,
+    'f8b0d1e2-1234-4234-9234-123456789abc',
+    { position: 9, note: 'Must not overwrite the existing item', requestId: 'shortlist-add-duplicate' }
+  );
+
+  assert.equal(result.duplicate, true);
+  assert.equal(result.item.status, 'proposed');
+  assert.equal(result.item.position, 1);
+  assert.equal(pool.calls.some(call => call.sql.startsWith('INSERT INTO key_buyer_shortlist_items')), false);
+  assert.equal(pool.calls.some(call => call.sql.startsWith('UPDATE key_buyer_shortlist_items')), false);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_audit_events')), false);
+  assert.ok(pool.calls.some(call => call.sql === 'COMMIT'));
+});
+
+test('adding a previously removed property reactivates the existing row and records one audit event', async () => {
+  const pool = addPropertyPool({ existingStatus: 'removed' });
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.addProperty(
+    principal('manager', managerId),
+    leadId,
+    'f8b0d1e2-1234-4234-9234-123456789abc',
+    { position: 4, note: 'Re-added after renewed interest', requestId: 'shortlist-add-again' }
+  );
+
+  assert.equal(result.duplicate, false);
+  assert.equal(result.item.status, 'proposed');
+  assert.equal(result.item.position, 4);
+  const reactivate = pool.calls.find(call => call.sql.startsWith("UPDATE key_buyer_shortlist_items SET status='proposed'"));
+  assert.ok(reactivate);
+  assert.equal(reactivate.values[1], 4);
+  assert.equal(reactivate.values[2], 'Re-added after renewed interest');
+  assert.equal(pool.calls.some(call => call.sql.startsWith('INSERT INTO key_buyer_shortlist_items')), false);
+  const audit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
+  assert.ok(audit);
+  assert.equal(audit.values[2], JSON.stringify({ status: 'removed' }));
+  assert.equal(audit.values[3], JSON.stringify({ status: 'proposed', position: 4 }));
+  assert.equal(audit.values[4], 'shortlist-add-again');
+  assert.ok(pool.calls.some(call => call.sql === 'COMMIT'));
+});
+
+test('shortlist add rejects unavailable inventory without inserting an item or audit event', async () => {
+  const pool = addPropertyPool({ propertyAvailable: false });
+  const repository = createBuyerMatchingRepository(pool);
+  await assert.rejects(
+    repository.addProperty(
+      principal('manager', managerId),
+      leadId,
+      'f8b0d1e2-1234-4234-9234-123456789abc',
+      { requestId: 'shortlist-add-unavailable' }
+    ),
+    error => error.message === 'property_not_available'
+  );
+
+  assert.equal(pool.calls.some(call => call.sql.startsWith('INSERT INTO key_buyer_shortlist_items')), false);
+  assert.equal(pool.calls.some(call => call.sql.startsWith('UPDATE key_buyer_shortlist_items')), false);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_audit_events')), false);
+  assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
+  assert.equal(pool.calls.some(call => call.sql === 'COMMIT'), false);
+});
