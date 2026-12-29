@@ -15,8 +15,8 @@ AS $$
     'status', CASE WHEN pg_catalog.jsonb_typeof(p_state->'status')='string'
       AND length(p_state->>'status')<=40 AND p_state->>'status' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'status' END,
     'source', CASE WHEN pg_catalog.jsonb_typeof(p_state->'source')='string'
-      AND length(p_state->>'source')<=80 AND position(E'\\n' in p_state->>'source')=0
-      AND position(E'\\r' in p_state->>'source')=0 THEN p_state->'source' END,
+      AND length(p_state->>'source')<=80 AND position(chr(10) in p_state->>'source')=0
+      AND position(chr(13) in p_state->>'source')=0 THEN p_state->'source' END,
     'channel', CASE WHEN pg_catalog.jsonb_typeof(p_state->'channel')='string'
       AND length(p_state->>'channel')<=40 AND p_state->>'channel' ~ '^[A-Za-z0-9_.:-]{1,40}$' THEN p_state->'channel' END,
     'responsibleUserId', CASE WHEN p_state->>'responsibleUserId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' THEN p_state->'responsibleUserId' END,
@@ -51,9 +51,9 @@ AS $$
     'source_kind', CASE WHEN p_state->>'source_kind' IN ('manual','nmarket_pro','developer','partner','other') THEN p_state->'source_kind' END,
     'sourceKind', CASE WHEN p_state->>'sourceKind' IN ('manual','nmarket_pro','developer','partner','other') THEN p_state->'sourceKind' END,
     'source_label', CASE WHEN pg_catalog.jsonb_typeof(p_state->'source_label')='string'
-      AND length(p_state->>'source_label')<=160 AND position(E'\\n' in p_state->>'source_label')=0 THEN p_state->'source_label' END,
+      AND length(p_state->>'source_label')<=160 AND position(chr(10) in p_state->>'source_label')=0 THEN p_state->'source_label' END,
     'sourceLabel', CASE WHEN pg_catalog.jsonb_typeof(p_state->'sourceLabel')='string'
-      AND length(p_state->>'sourceLabel')<=160 AND position(E'\\n' in p_state->>'sourceLabel')=0 THEN p_state->'sourceLabel' END,
+      AND length(p_state->>'sourceLabel')<=160 AND position(chr(10) in p_state->>'sourceLabel')=0 THEN p_state->'sourceLabel' END,
     'availability_checked_at', CASE WHEN pg_catalog.jsonb_typeof(p_state->'availability_checked_at')='string'
       AND length(p_state->>'availability_checked_at')<=40 THEN p_state->'availability_checked_at' END,
     'availabilityCheckedAt', CASE WHEN pg_catalog.jsonb_typeof(p_state->'availabilityCheckedAt')='string'
@@ -78,7 +78,7 @@ AS $$
     'external_availability', CASE WHEN p_state->>'external_availability' IN ('available','unavailable','unknown') THEN p_state->'external_availability' END,
     'source_kind', CASE WHEN p_state->>'source_kind' IN ('manual','nmarket_pro','developer','partner','other') THEN p_state->'source_kind' END,
     'source_label', CASE WHEN pg_catalog.jsonb_typeof(p_state->'source_label')='string'
-      AND length(p_state->>'source_label')<=160 AND position(E'\\n' in p_state->>'source_label')=0 THEN p_state->'source_label' END,
+      AND length(p_state->>'source_label')<=160 AND position(chr(10) in p_state->>'source_label')=0 THEN p_state->'source_label' END,
     'availability_checked_at', CASE WHEN pg_catalog.jsonb_typeof(p_state->'availability_checked_at')='string'
       AND length(p_state->>'availability_checked_at')<=40 THEN p_state->'availability_checked_at' END,
     'price_checked_at', CASE WHEN pg_catalog.jsonb_typeof(p_state->'price_checked_at')='string'
