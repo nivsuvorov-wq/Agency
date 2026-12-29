@@ -188,7 +188,7 @@ export async function assertRealEstateCatalog(client,pool){
   assert.equal(Number(priceHistory.after_state.price),1234568,'numeric price must remain in the minimized property history');
   assert.ok(history.rows.every(row=>!Object.hasOwn(row.after_state,'source_label')),'free-text source labels must not enter property history');
   const auditPayloads=await client.query(
-    `SELECT entity_type,before_state,after_state FROM key_audit_events
+    `SELECT event_type,entity_type,before_state,after_state FROM key_audit_events
      WHERE actor_id=$1::uuid AND entity_type IN ('developer','project','property')`,
     [manager.userId]
   );
@@ -198,7 +198,7 @@ export async function assertRealEstateCatalog(client,pool){
     assert.ok(Object.keys(state).every(key=>allowed.has(key)),'catalogue audit JSON must be allowlisted');
   }
   assert.ok(auditPayloads.rows.filter(row=>row.entity_type==='property').every(row=>!Object.hasOwn(row.after_state,'source_label')),'free-text source labels must not enter audit history');
-  assert.equal(Number(auditPayloads.rows.find(row=>row.entity_type==='property'&&row.after_state.price)?.after_state.price),1234568,'numeric price must remain in the minimized audit state');
+  assert.equal(Number(auditPayloads.rows.find(row=>row.entity_type==='property'&&row.event_type==='property.updated'&&row.after_state.price)?.after_state.price),1234568,'numeric price must remain in the minimized audit state');
   const sensitiveText=JSON.stringify({history:history.rows,audit:auditPayloads.rows});
   assert.doesNotMatch(sensitiveText,/PRIVATE DEVELOPER DESCRIPTION|PRIVATE PROPERTY DESCRIPTION|PRIVATE SOURCE NOTE|private-developer@example\.test|\+7 900 000-00-00/);
   await assert.rejects(
