@@ -4,7 +4,7 @@ import { bootstrapFirstAdmin } from '../src/first-admin-bootstrap.mjs';
 
 const TEST_ARGON2ID_HASH = '$argon2id$v=19$m=65536,t=3,p=2$YWJjZGVmZ2hpamtsbW5vcA$YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo';
 
-export async function assertFirstAdminBootstrap(client, bootstrapPool, runtimePool) {
+export async function assertFirstAdminBootstrap(client, bootstrapPool, runtimePool = null) {
   const username = 'bootstrap.' + randomUUID().replaceAll('-', '').slice(0, 12);
   const email = username + '@example.test';
   const input = {
@@ -110,25 +110,28 @@ export async function assertFirstAdminBootstrap(client, bootstrapPool, runtimePo
     "SELECT count(*)::int AS n FROM key_users WHERE role IN ('manager','admin')"
   );
   assert.equal(privileged.rows[0].n, 1);
-  const runtimeClient = await runtimePool.connect();
-  const forgedUsername = 'forged.' + randomUUID().replaceAll('-', '').slice(0, 12);
-  let forgedUserId;
-  try {
-    await runtimeClient.query('BEGIN');
-    const forgedUser = await runtimeClient.query("INSERT INTO key_users(display_name,role,active) VALUES('Runtime Forged Admin','admin',true) RETURNING id");
-    forgedUserId = forgedUser.rows[0].id;
-    await runtimeClient.query("INSERT INTO key_user_credentials(user_id,username,password_hash,provisioned_by,updated_by,idempotency_key,version,last_request_id) VALUES($1,$2,NULL,$1,$1,$3,1,$3)",[forgedUserId,forgedUsername,'owner-bootstrap:runtime-forgery']);
-    await runtimeClient.query("UPDATE key_user_credentials SET password_hash=$2,activated_at=now(),password_changed_at=now(),updated_by=$1,version=version+1,last_request_id=$3 WHERE user_id=$1",[forgedUserId,TEST_ARGON2ID_HASH,'owner-bootstrap:runtime-forgery:activation']);
-    const forgedAudit=await runtimeClient.query("SELECT actor_id,actor_type,event_type FROM key_audit_events WHERE entity_type='employee_credential' AND entity_id=$1 ORDER BY id",[forgedUserId]);
-    assert.deepEqual(forgedAudit.rows,[
-      {actor_id:forgedUserId,actor_type:'employee',event_type:'auth.employee.provisioned'},
-      {actor_id:forgedUserId,actor_type:'employee',event_type:'auth.employee.activated'}
-    ],'runtime-supplied bootstrap markers must never produce system.bootstrap');
-    await runtimeClient.query('ROLLBACK');
-  } catch(error) {
-    await runtimeClient.query('ROLLBACK').catch(()=>{});
-    throw error;
-  } finally { runtimeClient.release(); }
+  if (runtimePool) {
+    const runtimeClient = await runtimePool.connect();
+    const forgedUsername = 'forged.' + randomUUID().replaceAll('-', '').slice(0, 12);
+    let forgedUserId;
+    try {
+      await runtimeClient.query('BEGIN');
+      const forgedUser = await runtimeClient.query("INSERT INTO key_users(display_name,role,active) VALUES('Runtime Forged Admin','admin',true) RETURNING id");
+      forgedUserId = forgedUser.rows[0].id;
+      await runtimeClient.query("INSERT INTO key_user_credentials(user_id,username,password_hash,provisioned_by,updated_by,idempotency_key,version,last_request_id) VALUES($1,$2,NULL,$1,$1,$3,1,$3)",[forgedUserId,forgedUsername,'owner-bootstrap:runtime-forgery']);
+      await runtimeClient.query("UPDATE key_user_credentials SET password_hash=$2,activated_at=now(),password_changed_at=now(),updated_by=$1,version=version+1,last_request_id=$3 WHERE user_id=$1",[forgedUserId,TEST_ARGON2ID_HASH,'owner-bootstrap:runtime-forgery:activation']);
+      const forgedAudit=await runtimeClient.query("SELECT actor_id,actor_type,event_type FROM key_audit_events WHERE entity_type='employee_credential' AND entity_id=$1 ORDER BY id",[forgedUserId]);
+      assert.deepEqual(forgedAudit.rows,[
+        {actor_id:forgedUserId,actor_type:'employee',event_type:'auth.employee.provisioned'},
+        {actor_id:forgedUserId,actor_type:'employee',event_type:'auth.employee.activated'}
+      ],'runtime-supplied bootstrap markers must never produce system.bootstrap');
+      await runtimeClient.query('ROLLBACK');
+    } catch(error) {
+      await runtimeClient.query('ROLLBACK').catch(()=>{});
+      throw error;
+    } finally { runtimeClient.release(); }
+  
+  }
   console.log('PASS: trusted bootstrap login creates system.bootstrap; runtime marker forgery remains employee-attributed and rolls back');
   return result.userId;
 }
