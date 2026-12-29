@@ -192,3 +192,17 @@ Both processes require `DATABASE_URL` and use the same `PGSSL` behavior as Event
 The worker registry currently contains only `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is a separate periodic routine. It does not register `crm.workflow.trigger.dispatch.v1` or `crm.workflow.execute.v1`. The scheduler only materializes due recurring schedules into queue jobs; it is not the outbox dispatcher or workflow step runner. Both entrypoints log lifecycle/poll events and handle SIGTERM/SIGINT in source, but no health/readiness endpoint, metrics export, alert delivery, process supervisor or accepted deployment manifest is established by this source/document review.
 
 **Disposition:** source entrypoints exist; package scripts are absent; deployment/supervision and operational acceptance remain NOT ESTABLISHED. Do not start these processes against a shared or production database as part of inventory work.
+
+
+## Current-main health/readiness and staging-process scope correction — 2026-12-29
+
+This addendum supersedes the earlier sentence stating that no health/readiness endpoint exists. It does not change the process packaging or authorize deployment.
+
+- Event Core exposes `GET /health` as a liveness-only response (`200 {ok:true}`). It does not test database or dependency health.
+- Event Core exposes loopback-only `GET /ready`. Its read-only handler queries `public.key_schema_migrations` and returns ready only when the ordered version/filename/SHA-256 ledger matches the active source manifest exactly. It returns 503 on database failure, missing/partial/reordered/drifted history or absent handler. It never applies migrations and does not check worker/scheduler, object storage, external providers, metrics or alert delivery.
+- The protected staging entrypoint waits for `/ready` before starting Local Admin. The staging-only child-process supervisor owns Caddy, cloudflared, Event Core and Local Admin within one container; an unexpected child exit triggers bounded SIGTERM/SIGKILL shutdown of siblings. It is not a deployed platform supervisor and does not restart processes.
+- The staging entrypoint does not start `background-worker.mjs` or `job-scheduler.mjs`. Those remain separate processes with no package `start:worker`/`start:scheduler` scripts, no health/readiness endpoints and no accepted process supervision.
+- The staging image, Caddy configuration, non-root runtime, cloudflared email-allowlist flag and Caddy header normalization passed their source-tree CI steps on Node 22.23.4 in workflow `52512135963`; staging runtime/supervisor tests are part of Local Admin's `tests/*.test.mjs` suite. No tunnel, Railway resource or deployment was created.
+- No metrics/Prometheus/OpenTelemetry exporter, distributed tracing, independent monitor, alert-delivery integration, log-retention policy or on-call routing is provisioned. Local Admin's `/api/health` is a `LOCAL_DEMO_ONLY` local-JSON response and is not the Event Core readiness contract.
+
+**Disposition:** source-level liveness/readiness and a staging-only child supervisor exist; external monitoring, worker/scheduler supervision, alerting and provider deployment remain NOT ESTABLISHED. Railway egress 7844 remains unverified because no Railway runtime exists. Do not start worker/scheduler against shared databases or create provider resources without separate explicit approval.
