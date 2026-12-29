@@ -3412,3 +3412,13 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Broad Event Core and Local Admin source-integrity/unit/contract jobs remain failed on the established baseline. Structured failure-identity comparison against baseline run `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per runtime; **0 new / 0 cleared identities** in every pair.
 - This confirms no new broad-suite regression from PR #438. Aggregate CI is not green; focused Local Admin auth proxy/UI and route/operational contracts passed on the exact PR head as recorded above.
 - No manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+### PR #439 catalogue policy-exception fail-closed regression — merged — 2026-12-29
+
+- PR #439 merged by squash at `af99148cb44d8befa66b3ad9fce5ecc0b0909507`.
+- Test-only regression in `apps/event-core/server/tests/crm-http.test.mjs`: catalogue developer create/update return HTTP 503 `crm_temporarily_unavailable` when named-action authorization throws; mutation-integrity verification and catalogue repository access remain at zero calls for both routes.
+- Exact-head route contracts passed: scoped Event Core read-route contracts and lead-record URL/BFF/UI contracts (run `52563139233`); focused operational Event Core/PostgreSQL 16/Local Admin acceptance passed (run `52563139081`). Full runtime-role PostgreSQL 16 acceptance passed (run `52563139135`). All Event Core and Local Admin committed-source PostgreSQL 16 acceptance jobs passed on Node 22.23.4/24/26; runtime-role least-privilege, opaque-session and Argon2id checks passed.
+- Broad unit/contract jobs remain failed on the known baseline. Structured failure identity comparison against baseline `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per runtime; **0 new / 0 cleared identities** in every pair. Structured report validation passed. Aggregate CI is not green.
+- No application runtime, schema/migration, permission, audit/retention, UI/BFF, infrastructure, deployment or product-scope change. No manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
