@@ -3404,3 +3404,11 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 
+
+
+### PR #438 post-merge main CI completion — 2026-12-29
+
+- Main push workflow **52562758624** for merge commit `6bb11af605db89ee1b54756c06532237423bd053` completed. All Event Core PostgreSQL 16 acceptance jobs passed on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance passed on all three runtimes; full Event Core runtime-role and least-privilege PostgreSQL checks, opaque-session tests, native Argon2id checks and structured report validation passed.
+- Broad Event Core and Local Admin source-integrity/unit/contract jobs remain failed on the established baseline. Structured failure-identity comparison against baseline run `52527629421` across all six suite/runtime pairs: Event Core 79 and Local Admin 48 failures per runtime; **0 new / 0 cleared identities** in every pair.
+- This confirms no new broad-suite regression from PR #438. Aggregate CI is not green; focused Local Admin auth proxy/UI and route/operational contracts passed on the exact PR head as recorded above.
+- No manual Actions rerun, shared/live DB, real user data, paid resource, Railway/provider action, deployment or external probe used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
