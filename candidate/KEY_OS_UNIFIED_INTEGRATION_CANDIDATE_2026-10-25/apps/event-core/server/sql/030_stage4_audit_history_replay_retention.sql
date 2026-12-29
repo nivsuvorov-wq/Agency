@@ -109,7 +109,16 @@ $$;
 ALTER TABLE public.key_audit_events DISABLE TRIGGER USER;
 UPDATE public.key_audit_events
 SET before_state=public.key_os_audit_state_allowlist(before_state),
-    after_state=public.key_os_audit_state_allowlist(after_state);
+    after_state=public.key_os_audit_state_allowlist(
+      CASE
+        WHEN event_type IN ('lead.assigned','lead.reassigned')
+             AND before_state ? 'responsibleUserId'
+          THEN pg_catalog.jsonb_set(COALESCE(after_state,'{}'::jsonb),'{previousAssigneeId}',before_state->'responsibleUserId',true)
+        WHEN event_type='task.reassigned' AND before_state ? 'assignedTo'
+          THEN pg_catalog.jsonb_set(COALESCE(after_state,'{}'::jsonb),'{previousAssigneeId}',before_state->'assignedTo',true)
+        ELSE after_state
+      END
+    );
 ALTER TABLE public.key_audit_events ENABLE TRIGGER USER;
 
 ALTER TABLE public.key_property_history DISABLE TRIGGER USER;
