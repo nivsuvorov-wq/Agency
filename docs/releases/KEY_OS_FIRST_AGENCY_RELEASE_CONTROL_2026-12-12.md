@@ -3756,3 +3756,12 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Exact-head source-tree workflow 52605081501 completed all 18 jobs. Focused Event Core/PostgreSQL 16/Local Admin acceptance 52605081524 passed; lead record URL/BFF/UI contracts 52605081599 passed. PostgreSQL 16 acceptance, runtime-role/least-privilege, opaque-session and Argon2id jobs passed.
 - Broad unit/contract jobs remain non-green on the pinned baseline. Structured report validation and comparison passed: all six suite/runtime pairs had 0 new / 0 cleared identities; Event Core retained 79 and Local Admin 48 persistent failures per runtime. This is baseline-stable evidence, not clean-green CI. No manual rerun, skipped test, paid resource, shared/live DB, deployment or provider-backed probe was used.
 - No separate workflow run was returned for the squash merge SHA; exact PR-head evidence above is the validation record.
+
+### Engineering efficiency — Phase 4 measurement extension — PRs #460–#461 — 2026-12-29
+
+- Extended the initial six-PR sample (#454–#459) by two consecutive merged PRs:
+  - #460: opened-to-merged 2m14s; 3 associated completed workflow runs.
+  - #461: opened-to-merged 2m07s; 3 associated completed workflow runs.
+- Combined eight-PR sample (#454–#461): mean opened-to-merged 4m55s; median 4m54s; 18 associated completed workflow runs. No manual workflow reruns were initiated.
+- Both new PRs had exact-head focused acceptance and critical PostgreSQL/security evidence. Their broad source-tree unit/contract suites remained on the pinned baseline; both automated comparisons showed 0 new / 0 cleared identities across six suite/runtime pairs. These are PR lifecycle and CI-count measurements only, not evidence that the whole workflow is clean green or that the optimization caused a speedup.
+- Continue collecting the next 5–10 comparable PRs. First-commit timestamps and diagnostic tool-call counts remain incomplete; do not claim end-to-end engineering lead-time, token or causal savings until comparable data exists.
