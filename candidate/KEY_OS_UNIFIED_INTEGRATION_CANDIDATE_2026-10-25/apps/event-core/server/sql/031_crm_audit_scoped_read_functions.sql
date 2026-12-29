@@ -105,7 +105,7 @@ $$;
 -- Pin SECURITY DEFINER lookup to the schema in which this migration was applied.
 -- This keeps isolated-schema acceptance equivalent to the canonical public schema.
 DO $audit_scope$
-DECLARE schema_name text;
+DECLARE schema_name text; grantee record;
 BEGIN
   SELECT n.nspname INTO schema_name
   FROM pg_catalog.pg_class c
@@ -119,6 +119,24 @@ BEGIN
     'ALTER FUNCTION %I.key_crm_lead_activity_events(uuid,uuid,integer) SET search_path=pg_catalog, %I, pg_temp',
     schema_name, schema_name
   );
+
+  -- Remove any pre-existing explicit SELECT grants from non-owner roles.
+  FOR grantee IN
+    SELECT DISTINCT acl.grantee::regrole::text AS role_name
+    FROM pg_catalog.pg_class c
+    CROSS JOIN LATERAL pg_catalog.aclexplode(
+      COALESCE(c.relacl, pg_catalog.acldefault('r', c.relowner))
+    ) AS acl
+    WHERE c.oid='key_audit_event_runtime_projection'::regclass
+      AND acl.grantee<>0
+      AND acl.grantee<>c.relowner
+      AND acl.privilege_type='SELECT'
+  LOOP
+    EXECUTE format(
+      'REVOKE ALL ON VIEW %I.key_audit_event_runtime_projection FROM %I',
+      schema_name, grantee.role_name
+    );
+  END LOOP;
 END;
 $audit_scope$;
 
