@@ -3190,3 +3190,11 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - **Broad CI:** source-tree run `52540741608` completed its structured report validator successfully. Compared exact failure identities against main baseline run `52527629421` for all six Event Core/Local Admin Node runtime pairs: Event Core remained 79 failures per runtime and Local Admin 48 per runtime; **0 new and 0 cleared identities** in every pair. The aggregate source-tree jobs remain failed on the unchanged inherited broad-suite baseline; this PR does not claim overall CI green.
 - **Safety:** no shared/live database, real user data, paid resource, provider, deployment or external probe was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Next functional priority:** continue the bounded first-slice mutation/ownership review. Buyer Matching request-key idempotency remains OPEN / NOT ACCEPTED pending an owner decision on replay scope and retention semantics; do not infer acceptance from the audit `requestId`.
+
+
+### MVP-06 lead-status replay ownership regression — PR #429 — 2026-12-29
+
+- **Merged:** PR #429, squash commit `aacaf67e127d5ee8ca5a5ca80dd165b5dbe3bd17`. Test-only; no runtime source or schema changes.
+- **Security invariant locked by regression:** a former agent must not retrieve a previously stored lead-status command result after the lead is reassigned to another agent. The repository must revalidate the active actor and current lead ownership under lock before looking up the actor/request receipt.
+- **Test result:** focused Event Core / PostgreSQL 16 / Local Admin acceptance run `52541314312` passed. The source-tree run `52541314247` completed structured failure-report validation; exact structured identities compared against main baseline `52527629421` across all six suite/runtime pairs: Event Core 79 each and Local Admin 48 each, 0 new and 0 cleared identities. Aggregate source-tree failures remain the known unchanged baseline.
+- **Disposition:** the repository already enforced ownership-before-replay; PR #429 makes that security property explicit and regression-protected. No new replay architecture or retention semantics introduced. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
