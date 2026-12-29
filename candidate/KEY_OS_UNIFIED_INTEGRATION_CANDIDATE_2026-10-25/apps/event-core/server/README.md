@@ -204,6 +204,10 @@ Requirements: Node.js 22+ and PostgreSQL 16+ for Event Core. This candidate is
    `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set.
 8. Bootstrap the first administrator only after the reviewed migrations and Event Core are ready:
    `node --env-file=.env --env-file=.env.bootstrap scripts/bootstrap-first-admin.mjs`.
+   Keep the owner-only connection string in a separate `.env.bootstrap` file
+   created from `.env.bootstrap.example`; do not place it in `.env` or load it
+   into the running application process. The ordinary `.env.example` contains
+   no bootstrap credential.
    This is local-only: `KEY_OS_BOOTSTRAP_ENV=local`, unset/`development`/`test`
    `NODE_ENV`, a loopback PostgreSQL host, and a database name explicitly marked
    `dev`, `test` or `local` are required. It connects through
