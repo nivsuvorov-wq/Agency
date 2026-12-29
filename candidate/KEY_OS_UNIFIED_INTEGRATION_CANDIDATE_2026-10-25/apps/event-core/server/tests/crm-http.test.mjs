@@ -1064,6 +1064,81 @@ test('lead list returns a stable cursor for the next scoped page', async () => {
 });
 
 
+test('catalogue create and update require catalog.manage and mutation integrity before repository access', async () => {
+  const developerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const sequence = [];
+  const createBody = { requestId: 'catalog-create-1', name: 'Developer' };
+  const updateBody = { requestId: 'catalog-update-1', expectedVersion: 3, name: 'Updated Developer' };
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action) => { sequence.push(['action', action]); return action === 'catalog.manage'; },
+    verifyMutationRequest: async () => { sequence.push(['integrity']); return true; },
+    realEstateCatalogRepository: {
+      async create(principal, kind, body) { sequence.push(['create', principal.role, kind, body]); return { id: developerId, name: body.name }; },
+      async update(principal, kind, id, body) { sequence.push(['update', principal.role, kind, id, body]); return { id, name: body.name, version: 4 }; }
+    }
+  });
+
+  const created = await manager.handler({ method: 'POST', url: '/api/crm/catalog/developers', body: createBody });
+  assert.equal(created.status, 201);
+  assert.deepEqual(created.body, { item: { id: developerId, name: 'Developer' } });
+  const updated = await manager.handler({ method: 'PATCH', url: '/api/crm/catalog/developers/' + developerId, body: updateBody });
+  assert.equal(updated.status, 200);
+  assert.deepEqual(updated.body, { item: { id: developerId, name: 'Updated Developer', version: 4 } });
+  assert.deepEqual(sequence, [
+    ['action', 'catalog.manage'], ['integrity'], ['create', 'manager', 'developers', createBody],
+    ['action', 'catalog.manage'], ['integrity'], ['update', 'manager', 'developers', developerId, updateBody]
+  ]);
+
+  for (const [url, method, body] of [
+    ['/api/crm/catalog/developers', 'POST', createBody],
+    ['/api/crm/catalog/developers/' + developerId, 'PATCH', updateBody]
+  ]) {
+    let repositoryCalls = 0;
+    let integrityCalls = 0;
+    const denied = harness({
+      resolvePrincipal: async () => ({ userId: agentId, role: 'agent', active: true }),
+      authorizeAction: async () => false,
+      verifyMutationRequest: async () => { integrityCalls++; return true; },
+      realEstateCatalogRepository: {
+        async create() { repositoryCalls++; },
+        async update() { repositoryCalls++; }
+      }
+    });
+    assert.equal((await denied.handler({ method, url, body })).status, 403);
+    assert.equal(integrityCalls, 0, 'denied action must stop before mutation-integrity work');
+    assert.equal(repositoryCalls, 0, 'denied action must stop before repository access');
+  }
+
+  for (const [url, method, body] of [
+    ['/api/crm/catalog/developers', 'POST', createBody],
+    ['/api/crm/catalog/developers/' + developerId, 'PATCH', updateBody]
+  ]) {
+    let repositoryCalls = 0;
+    const rejectedIntegrity = harness({
+      resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+      authorizeAction: async (_principal, action) => action === 'catalog.manage',
+      verifyMutationRequest: async () => false,
+      realEstateCatalogRepository: {
+        async create() { repositoryCalls++; },
+        async update() { repositoryCalls++; }
+      }
+    });
+    assert.equal((await rejectedIntegrity.handler({ method, url, body })).status, 403);
+    assert.equal(repositoryCalls, 0, 'rejected mutation integrity must stop before repository access');
+  }
+
+  let invalidQueryCalls = 0;
+  const invalidQuery = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => { invalidQueryCalls++; return true; },
+    realEstateCatalogRepository: { async create() { throw new Error('must_not_create'); }, async update() { throw new Error('must_not_update'); } }
+  });
+  assert.equal((await invalidQuery.handler({ method: 'POST', url: '/api/crm/catalog/developers?unexpected=1', body: createBody })).status, 400);
+  assert.equal((await invalidQuery.handler({ method: 'PATCH', url: '/api/crm/catalog/developers/' + developerId + '?unexpected=1', body: updateBody })).status, 400);
+  assert.equal(invalidQueryCalls, 0, 'unknown query keys must be rejected before action policy');
+});
+
 test('catalogue GET returns snapshot page totals and forwards the complete validated filter set', async () => {
   const calls = [];
   const { handler } = harness({
