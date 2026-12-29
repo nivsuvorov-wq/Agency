@@ -788,8 +788,24 @@ test('buyer matching writes require CSRF verification and named capabilities', a
   const buyerMatchingRepository = {
     async get() { return null; }, async suggest() { return { requirement: null, items: [] }; },
     async save(p, id, body) { calls.push(['save', p.role, id, body.requestId]); return { requirement: { city: body.city }, items: [] }; },
-    async addProperty(p, id, propertyId) { calls.push(['add', p.role, id, propertyId]); return { duplicate: false, item: { id: 'item-1' } }; },
-    async updateItem(p, id, itemId, body) { calls.push(['update', p.role, id, itemId, body.status]); return { id: itemId, status: body.status }; }
+    async addProperty(p, id, propertyId) {
+      calls.push(['add', p.role, id, propertyId]);
+      return { duplicate: false, item: {
+        id: 'item-1', status: 'proposed', requirement_id: 'internal-requirement',
+        property_id: 'internal-property', note: 'private shortlist note', position: 4,
+        created_by: 'internal-actor', updated_by: 'internal-actor',
+        created_at: '2026-12-29T10:00:00Z', updated_at: '2026-12-29T10:00:00Z'
+      } };
+    },
+    async updateItem(p, id, itemId, body) {
+      calls.push(['update', p.role, id, itemId, body.status]);
+      return {
+        id: itemId, status: body.status, requirement_id: 'internal-requirement',
+        property_id: 'internal-property', note: 'private shortlist note', position: 4,
+        created_by: 'internal-actor', updated_by: 'internal-actor',
+        created_at: '2026-12-29T10:00:00Z', updated_at: '2026-12-29T10:00:00Z'
+      };
+    }
   };
   const authorizeAction = async (_p, action) => ['buyer_requirement.update', 'buyer_shortlist.add', 'buyer_shortlist.update'].includes(action);
   const agent = harness({ buyerMatchingRepository, authorizeAction });
@@ -797,8 +813,10 @@ test('buyer matching writes require CSRF verification and named capabilities', a
   assert.equal(save.status, 200);
   const add = await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist', body: { propertyId: otherId, requestId: 'req-2' } });
   assert.equal(add.status, 201);
+  assert.deepEqual(add.body, { duplicate: false, item: { id: 'item-1', status: 'proposed' } });
   const update = await agent.handler({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist/' + taskId, body: { status: 'presented' } });
   assert.equal(update.status, 200);
+  assert.deepEqual(update.body, { item: { id: taskId, status: 'presented' } });
   assert.deepEqual(calls, [['save', 'agent', leadId, 'req-1'], ['add', 'agent', leadId, otherId], ['update', 'agent', leadId, taskId, 'presented']]);
   const noCsrf = harness({ buyerMatchingRepository, authorizeAction, verifyMutationRequest: async () => false });
   assert.equal((await noCsrf.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/buyer-requirement', body: { city: 'Воронеж' } })).status, 403);
