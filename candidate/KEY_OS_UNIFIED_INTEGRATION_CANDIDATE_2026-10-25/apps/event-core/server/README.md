@@ -89,6 +89,7 @@ cd server
 npm install
 docker compose -f docker-compose.postgres-test.yml up -d --wait
 KEY_OS_TEST_DATABASE_URL='postgres://keyos_test:keyos_test_local_only@127.0.0.1:55432/keyos_test' \
+KEY_OS_BOOTSTRAP_DATABASE_URL='postgres://keyos_bootstrap_owner:replace_me@127.0.0.1:55432/keyos_test' \
 KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 PGSSL=disable npm run test:postgres
 docker compose -f docker-compose.postgres-test.yml down -v
 ```
