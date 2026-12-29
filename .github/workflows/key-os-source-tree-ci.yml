@@ -329,6 +329,7 @@ jobs:
           docker exec keyos-eventcore-runtime-role-postgres psql -v ON_ERROR_STOP=1 -U keyos_test -d keyos_test -c "
             CREATE ROLE keyos_migrator_acceptance LOGIN PASSWORD 'keyos_migrator_test_only';
             CREATE ROLE keyos_runtime_acceptance LOGIN PASSWORD 'keyos_runtime_test_only';
+            CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only';
             GRANT CREATE ON DATABASE keyos_test TO keyos_migrator_acceptance;
             GRANT CREATE ON SCHEMA public TO keyos_migrator_acceptance;
           "
@@ -388,6 +389,7 @@ jobs:
           docker exec keyos-eventcore-full-runtime-postgres psql -v ON_ERROR_STOP=1 -U keyos_test -d keyos_test -c "
             CREATE ROLE keyos_migrator_acceptance LOGIN PASSWORD 'keyos_migrator_test_only';
             CREATE ROLE keyos_runtime_acceptance LOGIN PASSWORD 'keyos_runtime_test_only';
+            CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only';
             GRANT CREATE ON DATABASE keyos_test TO keyos_migrator_acceptance;
             GRANT CREATE ON SCHEMA public TO keyos_migrator_acceptance;
           "
@@ -400,6 +402,7 @@ jobs:
           KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
           DATABASE_MIGRATION_URL: postgres://keyos_migrator_acceptance:keyos_migrator_test_only@127.0.0.1:5432/keyos_test
           DATABASE_URL: postgres://keyos_runtime_acceptance:keyos_runtime_test_only@127.0.0.1:5432/keyos_test
+          KEY_OS_BOOTSTRAP_DATABASE_URL: postgres://keyos_bootstrap_owner:keyos_bootstrap_test_only@127.0.0.1:5432/keyos_test
           KEY_OS_MIGRATION_ENV: test
           KEY_OS_MIGRATION_ROLE: keyos_migrator_acceptance
           KEY_OS_MIGRATION_CONFIRM_DATABASE: keyos_test
