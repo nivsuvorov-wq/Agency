@@ -142,21 +142,19 @@ try {
         to_regclass('public.key_audit_event_runtime_projection') IS NOT NULL AS prior_stage4_projection_preserved,
         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_catalog_commands' AND column_name IN ('response_snapshot_expires_at','tombstone_expires_at')) AS prior_stage4_retention_columns_preserved,
         to_regprocedure('public.key_catalog_command_prune()') IS NOT NULL AS prior_stage4_prune_routine_preserved,
-        to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NULL AS scoped_replay_routine_rolled_back,
-        to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NULL AS scoped_activity_routine_rolled_back
+        to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NOT NULL AS prior_scoped_replay_routine_preserved,
+        to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS prior_scoped_activity_routine_preserved,
+        to_regclass('public.key_buyer_command_idempotency') IS NULL AS buyer_command_table_rolled_back,
+        to_regprocedure('public.key_buyer_command_prune()') IS NULL AS buyer_command_prune_rolled_back,
+        to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NULL AS buyer_command_begin_rolled_back,
+        to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NULL AS buyer_command_complete_rolled_back
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].scoped_replay_routine_rolled_back || !rollbackState.rows[0].scoped_activity_routine_rolled_back) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].buyer_command_table_rolled_back || !rollbackState.rows[0].buyer_command_prune_rolled_back || !rollbackState.rows[0].buyer_command_begin_rolled_back || !rollbackState.rows[0].buyer_command_complete_rolled_back) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
     await rm(rollbackFixtureDir, { recursive: true, force: true });
   }
-
-  // Seed a pre-existing runtime grant after migrations 001–030 have been installed.
-  // The successful 031 migration must revoke it as part of the same transaction.
-  await migrationClient.query('GRANT SELECT ON TABLE public.key_audit_event_runtime_projection TO keyos_runtime_acceptance');
-  const legacyViewGrant = await migrationClient.query("SELECT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS allowed");
-  if (!legacyViewGrant.rows[0]?.allowed) throw new Error('Could not establish the legacy runtime audit-view grant before migration 031.');
 
   const first = await runMigrations({
     client: migrationClient,
@@ -174,10 +172,19 @@ try {
   const migratedAuditAcl = await migrationClient.query(
     "SELECT NOT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS view_select_revoked, " +
     "to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NOT NULL AS replay_function_created, " +
-    "to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS activity_function_created"
+    "to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS activity_function_created, " +
+    "to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS buyer_command_table_created, " +
+    "to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS buyer_command_prune_created, " +
+    "to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS buyer_command_begin_created, " +
+    "to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS buyer_command_complete_created, " +
+    "NOT has_table_privilege('keyos_runtime_acceptance','public.key_buyer_command_idempotency','SELECT') AS buyer_command_table_hidden, " +
+    "has_function_privilege('keyos_runtime_acceptance','public.key_buyer_command_begin(uuid,uuid,text,text,text)','EXECUTE') AS buyer_command_begin_executable"
   );
-  if (!migratedAuditAcl.rows[0]?.view_select_revoked || !migratedAuditAcl.rows[0]?.replay_function_created || !migratedAuditAcl.rows[0]?.activity_function_created) {
-    throw new Error('Scoped audit migration did not revoke the legacy view grant and create both fixed-purpose functions.');
+  const acl = migratedAuditAcl.rows[0];
+  if (!acl.view_select_revoked || !acl.replay_function_created || !acl.activity_function_created ||
+      !acl.buyer_command_table_created || !acl.buyer_command_prune_created || !acl.buyer_command_begin_created ||
+      !acl.buyer_command_complete_created || !acl.buyer_command_table_hidden || !acl.buyer_command_begin_executable) {
+    throw new Error('Migration 032 did not preserve scoped audit ACLs and install the bounded Buyer Matching command routines.');
   }
 
   const second = await runMigrations({
