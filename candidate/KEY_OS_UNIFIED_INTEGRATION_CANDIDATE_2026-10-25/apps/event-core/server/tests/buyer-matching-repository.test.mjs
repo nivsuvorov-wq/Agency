@@ -9,6 +9,7 @@ const requirementId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 
 function scopedPool({ assigned = true, requirement = null, actorActive = true } = {}) {
   const calls = [];
+  const commands = new Map();
   let storedRequirement = requirement;
   const pool = {
     calls,
@@ -21,8 +22,21 @@ function scopedPool({ assigned = true, requirement = null, actorActive = true } 
         async query(sql, values = []) {
           calls.push({ kind: 'client', sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
-          if (sql.includes('key_buyer_command_begin')) return { rowCount: 1, rows: [{ outcome: 'started', response_snapshot: null }] };
-          if (sql.includes('key_buyer_command_complete')) return { rowCount: 1, rows: [{ completed: true }] };
+          if (sql.includes('key_buyer_command_begin')) {
+            const key = values.slice(0, 3).join(':');
+            const prior = commands.get(key);
+            if (!prior) { commands.set(key, { hash: values[3], snapshot: null }); return { rowCount: 1, rows: [{ outcome: 'started', response_snapshot: null }] }; }
+            if (prior.hash !== values[3]) return { rowCount: 1, rows: [{ outcome: 'conflict', response_snapshot: null }] };
+            return prior.snapshot === null
+              ? { rowCount: 1, rows: [{ outcome: 'incomplete', response_snapshot: null }] }
+              : { rowCount: 1, rows: [{ outcome: 'replay', response_snapshot: prior.snapshot }] };
+          }
+          if (sql.includes('key_buyer_command_complete')) {
+            const key = values.slice(0, 3).join(':');
+            const prior = commands.get(key);
+            if (prior) prior.snapshot = JSON.parse(values[4]);
+            return { rowCount: 1, rows: [{ completed: true }] };
+          }
           if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: values[0] === managerId ? 'manager' : 'agent', active: true }] : [] };
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) {
             const allowed = values[1] === 'manager' || (values[1] === 'agent' && assigned);
@@ -129,6 +143,33 @@ test('saving an empty property type preserves the non-null legacy apartment defa
   const typeIndex = insert.sql.slice(insert.sql.indexOf('(') + 1, insert.sql.indexOf(')')).split(',').indexOf('property_type');
   assert.ok(typeIndex >= 0);
   assert.equal(insert.values[typeIndex], 'apartment');
+});
+
+test('Buyer Matching save replays the original response and rejects payload changes for the same key', async () => {
+  const pool = scopedPool();
+  const repository = createBuyerMatchingRepository(pool);
+  const payload = { city: 'Воронеж', requestId: 'save-idempotency-1' };
+  const first = await repository.save(principal('agent', agentId), leadId, payload);
+  const replay = await repository.save(principal('agent', agentId), leadId, payload);
+  assert.deepEqual(replay, first);
+  assert.equal(pool.calls.filter(call => call.sql?.startsWith('INSERT INTO key_buyer_requirements')).length, 1);
+  await assert.rejects(
+    repository.save(principal('agent', agentId), leadId, { city: 'Липецк', requestId: payload.requestId }),
+    error => error.status === 409 && error.message === 'buyer_command_payload_conflict'
+  );
+  assert.equal(pool.calls.filter(call => call.sql?.startsWith('INSERT INTO key_buyer_requirements')).length, 1);
+});
+
+test('Buyer Matching mutations require a bounded non-empty request ID before acquiring a connection', async () => {
+  for (const requestId of [undefined, '', '   ', 'x'.repeat(201), 'bad\\u0000key']) {
+    const pool = scopedPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(
+      repository.save(principal('agent', agentId), leadId, { city: 'Воронеж', requestId }),
+      error => error.message === 'invalid_request_id'
+    );
+    assert.equal(pool.calls.length, 0);
+  }
 });
 
 test('suggestion repository retains evaluator inputs and independent SQL parity metrics', async () => {
