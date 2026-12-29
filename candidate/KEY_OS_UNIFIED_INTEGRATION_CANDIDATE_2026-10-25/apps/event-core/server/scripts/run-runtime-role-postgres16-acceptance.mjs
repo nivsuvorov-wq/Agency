@@ -154,7 +154,7 @@ async function assertAcl(client) {
   const views = await client.query(
     'SELECT c.relname,c.relowner::regrole::text owner,c.reloptions FROM pg_class c ' +
     'JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=\'public\' ' +
-    'AND c.relname IN (\'key_contact_identity_roots\',\'key_contact_identity_point_values\') ORDER BY c.relname'
+    'AND c.relname IN (\'key_contact_identity_roots\',\'key_contact_identity_point_values\',\'key_audit_event_runtime_projection\') ORDER BY c.relname'
   );
   if (views.rowCount !== 3 || views.rows.some(v => v.owner !== migrationRole ||
       (v.reloptions || []).some(x => x === 'security_invoker=true'))) {
@@ -207,13 +207,13 @@ async function assertAcl(client) {
     }
   }
   const sensitiveAcl = await client.query(
-    'SELECT has_column_privilege(current_user,\\'public.key_audit_events\\',\\'before_state\\',\\'SELECT\\') audit_before,' +
-    'has_column_privilege(current_user,\\'public.key_audit_events\\',\\'after_state\\',\\'SELECT\\') audit_after,' +
-    'has_table_privilege(current_user,\\'public.key_property_history\\',\\'SELECT\\') history_table_select,' +
-    'EXISTS(SELECT 1 FROM information_schema.columns c WHERE c.table_schema=\\'public\\' AND c.table_name=\\'key_catalog_commands\\' AND ' +
-    '(has_column_privilege(current_user,format(\\'%I.%I\\',c.table_schema,c.table_name),c.column_name,\\'SELECT\\') OR ' +
-    'has_column_privilege(current_user,format(\\'%I.%I\\',c.table_schema,c.table_name),c.column_name,\\'INSERT\\') OR ' +
-    'has_column_privilege(current_user,format(\\'%I.%I\\',c.table_schema,c.table_name),c.column_name,\\'UPDATE\\'))) command_direct_access'
+    'SELECT has_column_privilege(current_user,\'public.key_audit_events\',\'before_state\',\'SELECT\') audit_before,' +
+    'has_column_privilege(current_user,\'public.key_audit_events\',\'after_state\',\'SELECT\') audit_after,' +
+    'has_table_privilege(current_user,\'public.key_property_history\',\'SELECT\') history_table_select,' +
+    'EXISTS(SELECT 1 FROM information_schema.columns c WHERE c.table_schema=\'public\' AND c.table_name=\'key_catalog_commands\' AND ' +
+    '(has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'SELECT\') OR ' +
+    'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'INSERT\') OR ' +
+    'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'UPDATE\'))) command_direct_access'
   );
   const sensitive = sensitiveAcl.rows[0];
   if (sensitive.audit_before || sensitive.audit_after || sensitive.history_table_select || sensitive.command_direct_access) {
@@ -237,7 +237,7 @@ async function assertAcl(client) {
   const definer = await client.query(
     'SELECT p.proname,p.proowner::regrole::text owner,p.proconfig ' +
     'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
-    'WHERE n.nspname=\\'public\\' AND p.prosecdef=true ORDER BY p.proname'
+    'WHERE n.nspname=\'public\' AND p.prosecdef=true ORDER BY p.proname'
   );
   const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_begin','key_catalog_command_complete']);
   if (definer.rowCount !== expectedDefiners.size ||
