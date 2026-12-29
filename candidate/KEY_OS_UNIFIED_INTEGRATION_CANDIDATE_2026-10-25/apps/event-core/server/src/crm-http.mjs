@@ -563,11 +563,13 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       const taskMatch = path.match(/^\/api\/crm\/tasks\/([^/]+)(?:\/status)?$/);
       if (taskMatch && method === 'GET' && !path.endsWith('/status')) {
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
         const item = await taskRepository.getAssignedTask(principal, taskMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (taskMatch && path.endsWith('/status') && method === 'PATCH') {
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
         const statusBody = request?.body;
         if (!statusBody || typeof statusBody !== 'object' || Array.isArray(statusBody) ||
