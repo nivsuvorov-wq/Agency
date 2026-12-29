@@ -134,7 +134,7 @@ export function createLeadScopeRepository(pool) {
             WHERE id=$1::uuid AND role='manager' AND active=true
          ),
          active_agents AS (
-           SELECT agent.id, agent.display_name, agent.email
+           SELECT agent.id, agent.display_name
              FROM key_users AS agent
              JOIN manager ON true
             WHERE agent.role='agent' AND agent.active=true
@@ -153,7 +153,7 @@ export function createLeadScopeRepository(pool) {
             GROUP BY t.assigned_to
          ),
          agent_counts AS (
-           SELECT a.id, a.display_name, a.email,
+           SELECT a.id, a.display_name,
                   COUNT(l.lead_id)::int AS total,
                   COUNT(l.lead_id) FILTER (WHERE l.status <> 'closed')::int AS active,
                   COUNT(l.lead_id) FILTER (WHERE l.qualification_status='qualified')::int AS qualified,
@@ -164,7 +164,7 @@ export function createLeadScopeRepository(pool) {
              FROM active_agents AS a
              LEFT JOIN key_leads AS l ON l.responsible_user_id=a.id
              LEFT JOIN task_counts AS tc ON tc.assigned_to=a.id
-            GROUP BY a.id, a.display_name, a.email,
+            GROUP BY a.id, a.display_name,
                      tc.open_tasks, tc.overdue_tasks, tc.due_today_tasks
          )
          SELECT
@@ -181,10 +181,10 @@ export function createLeadScopeRepository(pool) {
            ), 0)::int AS "openTasksForInactiveOwners",
            COALESCE((
              SELECT jsonb_agg(jsonb_build_object(
-               'id', id, 'displayName', display_name, 'email', email,
+               'displayName', display_name,
                'total', total, 'active', active, 'qualified', qualified, 'closed', closed,
                'openTasks', open_tasks, 'overdueTasks', overdue_tasks, 'dueTodayTasks', due_today_tasks
-             ) ORDER BY lower(display_name), lower(email), id)
+             ) ORDER BY lower(display_name), id)
              FROM agent_counts
            ), '[]'::jsonb) AS agents
          FROM manager`,
