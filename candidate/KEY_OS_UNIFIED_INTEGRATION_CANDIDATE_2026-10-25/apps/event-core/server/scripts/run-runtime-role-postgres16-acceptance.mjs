@@ -48,7 +48,6 @@ const SELECT = {
   key_leads: ['lead_id','contact_id','provider','submission_id','raw_metadata','received_at','request_type','source','channel','property','interest_type','interest','status','lifecycle_version','qualification_status','disqualification_reason','responsible_user_id','next_action','next_action_at','assignment_version'],
   key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
-  key_lead_assignment_rotation_state: ['singleton','last_assignee_id','updated_at'],
   key_tasks: ['id','contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority','status','assignment_version','created_at','updated_at'],
   key_interactions: ['id','contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
   key_audit_events: ['id','actor_id','actor_type','event_type','entity_type','entity_id','request_id','occurred_at'],
@@ -74,11 +73,11 @@ const INSERT = {
   key_leads: ['lead_id','contact_id','provider','submission_id','external_lead_id','received_at','request_type','source','channel','utm_source','utm_medium','utm_campaign','utm_content','utm_term','yclid','landing_page','property','interest_type','interest','status','raw_metadata','created_at','updated_at'],
   key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
-  key_lead_assignments: ['lead_id','previous_assignee_id','new_assignee_id','actor_id','actor_type','request_id','reason'],
+  key_lead_assignments: ['lead_id','previous_assignee_id','new_assignee_id','actor_id','request_id','reason'],
   key_task_assignments: ['task_id','lead_id','previous_assignee_id','new_assignee_id','actor_id','request_id'],
   key_tasks: ['contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority'],
   key_interactions: ['contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
-  key_audit_events: ['actor_id','actor_type','event_type','entity_type','entity_id','before_state','after_state','request_id','occurred_at'],
+  key_audit_events: ['actor_id','event_type','entity_type','entity_id','before_state','after_state','request_id','occurred_at'],
   key_contacts: ['name','phone','email','first_touch','last_paid_touch','created_at','updated_at'],
   key_contact_points: ['contact_id','kind','display_value','normalized_value','normalization_version','is_primary'],
   key_contact_identity_review_cases: ['lead_id','provisional_contact_id','match_summary'],
@@ -92,7 +91,6 @@ const INSERT = {
   key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by']
 };
 const UPDATE = {
-  key_lead_assignment_rotation_state: ['last_assignee_id','updated_at'],
   key_users: ['active','updated_at'],
   key_user_credentials: ['password_hash','activated_at','password_changed_at','must_change_password','temporary_password_expires_at','updated_by','version','last_request_id'],
   key_user_activation_tokens: ['consumed_at','consumed_by','revoked_at','revoked_by','last_request_id'],
