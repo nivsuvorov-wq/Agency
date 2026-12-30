@@ -225,3 +225,14 @@ These controls are documented as a manual recovery procedure. A deterministic au
 **Prohibited:** do not repeat a prior document's path or UI-scope claim without source verification; do not infer permanent hidden state from initial HTML; do not call a test stale solely because its expected function name is absent. A missing source marker establishes a static contract mismatch, not automatically a user-visible defect. Validate the approved journey through the actual authenticated entrypoint and existing behavior-level acceptance.
 
 **Status:** source-path attribution corrected in `docs/development/KEY_OS_LOCAL_ADMIN_TEST_CONTRACT_RECONCILIATION_2026-12-26.md` and the Release Control evidence record. This correction does not classify the full residual test set or change application code/CI gates.
+
+
+### Engineering feedback loop: measured CI and PR cycle — 2026-12-30
+
+- scripts/ci/summarize-engineering-metrics.mjs converts completed GitHub workflow-run events plus complete job metadata into compact, schema-versioned reports. It records run/job identity, event, branch/SHA, associated PR numbers, terminal outcomes, queue wait, workflow duration, job duration, wall-clock span, total job runtime and observed parallelism. It does not collect step logs, annotations, source contents, commit messages, usernames, email addresses or arbitrary payload text.
+- Closed PR events produce a separate report with merge lead time and bounded change-size metadata. Unmerged closures are retained as non-merged and excluded from merged lead-time statistics.
+- .github/workflows/key-os-engineering-process-metrics.yml collects workflow and PR reports as 90-day artifacts. .github/workflows/key-os-engineering-metrics-aggregation.yml downloads retained reports weekly or on manual dispatch and produces a comparable trend artifact.
+- Comparisons are grouped by workflow path and trigger event. The default comparison uses five recent versus five preceding observations, but a trend is marked comparable only when each side has at least three samples. Insufficient evidence is explicitly labeled; no performance gain is inferred from a single run.
+- Metrics are diagnostic evidence, not release gates and not a test-selection signal yet. A future selection change requires multiple representative vertical slices, path-to-suite precision/recall review, unchanged regression coverage and measured workflow duration. No checks are skipped by this instrumentation.
+- The source-tree workflow now runs for every workflow-file change. The observation-only planner reflects this trigger and reports unavoidable workflow/job overcoverage. The existing broad test matrix remains intact.
+- Duration and speedup claims must be derived from aggregated reports after enough samples exist. Do not compare unlike workflow/event groups or use PR commit count as a rework-rate proxy.
