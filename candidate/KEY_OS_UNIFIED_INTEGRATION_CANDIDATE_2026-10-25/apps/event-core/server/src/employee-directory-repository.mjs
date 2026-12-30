@@ -14,6 +14,23 @@ export function createEmployeeDirectoryRepository(pool) {
         [principal.userId, limit]
       );
       return result.rows;
+    },
+async listAdminEmployeeDirectory(principal, { limit = 100 } = {}) {
+      if (!principal || principal.active !== true || principal.role !== 'admin' ||
+          principal.authMethod !== 'server-session' || !UUID.test(principal.userId || '') ||
+          !/^[a-f0-9]{64}$/.test(principal.sessionIdHash || '')) throw denied();
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw denied();
+      const result = await pool.query(
+        "SELECT users.id, credentials.username, users.display_name, users.active, credentials.activated_at FROM key_users AS users JOIN key_user_credentials AS credentials ON credentials.user_id=users.id WHERE users.role='agent' ORDER BY lower(credentials.username), users.id LIMIT $1",
+        [limit]
+      );
+      return result.rows.map(row => Object.freeze({
+        id: row.id,
+        username: row.username,
+        displayName: row.display_name,
+        active: row.active,
+        activatedAt: row.activated_at
+      }));
     }
   });
 }

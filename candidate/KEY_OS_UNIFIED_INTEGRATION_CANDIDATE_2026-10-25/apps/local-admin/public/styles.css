@@ -193,3 +193,17 @@
   .crm-contact-identity-case .crm-create-actions { align-items: stretch; flex-direction: column; }
   .crm-contact-identity-case .crm-create-actions .primary-button { width: 100%; }
 }
+
+
+.employee-directory { margin: 18px 0 24px; padding: 14px; border: 1px solid #e5e8ef; border-radius: 10px; background: #fff; }
+.employee-directory .section-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.employee-directory-table-wrap { width: 100%; overflow-x: auto; margin-top: 10px; }
+.employee-directory-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.employee-directory-table th,.employee-directory-table td { padding: 10px 8px; border-bottom: 1px solid #edf0f5; white-space: nowrap; }
+.employee-directory-table th { color: #788196; font-size: 10px; letter-spacing: .06em; }
+.employee-directory-status { display: inline-flex; padding: 4px 8px; border-radius: 999px; background: #edf7f0; color: #24643a; font-size: 11px; font-weight: 650; }
+.employee-directory-status.inactive { background: #f1f2f5; color: #626b7a; }
+.employee-directory-deactivate { min-height: 32px; padding: 6px 9px; border: 1px solid #e5b7b7; border-radius: 7px; background: #fff; color: #963b3b; cursor: pointer; }
+.employee-directory-deactivate:disabled { opacity: .55; cursor: wait; }
+.employee-directory .auth-description { margin: 8px 0; }
+@media (max-width: 520px) { .employee-directory { padding: 10px; } .employee-directory-table { font-size: 12px; } }

@@ -3953,3 +3953,30 @@ The owner approved recording security events in the immutable audit ledger using
 - No runtime code, package, dependency, migration, production access, paid resource, deployment, provider probe or release-gate waiver is included.
 - Documentation/agent-instruction change: exact diff and structural consistency review completed; no application tests or Actions were run because no executable runtime behavior changed.
 - Effectiveness pilot: measure the next three completed vertical slices for applicable skill, lead time, first-pass acceptance, rework, defects found and process overhead. Retain or revise only on evidence of net benefit.
+
+### MVP-06 — owner-approved admin employee directory — IMPLEMENTATION IN REVIEW — 2026-12-30
+
+**Owner decision:** approved the minimal admin-only agent directory and Local Admin integration. This is the next concrete first-slice user-journey gap; it supersedes the earlier snapshot instruction to wait for a newly evidenced gap.
+
+**Gap and current KOS owners inspected**
+- Admin provisioning and temporary-password reissue already exist in `employee-provision-http.mjs` / `employee-credential-repository.mjs`.
+- Admin deactivation already exists end-to-end through Event Core HTTP and Local Admin BFF, and its repository transaction revokes sessions, outstanding tokens and first-login challenges with audit.
+- There was no mounted admin directory UI, so administrators had to manually remember usernames to reissue a temporary password and could not invoke deactivation from an employee list.
+- Existing `employee-directory-repository.mjs` was manager-only and returned an assignment-oriented active-agent projection. It is not reused as an admin projection; a separate narrowly-scoped method was added.
+
+**Donor-reuse evidence**
+- Applied `.agents/skills/donor-reuse/SKILL.md`.
+- Primary donor: NextCRM, MIT, pinned commit `b3526aa76e131fe8fef21591b62799d55483f79f`, exact files `app/[locale]/(routes)/admin/users/page.tsx` and `app/[locale]/(routes)/admin/users/table-components/data-table-row-actions.tsx`. Inspected admin table, action menu, activate/deactivate controls, server action and its unit tests.
+- Disposition: `ADAPT_PATTERN` only. No Next.js, Prisma, Resend, dependency or donor source copied. KOS already owns stronger authentication, deactivation transaction, CSRF, audit and session revocation.
+
+**Implementation in branch `mvp06/admin-employee-directory`**
+- New Event Core `GET /api/auth/employees` handler and explicit admin-only named capability `auth.employee.directory.read`.
+- Dedicated repository projection for `role='agent'` only, active and inactive, exact fields `id, username, displayName, active, activatedAt`. No email, phone, password hash, token, session or audit payload.
+- Event Core HTTP route and Local Admin BFF allowlist support authenticated GET. The GET requires a session cookie but no CSRF mutation token and is not included in client-identity rate limiting.
+- Authenticated admin panel now renders the directory, refresh state, empty/error state and row-level deactivation confirmation through the existing CSRF-protected atomic offboarding endpoint. Non-admin users do not see the panel; directory DOM is cleared when authentication is hidden.
+- No reactivation, role changes, deletion, manager/admin listing, new credentials route, schema migration, package/dependency, DB privilege expansion, production/live DB, deployment or paid resource.
+- Focused tests added for repository privacy/role scope, handler validation/fail-closed behavior, named-action policy, HTTP route dispatch, BFF allowlist and browser UI contract. Existing Chromium/PostgreSQL lifecycle harness now drives directory refresh and row deactivation rather than calling the deactivation endpoint directly.
+
+**Acceptance status:** source and tests authored; exact-head CI and disposable PostgreSQL/Chromium evidence are pending. Do not mark the slice complete or claim it works until all relevant jobs and structured comparison finish. No manual Actions reruns. Broad baseline-red suites remain unchanged and must not be weakened.
+
+**Release boundary:** this feature does not close Gate A A-03/A-04 or any external operational blocker. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.

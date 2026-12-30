@@ -5,7 +5,7 @@ const AUTH_ROUTES = new Map([
   ['/api/auth/login', new Set(['POST'])],
   ['/api/auth/logout', new Set(['POST'])],
   ['/api/auth/first-login/change', new Set(['POST'])],
-  ['/api/auth/employees', new Set(['POST'])]
+  ['/api/auth/employees', new Set(['GET', 'POST'])]
 ]);
 const TEMP_PASSWORD_REISSUE_ROUTE = /^\/api\/auth\/employees\/[A-Za-z0-9][A-Za-z0-9._-]{2,63}\/temporary-password$/;
 const EMPLOYEE_DEACTIVATION_ROUTE = /^\/api\/auth\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/deactivate$/i;
@@ -221,9 +221,9 @@ export function createEventCoreAuthProxy({
 
     const headers = { origin: eventCoreOrigin };
     if (body !== undefined) headers['content-type'] = 'application/json';
-    const rateLimitedAuthRoute = target.pathname === '/api/auth/login' ||
+    const rateLimitedAuthRoute = method !== 'GET' && (target.pathname === '/api/auth/login' ||
       target.pathname === '/api/auth/first-login/change' ||
-      target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation;
+      target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation);
     if (clientIdentitySecret && rateLimitedAuthRoute) {
       const clientKey = normalizeIp(request.trustedClientKey);
       if (!clientKey) return { status: 503, body: { error: 'trusted_client_identity_unavailable' }, headers: {} };

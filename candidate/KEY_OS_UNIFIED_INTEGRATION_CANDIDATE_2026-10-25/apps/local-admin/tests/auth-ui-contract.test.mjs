@@ -53,3 +53,17 @@ test('authenticated Event Core UI restores CSRF continuity but never reveals the
   assert.match(authUi, /SameSite=Strict/);
   assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
 });
+
+test('administrator employee directory uses only the approved fields and supports deactivation without exposing extra identity data', () => {
+  assert.match(indexHtml, /id="employeeDirectoryRows"/);
+  assert.match(indexHtml, /id="refreshEmployeeDirectory"/);
+  assert.match(authUi, /fetch\('\/api\/auth\/employees'/);
+  assert.match(authUi, /employee\.displayName/);
+  assert.match(authUi, /employee\.username/);
+  assert.match(authUi, /employee\.activatedAt/);
+  assert.match(authUi, /employee\.active/);
+  assert.match(authUi, /\/api\/auth\/employees\/.*\/deactivate/);
+  assert.match(authUi, /window\.confirm\(/);
+  assert.doesNotMatch(authUi, /employee\.email|employee\.phone|employee\.password|employee\.token/);
+  assert.match(authProxy, /\['GET', 'POST'\]/);
+});

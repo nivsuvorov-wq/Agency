@@ -449,3 +449,35 @@ test('readiness endpoint fails closed when no dependency check is configured', a
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { ok: false });
 });
+
+test('admin employee directory GET is mounted as a bodyless bounded auth route', async t => {
+  const received = [];
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 404, body: {} }),
+    voiceTranscription: async () => ({ status: 501, body: {} }),
+    getVoicePrincipal: () => null,
+    maxAudioBytes: 1024,
+    internalApiToken: 'test-token',
+    employeeProvisionHandler: async () => ({ status: 201, body: { ok: true } }),
+    employeeDirectoryHandler: async request => {
+      received.push(request);
+      return { status: 200, body: { employees: [] } };
+    }
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const result = await fetch(base + '/api/auth/employees');
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), { employees: [] });
+  assert.equal(received.length, 1);
+  assert.equal(received[0].method, 'GET');
+  assert.equal(received[0].url, '/api/auth/employees');
+  assert.match(received[0].requestId, /^[0-9a-f-]{36}$/i);
+  const wrongMethod = await fetch(base + '/api/auth/employees', { method: 'DELETE' });
+  assert.equal(wrongMethod.status, 405);
+  const bodyRequest = await fetch(base + '/api/auth/employees', {
+    method: 'GET', headers: { 'content-type': 'application/json' }, body: undefined
+  });
+  assert.equal(bodyRequest.status, 200);
+  assert.equal(received.length, 2);
+});

@@ -43,7 +43,7 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
       url: req.url,
       origin: req.headers.origin,
       cookie: req.headers.cookie || null,
-      body: JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      body: chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null
     });
     const csrf = 'C'.repeat(43);
     res.writeHead(200, {
@@ -84,6 +84,7 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.doesNotMatch(html, /id="enrollmentPanel"/, 'MFA enrollment remains deferred and must not be presented as an available flow');
     assert.match(html, /id="firstLoginForm"/);
     assert.match(html, /id="employeeProvisionPanel"/);
+    assert.match(html, /id="employeeDirectoryRows"/);
     const browserScript = await fetch(base + '/auth-ui.js');
     const browserCode = await browserScript.text();
     assert.equal(browserScript.status, 200);
@@ -138,6 +139,17 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.equal(upstreamRequests[1].cookie, '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf);
     assert.deepEqual(upstreamRequests[1].body, {});
     assert.equal(upstreamRequests.length, 2, 'password login and logout are the only proxied auth round trips');
+
+    const directory = await fetch(base + '/api/auth/employees', {
+      headers: { cookie: '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf }
+    });
+    assert.equal(directory.status, 200);
+    assert.deepEqual(await directory.json(), { csrfToken: 'C'.repeat(43) });
+    assert.equal(upstreamRequests[2].url, '/api/auth/employees');
+    assert.equal(upstreamRequests[2].method, 'GET');
+    assert.equal(upstreamRequests[2].cookie, '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf);
+    assert.equal(upstreamRequests[2].body, null);
+    assert.equal(upstreamRequests.length, 3, 'directory GET is the only additional read-only auth route');
 
     await assert.rejects(readFile(storePath), { code: 'ENOENT' });
   } catch (error) {

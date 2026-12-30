@@ -220,3 +220,15 @@ test('employee deactivation is an explicit admin-only named action', () => {
     );
   }
 });
+
+test('employee directory read is an explicit admin-only named capability', async () => {
+  const authorize = createFirstSliceActionAuthorizer();
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  const admin = { userId, role: 'admin', active: true };
+  assert.equal(KEY_OS_FIRST_SLICE_ACTION_POLICY['auth.employee.directory.read']?.includes('admin'), true);
+  assert.deepEqual(KEY_OS_FIRST_SLICE_ACTION_POLICY['auth.employee.directory.read'], ['admin']);
+  assert.equal(await authorize(admin, 'auth.employee.directory.read'), true);
+  assert.equal(await authorize(manager, 'auth.employee.directory.read'), false);
+  assert.equal(await authorize(agent, 'auth.employee.directory.read'), false);
+});

@@ -15,7 +15,7 @@
 - Responsive UI с рабочей оболочкой CRM: лиды, задачи, назначение, взаимодействия и каталог недвижимости.
 - CRM UI с обращениями к `/api/crm/*`; каталог содержит экраны застройщиков, ЖК и объектов.
 - Node.js HTTP server, loopback-only binding, Host/Origin checks, JSON body limits, CSP и security headers.
-- BFF proxy module `src/event-core-auth-proxy.mjs`: ограниченный method/path/query allowlist для login/logout, first-login password change, admin employee provisioning/deactivation/temporary-password reissue, CRM и catalogue routes; не сохраняет credentials, cookies, CSRF tokens или CRM payloads.
+- BFF proxy module `src/event-core-auth-proxy.mjs`: ограниченный method/path/query allowlist для login/logout, first-login password change, admin-only employee directory GET/provisioning/deactivation/temporary-password reissue, CRM и catalogue routes; не сохраняет credentials, cookies, CSRF tokens или CRM payloads.
 - При конфигурации `KEY_EVENT_CORE_URL` и `KEY_EVENT_CORE_ORIGIN` локальные demo API отключаются; приложение не должно писать CRM-данные в Local JSON.
 - При отсутствии этих двух переменных запускается только Local JSON demo mode на synthetic data.
 
@@ -115,3 +115,8 @@ This addendum supersedes earlier references to the Event Core active manifest en
 - Staging runtime configuration is fail-closed to synthetic data, an exact `keyos_staging` database on Railway private networking, TLS not disabled, matching BFF identity secrets and exact origin settings. The launcher waits for Event Core's loopback-only `/ready` before starting Local Admin.
 - No Railway project/service/database/bucket, Cloudflare tunnel, custom domain, deployment or provider secret is evidenced. The 2026-12-28 read-only account inspection recorded a $5 trial credit, $0 usage and zero projects; Railway egress 7844 remains unverified. Do not create resources or run network probes without separate approval.
 - The Local Admin legacy `db:migrate:internal` command remains non-canonical and must not be used for Event Core schema changes. The active schema and all migration procedures remain controlled by Event Core Release Control.
+
+
+### Admin employee directory
+
+The authenticated admin panel reads `GET /api/auth/employees` through the explicit Local Admin BFF allowlist. Event Core requires an active server-session admin and the named `auth.employee.directory.read` capability. The repository returns only `id`, `username`, `displayName`, `active` and `activatedAt` for agent accounts (including inactive accounts); it does not return email, phone, credentials, tokens, sessions or audit payloads. Deactivation is initiated from the row action and uses the existing admin-only, CSRF-protected atomic offboarding endpoint. The directory is cleared from the browser UI when the authenticated panel is hidden. No reactivation, role changes, deletion or credential display is added.
