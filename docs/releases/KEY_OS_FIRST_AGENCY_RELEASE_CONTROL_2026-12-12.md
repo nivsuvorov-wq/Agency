@@ -4325,3 +4325,14 @@ No provider connection, external ingress, real client data, employee invitation,
 - Added PostgreSQL acceptance for ten-agent sequential distribution, concurrent intake, manager override, no-agent fallback, replay/conflict, and exclusion of manager/admin/operations recipients; added migration contract and runtime-role negative privilege probes.
 - No task, notification, SLA, consent inference, provider public ingress, staging, deployment, production/shared database, real client data or paid resources. OPS-01 remains $0.
 - Validation is NOT COMPLETE: PR opened as draft; no GitHub Actions workflow runs or commit statuses were returned for the PR head at the last check. Do not merge until migration-runner PostgreSQL 16 acceptance, Event Core PostgreSQL 16 acceptance, runtime-role least-privilege checks, focused unit/schema tests and broad-suite baseline comparison have completed. Existing broad-suite baseline remains red; do not interpret this PR as production readiness.
+
+
+### MVP-06 — PR #478 candidate validation evidence — FOCUSED ACCEPTANCE PASS / BROAD SUITES BASELINE-RED — 2026-12-30
+
+- Latest candidate head: `b7d689a0b2730fc42689b6d76ca726fe37913861`; PR #478 remains draft/open/unmerged.
+- Run `52779508920`: focused Event Core, PostgreSQL 16 and Local Admin acceptance PASS.
+- Run `52779508930`: first CRM-cycle integration compatibility audit PASS, including migration 034 upgrade/rollback proof.
+- Run `52779508941`: Event Core full runtime-role PostgreSQL 16 least-privilege acceptance PASS; Event Core PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; opaque-session and native Argon2id checks PASS; migration-runner sequence and migration-readiness checksum tests PASS.
+- Exact failure-identity comparison against pinned baseline run `52763835996`: zero new failures across all six broad-suite/runtime pairs. Event Core remains 71 persistent failures on each Node 22/24/26 runtime; Local Admin remains 46 persistent failures on each runtime. Broad source-tree suite therefore remains FAIL/BASELINE-RED, not green.
+- No deployment, staging, provider ingress enablement, production/shared DB, real client data, employee pilot or paid resources. Product status, Gate A and OPS-01 ($0) remain unchanged.
+- Disposition: technical candidate acceptance evidence is positive for the new slice, but do not merge while the broad source-tree gate is red. Keep PR #478 draft/open pending separate owner review and the existing release gates.
