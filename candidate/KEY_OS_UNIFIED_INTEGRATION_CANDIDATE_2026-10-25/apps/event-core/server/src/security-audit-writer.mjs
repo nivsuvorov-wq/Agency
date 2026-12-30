@@ -16,7 +16,7 @@ export function createPostgresSecurityAuditWriter({ pool } = {}) {
 
   return Object.freeze({
     async append({ eventType, reasonCode, requestId } = {}) {
-      if (EVENT_REASONS[eventType] !== reasonCode ||
+      if (!Object.hasOwn(EVENT_REASONS, eventType) || EVENT_REASONS[eventType] !== reasonCode ||
           typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) {
         throw new TypeError('invalid_minimized_security_audit_event');
       }
