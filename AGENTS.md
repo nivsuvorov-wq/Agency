@@ -9,7 +9,7 @@
 ## Authority
 
 - Release Control: sole work order, active item, acceptance gates, blockers, owner delegations and release status.
-- Implementation Catalog: path/capability orientation only. Its latest reconciliation SHA must equal the current source/test baseline before relying on capability status; otherwise verify live source, composition, tests and acceptance directly.
+- Implementation Catalog and Source Manifest: dated historical snapshots only. Never use them as live capability/status truth; verify current paths and runtime wiring in source and exact-SHA acceptance evidence.
 - Architecture/decision/contract documents: domain behavior, only at their explicit approval status.
 - Engineering Guide: execution method and verification.
 - Working Agreement + Product Guardrails: owner authority, business and safety boundaries.
@@ -25,7 +25,7 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 
 - Work on the one active authorized item. Deliver the smallest complete user-facing vertical slice; do not create speculative features, repeated audits or parallel plans.
 - Default to 2–3 independent implementation/test streams; increase to at most 5 only when file ownership, test resources and dependencies are demonstrably disjoint. Parallelize read-only retrieval freely. Keep dependent work serial and do not create parallel branches merely to increase activity.
-- Batch cohesive edits across related files before committing; avoid one commit per file or micro-edit. Create intermediate commits only when they preserve a useful checkpoint or unlock a necessary CI observation. Keep one functional PR per cohesive slice and squash when that preserves reviewable history.
+- Batch cohesive edits across related files before committing; avoid one commit per file or micro-edit. Create intermediate commits only when they preserve a useful checkpoint or unlock a necessary CI observation. Keep one functional PR per cohesive slice and squash when that preserves reviewable history. Include its necessary docs in that same PR; separate docs-only PRs require an independent decision, correction or evidence reason.
 - Before a branch/PR: inspect current main, active item, all relevant open PRs and recent merges; reuse an existing candidate where scope matches. Only main and heads/bases of relevant open PRs are active development refs; treat other branches as read-only provenance. Never start from a stale or unrelated branch.
 - One integrator owns contracts, integration, exact-head review, evidence and Release Control. Do not claim independent agents unless they actually ran.
 - Define actors, permissions, API/state/persistence contracts and negative cases before implementation. Tests must reflect the real mounted product path, not invented mock-only behavior.
@@ -48,8 +48,10 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 
 - No production/shared DB, production migration/deployment, real client data, paid resources, secret exposure, branch deletion or history rewriting without the exact authorization recorded in Release Control.
 - Fail closed on uncertain permissions, privacy or data integrity. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until release evidence says otherwise.
-- Preserve unique work before superseding PRs or files. Delete only with evidence of duplication, no references or explicit supersession.
+- Preserve unique work before superseding PRs or files. Retire a document only after checking inbound references and reconciling its unique approved decisions/evidence; keep provenance in archive only when it has continuing historical value. Remove redundant pointer stubs and duplicate active instructions. Branch refs are read-only provenance until classified; delete only merged PR heads proven ancestor-of-main with no unique commits/consumers, never backups, protected refs, open-PR refs or main. If no supported deletion action exists, record the candidate rather than force-moving a ref. For a cohesive functional slice, include necessary docs in the same PR; a separate docs-only PR requires an independent decision, correction or evidence reason.
 - Update the existing Release Control after a meaningful decision, implementation or acceptance result. Report exact paths/SHAs, checks actually run, `NOT_RUN`/`AUTHORED_NOT_RUN` items, blockers and one next action. Preserve unique work before closing a superseded PR; record its disposition.
 
 - Engineering feedback loop: scripts/ci/summarize-engineering-metrics.mjs and the key-os-engineering-*metrics*.yml workflows collect privacy-minimized terminal workflow/job timings and PR merge lead-time reports as 90-day artifacts. Weekly aggregation compares like workflow/event groups only and requires at least three observations in both windows. Treat trends as insufficient until sample thresholds are met; do not claim speedup or infer rework from commit count.
 - Every workflow-file change triggers the conservative source-tree workflow. The test-impact planner is advisory; no test may be skipped or conditionally omitted based on its recommendations or metrics.
+
+- EOE policy: follow the evidence thresholds and safety boundaries in the Engineering Efficiency v2 section of Release Control. The test-impact planner is advisory only; unknown paths use full fallback; no dynamic test selection, test skipping, quarantine or required-check weakening is allowed before explicit evidence acceptance.

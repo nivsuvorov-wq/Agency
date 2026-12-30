@@ -19,8 +19,8 @@
 | Concern | Canonical source |
 |---|---|
 | Active task, order, blockers, gates, release status and delegated actions | [Release Control](releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md) |
-| Current source paths and runtime wiring | [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) + live source |
-| Dated source inventory snapshot | [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json); use only when its audited SHA matches the current source/test baseline |
+| Current source paths and runtime wiring | Live source + exact-SHA checks recorded in Release Control |
+| Historical source inventory snapshots | Implementation Catalog and Source Manifest; archival orientation only, never current capability/status truth |
 | Approved and unresolved architecture decisions | [Architecture Decision Register](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) and explicitly canonical domain decisions |
 | Product scope and non-goals | [Product Guardrails](product/KEY_OS_PRODUCT_GUARDRAILS.md) |
 | Business/owner context | [Project Context Passport](PROJECT_CONTEXT_PASSPORT.md) |
@@ -32,7 +32,7 @@
 
 1. Start with the compact operational snapshot and the one active item in Release Control.
 2. Refresh live GitHub state before making claims or writes.
-3. Read only the exact source, contract, test and CI evidence needed for that item.
+3. Read only the exact source, contract, test and CI evidence needed for that item. Treat dated catalogs/manifests and archived plans as provenance, not live status.
 4. Do not load all architecture documents, historical audits, skill research, donor plans, CI logs or archived checkpoints by default.
 5. Never treat a proposal, draft, old roadmap, PR description or test-authored status as an approved decision or accepted runtime behavior.
 

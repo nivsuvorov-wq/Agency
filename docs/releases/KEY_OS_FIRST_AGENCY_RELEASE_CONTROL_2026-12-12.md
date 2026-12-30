@@ -3,6 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- **Repository main:** `7ef5107c8d4211606e607fa6baf20d7c590b2aa0` at the start of this engineering-efficiency slice; live refresh is required before merge. **Open PRs:** 0 at preflight.
 - **Authority:** this file is the sole work queue and release-status authority. `docs/PROJECT_STATE.md` is navigation/product context only.
 - **Current application/source-test state:** PR #518 is the latest merged application-code slice, squash merge `5aa6bcaee1daf8fdf7199088afb826bb46953767` (P0-3 correlated HTTP 500, request ID and redacted diagnostics). Post-merge Source Tree run `52851532099` completed: Event Core and Local Admin PostgreSQL 16 acceptance passed on Node 22.23.4/24/26; Event Core runtime-role/full runtime-role, opaque-session, native Argon2id and Node 22.23.4 Chromium acceptance passed. Structured reports validated and compared against pinned baseline `52527629421`; zero new failure identities in all six suite/runtime pairs. Event Core remains at 69 failures (10 cleared vs baseline 79); Local Admin remains at 46 (2 cleared vs baseline 48). Broad unit/build jobs remain baseline-red; run conclusion FAILURE, not full-suite green. Gate A A-03/A-04 remain FAIL.
 - **MVP-06 L3 authorization/privacy and assignment-integrity repairs — PRs #493 and #495 MERGED:** #493 filters object-field metadata by agent/manager visibility and omits internal settings from list projections; #495 requires transactional custom-field writes and holds record/assignment plus field-visibility row locks through commit. Exact-head gates PASS (`52823116069`, `52824926037`). PR #495 source-tree run `52824925890` and post-merge main run `52825240660` both validated/compared all six suite/runtime reports with zero new failure identities. Event Core 79→69 (10 cleared) and Local Admin 48→46 (2 cleared) across Node 22/24/26. Role-visibility and assignment-lock regressions are cleared in all three runtimes; PG16, runtime-role/full runtime-role, opaque-session and native Argon2id acceptance checks PASS. Broad unit jobs remain baseline-red; this is not a full-suite green result.
@@ -116,6 +117,76 @@ The [Engineering Guide](../development/KEY_OS_ENGINEERING_GUIDE.md) is the singl
 No optimization overrides exact-SHA review, fail-closed authorization, independent repository/resource scope, privacy minimization, immutable audit requirements, disposable-database boundaries, or the existing restrictions on production access, migrations, deployment, Actions reruns and history/branch deletion. A slice is complete only when its user-facing outcome and applicable evidence are both present.
 
 ---
+
+## Engineering Efficiency v2 — owner-approved 2026-12-31
+
+**Purpose:** reduce elapsed time and maintenance overhead per accepted vertical slice without reducing assurance. This is a process-control section of the existing Release Control, not a second roadmap. MVP-06 remains the product workstream; this workstream improves its delivery system and does not alter product scope or release status.
+
+### Operating model
+
+1. **One authority:** this Release Control owns active work, sequencing, decisions, blockers, acceptance and evidence. Engineering Guide owns the procedure. AGENTS.md owns concise repository-entry rules. README and INDEX are navigation only.
+2. **One functional delivery unit:** one branch and one PR per coherent vertical slice. Application changes, tests, contracts and necessary docs travel together. A separate documentation PR is justified only when the documentation is independently useful and not coupled to an active implementation.
+3. **Serial by default:** parallelize retrieval freely; implementation/test parallelism only with real independent capacity, stable interfaces, disjoint files and isolated resources. Normally 2–3 independent streams at most; up to 5 only when independence is demonstrated. Do not create branches or PRs to simulate parallelism.
+4. **No activity metrics as success metrics:** branch count, commit count, PR count, test count and agent count are not outcomes. Optimize accepted-slice lead time, first-pass acceptance, rework, escaped defects, CI wall-clock and runner minutes.
+
+### CI target architecture
+
+Use five logical control planes. These are responsibilities and reporting boundaries, not a requirement to collapse every YAML file into one workflow:
+
+- **PR Gate:** engineering-contract metadata, L0/L1 checks, changed-path integrity, and the aggregate required status.
+- **Risk-Based Acceptance:** the applicable L2 component, database, browser, authorization, privacy and integration checks selected from an explicit impact map.
+- **Main Regression:** complete supported runtime matrix and broad regression on main and scheduled runs; preserve baseline reporting and exact failure identities.
+- **Engineering Telemetry:** terminal workflow/job and PR lifecycle events, structured test reports, plan-versus-actual reconciliation and 90-day retained summaries.
+- **Optimization Engine (EOE):** offline/shadow analysis of telemetry, recommendations, historical replay and controlled experiments. It is not a release authority.
+
+Keep specialized workflows when they represent a distinct acceptance boundary or independently useful trigger. Consolidate duplicated job logic through reusable workflows or shared scripts only after a workflow-to-job-to-test-set map proves equivalence. Do not delete a workflow merely to reduce the YAML file count. Every consolidation must preserve trigger coverage, test commands, matrix dimensions where required, artifacts, failure propagation and stable check identity. A single aggregate PR status must fail closed if any mandatory child check is missing, skipped unexpectedly, cancelled or failed.
+
+### Safe CI policy and rollout gates
+
+- Every change retains its enforced engineering-contract gate and its applicable L0/L1 checks. L2 is selected by explicit changed-path and dependency impact. Security, authentication, authorization, privacy, migrations, data integrity and concurrency retain their negative and integration acceptance.
+- Unknown paths, incomplete inventories, unclassified changes or missing planner evidence always fall back to the full applicable check set.
+- The current test-impact planner remains **observation-only**. Its recommendations must not skip, suppress, reroute or conditionally omit checks.
+- No selective execution until historical replay covers at least 30 representative PRs across every material change class, mandatory-check recall is 100%, there are zero missed L3/security/data-integrity checks, adversarial/negative tests prove fail-closed behavior, and measured CI wall-clock plus runner-minute reduction is material. Keep the full fallback permanently. Re-evaluate the evidence after any workflow/path-map change.
+- Do not reduce the Node 22.23.4/24/26 matrix on ordinary PRs or move its full coverage to main/nightly until the same evidence demonstrates compatibility coverage is preserved. No matrix reduction is authorized by this policy alone.
+- No manual Actions dispatch or rerun where the existing Release Control prohibits it. Normal PR/push-triggered workflows are permitted. Pending, skipped, missing or stale checks are not passes.
+- Branch protection / required-check enforcement is **unverified** in the current connector context (the prior administrative read returned 403). Do not claim it is enabled. Verify through owner/admin-authorized access before treating GitHub rules as an enforcement layer; until then the integrator applies the PR gate as a hard merge condition.
+
+### Engineering telemetry contract
+
+Continue using the existing privacy-minimized JSON/JSONL artifacts and 90-day retention. Do not collect raw test messages, stacks, source contents, user identities, secrets or arbitrary payloads into aggregate telemetry.
+
+Track, with explicit sample counts and an `insufficient_evidence` state:
+
+- CI workflow/job queue wait, duration, wall-clock, total runner time, parallelism and terminal outcomes.
+- Planner precision/recall at workflow, job and suite/runtime level; missed mandatory checks and unavoidable overcoverage.
+- PR selected-work lead time and open-to-merge duration as separate metrics; first-pass acceptance and corrective rework only when the event evidence supports them.
+- **Flaky rate:** same test identity on the same commit/workflow/runtime has both pass and fail outcomes across independent attempts/runs. Do not infer flakiness from unrelated baseline changes.
+- **Rerun rate:** workflow run attempts and rerun events, separated from new-SHA executions.
+- **Branch age/residue:** last commit age, associated PR state, merge status and unique commits not present in main. Age alone is not a deletion criterion.
+- **PR rework:** corrective pushes/review cycles after an acceptance attempt, with a reason where observable. Commit count is not a rework proxy.
+- **Escaped defects:** only linked post-merge issues/incidents with a confirmed regression relationship; absent linkage means unavailable, not zero.
+- **Mutation score:** only when a mutation-testing run and its killed/survived mutant inventory are available for the relevant security/privacy/transactional target.
+- **Duplicate execution ratio:** repeated execution of the same suite/runtime/test inventory for the same SHA across overlapping workflows, with necessary independent acceptance explicitly excluded.
+- **Cost per accepted slice:** actual CI billable minutes/cost only when billing data is exposed; otherwise report runner minutes as a proxy and label currency cost unavailable. Model-token usage is unavailable unless directly supplied by an authoritative usage source.
+
+Never fabricate missing measures or infer a zero from absent data. Add a metric to the automated collector only when its source event is available, identity is stable, privacy is reviewed and a regression test validates the calculation.
+
+### EOE autonomy and guardrails
+
+EOE progresses through **telemetry → diagnosis → recommendation → historical replay → controlled experiment → independent validation → Release Control evidence**. Start in shadow mode. It may identify redundant workflows, stale branches, documentation conflicts, test-impact gaps, queue bottlenecks and rework patterns. It may propose bounded patches on a branch/PR when the recommendation is independently justified.
+
+EOE must never: change acceptance criteria; delete/skip/quarantine tests; alter the baseline to make failures disappear; approve or merge its own changes; close release blockers; authorize production, staging, infrastructure spend or data access; or convert missing evidence into a pass. Unknown risk means full fallback. Every optimization must state the before/after cohort, sample size, quality guardrails, measured wall-clock and runner-minute effect, and rollback path. A failed experiment is recorded and reverted rather than rationalized.
+
+### Repository and documentation hygiene
+
+- Treat `main` and heads/bases of relevant open PRs as active development refs. Closed/merged PR branches are historical residue, not active work. Preserve `backup/*` and any branch with unique unmerged commits until provenance is checked.
+- Branch cleanup is evidence-based: verify PR disposition, commit ancestry/patch equivalence, unique commits, tags/releases and references before deletion. Never bulk-delete by prefix or age. If branch deletion is not exposed by the authorized integration, record candidates and do not claim cleanup.
+- Every active document must have one declared role: authority, contract, execution procedure, evidence, navigation or historical archive. A pointer-only document whose destination already preserves its sole content is removable after inbound-link checks. Preserve unique decisions and evidence; archive only when traceability has future value.
+- Remove superseded instructions and stale links from README/INDEX/AGENTS rather than keeping multiple active copies. Do not create another plan, tracker, dashboard or roadmap for this work.
+
+### Success criteria
+
+The optimization is accepted only when: (a) the canonical process is represented once; (b) workflow/job/test-set coverage is mapped; (c) no mandatory checks are lost; (d) historical planner replay and negative tests meet the rollout gates before selective execution; (e) metrics explicitly distinguish measured, proxy and unavailable values; and (f) at least two comparable cohorts show a material reduction in CI wall-clock or runner minutes with no increase in new failure identities or escaped defects. Until then, retain the conservative matrix and shadow planner.
 
 ## 1. Product objective
 
