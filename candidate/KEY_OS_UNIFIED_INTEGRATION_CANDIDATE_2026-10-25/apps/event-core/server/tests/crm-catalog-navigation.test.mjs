@@ -5,16 +5,19 @@ import { readFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const ui = await readFile(new URL('../../local-admin/public/app.js', root), 'utf8');
 
-test('catalog routes serialize and restore selected record and query state', () => {
+test('catalog deep links serialize and restore a validated record and query state', () => {
+  assert.match(ui, /function readCrmCatalogUrlState\(\)/);
   assert.match(ui, /crmCatalogQuery/);
   assert.match(ui, /crmCatalogRecord/);
   assert.match(ui, /catalogRecordId:\/\^\[0-9a-f-\]\{36\}\$\/i\.test\(catalogRecordId\)/);
   assert.match(ui, /if\(saved\.catalogRecordId\)crmState\.catalog\.selectedId=saved\.catalogRecordId/);
+  assert.match(ui, /function writeCrmCatalogUrlState\(method = 'push'\)/);
 });
 
 test('catalog reload preserves a requested selection instead of replacing it with the first row', () => {
   assert.match(ui, /async function loadRealEstateCatalog\(kind=crmState\.catalog\.kind, \{selectedId=crmState\.catalog\.selectedId\}=\{\}\)/);
   assert.match(ui, /state\[kind\]\.some\(item=>item\.id===selectedId\)\?selectedId:/);
+  assert.match(ui, /if\(previousSelectedId!==state\.selectedId\)writeCrmCatalogUrlState\('replace'\)/);
 });
 
 test('global-search catalogue results become restorable browser-history entries', () => {
@@ -22,6 +25,8 @@ test('global-search catalogue results become restorable browser-history entries'
   assert.match(ui, /pushCrmCatalogUrlState\(\);\s*renderCrmWorkspace\(\);\s*await loadRealEstateCatalog\(catalogKind,\{selectedId:id\}\)/);
 });
 
-test('manual catalogue selection updates its deep link and preserves the prior history entry', () => {
-  assert.match(ui, /if\(catalogRecord\.dataset\.catalogRecord!==crmState\.catalog\.selectedId\)\{\s*persistCrmHistoryUiState\(\);\s*crmState\.catalog\.selectedId=catalogRecord\.dataset\.catalogRecord;\s*pushCrmCatalogUrlState\(\);/);
+test('manual catalogue selection creates a restorable browser-history entry', () => {
+  assert.match(ui, /if\(recordButton\)\{crmState\.catalog\.selectedId=recordButton\.dataset\.catalogRecord;writeCrmCatalogUrlState\(\);renderCrmWorkspace\(\);return;\}/);
+  assert.match(ui, /history\.pushState\(state, '', url\)/);
+  assert.match(ui, /savedCatalog = readCrmCatalogUrlState\(\)/);
 });
