@@ -262,6 +262,18 @@ test('network bind, trusted-proxy and BFF entrypoint changes require L3 classifi
   assert.equal(result.failClosed, false);
 });
 
+test('login rate-limit enforcement and cleanup paths require L3 security classification', () => {
+  const root = 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25';
+  const result = classifyChangedPaths([
+    root + '/apps/event-core/server/src/login-rate-limiter.mjs',
+    root + '/apps/event-core/server/src/login-rate-limit-cleanup-scheduler.mjs',
+    root + '/apps/event-core/server/tests/login-rate-limit-cleanup-scheduler.test.mjs'
+  ]);
+  assert.deepEqual(result.tiers, ['L0', 'L1', 'L2', 'L3']);
+  assert.ok(result.decisions.every(item => item.reason === 'security_privacy_or_audit_boundary'));
+  assert.equal(result.failClosed, false);
+});
+
 test('change impact classifier fails closed for unknown candidate and invalid paths', () => {
   const result = classifyChangedPaths([
     'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/unmapped/file.bin',
