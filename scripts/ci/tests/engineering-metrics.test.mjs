@@ -143,5 +143,5 @@ test('aggregate rejects unknown metric report kinds and invalid window sizes', (
 test('metrics workflow expands shell variables in GitHub API request', () => {
   const workflow = fs.readFileSync(new URL('../../../.github/workflows/key-os-engineering-process-metrics.yml', import.meta.url), 'utf8');
   assert.match(workflow, /repos\/\$\{GITHUB_REPOSITORY\}\/actions\/runs\/\$\{RUN_ID\}\/jobs/);
-  assert.doesNotMatch(workflow, /\\\\\$\{(?:GITHUB_REPOSITORY|RUN_ID)\}/);
+  assert.doesNotMatch(workflow, /\\\$\{(?:GITHUB_REPOSITORY|RUN_ID)\}/);
 });
