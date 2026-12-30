@@ -59,6 +59,27 @@ test('object-field metadata authorization changes retain runtime-role checks and
   assert.ok(plan.recommendedTestTargets.some(item => item.id === 'event-core-object-metadata' && item.testFiles.includes('tests/object-field-metadata-repository.test.mjs')));
 });
 
+test('network trust-boundary changes require L3, runtime-role checks and focused safety targets', () => {
+  const paths = [
+    root + '/apps/event-core/server/src/runtime-safety.mjs',
+    root + '/apps/event-core/server/src/server.mjs',
+    root + '/apps/local-admin/src/server.mjs',
+    root + '/apps/local-admin/src/event-core-auth-proxy.mjs'
+  ];
+  const plan = buildTestImpactPlan(paths);
+  assert.deepEqual(plan.requiredRiskTiers, ['L0', 'L1', 'L2', 'L3']);
+  assert.ok(jobKeys(plan).includes('event-core-runtime-role-postgres16'));
+  assert.ok(jobKeys(plan).includes('event-core-full-runtime-role-postgres16'));
+  assert.ok(jobKeys(plan).includes('local-admin-postgres16'));
+  assert.ok(jobKeys(plan).includes('local-admin-tests'));
+  assert.ok(!jobKeys(plan).includes('argon2id-native-runtime'));
+  assert.ok(plan.recommendedTestTargets.some(item =>
+    item.id === 'event-core-runtime-safety' &&
+    item.testFiles.includes('tests/runtime-safety.test.mjs') &&
+    item.testFiles.includes('tests/server-wiring.test.mjs')
+  ));
+});
+
 test('authentication and cryptography changes retain native Argon2id and runtime-role checks', () => {
   const plan = buildTestImpactPlan([root + '/apps/event-core/server/src/auth/employee-login.mjs']);
   assert.ok(jobKeys(plan).includes('argon2id-native-runtime'));
