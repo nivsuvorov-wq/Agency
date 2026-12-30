@@ -424,6 +424,7 @@ async function main() {
     const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
     const version=manifest.migrations.length;
     acceptanceStage='migration_installation';
+    await migrator.query('SET search_path TO public');
     const migrated=await runMigrations({client:migrator,migrationsDir,manifestPath,environment:'test',
       confirmedDatabase:databaseName,expectedMigrationRole:migrationRole,runtimeDatabaseUrl:runtimeUrl});
     if(migrated.applied.length!==version||migrated.alreadyApplied!==0) throw new Error('expected clean migration 001 through final manifest version');
