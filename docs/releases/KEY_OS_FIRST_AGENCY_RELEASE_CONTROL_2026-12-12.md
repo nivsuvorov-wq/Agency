@@ -4313,3 +4313,15 @@ No provider connection, external ingress, real client data, employee invitation,
 5. Add focused unit and disposable PostgreSQL 16 acceptance for round-robin order, 10-agent distribution, concurrent intake serialization, duplicate replay without cursor advancement, changed-payload conflict, no-active-agent fallback, inactive/manager/admin exclusion, rollback atomicity and manager reassignment preserving allocator position.
 
 **Important boundary:** no first-contact task, due date, SLA, notification, consent inference, provider public-ingress enablement, production/shared database, migration application, deployment or paid resource is included. This source trace is design evidence only; implementation and all new acceptance remain NOT RUN. Product status and Gate A remain unchanged.
+
+
+## MVP-06 — inbound lead round-robin implementation PR opened — VALIDATION PENDING — 2026-12-30
+
+- Implementation PR: https://github.com/nivsuvorov-wq/Agency/pull/478 — draft, open, not merged.
+- Branch: `feat/inbound-lead-round-robin`; base is current `main` (0 commits behind at PR creation).
+- Migration 034 adds a singleton durable rotation cursor and a database-owned AFTER INSERT trigger limited to rows marked `signed_provider_webhook`. The trigger serializes allocation with a transaction-scoped advisory lock, selects only active `agent` role users in stable UUID order, wraps to the first eligible agent, and leaves the lead unassigned if no eligible agent exists.
+- Assignment, cursor advancement, immutable assignment history and minimized `system.automation` audit are committed atomically with lead acceptance. Exact provider replay exits before lead insertion and therefore cannot consume another turn; changed-payload replay remains a conflict.
+- The trigger is SECURITY DEFINER with a fixed schema search path. A separate actor guard rejects runtime-role attempts to forge `system.automation` rows; the runtime role receives no allocator-state or trigger-function privileges. Manager reassignment remains on the existing employee-attributed command and does not touch the cursor.
+- Added PostgreSQL acceptance for ten-agent sequential distribution, concurrent intake, manager override, no-agent fallback, replay/conflict, and exclusion of manager/admin/operations recipients; added migration contract and runtime-role negative privilege probes.
+- No task, notification, SLA, consent inference, provider public ingress, staging, deployment, production/shared database, real client data or paid resources. OPS-01 remains $0.
+- Validation is NOT COMPLETE: PR opened as draft; no GitHub Actions workflow runs or commit statuses were returned for the PR head at the last check. Do not merge until migration-runner PostgreSQL 16 acceptance, Event Core PostgreSQL 16 acceptance, runtime-role least-privilege checks, focused unit/schema tests and broad-suite baseline comparison have completed. Existing broad-suite baseline remains red; do not interpret this PR as production readiness.
