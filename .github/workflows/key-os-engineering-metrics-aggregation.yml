@@ -23,7 +23,7 @@ jobs:
           ref: main
       - name: Download retained engineering metrics artifacts
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -48,7 +48,7 @@ jobs:
       - name: Upload engineering metrics trend report
         uses: actions/upload-artifact@v4
         with:
-          name: engineering-metrics-aggregate-\${{ github.run_id }}
-          path: \${{ runner.temp }}/engineering-metrics-aggregate.json
+          name: engineering-metrics-aggregate-${{ github.run_id }}
+          path: ${{ runner.temp }}/engineering-metrics-aggregate.json
           if-no-files-found: error
           retention-days: 90
