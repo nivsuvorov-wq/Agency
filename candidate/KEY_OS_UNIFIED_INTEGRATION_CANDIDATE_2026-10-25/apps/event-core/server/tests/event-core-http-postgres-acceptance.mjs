@@ -172,7 +172,8 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     maxLoginBodyBytes: 4096,
     resolveTrustedClientKey: resolveSocketClientKey
   });
-  const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
+  const crmFailureEvents = [];
+  const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, logger: event => crmFailureEvents.push(event) });
   const server = createKeyHttpServer({
     ingress: async () => ({ status: 404, body: { error: 'not_found' } }),
     voiceTranscription: async () => ({ status: 404, body: { error: 'not_found' } }),
@@ -463,7 +464,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
       { cookie: managerSession.cookie, csrf: managerSession.csrf }
     );
     assert.equal(managerManualCreate.response.status, 201,
-      'manager manual intake with explicit recipient must succeed through the runtime DB role');
+      'manager manual intake with explicit recipient must succeed through the runtime DB role: ' + JSON.stringify(crmFailureEvents.at(-1) || managerManualCreate.payload));
     const managerManualLeadId = managerManualCreate.payload?.item?.leadId;
     assert.ok(managerManualLeadId);
     const managerManualState = await observerPool.query(
