@@ -134,7 +134,7 @@ test('pull request metrics reject invalid work-start timestamps and duplicate fi
     merged_at: iso(baseTime + 80_000), merge_commit_sha: sha, commits: 1, changed_files: 1
   }};
   assert.throws(() => summarizePullRequest({ ...base, pull_request: { ...base.pull_request, body: '- Work start (UTC): 2026-12-01T10:00:00+02:00' } }), /valid UTC ISO-8601/);
-  assert.throws(() => summarizePullRequest({ ...base, pull_request: { ...base.pull_request, body: '- Work start (UTC): ' + iso(baseTime) + '\\n- Work start (UTC): ' + iso(baseTime) } }), /multiple Work start/);
+  assert.throws(() => summarizePullRequest({ ...base, pull_request: { ...base.pull_request, body: '- Work start (UTC): ' + iso(baseTime) + '\n- Work start (UTC): ' + iso(baseTime) } }), /multiple Work start/);
   assert.throws(() => summarizePullRequest({ ...base, pull_request: { ...base.pull_request, body: '- Work start (UTC): ' + iso(baseTime + 1) } }), /later than pull request creation/);
 });
 
