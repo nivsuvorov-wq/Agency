@@ -60,13 +60,13 @@ function report({ runId = '200', sha = 'b'.repeat(40), testedSha = null, suite =
     records.push({ kind: 'failure', identity: `${file}::${nesting}::${fullNameHash}`, identityMissing: false, file, name, fullName, fullNameHash, nesting, line: 10, column: 1, error: { name: 'AssertionError', message: `failed ${item}`, stack: `at test (${item})` } });
   }
   if (testFiles !== null) {
-    for (const file of [...new Set(testFiles)].sort()) records.push({ kind: 'file', file });
+    for (const file of [...testFiles].sort()) records.push({ kind: 'file', file });
   }
   const testCounts = counts ?? { tests: failures.length, passed: 0, failed: failures.length, cancelled: 0, skipped: 0, todo: 0 };
   records.push({
     kind: 'summary', complete, success: testCounts.failed === 0, counts: testCounts, durationMs: 1,
     failureRecords: failures.length, duplicateIdentities: [], eventIntegrityErrors: [], metadataMissing: [], reason: null,
-    ...(testFiles === null ? {} : { fileCount: new Set(testFiles).size, fileInventoryComplete: testFiles.length > 0 })
+    ...(testFiles === null ? {} : { fileCount: testFiles.length, fileInventoryComplete: testFiles.length > 0 })
   });
   return records.map(item => JSON.stringify(item)).join('\n') + '\n';
 }
