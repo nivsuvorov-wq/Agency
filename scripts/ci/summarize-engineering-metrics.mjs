@@ -87,7 +87,6 @@ export function summarizeWorkflowRun(event, jobsPayload) {
     workflowPath: run.path ?? null,
     workflowId: Number.isInteger(run.workflow_id) ? run.workflow_id : null,
     eventName: run.event ?? null,
-    headBranch: run.head_branch ?? null,
     headSha,
     runUrl: run.html_url ?? null,
     pullRequestNumbers,
