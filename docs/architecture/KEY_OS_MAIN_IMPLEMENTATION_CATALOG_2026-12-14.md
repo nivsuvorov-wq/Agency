@@ -719,3 +719,13 @@ Existing implementation surfaces include scripts/dev/test-fast.sh, detect-test-i
 - Migration 029 adds `key_audit_events.actor_type` with `employee` as the default. Only the two credential events in the one-time first-admin bootstrap use `actor_type=system.bootstrap` and `actor_id=NULL`. This constrained non-human audit subject is not a `key_users` row or login principal. Ordinary employee audit events retain non-null employee actor IDs.
 - The bootstrap credential writes and trigger-generated audit rows commit in the same PostgreSQL transaction. Unit and disposable PostgreSQL assertions are added; exact PR-head CI acceptance is pending. No live database migration or bootstrap execution is authorized.
 - Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## 6I. MVP-06 owner-approved admin employee directory — 2026-12-30
+
+- PR #473 merged as `ca34cc7800017c5bfe3e1b005c54cb0aec3d271d`. Adds the authenticated admin directory for agent accounts and a minimal Event Core read projection.
+- Active `server-session` admin principal and named action `auth.employee.directory.read` are required. The repository independently validates the principal and returns only `id, username, displayName, active, activatedAt` for agent rows, including inactive accounts.
+- Local Admin BFF route is authenticated and read-only; deactivation action reuses the existing CSRF-protected atomic offboarding route. No email, phone, password hash, token, session or audit data is projected. No reactivation, role changes, deletion or admin/manager directory.
+- Donor decision: NextCRM MIT at pinned commit `b3526aa76e131fe8fef21591b62799d55483f79f`, `ADAPT_PATTERN` only. No donor source/dependencies imported.
+- Exact-head focused Event Core/PostgreSQL 16/Chromium/Local Admin acceptance `52756899557`, Local Admin auth UI `52756899695` and scoped read-route contracts `52756899598` passed. Source-tree broad suite remains baseline-red but structured comparison found zero new failure identities across six suite/runtime pairs. Post-merge main run `52757360706` was queued when this entry was added; see Release Control for its final status.
+- Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; this feature does not close Gate A A-03/A-04 or external operational gates.
