@@ -458,6 +458,7 @@ test('admin employee directory GET is mounted as a bodyless bounded auth route',
     getVoicePrincipal: () => null,
     maxAudioBytes: 1024,
     internalApiToken: 'test-token',
+    employeeProvisionHandler: async () => ({ status: 201, body: { ok: true } }),
     employeeDirectoryHandler: async request => {
       received.push(request);
       return { status: 200, body: { employees: [] } };
