@@ -19,6 +19,8 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 
 ## Execution
 
+- Before opening or updating a PR, complete the Engineering contract fields in `.github/pull_request_template.md`. The `Engineering contract metadata` GitHub Actions check must pass before merge. This check validates declarations only; it does not prove tests ran, replace exact-SHA CI review, or override Release Control. Until repository rules enforce the status as required, the integrator must treat a missing/failed gate as a merge blocker.
+
 - Work on the one active authorized item. Deliver the smallest complete user-facing vertical slice; do not create speculative features, repeated audits or parallel plans.
 - Serial execution is the default. Parallelize read-only retrieval freely; parallelize implementation/tests only when real independent capacity, disjoint file ownership and isolated resources are available. There is no concurrency quota.
 - Before a branch/PR: inspect current main, active item, all relevant open PRs and recent merges; reuse an existing candidate where scope matches. Only main and heads/bases of relevant open PRs are active development refs; treat other branches as read-only provenance. Never start from a stale or unrelated branch.

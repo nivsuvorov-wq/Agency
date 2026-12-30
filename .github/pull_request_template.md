@@ -5,6 +5,15 @@
 - Expected user or business outcome:
 - Scope and explicit non-goals:
 
+## Engineering contract
+
+- Release Control item: [MVP-06 / OPS-xx / DOCS-ONLY: rationale]
+- Change impact: [L0 + L1; add L2/L3 when applicable, or DOCS_ONLY]
+- Required checks: [exact checks; use AUTHORED_NOT_RUN when planned but not yet executed]
+- Baseline/evidence: [full 40-character baseline SHA and relevant run IDs, or NOT_APPLICABLE: reason]
+- Existing branch/PR reuse: [checked; identify candidate or state none]
+- Exceptions: [none, or explicit bounded exception and authority]
+
 ## Product and architecture check
 
 - [ ] I checked existing contracts, source-of-truth ownership and related decisions before adding a new mechanism.
@@ -31,6 +40,7 @@
 - [ ] BLOCK — do not merge/release until the critical issue is resolved.
 
 WARN details / BLOCK resolution:
+
 - Risk and possible impact:
 - Mitigation / follow-up owner:
 - Condition to close or revisit:
