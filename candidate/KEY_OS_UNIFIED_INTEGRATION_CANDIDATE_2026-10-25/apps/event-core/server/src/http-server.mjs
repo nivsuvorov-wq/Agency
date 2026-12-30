@@ -3,7 +3,60 @@ import { randomUUID } from 'node:crypto';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 
-export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, employeeLogoutHandler = null, employeeMfaHandler = null, employeeFirstLoginHandler = null, employeeProvisionHandler = null, employeeDeactivationHandler = null, employeeDirectoryHandler = null, readinessHandler = null, loginMaxBodyBytes = 4096, logoutMaxBodyBytes = 1024, mfaMaxBodyBytes = 4096, firstLoginMaxBodyBytes = 4096, employeeProvisionMaxBodyBytes = 4096, employeeDeactivationMaxBodyBytes = 1024 }) {
+
+const SAFE_LOG_TOKEN = /^[A-Za-z0-9_.-]{1,64}$/;
+
+function safeLogToken(value) {
+  return typeof value === 'string' && SAFE_LOG_TOKEN.test(value) ? value : undefined;
+}
+
+function routeTemplateFor(pathname) {
+  if (pathname === '/api/voice/transcribe') return '/api/voice/transcribe';
+  if (pathname === '/api/auth/login') return '/api/auth/login';
+  if (pathname === '/api/auth/logout') return '/api/auth/logout';
+  if (pathname === '/api/auth/first-login/change') return '/api/auth/first-login/change';
+  if (pathname === '/api/auth/employees') return '/api/auth/employees';
+  if (/^\/api\/auth\/employees\/[^/]+\/temporary-password$/.test(pathname)) {
+    return '/api/auth/employees/:username/temporary-password';
+  }
+  if (/^\/api\/auth\/employees\/[0-9a-f-]{36}\/deactivate$/i.test(pathname)) {
+    return '/api/auth/employees/:employeeId/deactivate';
+  }
+  if (pathname.startsWith('/api/auth/mfa/')) return '/api/auth/mfa/:action';
+  if (pathname === '/api/crm' || pathname.startsWith('/api/crm/')) return '/api/crm/:route';
+  if (/^\/webhooks\/forms\/[a-zA-Z0-9_-]{1,100}$/.test(pathname)) return '/webhooks/forms/:provider';
+  if (pathname === '/internal/leads') return '/internal/leads';
+  if (pathname === '/health') return '/health';
+  if (pathname === '/ready') return '/ready';
+  return 'unmatched';
+}
+
+function safeStackLocation(error) {
+  if (typeof error?.stack !== 'string') return undefined;
+  for (const line of error.stack.split('\n').slice(1)) {
+    const match = line.match(/(?:^|[\\/])([A-Za-z0-9_.-]+\.(?:mjs|js|cjs)):(\d+):(\d+)\)?$/);
+    if (match) return match[1] + ':' + match[2] + ':' + match[3];
+  }
+  return undefined;
+}
+
+function logUnexpectedHttpFailure(logger, { requestId, method, routeTemplate }, error) {
+  const event = { event: 'http_request_failed' };
+  const safeRequestId = safeLogToken(requestId);
+  const safeMethod = safeLogToken(method);
+  const errorName = safeLogToken(error?.name);
+  const errorCode = safeLogToken(error?.code);
+  const stackLocation = safeStackLocation(error);
+  if (safeRequestId) event.requestId = safeRequestId;
+  if (safeMethod) event.method = safeMethod;
+  if (typeof routeTemplate === 'string') event.routeTemplate = routeTemplate;
+  if (errorName) event.errorName = errorName;
+  if (errorCode) event.errorCode = errorCode;
+  if (stackLocation) event.stackLocation = stackLocation;
+  try { logger(event); } catch { /* Diagnostics must never change request behavior. */ }
+}
+
+export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, employeeLogoutHandler = null, employeeMfaHandler = null, employeeFirstLoginHandler = null, employeeProvisionHandler = null, employeeDeactivationHandler = null, employeeDirectoryHandler = null, readinessHandler = null, loginMaxBodyBytes = 4096, logoutMaxBodyBytes = 1024, mfaMaxBodyBytes = 4096, firstLoginMaxBodyBytes = 4096, employeeProvisionMaxBodyBytes = 4096, employeeDeactivationMaxBodyBytes = 1024, logger = event => console.error(JSON.stringify(event)) }) {
   if (crmHandler !== null && typeof crmHandler !== 'function') throw new TypeError('crm_handler_must_be_function');
   if (employeeLoginHandler !== null && typeof employeeLoginHandler !== 'function') throw new TypeError('employee_login_handler_must_be_function');
   if (employeeLogoutHandler !== null && typeof employeeLogoutHandler !== 'function') throw new TypeError('employee_logout_handler_must_be_function');
@@ -13,6 +66,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
   if (employeeDeactivationHandler !== null && typeof employeeDeactivationHandler !== 'function') throw new TypeError('employee_deactivation_handler_must_be_function');
   if (employeeDirectoryHandler !== null && typeof employeeDirectoryHandler !== 'function') throw new TypeError('employee_directory_handler_must_be_function');
   if (readinessHandler !== null && typeof readinessHandler !== 'function') throw new TypeError('readiness_handler_must_be_function');
+  if (typeof logger !== 'function') throw new TypeError('http_error_logger_must_be_function');
   if (employeeLoginHandler !== null && (!Number.isSafeInteger(loginMaxBodyBytes) || loginMaxBodyBytes < 256 || loginMaxBodyBytes > 65536)) throw new TypeError('invalid_login_body_limit');
   if (employeeLogoutHandler !== null && (!Number.isSafeInteger(logoutMaxBodyBytes) || logoutMaxBodyBytes < 2 || logoutMaxBodyBytes > 4096)) throw new TypeError('invalid_logout_body_limit');
   if (employeeMfaHandler !== null && (!Number.isSafeInteger(mfaMaxBodyBytes) || mfaMaxBodyBytes < 256 || mfaMaxBodyBytes > 65536)) throw new TypeError('invalid_mfa_body_limit');
@@ -26,9 +80,17 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       res.end(JSON.stringify(body));
     };
 
+    const requestId = randomUUID();
+    const requestMethod = typeof req.method === 'string' && /^[A-Za-z]{1,10}$/.test(req.method)
+      ? req.method.toUpperCase()
+      : 'UNKNOWN';
+    let routeTemplate = 'unmatched';
+    let clientRequestError = false;
+
     // Request stream errors can occur before authentication, while reading the raw body.
     // Never log request bodies, headers, or contact details here.
     req.on('error', () => {
+      clientRequestError = true;
       if (!res.headersSent && !res.destroyed && !req.socket.destroyed) {
         send(400, { error: 'invalid_request' });
       }
@@ -36,6 +98,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
 
     try {
       const url = new URL(req.url || '/', 'http://localhost');
+      routeTemplate = routeTemplateFor(url.pathname);
 
       // Audio has a dedicated bounded raw-body path; do not route it through the 256 KB JSON ingress limit.
       if (url.pathname === '/api/voice/transcribe') {
@@ -54,11 +117,11 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
             }
             chunks.push(chunk);
           }
-          const result = await voiceTranscription({ method: req.method, headers: req.headers, body: Buffer.concat(chunks) });
-          return send(result.status, result.body, result.headers);
         } catch {
           return send(400, { error: 'invalid_audio_request' });
         }
+        const result = await voiceTranscription({ method: req.method, headers: req.headers, body: Buffer.concat(chunks) });
+        return send(result.status, result.body, result.headers);
       }
 
       const isMfaRoute = url.pathname.startsWith('/api/auth/mfa/');
@@ -114,7 +177,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           headers: req.headers,
           body,
           bodyBytes: size,
-          requestId: randomUUID(),
+          requestId,
           remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
@@ -138,7 +201,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           headers: req.headers,
           body,
           bodyBytes: size,
-          requestId: randomUUID(),
+          requestId,
           remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
@@ -162,7 +225,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           headers: req.headers,
           body,
           bodyBytes: size,
-          requestId: randomUUID(),
+          requestId,
           remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
@@ -197,7 +260,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           headers: req.headers,
           body,
           bodyBytes: size,
-          requestId: randomUUID(),
+          requestId,
           remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
@@ -221,7 +284,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           headers: req.headers,
           body,
           bodyBytes: size,
-          requestId: randomUUID(),
+          requestId,
           remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
@@ -240,7 +303,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           headers: req.headers,
           body,
           bodyBytes: size,
-          requestId: randomUUID(),
+          requestId,
           remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
@@ -258,7 +321,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
           url: url.pathname + url.search,
           headers: req.headers,
           body,
-          requestId: randomUUID(),
+          requestId,
           remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
@@ -286,10 +349,26 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         return send(result.status, result.body);
       }
       return send(404, { error: 'not_found' });
-    } catch {
-      // If a client disconnects, the socket is already gone; do not crash the process or log PII.
-      if (!res.headersSent && !res.destroyed && !req.socket.destroyed) send(400, { error: 'invalid_request' });
-      else if (!res.destroyed && req.socket.destroyed) res.destroy();
+    } catch (error) {
+      // Client-side stream failures remain 400s; unexpected application failures are logged
+      // with bounded metadata only and return a correlated 500 without exposing error details.
+      if (clientRequestError || req.aborted) {
+        if (!res.headersSent && !res.destroyed && !req.socket.destroyed) send(400, { error: 'invalid_request' });
+        else if (!res.destroyed && req.socket.destroyed) res.destroy();
+        return;
+      }
+      if (!req.socket.destroyed) {
+        logUnexpectedHttpFailure(logger, {
+          requestId,
+          method: requestMethod,
+          routeTemplate
+        }, error);
+      }
+      if (!res.headersSent && !res.destroyed && !req.socket.destroyed) {
+        send(500, { error: 'internal_server_error', requestId }, { 'x-request-id': requestId });
+      } else if (!res.destroyed && req.socket.destroyed) {
+        res.destroy();
+      }
     }
   });
 

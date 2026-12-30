@@ -481,3 +481,107 @@ test('admin employee directory GET is mounted as a bodyless bounded auth route',
   assert.equal(bodyRequest.status, 200);
   assert.equal(received.length, 2);
 });
+
+
+test('unexpected HTTP failures return a correlated 500 and emit redacted route-template diagnostics', async (t) => {
+  const events = [];
+  const server = createKeyHttpServer({
+    ingress: async () => {
+      throw Object.assign(new Error('database connection string secret-body-marker'), { code: 'ECONNRESET' });
+    },
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    logger: event => events.push(event)
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+
+  const response = await fetch(base + '/webhooks/forms/private-provider?token=secret-query-marker', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-private-marker': 'secret-header-marker'
+    },
+    body: 'secret-body-marker'
+  });
+  assert.equal(response.status, 500);
+  const body = await response.json();
+  assert.equal(body.error, 'internal_server_error');
+  assert.match(body.requestId, /^[0-9a-f-]{36}$/i);
+  assert.equal(response.headers.get('x-request-id'), body.requestId);
+  assert.equal(events.length, 1);
+
+  const { stackLocation, ...event } = events[0];
+  assert.deepEqual(event, {
+    event: 'http_request_failed',
+    requestId: body.requestId,
+    method: 'POST',
+    routeTemplate: '/webhooks/forms/:provider',
+    errorName: 'Error',
+    errorCode: 'ECONNRESET'
+  });
+  assert.match(stackLocation, /^[A-Za-z0-9_.-]+:\d+:\d+$/);
+  assert.doesNotMatch(
+    JSON.stringify(events),
+    /database connection string|secret-body-marker|secret-header-marker|secret-query-marker|private-provider/
+  );
+  assert.doesNotMatch(JSON.stringify(body), /database|secret|private-provider/);
+});
+
+test('a failing HTTP error logger does not destabilize the server or change the correlated 500 response', async (t) => {
+  const server = createKeyHttpServer({
+    ingress: async () => { throw new Error('internal failure'); },
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    logger: () => { throw new Error('logger failure secret'); }
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+
+  const response = await fetch(base + '/webhooks/forms/form-test', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(response.status, 500);
+  const body = await response.json();
+  assert.match(body.requestId, /^[0-9a-f-]{36}$/i);
+  assert.equal(response.headers.get('x-request-id'), body.requestId);
+  assert.equal((await fetch(base + '/health')).status, 200);
+  assert.equal(server.listening, true);
+});
+
+test('voice transcription failures are treated as internal errors rather than invalid client audio', async (t) => {
+  const events = [];
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => {
+      throw Object.assign(new Error('voice provider secret'), { code: 'EVOICE' });
+    },
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    logger: event => events.push(event)
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+
+  const response = await fetch(base + '/api/voice/transcribe', {
+    method: 'POST',
+    headers: { 'content-type': 'audio/wav' },
+    body: Buffer.from('synthetic-audio')
+  });
+  assert.equal(response.status, 500);
+  const body = await response.json();
+  assert.match(body.requestId, /^[0-9a-f-]{36}$/i);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].requestId, body.requestId);
+  assert.equal(events[0].method, 'POST');
+  assert.equal(events[0].routeTemplate, '/api/voice/transcribe');
+  assert.equal(events[0].errorCode, 'EVOICE');
+  assert.doesNotMatch(JSON.stringify(events), /voice provider secret/);
+});
