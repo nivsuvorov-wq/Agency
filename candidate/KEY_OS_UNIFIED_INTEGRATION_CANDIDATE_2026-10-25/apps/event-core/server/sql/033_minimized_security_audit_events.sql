@@ -22,7 +22,7 @@ ALTER TABLE key_audit_events
         event_type IN ('auth.login.failed', 'auth.login.rate_limited') AND
         before_state = '{}'::jsonb AND
         pg_catalog.jsonb_typeof(after_state) = 'object' AND
-        pg_catalog.jsonb_object_length(after_state) = 1 AND
+        after_state = pg_catalog.jsonb_build_object('reasonCode', after_state->>'reasonCode') AND
         after_state->>'reasonCode' = CASE event_type
           WHEN 'auth.login.failed' THEN 'invalid_credentials'
           WHEN 'auth.login.rate_limited' THEN 'rate_limit_exceeded'
