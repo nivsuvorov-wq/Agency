@@ -1360,7 +1360,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     let employeeProvisionResponseError = null;
     adminPage.on('response', async response => {
       try {
-        if (new URL(response.url()).pathname === '/api/auth/employees') {
+        if (new URL(response.url()).pathname === '/api/auth/employees' && response.request().method() === 'POST') {
           employeeProvisionResponseStatus = response.status();
           const responseBody = await response.json();
           employeeProvisionResponseError = typeof responseBody?.error === 'string' ? responseBody.error : null;
@@ -1388,6 +1388,17 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await adminPage.locator('#temporaryPasswordResult').waitFor({ state: 'visible', timeout: 1000 });
     const temporaryPassword = (await adminPage.locator('#temporaryPasswordValue').textContent()).trim();
     assert.match(temporaryPassword, /^[A-Za-z0-9_-]{43}$/);
+
+    await adminPage.locator('#refreshEmployeeDirectory').click();
+    const employeeDirectoryRow = adminPage.locator('#employeeDirectoryRows tr').filter({ hasText: username });
+    await employeeDirectoryRow.waitFor({ state: 'visible', timeout: 20000 });
+    const employeeDirectoryText = await employeeDirectoryRow.innerText();
+    assert.match(employeeDirectoryText, /Chromium E2E Agent/);
+    assert.match(employeeDirectoryText, /Активен/);
+    assert.doesNotMatch(employeeDirectoryText, /@example\.test/,
+      'directory projection must not disclose email addresses');
+    assert.equal(await adminPage.locator('#employeeDirectoryRows th').count(), 0,
+      'directory column headers remain outside the employee rows');
 
     managerContext = await browser.newContext({ ignoreHTTPSErrors: true });
     await managerContext.addCookies([
@@ -1592,26 +1603,22 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
       'employee must hold an active session immediately before admin offboarding'
     );
 
-    const deactivation = await adminPage.evaluate(async employeeId => {
-      const csrfToken = window.KEYOS_AUTH?.getCsrfToken?.();
-      const response = await fetch('/api/auth/employees/' + employeeId + '/deactivate', {
-        method: 'POST',
-        credentials: 'same-origin',
-        cache: 'no-store',
-        headers: {
-          'content-type': 'application/json',
-          'x-csrf-token': csrfToken || ''
-        },
-        body: '{}'
-      });
-      return { status: response.status, body: await response.json() };
-    }, employeeId);
-    assert.equal(deactivation.status, 200, 'admin offboarding route must succeed through Local Admin BFF');
+    adminPage.once('dialog', dialog => dialog.accept());
+    const deactivationResponsePromise = adminPage.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/auth/employees/' + employeeId + '/deactivate' &&
+      response.request().method() === 'POST'
+    );
+    await employeeDirectoryRow.locator('.employee-directory-deactivate').click();
+    const deactivationResponse = await deactivationResponsePromise;
+    const deactivation = { status: deactivationResponse.status(), body: await deactivationResponse.json() };
+    assert.equal(deactivation.status, 200, 'admin offboarding must complete from the employee directory UI');
     assert.equal(deactivation.body.deactivated, true);
     assert.equal(deactivation.body.revokedSessions, 1);
     assert.ok(Number.isSafeInteger(deactivation.body.revokedTokens) && deactivation.body.revokedTokens >= 0);
     assert.ok(Number.isSafeInteger(deactivation.body.revokedFirstLoginChallenges) &&
       deactivation.body.revokedFirstLoginChallenges >= 0);
+    await employeeDirectoryRow.locator('.employee-directory-status.inactive').waitFor({ state: 'visible', timeout: 20000 });
+    assert.match(await employeeDirectoryRow.innerText(), /Неактивен/);
     const offboardedUser = await client.query('SELECT active FROM key_users WHERE id=$1', [employeeId]);
     assert.equal(offboardedUser.rows[0].active, false);
     const offboardedSessions = await client.query(
