@@ -463,3 +463,12 @@ This section supersedes earlier route/status statements in this matrix where the
 - **Employee deactivation:** owner-approved admin-only route is mounted and passed the Chromium/PostgreSQL lifecycle acceptance recorded in Release Control. This does not create public activation/reset delivery or a general employee directory.
 
 The exact merge and focused-CI evidence, inherited broad-suite comparison and release boundary are recorded in the active Release Control. Broad inherited suites remain visible; focused acceptance does not imply full regression or production readiness.
+
+
+## Owner-approved admin employee directory — 2026-12-30
+
+- Add `GET /api/auth/employees` to the auth BFF allowlist as an authenticated, read-only admin request. A valid session cookie is required; CSRF is not required for GET. The exact path accepts no query string at the BFF boundary.
+- Event Core resolves the authoritative principal, requires active role `admin` and named action `auth.employee.directory.read`, then invokes the dedicated directory projection.
+- Response allowlist is exactly `id, username, displayName, active, activatedAt` for agent accounts. Inactive agent accounts remain visible. Email, phone, passwords, tokens, sessions, role details and audit payloads are excluded.
+- Row deactivation uses the already mounted `POST /api/auth/employees/:uuid/deactivate` route, including existing CSRF, named-action, rate-limit and atomic revocation/audit controls.
+- No other user-management actions are introduced. Exact-head browser/PostgreSQL/CI evidence remains pending until the implementation PR completes.
