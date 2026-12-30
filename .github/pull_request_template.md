@@ -8,6 +8,7 @@
 ## Engineering contract
 
 - Release Control item: [MVP-06 / OPS-xx / DOCS-ONLY: rationale]
+- Work start (UTC): [YYYY-MM-DDTHH:mm:ssZ — timestamp when this Release Control item was selected]
 - Change impact: [L0 + L1; add L2/L3 when applicable, or DOCS_ONLY]
 - Required checks: [exact checks; use AUTHORED_NOT_RUN when planned but not yet executed]
 - Baseline/evidence: [full 40-character baseline SHA and relevant run IDs, or NOT_APPLICABLE: reason]
