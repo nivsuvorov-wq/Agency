@@ -82,6 +82,42 @@ test('workflow metrics preserve run identity, job outcomes and timing without lo
   assert.equal(Object.hasOwn(report.jobs[0], 'logs'), false);
 });
 
+test('workflow metrics enrich empty workflow_run pull_requests from the commit association response', () => {
+  const report = summarizeWorkflowRun(
+    workflowEvent({ pull_requests: [] }),
+    jobsPayload(),
+    [],
+    null,
+    { status: 'commit_api', pullRequests: [{ number: 525 }, { number: 525 }, { number: 526 }] }
+  );
+  assert.deepEqual(report.pullRequestNumbers, [525, 526]);
+  assert.equal(report.pullRequestAssociationStatus, 'commit_api');
+});
+
+test('workflow metrics preserve event associations when commit lookup is unavailable', () => {
+  const report = summarizeWorkflowRun(
+    workflowEvent(),
+    jobsPayload(),
+    [],
+    null,
+    { status: 'unavailable', pullRequests: [] }
+  );
+  assert.deepEqual(report.pullRequestNumbers, [12]);
+  assert.equal(report.pullRequestAssociationStatus, 'event_payload');
+});
+
+test('workflow metrics explicitly record unavailable PR association evidence', () => {
+  const report = summarizeWorkflowRun(
+    workflowEvent({ pull_requests: [] }),
+    jobsPayload(),
+    [],
+    null,
+    { status: 'unavailable', pullRequests: [] }
+  );
+  assert.deepEqual(report.pullRequestNumbers, []);
+  assert.equal(report.pullRequestAssociationStatus, 'unavailable');
+});
+
 test('workflow metrics reject incomplete or non-terminal run/job evidence', () => {
   assert.throws(() => summarizeWorkflowRun({}, jobsPayload()), /payload is missing/);
   assert.throws(() => summarizeWorkflowRun(workflowEvent({ status: 'in_progress' }), jobsPayload()), /must be completed/);
@@ -208,10 +244,10 @@ test('aggregation reports selected-work lead time separately from PR open-to-mer
 
 
 test('aggregation measures complete-inventory duplicate candidates and runner minutes per merged PR', () => {
-  const makeRun = (runId, workflowPath, testFiles, totalJobRuntimeMs, createdOffset) => ({
+  const makeRun = (runId, workflowPath, testFiles, totalJobRuntimeMs, createdOffset, runAttempt = 1) => ({
     kind: 'workflow_run_metrics',
     runId,
-    runAttempt: 1,
+    runAttempt,
     workflowPath,
     workflowName: workflowPath,
     eventName: 'pull_request',
@@ -255,6 +291,7 @@ test('aggregation measures complete-inventory duplicate candidates and runner mi
     makeRun(201, '.github/workflows/key-os-source-tree-ci.yml', ['tests/a.test.mjs', 'tests/b.test.mjs'], 60_000, 1_000),
     makeRun(202, '.github/workflows/key-os-first-crm-cycle-integration.yml', ['tests/b.test.mjs', 'tests/a.test.mjs'], 120_000, 2_000),
     makeRun(203, '.github/workflows/local-admin-auth-ui.yml', ['tests/c.test.mjs'], 30_000, 3_000),
+    makeRun(201, '.github/workflows/key-os-source-tree-ci.yml', ['tests/a.test.mjs', 'tests/b.test.mjs'], 60_000, 4_000, 2),
     pr
   ], 3);
   assert.equal(result.duplicateTestExecution.status, 'measured');
@@ -264,19 +301,39 @@ test('aggregation measures complete-inventory duplicate candidates and runner mi
   assert.equal(result.duplicateTestExecution.candidateDuplicateExecutionRatio, 0.333);
   assert.equal(result.runnerMinutesPerMergedPullRequest.status, 'measured_proxy');
   assert.equal(result.runnerMinutesPerMergedPullRequest.sampleCount, 1);
-  assert.equal(result.runnerMinutesPerMergedPullRequest.samples[0].runnerMinutes, 3.5);
+  assert.equal(result.runnerMinutesPerMergedPullRequest.samples[0].runnerMinutes, 4.5);
+  assert.equal(result.runnerMinutesPerMergedPullRequest.samples[0].workflowRunCount, 3);
+  assert.equal(result.runnerMinutesPerMergedPullRequest.samples[0].workflowAttemptCount, 4);
+  assert.equal(result.pullRequestAssociation.status, 'measured');
+  assert.equal(result.pullRequestAssociation.associatedWorkflowAttemptCount, 4);
+  assert.equal(result.workflowReruns.rerunRunCount, 1);
+  assert.equal(result.workflowReruns.rerunRate, 0.333);
   assert.equal(result.telemetryAvailability.flakyTestRate.status, 'insufficient_evidence');
   assert.equal(result.telemetryAvailability.prReworkRate.status, 'not_measurable');
 });
 
 test('rerun and duplicate-execution metrics explicitly report insufficient evidence when no workflow records exist', () => {
   const result = aggregateEngineeringMetrics([], 3);
-  assert.equal(result.workflowReruns.status, 'insufficient_evidence');
-  assert.equal(result.workflowReruns.rerunRunRate, null);
   assert.equal(result.duplicateTestExecution.status, 'insufficient_evidence');
+  assert.equal(result.workflowReruns.status, 'insufficient_evidence');
+  assert.equal(result.workflowReruns.rerunRate, null);
+  assert.equal(result.telemetryAvailability.flakyTestRate.status, 'insufficient_evidence');
   assert.equal(result.duplicateTestExecution.candidateDuplicateExecutionRatio, null);
   assert.equal(result.runnerMinutesPerMergedPullRequest.status, 'insufficient_evidence');
   assert.equal(result.runnerMinutesPerMergedPullRequest.medianRunnerMinutes, null);
+  assert.equal(result.pullRequestAssociation.status, 'insufficient_evidence');
+});
+
+test('aggregation excludes incomplete rerun attempt sequences from the measured rerun rate', () => {
+  const result = aggregateEngineeringMetrics([
+    { kind: 'workflow_run_metrics', runId: 301, runAttempt: 1, workflowPath: '.github/workflows/key-os-ci-tools.yml', workflowName: 'CI tooling', eventName: 'pull_request', headSha: sha, createdAt: iso(baseTime), conclusion: 'failure', totalJobRuntimeMs: 1000, jobs: [], testSuites: [] },
+    { kind: 'workflow_run_metrics', runId: 301, runAttempt: 3, workflowPath: '.github/workflows/key-os-ci-tools.yml', workflowName: 'CI tooling', eventName: 'pull_request', headSha: sha, createdAt: iso(baseTime + 2000), conclusion: 'success', totalJobRuntimeMs: 1000, jobs: [], testSuites: [] }
+  ]);
+  assert.equal(result.workflowReruns.status, 'insufficient_evidence');
+  assert.equal(result.workflowReruns.observedWorkflowRunCount, 1);
+  assert.equal(result.workflowReruns.completeWorkflowRunCount, 0);
+  assert.equal(result.workflowReruns.incompleteWorkflowRunCount, 1);
+  assert.equal(result.workflowReruns.rerunRate, null);
 });
 
 test('aggregation rejects unknown records and invalid comparison windows', () => {
@@ -345,8 +402,14 @@ test('aggregation deduplicates workflow reruns and repeated PR close events', ()
   assert.equal(result.mergedPullRequests.medianLeadTimeMs, 80_000);
   assert.deepEqual(result.workflowReruns, {
     status: 'measured',
-    sampleCount: 1,
+    observedWorkflowRunCount: 1,
+    completeWorkflowRunCount: 1,
+    incompleteWorkflowRunCount: 0,
+    observedAttemptCount: 2,
     rerunRunCount: 1,
+    additionalAttemptCount: 1,
+    rerunRate: 1,
+    sampleCount: 1,
     additionalAttemptsObserved: 1,
     rerunRunRate: 1
   });
@@ -671,7 +734,7 @@ test('workflow telemetry preserves hashed test outcomes for stability analysis',
   }
 });
 
-test('aggregation measures flaky tests only within the same SHA/workflow/job/suite/runtime', () => {
+test('aggregation measures reruns and flaky tests only within the same SHA/workflow/job/suite/runtime', () => {
   const identity = 'tests/auth.test.mjs::0::'.concat('a'.repeat(64));
   const otherSha = 'b'.repeat(40);
   const makeRun = (runId, runAttempt, headSha, outcome, createdAt) => ({
@@ -709,6 +772,19 @@ test('aggregation measures flaky tests only within the same SHA/workflow/job/sui
     makeRun(102, 1, sha, 'passed', iso(baseTime + 2_000)),
     makeRun(103, 1, otherSha, 'failed', iso(baseTime + 3_000))
   ]);
+  assert.deepEqual(result.workflowReruns, {
+    status: 'measured',
+    observedWorkflowRunCount: 3,
+    completeWorkflowRunCount: 3,
+    incompleteWorkflowRunCount: 0,
+    observedAttemptCount: 4,
+    rerunRunCount: 1,
+    additionalAttemptCount: 1,
+    rerunRate: 0.333,
+    sampleCount: 3,
+    additionalAttemptsObserved: 1,
+    rerunRunRate: 0.333
+  });
   assert.equal(result.telemetryAvailability.flakyTestRate.status, 'measured');
   assert.equal(result.telemetryAvailability.flakyTestRate.completeTestOutcomeReportCount, 4);
   assert.equal(result.telemetryAvailability.flakyTestRate.observedTestIdentityCount, 2);

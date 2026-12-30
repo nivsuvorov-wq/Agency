@@ -15,6 +15,7 @@ on:
 permissions:
   actions: read
   contents: read
+  pull-requests: read
 
 concurrency:
   group: key-os-engineering-metrics-${{ github.event.workflow_run.id || github.event.pull_request.number }}-${{ github.event_name }}
@@ -34,6 +35,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+      - name: Fetch pull requests associated with workflow commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls?per_page=100" > "$RUNNER_TEMP/commit-pull-requests.raw.json"; then
+            node -e 'const items=require(process.argv[1]); const pullRequests=(items ?? []).map(item=>({number:item.number})).filter(item=>Number.isInteger(item.number)); const status=pullRequests.length ? "commit_api" : "commit_api_empty"; process.stdout.write(JSON.stringify({status,pullRequests})+"\n");' "$RUNNER_TEMP/commit-pull-requests.raw.json" > "$RUNNER_TEMP/commit-pull-requests.json"
+          else
+            printf '{"status":"unavailable","pullRequests":[]}\n' > "$RUNNER_TEMP/commit-pull-requests.json"
+          fi
       - name: Fetch structured test report artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,7 +66,7 @@ jobs:
             rm "$archive"
           done
       - name: Summarize completed workflow and jobs
-        run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/test-reports" "$RUNNER_TEMP/test-reports" > "$RUNNER_TEMP/workflow-run-metrics.json"
+        run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/test-reports" "$RUNNER_TEMP/test-reports" "$RUNNER_TEMP/commit-pull-requests.json" > "$RUNNER_TEMP/workflow-run-metrics.json"
       - name: Upload workflow metrics artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

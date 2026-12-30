@@ -141,7 +141,7 @@ function summarizeTestReportCoverage(run, testReports) {
   };
 }
 
-export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testImpactPlan = null) {
+export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testImpactPlan = null, associatedPullRequests = null) {
   const run = event?.workflow_run;
   if (!run || typeof run !== 'object') fail('workflow_run event payload is missing');
   if (run.status !== 'completed' || typeof run.conclusion !== 'string') fail('workflow run must be completed before metrics are recorded');
@@ -194,9 +194,21 @@ export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testI
     : null;
   const totalJobRuntimeMs = jobs.reduce((sum, job) => sum + (job.durationMs ?? 0), 0);
   const count = conclusion => jobs.filter(job => job.conclusion === conclusion).length;
-  const pullRequestNumbers = [...new Set((Array.isArray(run.pull_requests) ? run.pull_requests : [])
+  const eventPullRequestNumbers = (Array.isArray(run.pull_requests) ? run.pull_requests : [])
     .map(item => item?.number)
-    .filter(number => Number.isInteger(number) && number > 0))].sort((a, b) => a - b);
+    .filter(number => Number.isInteger(number) && number > 0);
+  const association = Array.isArray(associatedPullRequests)
+    ? { status: 'provided', pullRequests: associatedPullRequests }
+    : associatedPullRequests && typeof associatedPullRequests === 'object'
+      ? associatedPullRequests
+      : { status: 'not_provided', pullRequests: [] };
+  const associatedNumbers = (Array.isArray(association.pullRequests) ? association.pullRequests : [])
+    .map(item => item?.number)
+    .filter(number => Number.isInteger(number) && number > 0);
+  const pullRequestNumbers = [...new Set([...eventPullRequestNumbers, ...associatedNumbers])].sort((a, b) => a - b);
+  const pullRequestAssociationStatus = eventPullRequestNumbers.length
+    ? 'event_payload'
+    : (typeof association.status === 'string' ? association.status : 'not_provided');
 
   return {
     schemaVersion: 1,
@@ -210,6 +222,7 @@ export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testI
     headSha,
     runUrl: run.html_url ?? null,
     pullRequestNumbers,
+    pullRequestAssociationStatus,
     conclusion: run.conclusion,
     createdAt: run.created_at,
     startedAt: run.run_started_at ?? null,
@@ -347,51 +360,66 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   if (workflowRecords.length + pullRequestRecords.length !== records.length) fail('metrics input contains an unknown report kind');
 
   const latestWorkflowAttempt = new Map();
+  const uniqueWorkflowAttempts = new Map();
   for (const report of workflowRecords) {
-    if (!Number.isInteger(report.runId) || !Number.isInteger(report.runAttempt)) fail('workflow report is missing run identity or attempt');
+    if (!Number.isInteger(report.runId) || !Number.isInteger(report.runAttempt) || report.runAttempt < 1) {
+      fail('workflow report is missing a valid run identity or attempt');
+    }
+    const attemptKey = String(report.runId) + ':' + String(report.runAttempt);
+    const previousAttempt = uniqueWorkflowAttempts.get(attemptKey);
+    if (!previousAttempt) uniqueWorkflowAttempts.set(attemptKey, report);
+    else if (JSON.stringify(previousAttempt) !== JSON.stringify(report)) {
+      fail('duplicate workflow attempt artifacts disagree');
+    }
     const previous = latestWorkflowAttempt.get(report.runId);
     if (!previous || report.runAttempt > previous.runAttempt) latestWorkflowAttempt.set(report.runId, report);
   }
+  const workflowAttempts = [...uniqueWorkflowAttempts.values()];
   const workflows = [...latestWorkflowAttempt.values()];
 
   const attemptsByRun = new Map();
-  for (const report of workflowRecords) {
-    const state = attemptsByRun.get(report.runId) ?? { maxAttempt: 1, attempts: new Set() };
-    state.maxAttempt = Math.max(state.maxAttempt, report.runAttempt);
-    state.attempts.add(report.runAttempt);
-    attemptsByRun.set(report.runId, state);
+  for (const report of workflowAttempts) {
+    const attempts = attemptsByRun.get(report.runId) ?? new Set();
+    attempts.add(report.runAttempt);
+    attemptsByRun.set(report.runId, attempts);
   }
-  const rerunRunCount = [...attemptsByRun.values()].filter(item => item.maxAttempt > 1).length;
-  const additionalAttemptsObserved = [...attemptsByRun.values()].reduce((sum, item) => sum + item.maxAttempt - 1, 0);
-  const workflowRerunMetrics = {
-    status: attemptsByRun.size ? 'measured' : 'insufficient_evidence',
-    sampleCount: attemptsByRun.size,
+  const rerunGroups = [...attemptsByRun.values()];
+  const completeRerunGroups = rerunGroups.filter(attempts => {
+    const maximum = Math.max(...attempts);
+    return attempts.size === maximum &&
+      Array.from({ length: maximum }, (_, index) => index + 1).every(attempt => attempts.has(attempt));
+  });
+  const rerunRunCount = completeRerunGroups.filter(attempts => attempts.size > 1).length;
+  const observedAttemptCount = rerunGroups.reduce((sum, attempts) => sum + attempts.size, 0);
+  const additionalAttemptCount = completeRerunGroups.reduce((sum, attempts) => sum + Math.max(0, attempts.size - 1), 0);
+  const rerunMetrics = {
+    status: completeRerunGroups.length === rerunGroups.length && rerunGroups.length > 0
+      ? 'measured'
+      : completeRerunGroups.length > 0 ? 'partial' : 'insufficient_evidence',
+    observedWorkflowRunCount: attemptsByRun.size,
+    completeWorkflowRunCount: completeRerunGroups.length,
+    incompleteWorkflowRunCount: attemptsByRun.size - completeRerunGroups.length,
+    observedAttemptCount,
     rerunRunCount,
-    additionalAttemptsObserved,
-    rerunRunRate: attemptsByRun.size ? Number((rerunRunCount / attemptsByRun.size).toFixed(3)) : null
+    additionalAttemptCount,
+    rerunRate: completeRerunGroups.length ? Number((rerunRunCount / completeRerunGroups.length).toFixed(3)) : null
   };
-
-  const latestPullRequestClose = new Map();
-  for (const report of pullRequestRecords) {
-    if (!Number.isInteger(report.pullRequestNumber) || typeof report.closedAt !== 'string') fail('pull request report is missing identity or close timestamp');
-    const previous = latestPullRequestClose.get(report.pullRequestNumber);
-    if (!previous || Date.parse(report.closedAt) > Date.parse(previous.closedAt)) {
-      latestPullRequestClose.set(report.pullRequestNumber, report);
-    }
-  }
-  const pullRequests = [...latestPullRequestClose.values()];
 
   const testOutcomeGroups = new Map();
   let completeTestOutcomeReportCount = 0;
   let incompleteTestOutcomeReportCount = 0;
-  for (const report of workflowRecords) {
-    if (report.testReportCoverage?.complete === false) continue;
-    for (const suite of report.testSuites ?? []) {
+  for (const report of workflowAttempts) {
+    const suites = report.testSuites ?? [];
+    if (report.testReportCoverage?.complete === false) {
+      incompleteTestOutcomeReportCount += Math.max(1, suites.length);
+      continue;
+    }
+    for (const suite of suites) {
       const workflowIdentity = report.workflowPath ?? report.workflowName;
       const familyParts = [workflowIdentity, suite.jobKey, suite.jobName, suite.suite, suite.runtimeLabel, report.headSha];
       if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes) ||
           familyParts.some(value => typeof value !== 'string' || value.length === 0) ||
-          !/^[0-9a-f]{40}$/i.test(report.headSha)) {
+          !/^[0-9a-f]{40}$/i.test(report.headSha ?? '')) {
         incompleteTestOutcomeReportCount += 1;
         continue;
       }
@@ -413,9 +441,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   const flakyTestGroups = comparableTestGroups.filter(item => new Set(item.observations.values()).size > 1);
   const testObservationCount = [...testOutcomeGroups.values()].reduce((sum, item) => sum + item.observations.size, 0);
   const flakyTestMetrics = {
-    status: comparableTestGroups.length
-      ? (incompleteTestOutcomeReportCount > 0 ? 'partial' : 'measured')
-      : 'insufficient_evidence',
+    status: comparableTestGroups.length ? (incompleteTestOutcomeReportCount > 0 ? 'partial' : 'measured') : 'insufficient_evidence',
     completeTestOutcomeReportCount,
     incompleteTestOutcomeReportCount,
     observedTestIdentityCount: testOutcomeGroups.size,
@@ -425,6 +451,16 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     flakyRate: comparableTestGroups.length ? Number((flakyTestGroups.length / comparableTestGroups.length).toFixed(3)) : null,
     interpretation: 'A test is classified flaky only when the same hashed test identity has both pass and fail outcomes for the same source SHA, workflow, job, suite and runtime across distinct completed run attempts.'
   };
+
+  const latestPullRequestClose = new Map();
+  for (const report of pullRequestRecords) {
+    if (!Number.isInteger(report.pullRequestNumber) || typeof report.closedAt !== 'string') fail('pull request report is missing identity or close timestamp');
+    const previous = latestPullRequestClose.get(report.pullRequestNumber);
+    if (!previous || Date.parse(report.closedAt) > Date.parse(previous.closedAt)) {
+      latestPullRequestClose.set(report.pullRequestNumber, report);
+    }
+  }
+  const pullRequests = [...latestPullRequestClose.values()];
 
   const impactGroups = new Map();
   for (const workflow of workflows) {
@@ -703,10 +739,11 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     ? item.prOpenToMergeMs
     : item.leadTimeMs).filter(Number.isFinite);
   const runnerUsageByPr = new Map();
-  for (const workflow of workflows) {
+  for (const workflow of workflowAttempts) {
     for (const prNumber of workflow.pullRequestNumbers ?? []) {
-      const usage = runnerUsageByPr.get(prNumber) ?? { runIds: new Set(), totalJobRuntimeMs: 0 };
+      const usage = runnerUsageByPr.get(prNumber) ?? { runIds: new Set(), attemptKeys: new Set(), totalJobRuntimeMs: 0 };
       usage.runIds.add(workflow.runId);
+      usage.attemptKeys.add(String(workflow.runId) + ':' + String(workflow.runAttempt));
       usage.totalJobRuntimeMs += Number.isFinite(workflow.totalJobRuntimeMs) ? workflow.totalJobRuntimeMs : 0;
       runnerUsageByPr.set(prNumber, usage);
     }
@@ -716,9 +753,23 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     return usage && usage.runIds.size > 0 ? {
       pullRequestNumber: pr.pullRequestNumber,
       workflowRunCount: usage.runIds.size,
+      workflowAttemptCount: usage.attemptKeys.size,
       runnerMinutes: usage.totalJobRuntimeMs / 60_000
     } : null;
   }).filter(Boolean);
+  const pullRequestAssociationStatusCounts = {};
+  for (const workflow of workflowAttempts) {
+    const status = workflow.pullRequestAssociationStatus ??
+      ((workflow.pullRequestNumbers ?? []).length ? 'event_payload' : 'not_provided');
+    pullRequestAssociationStatusCounts[status] = (pullRequestAssociationStatusCounts[status] ?? 0) + 1;
+  }
+  const pullRequestAssociationMetrics = {
+    status: workflows.length ? 'measured' : 'insufficient_evidence',
+    sampleCount: workflowAttempts.length,
+    associatedWorkflowAttemptCount: workflowAttempts.filter(item => (item.pullRequestNumbers ?? []).length > 0).length,
+    unassociatedWorkflowAttemptCount: workflowAttempts.filter(item => (item.pullRequestNumbers ?? []).length === 0).length,
+    statusCounts: pullRequestAssociationStatusCounts
+  };
   const runnerMinutesPerMergedPullRequest = {
     status: acceptedPrRunnerMinutes.length ? 'measured_proxy' : 'insufficient_evidence',
     sampleCount: acceptedPrRunnerMinutes.length,
@@ -744,8 +795,14 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       jobLevelMeanRecall: median(impactJobComparisons.map(item => item.recall)),
       jobLevelSamples: impactJobComparisons
     },
-    workflowReruns: workflowRerunMetrics,
+    workflowReruns: {
+      ...rerunMetrics,
+      sampleCount: rerunMetrics.observedWorkflowRunCount,
+      additionalAttemptsObserved: rerunMetrics.additionalAttemptCount,
+      rerunRunRate: rerunMetrics.rerunRate
+    },
     duplicateTestExecution: duplicateTestExecutionMetrics,
+    pullRequestAssociation: pullRequestAssociationMetrics,
     runnerMinutesPerMergedPullRequest,
     telemetryAvailability: {
       flakyTestRate: flakyTestMetrics,
@@ -766,7 +823,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       medianCommitCount: median(mergedPullRequests.map(item => item.commitCount)),
       medianChangedFileCount: median(mergedPullRequests.map(item => item.changedFileCount))
     },
-    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Reruns are counted from observed run attempts; duplicate execution is only a same-SHA/suite/runtime/complete-inventory overlap candidate; runner minutes are a proxy, not billed cost. Flakiness requires opposite hashed outcomes for the same SHA/workflow/job/suite/runtime across attempts. Commit count is not a rework-rate measure. Rework, escaped-defect, mutation, branch-age and monetary-cost rates remain unavailable without their source events.'
+    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Reruns use complete observed attempt sequences; partial sequences are excluded. Flaky rate requires complete hashed test-outcome inventories and opposite outcomes for the same SHA/workflow/job/suite/runtime identity. Duplicate execution is only a same-SHA/suite/runtime/complete-inventory overlap candidate; PR attribution uses event payload or commit-associated PR lookup; runner minutes are a proxy, not billed cost. Commit count is not a rework-rate measure; PR rework, escaped-defect, mutation, branch-age and monetary-cost rates remain unavailable without their source events.'
   };
 }
 
@@ -788,17 +845,17 @@ export function readMetricReports(directory) {
 }
 
 function main() {
-  const [, , mode, first, second, third, fourth] = process.argv;
+  const [, , mode, first, second, third, fourth, fifth] = process.argv;
   let result;
   if (mode === 'workflow-run' && first && second) {
-    result = summarizeWorkflowRun(readJson(first), readJson(second), summarizeTestReports(third, readJson(first).workflow_run), summarizeTestImpactPlan(fourth, readJson(first).workflow_run));
+    result = summarizeWorkflowRun(readJson(first), readJson(second), summarizeTestReports(third, readJson(first).workflow_run), summarizeTestImpactPlan(fourth, readJson(first).workflow_run), fifth ? readJson(fifth) : { status: 'not_provided', pullRequests: [] });
   } else if (mode === 'pull-request' && first) {
     result = summarizePullRequest(readJson(first));
   } else if (mode === 'aggregate' && first) {
     const records = readMetricReports(first);
     result = aggregateEngineeringMetrics(records);
   } else {
-    fail('usage: node summarize-engineering-metrics.mjs workflow-run <event.json> <jobs.json> [test-report-directory] [impact-plan-directory] | pull-request <event.json> | aggregate <metrics-directory>');
+    fail('usage: node summarize-engineering-metrics.mjs workflow-run <event.json> <jobs.json> [test-report-directory] [impact-plan-directory] [commit-pull-requests.json] | pull-request <event.json> | aggregate <metrics-directory>');
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 }

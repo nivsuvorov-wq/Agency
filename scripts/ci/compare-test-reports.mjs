@@ -95,6 +95,12 @@ export function parseReportContent(content, source = '<memory>') {
         outcomeCounts.failed !== summary.counts.failed || testOutcomes.length !== summary.counts.passed + summary.counts.failed) {
       fail('report_test_outcome_count_mismatch', `${source}: test outcome inventory does not reconcile with summary counts`);
     }
+    const failedOutcomeIdentities = new Set(testOutcomes.filter(item => item.outcome === 'failed').map(item => item.identity));
+    const failedRecordIdentities = new Set(failures.map(item => item.identity));
+    if (failedOutcomeIdentities.size !== failedRecordIdentities.size ||
+        [...failedRecordIdentities].some(identity => !failedOutcomeIdentities.has(identity))) {
+      fail('report_test_outcome_failure_mismatch', `${source}: failed outcomes do not reconcile with failure records`);
+    }
   } else if (testOutcomes.length > 0 || summary.testRecords !== undefined || summary.testOutcomeInventoryComplete === false) {
     fail('report_test_outcome_incomplete', `${source}: test outcome inventory is present but not complete`);
   }
