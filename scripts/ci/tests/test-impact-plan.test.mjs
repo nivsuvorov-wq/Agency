@@ -83,10 +83,10 @@ test('path evidence requires a full base SHA and a non-empty git diff', () => {
   assert.throws(() => readChangedPaths('bad-sha'), /full-commit-sha/);
 });
 
-test('workflow files outside source-tree trigger set disclose manual source-tree recommendation', () => {
+test('Local Admin workflow edits trigger both Local Admin and source-tree acceptance', () => {
   const plan = buildTestImpactPlan(['.github/workflows/local-admin-auth-ui.yml']);
   assert.ok(jobKeys(plan).includes('local-admin-tests'));
-  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === false));
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === true));
 });
 
 test('any workflow definition change is automatically covered by the source-tree workflow', () => {
