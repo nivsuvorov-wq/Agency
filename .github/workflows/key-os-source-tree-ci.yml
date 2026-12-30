@@ -448,7 +448,15 @@ jobs:
           KEY_OS_RUNTIME_ROLE: keyos_runtime_acceptance
           KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
           PGSSL: disable
+          KEY_OS_ACCEPTANCE_REPORT_PATH: ${{ runner.temp }}/event-core-runtime-role-acceptance.json
         run: npm run test:migrations:postgres
+      - name: Upload structured runtime-role failure summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: event-core-runtime-role-acceptance
+          path: ${{ runner.temp }}/event-core-runtime-role-acceptance.json
+          if-no-files-found: ignore
       - name: Stop isolated PostgreSQL container
         if: always()
         run: docker rm --force keyos-eventcore-runtime-role-postgres || true
