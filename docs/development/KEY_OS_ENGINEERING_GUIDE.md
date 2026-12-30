@@ -251,3 +251,14 @@ The owner-approved target architecture, rollout gates and repository-cleanup pol
 - Keep the EOE in shadow mode. It may recommend and prepare bounded PRs, but cannot change quality gates, suppress tests, self-approve/merge, close blockers or authorize infrastructure/data access.
 - Keep one active process authority. Delete pointer-only or superseded documents only after confirming their sole content is preserved and inbound references are updated. Preserve unique decisions, source evidence and historical provenance.
 - Branches outside main and relevant open PRs are read-only provenance. Do not bulk-delete branches; verify merged status, unique commits, tags and references first. If deletion is unavailable through the authorized tool, record candidates instead of claiming cleanup.
+
+
+## Pull-request contract metadata
+
+The repository engineering-contract gate validates PR metadata before other checks. Every PR must contain one concrete value for each field in the PR template: `Release Control item`, `Work start (UTC)`, `Change impact`, `Required checks`, `Baseline/evidence`, `Existing branch/PR reuse` and `Exceptions`.
+
+- Record Work start as a valid UTC ISO-8601 timestamp no later than PR creation. Do not backdate work to make a field pass.
+- Use `DOCS_ONLY` only when every changed path is documentation/process documentation. State `NOT_APPLICABLE:` with a reason for executable checks that genuinely do not apply; the engineering contract gate itself still runs.
+- Functional changes declare all impact tiers returned by changed-path classification, including L0/L1 and any required L2/L3. Identify the exact checks; use `AUTHORED_NOT_RUN` for checks not yet executed, never imply they passed.
+- Baseline/evidence includes the exact full base SHA or `NOT_APPLICABLE:` with a concrete reason. Branch/PR reuse starts with `checked`, `none` or `not applicable`.
+- A failed metadata gate is a real blocker. Correct the PR body, then make a meaningful synchronization update if the platform does not emit a new validation event for a metadata-only edit. Never rerun Actions manually where Release Control prohibits it.
