@@ -244,3 +244,17 @@ Every metric states period, cohort/event date, as-of cutoff, denominator, timezo
 This package is design-only. Do not create a new queue table, worker, scheduler, SLA engine, task ledger, notification service, round-robin allocator, AI score, workload threshold or agent self-claim path. Reuse canonical lead/task/activity/assignment/SLA sources after exact route and scope verification.
 
 No source, schema, migration, API, UI, tests, action policy or runtime integration was changed. No tests, GitHub Actions, PostgreSQL, browser, server, migration or deployment were run. Product remains PUBLIC / INTERNAL_PRODUCT / NOT_PRODUCTION_READY. This is a design draft, not runtime authorization.
+
+
+## Superseding owner decision — automatic round-robin for new inbound leads — 2026-12-30
+
+The owner approved automatic deterministic round-robin assignment of each newly accepted inbound lead among active agent accounts, with manager-controlled manual reassignment. This decision supersedes the manual-only and “no automatic distribution” statements in §§1–2, 8, 11 and 13 of this 2026-12-13 draft. The document remains supporting design, not the release authority; the current normative decision and implementation gates are in the Release Control.
+
+- Eligible recipients: active users with role agent only; no manager/admin/inactive recipients.
+- Allocation must be serialized and durable. One successful new lead assignment consumes one turn; provider replay/idempotent retry never consumes another turn or changes an existing assignment.
+- Manager reassignment uses the existing protected assignment path and does not change the round-robin position.
+- If no eligible active agent exists, leave the lead unassigned for manager handling.
+- Equal turn-taking only; no workload, value, source, property, personal-data or performance weighting.
+- This decision does not approve first-task creation, notifications, SLA/escalation, working-hours calendar, consent mapping, provider-specific public ingress or deployment. Those remain separate decisions/gates.
+
+The prior manual-assignment acceptance scenario in §11 must be replaced for new inbound leads by: “a newly accepted lead is assigned exactly once to the next active agent in round-robin order; replay does not advance the turn; manager reassignment remains available and does not alter the allocator position; no eligible active agent leaves the lead unassigned.” Existing manager manual assignment remains valid for manager-created leads and explicit exceptions.
