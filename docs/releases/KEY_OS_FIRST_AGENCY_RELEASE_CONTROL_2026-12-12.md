@@ -4267,3 +4267,23 @@ Expected source work, subject to schema/architecture review:
 No provider connection, external ingress, real client data, employee invitation, staging resource, public deployment or paid infrastructure is authorized by this proposal. OPS-01 remains $0; all existing Gate A and production-readiness blockers remain unchanged.
 
 **Owner decision checklist:** assignment A/B; manager cursor behavior if A; task-on-assignment and reassignment; task due time; in-app notification scope; proposed 15/30/60-minute elapsed SLA; consent field mapping/retention. Until explicit approval, keep current manual assignment, current interaction-driven task creation, no notifications and count-only unassigned-lead visibility.
+
+
+## MVP-06 — owner decision: automatic round-robin assignment of new inbound leads — APPROVED — 2026-12-30
+
+**Decision:** the owner explicitly approved Option A for the 10-agent internal agency: automatically assign each newly accepted inbound lead in deterministic round-robin order among currently active agent accounts. The manager retains the existing protected manual reassignment capability.
+
+**Normative behavior for implementation:**
+- Only active users with the agent role are eligible. Admins, managers, inactive users and other roles are never recipients.
+- Assignment occurs once after durable lead acceptance, using a concurrency-safe persistent allocation position/lock. Concurrent submissions must receive distinct sequential turns without duplicate or skipped allocation caused by transaction retries.
+- Provider replay or an idempotent retry returns the original accepted lead/assignment and must not advance the allocation position or reassign the lead.
+- A successful new assignment advances the round-robin position. Manager-initiated reassignment does not alter that position and continues to use the existing protected command, version checks, audit/history and explicit task-handoff rules.
+- If no active agent is eligible, keep the lead unassigned in the manager queue and expose the existing unassigned count/exception. Never assign to a manager/admin/inactive user or discard the lead.
+- Distribution is equal turn-taking only. Do not weight by lead value, source, property, personal data, workload or performance; do not claim capacity balancing.
+- Automatic assignment must not advance sales stage, infer purchase intent/consent/legal basis/property, create a first-contact task, or emit a notification as a side effect unless separately approved below.
+
+**Still not approved:** task-on-assignment and task due time; notification channels/recipients/delivery; 15/30/60-minute SLA values or escalation; working calendar/timezone; consent/purpose mapping and retention; provider-specific public-ingress enablement. Existing manual task creation through the interaction command and count-only manager unassigned visibility remain unchanged until those slices are separately approved and implemented.
+
+**Implementation gate:** source-trace the current lead-acceptance transaction, assignment repository, active-agent eligibility policy, assignment version/history/audit and migration manifest. Reuse the canonical assignment command/repository where transaction boundaries permit; do not add a second assignment model or queue. If the current transaction cannot atomically create the lead and assign it, use a reviewed transactional outbox/idempotent consumer rather than an unsafe post-commit best-effort call. Add focused concurrency, replay, no-active-agent, manager-reassignment and role-negative PostgreSQL acceptance before merge. No provider connection, public ingress, real client data, staging, deployment, paid resource or production DB is authorized; OPS-01 remains $0.
+
+**Disposition:** this decision supersedes the earlier manual-only assignment recommendation in the inbound policy proposal and the older manual-only wording in supporting dispatch design. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; Gate A A-03/A-04 and all operational/recovery blockers remain unchanged.
