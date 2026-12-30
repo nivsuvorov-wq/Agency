@@ -667,3 +667,13 @@ This section supersedes the older row 12–13 wording that no focused route-leve
 - Broad suite identity comparison against baseline `52527629421`: 0 new / 0 cleared identities across all six Event Core/Local Admin × Node 22.23.4/24/26 pairs. Aggregate CI remains red on inherited failures.
 - This confirms no new failure from PR #442; it does not establish production readiness or resolve catalogue replay/history retention governance.
 
+
+## Current-main correction — BFF raw-path canonicalization guard — 2026-12-30
+
+This addendum supersedes the stale §BFF raw-path canonicalization disposition above. The older finding remains historical evidence of the issue before its source correction; it is not a current-main open gap.
+
+- Current Local Admin BFF source `apps/local-admin/src/event-core-auth-proxy.mjs` (blob `cef127148f268d14ab8f1ff5329f3ca72baebd02`) extracts the raw request pathname and compares it with WHATWG-normalized `target.pathname` before auth/CRM route resolution. A mismatch returns 404 before any upstream call.
+- Current BFF test source `apps/local-admin/tests/event-core-auth-proxy.test.mjs` (blob `8b49c79a4994cd343b4064f2800997001c06f1e1`) contains the discriminating regression: `/api/crm/leads/%2e%2e/me` returns 404 with zero upstream calls, while canonical `/api/crm/me` is forwarded normally.
+- The focused Local Admin auth-proxy/UI workflow passed on the exact PR #473 head (run `52756899695`); the post-merge main focused Local Admin PostgreSQL, opaque-session and native Argon2id jobs also passed in run `52757360706`. This is focused regression evidence, not full-suite green.
+- The current regression test explicitly exercises the encoded dot-segment alias and canonical positive control. It does not separately enumerate every encoded-slash, trailing-slash or backslash variant described in the historical archive; do not claim those individual vectors are covered by this test. The raw/canonical equality guard rejects normalization aliases before routing.
+- **Disposition:** the previously recorded raw-path canonicalization gap is CLOSED in current source with a focused regression. No further source change is justified by this finding. The broad inherited CI baseline and all unrelated owner-decision boundaries remain unchanged.
