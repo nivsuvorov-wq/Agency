@@ -96,10 +96,15 @@ test('Node reporter emits compact failed-test identities, source location and su
   assert.deepEqual(records.filter(x => x.kind === 'failure').map(x => x.identity), [
     `tests/sample.test.mjs::1::${createHash('sha256').update('parent > child fails').digest('hex')}`, `tests/sample.test.mjs::0::${createHash('sha256').update('parent').digest('hex')}`
   ]);
-  assert.equal(records[1].fullName, 'parent > child fails');
-  assert.equal(records[1].error.message.includes('[REDACTED]'), true);
-  assert.equal(records[1].error.message.includes('[EMAIL]'), true);
-  assert.equal(records[1].error.message.includes('[PHONE]'), true);
+  const childFailure = records.find(x => x.kind === 'failure' && x.fullName === 'parent > child fails');
+  assert.equal(childFailure.error.message.includes('[REDACTED]'), true);
+  assert.equal(childFailure.error.message.includes('[EMAIL]'), true);
+  assert.equal(childFailure.error.message.includes('[PHONE]'), true);
+  const outcomes = records.filter(x => x.kind === 'test');
+  assert.deepEqual(outcomes.map(x => x.outcome), ['passed', 'failed', 'failed']);
+  assert.ok(outcomes.every(x => !Object.hasOwn(x, 'name') && !Object.hasOwn(x, 'fullName')));
+  assert.equal(records.at(-1).testRecords, 3);
+  assert.equal(records.at(-1).testOutcomeInventoryComplete, true);
   assert.deepEqual(records.filter(x => x.kind === 'file').map(x => x.file), ['tests/sample.test.mjs']);
   assert.equal(records.at(-1).fileInventoryComplete, true);
   assert.equal(records.at(-1).fileCount, 1);
@@ -150,6 +155,43 @@ test('report parser validates a complete test-file inventory while accepting leg
   assert.equal(parse(report()).fileInventoryComplete, false);
   assert.throws(() => parse(report({ testFiles: ['../outside.test.mjs'] })), { code: 'report_file_inventory_invalid' });
   assert.throws(() => parse(report({ testFiles: ['tests/a.test.mjs', 'tests/a.test.mjs'] })), { code: 'report_file_inventory_invalid' });
+});
+
+test('report parser validates hashed test outcome inventories and keeps legacy reports readable', () => {
+  const file = 'tests/sample.test.mjs';
+  const passedName = 'passes';
+  const failedName = 'fails';
+  const passedHash = createHash('sha256').update(passedName, 'utf8').digest('hex');
+  const failedHash = createHash('sha256').update(failedName, 'utf8').digest('hex');
+  const passedIdentity = `${file}::0::${passedHash}`;
+  const failedIdentity = `${file}::0::${failedHash}`;
+  const records = report({
+    failures: [`${file}::0::${failedName}`],
+    testFiles: [file],
+    counts: { tests: 2, passed: 1, failed: 1, cancelled: 0, skipped: 0, todo: 0 }
+  }).trim().split('\\n').map(JSON.parse);
+  records.splice(records.length - 1, 0,
+    { kind: 'test', identity: passedIdentity, file, nesting: 0, fullNameHash: passedHash, outcome: 'passed' },
+    { kind: 'test', identity: failedIdentity, file, nesting: 0, fullNameHash: failedHash, outcome: 'failed' }
+  );
+  Object.assign(records.at(-1), {
+    testRecords: 2,
+    testOutcomeInventoryComplete: true,
+    testOutcomeCounts: { passed: 1, failed: 1 }
+  });
+  const parsed = parse(records.map(item => JSON.stringify(item)).join('\\n') + '\\n');
+  assert.equal(parsed.testOutcomeInventoryComplete, true);
+  assert.deepEqual(parsed.testOutcomes.map(item => item.outcome), ['passed', 'failed']);
+
+  const mismatch = structuredClone(records);
+  mismatch.at(-1).testRecords = 3;
+  assert.throws(() => parse(mismatch.map(item => JSON.stringify(item)).join('\\n') + '\\n'), { code: 'report_test_outcome_count_mismatch' });
+
+  const duplicate = structuredClone(records);
+  duplicate.splice(duplicate.length - 1, 0, { ...duplicate.find(item => item.kind === 'test' && item.outcome === 'passed') });
+  duplicate.at(-1).testRecords = 3;
+  assert.throws(() => parse(duplicate.map(item => JSON.stringify(item)).join('\\n') + '\\n'), { code: 'report_test_outcome_ambiguous' });
+  assert.equal(parse(report()).testOutcomeInventoryComplete, false);
 });
 
 test('incomplete summaries, count mismatches, cancelled tests and duplicate identities fail closed', () => {

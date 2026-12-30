@@ -265,7 +265,7 @@ test('aggregation measures complete-inventory duplicate candidates and runner mi
   assert.equal(result.runnerMinutesPerMergedPullRequest.status, 'measured_proxy');
   assert.equal(result.runnerMinutesPerMergedPullRequest.sampleCount, 1);
   assert.equal(result.runnerMinutesPerMergedPullRequest.samples[0].runnerMinutes, 3.5);
-  assert.equal(result.telemetryAvailability.flakyTestRate.status, 'not_measurable');
+  assert.equal(result.telemetryAvailability.flakyTestRate.status, 'insufficient_evidence');
   assert.equal(result.telemetryAvailability.prReworkRate.status, 'not_measurable');
 });
 
@@ -634,4 +634,85 @@ test('suite-level impact comparison measures exact runtime coverage and flags ov
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+
+test('workflow telemetry preserves hashed test outcomes for stability analysis', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-test-outcomes-'));
+  try {
+    const file = 'tests/auth.test.mjs';
+    const nameHash = 'a'.repeat(64);
+    const identity = `${file}::0::${nameHash}`;
+    const metadata = {
+      workflowName: 'KEY OS committed source tree CI', workflowFile: 'key-os-source-tree-ci.yml',
+      eventName: 'pull_request', ref: 'refs/pull/999/merge', runId: '900', runAttempt: 1,
+      headSha: sha, testedSha: sha, jobKey: 'baseline',
+      jobName: 'Source integrity, unit tests and build', suite: 'event-core-unit-contract',
+      runtimeLabel: '22.23.4', nodeVersion: 'v22.23.4', missing: []
+    };
+    const records = [
+      { kind: 'run', schemaVersion: 1, metadata },
+      { kind: 'test', identity, file, nesting: 0, fullNameHash: nameHash, outcome: 'passed' },
+      { kind: 'file', file },
+      { kind: 'summary', complete: true, success: true,
+        counts: { tests: 1, passed: 1, failed: 0, cancelled: 0, skipped: 0, todo: 0 },
+        durationMs: 12, failureRecords: 0, fileCount: 1, fileInventoryComplete: true,
+        testRecords: 1, testOutcomeInventoryComplete: true, testOutcomeCounts: { passed: 1, failed: 0 },
+        duplicateIdentities: [], duplicateTestIdentities: [], eventIntegrityErrors: [], metadataMissing: [], reason: null }
+    ];
+    fs.writeFileSync(path.join(root, 'suite.jsonl'), records.map(item => JSON.stringify(item)).join('\\n') + '\\n');
+    const reports = summarizeTestReports(root, { id: 900, run_attempt: 1, head_sha: sha });
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].testOutcomeInventoryComplete, true);
+    assert.deepEqual(reports[0].testOutcomes, [{ identity, file, nesting: 0, fullNameHash: nameHash, outcome: 'passed' }]);
+    assert.equal(reports[0].jobKey, 'baseline');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('aggregation measures flaky tests only within the same SHA/workflow/job/suite/runtime', () => {
+  const identity = 'tests/auth.test.mjs::0::'.concat('a'.repeat(64));
+  const otherSha = 'b'.repeat(40);
+  const makeRun = (runId, runAttempt, headSha, outcome, createdAt) => ({
+    kind: 'workflow_run_metrics',
+    runId,
+    runAttempt,
+    workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+    workflowName: 'KEY OS committed source tree CI',
+    eventName: 'pull_request',
+    headSha,
+    createdAt,
+    conclusion: outcome === 'failed' ? 'failure' : 'success',
+    testReportCoverage: { complete: true },
+    jobs: [],
+    testSuites: [{
+      suite: 'event-core-unit-contract',
+      runtimeLabel: '24',
+      nodeVersion: 'v24.24.0',
+      jobKey: 'baseline',
+      jobName: 'Source integrity, unit tests and build',
+      durationMs: 100,
+      testCount: 1,
+      passedCount: outcome === 'passed' ? 1 : 0,
+      failedCount: outcome === 'failed' ? 1 : 0,
+      failureIdentityDigests: [],
+      testOutcomeInventoryComplete: true,
+      testOutcomes: [{ identity, file: 'tests/auth.test.mjs', nesting: 0, fullNameHash: 'a'.repeat(64), outcome }],
+      testFiles: ['tests/auth.test.mjs'],
+      fileInventoryComplete: true
+    }]
+  });
+  const result = aggregateEngineeringMetrics([
+    makeRun(101, 1, sha, 'failed', iso(baseTime)),
+    makeRun(101, 2, sha, 'passed', iso(baseTime + 1_000)),
+    makeRun(102, 1, sha, 'passed', iso(baseTime + 2_000)),
+    makeRun(103, 1, otherSha, 'failed', iso(baseTime + 3_000))
+  ]);
+  assert.equal(result.telemetryAvailability.flakyTestRate.status, 'measured');
+  assert.equal(result.telemetryAvailability.flakyTestRate.completeTestOutcomeReportCount, 4);
+  assert.equal(result.telemetryAvailability.flakyTestRate.observedTestIdentityCount, 2);
+  assert.equal(result.telemetryAvailability.flakyTestRate.comparableTestIdentityCount, 1);
+  assert.equal(result.telemetryAvailability.flakyTestRate.flakyTestIdentityCount, 1);
+  assert.equal(result.telemetryAvailability.flakyTestRate.flakyRate, 1);
 });
