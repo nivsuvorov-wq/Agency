@@ -46,6 +46,88 @@ function touchFromLead(lead) {
  * automatic contact reuse, merge, or overwrite. Provider submission idempotency
  * is checked before contact identity intake, within the same transaction.
  */
+
+async function assignInboundLeadToNextAgent(client, lead) {
+  // One transaction-wide allocator lock gives concurrent submissions a single,
+  // deterministic turn order. It is acquired only after provider replay checks.
+  await client.query(
+    'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+    ['key-os:inbound-lead-round-robin:v1']
+  );
+  const rotation = await client.query(
+    `SELECT last_assignee_id
+     FROM key_lead_assignment_rotation_state
+     WHERE singleton IS TRUE
+     FOR UPDATE`
+  );
+  if (!rotation.rowCount) throw new Error('inbound_lead_rotation_state_missing');
+  const lastAssigneeId = rotation.rows[0].last_assignee_id ?? null;
+
+  let eligible = await client.query(
+    `SELECT id
+     FROM key_users
+     WHERE active IS TRUE AND role = 'agent'
+       AND ($1::uuid IS NULL OR id > $1::uuid)
+     ORDER BY id
+     LIMIT 1
+     FOR SHARE`,
+    [lastAssigneeId]
+  );
+  if (!eligible.rowCount && lastAssigneeId !== null) {
+    eligible = await client.query(
+      `SELECT id
+       FROM key_users
+       WHERE active IS TRUE AND role = 'agent'
+       ORDER BY id
+       LIMIT 1
+       FOR SHARE`
+    );
+  }
+  // An empty eligible set is a normal operational exception, not a failed lead intake.
+  if (!eligible.rowCount) return null;
+
+  const assigneeId = eligible.rows[0].id;
+  const assigned = await client.query(
+    `UPDATE key_leads
+     SET responsible_user_id = $2::uuid,
+         assignment_version = assignment_version + 1,
+         updated_at = now()
+     WHERE lead_id = $1::uuid AND responsible_user_id IS NULL
+     RETURNING assignment_version`,
+    [lead.leadId, assigneeId]
+  );
+  if (!assigned.rowCount) throw new Error('inbound_lead_initial_assignment_conflict');
+
+  const requestId = 'inbound:' + createHash('sha256')
+    .update(lead.provider + '\\0' + lead.submissionId)
+    .digest('hex');
+  await client.query(
+    `UPDATE key_lead_assignment_rotation_state
+     SET last_assignee_id = $1::uuid, updated_at = now()
+     WHERE singleton IS TRUE`,
+    [assigneeId]
+  );
+  await client.query(
+    `INSERT INTO key_lead_assignments
+       (lead_id, previous_assignee_id, new_assignee_id, actor_id, actor_type, request_id, reason)
+     VALUES ($1::uuid, NULL, $2::uuid, NULL, 'system.automation', $3, NULL)`,
+    [lead.leadId, assigneeId, requestId]
+  );
+  await client.query(
+    `INSERT INTO key_audit_events
+       (actor_id, actor_type, event_type, entity_type, entity_id,
+        before_state, after_state, request_id, occurred_at)
+     VALUES
+       (NULL, 'system.automation', 'lead.assigned', 'lead', $1::uuid,
+        '{}'::jsonb, $2::jsonb, $3, clock_timestamp())`,
+    [lead.leadId, JSON.stringify({
+      responsibleUserId: assigneeId,
+      assignmentVersion: Number(assigned.rows[0].assignment_version)
+    }), requestId]
+  );
+  return assigneeId;
+}
+
 export function createLeadRepository(pool) {
   return {
     async acceptLead(lead) {
@@ -125,6 +207,8 @@ export function createLeadRepository(pool) {
             matches: identity.matches
           });
         }
+
+        await assignInboundLeadToNextAgent(client, { ...lead, leadId: inserted.rows[0].lead_id });
 
         await client.query('COMMIT');
         return { duplicate: false, leadId: inserted.rows[0].lead_id };
