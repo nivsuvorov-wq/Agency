@@ -61,7 +61,7 @@ export function validatePullRequest(pr, changedPaths = null) {
   const item = values.get('Release Control item') || '';
   const workStart = values.get('Work start (UTC)') || '';
   if (workStart) {
-    const utcPattern = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/;
+    const utcPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
     const workStartMs = utcPattern.test(workStart) ? Date.parse(workStart) : NaN;
     const canonical = Number.isFinite(workStartMs) ? new Date(workStartMs).toISOString() : null;
     const canonicalWithoutMillis = canonical?.replace('.000Z', 'Z');
