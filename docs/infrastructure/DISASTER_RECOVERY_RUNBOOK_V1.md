@@ -1,7 +1,7 @@
 # KEY OS — Disaster Recovery Runbook v1
 
 **Status:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. No provider topology, recovery infrastructure or operational roster is established.  
-**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours (proposed only; not approved SLOs).
+**Owner-approved objectives (2026-12-30):** RPO ≤ 60 minutes; RTO ≤ 4 hours for accepted first-slice PostgreSQL business/audit state and authentication/CRM recovery. These are approved targets, not demonstrated capabilities.
 
 ## 1. Scope
 
@@ -44,8 +44,8 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 - [ ] Inspect latest WAL archive in C.
 - [ ] Inspect object/file replication only if object/file storage is enabled; otherwise mark it out of scope.
 - [ ] Calculate expected data-loss window.
-- [ ] Compare PostgreSQL and required audit recovery points with the owner-approved RPO (if approved); include object/file timestamps only for enabled domains.
-- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Until an RPO is approved, report the measured window without declaring compliance.
+- [ ] Compare PostgreSQL business-state and audit recovery points with the owner-approved RPO; the effective RPO is the older required recovery point. Include object/file timestamps only if those domains are enabled and accepted.
+- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Report the measured window and any breach against the approved objective; never infer compliance from backup age or database promotion alone.
 
 ### D — promote and serve
 - [ ] Promote B using the PostgreSQL-version-specific procedure.
@@ -66,7 +66,7 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 
 ### F — close and recover
 - [ ] Notify employees and state any limitations.
-- [ ] Record actual RPO and RTO.
+- [ ] Record actual RPO and RTO with incident declaration, last acknowledged source transaction, restored PostgreSQL business-state timestamp, restored audit-state timestamp, service-restored timestamp and the smoke-test evidence used to establish the RTO endpoint; calculate effective RPO from the older required recovery point.
 - [ ] Preserve relevant logs and provider references.
 - [ ] Keep former A fenced until rebuilt and reseeded.
 - [ ] Perform controlled failback only under a separate procedure.
@@ -76,7 +76,7 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 
 RTO starts at incident declaration, not first alert. It ends only when the currently accepted first-slice authentication and CRM smoke tests pass, required access-control checks succeed, and audit write evidence is verified. Do not include Finance, deal, showing/feedback, calendar or file/object domains unless separately implemented and accepted.
 
-Report separate recovery timestamps for PostgreSQL, object/files and audit state. Effective RPO is the oldest recoverable timestamp among required data domains. Database promotion alone does not prove RPO compliance.
+Report separate recovery timestamps for PostgreSQL business state and audit state. Effective RPO is the older required recovery point. Include object/files only if that domain is implemented, enabled and separately accepted. Database promotion alone does not prove RPO compliance.
 
 ## 6. Proposed test schedule — NOT CONFIGURED
 
@@ -118,7 +118,7 @@ The original business-validation checklist is a future target, not a current-mai
 2. Assign accountable service owner, incident commander, infrastructure operator, application verifier and communications owner; define on-call coverage and protected contact/credential registers.
 3. Approve severity/declaration authority, incident communications, evidence preservation, security-incident escalation, credential compromise and break-glass access/revocation procedures. The identity/session contract lists break-glass as an open decision; this runbook does not define or authorize it.
 4. Provision independent backups and WAL/PITR only after topology and retention decisions; verify encryption, credential separation, integrity monitoring and access logging.
-5. Define approved RPO/RTO measurement start/end points and obtain owner approval. The listed RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not demonstrated or accepted service objectives.
+5. Measurement boundaries are owner-approved: RPO is the older recoverable timestamp across required PostgreSQL business and audit state; RTO starts at incident declaration and ends after accepted login/session restoration, CRM read/write, access-control checks and audit-write verification. The targets are approved, but compliance remains unmeasured.
 6. Replace provider-generic steps with versioned provider-specific fencing, promotion, restore, DNS and failback instructions. Add explicit abort conditions and two-person approval where required.
 7. Build a synthetic-data exercise matrix limited to capabilities actually mounted in the selected release; add Finance, attachments, external providers and other deferred domains only after their separate acceptance.
 8. Conduct and record an isolated restore and full failover rehearsal, including actual data-loss window, service-restoration time, integrity checks, access controls, deviations and corrective-action owners.
@@ -174,7 +174,7 @@ This recurring CI exercise is evidence of logical database dump/restore within o
 2. The source-level Quick Tunnel/Caddy/BFF/Event Core staging pattern remains implemented and CI-checked, but it is not deployed. Do not create a hosted staging environment under the current authorization.
 3. Select and provision an independent backup target and recovery compute; define encryption, credential separation, retention, WAL/PITR, integrity monitoring and alert ownership.
 4. Assign named incident commander, infrastructure operator, application verifier and communications owner in a protected operational register; define on-call coverage, incident authority, break-glass and credential-compromise procedures.
-5. Obtain explicit owner approval for RPO/RTO targets and measurement definitions. RPO ≤60 minutes / RTO ≤4 hours remain proposals.
+5. Owner approval of the targets and first-slice measurement boundaries is recorded in the 2026-12-30 addendum. Compliance remains unmeasured; the independent recovery design and executable provider-specific procedures remain unapproved.
 6. Only after gates 1–5, conduct an isolated synthetic restore rehearsal and then a synthetic failover/fencing rehearsal. Record actual PostgreSQL/audit recovery points, any file/object scope if later enabled, service restoration time, access-control smoke results, deviations and corrective-action owners.
 
 Until these gates close, §§3–8 remain planning prompts. Do not execute failover, backup, restore, DNS, provider, credential or production-data operations based on this draft.
@@ -291,4 +291,11 @@ This addendum supersedes older capability wording above where it overstates the 
 - Broad source-tree suites remain baseline-red: Event Core 71 and Local Admin 46 persistent failures across Node 22/24/26. Structured comparison with pinned baseline `52527629421` found zero new failure identities in all six suite/runtime pairs. This is not a full-suite green result or disaster-recovery acceptance.
 - The only accepted backup/restore evidence remains PR #407's logical dump/restore within one disposable PostgreSQL 16 container. It does not prove independent/offsite backup, retention, encryption/key custody, WAL/PITR, provider recovery, fencing, failover, DNS cutover or measured RPO/RTO.
 
-**Operational disposition unchanged:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. OPS-01 remains $0; OPS-02 recovery objectives and OPS-03 operational appointments remain open; OPS-04 independent backup/recovery design and OPS-05 monitoring/alert delivery remain unselected/unconfigured; OPS-06 staging/live pilot remains blocked. No provider resource, backup, alert route, public ingress, restore/failover exercise, shared/live database, real user data or deployment is authorized by this addendum.
+**Operational disposition:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. OPS-01 remains $0; OPS-02 targets are OWNER-APPROVED (see §9); OPS-03 operational appointments remain open; OPS-04 independent backup/recovery design and OPS-05 monitoring/alert delivery remain unselected/unconfigured; OPS-06 staging/live pilot remains blocked. No provider resource, backup, alert route, public ingress, restore/failover exercise, shared/live database, real user data or deployment is authorized by this addendum.
+
+
+## 9. Owner-approved recovery objectives and scope — 2026-12-30
+
+The owner approved RPO ≤ 60 minutes and RTO ≤ 4 hours. RPO applies to PostgreSQL business state and audit state; the effective recovery point is the older of those required states. RTO starts at incident declaration and ends only after accepted login/session restoration, CRM read/write, access-control checks and audit-write verification pass. Files/object storage and deferred Finance, deal/contract, showing/feedback, calendar, documents and external integrations remain out of scope until separately implemented and accepted.
+
+This approval changes the objective status only. It does not authorize or establish a provider, independent backup account, WAL/PITR, retention, encryption/key custody, restore compute, failover topology, monitoring, on-call appointments, spending, deployment or live pilot. OPS-01 remains `$0`; OPS-03 remains unassigned; OPS-04 remains undesigned/unprovisioned; OPS-05 remains unconfigured. The runbook therefore remains non-executable and must not be used to perform failover or recovery operations. No actual RPO/RTO compliance claim is permitted until an approved design is provisioned and successfully exercised.
