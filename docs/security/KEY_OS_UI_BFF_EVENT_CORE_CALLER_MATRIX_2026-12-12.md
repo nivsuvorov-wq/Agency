@@ -486,7 +486,7 @@ This addendum supersedes the older static snapshot above for the employee-direct
 
 **Negative/privacy boundaries**
 - Directory read is not exposed to unauthenticated, manager or agent principals; action-policy denial and authorization-adapter failure fail closed before repository access.
-- BFF rejects unknown query parameters before upstream forwarding; Event Core independently rejects unknown, duplicate or out-of-range query values.
+- BFF rejects unknown query parameters before upstream forwarding; Event Core independently rejects unknown, duplicate or out-of-range query values. Local Admin's common API response writer also applies `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and frame/CSP protections; Event Core's directory response independently applies no-store/nosniff/no-referrer. Event Core HTTP dispatch requires a bodyless request and enforces a 1 KiB body bound.
 - The response schema rejects malformed repository projections; only the five allowlisted fields are serialized. Email, phone, password hash, token, session, IP, User-Agent and audit payload are not returned.
 - No manager/admin directory, role change, reactivation, account deletion, credential reveal, activation/reset delivery or general audit reader is introduced.
 - Exact-head source-tree broad-suite comparator reported zero new failure identities across six suite/runtime pairs. Broad inherited Event Core (71) and Local Admin (46) failures remain; this does not establish full-suite green or production readiness.
