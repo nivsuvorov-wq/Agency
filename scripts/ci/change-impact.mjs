@@ -24,6 +24,9 @@ export function classifyChangedPaths(paths) {
     if (/^(docs\/|README(?:\.|$)|CHANGELOG(?:\.|$))/.test(file)) {
       tiers = ['L0'];
       reason = 'documentation_only';
+    } else if (file === 'AGENTS.md' || file === '.github/pull_request_template.md') {
+      tiers = ['L0'];
+      reason = 'process_documentation';
     } else if (file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')) {
       tiers = ['L0', 'L1', 'L2'];
       reason = 'ci_or_test_infrastructure';
