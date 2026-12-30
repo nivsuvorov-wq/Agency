@@ -177,6 +177,7 @@ test('security audit migration permits only minimized anonymous login failure an
   assert.match(migration, /reasonCode/);
   assert.match(migration, /gen_random_uuid\(\)/);
   assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /SET search_path = pg_catalog, public, pg_temp/i);
   assert.match(migration, /REVOKE ALL ON FUNCTION key_audit_append_security_event\(text,text,text\) FROM PUBLIC/i);
   assert.match(minimizer, /'reasonCode'/);
   assert.doesNotMatch(migration, /username|password|email|phone|clientKey|user_agent|ip_address/i);
