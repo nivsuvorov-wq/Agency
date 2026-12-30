@@ -86,7 +86,7 @@ test('workflow metrics reject incomplete or non-terminal run/job evidence', () =
   assert.throws(() => summarizeWorkflowRun(workflowEvent({ head_sha: 'short' }), jobsPayload()), /full 40-character SHA/);
   assert.throws(() => summarizeWorkflowRun(workflowEvent(), { jobs: [] }), /no job metadata/);
   assert.throws(() => summarizeWorkflowRun(workflowEvent(), jobsPayload({ total_count: 3 })), /metadata is incomplete/);
-  assert.throws(() => summarizeWorkflowRun(workflowEvent(), jobsPayload({ jobs: [{ ...jobsPayload().jobs[0], status: 'in_progress' }] })), /not terminal/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent(), jobsPayload({ total_count: 1, jobs: [{ ...jobsPayload().jobs[0], status: 'in_progress' }] })), /not terminal/);
 });
 
 test('workflow metrics reject negative time intervals and count cancelled/skipped jobs', () => {
