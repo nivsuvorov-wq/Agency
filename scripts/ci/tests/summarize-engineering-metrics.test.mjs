@@ -192,6 +192,20 @@ test('aggregation compares like-for-like workflow/event windows and withholds pr
   assert.equal(aggregateEngineeringMetrics(reports.slice(0, 4), 3).workflowGroups[0].trendStatus, 'insufficient_samples');
 });
 
+test('aggregation reports selected-work lead time separately from PR open-to-merge duration', () => {
+  const result = aggregateEngineeringMetrics([{
+    kind: 'pull_request_metrics', pullRequestNumber: 91, merged: true,
+    closedAt: iso(baseTime + 120_000), selectedAt: iso(baseTime),
+    selectedWorkLeadTimeMs: 120_000, prOpenToMergeMs: 60_000,
+    commitCount: 2, changedFileCount: 3
+  }]);
+  assert.equal(result.mergedPullRequests.sampleCount, 1);
+  assert.equal(result.mergedPullRequests.selectedWorkLeadTimeSampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianSelectedWorkLeadTimeMs, 120_000);
+  assert.equal(result.mergedPullRequests.prOpenToMergeSampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianPrOpenToMergeMs, 60_000);
+});
+
 test('aggregation rejects unknown records and invalid comparison windows', () => {
   assert.deepEqual(aggregateEngineeringMetrics([]).workflowGroups, []);
   assert.throws(() => aggregateEngineeringMetrics([{ kind: 'unknown' }]), /unknown report kind/);
