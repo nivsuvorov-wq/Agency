@@ -54,6 +54,16 @@ test('authenticated Event Core UI restores CSRF continuity but never reveals the
   assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
 });
 
+test('temporary password display clears on expiry and when the browser tab is hidden', () => {
+  assert.match(authUi, /function displayTemporaryPassword\\(data\\)/);
+  assert.match(authUi, /Date\\.parse\\(data\\?\\.expiresAt\\)/);
+  assert.match(authUi, /window\\.setTimeout\\(/);
+  assert.match(authUi, /clearTimeout\\(temporaryPasswordClearTimer\\)/);
+  assert.match(authUi, /document\\.addEventListener\\('visibilitychange'/);
+  assert.match(authUi, /document\\.visibilityState !== 'visible'/);
+  assert.match(authUi, /hideTemporaryPassword\\(\\);/);
+});
+
 test('administrator employee directory uses only the approved fields and supports deactivation without exposing extra identity data', () => {
   assert.match(indexHtml, /id="employeeDirectoryRows"/);
   assert.match(indexHtml, /id="refreshEmployeeDirectory"/);
