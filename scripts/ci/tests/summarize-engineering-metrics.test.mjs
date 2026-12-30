@@ -307,6 +307,25 @@ test('aggregation reports test suite timing and failure identity changes only af
   assert.deepEqual(result.testSuiteGroups[0].failureIdentityDelta, { new: 1, persistent: 0, cleared: 1 });
 });
 
+test('test-impact plan rejects unsafe or incomplete report-only target metadata', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-invalid-target-plan-'));
+  try {
+    fs.writeFileSync(path.join(root, 'test-impact-plan.json'), JSON.stringify({
+      schemaVersion: 1, mode: 'observation_only', executionPolicy: 'no_checks_skipped',
+      baseSha: sha, changedPaths: ['candidate/example/src/authz.mjs'],
+      predictedAutomaticWorkflows: [], recommendedChecks: [],
+      recommendedTestTargets: [{
+        id: 'bad-target', suite: 'event-core-unit-contract', runtimeLabel: '24',
+        testFiles: ['../outside.test.mjs'], sourcePaths: ['candidate/example/src/authz.mjs'],
+        execution: 'report_only', automatic: false
+      }]
+    }));
+    assert.throws(() => summarizeTestImpactPlan(root, { head_sha: sha }), /invalid report-only test targets/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('workflow telemetry retains the full-suite test-file inventory', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-test-files-'));
   try {
