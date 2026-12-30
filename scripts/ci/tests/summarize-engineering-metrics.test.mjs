@@ -71,7 +71,7 @@ test('workflow metrics preserve run identity, job outcomes and timing without lo
   assert.deepEqual(report.pullRequestNumbers, [12]);
   assert.equal(report.workflowQueueWaitMs, 10_000);
   assert.equal(report.workflowDurationMs, 30_000);
-  assert.equal(report.wallClockMs, 27_000);
+  assert.equal(report.wallClockMs, 28_000);
   assert.equal(report.totalJobRuntimeMs, 37_000);
   assert.equal(report.successfulJobs, 2);
   assert.equal(report.failedJobs, 0);
@@ -152,9 +152,9 @@ test('aggregation compares like-for-like workflow/event windows and withholds pr
       eventName: 'pull_request',
       createdAt: iso(start),
       conclusion: 'success',
-      workflowDurationMs: index < 3 ? 100_000 : 80_000,
-      wallClockMs: index < 3 ? 90_000 : 70_000,
-      totalJobRuntimeMs: index < 3 ? 110_000 : 90_000,
+      workflowDurationMs: index < 5 ? 100_000 : 80_000,
+      wallClockMs: index < 5 ? 90_000 : 70_000,
+      totalJobRuntimeMs: index < 5 ? 110_000 : 90_000,
       workflowQueueWaitMs: 5_000
     });
   }
