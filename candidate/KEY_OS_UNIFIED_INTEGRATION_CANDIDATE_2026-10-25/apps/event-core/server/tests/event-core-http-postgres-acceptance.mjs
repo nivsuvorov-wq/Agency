@@ -442,6 +442,46 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     assert.equal(leadsAfterForbiddenCreate.rows[0].n, 3,
       'agent must not create a manual lead');
 
+    const cursorBeforeExplicitCreate = await observerPool.query(
+      'SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE'
+    );
+    const managerManualCreate = await postJson(
+      baseUrl, '/api/crm/leads',
+      {
+        requestId: 'http-manager-manual-explicit-' + suffix,
+        requestType: 'purchase',
+        contact: {
+          name: 'Manager explicit assignment ' + suffix,
+          phone: '+7 999 ' + randomUUID().replaceAll('-', '').slice(0, 7),
+          email: 'manager-explicit-' + suffix + '@example.test'
+        },
+        source: 'HTTP acceptance',
+        channel: 'website',
+        interest: 'Synthetic manager-created inquiry',
+        assignedAgentId: agentId
+      },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(managerManualCreate.response.status, 201,
+      'manager manual intake with explicit recipient must succeed through the runtime DB role');
+    const managerManualLeadId = managerManualCreate.payload?.item?.leadId;
+    assert.ok(managerManualLeadId);
+    const managerManualState = await observerPool.query(
+      `SELECT l.responsible_user_id,l.assignment_version,a.actor_id,a.actor_type
+       FROM key_leads l JOIN key_lead_assignments a ON a.lead_id=l.lead_id
+       WHERE l.lead_id=$1::uuid`, [managerManualLeadId]
+    );
+    assert.equal(managerManualState.rows[0].responsible_user_id, agentId);
+    assert.equal(Number(managerManualState.rows[0].assignment_version), 2);
+    assert.equal(managerManualState.rows[0].actor_id, managerId);
+    assert.equal(managerManualState.rows[0].actor_type, 'employee');
+    const cursorAfterExplicitCreate = await observerPool.query(
+      'SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE'
+    );
+    assert.equal(cursorAfterExplicitCreate.rows[0].last_assignee_id,
+      cursorBeforeExplicitCreate.rows[0].last_assignee_id,
+      'explicit manager selection must not advance the shared allocator cursor');
+
     const assignmentPayload = {
       targetAgentId: agentId,
       expectedCurrentAssigneeId: null,
