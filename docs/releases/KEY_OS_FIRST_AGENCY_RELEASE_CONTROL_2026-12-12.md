@@ -551,7 +551,7 @@ The active Event Core entrypoint source-mounts employee auth and `crmRuntime.han
 3. Confirm no additional active UI caller consumes task, Buyer Matching or catalogue fields excluded by PR #209; if a caller is found, update the same response contract and tests rather than creating a parallel implementation.
 4. **DONE_SOURCE:** map the 17 UI callers to positive/negative cases, test sources and authored-not-run gaps in the existing route matrix. Runtime acceptance remains NOT_RUN.
 5. Keep BFF allowlists, Event Core validators and UI controls aligned. Label each row as source-confirmed, authored-not-run or runtime-accepted. Runtime-accepted requires actual execution on the exact candidate SHA.
-6. Review the current-main BFF raw-path canonicalization gap recorded in the route matrix: assess the closed-unmerged #153 proposal against the current `event-core-auth-proxy.mjs` and define the smallest safe source/test disposition. Do not claim exploitability, change code, or run tests/Actions without separate authorization.
+6. **SUPERSEDED / CLOSED:** the BFF raw-path canonicalization gap was fixed in PR #438 and reconciled against current source in the 2026-12-30 MVP-06 addendum at the end of this Release Control. Do not reopen or transplant closed-unmerged PR #153.
 
 ### Execution boundary
 
