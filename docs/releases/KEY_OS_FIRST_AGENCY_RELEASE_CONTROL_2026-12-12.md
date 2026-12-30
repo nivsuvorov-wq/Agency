@@ -4346,3 +4346,17 @@ The candidate run's structured reports identify the following persistent failure
 - Event Core: failures are distributed across workflow trigger/outbox, payment/finance allocation, calendar availability/idempotency, marketing spend/campaign, showing feedback, object metadata/filter/layout/widget, deal assignment/scope/document register, KPI and attachment validation/scan contracts. The largest observed file clusters include workflow trigger/outbox (7), Tochka statement registry (7), deal assignment finance contract (6), calendar event availability (5), and marketing spend repository (5).
 - The broad-suite red state predates PR #478 and was not introduced by round-robin. The PR candidate's exact failure-identity comparison against the pinned baseline reported zero new identities across the six suite/runtime comparisons. Do not suppress tests, lower assertions, or mark unmounted/deferred subsystems as accepted merely to reduce the count.
 - Next triage sequence: (1) classify each failure as mounted active path, source/test contract drift, or deferred/unmounted feature; (2) map it to its owning RC gate and product scope; (3) fix only behavior required by the 10-agent MVP or update a test only when the test's obsolete assumption is proven; (4) preserve deferred feature tests as explicit NOT ACTIVE / NOT ACCEPTANCE evidence rather than silently deleting them.
+
+
+### MVP-06 — round-robin PR rebase and current-main CI — FOCUSED ACCEPTANCE PASS / BROAD SUITES BASELINE-RED — 2026-12-30
+
+- Superseding implementation PR: https://github.com/nivsuvorov-wq/Agency/pull/479 — `feat/inbound-lead-round-robin-rebased`, draft/open/unmerged, head `7b2d7fe59df54b269c2ae3a65e06fe9900864e19`, based on current `main` (0 commits behind; 11 implementation files changed).
+- Previous PR #478 is closed as superseded; no code was merged from it. Its source-equivalent candidate validation remains useful as comparison evidence only.
+- Current-main CI:
+  - Run `52781117417`: focused Event Core / PostgreSQL 16 / Local Admin acceptance PASS.
+  - Run `52781117436`: first CRM-cycle integration compatibility audit PASS.
+  - Run `52781117328`: scoped Event Core read-route contracts and lead-record URL/BFF/UI contracts PASS.
+  - Run `52781117336`: Event Core full runtime-role PostgreSQL 16 least-privilege PASS; Event Core PG16 acceptance PASS on Node 22.23.4/24/26; Local Admin PG16 acceptance PASS on Node 22.23.4/24/26; opaque-session and native Argon2id checks PASS on Node 22/24/26.
+  - The same committed-source run's broad unit/contract jobs remain red in Local Admin and Event Core, matching the known baseline clusters. Do not claim full source-tree suite green.
+- Previous source-equivalent candidate exact failure-identity comparison against pinned baseline `52763835996` found zero new failure identities across all six suite/runtime pairs. Since the current PR contains the same 11 implementation files and is based on main with no code divergence, preserve this as prior comparison evidence, not as a substitute for the current PR's red broad-suite status.
+- Disposition: keep PR #479 draft/open/unmerged. No tests were removed or weakened. No provider ingress, staging, deployment, production/shared DB, real client data, pilot or paid resources. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 remain FAIL; OPS-01 remains $0.
