@@ -1,7 +1,7 @@
 # KEY OS — Disaster Recovery Runbook v1
 
 **Status:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. No provider topology, recovery infrastructure or operational roster is established.  
-**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours (proposed only; not approved SLOs).
+**Owner-approved objectives (2026-12-30):** RPO ≤ 60 minutes; RTO ≤ 4 hours for accepted first-slice PostgreSQL business/audit state and authentication/CRM recovery. These are approved targets, not demonstrated capabilities.
 
 ## 1. Scope
 
@@ -44,8 +44,8 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 - [ ] Inspect latest WAL archive in C.
 - [ ] Inspect object/file replication only if object/file storage is enabled; otherwise mark it out of scope.
 - [ ] Calculate expected data-loss window.
-- [ ] Compare PostgreSQL and required audit recovery points with the owner-approved RPO (if approved); include object/file timestamps only for enabled domains.
-- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Until an RPO is approved, report the measured window without declaring compliance.
+- [ ] Compare PostgreSQL business-state and audit recovery points with the owner-approved RPO; the effective RPO is the older required recovery point. Include object/file timestamps only if those domains are enabled and accepted.
+- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Report the measured window and any breach against the approved objective; never infer compliance from backup age or database promotion alone.
 
 ### D — promote and serve
 - [ ] Promote B using the PostgreSQL-version-specific procedure.
@@ -76,7 +76,7 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 
 RTO starts at incident declaration, not first alert. It ends only when the currently accepted first-slice authentication and CRM smoke tests pass, required access-control checks succeed, and audit write evidence is verified. Do not include Finance, deal, showing/feedback, calendar or file/object domains unless separately implemented and accepted.
 
-Report separate recovery timestamps for PostgreSQL, object/files and audit state. Effective RPO is the oldest recoverable timestamp among required data domains. Database promotion alone does not prove RPO compliance.
+Report separate recovery timestamps for PostgreSQL business state and audit state. Effective RPO is the older required recovery point. Include object/files only if that domain is implemented, enabled and separately accepted. Database promotion alone does not prove RPO compliance.
 
 ## 6. Proposed test schedule — NOT CONFIGURED
 
@@ -292,3 +292,10 @@ This addendum supersedes older capability wording above where it overstates the 
 - The only accepted backup/restore evidence remains PR #407's logical dump/restore within one disposable PostgreSQL 16 container. It does not prove independent/offsite backup, retention, encryption/key custody, WAL/PITR, provider recovery, fencing, failover, DNS cutover or measured RPO/RTO.
 
 **Operational disposition unchanged:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. OPS-01 remains $0; OPS-02 recovery objectives and OPS-03 operational appointments remain open; OPS-04 independent backup/recovery design and OPS-05 monitoring/alert delivery remain unselected/unconfigured; OPS-06 staging/live pilot remains blocked. No provider resource, backup, alert route, public ingress, restore/failover exercise, shared/live database, real user data or deployment is authorized by this addendum.
+
+
+## 9. Owner-approved recovery objectives and scope — 2026-12-30
+
+The owner approved RPO ≤ 60 minutes and RTO ≤ 4 hours. RPO applies to PostgreSQL business state and audit state; the effective recovery point is the older of those required states. RTO starts at incident declaration and ends only after accepted login/session restoration, CRM read/write, access-control checks and audit-write verification pass. Files/object storage and deferred Finance, deal/contract, showing/feedback, calendar, documents and external integrations remain out of scope until separately implemented and accepted.
+
+This approval changes the objective status only. It does not authorize or establish a provider, independent backup account, WAL/PITR, retention, encryption/key custody, restore compute, failover topology, monitoring, on-call appointments, spending, deployment or live pilot. OPS-01 remains `$0`; OPS-03 remains unassigned; OPS-04 remains undesigned/unprovisioned; OPS-05 remains unconfigured. The runbook therefore remains non-executable and must not be used to perform failover or recovery operations. No actual RPO/RTO compliance claim is permitted until an approved design is provisioned and successfully exercised.
