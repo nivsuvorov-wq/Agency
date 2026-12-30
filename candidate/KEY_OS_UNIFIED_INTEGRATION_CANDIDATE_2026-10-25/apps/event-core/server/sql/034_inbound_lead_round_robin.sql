@@ -134,10 +134,58 @@ BEGIN
           updated_at = clock_timestamp()
       WHERE singleton IS TRUE;
 
-      request_key := 'inbound:' || pg_catalog.encode(
-        public.digest(NEW.provider || pg_catalog.chr(31) || NEW.submission_id, 'sha256'),
-        'hex'
-      );
+      IF NEW.raw_metadata->>'requestHash' !~ '^[a-f0-9]{64}
+
+      INSERT INTO %I.key_lead_assignments
+        (lead_id, previous_assignee_id, new_assignee_id, actor_id, actor_type, request_id, reason)
+      VALUES
+        (NEW.lead_id, NULL, selected_agent, NULL, 'system.automation', request_key, NULL);
+
+      INSERT INTO %I.key_audit_events
+        (actor_id, actor_type, event_type, entity_type, entity_id,
+         before_state, after_state, request_id, occurred_at)
+      VALUES
+        (NULL, 'system.automation', 'lead.assigned', 'lead', NEW.lead_id,
+         '{}'::jsonb,
+         pg_catalog.jsonb_build_object(
+           'responsibleUserId', selected_agent,
+           'assignmentVersion', next_version
+         ),
+         request_key, clock_timestamp());
+
+      RETURN NEW;
+    END;
+    $body$
+  $ddl$,
+    target_schema, target_schema, target_schema, target_schema,
+    target_schema, target_schema, target_schema, target_schema,
+    target_schema
+  );
+
+  EXECUTE format(
+    'REVOKE ALL ON FUNCTION %I.key_os_assign_inbound_lead_round_robin() FROM PUBLIC',
+    target_schema
+  );
+  EXECUTE format(
+    'CREATE TRIGGER key_os_inbound_lead_round_robin AFTER INSERT ON %I.key_leads ' ||
+    'FOR EACH ROW WHEN ((NEW.raw_metadata->>''ingressKind'') = ''signed_provider_webhook'') ' ||
+    'EXECUTE FUNCTION %I.key_os_assign_inbound_lead_round_robin()',
+    target_schema, target_schema
+  );
+END;
+$round_robin_function$;
+
+COMMENT ON TABLE key_lead_assignment_rotation_state IS
+  'Single durable round-robin position for signed provider-ingress leads; trigger updates it atomically with the lead assignment.';
+COMMENT ON COLUMN key_lead_assignments.actor_type IS
+  'employee is a trusted manager assignment; system.automation is only the trigger-generated initial inbound round-robin assignment.';
+COMMENT ON COLUMN key_audit_events.actor_type IS
+  'system.automation is restricted to minimized initial inbound lead.assigned events by migration 034; the runtime role cannot set this column.';
+
+COMMIT; THEN
+        RAISE EXCEPTION 'inbound lead request hash missing or invalid';
+      END IF;
+      request_key := 'inbound:' || (NEW.raw_metadata->>'requestHash');
 
       INSERT INTO %I.key_lead_assignments
         (lead_id, previous_assignee_id, new_assignee_id, actor_id, actor_type, request_id, reason)
