@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { parseReportFile } from './compare-test-reports.mjs';
 
 function fail(message) {
   throw new Error(message);
@@ -23,7 +25,40 @@ function fullSha(value, label) {
   return value;
 }
 
-export function summarizeWorkflowRun(event, jobsPayload) {
+export function summarizeTestReports(directory, run) {
+  if (!directory || !fs.existsSync(directory)) return [];
+  const files = [];
+  function visit(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const target = path.join(current, entry.name);
+      if (entry.isDirectory()) visit(target);
+      else if (entry.isFile() && entry.name.endsWith('.jsonl')) files.push(target);
+    }
+  }
+  visit(directory);
+  return files.map(file => {
+    const report = parseReportFile(file);
+    const metadata = report.metadata;
+    if (String(metadata.runId) !== String(run.id) || metadata.runAttempt !== (run.run_attempt ?? 1) ||
+        metadata.headSha !== run.head_sha) {
+      fail('test report does not belong to the completed workflow run: ' + path.basename(file));
+    }
+    return {
+      suite: metadata.suite,
+      runtimeLabel: metadata.runtimeLabel,
+      nodeVersion: metadata.nodeVersion,
+      durationMs: report.summary.durationMs,
+      testCount: report.summary.counts.tests,
+      passedCount: report.summary.counts.passed,
+      failedCount: report.summary.counts.failed,
+      failureIdentityDigests: report.failures.map(item =>
+        createHash('sha256').update(item.identity).digest('hex')
+      ).sort()
+    };
+  });
+}
+
+export function summarizeWorkflowRun(event, jobsPayload, testReports = []) {
   const run = event?.workflow_run;
   if (!run || typeof run !== 'object') fail('workflow_run event payload is missing');
   if (run.status !== 'completed' || typeof run.conclusion !== 'string') fail('workflow run must be completed before metrics are recorded');
@@ -105,7 +140,8 @@ export function summarizeWorkflowRun(event, jobsPayload) {
     cancelledJobs: count('cancelled'),
     skippedJobs: count('skipped'),
     otherJobs: jobs.length - count('success') - count('failure') - count('cancelled') - count('skipped'),
-    jobs
+    jobs,
+    testSuites: testReports
   };
 }
 
@@ -188,6 +224,57 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   }
   const pullRequests = [...latestPullRequestClose.values()];
 
+  const testSuiteGroups = new Map();
+  for (const workflow of workflows) {
+    for (const suite of workflow.testSuites ?? []) {
+      const key = [workflow.workflowPath ?? workflow.workflowName ?? 'unknown', workflow.eventName ?? 'unknown', suite.suite, suite.runtimeLabel].join('|');
+      const list = testSuiteGroups.get(key) ?? [];
+      list.push({ ...suite, createdAt: workflow.createdAt });
+      testSuiteGroups.set(key, list);
+    }
+  }
+  const testSuiteSummaries = [...testSuiteGroups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, items]) => {
+    const ordered = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    const recent = ordered.slice(0, windowSize);
+    const previous = ordered.slice(windowSize, windowSize * 2);
+    const ready = recent.length >= 3 && previous.length >= 3;
+    const identities = rows => new Set(rows.flatMap(row => row.failureIdentityDigests));
+    const recentFailures = identities(recent);
+    const previousFailures = identities(previous);
+    const medianDuration = median(recent.map(item => item.durationMs));
+    const previousDuration = median(previous.map(item => item.durationMs));
+    const recentFailed = median(recent.map(item => item.failedCount));
+    const previousFailed = median(previous.map(item => item.failedCount));
+    return {
+      suiteAndRuntime: key,
+      sampleCount: ordered.length,
+      trendStatus: ready ? 'comparable' : 'insufficient_samples',
+      recent: {
+        sampleCount: recent.length,
+        medianDurationMs: medianDuration,
+        medianFailedCount: recentFailed,
+        medianTestCount: median(recent.map(item => item.testCount)),
+        distinctFailureIdentityCount: recentFailures.size
+      },
+      previous: ready ? {
+        sampleCount: previous.length,
+        medianDurationMs: previousDuration,
+        medianFailedCount: previousFailed,
+        medianTestCount: median(previous.map(item => item.testCount)),
+        distinctFailureIdentityCount: previousFailures.size
+      } : null,
+      changePercent: ready ? {
+        duration: Number.isFinite(previousDuration) && previousDuration > 0 ? Number((((medianDuration - previousDuration) / previousDuration) * 100).toFixed(1)) : null,
+        failedCount: Number.isFinite(previousFailed) && previousFailed > 0 ? Number((((recentFailed - previousFailed) / previousFailed) * 100).toFixed(1)) : null
+      } : null,
+      failureIdentityDelta: ready ? {
+        new: [...recentFailures].filter(identity => !previousFailures.has(identity)).length,
+        persistent: [...recentFailures].filter(identity => previousFailures.has(identity)).length,
+        cleared: [...previousFailures].filter(identity => !recentFailures.has(identity)).length
+      } : null
+    };
+  });
+
   const groups = new Map();
   for (const report of workflows) {
     const key = String(report.workflowPath ?? report.workflowName ?? 'unknown') + '|' + String(report.eventName ?? 'unknown');
@@ -231,6 +318,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     kind: 'engineering_metrics_aggregate',
     generatedAt: new Date().toISOString(),
     workflowGroups: workflowSummaries,
+    testSuiteGroups: testSuiteSummaries,
     mergedPullRequests: {
       sampleCount: mergedPullRequests.length,
       medianLeadTimeMs: median(mergedPullRequests.map(item => item.leadTimeMs)),
@@ -259,17 +347,17 @@ export function readMetricReports(directory) {
 }
 
 function main() {
-  const [, , mode, first, second] = process.argv;
+  const [, , mode, first, second, third] = process.argv;
   let result;
   if (mode === 'workflow-run' && first && second) {
-    result = summarizeWorkflowRun(readJson(first), readJson(second));
+    result = summarizeWorkflowRun(readJson(first), readJson(second), summarizeTestReports(third, readJson(first).workflow_run));
   } else if (mode === 'pull-request' && first) {
     result = summarizePullRequest(readJson(first));
   } else if (mode === 'aggregate' && first) {
     const records = readMetricReports(first);
     result = aggregateEngineeringMetrics(records);
   } else {
-    fail('usage: node summarize-engineering-metrics.mjs workflow-run <event.json> <jobs.json> | pull-request <event.json> | aggregate <metrics-directory>');
+    fail('usage: node summarize-engineering-metrics.mjs workflow-run <event.json> <jobs.json> [test-report-directory] | pull-request <event.json> | aggregate <metrics-directory>');
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 }
