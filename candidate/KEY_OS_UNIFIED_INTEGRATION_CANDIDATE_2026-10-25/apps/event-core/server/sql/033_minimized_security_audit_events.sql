@@ -32,41 +32,54 @@ ALTER TABLE key_audit_events
       )
     );
 
-CREATE OR REPLACE FUNCTION public.key_audit_append_security_event(
-  p_event_type text,
-  p_reason_code text,
-  p_request_id text
-)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
-AS $security_audit$
+DO $security_audit_migration$
+DECLARE
+  target_schema text := current_schema();
 BEGIN
-  IF p_event_type IS NULL OR p_reason_code IS NULL OR NOT (
-    (p_event_type = 'auth.login.failed' AND p_reason_code = 'invalid_credentials') OR
-    (p_event_type = 'auth.login.rate_limited' AND p_reason_code = 'rate_limit_exceeded')
-  ) OR
-     p_request_id IS NULL OR
-     length(p_request_id) > 200 OR
-     p_request_id !~ '^[A-Za-z0-9._:-]{1,200}$' THEN
-    RAISE EXCEPTION 'invalid minimized security audit event'
-      USING ERRCODE = '22023';
-  END IF;
+  EXECUTE format($ddl$
+    CREATE OR REPLACE FUNCTION %I.key_audit_append_security_event(
+      p_event_type text,
+      p_reason_code text,
+      p_request_id text
+    )
+    RETURNS void
+    LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = pg_catalog, %I, pg_temp
+    AS $security_audit$
+    BEGIN
+      IF p_event_type IS NULL OR p_reason_code IS NULL OR NOT (
+        (p_event_type = 'auth.login.failed' AND p_reason_code = 'invalid_credentials') OR
+        (p_event_type = 'auth.login.rate_limited' AND p_reason_code = 'rate_limit_exceeded')
+      ) OR
+         p_request_id IS NULL OR
+         length(p_request_id) > 200 OR
+         p_request_id !~ '^[A-Za-z0-9._:-]{1,200}$' THEN
+        RAISE EXCEPTION 'invalid minimized security audit event'
+          USING ERRCODE = '22023';
+      END IF;
 
-  INSERT INTO key_audit_events
-    (actor_id, actor_type, event_type, entity_type, entity_id,
-     before_state, after_state, request_id, occurred_at)
-  VALUES
-    (NULL, 'system.security', p_event_type, 'security_event', gen_random_uuid(),
-     '{}'::jsonb, jsonb_build_object('reasonCode', p_reason_code),
-     p_request_id, clock_timestamp());
+      INSERT INTO %I.key_audit_events
+        (actor_id, actor_type, event_type, entity_type, entity_id,
+         before_state, after_state, request_id, occurred_at)
+      VALUES
+        (NULL, 'system.security', p_event_type, 'security_event', gen_random_uuid(),
+         '{}'::jsonb, jsonb_build_object('reasonCode', p_reason_code),
+         p_request_id, clock_timestamp());
+    END;
+    $security_audit$
+  $ddl$, target_schema, target_schema, target_schema);
+
+  EXECUTE format(
+    'REVOKE ALL ON FUNCTION %I.key_audit_append_security_event(text,text,text) FROM PUBLIC',
+    target_schema
+  );
+  EXECUTE format(
+    'COMMENT ON FUNCTION %I.key_audit_append_security_event(text,text,text) IS %L',
+    target_schema,
+    'Appends only generic unauthenticated login failure/rate-limit events. No identity, network metadata, credentials or submitted payload is accepted.'
+  );
 END;
-$security_audit$;
-
-REVOKE ALL ON FUNCTION public.key_audit_append_security_event(text,text,text) FROM PUBLIC;
-
-COMMENT ON FUNCTION public.key_audit_append_security_event(text,text,text) IS
-  'Appends only generic unauthenticated login failure/rate-limit events. No identity, network metadata, credentials or submitted payload is accepted.';
+$security_audit_migration$;
 
 COMMIT;
