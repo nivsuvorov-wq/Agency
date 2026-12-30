@@ -39,7 +39,8 @@ test('non-proxy service-token mode does not depend on the bind address', () => {
 test('server applies the loopback guard to the actual bind address before opening the database pool', async () => {
   const source = await readFile(new URL('../src/server.mjs', import.meta.url), 'utf8');
   assert.match(source, /const host = process\.env\.HOST \|\| '127\.0\.0\.1'/);
-  assert.match(source, /assertSafeEventCoreBinding/);\n  assert.match(source, /assertSafeVoiceProxyBinding\(host, process\.env\.VOICE_TRUST_PROXY_AUTH === 'true'\)/);
+  assert.match(source, /assertSafeEventCoreBinding/);
+  assert.match(source, /assertSafeVoiceProxyBinding\(host, process\.env\.VOICE_TRUST_PROXY_AUTH === 'true'\)/);
   assert.match(source, /server\.listen\(port, host,/);
   assert.ok(source.indexOf('assertSafeEventCoreBinding(host') < source.indexOf('new Pool('));
 });
