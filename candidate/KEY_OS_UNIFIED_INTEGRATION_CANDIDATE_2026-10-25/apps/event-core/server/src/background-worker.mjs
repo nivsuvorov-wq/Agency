@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Pool } from 'pg';
+import { registerPoolErrorHandler } from './runtime-error-logging.mjs';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
 import { createMeetingReminderHandler } from './meeting-reminder-handler.mjs';
 import { createAttachmentScanRecovery } from './attachment-scan-recovery.mjs';
@@ -39,6 +40,7 @@ const pool = new Pool({
   max: Math.max(2, concurrency + 2),
   application_name: 'key-os-background-worker'
 });
+registerPoolErrorHandler(pool);
 const repository = createBackgroundJobRepository(pool);
 const attachmentScanRecovery = createAttachmentScanRecovery(pool);
 let nextAttachmentRecoveryAt = 0;

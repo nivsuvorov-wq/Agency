@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Pool } from 'pg';
+import { registerPoolErrorHandler } from './runtime-error-logging.mjs';
 import { createJobSchedulerRepository } from './job-scheduler-repository.mjs';
 
 function boundedInt(raw, fallback, min, max, code) {
@@ -16,6 +17,7 @@ const pool = new Pool({
   max: 3,
   application_name: 'key-os-job-scheduler'
 });
+registerPoolErrorHandler(pool);
 const scheduler = createJobSchedulerRepository(pool);
 let stopping = false;
 

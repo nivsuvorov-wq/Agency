@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Pool } from 'pg';
+import { registerPoolErrorHandler } from '../src/runtime-error-logging.mjs';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout, stderr } from 'node:process';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
@@ -104,6 +105,7 @@ async function main() {
       ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
       max: 1
     });
+    registerPoolErrorHandler(pool);
     const identity = await pool.query(`
       SELECT current_database() AS "databaseName",
              current_user AS "roleName",
