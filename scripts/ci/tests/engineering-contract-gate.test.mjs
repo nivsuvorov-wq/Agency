@@ -29,7 +29,7 @@ test('rejects missing task, work-start timestamp, impact, checks, baseline and r
 });
 
 test('rejects invalid or post-creation work-start timestamps', () => {
-  const missing = { ...complete, body: complete.body.replace(/- Work start \\(UTC\\):.*\\n/, '') };
+  const missing = { ...complete, body: complete.body.replace(/- Work start \(UTC\):.*\n/, '') };
   assert.ok(validatePullRequest(missing, ['scripts/ci/gate.mjs']).errors.some(error => error.includes('Work start (UTC)')));
   const malformed = { ...complete, body: complete.body.replace('2026-12-30T17:59:00Z', '2026-12-30T17:59:00+02:00') };
   assert.ok(validatePullRequest(malformed, ['scripts/ci/gate.mjs']).errors.some(error => error.includes('valid UTC ISO-8601')));
