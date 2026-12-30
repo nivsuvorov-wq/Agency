@@ -43,3 +43,11 @@ test('server runtime security policy has no silent defaults and ignores forwardi
 test('CRM HTTP requests receive server-generated audit request IDs', () => {
   assert.match(httpServerSource, /crmHandler\(\{[\s\S]*?requestId:\s*randomUUID\(\)/);
 });
+
+test('active Event Core mounts the admin-only employee directory using the canonical pool and named read capability', () => {
+  assert.match(serverSource, /createEmployeeDirectoryRepository\(pool\)/);
+  assert.match(serverSource, /createEmployeeDirectoryHttpHandler/);
+  assert.match(serverSource, /employeeDirectoryHandler/);
+  assert.match(httpServerSource, /employeeDirectoryHandler/);
+  assert.match(httpServerSource, /isEmployeeDirectoryRoute/);
+});
