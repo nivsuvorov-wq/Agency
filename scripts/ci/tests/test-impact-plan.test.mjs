@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildTestImpactPlan, readChangedPaths } from '../test-impact-plan.mjs';
+
+const root = 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25';
+const jobKeys = plan => plan.recommendedChecks.map(item => item.job);
+
+test('documentation-only changes recommend the contract gate without product suites', () => {
+  const plan = buildTestImpactPlan(['docs/releases/KEY_OS_RELEASE_CONTROL.md', 'AGENTS.md']);
+  assert.equal(plan.mode, 'observation_only');
+  assert.equal(plan.executionPolicy, 'no_checks_skipped');
+  assert.equal(plan.documentationOnly, true);
+  assert.deepEqual(jobKeys(plan), ['engineering-contract']);
+});
+
+test('CI tooling changes select focused tooling checks and do not recommend product matrix', () => {
+  const plan = buildTestImpactPlan(['scripts/ci/test-impact-plan.mjs']);
+  assert.deepEqual(jobKeys(plan), ['engineering-contract', 'ci-tooling']);
+  assert.equal(plan.recommendedChecks.every(item => item.automatic), true);
+});
+
+test('Local Admin changes recommend Local Admin acceptance and expose bundled baseline overcoverage', () => {
+  const plan = buildTestImpactPlan([root + '/apps/local-admin/src/server.mjs']);
+  assert.ok(jobKeys(plan).includes('baseline'));
+  assert.ok(jobKeys(plan).includes('local-admin-postgres16'));
+  assert.ok(jobKeys(plan).includes('local-admin-tests'));
+  assert.ok(!jobKeys(plan).includes('event-core-postgres16'));
+  assert.ok(plan.limitations.some(item => item.includes('bundles Local Admin and Event Core')));
+});
+
+test('Event Core SQL changes recommend PostgreSQL, runtime-role and first CRM integration', () => {
+  const plan = buildTestImpactPlan([root + '/apps/event-core/server/sql/migrations/099_example.sql']);
+  assert.ok(jobKeys(plan).includes('event-core-postgres16'));
+  assert.ok(jobKeys(plan).includes('event-core-runtime-role-postgres16'));
+  assert.ok(jobKeys(plan).includes('event-core-full-runtime-role-postgres16'));
+  assert.ok(jobKeys(plan).includes('postgres16-integration-audit'));
+  assert.ok(!jobKeys(plan).includes('local-admin-postgres16'));
+  assert.deepEqual(plan.requiredRiskTiers, ['L0', 'L1', 'L2', 'L3']);
+});
+
+test('authentication and cryptography changes retain native Argon2id and runtime-role checks', () => {
+  const plan = buildTestImpactPlan([root + '/apps/event-core/server/src/auth/employee-login.mjs']);
+  assert.ok(jobKeys(plan).includes('argon2id-native-runtime'));
+  assert.ok(jobKeys(plan).includes('event-core-runtime-role-postgres16'));
+  assert.ok(jobKeys(plan).includes('event-core-full-runtime-role-postgres16'));
+});
+
+test('session resolver spike changes recommend its own unit and PostgreSQL job', () => {
+  const plan = buildTestImpactPlan(['spikes/postgres-session-resolver/src/resolver.mjs']);
+  assert.ok(jobKeys(plan).includes('session-resolver-spike'));
+  assert.ok(jobKeys(plan).includes('baseline'));
+});
+
+test('workflow changes fail closed to all source-tree jobs and disclose trigger uncertainty', () => {
+  const plan = buildTestImpactPlan(['.github/workflows/key-os-ci-tools.yml']);
+  for (const job of [
+    'baseline', 'local-admin-postgres16', 'event-core-postgres16',
+    'event-core-runtime-role-postgres16', 'event-core-full-runtime-role-postgres16',
+    'session-resolver-spike', 'argon2id-native-runtime', 'failure-report-validation'
+  ]) assert.ok(jobKeys(plan).includes(job), 'missing conservative workflow job ' + job);
+  assert.ok(plan.limitations.some(item => item.includes('Workflow-file changes')));
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === false));
+});
+
+test('unclassified changes fail closed and never become an empty test plan', () => {
+  const plan = buildTestImpactPlan(['vendor/custom-runtime/plugin.mjs']);
+  assert.equal(plan.pathClassificationFailClosed, true);
+  assert.ok(jobKeys(plan).includes('baseline'));
+  assert.ok(jobKeys(plan).includes('failure-report-validation'));
+  assert.ok(plan.recommendedChecks.some(item => item.automatic === false));
+  assert.throws(() => buildTestImpactPlan([]), /non-empty array/);
+});
+
+test('path evidence requires a full base SHA and a non-empty git diff', () => {
+  assert.throws(() => readChangedPaths('bad-sha'), /full-commit-sha/);
+});
