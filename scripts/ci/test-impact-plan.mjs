@@ -73,6 +73,12 @@ const TEST_TARGET_RULES = [
     reason: 'CRM route and HTTP composition changes map to route, server wiring and first-slice HTTP contracts.'
   },
   {
+    id: 'event-core-runtime-safety', suite: 'event-core-unit-contract',
+    matches: file => [EVENT_CORE_SERVER + '/src/runtime-safety.mjs',EVENT_CORE_SERVER + '/src/server.mjs',EVENT_CORE_SERVER + '/tests/runtime-safety.test.mjs'].includes(file),
+    testFiles: ['tests/runtime-safety.test.mjs','tests/server-wiring.test.mjs'],
+    reason: 'Event Core bind, proxy trust and runtime network-boundary changes map to startup-safety and server-wiring contracts.'
+  },
+  {
     id: 'event-core-object-metadata', suite: 'event-core-unit-contract',
     matches: file => [EVENT_CORE_SERVER + '/src/object-field-metadata-repository.mjs',EVENT_CORE_SERVER + '/tests/object-field-metadata-repository.test.mjs'].includes(file),
     testFiles: ['tests/object-field-metadata-repository.test.mjs'],
@@ -143,6 +149,11 @@ export function buildTestImpactPlan(paths, baseSha = null) {
   );
   const authorizationMetadataChanged = normalizedPaths.some(file =>
     /(?:object-field-metadata|field-visibility|role-projection)/i.test(file)
+  );
+  const networkBoundaryChanged = normalizedPaths.some(file =>
+    [EVENT_CORE_SERVER + '/src/runtime-safety.mjs', EVENT_CORE_SERVER + '/src/server.mjs',
+      LOCAL_ADMIN + '/src/server.mjs', LOCAL_ADMIN + '/src/event-core-auth-proxy.mjs'].includes(file) ||
+    /(?:runtime-safety|auth-proxy|trusted-proxy|network-boundary|ingress)/i.test(file)
   );
   const sessionSpikeChanged = normalizedPaths.some(file => isWithin(file, 'spikes/postgres-session-resolver'));
   const firstCrmChanged = normalizedPaths.some(file =>
@@ -231,7 +242,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     if (eventCoreChanged || workflowFiles.length > 0 || impact.failClosed) {
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-postgres16', 'Event Core PostgreSQL 16 acceptance.', sourceTreeTriggered);
     }
-    if (sqlOrMigrationChanged || authOrCryptoChanged || authorizationMetadataChanged || workflowFiles.length > 0 || impact.failClosed) {
+    if (sqlOrMigrationChanged || authOrCryptoChanged || authorizationMetadataChanged || networkBoundaryChanged || workflowFiles.length > 0 || impact.failClosed) {
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-runtime-role-postgres16', 'Migration and least-privilege runtime-role acceptance.', sourceTreeTriggered);
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-full-runtime-role-postgres16', 'Full runtime-role and route acceptance.', sourceTreeTriggered);
     }
