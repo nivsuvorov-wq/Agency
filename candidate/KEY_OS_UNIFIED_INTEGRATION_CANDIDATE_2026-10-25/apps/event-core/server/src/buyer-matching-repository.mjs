@@ -112,6 +112,11 @@ function normalizeShortlist(input){
  if('note'in input)out.note=boundedText(input.note,'note',1000);
  return out;
 }
+function withoutFreeText(value){
+ if(Array.isArray(value))return value.map(withoutFreeText);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([key])=>key!=='note'&&key!=='notes').map(([key,item])=>[key,withoutFreeText(item)]));
+ return value;
+}
 function projectRequirement(row){
  if(!row)return null;
  return {
@@ -247,7 +252,7 @@ export function createBuyerMatchingRepository(pool){
        VALUES($1::uuid,'buyer_shortlist_item.added','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
       [principal.userId,item.id,JSON.stringify({status:existing.rows[0]?.status||null}),JSON.stringify({status:item.status,position:item.position}),requestId]);
     }
-    const response={item,duplicate:!created&&existing.rows[0]?.status!=='removed'};
+    const response=withoutFreeText({item,duplicate:!created&&existing.rows[0]?.status!=='removed'});
     await completeCommand(client,principal,leadId,requestId,commandType,command.payloadHash,response);
     await client.query('COMMIT');return response;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
