@@ -62,14 +62,14 @@ export function createManualLeadRepository(pool) {
           await client.query('COMMIT');
           return { duplicate: true, leadId: prior.rows[0].lead_id, contactId: prior.rows[0].contact_id };
         }
+        const explicitQuery = async (stage, sql, values) => {
+          try { return await client.query(sql, values); }
+          catch (error) {
+            error.code = 'KEY_MANUAL_LEAD_EXPLICIT_' + stage;
+            throw error;
+          }
+        };
         if (assignedAgentId) {
-          const explicitQuery = async (stage, sql, values) => {
-            try { return await client.query(sql, values); }
-            catch (error) {
-              error.code = 'KEY_MANUAL_LEAD_EXPLICIT_' + stage;
-              throw error;
-            }
-          };
           const recipient = await explicitQuery('RECIPIENT_READ_FAILED',
             "SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE",
             [assignedAgentId]
