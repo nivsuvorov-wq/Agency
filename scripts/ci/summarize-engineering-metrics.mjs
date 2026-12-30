@@ -166,9 +166,27 @@ function metricWindow(records) {
 export function aggregateEngineeringMetrics(records, windowSize = 5) {
   if (!Array.isArray(records)) fail('metrics aggregation requires an array of reports');
   if (!Number.isInteger(windowSize) || windowSize < 3) fail('comparison window must contain at least three samples');
-  const workflows = records.filter(item => item?.kind === 'workflow_run_metrics');
-  const pullRequests = records.filter(item => item?.kind === 'pull_request_metrics');
-  if (workflows.length + pullRequests.length !== records.length) fail('metrics input contains an unknown report kind');
+  const workflowRecords = records.filter(item => item?.kind === 'workflow_run_metrics');
+  const pullRequestRecords = records.filter(item => item?.kind === 'pull_request_metrics');
+  if (workflowRecords.length + pullRequestRecords.length !== records.length) fail('metrics input contains an unknown report kind');
+
+  const latestWorkflowAttempt = new Map();
+  for (const report of workflowRecords) {
+    if (!Number.isInteger(report.runId) || !Number.isInteger(report.runAttempt)) fail('workflow report is missing run identity or attempt');
+    const previous = latestWorkflowAttempt.get(report.runId);
+    if (!previous || report.runAttempt > previous.runAttempt) latestWorkflowAttempt.set(report.runId, report);
+  }
+  const workflows = [...latestWorkflowAttempt.values()];
+
+  const latestPullRequestClose = new Map();
+  for (const report of pullRequestRecords) {
+    if (!Number.isInteger(report.pullRequestNumber) || typeof report.closedAt !== 'string') fail('pull request report is missing identity or close timestamp');
+    const previous = latestPullRequestClose.get(report.pullRequestNumber);
+    if (!previous || Date.parse(report.closedAt) > Date.parse(previous.closedAt)) {
+      latestPullRequestClose.set(report.pullRequestNumber, report);
+    }
+  }
+  const pullRequests = [...latestPullRequestClose.values()];
 
   const groups = new Map();
   for (const report of workflows) {
