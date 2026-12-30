@@ -57,7 +57,7 @@ Out of scope: positive calendar/showing workflows, deal/booking lifecycle, Finan
 - The same run's six structured Event Core/Local Admin Node 22.23.4/24/26 reports validated and compared with zero new failure identities. Broad unit/build jobs remained baseline-red: Event Core 69 persistent failures; Local Admin 46 persistent failures. Overall Source Tree conclusion is FAILURE, not a full-suite PASS.
 - The 10-agent scenario is implemented in employee-first-login-chromium-acceptance.mjs and invoked by the browser acceptance flow. It checks ten independent agents, cross-agent denial, manager aggregate accuracy, concurrent interaction/task writes and audit attribution. It is synthetic acceptance, not a live pilot.
 - PR #518 merged as 5aa6bcaee1daf8fdf7199088afb826bb46953767. Exact-head Source Tree run 52851170822 and post-merge run 52851532099 both completed focused PostgreSQL 16/Chromium/runtime checks; all six structured baseline comparisons reported zero new failure identities. The inherited broad-suite failures remain visible.
-- No tests or Actions were manually triggered for this checklist. This document records prior evidence and defines the future acceptance decision; it does not itself execute or pass a scenario.
+- No Actions workflow was manually dispatched or rerun for this checklist. The checklist itself does not execute scenarios; its PASS decision is based on the exact-SHA post-merge acceptance evidence in run 52851532099.
 
 ## 5. Final MVP Acceptance Gate decision — PASS
 
