@@ -184,6 +184,29 @@ EOE must never: change acceptance criteria; delete/skip/quarantine tests; alter 
 - Every active document must have one declared role: authority, contract, execution procedure, evidence, navigation or historical archive. A pointer-only document whose destination already preserves its sole content is removable after inbound-link checks. Preserve unique decisions and evidence; archive only when traceability has future value.
 - Remove superseded instructions and stale links from README/INDEX/AGENTS rather than keeping multiple active copies. Do not create another plan, tracker, dashboard or roadmap for this work.
 
+### Initial repository inventory baseline — 2026-12-31
+
+The live inventory was collected from GitHub REST at main SHA `7ef5107c8d4211606e607fa6baf20d7c590b2aa0`; it is a dated baseline, not a current count after subsequent merges.
+
+**Branches and PRs**
+- 580 branch refs and 510 PR records were returned (6 branch pages; 6 PR pages). The following branch classifications are non-exclusive because six branch refs have multiple PR records and the no-PR group includes `main`: 347 refs have at least one merged PR targeting `main`; 15 have a merged PR targeting another base; 140 have a closed unmerged PR; 1 has an open PR; 80 have no associated PR record.
+- 340 branch refs exactly match the head SHA of at least one merged PR targeting `main`. These are **cleanup candidates only**, not pre-approved deletions: verify no later unique commits, tags, release/automation consumers or other references before removal.
+- 22 `backup/*` refs have no PR association in this inventory. Preserve all backup refs. Do not bulk-delete the 80 no-PR refs or the 140 closed-unmerged refs; classify provenance and compare unique commits first.
+- The unsubmitted branch `chore/engineering-system-consolidation-20261231` was four documentation-only commits ahead of main; its unique authority/navigation changes were folded into PR #521. Its ref remains as read-only provenance because the authorized GitHub connector exposes no branch-delete operation.
+- GitHub branch-protection/required-check settings remain unverified (administrative read returned 403). No branch deletion was performed.
+
+**Workflow topology**
+- 14 active `.github/workflows/*.yml` files were inventoried. The Source Tree workflow expands eight logical job groups into 18 actual jobs; current Source Tree PR execution includes the Node 22.23.4/24/26 suite matrix.
+- PR contract/tooling: `engineering-contract-gate.yml`, `key-os-ci-tools.yml`.
+- Broad regression: `key-os-source-tree-ci.yml`, `event-core-unit-tests.yml`.
+- Focused acceptance boundaries: `local-admin-auth-ui.yml`, `key-os-first-crm-cycle-integration.yml`, `key-os-lead-assignment-spike.yml`, `key-os-lead-record-workspace.yml`, `lead-operational-status.yml`, `argon2id-reference-benchmark.yml`, `cfo-cockpit-finance-kernel.yml`, `finance-repository-contract.yml`.
+- Telemetry: `key-os-engineering-process-metrics.yml`, `key-os-engineering-metrics-aggregation.yml`.
+- Several path triggers overlap by design and Source Tree remains conservative. This classification is a topology inventory, not proof that any workflow is redundant. No workflow was removed or disabled. Next CI change must map every workflow trigger, job identity, test command, runtime, artifact and mandatory status before deduplication.
+
+**Telemetry maturity**
+- Existing collector provides privacy-minimized workflow/job timings, terminal outcomes, suite/runtime summaries, stable failure-identity digests, test inventory, planner plan/actual comparison and separate selected-work versus PR open-to-merge duration.
+- The additional measures in Engineering Efficiency v2 (flaky/rerun/rework/escaped-defect/mutation/duplicate-execution/branch-age and monetary cost) are not yet all computable from the current collector's event schema. They remain unavailable until stable source events and validated calculations are added. Missing telemetry is not zero.
+
 ### Success criteria
 
 The optimization is accepted only when: (a) the canonical process is represented once; (b) workflow/job/test-set coverage is mapped; (c) no mandatory checks are lost; (d) historical planner replay and negative tests meet the rollout gates before selective execution; (e) metrics explicitly distinguish measured, proxy and unavailable values; and (f) at least two comparable cohorts show a material reduction in CI wall-clock or runner minutes with no increase in new failure identities or escaped defects. Until then, retain the conservative matrix and shadow planner.
