@@ -2,6 +2,7 @@ const auth$ = (selector) => document.querySelector(selector);
 let csrfToken = null;
 // The first-login challenge exists only in this page's memory. It is never persisted.
 let firstLoginChallengeToken = null;
+let temporaryPasswordClearTimer = null;
 
 async function authRequest(path, body, includeCsrf = false) {
   const headers = { 'content-type': 'application/json' };
@@ -41,6 +42,10 @@ async function authRequest(path, body, includeCsrf = false) {
 }
 
 function hideTemporaryPassword() {
+  if (temporaryPasswordClearTimer !== null) {
+    clearTimeout(temporaryPasswordClearTimer);
+    temporaryPasswordClearTimer = null;
+  }
   const result = auth$('#temporaryPasswordResult');
   if (result) result.hidden = true;
   const output = auth$('#temporaryPasswordValue');
@@ -48,6 +53,32 @@ function hideTemporaryPassword() {
   const expiry = auth$('#temporaryPasswordExpiry');
   if (expiry) expiry.textContent = '';
 }
+
+function displayTemporaryPassword(data) {
+  const expiresAt = Date.parse(data?.expiresAt);
+  if (typeof data?.temporaryPassword !== 'string' ||
+      !Number.isFinite(expiresAt) || expiresAt <= Date.now() ||
+      document.visibilityState !== 'visible') {
+    hideTemporaryPassword();
+    throw new Error('Временный пароль не показан: срок действия истёк или вкладка неактивна.');
+  }
+  hideTemporaryPassword();
+  auth$('#temporaryPasswordValue').textContent = data.temporaryPassword;
+  auth$('#temporaryPasswordExpiry').textContent = 'Действует до ' + new Date(expiresAt).toLocaleString();
+  auth$('#temporaryPasswordResult').hidden = false;
+  temporaryPasswordClearTimer = window.setTimeout(() => {
+    hideTemporaryPassword();
+    auth$('#authError').textContent = 'Срок временного пароля истёк. Отображение очищено.';
+  }, Math.min(expiresAt - Date.now(), 2147483647));
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden') return;
+  if (auth$('#temporaryPasswordValue')?.textContent) {
+    hideTemporaryPassword();
+    auth$('#authError').textContent = 'Отображение временного пароля очищено при скрытии вкладки.';
+  }
+});
 
 function clearEmployeeDirectory() {
   const rows = auth$('#employeeDirectoryRows');
@@ -345,12 +376,10 @@ async function submitEmployeeProvision(event) {
       role: 'agent',
       idempotencyKey: crypto.randomUUID()
     }, true);
-    if (result.status !== 201 || typeof result.data?.temporaryPassword !== 'string') {
+    if (result.status !== 201) {
       throw new Error('Сервис не подтвердил выдачу временного пароля.');
     }
-    auth$('#temporaryPasswordValue').textContent = result.data.temporaryPassword;
-    auth$('#temporaryPasswordExpiry').textContent = 'Действует до ' + new Date(result.data.expiresAt).toLocaleString();
-    auth$('#temporaryPasswordResult').hidden = false;
+    displayTemporaryPassword(result.data);
     auth$('#employeeProvisionForm').reset();
   } catch (error) {
     auth$('#authError').textContent = error.message;
@@ -368,12 +397,10 @@ async function submitTemporaryPasswordReissue(event) {
   hideTemporaryPassword();
   try {
     const result = await authRequest('/api/auth/employees/' + encodeURIComponent(username) + '/temporary-password', {}, true);
-    if (result.status !== 200 || typeof result.data?.temporaryPassword !== 'string') {
+    if (result.status !== 200) {
       throw new Error('Сервис не подтвердил повторную выдачу временного пароля.');
     }
-    auth$('#temporaryPasswordValue').textContent = result.data.temporaryPassword;
-    auth$('#temporaryPasswordExpiry').textContent = 'Действует до ' + new Date(result.data.expiresAt).toLocaleString();
-    auth$('#temporaryPasswordResult').hidden = false;
+    displayTemporaryPassword(result.data);
   } catch (error) {
     auth$('#authError').textContent = error.message;
   } finally {
