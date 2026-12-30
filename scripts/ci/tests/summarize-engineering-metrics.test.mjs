@@ -145,6 +145,8 @@ test('aggregation compares like-for-like workflow/event windows and withholds pr
     reports.push({
       schemaVersion: 1,
       kind: 'workflow_run_metrics',
+      runId: 200 + index,
+      runAttempt: 1,
       workflowPath: '.github/workflows/key-os-ci-tools.yml',
       workflowName: 'CI tooling',
       eventName: 'pull_request',
@@ -157,7 +159,8 @@ test('aggregation compares like-for-like workflow/event windows and withholds pr
     });
   }
   reports.push({
-    schemaVersion: 1, kind: 'pull_request_metrics', merged: true,
+    schemaVersion: 1, kind: 'pull_request_metrics', pullRequestNumber: 77,
+    closedAt: iso(baseTime + 10 * 86_400_000), merged: true,
     leadTimeMs: 3600_000, commitCount: 3, changedFileCount: 5
   });
   const result = aggregateEngineeringMetrics(reports, 3);
@@ -171,7 +174,7 @@ test('aggregation compares like-for-like workflow/event windows and withholds pr
 });
 
 test('aggregation rejects unknown records and invalid comparison windows', () => {
-  assert.throws(() => aggregateEngineeringMetrics([]), /at least one report/);
+  assert.deepEqual(aggregateEngineeringMetrics([]).workflowGroups, []);
   assert.throws(() => aggregateEngineeringMetrics([{ kind: 'unknown' }]), /unknown report kind/);
   assert.throws(() => aggregateEngineeringMetrics([{ kind: 'workflow_run_metrics' }], 2), /at least three samples/);
 });
