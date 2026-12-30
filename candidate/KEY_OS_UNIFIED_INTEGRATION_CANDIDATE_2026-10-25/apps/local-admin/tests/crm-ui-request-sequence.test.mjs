@@ -419,25 +419,33 @@ test('finance write lock preserves period and evidence-deal context during in-fl
   }
 });
 
-test('unapproved write gates stop change events before delegated assignment handlers', () => {
-  const gateStart = appSource.indexOf('const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([');
-  const gateEnd = appSource.indexOf('function crmUnavailableWriteTarget', gateStart);
-  const changeGuardStart = appSource.indexOf("document.addEventListener('change', event => {", gateEnd);
-  const changeGuardEnd = appSource.indexOf("document.addEventListener('click', event => {", changeGuardStart);
-  const assignmentRenderer = appSource.indexOf('function renderCrmLeadAssignmentControl');
-  const delegatedChange = appSource.indexOf("document.addEventListener('change', async event => {", changeGuardEnd);
-  assert.ok(gateStart >= 0 && gateEnd > gateStart);
-  assert.ok(changeGuardStart > gateEnd && changeGuardEnd > changeGuardStart);
-  assert.ok(assignmentRenderer >= 0 && delegatedChange > changeGuardEnd);
-  const gates = appSource.slice(gateStart, gateEnd);
-  const guard = appSource.slice(changeGuardStart, changeGuardEnd);
-  const renderer = appSource.slice(assignmentRenderer, appSource.indexOf('function ', assignmentRenderer + 10));
-  assert.match(gates, /\[data-crm-assign\], \[data-crm-reassign\]/);
-  assert.match(renderer, /<select '\s*\+ attribute/);
-  assert.match(guard, /crmUnavailableWriteTarget\(event\.target\)/);
-  assert.match(guard, /event\.preventDefault\(\)/);
-  assert.match(guard, /event\.stopImmediatePropagation\(\)/);
-  assert.match(guard, /\}, true\)/);
+test('manager assignment uses role-scoped rendering and a versioned preview before mutation', () => {
+  const rendererStart = appSource.indexOf('function renderCrmWorkspace()');
+  const rendererEnd = appSource.indexOf('\nasync function loadCrmLeads', rendererStart);
+  assert.ok(rendererStart >= 0 && rendererEnd > rendererStart);
+  const renderer = appSource.slice(rendererStart, rendererEnd);
+  assert.match(renderer, /const manager = crmState\.user\?\.role === 'manager';/);
+  assert.match(renderer, /const assignment = manager\s*\?/);
+  assert.match(renderer, /data-crm-assign=/);
+  assert.match(renderer, /data-crm-reassign=/);
+
+  const clickStart = appSource.indexOf("document.addEventListener('click', async event => {");
+  const changeStart = appSource.indexOf("document.addEventListener('change', async event => {", clickStart);
+  const changeEnd = appSource.indexOf('\n});', changeStart) + 4;
+  assert.ok(clickStart >= 0 && changeStart > clickStart && changeEnd > changeStart);
+  const handler = appSource.slice(changeStart, changeEnd);
+  assert.match(handler, /const select = event\.target\.closest\('\[data-crm-assign\]'\)/);
+  assert.match(handler, /const preview = await crmRequest\([^;]+\/assignment'\)/);
+  assert.match(handler, /if \(preview\.item\.currentAssigneeId \|\| preview\.item\.tasks\?\.length\)/);
+  assert.ok(handler.indexOf('const preview = await crmRequest') < handler.indexOf("method: 'POST'"));
+  assert.match(handler, /expectedCurrentAssigneeId: null/);
+  assert.match(handler, /expectedLeadVersion: preview\.item\.leadVersion/);
+  assert.match(handler, /requestId: crypto\.randomUUID\(\)/);
+
+  const reassignment = sourceFunction('loadLeadReassignmentPreview', 'function renderLeadReassignmentPanel');
+  assert.match(reassignment, /if \(crmState\.reassignment !== state\) return/);
+  assert.match(reassignment, /if \(crmState\.reassignment === state\) state\.error/);
+  assert.match(reassignment, /if \(crmState\.reassignment === state\)/);
 });
 
 test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
@@ -612,17 +620,25 @@ test('record loader rejects a successful response without a record item', () => 
 });
 
 
-test('workspace bootstrap stops when a newer browser route supersedes an awaited load', () => {
+test('workspace bootstrap resolves the current URL after awaited identity and list loads', () => {
   const bootstrap = sourceFunction('loadCrmWorkspace', "window.addEventListener('keyos:authenticated'");
-  assert.ok(bootstrap.includes('let bootstrapRoute = window.location.href'));
-  assert.ok(bootstrap.includes('const isCurrentBootstrap = () => window.location.href === bootstrapRoute'));
-  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf("await crmRequest('/api/crm/me')"));
-  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf('await loadSavedLeadViews()'));
-  assert.ok(bootstrap.includes('bootstrapRoute = window.location.href'));
-  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf("await loadCrmLeads(crmState.serverViewActive ? crmState.selectedSavedViewId : '')"));
-  assert.ok(bootstrap.includes('catch (error) {\n    if (!isCurrentBootstrap()) return;'));
-  assert.ok(bootstrap.includes('catch {\n          if (!isCurrentBootstrap()) return;'));
-  assert.ok((bootstrap.match(/if \(!isCurrentBootstrap\(\)\) return;/g) || []).length >= 10);
+  const identity = bootstrap.indexOf("const identity = await crmRequest('/api/crm/me')");
+  const leads = bootstrap.indexOf("await loadCrmLeads({ append: false, render: false })");
+  const urlState = bootstrap.indexOf('const urlState = readCrmUrlState()');
+  const selectedLead = bootstrap.indexOf("await crmRequest('/api/crm/leads/' + encodeURIComponent(urlState.recordId))");
+  const catalogState = bootstrap.indexOf('const saved = readCrmCatalogUrlState()');
+  const restore = bootstrap.indexOf('} else restoreCrmWorkspaceUrlState()');
+  assert.ok(identity >= 0 && leads > identity && urlState > leads);
+  assert.ok(selectedLead > urlState && catalogState > selectedLead && restore > catalogState);
+  assert.match(bootstrap, /finally \{\s*crmState\.loading = false;\s*renderCrmWorkspace\(\);/);
+
+  const popstateStart = appSource.indexOf("window.addEventListener('popstate', () => {");
+  const popstateEnd = appSource.indexOf('\n});', popstateStart) + 4;
+  assert.ok(popstateStart >= 0 && popstateEnd > popstateStart);
+  const popstate = appSource.slice(popstateStart, popstateEnd);
+  assert.match(popstate, /if \(!crmState\.user\) return/);
+  assert.match(popstate, /const savedCatalog = readCrmCatalogUrlState\(\)/);
+  assert.match(popstate, /restoreCrmWorkspaceUrlState\(\)/);
 });
 
 
