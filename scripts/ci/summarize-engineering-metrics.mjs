@@ -237,6 +237,29 @@ export function summarizePullRequest(event) {
   };
 }
 
+const WORKFLOW_JOB_ALIASES = {
+  '.github/workflows/engineering-contract-gate.yml': [{ key: 'engineering-contract', pattern: /^Engineering contract metadata$/ }],
+  '.github/workflows/key-os-ci-tools.yml': [{ key: 'ci-tooling', pattern: /^CI tooling syntax and contract tests$/ }],
+  '.github/workflows/key-os-source-tree-ci.yml': [
+    { key: 'baseline', pattern: /^Source integrity, unit tests and build(?: \(.+\))?$/ },
+    { key: 'local-admin-postgres16', pattern: /^Local Admin PostgreSQL 16 acceptance from committed source(?: \(.+\))?$/ },
+    { key: 'event-core-postgres16', pattern: /^Event Core PostgreSQL 16 acceptance from committed source(?: \(.+\))?$/ },
+    { key: 'event-core-runtime-role-postgres16', pattern: /^Event Core runtime-role least-privilege acceptance \(PostgreSQL 16\)$/ },
+    { key: 'event-core-full-runtime-role-postgres16', pattern: /^Event Core full runtime-role PostgreSQL 16 acceptance$/ },
+    { key: 'session-resolver-spike', pattern: /^Opaque session resolver unit and PostgreSQL 16 tests(?: \(.+\))?$/ },
+    { key: 'argon2id-native-runtime', pattern: /^Native Argon2id runtime \(Ubuntu 22\.04 \/ Node .+\)$/ },
+    { key: 'failure-report-validation', pattern: /^Validate structured CI failure reports$/ }
+  ],
+  '.github/workflows/local-admin-auth-ui.yml': [{ key: 'local-admin-tests', pattern: /^Local Admin auth proxy and UI tests$/ }],
+  '.github/workflows/key-os-first-crm-cycle-integration.yml': [{ key: 'postgres16-integration-audit', pattern: /^Canonical Event Core plus contact and assignment proofs$/ }]
+};
+
+function observedCheckIdentity(workflowPath, jobName) {
+  const aliases = WORKFLOW_JOB_ALIASES[workflowPath] ?? [];
+  const match = aliases.find(alias => alias.pattern.test(jobName));
+  return match ? workflowPath + ':' + match.key : workflowPath + ':<unmapped>:' + jobName;
+}
+
 function median(values) {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
   if (!sorted.length) return null;
@@ -319,6 +342,38 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       precision: actual.size ? Number((matched.length / actual.size).toFixed(3)) : null,
       recall: recommended.size ? Number((matched.length / recommended.size).toFixed(3)) : null,
       status: missed.length === 0 ? 'all_recommended_workflows_observed' : 'recommended_workflow_not_observed'
+    };
+  }).sort((a, b) => a.headSha.localeCompare(b.headSha));
+
+  const impactJobComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+    const recommended = new Set(group.plan.recommendedChecks
+      .filter(item => item.automatic)
+      .map(item => item.workflow + ':' + item.job));
+    const actual = new Set();
+    const unmapped = [];
+    for (const workflow of workflows.filter(item => item.headSha === headSha)) {
+      for (const job of workflow.jobs ?? []) {
+        if (!job.startedAt || job.conclusion === 'skipped') continue;
+        const identity = observedCheckIdentity(workflow.workflowPath, job.name);
+        actual.add(identity);
+        if (identity.includes(':<unmapped>:')) unmapped.push(identity);
+      }
+    }
+    const matched = [...recommended].filter(item => actual.has(item));
+    const missed = [...recommended].filter(item => !actual.has(item)).sort();
+    const overcoverage = [...actual].filter(item => !recommended.has(item)).sort();
+    return {
+      headSha,
+      recommendedCheckCount: recommended.size,
+      actualStartedCheckCount: actual.size,
+      matchedCheckCount: matched.length,
+      missedRecommendedChecks: missed,
+      unpredictedStartedChecks: overcoverage,
+      unmappedActualChecks: [...new Set(unmapped)].sort(),
+      precision: actual.size ? Number((matched.length / actual.size).toFixed(3)) : null,
+      recall: recommended.size ? Number((matched.length / recommended.size).toFixed(3)) : null,
+      mappingComplete: unmapped.length === 0,
+      status: missed.length === 0 && unmapped.length === 0 ? 'all_recommended_checks_observed' : 'review_required'
     };
   }).sort((a, b) => a.headSha.localeCompare(b.headSha));
 
@@ -422,7 +477,11 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       sampleCount: impactComparisons.length,
       meanPrecision: median(impactComparisons.map(item => item.precision)),
       meanRecall: median(impactComparisons.map(item => item.recall)),
-      samples: impactComparisons
+      samples: impactComparisons,
+      jobLevelSampleCount: impactJobComparisons.length,
+      jobLevelMeanPrecision: median(impactJobComparisons.map(item => item.precision)),
+      jobLevelMeanRecall: median(impactJobComparisons.map(item => item.recall)),
+      jobLevelSamples: impactJobComparisons
     },
     mergedPullRequests: {
       sampleCount: mergedPullRequests.length,
