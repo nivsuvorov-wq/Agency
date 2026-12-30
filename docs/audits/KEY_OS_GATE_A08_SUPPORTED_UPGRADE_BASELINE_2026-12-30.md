@@ -1,6 +1,6 @@
 # Gate A-08 — supported pre-current Event Core schema baseline
 
-**Status: BASELINE IDENTIFIED / ACCEPTANCE PENDING.** This record defines one narrow, repository-supported upgrade boundary for Gate A-08. It does not claim that any shared, staging or production database has this schema, and it does not authorize applying migrations to such a database.
+**Status: PASS — exact-head and post-merge disposable PostgreSQL 16 acceptance completed.** This record defines one narrow, repository-supported upgrade boundary for Gate A-08. It does not claim that any shared, staging or production database has this schema, and it does not authorize applying migrations to such a database.
 
 ## 1. Exact pre-current baseline
 
@@ -30,8 +30,8 @@ The harness's pre-current state is reconstructed from the pinned prior manifest 
 
 ## 4. Acceptance boundary
 
-- **Pending:** exact-head and post-merge guarded PostgreSQL 16 workflow evidence for the updated harness.
-- A-08 must remain BLOCKED until both runs complete successfully and the structured reports confirm the intended stage.
-- A successful result accepts only the 001–032 → 001–033 upgrade path in a disposable PostgreSQL 16 environment.
+- Exact-head PR #471 workflow `52749784164`: job **Event Core runtime-role least-privilege acceptance (PostgreSQL 16)** completed successfully; its guarded `npm run test:migrations:postgres` step exited successfully with the new 32→33 reconstruction, preservation assertion, full ledger, ACL/least-privilege and idempotence checks.
+- Post-merge main workflow `52750501010` on merge commit `e62e5cb5fcd30f3b5f02cafed02c22ebe35e539e`: the same migration/runtime-role acceptance job and step completed successfully. The script emits its success JSON (including `upgradeBaseline`, `upgradeApplied`, and `upgradeDataPreserved: true`) to the job output; its separate report artifact is failure-only.
+- Both exact-head and post-merge acceptance runs passed; therefore **A-08: PASS**, limited to the 001–032 → 001–033 manifest upgrade in disposable PostgreSQL 16. No broader database adoption claim is made.
 - No shared/live/staging database is inspected or changed. No target migration ledger is inferred from source files. No provider, deployment, paid infrastructure or external side effect is authorized.
 - Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
