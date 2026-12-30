@@ -34,7 +34,7 @@ export function classifyChangedPaths(paths) {
       tiers = ['L0', 'L1', 'L2', 'L3'];
       reason = 'database_schema_or_migration';
     } else if (/(?:^|\/)(?:auth|authz|session|identity|contact-identity)(?:[./_-]|$)/i.test(file) ||
-               /(?:authz|authorization|permission|privacy|redact|audit|retention|object-field-metadata|field-visibility|role-projection)/i.test(file)) {
+               /(?:authz|authorization|permission|privacy|redact|audit|retention|object-field-metadata|field-visibility|role-projection|runtime-safety|auth-proxy|trusted-proxy|network-boundary|ingress)/i.test(file)) {
       tiers = ['L0', 'L1', 'L2', 'L3'];
       reason = 'security_privacy_or_audit_boundary';
     } else if (/postgres|acceptance|concurrency|transaction|replay|idempotency/i.test(file)) {
