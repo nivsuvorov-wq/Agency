@@ -2736,14 +2736,10 @@ async function assertInboundRoundRobinAssignment() {
       actor.role === 'manager' && ['lead.assign', 'lead.reassign'].includes(action),
     isEligibleTaskRecipient: async ({ recipient }) => recipient.active === true && recipient.role === 'agent'
   });
-  const managerPrincipal = {
-    userId: managerId, role: 'manager', active: true,
-    authMethod: 'server-session', sessionIdHash: 'c'.repeat(64)
-  };
   const cursorBeforeReassignment = await client.query(
     `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
   );
-  await managerRepository.assignLead(managerPrincipalForAssignment, {
+  await managerRepository.assignLead(managerPrincipal, {
     leadId: sequential[0],
     targetAgentId: agents[1],
     expectedCurrentAssigneeId: agents[0],
@@ -2775,6 +2771,11 @@ async function assertInboundRoundRobinAssignment() {
     `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
   );
   assert.equal(noAgentState.rows[0].responsible_user_id, null);
+  const noAgentManualState = await client.query(
+    'SELECT responsible_user_id FROM key_leads WHERE lead_id=$1', [noAgentManual.leadId]
+  );
+  assert.equal(noAgentManualState.rows[0].responsible_user_id, null,
+    'manual lead remains unassigned in manager queue when no active agent exists');
   assert.equal(cursorAfterNoAgent.rows[0].last_assignee_id,
     cursorBeforeReassignment.rows[0].last_assignee_id);
 
