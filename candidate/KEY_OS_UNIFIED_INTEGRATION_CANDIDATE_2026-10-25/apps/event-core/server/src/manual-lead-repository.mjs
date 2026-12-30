@@ -63,7 +63,14 @@ export function createManualLeadRepository(pool) {
           return { duplicate: true, leadId: prior.rows[0].lead_id, contactId: prior.rows[0].contact_id };
         }
         if (assignedAgentId) {
-          const recipient = await client.query(
+          const explicitQuery = async (stage, sql, values) => {
+            try { return await client.query(sql, values); }
+            catch (error) {
+              error.code = 'KEY_MANUAL_LEAD_EXPLICIT_' + stage;
+              throw error;
+            }
+          };
+          const recipient = await explicitQuery('RECIPIENT_READ_FAILED',
             "SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE",
             [assignedAgentId]
           );
@@ -86,7 +93,7 @@ export function createManualLeadRepository(pool) {
         const leadId = insertedLead.rows[0].lead_id;
 
         if (assignedAgentId) {
-          const assigned = await client.query(
+          const assigned = await explicitQuery('LEAD_UPDATE_FAILED',
             `UPDATE key_leads
              SET responsible_user_id=$2::uuid,
                  assignment_version=assignment_version+1,
@@ -97,13 +104,13 @@ export function createManualLeadRepository(pool) {
           );
           if (!assigned.rowCount) throw new Error('manual_initial_assignment_conflict');
           const assignmentRequestId = 'manual:' + createHash('sha256').update(requestId).digest('hex');
-          await client.query(
+          await explicitQuery('HISTORY_INSERT_FAILED',
             `INSERT INTO key_lead_assignments
                (lead_id, previous_assignee_id, new_assignee_id, actor_id, request_id, reason)
              VALUES ($1::uuid, NULL, $2::uuid, $3::uuid, $4, NULL)`,
             [leadId, assignedAgentId, actorId, assignmentRequestId]
           );
-          await client.query(
+          await explicitQuery('AUDIT_INSERT_FAILED',
             `INSERT INTO key_audit_events
                (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
              VALUES ($1::uuid, 'lead.assigned', 'lead', $2::uuid, '{}'::jsonb, $3::jsonb, $4, now())`,
