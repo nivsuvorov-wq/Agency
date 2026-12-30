@@ -148,12 +148,12 @@ try {
         to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NOT NULL AS prior_scoped_replay_routine_preserved,
         to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS prior_scoped_activity_routine_preserved,
         to_regprocedure('public.key_audit_append_security_event(text,text,text)') IS NULL AS security_audit_function_rolled_back,
-        to_regclass('public.key_buyer_command_idempotency') IS NULL AS buyer_command_table_rolled_back,
-        to_regprocedure('public.key_buyer_command_prune()') IS NULL AS buyer_command_prune_rolled_back,
-        to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NULL AS buyer_command_begin_rolled_back,
-        to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NULL AS buyer_command_complete_rolled_back
+        to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS prior_buyer_command_table_preserved,
+        to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS prior_buyer_command_prune_preserved,
+        to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS prior_buyer_command_begin_preserved,
+        to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS prior_buyer_command_complete_preserved
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].security_audit_function_rolled_back || !rollbackState.rows[0].buyer_command_table_rolled_back || !rollbackState.rows[0].buyer_command_prune_rolled_back || !rollbackState.rows[0].buyer_command_begin_rolled_back || !rollbackState.rows[0].buyer_command_complete_rolled_back) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].security_audit_function_rolled_back || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
