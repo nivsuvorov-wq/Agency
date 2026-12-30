@@ -96,7 +96,9 @@ test('unmerged PRs have no accepted lead-time or merge SHA', () => {
     closed_at: '2026-12-30T10:00:00Z', merged_at: null,
     commits: 2, changed_files: 3, additions: 10, deletions: 4
   }});
-  assert.equal(result.leadTimeMs, null);
+  assert.equal(result.selectedWorkLeadTimeMs, null);
+  assert.equal(result.prOpenToMergeMs, null);
+  assert.equal(result.workLeadTimeStatus, 'not_merged');
   assert.equal(result.mergeCommitSha, null);
 });
 
@@ -123,7 +125,10 @@ test('weekly aggregate compares recent and previous windows only with three samp
   assert.equal(group.changePercent.workflowDuration, -20);
   assert.equal(group.changePercent.wallClock, -22.2);
   assert.equal(result.mergedPullRequests.sampleCount, 1);
-  assert.equal(result.mergedPullRequests.medianLeadTimeMs, 86400000);
+  assert.equal(result.mergedPullRequests.selectedWorkLeadTimeSampleCount, 0);
+  assert.equal(result.mergedPullRequests.medianSelectedWorkLeadTimeMs, null);
+  assert.equal(result.mergedPullRequests.prOpenToMergeSampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianPrOpenToMergeMs, 86400000);
 });
 
 test('weekly aggregate with insufficient history refuses to claim a trend', () => {
