@@ -399,3 +399,54 @@ test('incomplete test report sets are excluded from suite performance and failur
   const result = aggregateEngineeringMetrics([incomplete]);
   assert.equal(result.testSuiteGroups.length, 0);
 });
+
+test('suite-level impact comparison measures exact runtime coverage and flags overcoverage', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-suite-impact-'));
+  try {
+    const plan = {
+      schemaVersion: 1,
+      mode: 'observation_only',
+      executionPolicy: 'no_checks_skipped',
+      baseSha: 'b'.repeat(40),
+      changedPaths: ['candidate/example/apps/local-admin/src/app.mjs'],
+      requiredRiskTiers: ['L0', 'L1'],
+      predictedAutomaticWorkflows: ['.github/workflows/engineering-contract-gate.yml', '.github/workflows/key-os-source-tree-ci.yml'],
+      recommendedChecks: [],
+      recommendedTestSuites: ['22.23.4', '24', '26'].map(runtimeLabel => ({
+        suite: 'local-admin-unit-contract', runtimeLabel, automatic: true
+      }))
+    };
+    fs.writeFileSync(path.join(root, 'test-impact-plan.json'), JSON.stringify(plan));
+    const impact = summarizeTestImpactPlan(root, { head_sha: sha });
+    const base = {
+      kind: 'workflow_run_metrics', runAttempt: 1, eventName: 'pull_request',
+      headSha: sha, createdAt: iso(baseTime), conclusion: 'success'
+    };
+    const sourceTree = {
+      ...base,
+      runId: 2,
+      workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+      testReportCoverage: { complete: true },
+      testSuites: ['local-admin-unit-contract', 'event-core-unit-contract'].flatMap(suite =>
+        ['22.23.4', '24', '26'].map(runtimeLabel => ({ suite, runtimeLabel }))
+      )
+    };
+    const result = aggregateEngineeringMetrics([
+      { ...base, runId: 1, workflowPath: '.github/workflows/engineering-contract-gate.yml', testImpactPlan: impact },
+      sourceTree
+    ]);
+    const comparison = result.testImpactPlanComparisons.samples[0].testSuiteComparison;
+    assert.equal(comparison.status, 'complete');
+    assert.equal(comparison.recommendedSuiteCount, 3);
+    assert.equal(comparison.actualSuiteCount, 6);
+    assert.equal(comparison.precision, 0.5);
+    assert.equal(comparison.recall, 1);
+    assert.deepEqual(comparison.unpredictedSuiteRuns, [
+      'event-core-unit-contract|22.23.4',
+      'event-core-unit-contract|24',
+      'event-core-unit-contract|26'
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
