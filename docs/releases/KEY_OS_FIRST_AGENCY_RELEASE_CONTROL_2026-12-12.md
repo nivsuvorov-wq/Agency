@@ -3992,3 +3992,30 @@ The owner approved recording security events in the immutable audit ledger using
 - Source-tree overall workflow conclusion remains failure because inherited broad-suite failures persist. This is not a full-suite green claim, not Gate A A-03/A-04 closure, and not production readiness.
 - Post-merge main source-tree run `52757360706` completed. Event Core PostgreSQL 16 and full runtime-role least-privilege acceptance passed; Local Admin PostgreSQL 16, opaque-session and native Argon2id jobs passed. Structured baseline comparison passed with zero new failure identities across six suite/runtime pairs: Event Core 71 persistent / 8 cleared vs baseline 79; Local Admin 46 persistent / 2 cleared vs baseline 48. Source-tree overall remains baseline-red because those inherited unit/contract failures persist.
 - No schema migration, package/dependency, DB privilege expansion, shared/live DB, real employee data, deployment, paid resource or provider probe. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+### PR #473 bounded L3 security/privacy review — PASS WITH EXPLICIT BOUNDARIES — 2026-12-30
+
+Reviewed current-main source composition end to end: `server.mjs` → `createEmployeeLoginRuntime` / `createFirstSliceActionAuthorizer` → `employee-directory-http.mjs` → `employee-directory-repository.mjs` → `http-server.mjs`; and Local Admin `src/server.mjs` → `event-core-auth-proxy.mjs` → browser UI.
+
+**Authorization and ingress — PASS**
+- Event Core resolves a server-side session and reloads the active principal from `key_users`; the immutable named action `auth.employee.directory.read` is granted to `admin` only. Auth adapter and repository both fail closed on invalid role/session/principal.
+- Local Admin BFF requires the session cookie, allows GET only for this read, rejects query strings and unknown paths, and forwards only the cookie plus configured Origin. It does not forward a CSRF token for GET; mutations remain CSRF-protected.
+- Local Admin server validates same-origin/trusted-proxy Origin and applies `Cache-Control: no-store` to API responses. Event Core independently accepts only GET, enforces a bodyless request and a 1 KiB request bound, and emits `no-store`, `nosniff` and `no-referrer`.
+- Handler rejects unknown/duplicate query keys and bounds `limit` to 1–100. The browser does not pass query parameters; BFF currently rejects all query strings on auth routes.
+
+**Projection and database least privilege — PASS**
+- Repository independently requires active admin, `server-session`, UUID principal ID and a valid session-hash shape before querying.
+- Parameterized SQL selects only agent rows and the five approved columns: user ID, username, display name, active status and activation timestamp. Response mapping repeats the allowlist; malformed repository output fails closed.
+- The runtime-role acceptance allowlist already contains the required `key_users` and `key_user_credentials` columns. PR #473 did not add a DB grant or privilege. The directory SQL does not select email, password hash, token, session, phone, IP, User-Agent, audit or free-text data.
+- The directory's inner join includes provisioned agent accounts with credential rows; no claim is made that it enumerates unrelated legacy user rows lacking credentials.
+
+**Browser and negative-path controls — PASS**
+- UI is admin-panel gated, renders server values through `textContent`, confirms deactivation, refreshes after success, and clears directory rows when returning to login. Deactivation reuses the established CSRF-protected transactional offboarding path.
+- Existing exact-head evidence covers action-role matrix, HTTP bodyless/method/size dispatch, repository projection and malformed principal denial, BFF missing-cookie/query rejection, UI field allowlist, and Chromium end-to-end directory/deactivation behavior. Exact-head and post-merge focused PostgreSQL/runtime-role checks passed; broad-suite comparison reported zero new failure identities.
+
+**Explicit boundaries / not implied by this PASS**
+- No audit event is added for directory reads. The owner-approved minimized audit policy explicitly leaves privileged-read auditing outside the current scope; changing that requires a separate owner decision.
+- No pagination beyond the bounded first 100, reactivation, role changes, admin/manager directory, account deletion, credential reveal, or delivery workflow is introduced.
+- This is a bounded source/security review, not a complete L3 release sign-off, production penetration test, external ingress review, recovery exercise or pilot. Overall MVP-06 and external operational gates remain open; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Disposition:** the PR #473 route-specific authorization, projection, BFF boundary, browser handling and existing DB privilege dependency pass this bounded review. No source change or additional DB permission is required from the evidence reviewed.
