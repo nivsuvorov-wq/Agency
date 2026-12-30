@@ -45,6 +45,18 @@ jobs:
           set -euo pipefail
           node scripts/ci/summarize-engineering-metrics.mjs aggregate "$RUNNER_TEMP/engineering-metrics" > "$RUNNER_TEMP/engineering-metrics-aggregate.json"
           cat "$RUNNER_TEMP/engineering-metrics-aggregate.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Generate shadow-only engineering optimization recommendations
+        run: |
+          set -euo pipefail
+          node scripts/ci/recommend-engineering-optimizations.mjs "$RUNNER_TEMP/engineering-metrics-aggregate.json" > "$RUNNER_TEMP/engineering-optimization-recommendations.json"
+          cat "$RUNNER_TEMP/engineering-optimization-recommendations.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload shadow-only optimization recommendations
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: engineering-optimization-recommendations-${{ github.run_id }}
+          path: ${{ runner.temp }}/engineering-optimization-recommendations.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Upload engineering metrics trend report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
