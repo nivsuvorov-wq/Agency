@@ -299,3 +299,15 @@ This addendum supersedes older capability wording above where it overstates the 
 The owner approved RPO ≤ 60 minutes and RTO ≤ 4 hours. RPO applies to PostgreSQL business state and audit state; the effective recovery point is the older of those required states. RTO starts at incident declaration and ends only after accepted login/session restoration, CRM read/write, access-control checks and audit-write verification pass. Files/object storage and deferred Finance, deal/contract, showing/feedback, calendar, documents and external integrations remain out of scope until separately implemented and accepted.
 
 This approval changes the objective status only. It does not authorize or establish a provider, independent backup account, WAL/PITR, retention, encryption/key custody, restore compute, failover topology, monitoring, on-call appointments, spending, deployment or live pilot. OPS-01 remains `$0`; OPS-03 remains unassigned; OPS-04 remains undesigned/unprovisioned; OPS-05 remains unconfigured. The runbook therefore remains non-executable and must not be used to perform failover or recovery operations. No actual RPO/RTO compliance claim is permitted until an approved design is provisioned and successfully exercised.
+
+
+## 10. OPS-03 — temporary single-owner accountability model (owner decision, 2026-12-30)
+
+The owner approved a temporary single-person model for the first-agency internal CRM. One person may cover incident command, infrastructure operations, application recovery verification and communications.
+
+- **Status:** `SINGLE_OWNER_MODEL_APPROVED / NAMED_OWNER_PENDING`. This is approval of the role model only; no individual has been named or appointed. Record the appointment and availability in a protected operational register, never in this public repository.
+- **Availability and authority:** no on-call coverage, break-glass authority, failover/failback authority or provider access is created by this decision. These remain subject to separate explicit controls and approvals.
+- **Verification limitation:** because the operator and application verifier are the same person, independent verification is absent. Preserve timestamped source/restore/smoke-test evidence and obtain separate owner acceptance of recovery evidence before any production/live-pilot authorization. This does not substitute for independent technical verification.
+- **Execution status:** this decision does not make the runbook executable or exercised. OPS-03 remains open until a named person and availability are recorded. OPS-01 remains `$0`; OPS-04 remains undesigned/unprovisioned; OPS-05 remains unconfigured; OPS-06 remains blocked. No infrastructure, deployment, paid resource or live-data activity is authorized.
+
+Earlier statements in this document that describe all operational roles as unassigned are historical snapshots; this section records the current owner-approved role model and its still-pending named appointment.
