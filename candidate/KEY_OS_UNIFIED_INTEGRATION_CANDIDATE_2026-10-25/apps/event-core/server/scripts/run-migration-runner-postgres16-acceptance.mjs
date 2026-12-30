@@ -174,6 +174,7 @@ try {
     "SELECT NOT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS view_select_revoked, " +
     "to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NOT NULL AS replay_function_created, " +
     "to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS activity_function_created, " +
+    "to_regprocedure('public.key_audit_append_security_event(text,text,text)') IS NOT NULL AS security_audit_function_created, " +
     "to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS buyer_command_table_created, " +
     "to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS buyer_command_prune_created, " +
     "to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS buyer_command_begin_created, " +
