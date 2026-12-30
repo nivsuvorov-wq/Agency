@@ -4370,3 +4370,11 @@ The candidate run's structured reports identify the following persistent failure
 - Exact PR #479 CI: focused Event Core/PostgreSQL 16/Local Admin acceptance PASS (`52781117417`); first CRM-cycle compatibility and migration upgrade/rollback audit PASS (`52781117436`); lead record workspace focused contracts PASS (`52781117328`); committed source tree workflow `52781117336` completed with broad suites baseline-red but structured report validation PASS.
 - Current pinned baseline `52527629421`: across all six suite/runtime comparisons, zero new failure identities. Event Core improved 79 → 71 persistent failures (8 cleared) on Node 22.23.4/24/26; Local Admin improved 48 → 46 persistent failures (2 cleared) on each runtime. Broad suites remain FAIL; no tests were skipped, deleted or weakened.
 - Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 remain FAIL; no staging, deployment, provider public ingress, real client data, paid infrastructure or live pilot was authorized. OPS-01 remains $0.
+
+
+### MVP-06 — active review pointer correction — PR #480 DRAFT / NO CODE MERGED — 2026-12-30
+
+- Active review PR is https://github.com/nivsuvorov-wq/Agency/pull/480 — `feat/inbound-lead-round-robin-review`, draft/open, head `7b2d7fe59df54b269c2ae3a65e06fe9900864e19`, base `main`.
+- PR #479 was closed during metadata maintenance and cannot be reopened under repository policy; it was not merged. PR #478 was also closed as superseded and was not merged.
+- PR #480 points to the exact same source commit already validated in PR #479; it contains the same 11 implementation files and has no code delta. Its PR-specific workflow runs are triggered by opening this replacement draft; prior head validation remains evidence but must not be presented as a fresh #480 run.
+- Do not merge while the broad source-tree unit/contract suites remain baseline-red. Product status, Gate A A-03/A-04 and OPS-01 ($0) are unchanged.
