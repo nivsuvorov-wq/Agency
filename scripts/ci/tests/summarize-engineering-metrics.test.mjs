@@ -197,3 +197,41 @@ test('metric artifact reader discovers JSON reports nested in downloaded artifac
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('aggregation deduplicates workflow reruns and repeated PR close events', () => {
+  const base = {
+    kind: 'workflow_run_metrics',
+    runId: 55,
+    runAttempt: 1,
+    workflowPath: '.github/workflows/key-os-ci-tools.yml',
+    workflowName: 'CI tooling',
+    eventName: 'push',
+    createdAt: iso(baseTime),
+    conclusion: 'failure',
+    workflowDurationMs: 120_000,
+    wallClockMs: 110_000,
+    totalJobRuntimeMs: 130_000,
+    workflowQueueWaitMs: 5_000
+  };
+  const retry = {
+    ...base,
+    runAttempt: 2,
+    conclusion: 'success',
+    workflowDurationMs: 90_000,
+    wallClockMs: 80_000,
+    totalJobRuntimeMs: 100_000
+  };
+  const oldClose = {
+    kind: 'pull_request_metrics', pullRequestNumber: 88, merged: false,
+    closedAt: iso(baseTime + 10_000), leadTimeMs: null, commitCount: 2, changedFileCount: 3
+  };
+  const mergedClose = {
+    ...oldClose, merged: true, closedAt: iso(baseTime + 20_000),
+    leadTimeMs: 80_000, commitCount: 3, changedFileCount: 4
+  };
+  const result = aggregateEngineeringMetrics([base, retry, oldClose, mergedClose], 3);
+  assert.equal(result.workflowGroups[0].sampleCount, 1);
+  assert.equal(result.workflowGroups[0].recent.failedRunCount, 0);
+  assert.equal(result.mergedPullRequests.sampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianLeadTimeMs, 80_000);
+});
