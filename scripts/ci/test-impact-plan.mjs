@@ -93,7 +93,9 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     isWithin(file, 'releases/internal') ||
     isWithin(file, 'spikes/postgres-session-resolver') ||
     SOURCE_TREE_EXTRA_PATHS.has(file) ||
-    file === WORKFLOWS.sourceTree
+    file === WORKFLOWS.sourceTree ||
+    file === WORKFLOWS.ciTools ||
+    file === WORKFLOWS.engineeringContract
   );
   const localAdminWorkflowTriggered = localAdminChanged || localAdminWorkflowChanged;
   const ciToolsWorkflowTriggered = ciToolingChanged || ciToolsWorkflowChanged || sourceTreeWorkflowChanged;
