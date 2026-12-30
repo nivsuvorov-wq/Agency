@@ -26,7 +26,7 @@ test('temporary password never creates a normal session and first-login challeng
 });
 
 test('administrator-only provisioning displays the temporary password once and supports explicit reissue', () => {
-  assert.match(authUi, /auth\$\('#employeeProvisionPanel'\)\.hidden = user\.role !== 'admin'/);
+  assert.ok(authUi.includes("auth$('#employeeProvisionPanel').hidden = !isAdmin"));
   assert.match(authUi, /\/api\/auth\/employees/);
   assert.match(authUi, /\/temporary-password/);
   assert.match(authUi, /temporaryPasswordValue/);
