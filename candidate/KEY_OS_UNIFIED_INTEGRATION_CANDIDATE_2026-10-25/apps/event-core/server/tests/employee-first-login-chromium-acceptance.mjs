@@ -1154,7 +1154,36 @@ async function assertBuyerMatchingBrowser(client, page, employeeId, { leadId, co
   assert.equal(persisted.rows[0].external_availability, 'available');
   assert.ok(persisted.rows[0].availability_checked_at);
   assert.equal(persisted.rows[0].source_label, sourceLabel);
-  console.log('PASS: Chromium agent buyer requirements → explainable external-availability suggestion → persisted shortlist');
+
+  const buyerMatchingUrl = '**/api/crm/leads/' + leadId + '/buyer-matching';
+  await page.route(buyerMatchingUrl, route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ requirement: savedRequirement.rows[0], shortlist: [], suggestions: [] })
+  }));
+  await page.locator('[data-bm-refresh]').click();
+  await page.getByText('Нет кандидатов. Заполните требования или проверьте каталог застройщика.', { exact: true })
+    .waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await page.locator('.crm-bm-suggestion').count(), 0,
+    'an empty matching response must render an explicit no-candidates state');
+  await page.unroute(buyerMatchingUrl);
+
+  await page.route(buyerMatchingUrl, route => route.fulfill({
+    status: 503,
+    contentType: 'application/json',
+    body: JSON.stringify({ error: 'synthetic_service_unavailable' })
+  }));
+  await page.locator('[data-bm-refresh]').click();
+  const matchingError = page.locator('.crm-buyer-matching .crm-error[role="alert"]');
+  await matchingError.waitFor({ state: 'visible', timeout: 20000 });
+  assert.ok((await matchingError.textContent())?.trim(), 'API failure must be visible to the user');
+  assert.equal(await page.locator('.crm-bm-suggestion').count(), 0,
+    'API failure must not retain or present stale matching suggestions as a successful result');
+  assert.equal(await page.locator('.crm-bm-item').count(), 0,
+    'API failure must not retain the prior shortlist as a successful current response');
+  await page.unroute(buyerMatchingUrl);
+
+  console.log('PASS: Chromium agent buyer requirements → explainable suggestion → shortlist; explicit no-match and API-error states without stale success');
 }
 
 export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, schemaName) {
