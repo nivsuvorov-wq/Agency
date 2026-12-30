@@ -175,7 +175,7 @@ export function createEventCoreAuthProxy({
     const isEmployeeDeactivation = EMPLOYEE_DEACTIVATION_ROUTE.test(target.pathname);
     const authMethods = AUTH_ROUTES.get(target.pathname) ||
       (isTemporaryPasswordReissue || isEmployeeDeactivation ? new Set(['POST']) : null);
-    const isAdminAuthMutation = target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation);
+    const isAdminAuthMutation = target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation;
     const crmMatch = resolveCrmRoute(target.pathname, method);
     if (authMethods && target.search) {
       return { status: 400, body: { error: 'invalid_query' }, headers: {} };
