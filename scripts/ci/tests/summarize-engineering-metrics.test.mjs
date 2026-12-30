@@ -259,8 +259,11 @@ test('workflow metrics ingest only structured test reports from the exact run an
       nodeVersion: 'v24.24.0',
       missing: []
     };
+    const identityHash = 'c'.repeat(64);
+    const identity = 'tests/example.test.mjs::0::' + identityHash;
     const report = [
       { kind: 'run', schemaVersion: 1, metadata },
+      { kind: 'failure', identity, identityMissing: false, file: 'tests/example.test.mjs', name: 'example failure', fullName: 'example failure', nesting: 0, fullNameHash: identityHash },
       { kind: 'summary', complete: true, success: false, counts: { tests: 3, failed: 1, passed: 2, cancelled: 0, skipped: 0, todo: 0 }, durationMs: 250, failureRecords: 1, eventIntegrityErrors: [], metadataMissing: [] }
     ].map(item => JSON.stringify(item)).join('\n') + '\n';
     fs.writeFileSync(path.join(root, 'suite.jsonl'), report);
@@ -268,7 +271,8 @@ test('workflow metrics ingest only structured test reports from the exact run an
     assert.equal(summaries.length, 1);
     assert.equal(summaries[0].durationMs, 250);
     assert.equal(summaries[0].failedCount, 1);
-    assert.deepEqual(summaries[0].failureIdentityDigests, []);
+    assert.equal(summaries[0].failureIdentityDigests.length, 1);
+    assert.match(summaries[0].failureIdentityDigests[0], /^[a-f0-9]{64}$/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
