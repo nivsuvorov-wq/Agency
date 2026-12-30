@@ -24,7 +24,7 @@ export function createManualLeadRepository(pool) {
       if (!principal || principal.active !== true || principal.role !== 'manager' || principal.authMethod !== 'server-session' ||
           !UUID.test(principal.userId || '') || !/^[a-f0-9]{64}$/.test(principal.sessionIdHash || '')) throw denied();
       const actorId = principal.userId;
-      const allowedCommandKeys = new Set(['principal','requestId','requestType','contact','source','channel','interest']);
+      const allowedCommandKeys = new Set(['principal','requestId','requestType','contact','source','channel','interest','assignedAgentId']);
       if (Object.keys(command || {}).some(key => !allowedCommandKeys.has(key))) throw badInput('unsupported_fields');
       const requestId = text(command?.requestId, 'request_id', 200, { required: true });
       const requestType = text(command?.requestType, 'request_type', 20, { required: true });
@@ -41,7 +41,12 @@ export function createManualLeadRepository(pool) {
       const source = text(command?.source, 'source', 80) || 'Manual';
       const channel = text(command?.channel, 'channel', 40);
       const interest = text(command?.interest, 'interest', 500);
-      const payloadHash = createHash('sha256').update(JSON.stringify({ requestType, contact, source, channel, interest })).digest('hex');
+      const assignedAgentId = command?.assignedAgentId == null || command.assignedAgentId === ''
+        ? null : text(command.assignedAgentId, 'assigned_agent_id', 36, { required: true });
+      if (assignedAgentId && !UUID.test(assignedAgentId)) throw badInput('assigned_agent_id');
+      const payload = { requestType, contact, source, channel, interest };
+      if (assignedAgentId) payload.assignedAgentId = assignedAgentId;
+      const payloadHash = createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 
       const client = await pool.connect();
       try {
@@ -49,8 +54,17 @@ export function createManualLeadRepository(pool) {
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['submission:manual:' + requestId]);
         const actor = await client.query('SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE', [actorId]);
         if (!actor.rowCount || actor.rows[0].role !== 'manager' || actor.rows[0].active !== true) throw denied();
+        if (assignedAgentId) {
+          const recipient = await client.query(
+            "SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE",
+            [assignedAgentId]
+          );
+          if (!recipient.rowCount || recipient.rows[0].role !== 'agent' || recipient.rows[0].active !== true) {
+            throw badInput('assigned_agent_id');
+          }
+        }
         const prior = await client.query(
-          "SELECT lead_id, contact_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider='manual' AND submission_id=$1",
+          "SELECT lead_id, contact_id, responsible_user_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider='manual' AND submission_id=$1",
           [requestId]
         );
         if (prior.rowCount) {
@@ -67,10 +81,39 @@ export function createManualLeadRepository(pool) {
           lastPaidTouch: {}
         });
         const insertedLead = await client.query(
-          "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, request_type, received_at, source, channel, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, $4, now(), $5, $6, $7, 'new', jsonb_build_object('requestHash', $8::text), now(), now()) RETURNING lead_id",
-          [identity.contactId, 'manual', requestId, requestType, source, channel, interest, payloadHash]
+          "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, request_type, received_at, source, channel, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, $4, now(), $5, $6, $7, 'new', jsonb_build_object('requestHash', $8::text, 'ingressKind', 'manual_manager_ui', 'initialAssigneeId', $9::text), now(), now()) RETURNING lead_id",
+          [identity.contactId, 'manual', requestId, requestType, source, channel, interest, payloadHash, assignedAgentId]
         );
         const leadId = insertedLead.rows[0].lead_id;
+
+        if (assignedAgentId) {
+          const assigned = await client.query(
+            `UPDATE key_leads
+             SET responsible_user_id=$2::uuid,
+                 assignment_version=assignment_version+1,
+                 updated_at=now()
+             WHERE lead_id=$1::uuid AND responsible_user_id IS NULL
+             RETURNING assignment_version`,
+            [leadId, assignedAgentId]
+          );
+          if (!assigned.rowCount) throw new Error('manual_initial_assignment_conflict');
+          const assignmentRequestId = 'manual:' + payloadHash;
+          await client.query(
+            `INSERT INTO key_lead_assignments
+               (lead_id, previous_assignee_id, new_assignee_id, actor_id, actor_type, request_id, reason)
+             VALUES ($1::uuid, NULL, $2::uuid, $3::uuid, 'employee', $4, NULL)`,
+            [leadId, assignedAgentId, actorId, assignmentRequestId]
+          );
+          await client.query(
+            `INSERT INTO key_audit_events
+               (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+             VALUES ($1::uuid, 'lead.assigned', 'lead', $2::uuid, '{}'::jsonb, $3::jsonb, $4, now())`,
+            [actorId, leadId, JSON.stringify({
+              responsibleUserId: assignedAgentId,
+              assignmentVersion: Number(assigned.rows[0].assignment_version)
+            }), assignmentRequestId]
+          );
+        }
 
         if (identity.matches.length) {
           await createContactIdentityReviewCase(client, {
