@@ -330,20 +330,25 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   const impactGroups = new Map();
   for (const workflow of workflows) {
     if (!workflow.headSha) continue;
-    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
+    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), actualTestSuiteInventories: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
     group.runCount += 1;
     if (workflow.workflowPath) group.actual.add(workflow.workflowPath);
-    if (workflow.testReportCoverage?.complete === false) group.incompleteTestReportRuns += 1;
+    if (workflow.testReportCoverage?.complete === false) {
+      group.incompleteTestReportRuns += 1;
+      group.incompleteFileInventories += 1;
+    }
     if (workflow.testReportCoverage?.complete !== false) {
       for (const suite of workflow.testSuites ?? []) {
-        group.actualTestSuites.add(suite.suite + '|' + suite.runtimeLabel);
+        const suiteRuntime = suite.suite + '|' + suite.runtimeLabel;
+        group.actualTestSuites.add(suiteRuntime);
         if (suite.fileInventoryComplete === true && Array.isArray(suite.testFiles)) {
-          for (const testFile of suite.testFiles) group.actualTestFiles.add(suite.suite + '|' + suite.runtimeLabel + '|' + testFile);
+          group.actualTestSuiteInventories.add(suiteRuntime);
+          for (const testFile of suite.testFiles) group.actualTestFiles.add(suiteRuntime + '|' + testFile);
         } else group.incompleteFileInventories += 1;
       }
     }
     if (workflow.testImpactPlan) {
-      if (group.plan && JSON.stringify(group.plan.recommendedAutomaticWorkflows) !== JSON.stringify(workflow.testImpactPlan.recommendedAutomaticWorkflows)) {
+      if (group.plan && (JSON.stringify(group.plan.recommendedAutomaticWorkflows) !== JSON.stringify(workflow.testImpactPlan.recommendedAutomaticWorkflows) || JSON.stringify(group.plan.recommendedTestTargets) !== JSON.stringify(workflow.testImpactPlan.recommendedTestTargets))) {
         fail('conflicting test-impact plans were recorded for the same source SHA');
       }
       group.plan = workflow.testImpactPlan;
@@ -410,15 +415,27 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     };
     const recommended = new Set(targets.filter(item => item.execution === 'report_only')
       .flatMap(item => (item.testFiles ?? []).map(file => item.suite + '|' + item.runtimeLabel + '|' + file)));
-    const actual = group.actualTestFiles;
+    const targetInventories = new Set(targets.filter(item => item.execution === 'report_only')
+      .map(item => item.suite + '|' + item.runtimeLabel));
+    if (recommended.size === 0) return {
+      headSha, status: 'no_targets', inventoryComplete: true,
+      recommendedTestFileCount: 0, observedFullSuiteTestFileCount: 0,
+      matchedTestFileCount: 0, missingRecommendedTestFiles: [], candidateSubsetRatio: null
+    };
+    const missingInventories = [...targetInventories].filter(item => !group.actualTestSuiteInventories.has(item)).sort();
+    const actual = new Set([...group.actualTestFiles].filter(item => {
+      const separator = item.indexOf('|', item.indexOf('|') + 1);
+      return separator > 0 && targetInventories.has(item.slice(0, separator));
+    }));
     const matched = [...recommended].filter(item => actual.has(item));
     const missing = [...recommended].filter(item => !actual.has(item)).sort();
-    const inventoryComplete = group.incompleteFileInventories === 0;
+    const inventoryComplete = group.incompleteFileInventories === 0 && missingInventories.length === 0;
     return {
       headSha,
       status: !inventoryComplete ? 'inventory_incomplete' : missing.length ? 'target_file_missing_from_suite' : 'all_recommended_test_files_present',
       inventoryComplete,
       incompleteFileInventories: group.incompleteFileInventories,
+      missingTargetSuiteInventories: missingInventories,
       recommendedTestFileCount: recommended.size,
       observedFullSuiteTestFileCount: actual.size,
       matchedTestFileCount: matched.length,
