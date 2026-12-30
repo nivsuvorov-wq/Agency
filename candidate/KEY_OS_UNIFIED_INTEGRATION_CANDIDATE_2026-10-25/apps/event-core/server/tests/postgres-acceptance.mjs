@@ -1691,6 +1691,10 @@ async function assertCrmInteractionReassignmentRace() {
   const oldOwner = actors.rows.find(row => row.email.includes('crm-race-owner-')).id;
   const newOwner = actors.rows.find(row => row.email.includes('crm-race-new-owner-')).id;
   const managerId = actors.rows.find(row => row.email.includes('crm-race-manager-')).id;
+  const managerPrincipal = {
+    userId: managerId, role: 'manager', active: true,
+    authMethod: 'server-session', sessionIdHash: 'c'.repeat(64)
+  };
   const assignmentPolicy = {
     authorize: async ({ actor, action }) =>
       actor.active === true && actor.role === 'manager' &&
