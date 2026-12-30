@@ -1,6 +1,7 @@
 import { createArgon2idAdapter } from './argon2id-adapter.mjs';
 import { createEmployeeLoginCredentialReader } from './employee-login-credential-reader.mjs';
 import { createEmployeeLoginService } from './employee-login-service.mjs';
+import { createPostgresSecurityAuditWriter } from './security-audit-writer.mjs';
 import { createEmployeeLoginHttpHandler } from './employee-login-http.mjs';
 import { createPostgresLoginRateLimiter } from './login-rate-limiter.mjs';
 import { createPostgresAuthSessionStore } from './auth-session-store.mjs';
@@ -70,6 +71,7 @@ export async function createEmployeeLoginRuntime({
   const credentialReader = createEmployeeLoginCredentialReader({ pool });
   const rateLimiter = createPostgresLoginRateLimiter({ ...rateLimitPolicy, pool });
   const sessionStore = createPostgresAuthSessionStore({ ...sessionPolicy, pool });
+  const securityAuditWriter = createPostgresSecurityAuditWriter({ pool });
   // MFA is explicitly deferred for every role in the first slice. Keep the
   // route seam mounted but return a non-enumerating disabled response; do not
   // initialize MFA keys, challenge storage or TOTP services as login prerequisites.
@@ -84,6 +86,7 @@ export async function createEmployeeLoginRuntime({
     dummyPasswordHash,
     rateLimiter,
     sessionStore,
+    securityAuditWriter,
     firstLoginChallengeIssuer: firstLoginRepository.issueChallenge
   });
   const handleFirstLoginPasswordChange = createEmployeeFirstLoginHttpHandler({
