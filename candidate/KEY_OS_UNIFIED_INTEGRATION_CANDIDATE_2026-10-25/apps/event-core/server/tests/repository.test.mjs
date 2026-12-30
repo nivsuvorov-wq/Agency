@@ -46,7 +46,15 @@ function providerPool({ matches = [], prior = null, insertConflict = false, race
         const existing = leadInsertAttempted ? racePrior : prior;
         return existing ? { rowCount: 1, rows: [existing] } : { rowCount: 0, rows: [] };
       }
-      if (text.includes('SELECT last_assignee_id')) return { rowCount: 1, rows: [{ last_assignee_id: lastAssigneeId }] };\n      if (text.includes('SELECT id') && text.includes('FROM key_users') && text.includes("role = 'agent'")) {\n        const eligible = agents.filter(agent => !values[0] || agent > values[0]).sort();\n        return eligible.length ? { rowCount: 1, rows: [{ id: eligible[0] }] } : { rowCount: 0, rows: [] };\n      }\n      if (text.includes('UPDATE key_leads') && text.includes('responsible_user_id')) return { rowCount: 1, rows: [{ assignment_version: 2 }] };\n      if (text.includes('UPDATE key_lead_assignment_rotation_state')) { lastAssigneeId = values[0]; return { rowCount: 1, rows: [] }; }\n      if (text.includes('INSERT INTO key_lead_assignments') || text.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };\n      if (text.includes('SELECT roots.root_id AS contact_id')) return { rowCount: matches.length, rows: matches };
+      if (text.includes('SELECT last_assignee_id')) return { rowCount: 1, rows: [{ last_assignee_id: lastAssigneeId }] };
+      if (text.includes('SELECT id') && text.includes('FROM key_users') && text.includes("role = 'agent'")) {
+        const eligible = agents.filter(agent => !values[0] || agent > values[0]).sort();
+        return eligible.length ? { rowCount: 1, rows: [{ id: eligible[0] }] } : { rowCount: 0, rows: [] };
+      }
+      if (text.includes('UPDATE key_leads') && text.includes('responsible_user_id')) return { rowCount: 1, rows: [{ assignment_version: 2 }] };
+      if (text.includes('UPDATE key_lead_assignment_rotation_state')) { lastAssigneeId = values[0]; return { rowCount: 1, rows: [] }; }
+      if (text.includes('INSERT INTO key_lead_assignments') || text.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
+      if (text.includes('SELECT roots.root_id AS contact_id')) return { rowCount: matches.length, rows: matches };
       if (text.includes('INSERT INTO key_contacts')) return { rowCount: 1, rows: [{ id: 'a8b0d1e2-1234-4234-9234-123456789abc' }] };
       if (text.includes('INSERT INTO key_contact_points')) return { rowCount: 1, rows: [] };
       if (text.includes('INSERT INTO key_leads')) {
