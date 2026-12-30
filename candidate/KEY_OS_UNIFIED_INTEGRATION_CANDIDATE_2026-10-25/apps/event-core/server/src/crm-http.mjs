@@ -3,6 +3,27 @@ import { createPrincipalResolver } from './authz.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const json = (status, body, headers = {}) => ({ status, body, headers: { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8', ...headers } });
 const fail = (status, error) => json(status, { error });
+function safeCrmLogToken(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? value : undefined;
+}
+
+function logUnexpectedCrmFailure(logger, request, error) {
+  const event = { event: 'crm_request_failed' };
+  const requestId = typeof request?.requestId === 'string' &&
+    /^[A-Za-z0-9-]{1,64}$/.test(request.requestId) ? request.requestId : undefined;
+  const method = typeof request?.method === 'string' ? request.method.toUpperCase() : undefined;
+  let path;
+  try { path = new URL(request?.url || '/', 'http://key-os.local').pathname; } catch { /* omit malformed path */ }
+  const errorName = safeCrmLogToken(error?.name);
+  const errorCode = safeCrmLogToken(error?.code);
+  if (requestId) event.requestId = requestId;
+  if (method && /^[A-Z]{1,10}$/.test(method)) event.method = method;
+  if (typeof path === 'string' && path.startsWith('/api/crm/')) event.path = path.slice(0, 256);
+  if (errorName) event.errorName = errorName;
+  if (errorCode) event.errorCode = errorCode;
+  try { logger(event); } catch { /* Diagnostics must not change request behavior. */ }
+}
+
 const validCommandRequestId = value => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 200 && !/[\u0000-\u001f\u007f]/.test(value);
 
 const BUYER_REQUIREMENT_RESPONSE_FIELDS = Object.freeze([
@@ -75,7 +96,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -95,6 +116,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     try { principal = await resolvePrincipal(request); }
     catch (error) {
       const status = [401, 403].includes(error?.status) ? error.status : 503;
+      if (status === 503) logUnexpectedCrmFailure(logger, request, error);
       const code = status === 403 ? 'forbidden' : status === 401 ? 'unauthorized' : 'crm_temporarily_unavailable';
       return fail(status, code);
     }
@@ -699,13 +721,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 409 || error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' ||
           error?.code?.startsWith?.('KEY_ASSIGNMENT_')) return fail(409, error.code || 'assignment_conflict');
       // Do not leak SQL messages, connection details, or resource existence on failures.
+      logUnexpectedCrmFailure(logger, request, error);
       return fail(503, 'crm_temporarily_unavailable');
     }
   };
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, authorizeAction, verifyMutationRequest, logger });
 }

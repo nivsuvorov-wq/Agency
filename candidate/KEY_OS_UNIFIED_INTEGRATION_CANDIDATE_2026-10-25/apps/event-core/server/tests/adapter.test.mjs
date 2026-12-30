@@ -52,6 +52,18 @@ test('ingress rejects bad signature and safely accepts duplicate delivery', asyn
 });
 
 
+test('provider submission payload conflicts are returned as non-retryable 409 responses', async () => {
+  const body = JSON.stringify(sample); const secret = 'test-secret';
+  const handler = createIngressHandler({
+    repository: { async acceptLead() { const error = new Error('provider_submission_idempotency_conflict'); error.code = 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT'; throw error; } },
+    providerSecrets: { 'form-test': secret }
+  });
+  const signature = createHmac('sha256', secret).update(body).digest('hex');
+  const response = await handler({ provider: 'form-test', rawBody: body, headers: { 'x-key-signature': signature } });
+  assert.equal(response.status, 409);
+  assert.deepEqual(response.body, { error: 'idempotency_conflict', retryable: false });
+});
+
 test('identity conflicts are returned as non-retryable 409 responses', async () => {
   const body = JSON.stringify(sample); const secret = 'test-secret';
   const handler = createIngressHandler({
