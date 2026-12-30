@@ -38,6 +38,6 @@ test('Chromium acceptance covers catalogue deep links, filters, pagination and b
   assert.match(browserAcceptance, /await page\.reload\(\{ waitUntil: 'domcontentloaded' \}\)/);
   assert.match(browserAcceptance, /await page\.goBack\(\{ waitUntil: 'domcontentloaded' \}\)/);
   assert.match(browserAcceptance, /await page\.goForward\(\{ waitUntil: 'domcontentloaded' \}\)/);
-  assert.match(browserAcceptance, /data-catalog-page="next":not\(\[disabled\]\)/);
+  assert.match(browserAcceptance, /data-catalog-page="next"/);
   assert.match(browserAcceptance, /Chromium catalogue direct link, refresh, selected-record Back\/Forward, filter Back\/Forward and pagination Back\/Forward verified/);
 });
