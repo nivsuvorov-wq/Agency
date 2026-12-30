@@ -227,6 +227,19 @@ function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
+export function readMetricReports(directory) {
+  const files = [];
+  function visit(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const fullPath = path.join(current, entry.name);
+      if (entry.isDirectory()) visit(fullPath);
+      else if (entry.isFile() && entry.name.endsWith('.json')) files.push(fullPath);
+    }
+  }
+  visit(directory);
+  return files.map(readJson);
+}
+
 function main() {
   const [, , mode, first, second] = process.argv;
   let result;
@@ -235,8 +248,7 @@ function main() {
   } else if (mode === 'pull-request' && first) {
     result = summarizePullRequest(readJson(first));
   } else if (mode === 'aggregate' && first) {
-    const files = fs.readdirSync(first).filter(name => name.endsWith('.json')).sort();
-    const records = files.map(name => readJson(path.join(first, name)));
+    const records = readMetricReports(first);
     result = aggregateEngineeringMetrics(records);
   } else {
     fail('usage: node summarize-engineering-metrics.mjs workflow-run <event.json> <jobs.json> | pull-request <event.json> | aggregate <metrics-directory>');
