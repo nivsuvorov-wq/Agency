@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   summarizeWorkflowRun,
   summarizePullRequest,
-  aggregateEngineeringMetrics
+  aggregateEngineeringMetrics,
+  readMetricReports
 } from '../summarize-engineering-metrics.mjs';
 
 const sha = 'a'.repeat(40);
@@ -177,4 +181,19 @@ test('aggregation emits an explicit insufficient-data report before the first sa
   assert.deepEqual(result.workflowGroups, []);
   assert.equal(result.mergedPullRequests.sampleCount, 0);
   assert.equal(result.mergedPullRequests.medianLeadTimeMs, null);
+});
+
+test('metric artifact reader discovers JSON reports nested in downloaded artifact directories', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-metrics-'));
+  try {
+    const nested = path.join(root, 'artifact-123');
+    fs.mkdirSync(nested);
+    fs.writeFileSync(path.join(nested, 'report.json'), JSON.stringify({ kind: 'pull_request_metrics', merged: false }));
+    fs.writeFileSync(path.join(root, 'ignore.txt'), 'not json');
+    const reports = readMetricReports(root);
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].kind, 'pull_request_metrics');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
