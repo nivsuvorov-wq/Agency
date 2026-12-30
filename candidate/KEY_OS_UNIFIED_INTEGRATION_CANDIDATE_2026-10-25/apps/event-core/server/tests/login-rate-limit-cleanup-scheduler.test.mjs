@@ -44,6 +44,24 @@ test('cleanup runs immediately and hourly, with an unreferenced timer cleared on
   assert.equal(await scheduler.run(), false);
 });
 
+test('stop before the queued initial cleanup prevents database work from starting', async () => {
+  const timers = fakeTimers();
+  let calls = 0;
+  const scheduler = createLoginRateLimitCleanupScheduler({
+    cleanup: async () => { calls += 1; },
+    setIntervalImpl: timers.setInterval,
+    clearIntervalImpl: timers.clearInterval
+  });
+
+  const stopped = scheduler.stop();
+  assert.equal(await scheduler.initialRun, false);
+  await stopped;
+  assert.equal(calls, 0);
+  assert.equal(timers.cleared, true);
+  assert.equal(await timers.callback(), false);
+  assert.equal(calls, 0);
+});
+
 test('cleanup runs never overlap when a previous bounded prune is still active', async () => {
   const timers = fakeTimers();
   let calls = 0;
@@ -64,7 +82,6 @@ test('cleanup runs never overlap when a previous bounded prune is still active',
   assert.equal(await first, true);
   scheduler.stop();
 });
-
 
 test('stop waits for an in-flight cleanup before allowing its pool owner to close', async () => {
   const timers = fakeTimers();
