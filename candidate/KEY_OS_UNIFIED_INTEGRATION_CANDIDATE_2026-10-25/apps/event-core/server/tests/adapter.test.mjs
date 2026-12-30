@@ -26,6 +26,8 @@ test('does not infer K15 when an external submission omits its property', () => 
   const { property, interest_object, ...withoutProperty } = sample;
   const lead = normalizeExternalLead(withoutProperty, 'form-test');
   assert.equal(lead.property, '');
+  const explicitInterestObject = normalizeExternalLead({ ...withoutProperty, interest_object: 'project-42' }, 'form-test');
+  assert.equal(explicitInterestObject.property, 'project-42');
 });
 
 test('rejects payload without stable submission ID and contact channel', () => {
