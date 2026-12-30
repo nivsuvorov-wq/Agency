@@ -245,11 +245,11 @@ test('catalogue developer audit snapshots contain only allowlisted workflow stat
     id: developerId, name: 'Developer', legal_name: 'Legal Name', website: 'https://before.example.test',
     phone: '+7 900 000-00-01', email: 'before@example.test', description: 'private old description',
     status: 'active', created_by: principal.userId, updated_by: principal.userId,
-    created_at: new Date('2026-01-01T00:00:00.000Z'), updated_at: new Date('2026-01-02T00:00:00.000Z'), version: 4
+    created_at: new Date('2026-01-01T00:00:00.000Z'), updated_at: new Date('2026-01-02T00:00:00.000Z'), version: '4'
   };
   const after = {
     ...before, phone: '+7 900 000-00-02', email: 'after@example.test',
-    description: 'private updated description', version: 5
+    description: 'private updated description', version: '5'
   };
   let auditValues;
   const calls = [];
@@ -284,7 +284,7 @@ test('catalogue developer audit snapshots contain only allowlisted workflow stat
     phone: after.phone, email: after.email, description: after.description
   });
 
-  assert.equal(updated.version, 5);
+  assert.equal(Number(updated.version), 5);
   assert.ok(auditValues, 'developer update must append its immutable audit event');
   assert.deepEqual(JSON.parse(auditValues[4]), { status: 'active', version: 4 });
   assert.deepEqual(JSON.parse(auditValues[5]), { status: 'active', version: 5 });
@@ -309,11 +309,11 @@ test('catalogue property history and audit snapshots retain only approved busine
     availability_checked_at: new Date('2026-01-01T00:00:00.000Z'),
     price_checked_at: new Date('2026-01-02T00:00:00.000Z'),
     created_by: principal.userId, updated_by: principal.userId,
-    created_at: new Date('2026-01-01T00:00:00.000Z'), updated_at: new Date('2026-01-02T00:00:00.000Z'), version: 1
+    created_at: new Date('2026-01-01T00:00:00.000Z'), updated_at: new Date('2026-01-02T00:00:00.000Z'), version: '1'
   };
   const after = {
     ...before, price: '2000000.00', price_checked_at: new Date('2026-02-02T00:00:00.000Z'),
-    source_note: 'new private source note', description: 'new private description', version: 2
+    source_note: 'new private source note', description: 'new private description', version: '2'
   };
   const historyValues = [];
   let auditValues;
@@ -350,7 +350,7 @@ test('catalogue property history and audit snapshots retain only approved busine
     sourceNote: 'new private source note', description: 'new private description'
   });
 
-  assert.equal(updated.version, 2);
+  assert.equal(Number(updated.version), 2);
   assert.deepEqual(historyValues.map(values => values[2]), ['price_changed', 'source_changed']);
   const allowed = ['price', 'currency', 'external_availability', 'source_kind', 'availability_checked_at', 'price_checked_at', 'version'].sort();
   const assertAllowlistedState = state => {
