@@ -165,7 +165,7 @@ function metricWindow(records) {
 }
 
 export function aggregateEngineeringMetrics(records, windowSize = 5) {
-  if (!Array.isArray(records) || records.length === 0) fail('metrics aggregation requires at least one report');
+  if (!Array.isArray(records)) fail('metrics aggregation requires an array of reports');
   if (!Number.isInteger(windowSize) || windowSize < 3) fail('comparison window must contain at least three samples');
   const workflows = records.filter(item => item?.kind === 'workflow_run_metrics');
   const pullRequests = records.filter(item => item?.kind === 'pull_request_metrics');
