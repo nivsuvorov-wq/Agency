@@ -107,3 +107,7 @@ No production migration, route, UI, identity provider, real client data or deplo
 ## Current-main precedence — 2026-12-24 (G161)
 
 The statement above that this spike has no protected HTTP route is scoped to this isolated package and its original review date. Current main separately mounts the manager assignment preview/command route backed by migration 017 and Local Admin BFF allowlisting. The isolated spike's callbacks and recipient eligibility policy are not thereby promoted to canonical authorization decisions; Issue #48 remains open and task-transition policy remains gated. The package remains KEEP / historical proof, not a runtime dependency or release acceptance.
+
+## Supersession note — inbound provider assignment — 2026-12-30
+
+This historical spike's statement that every new inbound lead is initially unassigned is superseded for signed provider-webhook intake by the owner-approved round-robin implementation merged in PR #479. Whether manager-created/manual intake is included remains OPEN pending explicit owner scope. This spike is not the release authority; see Release Control MVP-06.
