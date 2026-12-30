@@ -74,6 +74,16 @@ export function summarizeTestImpactPlan(directory, run) {
   if (files.length === 0) return null;
   if (files.length !== 1) fail('expected at most one test-impact plan artifact for a workflow run');
   const plan = readJson(files[0]);
+  if (plan.recommendedTestTargets !== undefined && (!Array.isArray(plan.recommendedTestTargets) ||
+      plan.recommendedTestTargets.some(item => !item || typeof item.id !== 'string' || !item.id ||
+        !['ci-tooling-contract','local-admin-unit-contract','event-core-unit-contract'].includes(item.suite) ||
+        typeof item.runtimeLabel !== 'string' || !Array.isArray(item.testFiles) || item.testFiles.length === 0 ||
+        item.testFiles.some(file => typeof file !== 'string' || !file.startsWith('tests/') && !file.startsWith('scripts/ci/tests/') ||
+          file.startsWith('/') || file.split('/').includes('..')) ||
+        !Array.isArray(item.sourcePaths) || item.sourcePaths.length === 0 ||
+        item.execution !== 'report_only' || item.automatic !== false))) {
+    fail('test-impact plan contains invalid report-only test targets');
+  }
   if (plan.schemaVersion !== 1 || plan.mode !== 'observation_only' || plan.executionPolicy !== 'no_checks_skipped' ||
       !Array.isArray(plan.predictedAutomaticWorkflows) || !Array.isArray(plan.recommendedChecks) ||
       !Array.isArray(plan.changedPaths) || plan.changedPaths.length === 0 ||
