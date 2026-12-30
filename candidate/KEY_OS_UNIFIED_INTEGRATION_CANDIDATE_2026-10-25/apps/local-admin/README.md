@@ -46,9 +46,9 @@ npm start
 
 Обе переменные обязательны вместе. Event Core URL ограничен loopback; upstream origin проверяется отдельно. В proxy mode demo API отключается. Использовать только локальную тестовую среду с synthetic data и тестовыми credentials.
 
-### Approved synthetic-staging ingress pattern — 2026-12-28
+### Historical synthetic-staging ingress design — NOT AUTHORIZED — 2026-12-30
 
-Owner-approved pattern for a future isolated Railway synthetic-data staging environment:
+Historical source design for a proposed synthetic-data staging environment. This design is **not authorized for use**: the owner later set spend authorization to `$0` and explicitly prohibited further Railway actions. Do not create, inspect, configure or deploy any provider resource.
 
 `Cloudflare Quick Tunnel (mandatory exact-email one-time PIN allowlist) → Caddy → Local Admin BFF → loopback Event Core`.
 
@@ -58,13 +58,13 @@ Owner-approved pattern for a future isolated Railway synthetic-data staging envi
 - Caddy must delete client-provided `X-Forwarded-For` and set one value from `CF-Connecting-IP`. Local Admin's existing immediate-peer CIDR check and raw-header/single-IP validation remain enabled; no code path may trust XFF without that loopback peer check.
 - The Quick Tunnel hostname changes on restart. The launcher must discover the HTTPS hostname before starting Local Admin/Event Core and set the exact same origin in Local Admin public-origin, Event Core origin and Event Core allowed-origin configuration. No wildcard Origin.
 - Quick Tunnel email PIN is an outer browser-access gate only; it does not replace KEY OS employee login/session/CSRF authorization.
-- This is an approved implementation pattern, not a deployment approval. Railway account tier, remaining credits, outbound TCP/UDP 7844, exact allowed email addresses, current runtime readiness and no-billable cost boundary must be verified first. No Railway resource or tunnel is currently created. Synthetic data only; no production or real client data.
+- This is a historical implementation pattern only, not an approved deployment or staging work order. The empty `KEY OS Staging` Railway project shell was created by mistake and must remain inert; it has no services, database, bucket, volume, variables or deployment. Do not inspect account tier/credits, test egress, create a tunnel or use any provider resource. The code and CI tests remain source-only evidence.
 
 Quick Tunnel email authentication requires `cloudflared` >= 2026.9.2 and interactive browser access; it has no uptime guarantee, supports at most 200 in-flight requests and does not support SSE. See the canonical Release Control for the operational gates and evidence.
 
-### Staging container preparation — code only, not deployment approval
+### Historical staging container source — code only, NOT AUTHORIZED FOR DEPLOYMENT
 
-A staging-only container definition and fail-closed launcher are provided in this candidate workspace:
+A historical staging-only container definition and fail-closed launcher remain in this candidate workspace for source review. They are not an approved deployment path; do not build/deploy them to a provider or supply runtime secrets.
 
 - Build context: this candidate directory.
 - Dockerfile: `Dockerfile.staging`.
@@ -75,7 +75,7 @@ A staging-only container definition and fail-closed launcher are provided in thi
 - Event Core and Local Admin share one container; Event Core remains at `127.0.0.1:8787`, Local Admin at `127.0.0.1:4173`, Caddy at `127.0.0.1:8080`. The image declares no exposed port and the launcher does not bind to Railway's public `PORT`. Do not create a Railway public domain.
 - The launcher does not run migrations, bootstrap employees, seed CRM data, or write production data. It only checks that Local Admin reports its Event Core auth proxy enabled before printing the temporary URL.
 
-Required runtime configuration (supply through the staging platform's secret/environment mechanism; never commit values):
+Historical runtime configuration schema (documentation only; do not supply values, create secrets or provision a staging platform):
 
 - `KEY_STAGING_DATA_CLASSIFICATION=synthetic`.
 - `KEY_STAGING_ALLOWED_EMAILS`: comma-separated exact email addresses; no wildcard/domain-wide entries.
@@ -85,7 +85,7 @@ Required runtime configuration (supply through the staging platform's secret/env
 - `KEY_OS_BFF_CLIENT_IDENTITY_SECRET` and `KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET`: same value, at least 32 bytes.
 - All mandatory Event Core first-slice policy values: `KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET`, `KEY_OS_ARGON2_MEMORY_COST_KIB`, `KEY_OS_ARGON2_TIME_COST`, `KEY_OS_ARGON2_PARALLELISM`, `KEY_OS_ARGON2_HASH_LENGTH`, `KEY_OS_ARGON2_SALT_LENGTH`, `KEY_OS_LOGIN_RATE_WINDOW_SECONDS`, `KEY_OS_LOGIN_RATE_MAX_ATTEMPTS`, `KEY_OS_LOGIN_RATE_BLOCK_SECONDS`, `KEY_OS_LOGIN_RATE_RETENTION_SECONDS`, `KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE`, `KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS`, `KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS`, and `KEY_OS_LOGIN_MAX_BODY_BYTES`.
 
-No security-sensitive defaults are supplied. In particular, the previously measured Argon2id parameters remain UNAPPROVED for deployment; provide only values explicitly approved for this isolated staging environment. The container build and unit tests do not authorize creating a Railway service, database, tunnel, volume, public domain, paid resource or deployment. Before deployment, verify the Railway workspace tier/credits and outbound port 7844, confirm the exact email allowlist and synthetic database, and enforce the no-billable cost boundary. Do not run migrations until a separate disposable-database migration acceptance has been authorized.
+No security-sensitive defaults are supplied. In particular, the previously measured Argon2id parameters remain UNAPPROVED for deployment; provide only values explicitly approved for this isolated staging environment. The container build and unit tests do not authorize creating a Railway service, database, tunnel, volume, public domain, paid resource or deployment. No deployment, Railway account inspection, egress probe, tunnel, service, database, volume, secret or migration is authorized. Do not use Railway. Existing disposable CI checks are the only approved execution of the staging source contract.
 
 ## Проверки и ограничения
 
