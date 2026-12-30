@@ -198,3 +198,16 @@ The owner decided that the one-time owner-operated local bootstrap creates the f
 - The deactivation repository currently permits an admin to target their own account and does not enforce a last-active-admin invariant. Deactivation revokes sessions and outstanding credentials/challenges. With one bootstrap-created admin and no additional-admin provisioning path, this creates a potential agency-wide administrative lockout.
 - The identity/session contract and Disaster Recovery Runbook leave account recovery and break-glass open; no supported owner recovery procedure exists. Do not bypass this with direct SQL, manager promotion or a second bootstrap run.
 - Self-deactivation/last-admin protection, minimum active-admin count and owner-operated break-glass recovery require an explicit owner policy decision before source changes. This static review did not run tests, Actions, migrations, database operations or credential flows.
+
+
+### Owner-approved security audit event minimization — APPROVED POLICY / IMPLEMENTATION COVERAGE TO VERIFY — 2026-12-30
+
+The owner approved an immutable, minimized audit-ledger record for security events, with operational logs retained separately for diagnostics. This policy applies to authentication failures and rate-limit/security outcomes as well as existing session lifecycle events; it does not authorize broad request logging or a new general-purpose audit reader.
+
+- **Permitted semantic fields:** event type; event timestamp; authenticated actor/principal ID when available; affected subject ID when applicable and already known from trusted context; bounded reason/result code; and an existing server-generated request ID when available.
+- **Unauthenticated events:** do not persist the attempted username, email, phone, password, token, or any other submitted identity/payload. Actor and subject IDs remain absent unless independently established by trusted server context. Event type, timestamp, reason code and bounded request ID are sufficient.
+- **Rate-limit events:** record only the bounded event/reason and trusted actor ID when authenticated; do not persist raw username, client address, IP, User-Agent, request body or limiter key.
+- **Prohibited audit payload:** phone, email, login/username, credentials, tokens, secrets, IP/User-Agent, descriptions, arbitrary/free text, request/response bodies, or other PII. No new fields may be added merely because they are technically available.
+- Audit rows remain append-only/immutable under the existing database boundary. Operational logs may carry separately redacted diagnostic detail under their own retention/access policy; they are not a substitute for the ledger.
+- This approval does **not** settle the separate policy for privileged reads, exports, bulk access or audit-ledger reads. Those remain governed by existing scope and require a distinct decision before expansion.
+- **Implementation status:** policy approved; do not claim complete runtime coverage yet. Next source-only action is to map existing emitted security events and identify missing failure/rate-limit ledger writes, then implement only the approved bounded event contract with negative privacy tests. No migration, live database, production credential, deployment, paid resource or provider probe is authorized by this decision.
