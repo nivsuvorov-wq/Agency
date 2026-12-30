@@ -36,6 +36,19 @@
         <p>Сессия Event Core активна. Демонстрационные данные не отображаются; рабочие CRM-разделы подключаются отдельным этапом.</p>
         <section id="employeeProvisionPanel" hidden>
           <div class="section-title-row"><div><h3>Создать учётную запись агента</h3><p>Временный пароль показывается только в этом ответе.</p></div></div>
+          <section class="employee-directory" aria-labelledby="employeeDirectoryHeading">
+            <div class="section-title-row">
+              <div><h3 id="employeeDirectoryHeading">Сотрудники</h3><p>Только агентские учётные записи. Доступно администраторам.</p></div>
+              <button class="outline-button" id="refreshEmployeeDirectory" type="button">Обновить список</button>
+            </div>
+            <p id="employeeDirectoryMessage" class="auth-description" role="status" aria-live="polite">Загружаем список сотрудников…</p>
+            <div class="employee-directory-table-wrap">
+              <table class="employee-directory-table">
+                <thead><tr><th>СОТРУДНИК</th><th>ЛОГИН</th><th>СТАТУС</th><th>АКТИВАЦИЯ</th><th>ДЕЙСТВИЕ</th></tr></thead>
+                <tbody id="employeeDirectoryRows"><tr><td colspan="5" class="empty-cell">Загружаем…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
           <form id="employeeProvisionForm" class="auth-form">
             <label for="newEmployeeUsername">Логин агента</label>
             <input id="newEmployeeUsername" name="username" autocomplete="off" required minlength="3" maxlength="64">
