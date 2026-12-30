@@ -19,6 +19,13 @@ test('normalizes canonical form payload and strips PII query params from landing
   assert.equal(lead.utm.campaign, 'k15_brand');
   assert.equal(lead.utm.landingPage, 'https://example.test/k15?utm_source=yandex');
   assert.equal(lead.hasPaidAttribution, true);
+  assert.equal(lead.property, 'K15');
+});
+
+test('does not infer K15 when an external submission omits its property', () => {
+  const { property, interest_object, ...withoutProperty } = sample;
+  const lead = normalizeExternalLead(withoutProperty, 'form-test');
+  assert.equal(lead.property, '');
 });
 
 test('rejects payload without stable submission ID and contact channel', () => {
