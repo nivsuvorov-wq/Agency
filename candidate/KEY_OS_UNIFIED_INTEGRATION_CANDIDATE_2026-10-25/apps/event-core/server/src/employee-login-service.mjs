@@ -28,6 +28,7 @@ export function createEmployeeLoginService({
   dummyPasswordHash,
   rateLimiter,
   sessionStore,
+  securityAuditWriter,
   firstLoginChallengeIssuer = null
 } = {}) {
   if (!credentialReader || typeof credentialReader.findByUsername !== 'function') {
@@ -42,6 +43,9 @@ export function createEmployeeLoginService({
   }
   if (!sessionStore || typeof sessionStore.issueSession !== 'function') {
     throw new TypeError('event_core_session_store_required');
+  }
+  if (!securityAuditWriter || typeof securityAuditWriter.append !== 'function') {
+    throw new TypeError('minimized_security_audit_writer_required');
   }
 
   return Object.freeze({
@@ -63,7 +67,18 @@ export function createEmployeeLoginService({
       } catch {
         return unavailable();
       }
-      if (permitted !== true) return response(429, { error: 'too_many_attempts' });
+      if (permitted !== true) {
+        try {
+          await securityAuditWriter.append({
+            eventType: 'auth.login.rate_limited',
+            reasonCode: 'rate_limit_exceeded',
+            requestId
+          });
+        } catch {
+          return unavailable();
+        }
+        return response(429, { error: 'too_many_attempts' });
+      }
 
       let credential;
       try {
@@ -95,7 +110,18 @@ export function createEmployeeLoginService({
       }
 
       if (malformedStoredHash) return unavailable();
-      if (!eligible || passwordMatches !== true) return unauthorized();
+      if (!eligible || passwordMatches !== true) {
+        try {
+          await securityAuditWriter.append({
+            eventType: 'auth.login.failed',
+            reasonCode: 'invalid_credentials',
+            requestId
+          });
+        } catch {
+          return unavailable();
+        }
+        return unauthorized();
+      }
 
       if (credential.mustChangePassword === true) {
         if (typeof firstLoginChallengeIssuer !== 'function') return unavailable();
@@ -107,7 +133,17 @@ export function createEmployeeLoginService({
             requestId
           }));
         } catch (error) {
-          return error?.status === 401 ? unauthorized() : unavailable();
+          if (error?.status !== 401) return unavailable();
+          try {
+            await securityAuditWriter.append({
+              eventType: 'auth.login.failed',
+              reasonCode: 'invalid_credentials',
+              requestId
+            });
+          } catch {
+            return unavailable();
+          }
+          return unauthorized();
         }
         if (!challenge || typeof challenge.token !== 'string' || !TOKEN.test(challenge.token) ||
             !(challenge.expiresAt instanceof Date || typeof challenge.expiresAt === 'string' || typeof challenge.expiresAt === 'number') ||
