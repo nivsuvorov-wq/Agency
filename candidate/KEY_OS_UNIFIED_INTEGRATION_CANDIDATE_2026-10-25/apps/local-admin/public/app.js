@@ -170,14 +170,18 @@ function readCrmCatalogUrlState() {
   if (!Object.hasOwn(CRM_CATALOG_LABELS, kind)) return null;
   const query = (params.get('crmCatalogQuery') || '').slice(0, 200);
   const catalogRecordId = params.get('crmCatalogRecord') || '';
+  const projectId = params.get('crmCatalogProject') || '';
   const rawOffset = Number(params.get('crmCatalogOffset') || 0);
+  const requestedStatus = params.get('crmCatalogStatus') || '';
+  const requestedAvailability = params.get('crmCatalogAvailability') || '';
+  const validStatuses = kind === 'developers' ? ['active','inactive'] : ['active','completed','paused','archived'];
   return {
     kind,
     query,
     offset: Number.isSafeInteger(rawOffset) && rawOffset >= 0 && rawOffset <= 100000 ? rawOffset : 0,
-    status: params.get('crmCatalogStatus') || '',
-    externalAvailability: params.get('crmCatalogAvailability') || '',
-    projectId: params.get('crmCatalogProject') || '',
+    status: kind !== 'properties' && validStatuses.includes(requestedStatus) ? requestedStatus : '',
+    externalAvailability: kind === 'properties' && ['unknown','available','unavailable'].includes(requestedAvailability) ? requestedAvailability : '',
+    projectId: kind === 'properties' && /^[0-9a-f-]{36}$/i.test(projectId) ? projectId : '',
     catalogRecordId:/^[0-9a-f-]{36}$/i.test(catalogRecordId) ? catalogRecordId : null
   };
 }
