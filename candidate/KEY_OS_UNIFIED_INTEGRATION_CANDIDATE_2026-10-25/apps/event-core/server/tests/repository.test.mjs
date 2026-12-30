@@ -178,3 +178,28 @@ test('provider identity locks are deterministic opaque hashes, not raw identifie
   assert.deepEqual(lockValues.slice(1), expected);
   assert.ok(lockValues.every(value => !value.includes('9001234567') && !value.includes('incoming@example.test')));
 });
+
+
+
+
+test('signed provider ingress marks the lead for database-owned round-robin assignment', async () => {
+  const { calls, pool } = providerPool();
+  await createLeadRepository(pool).acceptLead(lead());
+  const insert = calls.find(call => call.sql.includes('INSERT INTO key_leads'));
+  const metadata = JSON.parse(insert.values.at(-1));
+  assert.equal(metadata.ingressKind, 'signed_provider_webhook');
+  assert.match(metadata.requestHash, /^[a-f0-9]{64}$/);
+  assert.ok(!calls.some(call =>
+    /key_lead_assignment_rotation_state|INSERT INTO key_lead_assignments|INSERT INTO key_audit_events/.test(call.sql)
+  ), 'the application role must not write allocator state or forge system automation audit');
+});
+
+test('exact provider replay does not request another database-triggered assignment', async () => {
+  const original = lead();
+  const { calls, pool } = providerPool({
+    prior: { lead_id: original.leadId, request_hash: providerRequestHash(original) }
+  });
+  await createLeadRepository(pool).acceptLead(original);
+  assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_leads')), false);
+  assert.equal(calls.some(call => call.sql.includes('key_lead_assignment_rotation_state')), false);
+});
