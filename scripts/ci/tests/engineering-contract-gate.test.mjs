@@ -22,7 +22,7 @@ test('accepts a complete functional engineering contract against changed paths',
 });
 
 test('rejects missing task, impact, checks, baseline and reuse evidence', () => {
-  const result = validatePullRequest({ number: 1, body: '' }, ['docs/README.md']);
+  const result = validatePullRequest({ number: 1, body: '' });
   assert.equal(result.errors.length, 6);
 });
 
