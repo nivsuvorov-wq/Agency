@@ -28,4 +28,4 @@ jobs:
           GITHUB_EVENT_PATH: \${{ github.event_path }}
         run: node scripts/ci/engineering-contract-gate.mjs
       - name: Test engineering contract gate
-        run: node --test scripts/ci/tests/engineering-contract-gate.test.mjs
+        run: node --test scripts/ci/tests/*.test.mjs
