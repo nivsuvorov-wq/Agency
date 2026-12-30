@@ -1946,7 +1946,7 @@ async function assertManualLeadCreation() {
      FROM key_leads l JOIN key_lead_assignments a ON a.lead_id=l.lead_id
      WHERE l.lead_id=$1`, [created.leadId]
   );
-  assert.ok([agentId, secondAgentId].includes(createdAssignment.rows[0].responsible_user_id),
+  assert.ok(agents.some(agent => agent.id === createdAssignment.rows[0].responsible_user_id),
     'manual lead is assigned by the shared allocator to an active agent');
   assert.equal(Number(createdAssignment.rows[0].assignment_version), 2);
   assert.equal(createdAssignment.rows[0].actor_type, 'system.automation');
