@@ -180,6 +180,24 @@ test('explicit manager-selected agent is validated and assigned atomically witho
     'explicit manager choice must not advance or read the round-robin cursor');
 });
 
+test('explicit manager assignment replay is idempotent and binds the selected agent into the payload hash', async () => {
+  const explicitHash = createHash('sha256').update(JSON.stringify({
+    requestType: command.requestType, contact: command.contact, source: command.source,
+    channel: command.channel, interest: command.interest, assignedAgentId: agentId
+  })).digest('hex');
+  const pool = poolHarness({ duplicate: true, duplicateHash: explicitHash, agentActive: false });
+  const result = await createManualLeadRepository(pool).createLead({ ...command, assignedAgentId: agentId });
+  assert.deepEqual(result, { duplicate: true, leadId, contactId });
+  assert.equal(pool.calls.some(call => call.sql.includes('SELECT id, role, active FROM key_users') && call.values[0] === agentId), false,
+    'an exact retry returns the original assignment even if the agent later becomes inactive');
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_lead_assignments')), false);
+  const changedSelection = poolHarness({ duplicate: true, duplicateHash: explicitHash });
+  await assert.rejects(
+    createManualLeadRepository(changedSelection).createLead({ ...command, assignedAgentId: 'e8b0d1e2-1234-4234-9234-123456789abc' }),
+    error => error.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT'
+  );
+});
+
 test('explicit recipient must be an active agent', async () => {
   const pool = poolHarness({ agentActive: false });
   await assert.rejects(
