@@ -240,13 +240,13 @@ export function summarizePullRequest(event) {
   if (pr.merged && mergedAt === null) fail('merged pull request has no merged_at timestamp');
   if (!pr.merged && mergedAt !== null) fail('unmerged pull request unexpectedly has merged_at');
   const body = typeof pr.body === 'string' ? pr.body : '';
-  const workStartLines = body.split(/\\r?\\n/).filter(line => line.trimStart().startsWith('- Work start (UTC):'));
+  const workStartLines = body.split(/\r?\n/).filter(line => line.trimStart().startsWith('- Work start (UTC):'));
   if (workStartLines.length > 1) fail('pull request has multiple Work start (UTC) fields');
   let selectedAt = null;
   let selectedAtMs = null;
   if (workStartLines.length === 1) {
     selectedAt = workStartLines[0].trimStart().slice('- Work start (UTC):'.length).trim();
-    const utcPattern = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/;
+    const utcPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
     selectedAtMs = utcPattern.test(selectedAt) ? Date.parse(selectedAt) : NaN;
     const canonical = Number.isFinite(selectedAtMs) ? new Date(selectedAtMs).toISOString() : null;
     if (!Number.isFinite(selectedAtMs) || (selectedAt !== canonical && selectedAt !== canonical?.replace('.000Z', 'Z'))) {
