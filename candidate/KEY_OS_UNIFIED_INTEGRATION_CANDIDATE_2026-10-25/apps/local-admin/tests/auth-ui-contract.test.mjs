@@ -26,7 +26,7 @@ test('temporary password never creates a normal session and first-login challeng
 });
 
 test('administrator-only provisioning displays the temporary password once and supports explicit reissue', () => {
-  assert.match(authUi, /auth\$\('#employeeProvisionPanel'\)\.hidden = user\.role !== 'admin'/);
+  assert.ok(authUi.includes("auth$('#employeeProvisionPanel').hidden = !isAdmin"));
   assert.match(authUi, /\/api\/auth\/employees/);
   assert.match(authUi, /\/temporary-password/);
   assert.match(authUi, /temporaryPasswordValue/);
@@ -52,6 +52,15 @@ test('authenticated Event Core UI restores CSRF continuity but never reveals the
   assert.match(indexHtml, /data-auth-logout/);
   assert.match(authUi, /SameSite=Strict/);
   assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
+});
+
+
+test('agent and manager skip the full-screen authentication confirmation while administrator provisioning remains available', () => {
+  assert.ok(authUi.includes("const isAdmin = user.role === 'admin'"));
+  assert.ok(authUi.includes("auth$('#authScreen').hidden = !isAdmin"));
+  assert.ok(authUi.includes("auth$('#authenticatedPanel').hidden = !isAdmin"));
+  assert.ok(authUi.includes("auth$('#employeeProvisionPanel').hidden = !isAdmin"));
+  assert.ok(authUi.includes("if (isAdmin) void loadEmployeeDirectory();"));
 });
 
 test('temporary password display clears on expiry and when the browser tab is hidden', () => {
