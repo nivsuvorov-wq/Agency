@@ -58,6 +58,9 @@ test('custom field writes lock the assigned lead or manager record before commit
       connect: async () => ({
         query: async (sql, params) => {
           statements.push({ sql, params });
+          if (sql.includes('FROM key_field_metadata') && sql.includes('FOR SHARE')) {
+            return { rows: [{ id: 'field-1', field_key: 'notes', field_type: 'text', is_nullable: true, options: [] }] };
+          }
           return { rows: sql.includes('FOR SHARE') ? [{}] : [] };
         },
         release: error => { assert.equal(error, null); }
@@ -66,17 +69,22 @@ test('custom field writes lock the assigned lead or manager record before commit
     const repository = createObjectFieldMetadataRepository(pool);
     await repository.updateRecordValues({
       userId: item.userId, role: item.role, active: true
-    }, item.objectKey, recordId, {});
-    const lockIndex = statements.findIndex(statement => statement.sql.includes('FOR SHARE'));
+    }, item.objectKey, recordId, { notes: 'locked write' });
+    const lockIndexes = statements.map((statement,index) => statement.sql.includes('FOR SHARE') ? index : -1).filter(index => index >= 0);
+    const writeIndex = statements.findIndex(statement => statement.sql.includes('INSERT INTO key_custom_field_values'));
     const commitIndex = statements.findIndex(statement => statement.sql === 'COMMIT');
-    assert.ok(lockIndex > statements.findIndex(statement => statement.sql === 'BEGIN'));
-    assert.ok(commitIndex > lockIndex);
+    assert.equal(lockIndexes.length, 2);
+    assert.ok(lockIndexes[0] > statements.findIndex(statement => statement.sql === 'BEGIN'));
+    assert.ok(lockIndexes[1] > lockIndexes[0]);
+    assert.ok(writeIndex > lockIndexes[1]);
+    assert.ok(commitIndex > writeIndex);
+    assert.match(statements[lockIndexes[1]].sql, /FROM key_field_metadata[\\s\\S]*FOR SHARE/);
     if (item.role === 'agent') {
-      assert.match(statements[lockIndex].sql, /AND responsible_user_id=\\$2::uuid FOR SHARE/);
-      assert.deepEqual(statements[lockIndex].params, [recordId,item.userId]);
+      assert.match(statements[lockIndexes[0]].sql, /AND responsible_user_id=\\$2::uuid FOR SHARE/);
+      assert.deepEqual(statements[lockIndexes[0]].params, [recordId,item.userId]);
     } else {
-      assert.equal(statements[lockIndex].sql, 'SELECT 1 FROM "key_contacts" WHERE "id"=$1::uuid FOR SHARE');
-      assert.deepEqual(statements[lockIndex].params, [recordId]);
+      assert.equal(statements[lockIndexes[0]].sql, 'SELECT 1 FROM "key_contacts" WHERE "id"=$1::uuid FOR SHARE');
+      assert.deepEqual(statements[lockIndexes[0]].params, [recordId]);
     }
   }
 });
