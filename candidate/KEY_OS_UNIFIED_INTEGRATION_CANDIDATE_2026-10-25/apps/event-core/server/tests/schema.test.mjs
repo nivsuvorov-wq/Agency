@@ -173,7 +173,7 @@ test('security audit migration permits only minimized anonymous login failure an
   assert.match(migration, /actor_type = 'system\.security' AND actor_id IS NULL/i);
   assert.match(migration, /event_type IN \('auth\.login\.failed', 'auth\.login\.rate_limited'\)/i);
   assert.match(migration, /before_state = '\{\}'::jsonb/i);
-  assert.match(migration, /jsonb_object_length\(after_state\) = 1/i);
+  assert.match(migration, /after_state = pg_catalog\.jsonb_build_object\('reasonCode', after_state->>'reasonCode'\)/i);
   assert.match(migration, /reasonCode/);
   assert.match(migration, /gen_random_uuid\(\)/);
   assert.match(migration, /SECURITY DEFINER/);
