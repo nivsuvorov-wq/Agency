@@ -58,5 +58,5 @@ KEY OS фиксирует работу агентства и подтвержд�
 
 ## Engineering workflow
 
-The concise [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) is the operational standard for contract-first delivery, serial-first execution, risk-based testing and measurement. Detailed feedback-loop instructions, transformation plans, donor registers and skills governance are specialist references loaded only when relevant.
+The [Engineering Guide](docs/development/KEY_OS_ENGINEERING_GUIDE.md) is the operational standard for contract-first delivery, serial-first execution, risk-based verification and measurement. The Release Control contains the owner-approved Engineering Efficiency v2 policy. Historical plans and research are not active instructions.
 

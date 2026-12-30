@@ -48,7 +48,7 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 
 - No production/shared DB, production migration/deployment, real client data, paid resources, secret exposure, branch deletion or history rewriting without the exact authorization recorded in Release Control.
 - Fail closed on uncertain permissions, privacy or data integrity. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until release evidence says otherwise.
-- Preserve unique work before superseding PRs or files. Delete only with evidence of duplication, no references or explicit supersession.
+- Preserve unique work before superseding PRs or files. Delete pointer-only/superseded documents only after verifying their destination preserves all unique content and inbound references are reconciled. Treat branches outside main and relevant open PRs as provenance; never bulk-delete by prefix or age.
 - Update the existing Release Control after a meaningful decision, implementation or acceptance result. Report exact paths/SHAs, checks actually run, `NOT_RUN`/`AUTHORED_NOT_RUN` items, blockers and one next action. Preserve unique work before closing a superseded PR; record its disposition.
 
 - Engineering feedback loop: scripts/ci/summarize-engineering-metrics.mjs and the key-os-engineering-*metrics*.yml workflows collect privacy-minimized terminal workflow/job timings and PR merge lead-time reports as 90-day artifacts. Weekly aggregation compares like workflow/event groups only and requires at least three observations in both windows. Treat trends as insufficient until sample thresholds are met; do not claim speedup or infer rework from commit count.
