@@ -269,3 +269,26 @@ This addendum updates the future synthetic recovery smoke-test inventory only. I
 - Post-merge evidence: compatibility audit `52781586350` PASS; source-tree run `52781586324` passed Event Core runtime-role and PostgreSQL 16 acceptance on Node 22.23.4/24/26. Broad unit suites remain baseline-red; see Release Control for the exact pinned-baseline comparison.
 - The automatic assignment slice does not create first-contact tasks, notifications, SLAs/escalations, consent/purpose evidence or calendar events. Those remain unapproved and must not be added to a recovery checklist as current capabilities.
 - This is focused application evidence, not an independent backup/restore or failover exercise. The runbook remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`; independent/offsite backup, WAL/PITR, recovery compute/fencing, monitoring/alert delivery, named incident/on-call ownership, approved RPO/RTO and staging/live pilot remain unavailable. OPS-01 remains $0.
+
+
+## Current-main recovery smoke-test inventory after PR #481 — 2026-12-30
+
+This addendum supersedes older capability wording above where it overstates the mounted employee lifecycle or lists repository-only session primitives as accepted recovery flows. It updates the future synthetic smoke-test inventory only; the runbook remains non-executable and no recovery operation is authorized.
+
+### Current first-slice recovery smoke-test inventory
+
+- Authentication and session flows that are mounted: password login, server-side session issue/restore, first-login temporary-to-permanent password change, exact-Origin/session-bound CSRF mutation checks, current-session logout/revocation, admin agent provisioning and temporary-password reissue, admin-only agent directory read, and admin-only employee deactivation with stale-session denial.
+- Session rotation is a tested repository primitive only; no HTTP/BFF/UI renewal route invokes it. Administrator `revokeAllSessions` is policy-gated but not configured in the active runtime and has no mounted route. Do not list either as an accepted user-facing recovery smoke test.
+- Public activation-token delivery and password-reset delivery/routes remain unmounted. Repository-level token primitives do not make those workflows available. MFA remains deferred for every first-slice role.
+- The admin directory read is restricted to agent accounts and the five approved fields: `id`, `username`, `displayName`, `active`, `activatedAt`; inactive agents remain visible. No email, phone, credential, token, session or audit projection is part of the smoke test.
+- Lead intake now has one assignment model across signed-provider and manager-created manual leads (PR #481, merge `3b788c3ed077ad9c33ce78b226dee4c3da67751d`; migration 035). A future synthetic recovery exercise should verify the shared durable cursor, active-agent-only eligibility, equal-turn distribution across both intake paths, exact replay without cursor advancement, changed-payload/recipient conflict, no-agent unassigned fallback, explicit manager-selected initial assignee without cursor movement, and protected later manager reassignment without cursor movement.
+- Round-robin does not create tasks, notifications, SLAs/escalations, calendar events, consent/purpose evidence or inferred property/lead lifecycle state. These remain outside the recovery smoke-test surface unless separately approved and accepted.
+
+### Current evidence and non-evidence
+
+- PR #481 exact-head run `52791809444` passed Event Core and Local Admin PostgreSQL 16 acceptance on Node 22.23.4/24/26, full runtime-role HTTP acceptance, opaque-session and native Argon2id checks. Focused Chromium acceptance run `52791809284` passed.
+- Current-main post-merge run `52792450779` passed Event Core runtime-role least-privilege/full HTTP acceptance, Event Core and Local Admin PostgreSQL 16 matrices on Node 22.23.4/24/26, opaque-session and native Argon2id checks, and structured failure-report validation. Compatibility audit `52792450734` passed.
+- Broad source-tree suites remain baseline-red: Event Core 71 and Local Admin 46 persistent failures across Node 22/24/26. Structured comparison with pinned baseline `52527629421` found zero new failure identities in all six suite/runtime pairs. This is not a full-suite green result or disaster-recovery acceptance.
+- The only accepted backup/restore evidence remains PR #407's logical dump/restore within one disposable PostgreSQL 16 container. It does not prove independent/offsite backup, retention, encryption/key custody, WAL/PITR, provider recovery, fencing, failover, DNS cutover or measured RPO/RTO.
+
+**Operational disposition unchanged:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. OPS-01 remains $0; OPS-02 recovery objectives and OPS-03 operational appointments remain open; OPS-04 independent backup/recovery design and OPS-05 monitoring/alert delivery remain unselected/unconfigured; OPS-06 staging/live pilot remains blocked. No provider resource, backup, alert route, public ingress, restore/failover exercise, shared/live database, real user data or deployment is authorized by this addendum.
