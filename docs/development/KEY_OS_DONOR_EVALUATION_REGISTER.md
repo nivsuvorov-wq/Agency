@@ -210,3 +210,26 @@ Reviewed:
 - The `writing-migrations` skill is a Supabase-specific deploy-time session-branch workflow, not a general PostgreSQL migration method. Do not apply its worktree/migration-regeneration rules to KEY OS's migration runner.
 
 **Decision:** ADAPT only the server-side transaction boundary, explicit related-table inventory, field-level merge review and focused array-rewrite test idea. REJECT the implementation and its destructive semantics. No code, package, Supabase runtime, Edge Function, or external skill installed/copied. Contact merge remains out of Pilot 4D and blocked by Issue #33.
+
+
+
+## Operating integration — owner-approved reuse-first workflow (2026-12-30)
+
+This register is now used as a decision record for concrete implementation gaps, not as a catalogue that automatically authorizes dependencies or code imports. The matching procedure is .agents/skills/donor-reuse/SKILL.md. For each substantial vertical slice, record the gap, current KOS owner inspected, donor evidence, disposition and acceptance result. A justified NO_ADOPTION is a valid outcome; skipping the comparison without recording why is not.
+
+### Existing donor map and current boundaries
+
+| Capability / donor | Reusable value | Current disposition | Guardrail |
+|---|---|---|---|
+| Existing KOS modules and tests | Canonical auth, role scope, repository transactions, audit/idempotency, UI and acceptance patterns | REUSE_KOS — first choice | Preserve one KOS owner; inspect live main and mounted composition |
+| Twenty CRM | Record model, views, filters, relation and merge UX/architecture patterns | REFERENCE_ONLY unless a separately approved license review clears code use | Reviewed license metadata is NOASSERTION / compatibility not established; no code import or whole-app transplant |
+| NextCRM (MIT, pinned in third-pass research) | Resource-scoped authorization wrappers, explicit write boundaries, negative-path tests, record-linked activity/document patterns | ADAPT_PATTERN; bounded code port only after exact file/dependency review | Next.js/Prisma/Better Auth/Inngest stack is not a drop-in; reject generic status updates that bypass KOS transition policy |
+| Atomic CRM (MIT, pinned in third-pass research) | React interaction patterns, contact/task/deal views, activity UI and isolated components | ADAPT_PATTERN / candidate PORT_COMPONENT | Supabase/react-admin assumptions do not own KOS persistence/auth; review each component's dependency graph and preserve notices |
+| Topnlab / real-estate products | Agency workflow and domain-process reference | REFERENCE_ONLY | No proprietary source-code reuse; translate only owner-approved workflows into KOS contracts |
+| Superpowers / Trail of Bits / wshobson skills | Debugging, TDD, security review, migration and browser acceptance methods | ADAPT_METHOD | Repository-owned skills are independently authored; external text/code is not copied wholesale and cannot override KOS policy |
+
+### Adoption record template
+
+For each candidate used on a real gap, add a row or focused subsection with: KOS journey and current owner; upstream repository + exact commit; exact source/test paths; license and notice; dependencies/security/maintenance; compatibility and trust assumptions; smallest unit selected; canonical KOS destination; acceptance evidence; rollback/exit; estimated vs observed net time/rework. If no donor improves the outcome, record NO_ADOPTION with the reason and continue delivery.
+
+No new external runtime, framework, package, managed service or donor application is authorized by this process update. Existing $0 spend and no-live-deployment boundaries remain unchanged.
