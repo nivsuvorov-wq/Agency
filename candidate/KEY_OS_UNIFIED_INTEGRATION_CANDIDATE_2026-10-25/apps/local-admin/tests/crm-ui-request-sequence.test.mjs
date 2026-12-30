@@ -421,7 +421,7 @@ test('finance write lock preserves period and evidence-deal context during in-fl
 
 test('manager assignment uses role-scoped rendering and a versioned preview before mutation', () => {
   const rendererStart = appSource.indexOf('function renderCrmWorkspace()');
-  const rendererEnd = appSource.indexOf('\nasync function loadCrmLeads', rendererStart);
+  const rendererEnd = appSource.indexOf('\\nasync function loadCrmWorkspace', rendererStart);
   assert.ok(rendererStart >= 0 && rendererEnd > rendererStart);
   const renderer = appSource.slice(rendererStart, rendererEnd);
   assert.match(renderer, /const manager = crmState\.user\?\.role === 'manager';/);
