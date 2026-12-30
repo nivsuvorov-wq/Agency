@@ -16,7 +16,7 @@ test('catalog deep links serialize and restore a validated record and query stat
 
 test('catalog reload preserves a requested selection instead of replacing it with the first row', () => {
   assert.match(ui, /async function loadRealEstateCatalog\(kind=crmState\.catalog\.kind, \{selectedId=crmState\.catalog\.selectedId\}=\{\}\)/);
-  assert.match(ui, /state\[kind\]\.some\(item=>item\.id===selectedId\)\?selectedId:/);
+  assert.match(ui, /state\[request\.kind\]\.some\(item=>item\.id===selectedId\)\?selectedId:/);
   assert.match(ui, /if\(previousSelectedId!==state\.selectedId\)writeCrmCatalogUrlState\('replace'\)/);
 });
 
