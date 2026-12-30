@@ -48,7 +48,6 @@ const SELECT = {
   key_leads: ['lead_id','contact_id','provider','submission_id','raw_metadata','received_at','request_type','source','channel','property','interest_type','interest','status','lifecycle_version','qualification_status','disqualification_reason','responsible_user_id','next_action','next_action_at','assignment_version'],
   key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
-  key_lead_assignment_rotation_state: ['last_assignee_id','updated_at'],
   key_lead_assignment_rotation_state: ['singleton','last_assignee_id','updated_at'],
   key_tasks: ['id','contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority','status','assignment_version','created_at','updated_at'],
   key_interactions: ['id','contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
@@ -93,6 +92,7 @@ const INSERT = {
   key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by']
 };
 const UPDATE = {
+  key_lead_assignment_rotation_state: ['last_assignee_id','updated_at'],
   key_users: ['active','updated_at'],
   key_user_credentials: ['password_hash','activated_at','password_changed_at','must_change_password','temporary_password_expires_at','updated_by','version','last_request_id'],
   key_user_activation_tokens: ['consumed_at','consumed_by','revoked_at','revoked_by','last_request_id'],
