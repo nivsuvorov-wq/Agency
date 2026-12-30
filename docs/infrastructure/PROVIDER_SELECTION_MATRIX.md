@@ -1,17 +1,16 @@
 # KEY OS — Provider Selection Matrix
 
-**Status:** Railway is approved only for isolated synthetic-data staging. Production provider selection and technical, legal and commercial acceptance remain open.  
-**Status updated:** 2026-12-28. **Public provider documentation reviewed:** 2026-11-01.
+**Current status (2026-12-30):** Railway is **NOT AUTHORIZED** for staging or production use. The 2026-12-28 synthetic-staging approval was superseded by the owner's 2026-12-29 `$0` spend boundary and explicit no-Railway instruction. Do not create or modify any Railway project, service, database, bucket, volume, variable, deployment, subscription or billable probe. The empty `KEY OS Staging` project shell must remain inert and must not be deleted. This matrix is retained as historical due-diligence evidence only. Production provider selection remains open.
 
 ## 1. Selection rule
 
 Do not choose from headline price alone. The selected platform must support the actual Event Core runtime, secure identity/session boundaries, tested recovery, data export and legal requirements. A/B failure domains and C backup credentials must remain independent. A Railway region or Railway-managed HA cluster alone does not provide provider-level independence.
 
-## 2. Staging candidate: Railway (synthetic data only)
+## 2. Historical staging candidate: Railway — NOT AUTHORIZED
 
-**Owner approval — 2026-12-28:** Railway may be used for an isolated non-production staging proof of concept with synthetic data only. This is not a production-provider selection.
+**Historical owner approval — 2026-12-28 (SUPERSEDED):** Railway was conditionally considered for isolated synthetic staging. The owner later set spend authorization to `$0` and explicitly prohibited further Railway use. No staging use is currently authorized.
 
-**Cost boundary:** no paid plan, paid resource, subscription or billable usage is authorized. Stop before any charge and obtain separate explicit cost approval.
+**Current cost/resource boundary:** `$0`; no free or paid Railway resource, plan, subscription, card attachment, trial conversion, billable usage or provider action is authorized. Do not test account eligibility or create resources.
 
 **Data boundary:** do not place real client, employee, contact, lead, deal, financial, identity or other personal/confidential data in this staging environment. Use staging-only secrets and synthetic fixtures; never use production credentials or production databases.
 
@@ -44,7 +43,7 @@ Official public documentation reviewed 2026-11-01:
 - Region selection is documented as a Trial capability, not a Free-plan guarantee; do not assume Free staging can be placed in Amsterdam.
 - Account eligibility, actual plan state, resource limits and a hard cost stop must be verified before creating any resource. No plan upgrade, paid feature, paid resource or billable overage is approved.
 
-**Disposition:** Railway remains approved only as a synthetic-data staging candidate. Staging deployment is **BLOCKED** until a no-cost deployment path and a fail-closed ingress trust design compatible with the owner-approved topology are demonstrated. Do not add a Railway deploy manifest or relax the current trust checks merely to make the platform deployable.
+**Historical disposition — superseded:** Railway is not an approved staging candidate and must not be used. The ingress-trust findings remain valid historical due-diligence evidence, but no Railway deployment path is to be pursued. Do not add a Railway deploy manifest or relax current trust checks. The empty `KEY OS Staging` shell remains inert.
 
 Sources (reviewed 2026-12-28):
 - Public edge behavior: https://docs.railway.com/networking/edge-networking and https://docs.railway.com/networking/public-networking/specs-and-limits#technical-specifications
@@ -92,9 +91,9 @@ Sources (official Railway documentation):
 - Pricing: https://railway.com/pricing
 - Cost controls: https://docs.railway.com/pricing/cost-control
 
-### Railway-specific acceptance conditions
+### Historical Railway-specific due-diligence criteria — NOT AN EXECUTION PLAN
 
-1. Use Railway first for an isolated synthetic-data staging environment; do not upload real client, employee, deal, financial or identity data during the proof of concept.
+1. No Railway action is authorized. This list is retained only to preserve the historical questions that were considered; do not execute it.
 2. Confirm the exact project/service region, bucket region, database region, log content and support/data-processing flows.
 3. Confirm current DPA, subprocessors, contractual data residency, access locations and payment/account availability.
 4. Do not assume EU hosting means all processing stays in the EU. Railway documentation states that its own processing primarily occurs in the US; logs and internal platform copies need specific contractual clarification.
@@ -191,3 +190,10 @@ Unresolved legal blocker or no viable recovery access disqualifies a candidate r
 - Owner approval before production activation.
 
 No paid resources are activated as part of this evaluation.
+
+## 7. Current no-go boundary — 2026-12-30
+
+- The former conditional synthetic-staging approval is superseded by the explicit owner `$0` spend boundary and no-Railway instruction.
+- Do not use the empty `KEY OS Staging` Railway project, inspect or change its settings, create resources, attach a card, start a trial, configure variables, deploy or delete the shell.
+- No-cost source-only review and existing local/disposable CI tests remain allowed. Provider selection, staging, live pilot, backup target, monitoring and recovery infrastructure remain blocked.
+- Any future infrastructure change requires a new explicit owner decision that supersedes this no-go. Until then, this matrix is historical research, not a provider work order.
