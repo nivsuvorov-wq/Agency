@@ -272,7 +272,7 @@ function renderEmployeeDirectory(employees) {
         if (message) message.textContent = 'Выполняется деактивация…';
         try {
           const result = await authRequest('/api/auth/employees/' + encodeURIComponent(employee.id) + '/deactivate', {}, true);
-          if (result.status !== 200 || result.data?.ok !== true) throw new Error('employee_deactivation_unavailable');
+          if (result.status !== 200 || result.data?.deactivated !== true) throw new Error('employee_deactivation_unavailable');
           if (message) message.textContent = 'Сотрудник деактивирован. Сессии и незавершённые challenge отозваны.';
           await loadEmployeeDirectory();
         } catch (error) {
