@@ -406,3 +406,14 @@ This section supersedes the older §13 carry-forward statement that Buyer Matchi
 - **Acceptance status is unchanged:** Buyer Matching Gate A rows A-35–A-43, A-46 and A-48 remain NOT RUN unless an exact-SHA evidence entry elsewhere in the active Release Control states otherwise. The shortlist predecessor-state transition graph remains an owner-policy gap; do not infer transitions. Calendar/showing positive acceptance remains deferred.
 - This is a source/policy correction only. No test execution, Actions rerun, PostgreSQL operation, migration, browser test, deployment or product-scope change occurred.
 
+## 14. Owner-approved Gate A extension — catalogue navigation (2026-12-30)
+
+The owner approved bringing the demonstrated catalogue deep-link/history gap into the active Gate A first-slice journey. This extension covers only the mounted Local Admin catalogue; it does not activate or imply global search, additional backend routes, new catalogue permissions or deferred modules.
+
+| ID | Scenario | Expected result | Severity | Status |
+|---|---|---|---|---|
+| A-50 | Direct catalogue deep link and refresh | A valid URL restores catalogue kind, query, supported filters, page offset and selected record after authenticated workspace initialization. Invalid record IDs/filters fail closed to a safe list state. | P1 | IMPLEMENTED IN CANDIDATE / NOT RUN |
+| A-51 | Record selection and browser history | Manual record selection creates a URL/history entry; Back/Forward restores the prior selection and catalogue state without stale requests overwriting the current view. | P1 | IMPLEMENTED IN CANDIDATE / NOT RUN |
+| A-52 | Filter and pagination restoration | Search/status/availability/project filters and pagination are reflected in the URL and restored on refresh/history navigation; changing filters resets the page and selection. | P1 | IMPLEMENTED IN CANDIDATE / NOT RUN |
+
+Acceptance requires exact-head Local Admin and Event Core navigation contract tests, plus browser verification of direct URL, refresh, selection, filter, pagination and Back/Forward behavior with synthetic data. Existing A-01–A-49 statuses are unchanged. The legacy assertion that assumes global-search catalogue routing is outside this extension because global search is not mounted in the first-slice runtime; do not wire it as part of this work.
