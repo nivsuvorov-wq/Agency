@@ -38,7 +38,7 @@ jobs:
             rm "$archive"
           done < <(
             gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-              --jq '.artifacts[] | select(.expired == false and (.name | startswith("engineering-metrics-"))) | [.id, .name] | @tsv'
+              --jq '.artifacts[] | select(.expired == false and (.name | test("^engineering-metrics-(workflow|pr)-"))) | [.id, .name] | @tsv'
           )
       - name: Aggregate comparable workflow and PR samples
         run: |
