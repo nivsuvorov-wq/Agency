@@ -148,6 +148,30 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     }
   }
 
+  const automaticWorkflows = [
+    WORKFLOWS.engineeringContract,
+    ...(ciToolsWorkflowTriggered ? [WORKFLOWS.ciTools] : []),
+    ...(sourceTreeTriggered ? [WORKFLOWS.sourceTree] : []),
+    ...(localAdminWorkflowTriggered ? [WORKFLOWS.localAdmin] : []),
+    ...(firstCrmWorkflowTriggered ? [WORKFLOWS.firstCrm] : [])
+  ];
+  const actualJobsByWorkflow = automaticWorkflows.map(workflow => ({
+    workflow,
+    jobs: workflow === WORKFLOWS.engineeringContract ? ['engineering-contract'] :
+      workflow === WORKFLOWS.ciTools ? ['ci-tooling'] :
+      workflow === WORKFLOWS.sourceTree ? SOURCE_TREE_JOBS :
+      workflow === WORKFLOWS.localAdmin ? ['local-admin-tests'] :
+      workflow === WORKFLOWS.firstCrm ? ['postgres16-integration-audit'] : []
+  }));
+  const recommendedKeys = new Set(checks.map(item => item.key));
+  const automaticallyExecutedKeys = new Set(actualJobsByWorkflow.flatMap(item =>
+    item.jobs.map(job => item.workflow + ':' + job)
+  ));
+  const unavoidableOvercoverage = [...automaticallyExecutedKeys]
+    .filter(key => !recommendedKeys.has(key))
+    .sort();
+  const manualReviewRequired = checks.filter(item => !item.automatic).map(item => item.key);
+
   const limits = [];
   if (localAdminChanged || eventCoreChanged) {
     limits.push('The current source-tree baseline job bundles Local Admin and Event Core unit suites; the planner cannot select one suite independently.');
@@ -170,6 +194,10 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     pathClassificationFailClosed: impact.failClosed,
     documentationOnly: allDocs,
     recommendedChecks: checks,
+    predictedAutomaticWorkflows: automaticWorkflows,
+    predictedExecutedJobs: actualJobsByWorkflow,
+    predictedUnavoidableOvercoverage: unavoidableOvercoverage,
+    manualReviewRequired,
     currentGranularity: 'workflow-job',
     limitations: unique(limits),
     nextOptimizationCandidate: localAdminChanged && !eventCoreChanged
