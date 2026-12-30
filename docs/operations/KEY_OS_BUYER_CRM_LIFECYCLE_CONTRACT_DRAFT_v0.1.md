@@ -334,3 +334,7 @@ The following rules were explicitly approved by the owner and supersede any earl
 8. **Duplicate phone/email:** matching normalized phone or email produces a warning/review candidate, never an automatic merge or destructive deduplication. Merge is a separate explicit manual operation with audit and relationship checks.
 
 Implementation remains blocked by canonical backend/identity decisions and by the exact manager task permissions, task-recipient constraints, merge workflow and exchange-preview field policy. These decisions do not authorize runtime changes or production data operations.
+
+## Superseding inbound assignment scope note — 2026-12-30
+
+The manager-only manual initial assignment statement remains applicable as the existing manual assignment command and for leads that are legitimately unassigned. Signed provider-webhook leads are now assigned by deterministic round-robin among active agents, per owner approval and merged PR #479. Whether the same automatic assignment applies to manager-created/manual lead intake is OPEN; this draft must not imply either inclusion or exclusion until the owner settles the scope.
