@@ -32,7 +32,7 @@ ALTER TABLE key_audit_events
       )
     );
 
-CREATE OR REPLACE FUNCTION key_audit_append_security_event(
+CREATE OR REPLACE FUNCTION public.key_audit_append_security_event(
   p_event_type text,
   p_reason_code text,
   p_request_id text
@@ -40,7 +40,7 @@ CREATE OR REPLACE FUNCTION key_audit_append_security_event(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $security_audit$
 BEGIN
   IF p_event_type IS NULL OR p_reason_code IS NULL OR NOT (
@@ -64,27 +64,9 @@ BEGIN
 END;
 $security_audit$;
 
--- Pin the SECURITY DEFINER lookup path to the migration's actual schema.
-DO $security_audit_path$
-DECLARE schema_name text;
-BEGIN
-  SELECT n.nspname INTO schema_name
-  FROM pg_catalog.pg_proc p
-  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-  WHERE p.oid = 'key_audit_append_security_event(text,text,text)'::regprocedure;
-  IF schema_name IS NULL THEN
-    RAISE EXCEPTION 'security audit function schema could not be resolved';
-  END IF;
-  EXECUTE format(
-    'ALTER FUNCTION %I.key_audit_append_security_event(text,text,text) SET search_path=pg_catalog,%I,pg_temp',
-    schema_name, schema_name
-  );
-END;
-$security_audit_path$;
+REVOKE ALL ON FUNCTION public.key_audit_append_security_event(text,text,text) FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION key_audit_append_security_event(text,text,text) FROM PUBLIC;
-
-COMMENT ON FUNCTION key_audit_append_security_event(text,text,text) IS
+COMMENT ON FUNCTION public.key_audit_append_security_event(text,text,text) IS
   'Appends only generic unauthenticated login failure/rate-limit events. No identity, network metadata, credentials or submitted payload is accepted.';
 
 COMMIT;
