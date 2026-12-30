@@ -52,7 +52,7 @@ const SELECT = {
   key_interactions: ['id','contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
   key_audit_events: ['id','actor_id','actor_type','event_type','entity_type','entity_id','request_id','occurred_at'],
   key_contacts: ['id','name','merged_into_contact_id','active_merge_event_id'],
-  key_contact_points: ['id','contact_id','kind','display_value','normalized_value','is_primary','created_at'],
+  key_contact_points: ['id','contact_id','kind','display_value','normalized_value','normalization_version','is_primary','created_at'],
   key_contact_identity_review_cases: ['id','lead_id','provisional_contact_id','status','match_summary','created_at'],
   key_contact_identity_review_candidates: ['review_case_id','candidate_contact_id','matched_kinds'],
   key_contact_merge_events: ['id','review_case_id','source_contact_id','target_contact_id','actor_id','action','request_id','request_hash','reverses_event_id','created_at'],
