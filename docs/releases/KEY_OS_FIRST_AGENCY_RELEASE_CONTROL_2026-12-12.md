@@ -4181,3 +4181,89 @@ The repository's historical/standalone attachment projection may contain `review
 - No tests were removed/weakened; no public ingress, provider credentials, staging, deployment, live client data, schema change or paid resources were used.
 
 **Disposition:** the false K15 attribution is corrected and regression-covered. This does not resolve provider-specific signature/replay/rate-limit, consent/purpose/legal basis, retention/deletion, operational monitoring or staging acceptance. The inbound flow still requires owner decisions for automatic assignment, task/SLA policy and notification recipients/channels. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 and operational blockers remain unchanged.
+
+
+
+## MVP-06 — proposed inbound lead handling policy — OWNER REVIEW REQUIRED / NOT APPROVED — 2026-12-30
+
+**Purpose:** define a small, auditable handling contract for the 10-agent internal agency before implementing automatic handoff. This is a proposal only. No assignment, task, notification, SLA or consent behavior is authorized by this entry.
+
+### 1. Ingress and lead state
+
+1. Accept only the configured provider route after provider-specific authentication, replay protection, rate limiting and payload validation are independently verified.
+2. Persist one durable lead per provider submission identity. Repeated identical deliveries return the existing result; same identity with materially different payload returns a non-retryable conflict.
+3. New external leads start as `new` and unassigned until the assignment policy is approved and its transaction path is implemented.
+4. Never infer property, purchase intent, request type, consent, legal basis or urgency from UTM tags, a form title, free text or a missing field. Missing property remains unresolved.
+5. Keep the existing disabled `POST /internal/leads` route disabled; do not treat it as an alternative public ingress.
+
+### 2. Assignment — recommended option for owner decision
+
+**Option A (recommended for the 10-agent pilot): deterministic round-robin among active agents, with manager override.**
+- Only active agent accounts are eligible; admin/manager accounts are never recipients.
+- Assignment occurs once, under a transaction/lock, after durable lead creation. Replays must not rotate or reassign an already assigned lead.
+- The manager can reassign through the existing protected assignment command; each change preserves current version checks and minimized audit.
+- If there are no eligible active agents, leave the lead unassigned and surface it in the manager queue. Never silently discard it or assign it to an inactive account.
+- Do not use subjective lead value, property, source or personal data to weight distribution.
+- A fairness/availability policy beyond the `active` flag is not present. Round-robin therefore means equal turn-taking across active agents, not workload balancing.
+
+**Option B:** keep assignment manual by the manager; no automated round-robin. This avoids adding an assignment cursor/coordination mechanism but requires active manager queue monitoring.
+
+**Decision needed:** approve A or B. If A, approve whether manager reassignment should preserve the original round-robin cursor (recommended: yes).
+
+### 3. First follow-up task — recommended option
+
+On successful assignment, create exactly one system-generated first-contact task linked to the lead and assigned to the same agent, in the same transaction as assignment (or via a transactional outbox with idempotent consumer if the existing task model cannot participate in that transaction).
+
+- Proposed fixed title: `Связаться с новым клиентом`.
+- Use a fixed task type; do not copy the customer's submitted text into the title.
+- Prevent duplicate tasks on webhook replay, assignment retry or worker retry using a stable lead/event idempotency key.
+- Manager reassignment should move the open system-generated first-contact task to the new owner; do not create a second first-contact task.
+- Keep the task description free of duplicated contact data; agent opens the lead through authorized CRM access.
+- Do not invent a due date until an SLA and working calendar are approved.
+
+**Decision needed:** approve task-on-assignment, fixed title, reassignment behavior and due-time policy.
+
+### 4. Notification — recommended minimal first slice
+
+- Deliver an in-app notification to the assigned agent when the lead and first-contact task are committed.
+- Notify the manager only when the lead remains unassigned, assignment/task creation fails after bounded retry, or an approved SLA escalation fires.
+- No email, SMS, push, messaging app or third-party notification provider in this slice.
+- Notification delivery must be retryable and idempotent; use a transactional outbox so a committed lead/task cannot lose its notification event.
+- Notification payload contains only lead ID, event type and a short fixed label. No phone, email, submitted message, free text, token or full payload.
+- If the notification UI/delivery path is not available, retain the manager queue as the fallback; do not report delivery success.
+
+**Decision needed:** approve in-app-only notifications and the recipients above.
+
+### 5. Proposed SLA for initial internal pilot
+
+These values are proposals, not existing business commitments:
+- Agent first-contact task due: within **60 minutes elapsed** after assignment.
+- Manager escalation: if still unaccepted/uncompleted **30 minutes after assignment**.
+- Unassigned lead escalation: immediately visible in manager queue; if not assigned within **15 minutes elapsed**, raise a manager-visible overdue indicator.
+- No business-hours calendar is currently defined. Until one is approved, elapsed time includes nights/weekends; do not label this a business-hours SLA.
+- SLA timestamps and state transitions must be server-generated. Agents cannot reset the original received time by editing the lead.
+
+**Decision needed:** approve these provisional elapsed-time values, replace them, or defer SLA automation.
+
+### 6. Failure, audit and privacy contract
+
+- Lead persistence must not depend on notification delivery.
+- Assignment + first task must be atomic, or use an outbox with explicit pending/retry/dead-letter states and visible manager failure.
+- Webhook replay must never create a second lead, assignment, first task or notification.
+- Preserve the approved minimized immutable audit policy: event type, timestamp, trusted actor/subject IDs, bounded reason/result code and server-generated request ID only where available. No PII, contact details, IP/User-Agent, submitted content, request/response body, credentials or arbitrary text.
+- Keep diagnostics in the separate redacted operational log channel.
+- Do not infer consent. Store only consent/purpose evidence explicitly supplied through an approved, provider-verified field mapping and separately approved retention rules.
+
+### 7. Implementation boundary after approval
+
+Expected source work, subject to schema/architecture review:
+1. assignment strategy and concurrency-safe cursor if Option A;
+2. idempotent first-contact task creation and manager reassignment behavior;
+3. transactional outbox and minimal in-app notification inbox/delivery;
+4. manager queue with unassigned age, failed handoffs and SLA state;
+5. provider-specific signed timestamp/replay/rate-limit contract and synthetic end-to-end acceptance;
+6. update RC with tests and evidence.
+
+No provider connection, external ingress, real client data, employee invitation, staging resource, public deployment or paid infrastructure is authorized by this proposal. OPS-01 remains $0; all existing Gate A and production-readiness blockers remain unchanged.
+
+**Owner decision checklist:** assignment A/B; manager cursor behavior if A; task-on-assignment and reassignment; task due time; in-app notification scope; proposed 15/30/60-minute elapsed SLA; consent field mapping/retention. Until explicit approval, keep current manual assignment, current interaction-driven task creation, no notifications and count-only unassigned-lead visibility.
