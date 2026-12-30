@@ -130,7 +130,7 @@ function main() {
     headSha: pr.head?.sha ?? null,
     changedPaths,
     requiredTiers: impactResult.tiers,
-declaredTiers,
+    declaredTiers,
     contract: 'engineering-contract-v2',
     note: 'Changed-path risk tiers are enforced. The gate does not select tests or prove that declared checks passed; exact-head CI and Release Control merge criteria remain required.'
   }, null, 2) + '\n');
