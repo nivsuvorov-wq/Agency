@@ -19,8 +19,7 @@
 
 ## Архитектура и реализация
 
-- [Implementation Catalog](architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) — датированный source/path snapshot. Последняя указанная reconciliation SHA: `190c2a60f19d8cdcf3eb6e04f21aec2406270720`; current source/test baseline в Release Control новее. Capability status и counts в Catalog не считать текущими до обновления.
-- [Source Manifest](architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — датированный машинный snapshot; audited SHA `7b9fbbbf31a71d86e5ca27f51e419d341eac7c0c` также устарел. Не использовать counts/status как live.
+- Implementation Catalog и Source Manifest — датированные исторические снимки. Их path inventory и capability counts не являются текущей истиной; сверяй live source и exact-SHA evidence из Release Control. Не читать их при старте и не поддерживать параллельный статус-каталог.
 - [Single agency / single legal entity](architecture/KEY_OS_SINGLE_AGENCY_SINGLE_LEGAL_ENTITY_DECISION_2026-10-31.md) — организационная граница.
 - [CRM deal / transaction model](architecture/KEY_OS_CRM_DEAL_ENTITY_CONTRACT_DRAFT_2026-11-01.md) — доменная модель сделки; проверять owner-approved статус по реестру решений.
 - [Real-estate request and property domain](architecture/KEY_OS_REAL_ESTATE_REQUEST_AND_PROPERTY_DOMAIN_MATRIX_2026-12-13.md) — scope заявки и недвижимости.
@@ -39,7 +38,7 @@
 
 - [Developer Feedback Loop](development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md) — tooling reference only; Engineering Guide governs execution.
 - [Skills Governance](development/KEY_OS_SKILLS_GOVERNANCE.md) and [Donor Evaluation Register](development/KEY_OS_DONOR_EVALUATION_REGISTER.md) — consult only when an active task has a demonstrated external-method/tool gap. No skill is a required workflow stage.
-- Donor/skills execution plans, Twenty transfer roadmaps, recursive playbooks, dated audits, PR/branch inventories and research packs are historical/reference material. Do not load them at session start or treat them as current work instructions.
+- Donor/skills execution plans, Twenty transfer roadmaps, recursive playbooks, transformation plans, dated audits, PR/branch inventories and research packs are historical/reference material. Load only when a specific active task requires provenance; do not treat them as current work instructions. Redundant pointer stubs are removed; the original historical records remain under their archive directories.
 - [Archive README](../archive/README.md) — archive provenance and handling rules.
 
 **Conflict rule:** Release Control governs task order and release status. Owner-approved decisions govern business/privacy constraints. Live source and exact-SHA tests establish implementation evidence. A filename, old roadmap, catalog snapshot, PR description or green unrelated workflow cannot override these authorities.
