@@ -43,7 +43,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 AS $security_audit$
 BEGIN
-  IF NOT (
+  IF p_event_type IS NULL OR p_reason_code IS NULL OR NOT (
     (p_event_type = 'auth.login.failed' AND p_reason_code = 'invalid_credentials') OR
     (p_event_type = 'auth.login.rate_limited' AND p_reason_code = 'rate_limit_exceeded')
   ) OR
