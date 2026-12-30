@@ -47,7 +47,7 @@ const command = {
   contact: { name: 'Тестовый контакт', phone: '+7 (900) 111-22-33', email: 'demo@example.test' },
   source: 'Avito', channel: 'phone', interest: 'Двухкомнатная квартира'
 };
-const expectedHash = createHash('sha256').update(JSON.stringify({ requestType: command.requestType, contact: command.contact, source: command.source, channel: command.channel, interest: command.interest })).digest('hex');
+const expectedHash = createHash('sha256').update(JSON.stringify({ requestType: command.requestType, contact: command.contact, source: command.source, channel: command.channel, interest: command.interest, assignedAgentId: null })).digest('hex');
 
 test('creates provisional contact points, lead and audit atomically using trusted actor', async () => {
   const pool = poolHarness();
