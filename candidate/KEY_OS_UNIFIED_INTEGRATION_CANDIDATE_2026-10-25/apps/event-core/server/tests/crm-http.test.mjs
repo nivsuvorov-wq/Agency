@@ -841,6 +841,11 @@ test('buyer matching mutation routes reject malformed envelopes, unknown keys an
   assert.equal((await agent.handler({ method: 'PATCH', url: itemUrl + '?unexpected=1', body: { status: 'removed' } })).status, 400);
   assert.equal((await agent.handler({ method: 'POST', url: shortlistUrl, body: { propertyId: otherId, actorId: otherId } })).status, 400);
   assert.equal((await agent.handler({ method: 'PATCH', url: itemUrl, body: { status: 'removed', actorId: otherId } })).status, 400);
+  for (const [url, method, body] of [
+    [requirementUrl,'POST',{city:'Воронеж'}],
+    [shortlistUrl,'POST',{propertyId:otherId}],
+    [itemUrl,'PATCH',{status:'removed'}]
+  ]) assert.equal((await agent.handler({method,url,body})).status,400,'mutation request ID is mandatory');
   assert.equal(repositoryCalls, 0, 'malformed Buyer Matching requests must not reach repository methods');
 });
 
@@ -904,7 +909,7 @@ test('buyer matching writes require CSRF verification and named capabilities', a
   const add = await agent.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist', body: { propertyId: otherId, requestId: 'req-2' } });
   assert.equal(add.status, 201);
   assert.deepEqual(add.body, { duplicate: false, item: { id: 'item-1', status: 'proposed' } });
-  const update = await agent.handler({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist/' + taskId, body: { status: 'presented' } });
+  const update = await agent.handler({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist/' + taskId, body: { status: 'presented', requestId: 'req-3' } });
   assert.equal(update.status, 200);
   assert.deepEqual(update.body, { item: { id: taskId, status: 'presented' } });
   assert.deepEqual(calls, [['save', 'agent', leadId, 'req-1'], ['add', 'agent', leadId, otherId], ['update', 'agent', leadId, taskId, 'presented']]);
@@ -912,6 +917,20 @@ test('buyer matching writes require CSRF verification and named capabilities', a
   assert.equal((await noCsrf.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/buyer-requirement', body: { city: 'Воронеж' } })).status, 403);
   const denied = harness({ buyerMatchingRepository, authorizeAction: async () => false });
   assert.equal((await denied.handler({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist', body: { propertyId: otherId } })).status, 403);
+});
+
+test('buyer matching idempotency conflicts are returned as deterministic HTTP 409 responses', async () => {
+  const conflict=Object.assign(new Error('buyer_command_payload_conflict'),{status:409,code:'KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT'});
+  const agent=harness({
+    buyerMatchingRepository:{async save(){throw conflict;}},
+    authorizeAction:async (_principal,action)=>action==='buyer_requirement.update'
+  });
+  const response=await agent.handler({
+    method:'POST',url:'/api/crm/leads/'+leadId+'/buyer-requirement',
+    body:{city:'Воронеж',requestId:'same-command-key'}
+  });
+  assert.equal(response.status,409);
+  assert.deepEqual(response.body,{error:'buyer_command_payload_conflict'});
 });
 
 test('buyer matching rejects unsupported roles even when a repository is injected', async () => {

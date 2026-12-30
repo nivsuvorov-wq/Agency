@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { assertCanonicalDealEntity } from './deal-postgres-assertions.mjs';
 import { assertFinanceCore } from './finance-postgres-assertions.mjs';
 import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
@@ -16,6 +16,7 @@ import { assertFirstAdminBootstrap } from './first-admin-bootstrap-postgres-asse
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const bootstrapConnectionString = process.env.KEY_OS_BOOTSTRAP_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
+let acceptanceStage = 'startup';
 
 if (!connectionString || !bootstrapConnectionString || !explicitConsent) {
   console.error(
@@ -2586,6 +2587,7 @@ async function assertCrmHistoryIntegrityPreflightRollback() {
 
 
 try {
+  acceptanceStage = 'initial_schema_and_migration_setup';
   await client.connect();
   const liveTarget = await assertLivePostgresTestTarget(client, {
     connectionString,
@@ -2628,9 +2630,11 @@ try {
   await client.query(await sql('../sql/023_real_estate_catalog.sql'));
   await client.query(await sql('../sql/024_buyer_matching.sql'));
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
-  const buyerMatchingSchema = await assertBuyerMatchingSchema(client);
+  acceptanceStage = 'buyer_matching_schema_and_idempotency';
   const buyerMatching = await assertBuyerMatchingV2Migration(client);
+  const buyerMatchingSchema = await assertBuyerMatchingSchema(client);
   console.log('PASS: Buyer Matching schema and SQL/JS parity, source observations and shortlist availability guards', buyerMatchingSchema, buyerMatching);
+  acceptanceStage = 'post_buyer_matching_migrations_and_acceptance';
   await client.query(await sql('../sql/026_lead_lifecycle_version.sql'));
   await client.query(await sql('../sql/027_employee_temporary_password_first_login.sql'));
   const legacyIdentityFixture = await client.query(
@@ -2746,6 +2750,19 @@ try {
 } catch (error) {
   console.error('PostgreSQL acceptance: FAIL');
   console.error(error?.stack || error);
+  const reportPath=process.env.KEY_OS_ACCEPTANCE_REPORT_PATH;
+  if(reportPath){
+    try{
+      await writeFile(reportPath,JSON.stringify({
+        status:'failed',stage:acceptanceStage,
+        error:{
+          name:error?.name||'Error',code:error?.code||null,message:String(error?.message||error),
+          constraint:error?.constraint||null,detail:error?.detail||null,
+          schema:error?.schema||null,table:error?.table||null,routine:error?.routine||null
+        }
+      },null,2));
+    }catch(reportError){console.error('Could not write structured acceptance report:',reportError?.message||reportError);}
+  }
   process.exitCode = 1;
 } finally {
   try {

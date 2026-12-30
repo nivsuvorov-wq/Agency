@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { runMigrations } from '../src/migration-runner.mjs';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
@@ -18,6 +19,7 @@ import { createContactIdentityReviewRepository } from '../src/contact-identity-r
 const runtimeRole = 'keyos_runtime_acceptance';
 const migrationRole = 'keyos_migrator_acceptance';
 const bootstrapRole = 'keyos_bootstrap_owner';
+let acceptanceStage = 'startup';
 const databaseName = 'keyos_test';
 const testUrl = process.env.KEY_OS_TEST_DATABASE_URL;
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
@@ -134,6 +136,14 @@ async function grantRuntime(client) {
   await client.query('GRANT USAGE ON SEQUENCE public.key_audit_events_id_seq TO ' + ident(runtimeRole));
 }
 
+async function grantBuyerMatchingRuntime(client) {
+  // The migration connection owns migration 032's SECURITY DEFINER routines.
+  // Keep the existing guard-owned schema/table grants separate.
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_prune() TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_begin(uuid,uuid,text,text,text) TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb) TO ' + ident(runtimeRole));
+}
+
 async function assertAcl(client) {
   const identity = await client.query(
     'SELECT current_database() db,current_user role_name,r.rolsuper,r.rolcreatedb,r.rolcreaterole,r.rolinherit,r.rolbypassrls,r.rolreplication,r.rolcanlogin,' +
@@ -216,6 +226,13 @@ async function assertAcl(client) {
     'has_table_privilege(current_user,\'public.key_audit_event_runtime_projection\',\'SELECT\') audit_projection_select,' +
     'has_function_privilege(current_user,\'public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)\',\'EXECUTE\') audit_replay_function_execute,' +
     'has_function_privilege(current_user,\'public.key_crm_lead_activity_events(uuid,uuid,integer)\',\'EXECUTE\') audit_activity_function_execute,' +
+    'has_function_privilege(current_user,\'public.key_buyer_command_prune()\',\'EXECUTE\') buyer_command_prune_execute,' +
+    'has_function_privilege(current_user,\'public.key_buyer_command_begin(uuid,uuid,text,text,text)\',\'EXECUTE\') buyer_command_begin_execute,' +
+    'has_function_privilege(current_user,\'public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)\',\'EXECUTE\') buyer_command_complete_execute,' +
+    'EXISTS(SELECT 1 FROM information_schema.columns c WHERE c.table_schema=\'public\' AND c.table_name=\'key_buyer_command_idempotency\' AND ' +
+    '(has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'SELECT\') OR ' +
+    'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'INSERT\') OR ' +
+    'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'UPDATE\'))) buyer_command_direct_access,' +
     'EXISTS(SELECT 1 FROM information_schema.columns c WHERE c.table_schema=\'public\' AND c.table_name=\'key_catalog_commands\' AND ' +
     '(has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'SELECT\') OR ' +
     'has_column_privilege(current_user,format(\'%I.%I\',c.table_schema,c.table_name),c.column_name,\'INSERT\') OR ' +
@@ -223,7 +240,9 @@ async function assertAcl(client) {
   );
   const sensitive = sensitiveAcl.rows[0];
   if (sensitive.audit_before || sensitive.audit_after || sensitive.history_table_select || sensitive.audit_projection_select ||
-      !sensitive.audit_replay_function_execute || !sensitive.audit_activity_function_execute || sensitive.command_direct_access) {
+      !sensitive.audit_replay_function_execute || !sensitive.audit_activity_function_execute ||
+      !sensitive.buyer_command_prune_execute || !sensitive.buyer_command_begin_execute || !sensitive.buyer_command_complete_execute ||
+      sensitive.command_direct_access || sensitive.buyer_command_direct_access) {
     throw new Error('Sensitive payload/direct command ACL must remain unavailable: ' + JSON.stringify(sensitive));
   }
 
@@ -237,6 +256,9 @@ async function assertAcl(client) {
     'key_catalog_command_prune()',
     'key_catalog_command_begin(uuid,text,text,text)',
     'key_catalog_command_complete(uuid,text,uuid,jsonb)',
+    'key_buyer_command_prune()',
+    'key_buyer_command_begin(uuid,uuid,text,text,text)',
+    'key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)',
     'key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)',
     'key_crm_lead_activity_events(uuid,uuid,integer)'
   ]);
@@ -249,7 +271,7 @@ async function assertAcl(client) {
     'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
     'WHERE n.nspname=\'public\' AND p.prosecdef=true ORDER BY p.proname'
   );
-  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events']);
+  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_buyer_command_prune','key_buyer_command_begin','key_buyer_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events']);
   if (definer.rowCount !== expectedDefiners.size ||
       definer.rows.some(row => !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
         !(row.proconfig || []).includes(row.proname === 'key_user_credentials_audit' ? 'search_path=pg_catalog, pg_temp' : 'search_path=pg_catalog, public, pg_temp'))) {
@@ -265,6 +287,8 @@ async function assertAcl(client) {
     throw new Error('SECURITY DEFINER audit function must be attached only to credential lifecycle trigger: ' + JSON.stringify(definerTrigger.rows));
   }
 
+  await expectDenied(client,'runtime cannot read Buyer Matching command ledger','SELECT actor_id FROM public.key_buyer_command_idempotency LIMIT 1');
+  await expectDenied(client,'runtime cannot mutate Buyer Matching command ledger',"UPDATE public.key_buyer_command_idempotency SET response_snapshot=NULL");
   return { identity: row, views: views.rows, sequences: s, baseTablesChecked: tables.rowCount };
 }
 
@@ -298,18 +322,34 @@ async function buyerMatchingRuntime(owner, pool) {
     throw error;
   }
   const repo=createBuyerMatchingRepository(pool), principal={userId:actor,role:'manager',active:true};
-  const saved=await repo.save(principal,lead,{city:'Воронеж',budgetMin:5000000,budgetMax:9000000,roomsMin:2,propertyTypeExplicit:true,criterionImportance:{city:'required',budget:'preferred'},requestId:randomUUID()});
+  async function expectIdempotencyConflict(action,label){
+    try{await action();}catch(error){if(error?.status===409&&error?.code==='KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT')return;throw new Error(label+': unexpected error '+(error?.code||error?.message));}
+    throw new Error(label+': expected 409 conflict');
+  }
+  const savePayload={city:'Воронеж',budgetMin:5000000,budgetMax:9000000,roomsMin:2,propertyTypeExplicit:true,criterionImportance:{city:'required',budget:'preferred'},requestId:randomUUID()};
+  const saved=await repo.save(principal,lead,savePayload);
+  const saveReplay=await repo.save(principal,lead,savePayload);
+  if(!isDeepStrictEqual(JSON.parse(JSON.stringify(saveReplay)),JSON.parse(JSON.stringify(saved)))) throw new Error('Buyer Matching save replay did not return the original response');
+  await expectIdempotencyConflict(()=>repo.save(principal,lead,{...savePayload,city:'Липецк'}),'Buyer Matching save payload conflict');
   if(saved?.requirement?.city!=='Воронеж') throw new Error('Buyer Matching requirement save failed');
   const suggestions=await repo.suggest(principal,lead,{limit:10});
   if(!suggestions.items.some(item=>item.id===property)) throw new Error('Buyer Matching suggestion failed');
-  const added=await repo.addProperty(principal,lead,property,{requestId:randomUUID(),note:'runtime acceptance'});
+  const addPayload={requestId:randomUUID(),note:'runtime acceptance'};
+  const added=await repo.addProperty(principal,lead,property,addPayload);
+  const addReplay=await repo.addProperty(principal,lead,property,addPayload);
+  if(!isDeepStrictEqual(JSON.parse(JSON.stringify(addReplay)),JSON.parse(JSON.stringify(added)))||addReplay.duplicate!==false) throw new Error('Buyer Matching add replay did not return the original response');
   if(!added?.item?.id) throw new Error('Buyer Matching shortlist insert failed');
   const read=await repo.get(principal,lead);
   if(!read?.items?.some(item=>item.id===added.item.id)) throw new Error('Buyer Matching shortlist read failed');
   const propertyState=await owner.query('SELECT id,external_availability,availability_checked_at,project_id FROM key_properties WHERE id=$1',[property]);
   const requirementState=await owner.query('SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1',[lead]);
   console.log('BUYER UPDATE PRECONDITIONS: '+JSON.stringify({property:propertyState.rows[0],requirement:requirementState.rows[0],added:added.item}));
-  const updated=await repo.updateItem(principal,lead,added.item.id,{status:'interested',note:'runtime acceptance update'});
+  const updateRequestId=randomUUID();
+  const updatePayload={status:'interested',note:'runtime acceptance update',requestId:updateRequestId};
+  const updated=await repo.updateItem(principal,lead,added.item.id,updatePayload);
+  const updateReplay=await repo.updateItem(principal,lead,added.item.id,updatePayload);
+  if(!isDeepStrictEqual(JSON.parse(JSON.stringify(updateReplay)),JSON.parse(JSON.stringify(updated)))) throw new Error('Buyer Matching update replay did not return the original response');
+  await expectIdempotencyConflict(()=>repo.updateItem(principal,lead,added.item.id,{status:'rejected',note:'changed payload',requestId:updateRequestId}),'Buyer Matching update payload conflict');
   console.log('BUYER UPDATE RESULT: '+JSON.stringify(updated));
   if(updated?.status!=='interested') throw new Error('Buyer Matching shortlist update failed');
   console.log('PASS: Buyer Matching requirement, suggestion, shortlist and audit under runtime role');
@@ -373,10 +413,13 @@ async function main() {
     const migrationsDir=path.resolve(root,'sql'), manifestPath=path.resolve(root,'sql/migrations.manifest.json');
     const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
     const version=manifest.migrations.length;
+    acceptanceStage='migration_installation';
     const migrated=await runMigrations({client:migrator,migrationsDir,manifestPath,environment:'test',
       confirmedDatabase:databaseName,expectedMigrationRole:migrationRole,runtimeDatabaseUrl:runtimeUrl});
     if(migrated.applied.length!==version||migrated.alreadyApplied!==0) throw new Error('expected clean migration 001 through final manifest version');
+    acceptanceStage='runtime_acl_setup_and_verification';
     await grantRuntime(guard);
+    await grantBuyerMatchingRuntime(migrator);
     const acl=await assertAcl(runtime);
     console.log('PASS: exact per-column ACL, ownership, view, sequence and routine checks: '+JSON.stringify({relations:acl.baseTablesChecked,views:acl.views,sequences:acl.sequences}));
     await expectDenied(runtime,'runtime cannot read raw audit before_state','SELECT before_state FROM public.key_audit_events LIMIT 0');
@@ -419,10 +462,13 @@ async function main() {
       throw error;
     }
     console.log('PASS: real-estate catalogue CRUD');
+    acceptanceStage='buyer_matching_runtime_role_acceptance';
     console.log('RUN: Buyer Matching');
     await buyerMatchingRuntime(ownerPool,runtimePool);
+    acceptanceStage='contact_identity_runtime_role_acceptance';
     console.log('RUN: contact identity');
     await contactIdentityRuntime(ownerPool,runtimePool);
+    acceptanceStage='node_http_crm_runtime_role_acceptance';
     console.log('RUN: Node HTTP CRM lifecycle/assignment/handoff');
     await assertEventCoreHttpPostgresAcceptance({pool:runtimePool,fixturePool:ownerPool,observerPool:ownerPool});
 
@@ -453,4 +499,20 @@ async function main() {
     await runtime.end().catch(()=>{}); await migrator.end().catch(()=>{}); await guard.end().catch(()=>{});
   }
 }
-main().catch(error=>{console.error('FAIL: '+(error.stack||error.message));process.exitCode=2;});
+main().catch(async error=>{
+  console.error('FAIL: '+(error.stack||error.message));
+  const reportPath=process.env.KEY_OS_ACCEPTANCE_REPORT_PATH;
+  if(reportPath){
+    try{
+      await writeFile(reportPath,JSON.stringify({
+        status:'failed',stage:acceptanceStage,
+        error:{
+          name:error?.name||'Error',code:error?.code||null,message:String(error?.message||error),
+          constraint:error?.constraint||null,detail:error?.detail||null,
+          schema:error?.schema||null,table:error?.table||null,routine:error?.routine||null
+        }
+      },null,2));
+    }catch(reportError){console.error('Could not write structured acceptance report:',reportError?.message||reportError);}
+  }
+  process.exitCode=2;
+});

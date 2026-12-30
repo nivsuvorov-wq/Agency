@@ -14,6 +14,8 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query(await sql('../sql/024_buyer_matching.sql'));
 
   const actorId = randomUUID();
+  const agentActorId = randomUUID();
+  const replacementAgentId = randomUUID();
   const contactId = (await client.query(
     `INSERT INTO key_contacts(name,phone,email)
      VALUES('Buyer Matching Migration','+7 999 111-22-33',$1) RETURNING id`,
@@ -24,6 +26,11 @@ export async function assertBuyerMatchingV2Migration(client) {
     `INSERT INTO key_users(id,email,display_name,role)
      VALUES($1,$2,'Buyer Matching Actor','manager')`,
     [actorId, `buyer-matching-actor-${randomUUID()}@example.test`]
+  );
+  await client.query(
+    `INSERT INTO key_users(id,email,display_name,role)
+     VALUES($1,$2,'Buyer Matching Agent','agent'),($3,$4,'Replacement Buyer Matching Agent','agent')`,
+    [agentActorId, `buyer-matching-agent-${randomUUID()}@example.test`, replacementAgentId, `buyer-matching-replacement-${randomUUID()}@example.test`]
   );
   await client.query(
     `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,request_type)
@@ -37,6 +44,17 @@ export async function assertBuyerMatchingV2Migration(client) {
   )).rows[0].id;
 
   await client.query(await sql('../sql/025_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/032_buyer_matching_command_idempotency.sql'));
+
+  await assert.rejects(
+    client.query(
+      `INSERT INTO key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash)
+       VALUES($1,$2,'invalid' || chr(10) || 'request','buyer_requirement.save',repeat('a',64))`,
+      [actorId,leadId]
+    ),
+    error => error?.code === '23514'
+  );
+
   const legacy = await client.query(
     `SELECT property_type,property_type_explicit,criterion_importance
      FROM key_buyer_requirements WHERE id=$1`,
@@ -127,6 +145,31 @@ export async function assertBuyerMatchingV2Migration(client) {
     async connect() { return repositoryClient; }
   });
   const principal = { active: true, role: 'manager', userId: actorId };
+  const saveRequestId=randomUUID();
+  const savePayload={city:'Воронеж',budgetMin:5000000,budgetMax:8000000,requestId:saveRequestId};
+  const saved=await repository.save(principal,leadId,savePayload);
+  const saveAuditBefore=await client.query('SELECT count(*)::integer AS count FROM key_audit_events WHERE actor_id=$1 AND request_id=$2',[actorId,saveRequestId]);
+  const replayedSave=await repository.save(principal,leadId,savePayload);
+  assert.deepEqual(JSON.parse(JSON.stringify(replayedSave)),JSON.parse(JSON.stringify(saved)),'same actor/key/type/payload must replay the original requirement wire response');
+  const saveAuditAfter=await client.query('SELECT count(*)::integer AS count FROM key_audit_events WHERE actor_id=$1 AND request_id=$2',[actorId,saveRequestId]);
+  assert.equal(saveAuditAfter.rows[0].count,saveAuditBefore.rows[0].count,'save replay must not append another audit event');
+  await assert.rejects(
+    repository.save(principal,leadId,{...savePayload,city:'Липецк'}),
+    error=>error?.status===409&&error?.code==='KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT'
+  );
+
+  // A replay must not disclose a stored response after the lead is reassigned away from the actor.
+  await client.query('UPDATE key_leads SET responsible_user_id=$2 WHERE lead_id=$1',[leadId,agentActorId]);
+  const agentPrincipal={active:true,role:'agent',userId:agentActorId};
+  const agentSavePayload={city:'Воронеж',requestId:randomUUID()};
+  const agentSaved=await repository.save(agentPrincipal,leadId,agentSavePayload);
+  const agentReplay=await repository.save(agentPrincipal,leadId,agentSavePayload);
+  assert.deepEqual(JSON.parse(JSON.stringify(agentReplay)),JSON.parse(JSON.stringify(agentSaved)),'assigned agent must replay the original response');
+  await client.query('UPDATE key_leads SET responsible_user_id=$2 WHERE lead_id=$1',[leadId,replacementAgentId]);
+  assert.equal(await repository.save(agentPrincipal,leadId,agentSavePayload),null,
+    'replay must be hidden after the lead is reassigned away from the original actor');
+  await client.query('UPDATE key_leads SET responsible_user_id=NULL WHERE lead_id=$1',[leadId]);
+
   const result = await repository.suggest(principal, leadId, { limit: 10 });
   assert.ok(result.items.every(item => item.property_status === 'available'));
   assert.ok(result.items.every(item => item.availability_source_kind === 'developer'));
@@ -185,6 +228,10 @@ export async function assertBuyerMatchingV2Migration(client) {
       paymentMethods: 'required'
     }), actorId]
   )).rows[0].id;
+  await assert.rejects(
+    repository.save(principal,secondLeadId,savePayload),
+    error=>error?.status===409&&error?.code==='KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT'
+  );
   const mixed = await repository.suggest(principal, secondLeadId, { limit: 10 });
   assert.equal(mixed.items.length, fixture.length);
   for (const item of mixed.items) {
@@ -209,31 +256,46 @@ export async function assertBuyerMatchingV2Migration(client) {
   ));
 
   // Shortlist presentation must be revalidated against the live requirement and inventory.
-  const firstShortlist = await repository.addProperty(principal, leadId, fixture[0].id);
+  // Reusing the same actor/request ID under another command type is a distinct key.
+  const firstShortlist = await repository.addProperty(principal, leadId, fixture[0].id, { requestId: saveRequestId });
+  const addAuditBefore=await client.query('SELECT count(*)::integer AS count FROM key_audit_events WHERE actor_id=$1 AND request_id=$2',[actorId,saveRequestId]);
+  const replayedAdd=await repository.addProperty(principal, leadId, fixture[0].id, { requestId: saveRequestId });
+  assert.deepEqual(JSON.parse(JSON.stringify(replayedAdd)),JSON.parse(JSON.stringify(firstShortlist)),'shortlist add replay must preserve the original wire response, not return duplicate=true');
+  const addAuditAfter=await client.query('SELECT count(*)::integer AS count FROM key_audit_events WHERE actor_id=$1 AND request_id=$2',[actorId,saveRequestId]);
+  assert.equal(addAuditAfter.rows[0].count,addAuditBefore.rows[0].count,'shortlist add replay must not append another audit event');
   const shortlistRead = await repository.get(principal, leadId);
   assert.equal(shortlistRead.items[0].availability_source_label, 'Buyer Matching fixture');
   assert.ok(shortlistRead.items[0].availability_checked_at, 'shortlist read must retain the availability observation timestamp');
   // This fixture intentionally does not install calendar-event migrations.
   // A positive "presented" case belongs to the calendar/CRM integration acceptance suite.
-  await client.query("UPDATE key_buyer_requirements SET status='paused' WHERE id=$1", [requirementId]);
+  const updateRequestId=randomUUID();
+  const updatePayload={status:'interested',requestId:updateRequestId};
+  const updatedItem=await repository.updateItem(principal,leadId,firstShortlist.item.id,updatePayload);
+  const replayedUpdate=await repository.updateItem(principal,leadId,firstShortlist.item.id,updatePayload);
+  assert.deepEqual(JSON.parse(JSON.stringify(replayedUpdate)),JSON.parse(JSON.stringify(updatedItem)),'shortlist update replay must return the original row wire snapshot');
   await assert.rejects(
-    repository.updateItem(principal, leadId, firstShortlist.item.id, { status: 'interested' }),
+    repository.updateItem(principal,leadId,firstShortlist.item.id,{status:'rejected',requestId:updateRequestId}),
+    error=>error?.status===409&&error?.code==='KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT'
+  );
+    await client.query("UPDATE key_buyer_requirements SET status='paused' WHERE id=$1", [requirementId]);
+  await assert.rejects(
+    repository.updateItem(principal, leadId, firstShortlist.item.id, { status: 'interested', requestId: randomUUID() }),
     error => error?.message === 'buyer_requirement_not_active'
   );
   await client.query("UPDATE key_buyer_requirements SET status='active' WHERE id=$1", [requirementId]);
 
-  const secondShortlist = await repository.addProperty(principal, leadId, fixture[1].id);
+  const secondShortlist = await repository.addProperty(principal, leadId, fixture[1].id, { requestId: randomUUID() });
 
   // Manual shortlist insertion must enforce the same project/developer eligibility as suggestions.
   await client.query("UPDATE key_projects SET status='paused' WHERE id=$1", [projectId]);
   await assert.rejects(
-    repository.addProperty(principal, leadId, fixture[2].id),
+    repository.addProperty(principal, leadId, fixture[2].id, { requestId: randomUUID() }),
     error => error?.message === 'property_not_available'
   );
   await client.query("UPDATE key_projects SET status='active' WHERE id=$1", [projectId]);
   await client.query("UPDATE key_developers SET status='inactive' WHERE id=$1", [developerId]);
   await assert.rejects(
-    repository.addProperty(principal, leadId, fixture[3].id),
+    repository.addProperty(principal, leadId, fixture[3].id, { requestId: randomUUID() }),
     error => error?.message === 'property_not_available'
   );
   await client.query("UPDATE key_developers SET status='active' WHERE id=$1", [developerId]);
@@ -243,14 +305,36 @@ export async function assertBuyerMatchingV2Migration(client) {
   assert.ok(!unavailableSuggestions.items.some(item => item.id === fixture[1].id),
     'unavailable external observations must be excluded from suggestions');
   await assert.rejects(
-    repository.addProperty(principal, leadId, fixture[1].id),
+    repository.addProperty(principal, leadId, fixture[1].id, { requestId: randomUUID() }),
     error => error?.message === 'property_not_available'
   );
   await assert.rejects(
-    repository.updateItem(principal, leadId, secondShortlist.item.id, { status: 'presented' }),
+    repository.updateItem(principal, leadId, secondShortlist.item.id, { status: 'presented', requestId: randomUUID() }),
     error => error?.message === 'property_not_available'
   );
   await client.query("UPDATE key_properties SET external_availability='available',availability_checked_at=now() WHERE id=$1", [fixture[1].id]);
+
+  const expiredRequestId=randomUUID(),expiredHash='a'.repeat(64);
+  await client.query(
+    `INSERT INTO key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash,completed_at,response_snapshot_expires_at,tombstone_expires_at)
+     VALUES($1,$2,$3,'buyer_requirement.save',$4,now()-interval '25 hours',now()-interval '1 hour',now()+interval '90 days')`,
+    [actorId,leadId,expiredRequestId,expiredHash]
+  );
+  const expired=await client.query(
+    'SELECT outcome FROM key_buyer_command_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::text)',
+    [actorId,leadId,expiredRequestId,'buyer_requirement.save',expiredHash]
+  );
+  assert.equal(expired.rows[0].outcome,'expired','expired response snapshot must remain a non-replayable technical tombstone');
+
+  const obsoleteRequestId=randomUUID();
+  await client.query(
+    `INSERT INTO key_buyer_command_idempotency(actor_id,lead_id,request_id,command_type,payload_hash,completed_at,response_snapshot_expires_at,tombstone_expires_at)
+     VALUES($1,$2,$3,'buyer_requirement.save',$4,now()-interval '92 days',now()-interval '91 days',now()-interval '1 day')`,
+    [actorId,leadId,obsoleteRequestId,expiredHash]
+  );
+  await client.query('SELECT * FROM key_buyer_command_prune()');
+  const obsolete=await client.query('SELECT 1 FROM key_buyer_command_idempotency WHERE actor_id=$1 AND request_id=$2',[actorId,obsoleteRequestId]);
+  assert.equal(obsolete.rowCount,0,'tombstones older than 90 additional days must be pruned');
 
   return {
     requirementId,
@@ -275,7 +359,7 @@ export async function assertBuyerMatchingSchema(client) {
     `SELECT table_name,column_name,data_type
      FROM information_schema.columns
      WHERE table_schema=current_schema()
-       AND table_name IN ('key_buyer_requirements','key_buyer_shortlist_items','key_properties')`
+       AND table_name IN ('key_buyer_requirements','key_buyer_shortlist_items','key_properties','key_buyer_command_idempotency')`
   );
   const actual = new Set(columns.rows.map(row => row.table_name + '.' + row.column_name));
   const required = [
@@ -294,7 +378,15 @@ export async function assertBuyerMatchingSchema(client) {
     'key_properties.source_kind',
     'key_properties.source_label',
     'key_properties.availability_checked_at',
-    'key_properties.price_checked_at'
+    'key_properties.price_checked_at',
+    'key_buyer_command_idempotency.actor_id',
+    'key_buyer_command_idempotency.lead_id',
+    'key_buyer_command_idempotency.request_id',
+    'key_buyer_command_idempotency.command_type',
+    'key_buyer_command_idempotency.payload_hash',
+    'key_buyer_command_idempotency.response_snapshot',
+    'key_buyer_command_idempotency.response_snapshot_expires_at',
+    'key_buyer_command_idempotency.tombstone_expires_at'
   ];
   for (const column of required) {
     assert.ok(actual.has(column), 'missing Buyer Matching schema column: ' + column);
@@ -308,6 +400,7 @@ export async function assertBuyerMatchingSchema(client) {
   assert.equal(types.get('key_properties.source_label'), 'text');
   assert.equal(types.get('key_properties.availability_checked_at'), 'timestamp with time zone');
   assert.equal(types.get('key_properties.price_checked_at'), 'timestamp with time zone');
+  assert.equal(types.get('key_buyer_command_idempotency.response_snapshot'), 'jsonb');
 
   const constraints = await client.query(
     `SELECT conname,contype,pg_get_constraintdef(oid) AS definition
@@ -315,7 +408,8 @@ export async function assertBuyerMatchingSchema(client) {
      WHERE conrelid IN (
        'key_buyer_requirements'::regclass,
        'key_buyer_shortlist_items'::regclass,
-       'key_properties'::regclass
+       'key_properties'::regclass,
+       'key_buyer_command_idempotency'::regclass
      )`
   );
   const byName = new Map(constraints.rows.map(row => [row.conname, row]));
@@ -323,7 +417,8 @@ export async function assertBuyerMatchingSchema(client) {
     'key_buyer_requirements_lead_id_key',
     'key_buyer_shortlist_items_requirement_id_property_id_key',
     'key_buyer_requirements_criterion_importance_object_chk',
-    'key_buyer_requirements_criterion_importance_values_chk'
+    'key_buyer_requirements_criterion_importance_values_chk',
+    'key_buyer_command_idempotency_pkey'
   ]) {
     assert.ok(byName.has(name), 'missing Buyer Matching constraint: ' + name);
   }

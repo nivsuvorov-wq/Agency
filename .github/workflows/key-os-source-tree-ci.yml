@@ -377,7 +377,15 @@ jobs:
           RUN_CHROMIUM_ACCEPTANCE: ${{ matrix.node-version == '22.23.4' && '1' || '0' }}
           RUN_BACKUP_RESTORE_ACCEPTANCE: ${{ matrix.node-version == '22.23.4' && '1' || '0' }}
           KEY_OS_POSTGRES_CONTAINER: keyos-eventcore-postgres
+          KEY_OS_ACCEPTANCE_REPORT_PATH: ${{ runner.temp }}/event-core-postgres-acceptance.json
         run: npm run test:postgres:safe
+      - name: Upload structured PostgreSQL acceptance failure summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: event-core-postgres-acceptance-${{ matrix.node-version }}
+          path: ${{ runner.temp }}/event-core-postgres-acceptance.json
+          if-no-files-found: ignore
       - name: Stop isolated PostgreSQL container
         if: always()
         run: docker rm --force keyos-eventcore-postgres || true
@@ -501,7 +509,15 @@ jobs:
           KEY_OS_RUNTIME_ROLE: keyos_runtime_acceptance
           KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
           PGSSL: disable
+          KEY_OS_ACCEPTANCE_REPORT_PATH: ${{ runner.temp }}/event-core-full-runtime-role-acceptance.json
         run: npm run test:runtime-role:postgres
+      - name: Upload structured full runtime-role failure summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: event-core-full-runtime-role-acceptance
+          path: ${{ runner.temp }}/event-core-full-runtime-role-acceptance.json
+          if-no-files-found: ignore
       - name: Stop isolated PostgreSQL container
         if: always()
         run: docker rm --force keyos-eventcore-full-runtime-postgres || true

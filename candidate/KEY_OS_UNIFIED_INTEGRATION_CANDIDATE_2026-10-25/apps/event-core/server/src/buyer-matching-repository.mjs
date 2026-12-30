@@ -1,7 +1,43 @@
+import { createHash } from 'node:crypto';
 import { evaluateBuyerPropertyMatchV2 } from './buyer-matching-v2-evaluator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
+const idempotencyConflict=code=>Object.assign(new Error(code),{status:409,code:'KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT'});
+function normalizeRequestId(value){
+ if(typeof value!=='string')throw invalid('invalid_request_id');
+ const id=value.trim();
+ if(!id||id.length>200||/[\u0000-\u001f\u007f]/.test(id))throw invalid('invalid_request_id');
+ return id;
+}
+function canonical(value){
+ if(Array.isArray(value))return value.map(canonical);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));
+ return value;
+}
+function commandPayloadHash(value){
+ return createHash('sha256').update(JSON.stringify(canonical(value)),'utf8').digest('hex');
+}
+async function beginCommand(client,principal,leadId,requestId,commandType,payload){
+ const payloadHash=commandPayloadHash(payload);
+ const result=await client.query(
+  'SELECT outcome,response_snapshot FROM key_buyer_command_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::text)',
+  [principal.userId,leadId,requestId,commandType,payloadHash]
+ );
+ const row=result.rows[0];
+ if(row?.outcome==='started')return {replay:false,payloadHash};
+ if(row?.outcome==='replay')return {replay:true,payloadHash,response:row.response_snapshot};
+ if(row?.outcome==='conflict')throw idempotencyConflict('buyer_command_payload_conflict');
+ if(row?.outcome==='expired')throw idempotencyConflict('buyer_command_replay_expired');
+ throw idempotencyConflict('buyer_command_incomplete');
+}
+async function completeCommand(client,principal,leadId,requestId,commandType,payloadHash,response){
+ const result=await client.query(
+  'SELECT key_buyer_command_complete($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::jsonb) AS completed',
+  [principal.userId,leadId,requestId,commandType,payloadHash,JSON.stringify(response)]
+ );
+ if(result.rows[0]?.completed!==true)throw idempotencyConflict('buyer_command_completion_conflict');
+}
 const REQUIREMENT_FIELDS=Object.freeze({
  propertyType:'property_type',city:'city',districts:'districts',budgetMin:'budget_min',budgetMax:'budget_max',
  roomsMin:'rooms_min',roomsMax:'rooms_max',areaMinSqm:'area_min_sqm',areaMaxSqm:'area_max_sqm',
@@ -76,6 +112,11 @@ function normalizeShortlist(input){
  if('note'in input)out.note=boundedText(input.note,'note',1000);
  return out;
 }
+function withoutFreeText(value){
+ if(Array.isArray(value))return value.map(withoutFreeText);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([key])=>key!=='note'&&key!=='notes').map(([key,item])=>[key,withoutFreeText(item)]));
+ return value;
+}
 function projectRequirement(row){
  if(!row)return null;
  return {
@@ -138,9 +179,12 @@ export function createBuyerMatchingRepository(pool){
   async save(principal,leadId,input){
    validate(principal);if(!UUID.test(leadId||''))throw invalid('invalid_lead_id');
    const data=normalizeRequirement(input),keys=Object.keys(data);if(!keys.length)throw invalid('empty_requirement');
+   const requestId=normalizeRequestId(input.requestId),commandType='buyer_requirement.save';
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const command=await beginCommand(client,principal,leadId,requestId,commandType,{leadId,data});
+    if(command.replay){await client.query('COMMIT');return command.response;}
     const current=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
     const before=current.rows[0]||null;
     const columns=keys,values=keys.map(k=>data[k]);
@@ -160,18 +204,22 @@ export function createBuyerMatchingRepository(pool){
     const auditView=value=>{if(!value)return {};const {notes,...safe}=value;return safe;};
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,$2,'buyer_requirement',$3::uuid,$4::jsonb,$5::jsonb,$6,now())`,
-     [principal.userId,before?'buyer_requirement.updated':'buyer_requirement.created',after.id,JSON.stringify(auditView(before)),JSON.stringify(auditView(after)),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
-    const resultView=await read(client,leadId);
+     [principal.userId,before?'buyer_requirement.updated':'buyer_requirement.created',after.id,JSON.stringify(auditView(before)),JSON.stringify(auditView(after)),requestId]);
+    const resultView=withoutFreeText(await read(client,leadId));
+    await completeCommand(client,principal,leadId,requestId,commandType,command.payloadHash,resultView);
     await client.query('COMMIT');return resultView;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async addProperty(principal,leadId,propertyId,input={}){
    validate(principal);if(!UUID.test(leadId||'')||!UUID.test(propertyId||''))throw invalid('invalid_resource_id');
    if(input&&Object.keys(input).some(k=>!['propertyId','position','note','requestId'].includes(k)))throw invalid('invalid_shortlist_fields');
-   const data=normalizeShortlist({...(input.position!==undefined?{position:input.position}:{}),...(input.note!==undefined?{note:input.note}:{}),requestId:input.requestId,status:'proposed'});
+   const requestId=normalizeRequestId(input.requestId),commandType='buyer_shortlist.add';
+   const data=normalizeShortlist({...(input.position!==undefined?{position:input.position}:{}),...(input.note!==undefined?{note:input.note}:{}),requestId,status:'proposed'});
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const command=await beginCommand(client,principal,leadId,requestId,commandType,{leadId,propertyId,data});
+    if(command.replay){await client.query('COMMIT');return command.response;}
     const req=await client.query('SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
     if(!req.rowCount)throw invalid('buyer_requirement_required');
     if(req.rows[0].status!=='active')throw invalid('buyer_requirement_not_active');
@@ -202,9 +250,11 @@ export function createBuyerMatchingRepository(pool){
     if(created||existing.rows[0]?.status==='removed'){
      await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
        VALUES($1::uuid,'buyer_shortlist_item.added','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
-      [principal.userId,item.id,JSON.stringify({status:existing.rows[0]?.status||null}),JSON.stringify({status:item.status,position:item.position}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+      [principal.userId,item.id,JSON.stringify({status:existing.rows[0]?.status||null}),JSON.stringify({status:item.status,position:item.position}),requestId]);
     }
-    await client.query('COMMIT');return {item,duplicate:!created&&existing.rows[0]?.status!=='removed'};
+    const response=withoutFreeText({item,duplicate:!created&&existing.rows[0]?.status!=='removed'});
+    await completeCommand(client,principal,leadId,requestId,commandType,command.payloadHash,response);
+    await client.query('COMMIT');return response;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async suggest(principal,leadId,{limit=20}={}){
@@ -363,9 +413,12 @@ export function createBuyerMatchingRepository(pool){
   async updateItem(principal,leadId,itemId,input){
    validate(principal);if(!UUID.test(leadId||'')||!UUID.test(itemId||''))throw invalid('invalid_resource_id');
    const data=normalizeShortlist(input);if(!Object.keys(data).length)throw invalid('empty_shortlist_update');
+   const requestId=normalizeRequestId(input.requestId),commandType='buyer_shortlist.update';
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const command=await beginCommand(client,principal,leadId,requestId,commandType,{leadId,itemId,data});
+    if(command.replay){await client.query('COMMIT');return command.response;}
     const current=await client.query(`SELECT si.* FROM key_buyer_shortlist_items si
       JOIN key_buyer_requirements r ON r.id=si.requirement_id
       WHERE r.lead_id=$1::uuid AND si.id=$2::uuid FOR UPDATE OF si`,[leadId,itemId]);
@@ -419,8 +472,10 @@ export function createBuyerMatchingRepository(pool){
     const after=updated.rows[0];
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,'buyer_shortlist_item.updated','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
-     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position,note_changed:false}),JSON.stringify({status:after.status,position:after.position,note_changed:before.note!==after.note}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
-    await client.query('COMMIT');return after;
+     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position,note_changed:false}),JSON.stringify({status:after.status,position:after.position,note_changed:before.note!==after.note}),requestId]);
+    const response=withoutFreeText(after);
+    await completeCommand(client,principal,leadId,requestId,commandType,command.payloadHash,response);
+    await client.query('COMMIT');return response;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   }
  });

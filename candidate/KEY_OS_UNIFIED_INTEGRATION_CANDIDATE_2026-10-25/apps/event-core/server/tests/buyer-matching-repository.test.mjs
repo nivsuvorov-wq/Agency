@@ -9,6 +9,7 @@ const requirementId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 
 function scopedPool({ assigned = true, requirement = null, actorActive = true } = {}) {
   const calls = [];
+  const commands = new Map();
   let storedRequirement = requirement;
   const pool = {
     calls,
@@ -21,6 +22,21 @@ function scopedPool({ assigned = true, requirement = null, actorActive = true } 
         async query(sql, values = []) {
           calls.push({ kind: 'client', sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('key_buyer_command_begin')) {
+            const key = [values[0], values[2], values[3]].join(':');
+            const prior = commands.get(key);
+            if (!prior) { commands.set(key, { hash: values[4], snapshot: null }); return { rowCount: 1, rows: [{ outcome: 'started', response_snapshot: null }] }; }
+            if (prior.hash !== values[4]) return { rowCount: 1, rows: [{ outcome: 'conflict', response_snapshot: null }] };
+            return prior.snapshot === null
+              ? { rowCount: 1, rows: [{ outcome: 'incomplete', response_snapshot: null }] }
+              : { rowCount: 1, rows: [{ outcome: 'replay', response_snapshot: prior.snapshot }] };
+          }
+          if (sql.includes('key_buyer_command_complete')) {
+            const key = [values[0], values[2], values[3]].join(':');
+            const prior = commands.get(key);
+            if (prior) prior.snapshot = JSON.parse(values[5]);
+            return { rowCount: 1, rows: [{ completed: true }] };
+          }
           if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: values[0] === managerId ? 'manager' : 'agent', active: true }] : [] };
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) {
             const allowed = values[1] === 'manager' || (values[1] === 'agent' && assigned);
@@ -106,7 +122,7 @@ test('Buyer Matching rejects a stale principal after employee deactivation befor
   const pool = scopedPool({ actorActive: false });
   const repository = createBuyerMatchingRepository(pool);
   await assert.rejects(
-    repository.save(principal('manager', managerId), leadId, { city: 'Воронеж' }),
+    repository.save(principal('manager', managerId), leadId, { city: 'Воронеж', requestId: 'denied-manager-save' }),
     error => error?.status === 403
   );
   assert.ok(pool.calls.some(call => call.sql?.includes('FROM key_users') && call.sql.includes('FOR SHARE')));
@@ -127,6 +143,38 @@ test('saving an empty property type preserves the non-null legacy apartment defa
   const typeIndex = insert.sql.slice(insert.sql.indexOf('(') + 1, insert.sql.indexOf(')')).split(',').indexOf('property_type');
   assert.ok(typeIndex >= 0);
   assert.equal(insert.values[typeIndex], 'apartment');
+});
+
+test('Buyer Matching save replays the original response and rejects payload changes for the same key', async () => {
+  const pool = scopedPool();
+  const repository = createBuyerMatchingRepository(pool);
+  const payload = { city: 'Воронеж', notes: 'private buyer context', requestId: 'save-idempotency-1' };
+  const first = await repository.save(principal('agent', agentId), leadId, payload);
+  const replay = await repository.save(principal('agent', agentId), leadId, payload);
+  assert.deepEqual(JSON.parse(JSON.stringify(replay)), JSON.parse(JSON.stringify(first)));
+  assert.equal(first.requirement.notes, undefined);
+  const saveSnapshot = pool.calls.find(call => call.sql?.includes('key_buyer_command_complete'));
+  assert.ok(saveSnapshot);
+  assert.equal(saveSnapshot.values[5].includes('private buyer context'), false);
+  assert.equal(saveSnapshot.values[5].includes('"notes"'), false);
+  assert.equal(pool.calls.filter(call => call.sql?.startsWith('INSERT INTO key_buyer_requirements')).length, 1);
+  await assert.rejects(
+    repository.save(principal('agent', agentId), leadId, { city: 'Липецк', requestId: payload.requestId }),
+    error => error.status === 409 && error.message === 'buyer_command_payload_conflict'
+  );
+  assert.equal(pool.calls.filter(call => call.sql?.startsWith('INSERT INTO key_buyer_requirements')).length, 1);
+});
+
+test('Buyer Matching mutations require a bounded non-empty request ID before acquiring a connection', async () => {
+  for (const requestId of [undefined, '', '   ', 'x'.repeat(201), 'bad' + String.fromCharCode(0) + 'key']) {
+    const pool = scopedPool();
+    const repository = createBuyerMatchingRepository(pool);
+    await assert.rejects(
+      repository.save(principal('agent', agentId), leadId, { city: 'Воронеж', requestId }),
+      error => error.message === 'invalid_request_id'
+    );
+    assert.equal(pool.calls.length, 0);
+  }
 });
 
 test('suggestion repository retains evaluator inputs and independent SQL parity metrics', async () => {
@@ -178,6 +226,8 @@ function shortlistPool({ requirementStatus = 'active', propertyAvailable = true,
         async query(sql, values = []) {
           calls.push({ sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('key_buyer_command_begin')) return { rowCount: 1, rows: [{ outcome: 'started', response_snapshot: null }] };
+          if (sql.includes('key_buyer_command_complete')) return { rowCount: 1, rows: [{ completed: true }] };
           if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: 'manager', active: true }] : [] };
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
           if (sql.includes('SELECT si.* FROM key_buyer_shortlist_items')) {
@@ -213,11 +263,26 @@ test('shortlist position rejects booleans and blank strings before database acce
     const pool = shortlistPool();
     const repository = createBuyerMatchingRepository(pool);
     await assert.rejects(
-      repository.addProperty(principal('manager', managerId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc', { position }),
+      repository.addProperty(principal('manager', managerId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc', { position, requestId: 'invalid-position-' + String(position) }),
       error => error.message === 'invalid_shortlist_position'
     );
     assert.equal(pool.calls.length, 0, 'invalid position must be rejected before acquiring a connection');
   }
+});
+
+test('shortlist update response and idempotency snapshot exclude free-text notes', async () => {
+  const pool = shortlistPool();
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.updateItem(
+    principal('manager', managerId), leadId,
+    'e8b0d1e2-1234-4234-9234-123456789abc',
+    { status: 'removed', note: 'sensitive follow-up context', requestId: 'shortlist-update-free-text' }
+  );
+  assert.equal(result.note, undefined);
+  const snapshot = pool.calls.find(call => call.sql?.includes('key_buyer_command_complete'));
+  assert.ok(snapshot);
+  assert.equal(snapshot.values[5].includes('sensitive follow-up context'), false);
+  assert.equal(snapshot.values[5].includes('"note"'), false);
 });
 
 test('shortlist item from another lead cannot be updated through the supplied lead route', async () => {
@@ -227,7 +292,7 @@ test('shortlist item from another lead cannot be updated through the supplied le
     principal('manager', managerId),
     leadId,
     'e8b0d1e2-1234-4234-9234-123456789abc',
-    { status: 'removed' }
+    { status: 'removed', requestId: 'foreign-shortlist-update' }
   );
   assert.equal(result, null);
   const parentScopedLookup = pool.calls.find(call => call.sql.includes('SELECT si.* FROM key_buyer_shortlist_items'));
@@ -242,7 +307,7 @@ test('shortlist cannot be marked presented without a completed held showing for 
   const pool = shortlistPool({ heldShowing: false });
   const repository = createBuyerMatchingRepository(pool);
   await assert.rejects(
-    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented', requestId: 'presented-no-evidence' }),
     error => error.message === 'shortlist_item_not_presented_at_held_showing'
   );
   const evidenceQuery = pool.calls.find(call => call.sql.includes("e.event_purpose='showing'"));
@@ -256,7 +321,7 @@ test('shortlist presented state remains unavailable until calendar property evid
   const pool = shortlistPool({ evidenceSchema: false });
   const repository = createBuyerMatchingRepository(pool);
   await assert.rejects(
-    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    repository.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented', requestId: 'presented-no-calendar-schema' }),
     error => error.message === 'showing_evidence_unavailable'
   );
 });
@@ -264,12 +329,12 @@ test('shortlist presented state remains unavailable until calendar property evid
 test('shortlist active status and inventory are revalidated before interested/presented updates', async () => {
   const paused = createBuyerMatchingRepository(shortlistPool({ requirementStatus: 'paused' }));
   await assert.rejects(
-    paused.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'interested' }),
+    paused.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'interested', requestId: 'paused-requirement' }),
     error => error.message === 'buyer_requirement_not_active'
   );
   const unavailable = createBuyerMatchingRepository(shortlistPool({ propertyAvailable: false }));
   await assert.rejects(
-    unavailable.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented' }),
+    unavailable.updateItem(principal('manager', managerId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'presented', requestId: 'unavailable-inventory' }),
     error => error.message === 'property_not_available'
   );
 });
@@ -277,10 +342,10 @@ test('shortlist active status and inventory are revalidated before interested/pr
 test('agent assignment scope blocks every Buyer Matching repository operation before buyer data access', async () => {
   const operations = [
     ['get', repository => repository.get(principal('agent', agentId), leadId)],
-    ['save', repository => repository.save(principal('agent', agentId), leadId, { city: 'Воронеж' })],
-    ['addProperty', repository => repository.addProperty(principal('agent', agentId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc')],
+    ['save', repository => repository.save(principal('agent', agentId), leadId, { city: 'Воронеж', requestId: 'scope-save' })],
+    ['addProperty', repository => repository.addProperty(principal('agent', agentId), leadId, 'f8b0d1e2-1234-4234-9234-123456789abc', { requestId: 'scope-add' })],
     ['suggest', repository => repository.suggest(principal('agent', agentId), leadId)],
-    ['updateItem', repository => repository.updateItem(principal('agent', agentId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'removed' })]
+    ['updateItem', repository => repository.updateItem(principal('agent', agentId), leadId, 'e8b0d1e2-1234-4234-9234-123456789abc', { status: 'removed', requestId: 'scope-update' })]
   ];
 
   for (const [name, invoke] of operations) {
@@ -371,6 +436,8 @@ function addPropertyPool({ requirementStatus = 'active', propertyAvailable = tru
         async query(sql, values = []) {
           calls.push({ sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('key_buyer_command_begin')) return { rowCount: 1, rows: [{ outcome: 'started', response_snapshot: null }] };
+          if (sql.includes('key_buyer_command_complete')) return { rowCount: 1, rows: [{ completed: true }] };
           if (sql.includes('FROM key_users')) return { rowCount: actorActive ? 1 : 0, rows: actorActive ? [{ id: values[0], role: 'manager', active: true }] : [] };
           if (sql.includes('SELECT l.lead_id FROM key_leads l')) return { rowCount: 1, rows: [{ lead_id: leadId }] };
           if (sql.includes('SELECT id,status FROM key_buyer_requirements')) {
@@ -413,7 +480,11 @@ test('adding an eligible property creates one shortlist item and a minimized aud
   assert.equal(result.duplicate, false);
   assert.equal(result.item.status, 'proposed');
   assert.equal(result.item.position, 3);
-  assert.equal(result.item.note, 'Buyer requested a follow-up');
+  assert.equal(result.item.note, undefined);
+  const snapshot = pool.calls.find(call => call.sql?.includes('key_buyer_command_complete'));
+  assert.ok(snapshot);
+  assert.equal(snapshot.values[5].includes('Buyer requested a follow-up'), false);
+  assert.equal(snapshot.values[5].includes('"note"'), false);
   const insert = pool.calls.find(call => call.sql.startsWith('INSERT INTO key_buyer_shortlist_items'));
   assert.ok(insert);
   const audit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
