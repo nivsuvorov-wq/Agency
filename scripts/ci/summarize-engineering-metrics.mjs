@@ -89,6 +89,9 @@ export function summarizeTestImpactPlan(directory, run) {
     recommendedTestSuites: Array.isArray(plan.recommendedTestSuites)
       ? plan.recommendedTestSuites.map(item => ({ suite: item.suite, runtimeLabel: item.runtimeLabel, automatic: item.automatic }))
       : null,
+    recommendedTestTargets: Array.isArray(plan.recommendedTestTargets)
+      ? plan.recommendedTestTargets.map(item => ({ id: item.id, suite: item.suite, runtimeLabel: item.runtimeLabel, testFiles: item.testFiles, sourcePaths: item.sourcePaths, execution: item.execution, automatic: item.automatic }))
+      : null,
     unavoidableOvercoverageCount: plan.predictedUnavoidableOvercoverage?.length ?? 0,
     manualReviewRequiredCount: plan.manualReviewRequired?.length ?? 0
   };
@@ -327,12 +330,17 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   const impactGroups = new Map();
   for (const workflow of workflows) {
     if (!workflow.headSha) continue;
-    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), actualTestSuites: new Set(), incompleteTestReportRuns: 0, runCount: 0 };
+    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
     group.runCount += 1;
     if (workflow.workflowPath) group.actual.add(workflow.workflowPath);
     if (workflow.testReportCoverage?.complete === false) group.incompleteTestReportRuns += 1;
     if (workflow.testReportCoverage?.complete !== false) {
-      for (const suite of workflow.testSuites ?? []) group.actualTestSuites.add(suite.suite + '|' + suite.runtimeLabel);
+      for (const suite of workflow.testSuites ?? []) {
+        group.actualTestSuites.add(suite.suite + '|' + suite.runtimeLabel);
+        if (suite.fileInventoryComplete === true && Array.isArray(suite.testFiles)) {
+          for (const testFile of suite.testFiles) group.actualTestFiles.add(suite.suite + '|' + suite.runtimeLabel + '|' + testFile);
+        } else group.incompleteFileInventories += 1;
+      }
     }
     if (workflow.testImpactPlan) {
       if (group.plan && JSON.stringify(group.plan.recommendedAutomaticWorkflows) !== JSON.stringify(workflow.testImpactPlan.recommendedAutomaticWorkflows)) {
@@ -390,6 +398,34 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
           recall: recommendedSuites.size ? Number((matchedSuites.length / recommendedSuites.size).toFixed(3)) : null
         };
       })()
+    };
+  }).sort((a, b) => a.headSha.localeCompare(b.headSha));
+
+  const testTargetInventoryComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+    const targets = group.plan.recommendedTestTargets;
+    if (targets === null || targets === undefined) return {
+      headSha, status: 'not_available', inventoryComplete: false,
+      recommendedTestFileCount: null, observedFullSuiteTestFileCount: group.actualTestFiles.size,
+      matchedTestFileCount: null, missingRecommendedTestFiles: [], candidateSubsetRatio: null
+    };
+    const recommended = new Set(targets.filter(item => item.execution === 'report_only')
+      .flatMap(item => (item.testFiles ?? []).map(file => item.suite + '|' + item.runtimeLabel + '|' + file)));
+    const actual = group.actualTestFiles;
+    const matched = [...recommended].filter(item => actual.has(item));
+    const missing = [...recommended].filter(item => !actual.has(item)).sort();
+    const inventoryComplete = group.incompleteFileInventories === 0;
+    return {
+      headSha,
+      status: !inventoryComplete ? 'inventory_incomplete' : missing.length ? 'target_file_missing_from_suite' : 'all_recommended_test_files_present',
+      inventoryComplete,
+      incompleteFileInventories: group.incompleteFileInventories,
+      recommendedTestFileCount: recommended.size,
+      observedFullSuiteTestFileCount: actual.size,
+      matchedTestFileCount: matched.length,
+      missingRecommendedTestFiles: missing,
+      targetFilePresenceRate: recommended.size ? Number((matched.length / recommended.size).toFixed(3)) : null,
+      candidateSubsetRatio: actual.size ? Number((recommended.size / actual.size).toFixed(3)) : null,
+      potentialFileCountReduction: Math.max(0, actual.size - recommended.size)
     };
   }).sort((a, b) => a.headSha.localeCompare(b.headSha));
 
@@ -521,6 +557,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     generatedAt: new Date().toISOString(),
     workflowGroups: workflowSummaries,
     testSuiteGroups: testSuiteSummaries,
+    testTargetInventoryComparisons: { sampleCount: testTargetInventoryComparisons.length, samples: testTargetInventoryComparisons },
     testImpactPlanComparisons: {
       sampleCount: impactComparisons.length,
       meanPrecision: median(impactComparisons.map(item => item.precision)),
