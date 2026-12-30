@@ -14,7 +14,7 @@ on:
       - 'spikes/postgres-session-resolver/**'
       - '.github/workflows/key-os-source-tree-ci.yml'
       - '.github/workflows/engineering-contract-gate.yml'
-      - '.github/workflows/key-os-ci-tools.yml'
+      - '.github/workflows/**'
   push:
     branches:
       - main
