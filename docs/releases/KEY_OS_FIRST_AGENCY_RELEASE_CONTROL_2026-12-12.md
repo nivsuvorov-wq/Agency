@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `2acbaee88f7d44df53c6710fb78fc017e5506028` after PR #528 merge. **Open PRs:** 0 at this refresh.
+- **Repository main:** `2acbaee88f7d44df53c6710fb78fc017e5506028` after PR #528 merge. **Open PRs:** 1 (#532) at this refresh.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -190,14 +190,26 @@ EOE must never: change acceptance criteria; delete/skip/quarantine tests; alter 
 - Every active document must have one declared role: authority, contract, execution procedure, evidence, navigation or historical archive. A pointer-only document whose destination already preserves its sole content is removable after inbound-link checks. Preserve unique decisions and evidence; archive only when traceability has future value.
 - Remove superseded instructions and stale links from README/INDEX/AGENTS rather than keeping multiple active copies. Do not create another plan, tracker, dashboard or roadmap for this work.
 
+### Live repository inventory refresh — 2026-12-31 (post PR #528 merge; PR #532 open)
+
+Collected from GitHub REST at main SHA 2acbaee88f7d44df53c6710fb78fc017e5506028 with PR #532 as the sole open PR. This live snapshot supersedes older inventory totals but does not replace the historical baseline below.
+
+**Branches and PRs**
+- 592 branch refs and 521 PR records (7 branch pages; 6 PR pages): 376 merged PRs, 144 closed without merge, 1 open (#532), 80 branch refs with no associated PR record. Branch classifications are non-exclusive because a ref may have multiple PR records and main is in the no-PR group.
+- 354 refs have at least one merged PR targeting main; 15 have a merged PR targeting another base; 144 have a closed-unmerged PR; 1 has an open PR; 80 have no associated PR record.
+- Prefix counts: docs/ 181, fix/ 122, feat/ 70, test/ 61, backup/ 22, feature/ 21, finance/ 20, integration/ 16, chore/ 14 and ci/ 12.
+- 346 refs exactly match the head SHA of at least one merged PR targeting main. These are candidates only; confirm ancestry, unique commits, tags, release/automation consumers and other references before any deletion.
+- Preserve all 22 backup/ refs. Do not bulk-delete the 144 closed-unmerged or 80 unassociated refs.
+- No branch refs were deleted. The current GitHub connector has no delete-ref operation; branch retirement remains blocked until a supported owner-authorized deletion path is available.
+
 ### Initial repository inventory baseline — 2026-12-31
 
 The live inventory was collected from GitHub REST at main SHA `7ef5107c8d4211606e607fa6baf20d7c590b2aa0`, before PR #521 merged. It is a dated baseline, not a current count after subsequent merges.
 
 **Branches and PRs**
-- Live inventory at 2026-12-31: **591 branch refs and 520 PR records** (7 branch pages; 6 PR pages), with **0 open PRs**. Classifications are non-exclusive because a branch may have multiple PR records and `main` is included in the no-PR group: 354 refs have at least one merged PR targeting `main`; 15 have a merged PR targeting another base; 144 have a closed unmerged PR; 0 have an open PR; 81 have no associated PR record. Prefixes include `docs/` 180, `fix/` 122, `feat/` 70, `test/` 61 and `backup/` 22.
-- **346 branch refs** exactly match the head SHA of at least one merged PR targeting `main`. These are cleanup candidates only, not pre-approved deletions: verify ancestry, later unique commits, tags, release/automation consumers and other references before removal.
-- 22 `backup/*` refs have no PR association in this inventory. Preserve all backup refs. Do not bulk-delete the 80 no-PR refs or the 140 closed-unmerged refs; classify provenance and compare unique commits first.
+- The initial inventory returned **580 branch refs and 510 PR records** (6 branch pages; 6 PR pages). Classifications were non-exclusive because six branch refs had multiple PR records and the no-PR group included main: 347 refs had at least one merged PR targeting main; 15 had a merged PR targeting another base; 140 had a closed unmerged PR; 1 had an open PR; 80 had no associated PR record.
+- **340 branch refs** exactly matched the head SHA of at least one merged PR targeting main. These were cleanup candidates only, not pre-approved deletions.
+- 22 backup/ refs had no PR association in this initial inventory. Preserve all backup refs. Do not bulk-delete the 80 no-PR refs or the 140 closed-unmerged refs; classify provenance and compare unique commits first.
 - The unsubmitted branch `chore/engineering-system-consolidation-20261231` was four documentation-only commits ahead of main; its unique authority/navigation corrections were incorporated by PR #521. Its ref remains read-only provenance because the authorized GitHub connector exposes no branch-delete operation.
 - PR #521 merged as `9f8cd1068abbdd36a790984270d902b1e668f0ea` with the initial Engineering Efficiency v2 policy, authority/navigation reconciliation and three pointer-only removals. PR #522 records this inventory baseline; PR #526 removed two additional obsolete pointer documents and aligned the historical catalog and PR metadata instructions.
 - GitHub branch-protection/required-check settings remain unverified (administrative read returned 403). No branch deletion was performed.
