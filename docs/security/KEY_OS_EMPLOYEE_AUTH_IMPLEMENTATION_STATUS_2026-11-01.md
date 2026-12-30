@@ -213,10 +213,21 @@ The owner approved an immutable, minimized audit-ledger record for security even
 - **Implementation status:** policy approved; do not claim complete runtime coverage yet. Next source-only action is to map existing emitted security events and identify missing failure/rate-limit ledger writes, then implement only the approved bounded event contract with negative privacy tests. No migration, live database, production credential, deployment, paid resource or provider probe is authorized by this decision.
 
 
-### Minimized anonymous security-event audit implementation — PR validation pending — 2026-12-30
+### Minimized anonymous security-event audit implementation — PR #468 MERGED / ACCEPTED — 2026-12-30
 
 Following the owner's approval, source changes add an append-only, database-owned security-event write path for two generic outcomes: `auth.login.failed / invalid_credentials` and `auth.login.rate_limited / rate_limit_exceeded`. Both are recorded with `actor_type=system.security`, NULL actor/subject identity, `entity_type=security_event`, a generated opaque event UUID, empty `before_state`, one allowlisted `after_state.reasonCode`, the server-generated request ID and database timestamp. The existing Stage 4 minimizer retains only the reason code.
 
 The login service writes these events for generic credential failures (including unknown/inactive users and rejected first-login challenges) and rate-limit denials. It does not send the attempted username, email, phone, password, client key, IP, User-Agent or request body to the audit writer. Invalid request shapes and infrastructure failures are not mislabeled as failed credentials. If the required audit append fails, login returns the existing generic 503 response rather than silently dropping the event.
 
 The database function accepts only the two exact event/reason pairs, is SECURITY DEFINER with a schema-pinned search path, and is revoked from PUBLIC. Runtime-role acceptance explicitly grants and verifies only its EXECUTE permission and checks direct actor forgery is denied. A production role grant, deployment or live database change is not authorized by this source-only work. CI/PG16 acceptance remains pending; do not mark runtime coverage complete until it passes.
+
+
+#### Exact-head and post-merge evidence
+
+- PR #468 merged by squash as `43c9058098738beec40dc5cc8ab4f54115eda039` from exact reviewed head `1e6da73845e7fff69f56532b6d21d9ab68bba0c4`.
+- PostgreSQL 16 acceptance passed on Node 22.23.4, 24 and 26, including the HTTP failed-login path and the exact minimized row envelope. Full runtime-role acceptance passed; runtime direct-forgery was denied and only the dedicated function EXECUTE path was granted in disposable acceptance. Migration-runner acceptance passed rollback of 033 while preserving migration 032, final install, ACL assertions and idempotent second run.
+- New unit/static tests cover exact allowlisted event/reason pairs, missing or arbitrary event values, bounded request IDs, invalid input rejection, failed credential verification, rate-limit denial and audit-store failure. No tests were removed, skipped or weakened.
+- Source-tree exact-head run `52740234342` and focused workflow `52740234329` passed applicable PostgreSQL/Chromium acceptance. First CRM-cycle integration workflow `52740234354` and scoped read-route/lead-record workflow `52740234529` passed. Native Argon2id and opaque-session checks passed on Node 22.23.4/24/26.
+- Structured baseline comparison: **0 new failures across all six suite/runtime pairs**. Event Core 71 persistent / 8 cleared against baseline 79; Local Admin 46 persistent / 2 cleared against baseline 48. Broad source-tree suites remain baseline-red; this is not a full-suite green claim.
+- This remains source-level acceptance only. No live database, production role grant, real employee credentials, paid resource, deployment or provider-backed probe was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
