@@ -280,7 +280,7 @@ async function assertAcl(client) {
         const expectedSearchPath = row.proname === 'key_user_credentials_audit'
           ? 'search_path=pg_catalog, pg_temp'
           : 'search_path=pg_catalog, public, pg_temp';
-        const actualSearchPaths = (row.proconfig || []).map(setting => setting.replaceAll('"', '').replace(/\\s+/g, ' ').trim());
+        const actualSearchPaths = (row.proconfig || []).map(setting => setting.replaceAll('"', '').replace(/\s+/g, ' ').trim());
         return !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
           !actualSearchPaths.includes(expectedSearchPath);
       })) {
