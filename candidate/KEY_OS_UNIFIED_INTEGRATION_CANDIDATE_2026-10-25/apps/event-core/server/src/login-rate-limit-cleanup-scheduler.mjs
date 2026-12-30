@@ -30,8 +30,12 @@ export function createLoginRateLimitCleanupScheduler({
   const run = () => {
     if (stopped || activeRun) return Promise.resolve(false);
     activeRun = Promise.resolve()
-      .then(() => cleanup())
-      .then(() => true)
+      .then(() => {
+        // stop() may run before this queued startup/timer callback begins.
+        // Do not start new database work after shutdown has been requested.
+        if (stopped) return false;
+        return Promise.resolve().then(() => cleanup()).then(() => true);
+      })
       .catch(() => {
         try { onError(); } catch {}
         return false;
