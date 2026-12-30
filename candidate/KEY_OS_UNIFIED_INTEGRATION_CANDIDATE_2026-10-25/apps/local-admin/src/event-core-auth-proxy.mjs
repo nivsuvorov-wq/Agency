@@ -223,7 +223,7 @@ export function createEventCoreAuthProxy({
     if (body !== undefined) headers['content-type'] = 'application/json';
     const rateLimitedAuthRoute = method !== 'GET' && (target.pathname === '/api/auth/login' ||
       target.pathname === '/api/auth/first-login/change' ||
-      target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation;
+      target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation);
     if (clientIdentitySecret && rateLimitedAuthRoute) {
       const clientKey = normalizeIp(request.trustedClientKey);
       if (!clientKey) return { status: 503, body: { error: 'trusted_client_identity_unavailable' }, headers: {} };
