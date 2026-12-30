@@ -376,3 +376,18 @@ Continue the role/resource-scope and route-composition review across Event Core 
 - Existing focused evidence remains as recorded in Release Control (including PR #300 auth/session PostgreSQL and runtime checks, PR #309 Chromium session-restore/logout acceptance, and the later Event Core PostgreSQL checks). No tests or workflows were rerun for this static review; broad L3 regression remains failed on its documented baseline set.
 
 **Disposition:** bounded source review COMPLETE; dynamic/security acceptance NOT RUN by this review. Keep TASK-FIELD-01 and FIELD-05 open. Continue the remaining MVP-06 recovery and operational gates only with approved non-production evidence. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## Current-main lifecycle correction after PRs #471–#474 — 2026-12-30
+
+This addendum supersedes conflicting lifecycle/employee-offboarding statements in the 2026-12-28 static snapshot above. The earlier section remains historical evidence and must not be used as current route status.
+
+- Current Event Core `server.mjs` composes `createEmployeeLoginRuntime()` and mounts login, first-login password change, logout, protected CRM, admin provisioning/reissue, admin deactivation and the admin-only agent directory through `createKeyHttpServer()`. Local Admin BFF forwards the explicit corresponding auth/CRM allowlist.
+- Session restore is active: Local Admin reads the host-only `__Host-key_os_csrf` cookie into page memory and confirms the HttpOnly `__Host-key_os_session` with `GET /api/crm/me`. Server-side resolution validates opaque-token hash, revocation, absolute/idle expiry and active-user state; idle expiry slides only within the absolute lifetime.
+- Logout is mounted and requires exact Origin plus session-bound CSRF for a live session. It revokes only the authenticated current session and clears both session and CSRF cookies. Expired/missing sessions are handled idempotently at the cookie boundary.
+- First-login password transition is mounted and does not issue a normal session. Challenge hash/version/expiry checks, password replacement, challenge consumption and revocation of existing sessions are atomic. Admin deactivation likewise revokes sessions and outstanding challenges through the protected transactional offboarding path.
+- Session rotation remains a tested atomic repository primitive only. No HTTP/BFF/UI renewal route invokes it; users reauthenticate after the bounded absolute lifetime. Do not describe rotation as an active user flow.
+- PR #474 adds display-surface clearing for admin-issued/reissued one-time temporary passwords on expiry and tab hide; it does not erase clipboard contents or browser process memory.
+- Existing lifecycle test inventory: session store 13 tests, login service 16, first-login repository 5, logout HTTP 4 and actual HTTP-server auth dispatch 13. Post-merge main run `52763835996` passed PostgreSQL 16 acceptance, runtime-role least-privilege, opaque-session tests and native Argon2id on Node 22.23.4/24/26. Structured baseline comparison found zero new failure identities across all six suite/runtime pairs; broad inherited suites remain baseline-red as Release Control records.
+
+**Disposition:** the mounted first-slice lifecycle and current offboarding surface pass this bounded source/wiring/test review. This does not constitute production security approval, deployment acceptance or full-suite green. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
