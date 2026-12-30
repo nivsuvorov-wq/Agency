@@ -245,3 +245,12 @@ test('CI tooling target maps to the complete focused tooling contract suite', ()
   assert.equal(target.execution, 'report_only');
   assert.equal(target.automatic, false);
 });
+
+
+test('unmapped component paths retain full-suite recommendations and produce no guessed file targets', () => {
+  const plan = buildTestImpactPlan([root + '/apps/event-core/server/src/new-unclassified-module.mjs']);
+  assert.equal(plan.recommendedTestTargets.length, 0);
+  assert.ok(plan.recommendedTestSuites.some(item => item.suite === 'event-core-unit-contract' && item.automatic));
+  assert.equal(plan.mode, 'observation_only');
+  assert.equal(plan.executionPolicy, 'no_checks_skipped');
+});
