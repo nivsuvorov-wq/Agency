@@ -169,7 +169,7 @@ test('report parser validates hashed test outcome inventories and keeps legacy r
     failures: [`${file}::0::${failedName}`],
     testFiles: [file],
     counts: { tests: 2, passed: 1, failed: 1, cancelled: 0, skipped: 0, todo: 0 }
-  }).trim().split('\\n').map(JSON.parse);
+  }).trim().split('\n').map(JSON.parse);
   records.splice(records.length - 1, 0,
     { kind: 'test', identity: passedIdentity, file, nesting: 0, fullNameHash: passedHash, outcome: 'passed' },
     { kind: 'test', identity: failedIdentity, file, nesting: 0, fullNameHash: failedHash, outcome: 'failed' }
@@ -179,18 +179,18 @@ test('report parser validates hashed test outcome inventories and keeps legacy r
     testOutcomeInventoryComplete: true,
     testOutcomeCounts: { passed: 1, failed: 1 }
   });
-  const parsed = parse(records.map(item => JSON.stringify(item)).join('\\n') + '\\n');
+  const parsed = parse(records.map(item => JSON.stringify(item)).join('\n') + '\n');
   assert.equal(parsed.testOutcomeInventoryComplete, true);
   assert.deepEqual(parsed.testOutcomes.map(item => item.outcome), ['passed', 'failed']);
 
   const mismatch = structuredClone(records);
   mismatch.at(-1).testRecords = 3;
-  assert.throws(() => parse(mismatch.map(item => JSON.stringify(item)).join('\\n') + '\\n'), { code: 'report_test_outcome_count_mismatch' });
+  assert.throws(() => parse(mismatch.map(item => JSON.stringify(item)).join('\n') + '\n'), { code: 'report_test_outcome_count_mismatch' });
 
   const duplicate = structuredClone(records);
   duplicate.splice(duplicate.length - 1, 0, { ...duplicate.find(item => item.kind === 'test' && item.outcome === 'passed') });
   duplicate.at(-1).testRecords = 3;
-  assert.throws(() => parse(duplicate.map(item => JSON.stringify(item)).join('\\n') + '\\n'), { code: 'report_test_outcome_ambiguous' });
+  assert.throws(() => parse(duplicate.map(item => JSON.stringify(item)).join('\n') + '\n'), { code: 'report_test_outcome_ambiguous' });
   assert.equal(parse(report()).testOutcomeInventoryComplete, false);
 });
 

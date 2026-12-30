@@ -660,7 +660,7 @@ test('workflow telemetry preserves hashed test outcomes for stability analysis',
         testRecords: 1, testOutcomeInventoryComplete: true, testOutcomeCounts: { passed: 1, failed: 0 },
         duplicateIdentities: [], duplicateTestIdentities: [], eventIntegrityErrors: [], metadataMissing: [], reason: null }
     ];
-    fs.writeFileSync(path.join(root, 'suite.jsonl'), records.map(item => JSON.stringify(item)).join('\\n') + '\\n');
+    fs.writeFileSync(path.join(root, 'suite.jsonl'), records.map(item => JSON.stringify(item)).join('\n') + '\n');
     const reports = summarizeTestReports(root, { id: 900, run_attempt: 1, head_sha: sha });
     assert.equal(reports.length, 1);
     assert.equal(reports[0].testOutcomeInventoryComplete, true);
