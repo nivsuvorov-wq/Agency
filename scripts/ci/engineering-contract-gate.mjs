@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { classifyChangedPaths } from './change-impact.mjs';
 
 const REQUIRED_FIELDS = [
   'Release Control item',
@@ -23,9 +25,24 @@ function readEvent(path) {
   return event.pull_request;
 }
 
-export function validatePullRequest(pr) {
+export function readChangedPaths(baseSha) {
+  if (typeof baseSha !== 'string' || !/^[0-9a-f]{40}$/i.test(baseSha)) {
+    throw new Error('pull request base SHA must be a full 40-character SHA');
+  }
+  const result = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMR', baseSha + '...HEAD'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error((result.stderr || 'unable to calculate changed paths').trim());
+  const paths = result.stdout.split(/\r?\n/).filter(Boolean);
+  if (paths.length === 0) throw new Error('changed-path set is empty; refusing to infer a documentation-only or low-risk change');
+  return paths;
+}
+
+export function validatePullRequest(pr, changedPaths = null) {
   const errors = [];
-  if (!pr || typeof pr !== 'object') return ['pull_request payload is missing'];
+  if (!pr || typeof pr !== 'object') return { errors: ['pull_request payload is missing'], impactResult: null };
   const body = typeof pr.body === 'string' ? pr.body : '';
   const lines = body.split(/\r?\n/);
   const values = new Map();
@@ -33,7 +50,7 @@ export function validatePullRequest(pr) {
     const prefix = '- ' + field + ':';
     const line = lines.find(item => item.trimStart().startsWith(prefix));
     const value = line ? line.trimStart().slice(prefix.length).trim() : '';
-    if (!value || /^(?:todo|tbd|fill this|describe|<.*>|\\[.*\\])$/i.test(value)) {
+    if (!value || /^(?:todo|tbd|fill this|describe|<.*>|\[.*\])$/i.test(value)) {
       errors.push(field + ' must contain a concrete value');
     } else {
       values.set(field, value);
@@ -47,8 +64,9 @@ export function validatePullRequest(pr) {
 
   const impact = values.get('Change impact') || '';
   const docsOnly = /^DOCS_ONLY\b/i.test(impact);
-  if (impact && !docsOnly && !/\bL0\b/.test(impact)) errors.push('functional changes must include L0');
-  if (impact && !docsOnly && !/\bL1\b/.test(impact)) errors.push('functional changes must include L1');
+  const declaredTiers = new Set(impact.match(/\bL[0-3]\b/g) || []);
+  if (impact && !docsOnly && !declaredTiers.has('L0')) errors.push('functional changes must include L0');
+  if (impact && !docsOnly && !declaredTiers.has('L1')) errors.push('functional changes must include L1');
   if (docsOnly && !/^DOCS-ONLY\b/i.test(item)) errors.push('DOCS_ONLY impact requires Release Control item DOCS-ONLY');
 
   const checks = values.get('Required checks') || '';
@@ -69,29 +87,52 @@ export function validatePullRequest(pr) {
     errors.push('branch/PR reuse must begin with checked, none, or not applicable');
   }
 
-  return errors;
+  let impactResult = null;
+  if (changedPaths !== null) {
+    try {
+      impactResult = classifyChangedPaths(changedPaths);
+      const allDocumentation = impactResult.decisions.length > 0 &&
+        impactResult.decisions.every(item => ['documentation_only', 'process_documentation'].includes(item.reason));
+      if (docsOnly && !allDocumentation) {
+        errors.push('DOCS_ONLY is not permitted: one or more changed paths require executable verification');
+      }
+      if (!docsOnly) {
+        const missing = impactResult.tiers.filter(tier => !declaredTiers.has(tier));
+        if (missing.length) errors.push('declared change impact omits required tiers for changed paths: ' + missing.join(', '));
+      }
+    } catch (error) {
+      errors.push('changed-path impact classification failed closed: ' + error.message);
+    }
+  }
+
+  return { errors, impactResult };
 }
 
 function main() {
   let pr;
+  let changedPaths;
   try {
     pr = readEvent(process.env.GITHUB_EVENT_PATH);
+    changedPaths = readChangedPaths(pr.base?.sha);
   } catch (error) {
     fail(error.message);
     return;
   }
-  const errors = validatePullRequest(pr);
+  const { errors, impactResult } = validatePullRequest(pr, changedPaths);
   if (errors.length) {
     for (const error of errors) process.stderr.write('- ' + error + '\n');
-    fail('complete the engineering-contract fields in the pull request body');
+    fail('complete the engineering-contract fields and declare all tiers required by the changed paths');
     return;
   }
   process.stdout.write(JSON.stringify({
     status: 'PASS',
     pullRequest: pr.number ?? null,
     headSha: pr.head?.sha ?? null,
-    contract: 'engineering-contract-v1',
-    note: 'Metadata completeness only; exact-SHA CI evidence and Release Control merge criteria remain independently required.'
+    changedPaths,
+    requiredTiers: impactResult.tiers,
+    declaredTiers: [...new Set((pr.body.match(/\bL[0-3]\b/g) || []))],
+    contract: 'engineering-contract-v2',
+    note: 'Changed-path risk tiers are enforced. The gate does not select tests or prove that declared checks passed; exact-head CI and Release Control merge criteria remain required.'
   }, null, 2) + '\n');
 }
 
