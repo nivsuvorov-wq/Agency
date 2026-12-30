@@ -12,9 +12,7 @@ on:
       - 'docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md'
       - 'docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md'
       - 'spikes/postgres-session-resolver/**'
-      - '.github/workflows/key-os-source-tree-ci.yml'
-      - '.github/workflows/engineering-contract-gate.yml'
-      - '.github/workflows/key-os-ci-tools.yml'
+      - '.github/workflows/**'
   push:
     branches:
       - main
@@ -28,9 +26,7 @@ on:
       - 'docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md'
       - 'docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md'
       - 'spikes/postgres-session-resolver/**'
-      - '.github/workflows/key-os-source-tree-ci.yml'
-      - '.github/workflows/engineering-contract-gate.yml'
-      - '.github/workflows/key-os-ci-tools.yml'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:

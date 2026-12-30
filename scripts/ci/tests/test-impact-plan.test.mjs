@@ -13,6 +13,7 @@ test('documentation-only changes recommend the contract gate without product sui
   assert.deepEqual(jobKeys(plan), ['engineering-contract']);
   assert.deepEqual(plan.predictedAutomaticWorkflows, ['.github/workflows/engineering-contract-gate.yml']);
   assert.deepEqual(plan.predictedUnavoidableOvercoverage, []);
+  assert.deepEqual(plan.recommendedTestSuites, []);
 });
 
 test('CI tooling changes select focused tooling checks and do not recommend product matrix', () => {
@@ -20,6 +21,7 @@ test('CI tooling changes select focused tooling checks and do not recommend prod
   assert.deepEqual(jobKeys(plan), ['engineering-contract', 'ci-tooling']);
   assert.equal(plan.recommendedChecks.every(item => item.automatic), true);
   assert.deepEqual(plan.predictedUnavoidableOvercoverage, []);
+  assert.deepEqual(plan.recommendedTestSuites, [{ suite: 'ci-tooling-contract', runtimeLabel: '22.23.4', reason: 'CI tooling sources or the CI tooling/source-tree workflow changed.', automatic: true }]);
 });
 
 test('Local Admin changes recommend Local Admin acceptance and expose bundled baseline overcoverage', () => {
@@ -31,6 +33,7 @@ test('Local Admin changes recommend Local Admin acceptance and expose bundled ba
   assert.ok(plan.limitations.some(item => item.includes('bundles Local Admin and Event Core')));
   assert.ok(plan.predictedExecutedJobs.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.jobs.length === 8));
   assert.ok(plan.predictedUnavoidableOvercoverage.some(key => key.endsWith(':event-core-postgres16')));
+  assert.deepEqual(plan.recommendedTestSuites.map(item => item.suite), ['local-admin-unit-contract', 'local-admin-unit-contract', 'local-admin-unit-contract']);
 });
 
 test('Event Core SQL changes recommend PostgreSQL, runtime-role and first CRM integration', () => {
@@ -42,6 +45,7 @@ test('Event Core SQL changes recommend PostgreSQL, runtime-role and first CRM in
   assert.ok(!jobKeys(plan).includes('local-admin-postgres16'));
   assert.ok(plan.predictedUnavoidableOvercoverage.some(key => key.endsWith(':local-admin-postgres16')));
   assert.deepEqual(plan.requiredRiskTiers, ['L0', 'L1', 'L2', 'L3']);
+  assert.deepEqual(plan.recommendedTestSuites.map(item => item.suite), ['event-core-unit-contract', 'event-core-unit-contract', 'event-core-unit-contract']);
 });
 
 test('authentication and cryptography changes retain native Argon2id and runtime-role checks', () => {
@@ -64,7 +68,7 @@ test('CI workflow changes fail closed and match source-tree workflow path trigge
     'event-core-runtime-role-postgres16', 'event-core-full-runtime-role-postgres16',
     'session-resolver-spike', 'argon2id-native-runtime', 'failure-report-validation'
   ]) assert.ok(jobKeys(plan).includes(job), 'missing conservative workflow job ' + job);
-  assert.ok(plan.limitations.some(item => item.includes('Workflow-file changes')));
+  assert.ok(plan.limitations.some(item => item.includes('Every workflow-file change triggers')));
   assert.ok(plan.recommendedChecks.filter(item => item.workflow.endsWith('key-os-source-tree-ci.yml')).every(item => item.automatic === true));
 });
 
@@ -83,8 +87,15 @@ test('path evidence requires a full base SHA and a non-empty git diff', () => {
   assert.throws(() => readChangedPaths('bad-sha'), /full-commit-sha/);
 });
 
-test('workflow files outside source-tree trigger set disclose manual source-tree recommendation', () => {
+test('Local Admin workflow edits trigger both Local Admin and source-tree acceptance', () => {
   const plan = buildTestImpactPlan(['.github/workflows/local-admin-auth-ui.yml']);
   assert.ok(jobKeys(plan).includes('local-admin-tests'));
-  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === false));
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === true));
+});
+
+test('any workflow definition change is automatically covered by the source-tree workflow', () => {
+  const plan = buildTestImpactPlan(['.github/workflows/key-os-engineering-process-metrics.yml']);
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === true));
+  assert.ok(plan.predictedAutomaticWorkflows.includes('.github/workflows/key-os-source-tree-ci.yml'));
+  assert.deepEqual(new Set(plan.recommendedTestSuites.map(item => item.suite)), new Set(['local-admin-unit-contract', 'event-core-unit-contract']));
 });

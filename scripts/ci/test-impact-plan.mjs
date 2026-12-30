@@ -93,13 +93,36 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     isWithin(file, 'releases/internal') ||
     isWithin(file, 'spikes/postgres-session-resolver') ||
     SOURCE_TREE_EXTRA_PATHS.has(file) ||
-    file === WORKFLOWS.sourceTree ||
-    file === WORKFLOWS.ciTools ||
-    file === WORKFLOWS.engineeringContract
+    isWithin(file, '.github/workflows')
   );
   const localAdminWorkflowTriggered = localAdminChanged || localAdminWorkflowChanged;
   const ciToolsWorkflowTriggered = ciToolingChanged || ciToolsWorkflowChanged || sourceTreeWorkflowChanged;
   const firstCrmWorkflowTriggered = firstCrmChanged || firstCrmWorkflowChanged;
+
+  const recommendedTestSuites = [];
+  const suiteRuntimes = ['22.23.4', '24', '26'];
+  const recommendSuite = (suite, reason, automatic) => {
+    const runtimes = suite === 'ci-tooling-contract' ? ['22.23.4'] : suiteRuntimes;
+    for (const runtimeLabel of runtimes) {
+      recommendedTestSuites.push({ suite, runtimeLabel, reason, automatic });
+    }
+  };
+  if (localAdminChanged) {
+    recommendSuite('local-admin-unit-contract', 'Changed paths are within the Local Admin application.', sourceTreeTriggered);
+  }
+  if (eventCoreChanged) {
+    recommendSuite('event-core-unit-contract', 'Changed paths are within the Event Core application.', sourceTreeTriggered);
+  }
+  if (workflowFiles.length > 0) {
+    recommendSuite('local-admin-unit-contract', 'Workflow definition changes receive conservative source-tree unit coverage.', sourceTreeTriggered);
+    recommendSuite('event-core-unit-contract', 'Workflow definition changes receive conservative source-tree unit coverage.', sourceTreeTriggered);
+  }
+  if (ciToolingChanged || ciToolsWorkflowChanged || sourceTreeWorkflowChanged) {
+    recommendSuite('ci-tooling-contract', 'CI tooling sources or the CI tooling/source-tree workflow changed.', true);
+  }
+  const uniqueRecommendedTestSuites = [...new Map(
+    recommendedTestSuites.map(item => [item.suite + '|' + item.runtimeLabel, item])
+  ).values()].sort((a, b) => (a.suite + '|' + a.runtimeLabel).localeCompare(b.suite + '|' + b.runtimeLabel));
 
   const checks = [];
   addCheck(checks, WORKFLOWS.engineeringContract, 'engineering-contract', 'Every pull request must satisfy the engineering contract gate.', true);
@@ -177,7 +200,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     limits.push('The current source-tree baseline job bundles Local Admin and Event Core unit suites; the planner cannot select one suite independently.');
   }
   if (workflowFiles.length > 0) {
-    limits.push('Workflow-file changes are high impact; all source-tree jobs are recommended for observation, but GitHub path filters may not automatically trigger every listed workflow.');
+    limits.push('Every workflow-file change triggers the source-tree matrix; specialized workflows run automatically only when their own path filters match the changed file, and all other recommendations remain manual.');
   }
   if (checks.some(item => !item.automatic)) {
     limits.push('Some recommended checks are not guaranteed to start from current GitHub path filters; they are recommendations for integrator review, not proof of execution.');
@@ -194,6 +217,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     pathClassificationFailClosed: impact.failClosed,
     documentationOnly: allDocs,
     recommendedChecks: checks,
+    recommendedTestSuites: uniqueRecommendedTestSuites,
     predictedAutomaticWorkflows: automaticWorkflows,
     predictedExecutedJobs: actualJobsByWorkflow,
     predictedUnavoidableOvercoverage: unavoidableOvercoverage,

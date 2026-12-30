@@ -1,0 +1,452 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  summarizeWorkflowRun,
+  summarizePullRequest,
+  aggregateEngineeringMetrics,
+  readMetricReports,
+  summarizeTestReports,
+  summarizeTestImpactPlan
+} from '../summarize-engineering-metrics.mjs';
+
+const sha = 'a'.repeat(40);
+const baseTime = Date.parse('2026-12-01T10:00:00.000Z');
+const iso = value => new Date(value).toISOString();
+
+function workflowEvent(overrides = {}) {
+  return {
+    workflow_run: {
+      id: 101,
+      run_attempt: 1,
+      name: 'KEY OS CI tooling checks',
+      path: '.github/workflows/key-os-ci-tools.yml',
+      workflow_id: 501,
+      event: 'pull_request',
+      head_branch: 'feat/example',
+      head_sha: sha,
+      html_url: 'https://github.com/example/repo/actions/runs/101',
+      status: 'completed',
+      conclusion: 'success',
+      created_at: iso(baseTime),
+      run_started_at: iso(baseTime + 10_000),
+      updated_at: iso(baseTime + 40_000),
+      pull_requests: [{ number: 12 }],
+      ...overrides
+    }
+  };
+}
+
+function jobsPayload(overrides = {}) {
+  return {
+    total_count: 2,
+    jobs: [
+      {
+        id: 1,
+        name: 'lint',
+        status: 'completed',
+        conclusion: 'success',
+        created_at: iso(baseTime + 10_000),
+        started_at: iso(baseTime + 12_000),
+        completed_at: iso(baseTime + 22_000)
+      },
+      {
+        id: 2,
+        name: 'unit tests',
+        status: 'completed',
+        conclusion: 'success',
+        created_at: iso(baseTime + 11_000),
+        started_at: iso(baseTime + 13_000),
+        completed_at: iso(baseTime + 40_000)
+      }
+    ],
+    ...overrides
+  };
+}
+
+test('workflow metrics preserve run identity, job outcomes and timing without logs', () => {
+  const report = summarizeWorkflowRun(workflowEvent(), jobsPayload());
+  assert.equal(report.runId, 101);
+  assert.equal(report.headSha, sha);
+  assert.deepEqual(report.pullRequestNumbers, [12]);
+  assert.equal(report.workflowQueueWaitMs, 10_000);
+  assert.equal(report.workflowDurationMs, 30_000);
+  assert.equal(report.wallClockMs, 28_000);
+  assert.equal(report.totalJobRuntimeMs, 37_000);
+  assert.equal(report.successfulJobs, 2);
+  assert.equal(report.failedJobs, 0);
+  assert.equal(report.jobs[1].durationMs, 27_000);
+  assert.equal(Object.hasOwn(report.jobs[0], 'steps'), false);
+  assert.equal(Object.hasOwn(report.jobs[0], 'logs'), false);
+});
+
+test('workflow metrics reject incomplete or non-terminal run/job evidence', () => {
+  assert.throws(() => summarizeWorkflowRun({}, jobsPayload()), /payload is missing/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent({ status: 'in_progress' }), jobsPayload()), /must be completed/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent({ head_sha: 'short' }), jobsPayload()), /full 40-character SHA/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent(), { jobs: [] }), /no job metadata/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent(), jobsPayload({ total_count: 3 })), /metadata is incomplete/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent(), jobsPayload({ total_count: 1, jobs: [{ ...jobsPayload().jobs[0], status: 'in_progress' }] })), /not terminal/);
+});
+
+test('workflow metrics reject negative time intervals and count cancelled/skipped jobs', () => {
+  assert.throws(() => summarizeWorkflowRun(workflowEvent({ run_started_at: iso(baseTime - 1) }), jobsPayload()), /negative/);
+  const payload = jobsPayload();
+  payload.jobs[0].conclusion = 'cancelled';
+  payload.jobs[1].conclusion = 'skipped';
+  const report = summarizeWorkflowRun(workflowEvent(), payload);
+  assert.equal(report.cancelledJobs, 1);
+  assert.equal(report.skippedJobs, 1);
+  assert.equal(report.successfulJobs, 0);
+});
+
+test('pull request metrics capture merge lead time and change size', () => {
+  const report = summarizePullRequest({
+    action: 'closed',
+    pull_request: {
+      number: 44,
+      merged: true,
+      created_at: iso(baseTime),
+      closed_at: iso(baseTime + 90_000),
+      merged_at: iso(baseTime + 80_000),
+      merge_commit_sha: sha,
+      commits: 4,
+      changed_files: 7,
+      additions: 210,
+      deletions: 35
+    }
+  });
+  assert.equal(report.leadTimeMs, 80_000);
+  assert.equal(report.commitCount, 4);
+  assert.equal(report.changedFileCount, 7);
+  assert.equal(report.additions, 210);
+});
+
+test('pull request metrics reject invalid event, missing merge time and inconsistent merge state', () => {
+  const event = {
+    action: 'closed',
+    pull_request: {
+      number: 44, merged: true, created_at: iso(baseTime),
+      closed_at: iso(baseTime + 90_000), merged_at: null, merge_commit_sha: sha
+    }
+  };
+  assert.throws(() => summarizePullRequest({ ...event, action: 'opened' }), /closed event/);
+  assert.throws(() => summarizePullRequest(event), /no merged_at/);
+  assert.throws(() => summarizePullRequest({
+    action: 'closed',
+    pull_request: { ...event.pull_request, merged: false, merged_at: iso(baseTime + 80_000) }
+  }), /unexpectedly has merged_at/);
+});
+
+test('aggregation compares like-for-like workflow/event windows and withholds premature trends', () => {
+  const reports = [];
+  for (let index = 0; index < 8; index += 1) {
+    const start = baseTime + index * 86_400_000;
+    reports.push({
+      schemaVersion: 1,
+      kind: 'workflow_run_metrics',
+      runId: 200 + index,
+      runAttempt: 1,
+      workflowPath: '.github/workflows/key-os-ci-tools.yml',
+      workflowName: 'CI tooling',
+      eventName: 'pull_request',
+      createdAt: iso(start),
+      conclusion: 'success',
+      workflowDurationMs: index < 5 ? 100_000 : 80_000,
+      wallClockMs: index < 5 ? 90_000 : 70_000,
+      totalJobRuntimeMs: index < 5 ? 110_000 : 90_000,
+      workflowQueueWaitMs: 5_000
+    });
+  }
+  reports.push({
+    schemaVersion: 1, kind: 'pull_request_metrics', pullRequestNumber: 77,
+    closedAt: iso(baseTime + 10 * 86_400_000), merged: true,
+    leadTimeMs: 3600_000, commitCount: 3, changedFileCount: 5
+  });
+  const result = aggregateEngineeringMetrics(reports, 3);
+  assert.equal(result.workflowGroups.length, 1);
+  assert.equal(result.workflowGroups[0].trendStatus, 'comparable');
+  assert.equal(result.workflowGroups[0].recent.sampleCount, 3);
+  assert.equal(result.workflowGroups[0].changePercent.workflowDuration, -20);
+  assert.equal(result.mergedPullRequests.sampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianLeadTimeMs, 3600_000);
+  assert.equal(aggregateEngineeringMetrics(reports.slice(0, 4), 3).workflowGroups[0].trendStatus, 'insufficient_samples');
+});
+
+test('aggregation rejects unknown records and invalid comparison windows', () => {
+  assert.deepEqual(aggregateEngineeringMetrics([]).workflowGroups, []);
+  assert.throws(() => aggregateEngineeringMetrics([{ kind: 'unknown' }]), /unknown report kind/);
+  assert.throws(() => aggregateEngineeringMetrics([{ kind: 'workflow_run_metrics' }], 2), /at least three samples/);
+});
+
+test('aggregation emits an explicit insufficient-data report before the first samples', () => {
+  const result = aggregateEngineeringMetrics([], 3);
+  assert.deepEqual(result.workflowGroups, []);
+  assert.equal(result.mergedPullRequests.sampleCount, 0);
+  assert.equal(result.mergedPullRequests.medianLeadTimeMs, null);
+});
+
+test('metric artifact reader discovers JSON reports nested in downloaded artifact directories', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-metrics-'));
+  try {
+    const nested = path.join(root, 'artifact-123');
+    fs.mkdirSync(nested);
+    fs.writeFileSync(path.join(nested, 'report.json'), JSON.stringify({ kind: 'pull_request_metrics', merged: false }));
+    fs.writeFileSync(path.join(root, 'ignore.txt'), 'not json');
+    const reports = readMetricReports(root);
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].kind, 'pull_request_metrics');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('aggregation deduplicates workflow reruns and repeated PR close events', () => {
+  const base = {
+    kind: 'workflow_run_metrics',
+    runId: 55,
+    runAttempt: 1,
+    workflowPath: '.github/workflows/key-os-ci-tools.yml',
+    workflowName: 'CI tooling',
+    eventName: 'push',
+    createdAt: iso(baseTime),
+    conclusion: 'failure',
+    workflowDurationMs: 120_000,
+    wallClockMs: 110_000,
+    totalJobRuntimeMs: 130_000,
+    workflowQueueWaitMs: 5_000
+  };
+  const retry = {
+    ...base,
+    runAttempt: 2,
+    conclusion: 'success',
+    workflowDurationMs: 90_000,
+    wallClockMs: 80_000,
+    totalJobRuntimeMs: 100_000
+  };
+  const oldClose = {
+    kind: 'pull_request_metrics', pullRequestNumber: 88, merged: false,
+    closedAt: iso(baseTime + 10_000), leadTimeMs: null, commitCount: 2, changedFileCount: 3
+  };
+  const mergedClose = {
+    ...oldClose, merged: true, closedAt: iso(baseTime + 20_000),
+    leadTimeMs: 80_000, commitCount: 3, changedFileCount: 4
+  };
+  const result = aggregateEngineeringMetrics([base, retry, oldClose, mergedClose], 3);
+  assert.equal(result.workflowGroups[0].sampleCount, 1);
+  assert.equal(result.workflowGroups[0].recent.failedRunCount, 0);
+  assert.equal(result.mergedPullRequests.sampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianLeadTimeMs, 80_000);
+});
+
+test('workflow metrics ingest only structured test reports from the exact run and preserve failure identities as digests', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-test-metrics-'));
+  try {
+    const metadata = {
+      workflowName: 'KEY OS committed source tree CI',
+      workflowFile: 'key-os-source-tree-ci.yml',
+      eventName: 'pull_request',
+      ref: 'refs/pull/485/merge',
+      runId: '101',
+      runAttempt: 1,
+      headSha: sha,
+      testedSha: 'b'.repeat(40),
+      jobKey: 'baseline',
+      jobName: 'Source integrity, unit tests and build',
+      suite: 'event-core-unit-contract',
+      runtimeLabel: '24',
+      nodeVersion: 'v24.24.0',
+      missing: []
+    };
+    const identityHash = 'c'.repeat(64);
+    const identity = 'tests/example.test.mjs::0::' + identityHash;
+    const report = [
+      { kind: 'run', schemaVersion: 1, metadata },
+      { kind: 'failure', identity, identityMissing: false, file: 'tests/example.test.mjs', name: 'example failure', fullName: 'example failure', nesting: 0, fullNameHash: identityHash },
+      { kind: 'summary', complete: true, success: false, counts: { tests: 3, failed: 1, passed: 2, cancelled: 0, skipped: 0, todo: 0 }, durationMs: 250, failureRecords: 1, eventIntegrityErrors: [], metadataMissing: [] }
+    ].map(item => JSON.stringify(item)).join('\n') + '\n';
+    fs.writeFileSync(path.join(root, 'suite.jsonl'), report);
+    const summaries = summarizeTestReports(root, { id: 101, run_attempt: 1, head_sha: sha });
+    assert.equal(summaries.length, 1);
+    assert.equal(summaries[0].durationMs, 250);
+    assert.equal(summaries[0].failedCount, 1);
+    assert.equal(summaries[0].failureIdentityDigests.length, 1);
+    assert.match(summaries[0].failureIdentityDigests[0], /^[a-f0-9]{64}$/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('aggregation reports test suite timing and failure identity changes only after comparable windows exist', () => {
+  const reports = Array.from({ length: 6 }, (_, index) => ({
+    kind: 'workflow_run_metrics',
+    runId: 700 + index,
+    runAttempt: 1,
+    workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+    workflowName: 'KEY OS committed source tree CI',
+    eventName: 'pull_request',
+    createdAt: iso(baseTime + index * 86_400_000),
+    conclusion: 'success',
+    testSuites: [{
+      suite: 'event-core-unit-contract',
+      runtimeLabel: '24',
+      nodeVersion: 'v24.24.0',
+      durationMs: index < 3 ? 1000 : 800,
+      testCount: 100,
+      passedCount: 99,
+      failedCount: 1,
+      failureIdentityDigests: [index < 3 ? 'a'.repeat(64) : 'b'.repeat(64)]
+    }]
+  }));
+  const result = aggregateEngineeringMetrics(reports, 3);
+  assert.equal(result.testSuiteGroups.length, 1);
+  assert.equal(result.testSuiteGroups[0].trendStatus, 'comparable');
+  assert.equal(result.testSuiteGroups[0].changePercent.duration, -20);
+  assert.deepEqual(result.testSuiteGroups[0].failureIdentityDelta, { new: 1, persistent: 0, cleared: 1 });
+});
+
+test('test impact plan is validated and workflow recommendations are compared with actual runs by source SHA', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-impact-plan-'));
+  try {
+    const plan = {
+      schemaVersion: 1,
+      mode: 'observation_only',
+      executionPolicy: 'no_checks_skipped',
+      baseSha: 'b'.repeat(40),
+      changedPaths: ['candidate/example/src/file.mjs'],
+      requiredRiskTiers: ['L0', 'L1'],
+      predictedAutomaticWorkflows: ['.github/workflows/engineering-contract-gate.yml', '.github/workflows/key-os-source-tree-ci.yml'],
+      recommendedChecks: [
+        { workflow: '.github/workflows/engineering-contract-gate.yml', job: 'engineering-contract', automatic: true },
+        { workflow: '.github/workflows/key-os-source-tree-ci.yml', job: 'baseline', automatic: true },
+        { workflow: '.github/workflows/key-os-source-tree-ci.yml', job: 'event-core-postgres16', automatic: true }
+      ]
+    };
+    fs.writeFileSync(path.join(root, 'test-impact-plan.json'), JSON.stringify(plan));
+    const impact = summarizeTestImpactPlan(root, { head_sha: sha });
+    const base = {
+      kind: 'workflow_run_metrics', runAttempt: 1, eventName: 'pull_request',
+      headSha: sha, createdAt: iso(baseTime), conclusion: 'success', testSuites: []
+    };
+    const result = aggregateEngineeringMetrics([
+      { ...base, runId: 1, workflowPath: '.github/workflows/engineering-contract-gate.yml', testImpactPlan: impact, jobs: [{ name: 'Engineering contract metadata', startedAt: iso(baseTime), conclusion: 'success' }] },
+      { ...base, runId: 2, workflowPath: '.github/workflows/key-os-source-tree-ci.yml', jobs: [
+        { name: 'Source integrity, unit tests and build (24)', startedAt: iso(baseTime), conclusion: 'success' },
+        { name: 'Event Core PostgreSQL 16 acceptance from committed source (24)', startedAt: iso(baseTime), conclusion: 'success' },
+        { name: 'Local Admin PostgreSQL 16 acceptance from committed source (24)', startedAt: iso(baseTime), conclusion: 'success' }
+      ] },
+      { ...base, runId: 3, workflowPath: '.github/workflows/key-os-ci-tools.yml', jobs: [{ name: 'CI tooling syntax and contract tests', startedAt: iso(baseTime), conclusion: 'success' }] }
+    ]);
+    const comparison = result.testImpactPlanComparisons.samples[0];
+    assert.equal(result.testImpactPlanComparisons.sampleCount, 1);
+    assert.equal(comparison.precision, 0.667);
+    assert.equal(comparison.recall, 1);
+    assert.deepEqual(comparison.unpredictedWorkflowRuns, ['.github/workflows/key-os-ci-tools.yml']);
+    assert.equal(comparison.status, 'all_recommended_workflows_observed');
+    const jobComparison = result.testImpactPlanComparisons.jobLevelSamples[0];
+    assert.equal(jobComparison.precision, 0.6);
+    assert.equal(jobComparison.recall, 1);
+    assert.equal(jobComparison.mappingComplete, true);
+    assert.deepEqual(jobComparison.unpredictedStartedChecks, [
+      '.github/workflows/key-os-ci-tools.yml:ci-tooling',
+      '.github/workflows/key-os-source-tree-ci.yml:local-admin-postgres16'
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('source-tree telemetry explicitly reports missing and duplicate test report artifacts', () => {
+  const event = workflowEvent({ path: '.github/workflows/key-os-source-tree-ci.yml' });
+  const incomplete = summarizeWorkflowRun(event, jobsPayload());
+  assert.equal(incomplete.testReportCoverage.status, 'incomplete');
+  assert.equal(incomplete.testReportCoverage.expectedCount, 6);
+  assert.equal(incomplete.testReportCoverage.actualCount, 0);
+  assert.equal(incomplete.testReportCoverage.missing.length, 6);
+
+  const suites = ['local-admin-unit-contract', 'event-core-unit-contract'];
+  const runtimes = ['22.23.4', '24', '26'];
+  const completeReports = suites.flatMap(suite => runtimes.map(runtimeLabel => ({
+    suite, runtimeLabel, nodeVersion: 'v' + runtimeLabel + '.0'
+  })));
+  const complete = summarizeWorkflowRun(event, jobsPayload(), completeReports);
+  assert.equal(complete.testReportCoverage.status, 'complete');
+  assert.equal(complete.testReportCoverage.complete, true);
+
+  const duplicate = summarizeWorkflowRun(event, jobsPayload(), [...completeReports, completeReports[0]]);
+  assert.equal(duplicate.testReportCoverage.status, 'incomplete');
+  assert.deepEqual(duplicate.testReportCoverage.duplicates, ['local-admin-unit-contract|22.23.4']);
+});
+
+test('incomplete test report sets are excluded from suite performance and failure trends', () => {
+  const incomplete = {
+    kind: 'workflow_run_metrics',
+    runId: 900,
+    runAttempt: 1,
+    workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+    workflowName: 'KEY OS committed source tree CI',
+    eventName: 'pull_request',
+    createdAt: iso(baseTime),
+    conclusion: 'success',
+    testReportCoverage: { complete: false },
+    testSuites: [{
+      suite: 'event-core-unit-contract', runtimeLabel: '24', durationMs: 100,
+      testCount: 10, passedCount: 9, failedCount: 1, failureIdentityDigests: ['a'.repeat(64)]
+    }]
+  };
+  const result = aggregateEngineeringMetrics([incomplete]);
+  assert.equal(result.testSuiteGroups.length, 0);
+});
+
+test('suite-level impact comparison measures exact runtime coverage and flags overcoverage', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-suite-impact-'));
+  try {
+    const plan = {
+      schemaVersion: 1,
+      mode: 'observation_only',
+      executionPolicy: 'no_checks_skipped',
+      baseSha: 'b'.repeat(40),
+      changedPaths: ['candidate/example/apps/local-admin/src/app.mjs'],
+      requiredRiskTiers: ['L0', 'L1'],
+      predictedAutomaticWorkflows: ['.github/workflows/engineering-contract-gate.yml', '.github/workflows/key-os-source-tree-ci.yml'],
+      recommendedChecks: [],
+      recommendedTestSuites: ['22.23.4', '24', '26'].map(runtimeLabel => ({
+        suite: 'local-admin-unit-contract', runtimeLabel, automatic: true
+      }))
+    };
+    fs.writeFileSync(path.join(root, 'test-impact-plan.json'), JSON.stringify(plan));
+    const impact = summarizeTestImpactPlan(root, { head_sha: sha });
+    const base = {
+      kind: 'workflow_run_metrics', runAttempt: 1, eventName: 'pull_request',
+      headSha: sha, createdAt: iso(baseTime), conclusion: 'success'
+    };
+    const sourceTree = {
+      ...base,
+      runId: 2,
+      workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+      testReportCoverage: { complete: true },
+      testSuites: ['local-admin-unit-contract', 'event-core-unit-contract'].flatMap(suite =>
+        ['22.23.4', '24', '26'].map(runtimeLabel => ({ suite, runtimeLabel }))
+      )
+    };
+    const result = aggregateEngineeringMetrics([
+      { ...base, runId: 1, workflowPath: '.github/workflows/engineering-contract-gate.yml', testImpactPlan: impact },
+      sourceTree
+    ]);
+    const comparison = result.testImpactPlanComparisons.samples[0].testSuiteComparison;
+    assert.equal(comparison.status, 'complete');
+    assert.equal(comparison.recommendedSuiteCount, 3);
+    assert.equal(comparison.actualSuiteCount, 6);
+    assert.equal(comparison.precision, 0.5);
+    assert.equal(comparison.recall, 1);
+    assert.deepEqual(comparison.unpredictedSuiteRuns, [
+      'event-core-unit-contract|22.23.4',
+      'event-core-unit-contract|24',
+      'event-core-unit-contract|26'
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

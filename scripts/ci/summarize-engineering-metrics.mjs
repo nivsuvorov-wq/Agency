@@ -1,0 +1,575 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { parseReportFile } from './compare-test-reports.mjs';
+
+function fail(message) {
+  throw new Error(message);
+}
+
+function timestamp(value, label) {
+  if (typeof value !== 'string') fail(label + ' must be an ISO timestamp');
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) fail(label + ' is not a valid timestamp');
+  return parsed;
+}
+
+function nonNegativeDelta(end, start, label) {
+  const value = end - start;
+  if (value < 0) fail(label + ' is negative; refusing to publish invalid timing data');
+  return value;
+}
+
+function fullSha(value, label) {
+  if (typeof value !== 'string' || !/^[0-9a-f]{40}$/i.test(value)) fail(label + ' must be a full 40-character SHA');
+  return value;
+}
+
+export function summarizeTestReports(directory, run) {
+  if (!directory || !fs.existsSync(directory)) return [];
+  const files = [];
+  function visit(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const target = path.join(current, entry.name);
+      if (entry.isDirectory()) visit(target);
+      else if (entry.isFile() && entry.name.endsWith('.jsonl')) files.push(target);
+    }
+  }
+  visit(directory);
+  return files.map(file => {
+    const report = parseReportFile(file);
+    const metadata = report.metadata;
+    if (String(metadata.runId) !== String(run.id) || metadata.runAttempt !== (run.run_attempt ?? 1) ||
+        metadata.headSha !== run.head_sha) {
+      fail('test report does not belong to the completed workflow run: ' + path.basename(file));
+    }
+    return {
+      suite: metadata.suite,
+      runtimeLabel: metadata.runtimeLabel,
+      nodeVersion: metadata.nodeVersion,
+      durationMs: report.summary.durationMs,
+      testCount: report.summary.counts.tests,
+      passedCount: report.summary.counts.passed,
+      failedCount: report.summary.counts.failed,
+      failureIdentityDigests: report.failures.map(item =>
+        createHash('sha256').update(item.identity).digest('hex')
+      ).sort()
+    };
+  });
+}
+
+export function summarizeTestImpactPlan(directory, run) {
+  if (!directory || !fs.existsSync(directory)) return null;
+  const files = [];
+  function visit(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const target = path.join(current, entry.name);
+      if (entry.isDirectory()) visit(target);
+      else if (entry.isFile() && entry.name === 'test-impact-plan.json') files.push(target);
+    }
+  }
+  visit(directory);
+  if (files.length === 0) return null;
+  if (files.length !== 1) fail('expected at most one test-impact plan artifact for a workflow run');
+  const plan = readJson(files[0]);
+  if (plan.schemaVersion !== 1 || plan.mode !== 'observation_only' || plan.executionPolicy !== 'no_checks_skipped' ||
+      !Array.isArray(plan.predictedAutomaticWorkflows) || !Array.isArray(plan.recommendedChecks) ||
+      !Array.isArray(plan.changedPaths) || plan.changedPaths.length === 0 ||
+      !/^[0-9a-f]{40}$/i.test(plan.baseSha ?? '') || !/^[0-9a-f]{40}$/i.test(run.head_sha ?? '')) {
+    fail('test-impact plan artifact is incomplete or invalid');
+  }
+  return {
+    baseSha: plan.baseSha,
+    changedPathCount: plan.changedPaths.length,
+    requiredRiskTiers: plan.requiredRiskTiers,
+    recommendedAutomaticWorkflows: [...new Set(plan.predictedAutomaticWorkflows)].sort(),
+    recommendedChecks: plan.recommendedChecks.map(item => ({ workflow: item.workflow, job: item.job, automatic: item.automatic })),
+    recommendedTestSuites: Array.isArray(plan.recommendedTestSuites)
+      ? plan.recommendedTestSuites.map(item => ({ suite: item.suite, runtimeLabel: item.runtimeLabel, automatic: item.automatic }))
+      : null,
+    unavoidableOvercoverageCount: plan.predictedUnavoidableOvercoverage?.length ?? 0,
+    manualReviewRequiredCount: plan.manualReviewRequired?.length ?? 0
+  };
+}
+
+function summarizeTestReportCoverage(run, testReports) {
+  const workflowPath = String(run.path ?? '');
+  let expected = null;
+  if (workflowPath.endsWith('/key-os-source-tree-ci.yml')) {
+    expected = ['local-admin-unit-contract', 'event-core-unit-contract']
+      .flatMap(suite => ['22.23.4', '24', '26'].map(runtimeLabel => suite + '|' + runtimeLabel));
+  } else if (workflowPath.endsWith('/key-os-ci-tools.yml')) {
+    expected = ['ci-tooling-contract|22.23.4'];
+  }
+  const counts = new Map();
+  for (const report of testReports) {
+    const key = report.suite + '|' + report.runtimeLabel;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const actual = [...counts.keys()].sort();
+  const missing = expected ? expected.filter(key => !counts.has(key)) : [];
+  const unexpected = expected ? actual.filter(key => !expected.includes(key)) : [];
+  const duplicates = [...counts.entries()].filter(([, count]) => count > 1).map(([key]) => key).sort();
+  const complete = expected === null ? null : missing.length === 0 && unexpected.length === 0 && duplicates.length === 0;
+  return {
+    status: expected === null ? 'not_instrumented' : complete ? 'complete' : 'incomplete',
+    expectedCount: expected?.length ?? null,
+    actualCount: testReports.length,
+    complete,
+    missing,
+    unexpected,
+    duplicates
+  };
+}
+
+export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testImpactPlan = null) {
+  const run = event?.workflow_run;
+  if (!run || typeof run !== 'object') fail('workflow_run event payload is missing');
+  if (run.status !== 'completed' || typeof run.conclusion !== 'string') fail('workflow run must be completed before metrics are recorded');
+  if (!Number.isInteger(run.id) || run.id < 1) fail('workflow run ID is invalid');
+  const headSha = fullSha(run.head_sha, 'workflow run head SHA');
+  const createdAt = timestamp(run.created_at, 'workflow run created_at');
+  const completedAt = timestamp(run.updated_at, 'workflow run updated_at');
+  const startedAt = run.run_started_at ? timestamp(run.run_started_at, 'workflow run run_started_at') : null;
+  const workflowQueueWaitMs = startedAt === null ? null : nonNegativeDelta(startedAt, createdAt, 'workflow queue wait');
+  const workflowDurationMs = startedAt === null ? null : nonNegativeDelta(completedAt, startedAt, 'workflow duration');
+
+  if (!jobsPayload || !Array.isArray(jobsPayload.jobs) || jobsPayload.jobs.length === 0) fail('completed workflow run has no job metadata');
+  if (Number.isInteger(jobsPayload.total_count) && jobsPayload.total_count !== jobsPayload.jobs.length) {
+    fail('job metadata is incomplete; pagination or retrieval must be fixed before metrics are accepted');
+  }
+
+  const jobs = jobsPayload.jobs.map(job => {
+    if (!job || !Number.isInteger(job.id) || typeof job.name !== 'string' ||
+        typeof job.status !== 'string' || typeof job.conclusion !== 'string') {
+      fail('a workflow job is missing its stable identity or terminal status');
+    }
+    if (job.status !== 'completed') fail('workflow run completed while a job is not terminal: ' + job.name);
+    const jobCreatedAt = job.created_at ? timestamp(job.created_at, job.name + ' created_at') : null;
+    const jobStartedAt = job.started_at ? timestamp(job.started_at, job.name + ' started_at') : null;
+    const jobCompletedAt = job.completed_at ? timestamp(job.completed_at, job.name + ' completed_at') : null;
+    if ((jobStartedAt === null) !== (jobCompletedAt === null)) fail('job has only one execution timestamp: ' + job.name);
+    const durationMs = jobStartedAt === null ? null : nonNegativeDelta(jobCompletedAt, jobStartedAt, job.name + ' duration');
+    const queueWaitMs = jobCreatedAt === null || jobStartedAt === null
+      ? null
+      : nonNegativeDelta(jobStartedAt, jobCreatedAt, job.name + ' queue wait');
+    return {
+      id: job.id,
+      name: job.name,
+      status: job.status,
+      conclusion: job.conclusion,
+      startedAt: job.started_at ?? null,
+      completedAt: job.completed_at ?? null,
+      queueWaitMs,
+      durationMs
+    };
+  });
+
+  const startedJobs = jobsPayload.jobs.filter(job => job.started_at && job.completed_at);
+  const wallClockMs = startedJobs.length
+    ? nonNegativeDelta(
+        Math.max(...startedJobs.map(job => timestamp(job.completed_at, job.name + ' completed_at'))),
+        Math.min(...startedJobs.map(job => timestamp(job.started_at, job.name + ' started_at'))),
+        'workflow job wall clock'
+      )
+    : null;
+  const totalJobRuntimeMs = jobs.reduce((sum, job) => sum + (job.durationMs ?? 0), 0);
+  const count = conclusion => jobs.filter(job => job.conclusion === conclusion).length;
+  const pullRequestNumbers = [...new Set((Array.isArray(run.pull_requests) ? run.pull_requests : [])
+    .map(item => item?.number)
+    .filter(number => Number.isInteger(number) && number > 0))].sort((a, b) => a - b);
+
+  return {
+    schemaVersion: 1,
+    kind: 'workflow_run_metrics',
+    runId: run.id,
+    runAttempt: Number.isInteger(run.run_attempt) ? run.run_attempt : 1,
+    workflowName: run.name ?? null,
+    workflowPath: run.path ?? null,
+    workflowId: Number.isInteger(run.workflow_id) ? run.workflow_id : null,
+    eventName: run.event ?? null,
+    headSha,
+    runUrl: run.html_url ?? null,
+    pullRequestNumbers,
+    conclusion: run.conclusion,
+    createdAt: run.created_at,
+    startedAt: run.run_started_at ?? null,
+    completedAt: run.updated_at,
+    workflowQueueWaitMs,
+    workflowDurationMs,
+    wallClockMs,
+    totalJobRuntimeMs,
+    parallelismFactor: wallClockMs > 0 ? Number((totalJobRuntimeMs / wallClockMs).toFixed(3)) : null,
+    jobCount: jobs.length,
+    successfulJobs: count('success'),
+    failedJobs: count('failure'),
+    cancelledJobs: count('cancelled'),
+    skippedJobs: count('skipped'),
+    otherJobs: jobs.length - count('success') - count('failure') - count('cancelled') - count('skipped'),
+    jobs,
+    testSuites: testReports,
+    testReportCoverage: summarizeTestReportCoverage(run, testReports),
+    testImpactPlan
+  };
+}
+
+export function summarizePullRequest(event) {
+  const pr = event?.pull_request;
+  if (!pr || typeof pr !== 'object') fail('pull_request event payload is missing');
+  if (event.action !== 'closed') fail('pull_request metrics are collected only on the closed event');
+  if (!Number.isInteger(pr.number) || pr.number < 1) fail('pull request number is invalid');
+  if (typeof pr.merged !== 'boolean') fail('pull request merge state is missing');
+  const createdAt = timestamp(pr.created_at, 'pull request created_at');
+  const closedAt = pr.closed_at ? timestamp(pr.closed_at, 'pull request closed_at') : null;
+  const mergedAt = pr.merged_at ? timestamp(pr.merged_at, 'pull request merged_at') : null;
+  if (pr.merged && mergedAt === null) fail('merged pull request has no merged_at timestamp');
+  if (!pr.merged && mergedAt !== null) fail('unmerged pull request unexpectedly has merged_at');
+  const leadTimeMs = mergedAt === null ? null : nonNegativeDelta(mergedAt, createdAt, 'pull request lead time');
+  return {
+    schemaVersion: 1,
+    kind: 'pull_request_metrics',
+    pullRequestNumber: pr.number,
+    merged: pr.merged,
+    createdAt: pr.created_at,
+    closedAt: pr.closed_at ?? null,
+    mergedAt: pr.merged_at ?? null,
+    leadTimeMs,
+    mergeCommitSha: pr.merged ? fullSha(pr.merge_commit_sha, 'pull request merge commit SHA') : null,
+    commitCount: Number.isInteger(pr.commits) ? pr.commits : null,
+    changedFileCount: Number.isInteger(pr.changed_files) ? pr.changed_files : null,
+    additions: Number.isInteger(pr.additions) ? pr.additions : null,
+    deletions: Number.isInteger(pr.deletions) ? pr.deletions : null
+  };
+}
+
+const WORKFLOW_JOB_ALIASES = {
+  '.github/workflows/engineering-contract-gate.yml': [{ key: 'engineering-contract', pattern: /^Engineering contract metadata$/ }],
+  '.github/workflows/key-os-ci-tools.yml': [{ key: 'ci-tooling', pattern: /^CI tooling syntax and contract tests$/ }],
+  '.github/workflows/key-os-source-tree-ci.yml': [
+    { key: 'baseline', pattern: /^Source integrity, unit tests and build(?: \(.+\))?$/ },
+    { key: 'local-admin-postgres16', pattern: /^Local Admin PostgreSQL 16 acceptance from committed source(?: \(.+\))?$/ },
+    { key: 'event-core-postgres16', pattern: /^Event Core PostgreSQL 16 acceptance from committed source(?: \(.+\))?$/ },
+    { key: 'event-core-runtime-role-postgres16', pattern: /^Event Core runtime-role least-privilege acceptance \(PostgreSQL 16\)$/ },
+    { key: 'event-core-full-runtime-role-postgres16', pattern: /^Event Core full runtime-role PostgreSQL 16 acceptance$/ },
+    { key: 'session-resolver-spike', pattern: /^Opaque session resolver unit and PostgreSQL 16 tests(?: \(.+\))?$/ },
+    { key: 'argon2id-native-runtime', pattern: /^Native Argon2id runtime \(Ubuntu 22\.04 \/ Node .+\)$/ },
+    { key: 'failure-report-validation', pattern: /^Validate structured CI failure reports$/ }
+  ],
+  '.github/workflows/local-admin-auth-ui.yml': [{ key: 'local-admin-tests', pattern: /^Local Admin auth proxy and UI tests$/ }],
+  '.github/workflows/key-os-first-crm-cycle-integration.yml': [{ key: 'postgres16-integration-audit', pattern: /^Canonical Event Core plus contact and assignment proofs$/ }]
+};
+
+function observedCheckIdentity(workflowPath, jobName) {
+  const aliases = WORKFLOW_JOB_ALIASES[workflowPath] ?? [];
+  const match = aliases.find(alias => alias.pattern.test(jobName));
+  return match ? workflowPath + ':' + match.key : workflowPath + ':<unmapped>:' + jobName;
+}
+
+function median(values) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
+}
+
+function percentile(values, fraction) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)];
+}
+
+function metricWindow(records) {
+  return {
+    sampleCount: records.length,
+    medianWorkflowDurationMs: median(records.map(item => item.workflowDurationMs)),
+    p90WorkflowDurationMs: percentile(records.map(item => item.workflowDurationMs), 0.9),
+    medianWallClockMs: median(records.map(item => item.wallClockMs)),
+    medianTotalJobRuntimeMs: median(records.map(item => item.totalJobRuntimeMs)),
+    medianQueueWaitMs: median(records.map(item => item.workflowQueueWaitMs)),
+    failedRunCount: records.filter(item => item.conclusion !== 'success').length
+  };
+}
+
+export function aggregateEngineeringMetrics(records, windowSize = 5) {
+  if (!Array.isArray(records)) fail('metrics aggregation requires an array of reports');
+  if (!Number.isInteger(windowSize) || windowSize < 3) fail('comparison window must contain at least three samples');
+  const workflowRecords = records.filter(item => item?.kind === 'workflow_run_metrics');
+  const pullRequestRecords = records.filter(item => item?.kind === 'pull_request_metrics');
+  if (workflowRecords.length + pullRequestRecords.length !== records.length) fail('metrics input contains an unknown report kind');
+
+  const latestWorkflowAttempt = new Map();
+  for (const report of workflowRecords) {
+    if (!Number.isInteger(report.runId) || !Number.isInteger(report.runAttempt)) fail('workflow report is missing run identity or attempt');
+    const previous = latestWorkflowAttempt.get(report.runId);
+    if (!previous || report.runAttempt > previous.runAttempt) latestWorkflowAttempt.set(report.runId, report);
+  }
+  const workflows = [...latestWorkflowAttempt.values()];
+
+  const latestPullRequestClose = new Map();
+  for (const report of pullRequestRecords) {
+    if (!Number.isInteger(report.pullRequestNumber) || typeof report.closedAt !== 'string') fail('pull request report is missing identity or close timestamp');
+    const previous = latestPullRequestClose.get(report.pullRequestNumber);
+    if (!previous || Date.parse(report.closedAt) > Date.parse(previous.closedAt)) {
+      latestPullRequestClose.set(report.pullRequestNumber, report);
+    }
+  }
+  const pullRequests = [...latestPullRequestClose.values()];
+
+  const impactGroups = new Map();
+  for (const workflow of workflows) {
+    if (!workflow.headSha) continue;
+    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), actualTestSuites: new Set(), incompleteTestReportRuns: 0, runCount: 0 };
+    group.runCount += 1;
+    if (workflow.workflowPath) group.actual.add(workflow.workflowPath);
+    if (workflow.testReportCoverage?.complete === false) group.incompleteTestReportRuns += 1;
+    if (workflow.testReportCoverage?.complete !== false) {
+      for (const suite of workflow.testSuites ?? []) group.actualTestSuites.add(suite.suite + '|' + suite.runtimeLabel);
+    }
+    if (workflow.testImpactPlan) {
+      if (group.plan && JSON.stringify(group.plan.recommendedAutomaticWorkflows) !== JSON.stringify(workflow.testImpactPlan.recommendedAutomaticWorkflows)) {
+        fail('conflicting test-impact plans were recorded for the same source SHA');
+      }
+      group.plan = workflow.testImpactPlan;
+    }
+    impactGroups.set(workflow.headSha, group);
+  }
+  const impactComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+    const recommended = new Set(group.plan.recommendedAutomaticWorkflows);
+    const actual = group.actual;
+    const matched = [...recommended].filter(item => actual.has(item));
+    const missed = [...recommended].filter(item => !actual.has(item)).sort();
+    const overcoverage = [...actual].filter(item => !recommended.has(item)).sort();
+    return {
+      headSha,
+      changedPathCount: group.plan.changedPathCount,
+      observedWorkflowRunCount: group.runCount,
+      recommendedWorkflowCount: recommended.size,
+      actualWorkflowCount: actual.size,
+      matchedWorkflowCount: matched.length,
+      missedRecommendedWorkflows: missed,
+      unpredictedWorkflowRuns: overcoverage,
+      precision: actual.size ? Number((matched.length / actual.size).toFixed(3)) : null,
+      recall: recommended.size ? Number((matched.length / recommended.size).toFixed(3)) : null,
+      status: missed.length === 0 ? 'all_recommended_workflows_observed' : 'recommended_workflow_not_observed',
+      testSuiteComparison: group.plan.recommendedTestSuites === null ? {
+        status: 'not_available',
+        recommendedSuiteCount: null,
+        actualSuiteCount: group.actualTestSuites.size,
+        incompleteTestReportRuns: group.incompleteTestReportRuns,
+        precision: null,
+        recall: null,
+        missedRecommendedSuites: [],
+        unpredictedSuiteRuns: []
+      } : (() => {
+        const recommendedSuites = new Set(group.plan.recommendedTestSuites
+          .filter(item => item.automatic)
+          .map(item => item.suite + '|' + item.runtimeLabel));
+        const actualSuites = group.actualTestSuites;
+        const matchedSuites = [...recommendedSuites].filter(item => actualSuites.has(item));
+        const missedSuites = [...recommendedSuites].filter(item => !actualSuites.has(item)).sort();
+        const overcoveredSuites = [...actualSuites].filter(item => !recommendedSuites.has(item)).sort();
+        const complete = group.incompleteTestReportRuns === 0;
+        return {
+          status: !complete ? 'incomplete_observation' : missedSuites.length ? 'review_required' : 'complete',
+          recommendedSuiteCount: recommendedSuites.size,
+          actualSuiteCount: actualSuites.size,
+          matchedSuiteCount: matchedSuites.length,
+          incompleteTestReportRuns: group.incompleteTestReportRuns,
+          missedRecommendedSuites: missedSuites,
+          unpredictedSuiteRuns: overcoveredSuites,
+          precision: actualSuites.size ? Number((matchedSuites.length / actualSuites.size).toFixed(3)) : null,
+          recall: recommendedSuites.size ? Number((matchedSuites.length / recommendedSuites.size).toFixed(3)) : null
+        };
+      })()
+    };
+  }).sort((a, b) => a.headSha.localeCompare(b.headSha));
+
+  const impactJobComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+    const recommended = new Set(group.plan.recommendedChecks
+      .filter(item => item.automatic)
+      .map(item => item.workflow + ':' + item.job));
+    const actual = new Set();
+    const unmapped = [];
+    for (const workflow of workflows.filter(item => item.headSha === headSha)) {
+      for (const job of workflow.jobs ?? []) {
+        if (!job.startedAt || job.conclusion === 'skipped') continue;
+        const identity = observedCheckIdentity(workflow.workflowPath, job.name);
+        actual.add(identity);
+        if (identity.includes(':<unmapped>:')) unmapped.push(identity);
+      }
+    }
+    const matched = [...recommended].filter(item => actual.has(item));
+    const missed = [...recommended].filter(item => !actual.has(item)).sort();
+    const overcoverage = [...actual].filter(item => !recommended.has(item)).sort();
+    return {
+      headSha,
+      recommendedCheckCount: recommended.size,
+      actualStartedCheckCount: actual.size,
+      matchedCheckCount: matched.length,
+      missedRecommendedChecks: missed,
+      unpredictedStartedChecks: overcoverage,
+      unmappedActualChecks: [...new Set(unmapped)].sort(),
+      precision: actual.size ? Number((matched.length / actual.size).toFixed(3)) : null,
+      recall: recommended.size ? Number((matched.length / recommended.size).toFixed(3)) : null,
+      mappingComplete: unmapped.length === 0,
+      status: missed.length === 0 && unmapped.length === 0 ? 'all_recommended_checks_observed' : 'review_required'
+    };
+  }).sort((a, b) => a.headSha.localeCompare(b.headSha));
+
+  const testSuiteGroups = new Map();
+  for (const workflow of workflows) {
+    if (workflow.testReportCoverage?.complete === false) continue;
+    for (const suite of workflow.testSuites ?? []) {
+      const key = [workflow.workflowPath ?? workflow.workflowName ?? 'unknown', workflow.eventName ?? 'unknown', suite.suite, suite.runtimeLabel].join('|');
+      const list = testSuiteGroups.get(key) ?? [];
+      list.push({ ...suite, createdAt: workflow.createdAt });
+      testSuiteGroups.set(key, list);
+    }
+  }
+  const testSuiteSummaries = [...testSuiteGroups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, items]) => {
+    const ordered = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    const recent = ordered.slice(0, windowSize);
+    const previous = ordered.slice(windowSize, windowSize * 2);
+    const ready = recent.length >= 3 && previous.length >= 3;
+    const identities = rows => new Set(rows.flatMap(row => row.failureIdentityDigests));
+    const recentFailures = identities(recent);
+    const previousFailures = identities(previous);
+    const medianDuration = median(recent.map(item => item.durationMs));
+    const previousDuration = median(previous.map(item => item.durationMs));
+    const recentFailed = median(recent.map(item => item.failedCount));
+    const previousFailed = median(previous.map(item => item.failedCount));
+    return {
+      suiteAndRuntime: key,
+      sampleCount: ordered.length,
+      trendStatus: ready ? 'comparable' : 'insufficient_samples',
+      recent: {
+        sampleCount: recent.length,
+        medianDurationMs: medianDuration,
+        medianFailedCount: recentFailed,
+        medianTestCount: median(recent.map(item => item.testCount)),
+        distinctFailureIdentityCount: recentFailures.size
+      },
+      previous: ready ? {
+        sampleCount: previous.length,
+        medianDurationMs: previousDuration,
+        medianFailedCount: previousFailed,
+        medianTestCount: median(previous.map(item => item.testCount)),
+        distinctFailureIdentityCount: previousFailures.size
+      } : null,
+      changePercent: ready ? {
+        duration: Number.isFinite(previousDuration) && previousDuration > 0 ? Number((((medianDuration - previousDuration) / previousDuration) * 100).toFixed(1)) : null,
+        failedCount: Number.isFinite(previousFailed) && previousFailed > 0 ? Number((((recentFailed - previousFailed) / previousFailed) * 100).toFixed(1)) : null
+      } : null,
+      failureIdentityDelta: ready ? {
+        new: [...recentFailures].filter(identity => !previousFailures.has(identity)).length,
+        persistent: [...recentFailures].filter(identity => previousFailures.has(identity)).length,
+        cleared: [...previousFailures].filter(identity => !recentFailures.has(identity)).length
+      } : null
+    };
+  });
+
+  const groups = new Map();
+  for (const report of workflows) {
+    const key = String(report.workflowPath ?? report.workflowName ?? 'unknown') + '|' + String(report.eventName ?? 'unknown');
+    const list = groups.get(key) ?? [];
+    list.push(report);
+    groups.set(key, list);
+  }
+
+  const workflowSummaries = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, items]) => {
+    const ordered = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    const recent = ordered.slice(0, windowSize);
+    const previous = ordered.slice(windowSize, windowSize * 2);
+    const ready = recent.length >= 3 && previous.length >= 3;
+    const recentWindow = metricWindow(recent);
+    const previousWindow = metricWindow(previous);
+    const delta = (field) => {
+      const before = previousWindow[field];
+      const after = recentWindow[field];
+      return Number.isFinite(before) && before > 0 && Number.isFinite(after)
+        ? Number((((after - before) / before) * 100).toFixed(1))
+        : null;
+    };
+    return {
+      workflowAndEvent: key,
+      sampleCount: ordered.length,
+      trendStatus: ready ? 'comparable' : 'insufficient_samples',
+      recent: recentWindow,
+      previous: ready ? previousWindow : null,
+      changePercent: ready ? {
+        workflowDuration: delta('medianWorkflowDurationMs'),
+        wallClock: delta('medianWallClockMs'),
+        totalJobRuntime: delta('medianTotalJobRuntimeMs'),
+        queueWait: delta('medianQueueWaitMs')
+      } : null
+    };
+  });
+
+  const mergedPullRequests = pullRequests.filter(item => item.merged && Number.isFinite(item.leadTimeMs));
+  return {
+    schemaVersion: 1,
+    kind: 'engineering_metrics_aggregate',
+    generatedAt: new Date().toISOString(),
+    workflowGroups: workflowSummaries,
+    testSuiteGroups: testSuiteSummaries,
+    testImpactPlanComparisons: {
+      sampleCount: impactComparisons.length,
+      meanPrecision: median(impactComparisons.map(item => item.precision)),
+      meanRecall: median(impactComparisons.map(item => item.recall)),
+      samples: impactComparisons,
+      jobLevelSampleCount: impactJobComparisons.length,
+      jobLevelMeanPrecision: median(impactJobComparisons.map(item => item.precision)),
+      jobLevelMeanRecall: median(impactJobComparisons.map(item => item.recall)),
+      jobLevelSamples: impactJobComparisons
+    },
+    mergedPullRequests: {
+      sampleCount: mergedPullRequests.length,
+      medianLeadTimeMs: median(mergedPullRequests.map(item => item.leadTimeMs)),
+      medianCommitCount: median(mergedPullRequests.map(item => item.commitCount)),
+      medianChangedFileCount: median(mergedPullRequests.map(item => item.changedFileCount))
+    },
+    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Commit count is not a rework-rate measure; no regression-escape or rework rate is inferred from these fields.'
+  };
+}
+
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+export function readMetricReports(directory) {
+  const files = [];
+  function visit(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const fullPath = path.join(current, entry.name);
+      if (entry.isDirectory()) visit(fullPath);
+      else if (entry.isFile() && entry.name.endsWith('.json')) files.push(fullPath);
+    }
+  }
+  visit(directory);
+  return files.map(readJson);
+}
+
+function main() {
+  const [, , mode, first, second, third, fourth] = process.argv;
+  let result;
+  if (mode === 'workflow-run' && first && second) {
+    result = summarizeWorkflowRun(readJson(first), readJson(second), summarizeTestReports(third, readJson(first).workflow_run), summarizeTestImpactPlan(fourth, readJson(first).workflow_run));
+  } else if (mode === 'pull-request' && first) {
+    result = summarizePullRequest(readJson(first));
+  } else if (mode === 'aggregate' && first) {
+    const records = readMetricReports(first);
+    result = aggregateEngineeringMetrics(records);
+  } else {
+    fail('usage: node summarize-engineering-metrics.mjs workflow-run <event.json> <jobs.json> [test-report-directory] [impact-plan-directory] | pull-request <event.json> | aggregate <metrics-directory>');
+  }
+  process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+}
+
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write('engineering-metrics: ' + error.message + '\n');
+    process.exitCode = 2;
+  }
+}

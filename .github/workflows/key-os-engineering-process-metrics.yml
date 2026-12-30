@@ -1,0 +1,81 @@
+name: KEY OS engineering process metrics
+
+on:
+  workflow_run:
+    workflows:
+      - KEY OS CI tooling checks
+      - KEY OS engineering contract gate
+      - KEY OS committed source tree CI
+      - KEY OS Local Admin authentication UI
+      - KEY OS first CRM cycle integration compatibility audit
+    types: [completed]
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: key-os-engineering-metrics-${{ github.event.workflow_run.id || github.event.pull_request.number }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  workflow-run-metrics:
+    if: github.event_name == 'workflow_run'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout default branch tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Fetch workflow job metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+      - name: Fetch structured test report artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?per_page=100" > "$RUNNER_TEMP/artifacts.json"
+            node -e 'const data=require(process.argv[1]); for (const a of data.artifacts ?? []) if (!a.expired && /^(?:ci-test-report-(?:local-admin|event-core|ci-tooling)-|test-impact-plan-)/.test(a.name)) process.stdout.write(a.id + " " + a.name + "\n")' "$RUNNER_TEMP/artifacts.json" | while read -r artifact_id artifact_name; do
+            [ -n "$artifact_id" ] || continue
+            archive="$RUNNER_TEMP/test-reports/$artifact_id.zip"
+            destination="$RUNNER_TEMP/test-reports/$artifact_id"
+            mkdir -p "$destination"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$archive"
+            unzip -q "$archive" -d "$destination"
+            rm "$archive"
+          done
+      - name: Summarize completed workflow and jobs
+        run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/test-reports" "$RUNNER_TEMP/test-reports" > "$RUNNER_TEMP/workflow-run-metrics.json"
+      - name: Upload workflow metrics artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: engineering-metrics-workflow-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          path: ${{ runner.temp }}/workflow-run-metrics.json
+          if-no-files-found: error
+          retention-days: 90
+
+  pull-request-metrics:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout default branch tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Summarize pull request lifecycle
+        run: node scripts/ci/summarize-engineering-metrics.mjs pull-request "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pull-request-metrics.json"
+      - name: Upload pull request metrics artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: engineering-metrics-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/pull-request-metrics.json
+          if-no-files-found: error
+          retention-days: 90
