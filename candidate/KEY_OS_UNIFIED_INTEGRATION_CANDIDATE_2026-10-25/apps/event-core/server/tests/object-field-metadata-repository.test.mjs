@@ -78,9 +78,9 @@ test('custom field writes lock the assigned lead or manager record before commit
     assert.ok(lockIndexes[1] > lockIndexes[0]);
     assert.ok(writeIndex > lockIndexes[1]);
     assert.ok(commitIndex > writeIndex);
-    assert.match(statements[lockIndexes[1]].sql, /FROM key_field_metadata[\\s\\S]*FOR SHARE/);
+    assert.match(statements[lockIndexes[1]].sql, /FROM key_field_metadata[\s\S]*FOR SHARE/);
     if (item.role === 'agent') {
-      assert.match(statements[lockIndexes[0]].sql, /AND responsible_user_id=\\$2::uuid FOR SHARE/);
+      assert.match(statements[lockIndexes[0]].sql, /AND responsible_user_id=\$2::uuid FOR SHARE/);
       assert.deepEqual(statements[lockIndexes[0]].params, [recordId,item.userId]);
     } else {
       assert.equal(statements[lockIndexes[0]].sql, 'SELECT 1 FROM "key_contacts" WHERE "id"=$1::uuid FOR SHARE');
