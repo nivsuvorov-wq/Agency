@@ -48,6 +48,17 @@ test('Event Core SQL changes recommend PostgreSQL, runtime-role and first CRM in
   assert.deepEqual(plan.recommendedTestSuites.map(item => item.suite), ['event-core-unit-contract', 'event-core-unit-contract', 'event-core-unit-contract']);
 });
 
+test('object-field metadata authorization changes retain runtime-role checks and map their focused test', () => {
+  const source = root + '/apps/event-core/server/src/object-field-metadata-repository.mjs';
+  const testFile = root + '/apps/event-core/server/tests/object-field-metadata-repository.test.mjs';
+  const plan = buildTestImpactPlan([source, testFile]);
+  assert.deepEqual(plan.requiredRiskTiers, ['L0', 'L1', 'L2', 'L3']);
+  assert.ok(jobKeys(plan).includes('event-core-runtime-role-postgres16'));
+  assert.ok(jobKeys(plan).includes('event-core-full-runtime-role-postgres16'));
+  assert.ok(!jobKeys(plan).includes('argon2id-native-runtime'));
+  assert.ok(plan.recommendedTestTargets.some(item => item.id === 'event-core-object-metadata' && item.testFiles.includes('tests/object-field-metadata-repository.test.mjs')));
+});
+
 test('authentication and cryptography changes retain native Argon2id and runtime-role checks', () => {
   const plan = buildTestImpactPlan([root + '/apps/event-core/server/src/auth/employee-login.mjs']);
   assert.ok(jobKeys(plan).includes('argon2id-native-runtime'));
@@ -185,6 +196,17 @@ test('historical PR slices predict the specialized workflows observed in complet
         '.github/workflows/key-os-first-crm-cycle-integration.yml',
         '.github/workflows/key-os-lead-record-workspace.yml',
         '.github/workflows/lead-operational-status.yml'
+      ]
+    },
+    {
+      pr: 493,
+      paths: [
+        root + '/apps/event-core/server/src/object-field-metadata-repository.mjs',
+        root + '/apps/event-core/server/tests/object-field-metadata-repository.test.mjs',
+        'docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md'
+      ],
+      observed: [
+        '.github/workflows/key-os-source-tree-ci.yml'
       ]
     },
     {
