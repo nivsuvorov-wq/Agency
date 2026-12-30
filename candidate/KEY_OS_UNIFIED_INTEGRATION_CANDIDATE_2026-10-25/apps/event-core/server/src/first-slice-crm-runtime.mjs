@@ -18,7 +18,7 @@ import { createContactIdentityReviewRepository } from './contact-identity-review
  * The active server entrypoint mounts this handler only after the explicit employee
  * auth runtime has been configured. All record scopes and writes remain in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime, logger } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -64,8 +64,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, logger } = {}) {
     employeeDirectoryRepository,
     realEstateCatalogRepository,
     buyerMatchingRepository,
-    contactIdentityReviewRepository,
-    ...(typeof logger === 'function' ? { logger } : {})
+    contactIdentityReviewRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
