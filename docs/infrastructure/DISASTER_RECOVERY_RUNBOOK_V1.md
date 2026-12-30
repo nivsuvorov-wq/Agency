@@ -239,3 +239,21 @@ No bootstrap, migration, backup, restore, provider, credential, DNS, production/
 - The empty KEY OS Staging Railway project shell was created by mistake on 2026-12-29. It contains no service, database, bucket, volume, variables or deployment. Leave it inert; do not perform further Railway actions.
 - Historical statements above describing “zero Railway projects” or a possible cost-capped staging approval are superseded by this addendum. The source-level staging implementation and disposable CI tests remain valid code evidence only; they do not establish a deployed staging environment.
 - Continue only no-cost source-level review and existing local/disposable synthetic CI checks. The recovery runbook remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`; independent recovery, operational roster/alerting, approved RPO/RTO and rehearsal remain open. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+## Current-main correction after PR #471 and PR #473 — 2026-12-30
+
+This addendum supersedes earlier employee-auth and directory capability snapshots above. It updates the synthetic smoke-test inventory only; it does not approve or exercise disaster recovery, staging, deployment, provider operations or live data access.
+
+### Current accepted first-slice auth/admin smoke-test surface
+
+- Password login, server-side session issue/restore, first-login temporary-to-permanent password change, logout/session revocation and protected CRM access remain mounted and have focused synthetic acceptance.
+- The admin-only agent directory is now mounted in Local Admin: authenticated admin `GET /api/auth/employees`, five-field projection (`id`, `username`, `displayName`, `active`, `activatedAt`), including inactive agent accounts. It exposes only refresh, existing temporary-password reissue and existing deactivation actions.
+- Employee deactivation uses the existing CSRF-protected admin route and transactional offboarding controls. Self-deactivation and last-active-admin protections are implemented and covered by unit plus disposable PostgreSQL concurrency acceptance (PR #471); the directory journey was covered by exact-head Chromium/PostgreSQL acceptance and post-merge focused checks (PR #473).
+- Public activation/reset delivery remains unmounted. MFA remains deferred for all roles. No reactivation, role changes, employee deletion, manager/admin directory or audit-reader/export UI is included.
+- The directory's five-field response and authorization boundary have a bounded L3 review recorded in Release Control. This is not a full security assessment or recovery exercise.
+
+### Recovery acceptance implication
+
+Any future isolated recovery rehearsal for a release containing PR #473 should include the admin directory read boundary, inactive-agent projection, denial for non-admin principals, and the existing temporary-password reissue/deactivation workflows. The rehearsal must use synthetic identities and must not expose temporary credentials in retained test evidence. The first-administrator bootstrap remains a local disposable-database initialization only, not an incident-recovery or break-glass path.
+
+**Operational disposition unchanged:** this runbook remains `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. No independent/off-site backup, WAL/PITR, recovery compute/failover/fencing, monitoring/alert delivery, named on-call roster, approved RPO/RTO or provider-backed recovery rehearsal exists. Proposed RPO ≤60 minutes and RTO ≤4 hours remain unapproved. Project spend authorization remains $0; the empty Railway shell stays inert. No production/shared database, real data, deployment, paid resource, provider probe or external ingress/egress is authorized.
