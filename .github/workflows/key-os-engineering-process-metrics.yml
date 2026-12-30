@@ -1,0 +1,63 @@
+name: KEY OS engineering process metrics
+
+on:
+  workflow_run:
+    workflows:
+      - KEY OS CI tooling checks
+      - KEY OS engineering contract gate
+      - KEY OS committed source tree CI
+      - KEY OS Local Admin authentication UI
+      - KEY OS first CRM cycle integration compatibility audit
+    types: [completed]
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: key-os-engineering-metrics-\${{ github.event.workflow_run.id || github.event.pull_request.number }}-\${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  workflow-run-metrics:
+    if: github.event_name == 'workflow_run'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout default branch tooling
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch workflow job metadata
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ github.event.workflow_run.id }}
+        run: gh api "repos/\${GITHUB_REPOSITORY}/actions/runs/\${RUN_ID}/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+      - name: Summarize completed workflow and jobs
+        run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" > "$RUNNER_TEMP/workflow-run-metrics.json"
+      - name: Upload workflow metrics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-metrics-workflow-\${{ github.event.workflow_run.id }}-\${{ github.event.workflow_run.run_attempt }}
+          path: \${{ runner.temp }}/workflow-run-metrics.json
+          if-no-files-found: error
+          retention-days: 90
+
+  pull-request-metrics:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout default branch tooling
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Summarize pull request lifecycle
+        run: node scripts/ci/summarize-engineering-metrics.mjs pull-request "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pull-request-metrics.json"
+      - name: Upload pull request metrics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-metrics-pr-\${{ github.event.pull_request.number }}
+          path: \${{ runner.temp }}/pull-request-metrics.json
+          if-no-files-found: error
+          retention-days: 90
