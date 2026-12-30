@@ -1,0 +1,242 @@
+import { spawnSync } from 'node:child_process';
+import { classifyChangedPaths } from './change-impact.mjs';
+
+const CANDIDATE_ROOT = 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25';
+const EVENT_CORE = CANDIDATE_ROOT + '/apps/event-core';
+const EVENT_CORE_SERVER = EVENT_CORE + '/server';
+const LOCAL_ADMIN = CANDIDATE_ROOT + '/apps/local-admin';
+
+const SOURCE_TREE_JOBS = [
+  'baseline',
+  'local-admin-postgres16',
+  'event-core-postgres16',
+  'event-core-runtime-role-postgres16',
+  'event-core-full-runtime-role-postgres16',
+  'session-resolver-spike',
+  'argon2id-native-runtime',
+  'failure-report-validation'
+];
+
+const WORKFLOWS = {
+  engineeringContract: '.github/workflows/engineering-contract-gate.yml',
+  ciTools: '.github/workflows/key-os-ci-tools.yml',
+  sourceTree: '.github/workflows/key-os-source-tree-ci.yml',
+  localAdmin: '.github/workflows/local-admin-auth-ui.yml',
+  firstCrm: '.github/workflows/key-os-first-crm-cycle-integration.yml'
+};
+
+const SOURCE_TREE_EXTRA_PATHS = new Set([
+  'docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md',
+  'docs/architecture/KEY_OS_RELATIONAL_INTEGRITY_CANDIDATE_IMPORT_2026-10-31.md',
+  'docs/audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md',
+  'docs/architecture/KEY_OS_TASK_VISIBILITY_CANDIDATE_IMPORT_2026-10-31.md',
+  'docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md',
+  'docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md'
+]);
+
+const FIRST_CRM_EXTRA_PATHS = new Set([
+  EVENT_CORE_SERVER + '/src/crm-repository.mjs',
+  EVENT_CORE_SERVER + '/src/repository.mjs'
+]);
+
+function isWithin(file, directory) {
+  return file === directory || file.startsWith(directory + '/');
+}
+
+function unique(values) {
+  return [...new Set(values)];
+}
+
+function addCheck(checks, workflow, job, reason, automatic) {
+  const key = workflow + ':' + job;
+  if (!checks.some(item => item.key === key)) checks.push({ key, workflow, job, reason, automatic });
+}
+
+export function buildTestImpactPlan(paths, baseSha = null) {
+  if (!Array.isArray(paths) || paths.length === 0) {
+    throw new TypeError('changed paths must be a non-empty array');
+  }
+
+  const impact = classifyChangedPaths(paths);
+  const normalizedPaths = impact.decisions.map(item => item.path);
+  const allDocs = impact.decisions.every(item =>
+    ['documentation_only', 'process_documentation'].includes(item.reason)
+  );
+  const ciToolingChanged = normalizedPaths.some(file => isWithin(file, 'scripts/ci'));
+  const localAdminChanged = normalizedPaths.some(file => isWithin(file, LOCAL_ADMIN));
+  const eventCoreChanged = normalizedPaths.some(file => isWithin(file, EVENT_CORE));
+  const sqlOrMigrationChanged = normalizedPaths.some(file =>
+    isWithin(file, EVENT_CORE_SERVER + '/sql') ||
+    /\/(?:sql|migrations)\//.test(file) ||
+    /\.sql$/i.test(file)
+  );
+  const authOrCryptoChanged = normalizedPaths.some(file =>
+    /(?:^|\/)(?:auth|authz|session|identity|contact-identity)(?:[./_-]|$)/i.test(file) ||
+    /(?:argon2|password|credential|csrf|cookie|principal|permission|authorization|audit|redact|privacy)/i.test(file)
+  );
+  const sessionSpikeChanged = normalizedPaths.some(file => isWithin(file, 'spikes/postgres-session-resolver'));
+  const firstCrmChanged = normalizedPaths.some(file =>
+    FIRST_CRM_EXTRA_PATHS.has(file) ||
+    isWithin(file, EVENT_CORE_SERVER + '/sql') ||
+    isWithin(file, 'spikes/first-crm-cycle-integration') ||
+    isWithin(file, 'spikes/lead-assignment') ||
+    isWithin(file, 'spikes/contact-identity-review')
+  );
+  const workflowFiles = normalizedPaths.filter(file => isWithin(file, '.github/workflows'));
+  const sourceTreeWorkflowChanged = workflowFiles.includes(WORKFLOWS.sourceTree);
+  const localAdminWorkflowChanged = workflowFiles.includes(WORKFLOWS.localAdmin);
+  const firstCrmWorkflowChanged = workflowFiles.includes(WORKFLOWS.firstCrm);
+  const ciToolsWorkflowChanged = workflowFiles.includes(WORKFLOWS.ciTools);
+
+  const sourceTreeTriggered = normalizedPaths.some(file =>
+    isWithin(file, 'candidate') ||
+    isWithin(file, 'releases/internal') ||
+    isWithin(file, 'spikes/postgres-session-resolver') ||
+    SOURCE_TREE_EXTRA_PATHS.has(file) ||
+    file === WORKFLOWS.sourceTree ||
+    file === WORKFLOWS.ciTools ||
+    file === WORKFLOWS.engineeringContract
+  );
+  const localAdminWorkflowTriggered = localAdminChanged || localAdminWorkflowChanged;
+  const ciToolsWorkflowTriggered = ciToolingChanged || ciToolsWorkflowChanged || sourceTreeWorkflowChanged;
+  const firstCrmWorkflowTriggered = firstCrmChanged || firstCrmWorkflowChanged;
+
+  const checks = [];
+  addCheck(checks, WORKFLOWS.engineeringContract, 'engineering-contract', 'Every pull request must satisfy the engineering contract gate.', true);
+
+  if (ciToolsWorkflowTriggered) {
+    addCheck(checks, WORKFLOWS.ciTools, 'ci-tooling', 'CI tooling sources or their workflow changed.', true);
+  }
+  if (sourceTreeTriggered || workflowFiles.length > 0 || impact.failClosed) {
+    addCheck(checks, WORKFLOWS.sourceTree, 'baseline', 'Conservative source-tree integrity, build and both unit-contract suites.', sourceTreeTriggered);
+    if (localAdminChanged || workflowFiles.length > 0 || impact.failClosed) {
+      addCheck(checks, WORKFLOWS.sourceTree, 'local-admin-postgres16', 'Local Admin source/database acceptance.', sourceTreeTriggered);
+    }
+    if (eventCoreChanged || workflowFiles.length > 0 || impact.failClosed) {
+      addCheck(checks, WORKFLOWS.sourceTree, 'event-core-postgres16', 'Event Core PostgreSQL 16 acceptance.', sourceTreeTriggered);
+    }
+    if (sqlOrMigrationChanged || authOrCryptoChanged || workflowFiles.length > 0 || impact.failClosed) {
+      addCheck(checks, WORKFLOWS.sourceTree, 'event-core-runtime-role-postgres16', 'Migration and least-privilege runtime-role acceptance.', sourceTreeTriggered);
+      addCheck(checks, WORKFLOWS.sourceTree, 'event-core-full-runtime-role-postgres16', 'Full runtime-role and route acceptance.', sourceTreeTriggered);
+    }
+    if (sessionSpikeChanged || workflowFiles.length > 0 || impact.failClosed) {
+      addCheck(checks, WORKFLOWS.sourceTree, 'session-resolver-spike', 'Opaque session resolver unit and PostgreSQL acceptance.', sourceTreeTriggered);
+    }
+    if (authOrCryptoChanged || workflowFiles.length > 0 || impact.failClosed) {
+      addCheck(checks, WORKFLOWS.sourceTree, 'argon2id-native-runtime', 'Native password-hash runtime acceptance.', sourceTreeTriggered);
+    }
+    addCheck(checks, WORKFLOWS.sourceTree, 'failure-report-validation', 'Validate complete structured CI reports and baseline comparison evidence.', sourceTreeTriggered);
+  }
+  if (localAdminWorkflowTriggered) {
+    addCheck(checks, WORKFLOWS.localAdmin, 'local-admin-tests', 'Focused Local Admin authentication, BFF and browser-contract checks.', true);
+  }
+  if (firstCrmWorkflowTriggered) {
+    addCheck(checks, WORKFLOWS.firstCrm, 'postgres16-integration-audit', 'First CRM-cycle PostgreSQL integration and audit proofs.', true);
+  }
+
+  const knownProductPath = normalizedPaths.some(file =>
+    isWithin(file, 'candidate') ||
+    isWithin(file, 'releases/internal') ||
+    isWithin(file, 'spikes') ||
+    file.startsWith('docs/architecture/') ||
+    file.startsWith('docs/audits/')
+  );
+  const unknownPath = impact.failClosed || (!allDocs && !ciToolingChanged && !knownProductPath && workflowFiles.length === 0);
+  if (unknownPath) {
+    for (const job of SOURCE_TREE_JOBS) {
+      addCheck(checks, WORKFLOWS.sourceTree, job, 'Fail-closed fallback: path classification or ownership is unknown.', false);
+    }
+  }
+
+  const automaticWorkflows = [
+    WORKFLOWS.engineeringContract,
+    ...(ciToolsWorkflowTriggered ? [WORKFLOWS.ciTools] : []),
+    ...(sourceTreeTriggered ? [WORKFLOWS.sourceTree] : []),
+    ...(localAdminWorkflowTriggered ? [WORKFLOWS.localAdmin] : []),
+    ...(firstCrmWorkflowTriggered ? [WORKFLOWS.firstCrm] : [])
+  ];
+  const actualJobsByWorkflow = automaticWorkflows.map(workflow => ({
+    workflow,
+    jobs: workflow === WORKFLOWS.engineeringContract ? ['engineering-contract'] :
+      workflow === WORKFLOWS.ciTools ? ['ci-tooling'] :
+      workflow === WORKFLOWS.sourceTree ? SOURCE_TREE_JOBS :
+      workflow === WORKFLOWS.localAdmin ? ['local-admin-tests'] :
+      workflow === WORKFLOWS.firstCrm ? ['postgres16-integration-audit'] : []
+  }));
+  const recommendedKeys = new Set(checks.map(item => item.key));
+  const automaticallyExecutedKeys = new Set(actualJobsByWorkflow.flatMap(item =>
+    item.jobs.map(job => item.workflow + ':' + job)
+  ));
+  const unavoidableOvercoverage = [...automaticallyExecutedKeys]
+    .filter(key => !recommendedKeys.has(key))
+    .sort();
+  const manualReviewRequired = checks.filter(item => !item.automatic).map(item => item.key);
+
+  const limits = [];
+  if (localAdminChanged || eventCoreChanged) {
+    limits.push('The current source-tree baseline job bundles Local Admin and Event Core unit suites; the planner cannot select one suite independently.');
+  }
+  if (workflowFiles.length > 0) {
+    limits.push('Workflow-file changes are high impact; all source-tree jobs are recommended for observation, but GitHub path filters may not automatically trigger every listed workflow.');
+  }
+  if (checks.some(item => !item.automatic)) {
+    limits.push('Some recommended checks are not guaranteed to start from current GitHub path filters; they are recommendations for integrator review, not proof of execution.');
+  }
+
+  return {
+    schemaVersion: 1,
+    mode: 'observation_only',
+    executionPolicy: 'no_checks_skipped',
+    baseSha,
+    changedPaths: normalizedPaths,
+    requiredRiskTiers: impact.tiers,
+    pathDecisions: impact.decisions,
+    pathClassificationFailClosed: impact.failClosed,
+    documentationOnly: allDocs,
+    recommendedChecks: checks,
+    predictedAutomaticWorkflows: automaticWorkflows,
+    predictedExecutedJobs: actualJobsByWorkflow,
+    predictedUnavoidableOvercoverage: unavoidableOvercoverage,
+    manualReviewRequired,
+    currentGranularity: 'workflow-job',
+    limitations: unique(limits),
+    nextOptimizationCandidate: localAdminChanged && !eventCoreChanged
+      ? 'Separate Local Admin and Event Core unit suites into independently gated jobs only after the observation data proves safe path-to-suite coverage.'
+      : eventCoreChanged && !localAdminChanged
+        ? 'Separate Event Core and Local Admin unit suites into independently gated jobs only after the observation data proves safe path-to-suite coverage.'
+        : 'Collect plans and actual completed workflow/job identities across representative PRs before changing workflow execution.'
+  };
+}
+
+export function readChangedPaths(baseSha, headRef = 'HEAD') {
+  if (typeof baseSha !== 'string' || !/^[0-9a-f]{40}$/i.test(baseSha)) {
+    throw new Error('usage: node scripts/ci/test-impact-plan.mjs --base <full-commit-sha>');
+  }
+  const result = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMRTD', baseSha, headRef], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error((result.stderr || 'git diff failed').trim());
+  const paths = result.stdout.split(/\r?\n/).filter(Boolean);
+  if (paths.length === 0) throw new Error('changed-path set is empty; refusing to emit an empty test-impact plan');
+  return paths;
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const index = args.indexOf('--base');
+  const baseSha = index >= 0 ? args[index + 1] : null;
+  const paths = readChangedPaths(baseSha);
+  const plan = buildTestImpactPlan(paths, baseSha);
+  process.stdout.write(JSON.stringify(plan, null, 2) + '\n');
+}
+
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write('test-impact-plan: ' + error.message + '\n');
+    process.exitCode = 2;
+  }
+}
