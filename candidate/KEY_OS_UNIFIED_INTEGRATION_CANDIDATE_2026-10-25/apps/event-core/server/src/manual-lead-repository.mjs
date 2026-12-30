@@ -44,8 +44,7 @@ export function createManualLeadRepository(pool) {
       const assignedAgentId = command?.assignedAgentId == null || command.assignedAgentId === ''
         ? null : text(command.assignedAgentId, 'assigned_agent_id', 36, { required: true });
       if (assignedAgentId && !UUID.test(assignedAgentId)) throw badInput('assigned_agent_id');
-      const payload = { requestType, contact, source, channel, interest };
-      if (assignedAgentId) payload.assignedAgentId = assignedAgentId;
+      const payload = { requestType, contact, source, channel, interest, assignedAgentId };
       const payloadHash = createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 
       const client = await pool.connect();
