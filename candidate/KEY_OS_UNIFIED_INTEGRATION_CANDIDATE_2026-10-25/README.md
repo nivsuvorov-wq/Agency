@@ -1,4 +1,4 @@
-<!-- Current main reconciliation — 2026-12-24: this directory is the preserved source workspace integrated into main. Use the root README, Release Control, current implementation catalog and Repository Status for current repository/product status and source wiring. -->
+<!-- Current main reconciliation — 2026-12-31: this directory is the preserved source workspace integrated into main. For current repository/product status use the root README and the single Release Control. The dated implementation catalog and archived Repository Status are historical provenance only. -->
 
 # KEY OS — Unified Integration Candidate
 
@@ -20,7 +20,7 @@ The current owner-approved architecture decision supersedes the original 2026-10
 - This is source-level composition only. It does not establish that the server was started, that protected browser/HTTP/PostgreSQL acceptance passed, or that the system is approved for production.
 - Local Admin's JSON server and its PostgreSQL/authentication design artifacts are not the canonical CRM backend. Its local JSON mode is a synthetic-data-only development harness.
 
-See the current [repository status](../../../docs/architecture/REPOSITORY_STATUS.md), [main implementation catalog](../../../docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md), [Release Control](../../../docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md), [MVP readiness and code health audit](../../../docs/audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md), and the [architecture decision register](../../../docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md).
+See the [root README](../../../README.md), the authoritative [Release Control](../../../docs/releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md), the [historical main implementation catalog](../../../docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md), and the [archived Repository Status snapshot](../../../docs/architecture/archive/REPOSITORY_STATUS_2026-12-24.md), [MVP readiness and code health audit](../../../docs/audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md), and the [architecture decision register](../../../docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md).
 
 ## Current verification status
 
