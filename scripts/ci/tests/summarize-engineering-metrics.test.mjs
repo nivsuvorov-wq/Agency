@@ -317,11 +317,14 @@ test('test impact plan is validated and workflow recommendations are compared wi
       baseSha: 'b'.repeat(40),
       changedPaths: ['candidate/example/src/file.mjs'],
       requiredRiskTiers: ['L0', 'L1'],
-      predictedAutomaticWorkflows: ['.github/workflows/engineering-contract-gate.yml', '.github/workflows/key-os-source-tree-ci.yml'],
+      predictedAutomaticWorkflows: ['.github/workflows/engineering-contract-gate.yml', '.github/workflows/key-os-source-tree-ci.yml', '.github/workflows/key-os-lead-record-workspace.yml', '.github/workflows/lead-operational-status.yml'],
       recommendedChecks: [
         { workflow: '.github/workflows/engineering-contract-gate.yml', job: 'engineering-contract', automatic: true },
         { workflow: '.github/workflows/key-os-source-tree-ci.yml', job: 'baseline', automatic: true },
         { workflow: '.github/workflows/key-os-source-tree-ci.yml', job: 'event-core-postgres16', automatic: true }
+      ,{ workflow: '.github/workflows/key-os-lead-record-workspace.yml', job: 'event-core', automatic: true }
+      ,{ workflow: '.github/workflows/key-os-lead-record-workspace.yml', job: 'local-admin', automatic: true }
+      ,{ workflow: '.github/workflows/lead-operational-status.yml', job: 'focused-acceptance', automatic: true }
       ]
     };
     fs.writeFileSync(path.join(root, 'test-impact-plan.json'), JSON.stringify(plan));
@@ -337,16 +340,23 @@ test('test impact plan is validated and workflow recommendations are compared wi
         { name: 'Event Core PostgreSQL 16 acceptance from committed source (24)', startedAt: iso(baseTime), conclusion: 'success' },
         { name: 'Local Admin PostgreSQL 16 acceptance from committed source (24)', startedAt: iso(baseTime), conclusion: 'success' }
       ] },
-      { ...base, runId: 3, workflowPath: '.github/workflows/key-os-ci-tools.yml', jobs: [{ name: 'CI tooling syntax and contract tests', startedAt: iso(baseTime), conclusion: 'success' }] }
+      { ...base, runId: 3, workflowPath: '.github/workflows/key-os-ci-tools.yml', jobs: [{ name: 'CI tooling syntax and contract tests', startedAt: iso(baseTime), conclusion: 'success' }] },
+      { ...base, runId: 4, workflowPath: '.github/workflows/key-os-lead-record-workspace.yml', jobs: [
+        { name: 'Scoped Event Core read route contracts', startedAt: iso(baseTime), conclusion: 'success' },
+        { name: 'Lead record URL, BFF and UI contracts', startedAt: iso(baseTime), conclusion: 'success' }
+      ] },
+      { ...base, runId: 5, workflowPath: '.github/workflows/lead-operational-status.yml', jobs: [
+        { name: 'Focused Event Core, PostgreSQL 16 and Local Admin acceptance', startedAt: iso(baseTime), conclusion: 'success' }
+      ] }
     ]);
     const comparison = result.testImpactPlanComparisons.samples[0];
     assert.equal(result.testImpactPlanComparisons.sampleCount, 1);
-    assert.equal(comparison.precision, 0.667);
+    assert.equal(comparison.precision, 0.8);
     assert.equal(comparison.recall, 1);
     assert.deepEqual(comparison.unpredictedWorkflowRuns, ['.github/workflows/key-os-ci-tools.yml']);
     assert.equal(comparison.status, 'all_recommended_workflows_observed');
     const jobComparison = result.testImpactPlanComparisons.jobLevelSamples[0];
-    assert.equal(jobComparison.precision, 0.6);
+    assert.equal(jobComparison.precision, 0.75);
     assert.equal(jobComparison.recall, 1);
     assert.equal(jobComparison.mappingComplete, true);
     assert.deepEqual(jobComparison.unpredictedStartedChecks, [

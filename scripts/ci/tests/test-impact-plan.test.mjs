@@ -99,3 +99,24 @@ test('any workflow definition change is automatically covered by the source-tree
   assert.ok(plan.predictedAutomaticWorkflows.includes('.github/workflows/key-os-source-tree-ci.yml'));
   assert.deepEqual(new Set(plan.recommendedTestSuites.map(item => item.suite)), new Set(['local-admin-unit-contract', 'event-core-unit-contract']));
 });
+
+
+test('lead record workspace paths predict both focused Event Core and Local Admin jobs', () => {
+  const plan = buildTestImpactPlan([root + '/apps/event-core/server/src/crm-http.mjs']);
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-lead-record-workspace.yml') && item.job === 'event-core' && item.automatic));
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-lead-record-workspace.yml') && item.job === 'local-admin' && item.automatic));
+  assert.ok(plan.predictedAutomaticWorkflows.includes('.github/workflows/key-os-lead-record-workspace.yml'));
+  assert.ok(plan.predictedExecutedJobs.some(item => item.workflow.endsWith('key-os-lead-record-workspace.yml') && item.jobs.join(',') === 'event-core,local-admin'));
+});
+
+test('lead operational status paths predict focused PostgreSQL and UI acceptance', () => {
+  const plan = buildTestImpactPlan([root + '/apps/event-core/server/sql/migrations/035_example.sql']);
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('lead-operational-status.yml') && item.job === 'focused-acceptance' && item.automatic));
+  assert.ok(plan.predictedAutomaticWorkflows.includes('.github/workflows/lead-operational-status.yml'));
+});
+
+test('specialized workflow definition edits predict their own jobs', () => {
+  const plan = buildTestImpactPlan(['.github/workflows/key-os-lead-record-workspace.yml', '.github/workflows/lead-operational-status.yml']);
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-lead-record-workspace.yml') && item.job === 'event-core'));
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('lead-operational-status.yml') && item.job === 'focused-acceptance'));
+});

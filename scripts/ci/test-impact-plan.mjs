@@ -22,7 +22,9 @@ const WORKFLOWS = {
   ciTools: '.github/workflows/key-os-ci-tools.yml',
   sourceTree: '.github/workflows/key-os-source-tree-ci.yml',
   localAdmin: '.github/workflows/local-admin-auth-ui.yml',
-  firstCrm: '.github/workflows/key-os-first-crm-cycle-integration.yml'
+  firstCrm: '.github/workflows/key-os-first-crm-cycle-integration.yml',
+  leadRecordWorkspace: '.github/workflows/key-os-lead-record-workspace.yml',
+  leadOperationalStatus: '.github/workflows/lead-operational-status.yml'
 };
 
 const SOURCE_TREE_EXTRA_PATHS = new Set([
@@ -87,6 +89,29 @@ export function buildTestImpactPlan(paths, baseSha = null) {
   const localAdminWorkflowChanged = workflowFiles.includes(WORKFLOWS.localAdmin);
   const firstCrmWorkflowChanged = workflowFiles.includes(WORKFLOWS.firstCrm);
   const ciToolsWorkflowChanged = workflowFiles.includes(WORKFLOWS.ciTools);
+  const leadRecordWorkspaceTriggered = normalizedPaths.some(file =>
+    file === WORKFLOWS.leadRecordWorkspace ||
+    [EVENT_CORE_SERVER + '/src/authz.mjs', EVENT_CORE_SERVER + '/src/crm-http.mjs',
+      EVENT_CORE_SERVER + '/src/crm-repository.mjs', EVENT_CORE_SERVER + '/tests/authz.test.mjs',
+      EVENT_CORE_SERVER + '/tests/crm-http.test.mjs', EVENT_CORE_SERVER + '/tests/crm-repository.test.mjs',
+      EVENT_CORE_SERVER + '/tests/postgres-acceptance.mjs', LOCAL_ADMIN + '/public/app.js',
+      LOCAL_ADMIN + '/public/styles.css', LOCAL_ADMIN + '/src/event-core-auth-proxy.mjs',
+      LOCAL_ADMIN + '/tests/event-core-auth-proxy.test.mjs', LOCAL_ADMIN + '/tests/crm-record-tab-deep-link.test.mjs',
+      LOCAL_ADMIN + '/tests/lead-list-request-sequence.test.mjs', LOCAL_ADMIN + '/tests/lead-reassignment-ui-contract.test.mjs'
+    ].includes(file)
+  );
+  const leadOperationalStatusTriggered = normalizedPaths.some(file =>
+    file === WORKFLOWS.leadOperationalStatus ||
+    [EVENT_CORE_SERVER + '/src/authz.mjs', EVENT_CORE_SERVER + '/src/crm-http.mjs',
+      EVENT_CORE_SERVER + '/src/crm-repository.mjs', EVENT_CORE_SERVER + '/src/lead-scope-repository.mjs',
+      EVENT_CORE_SERVER + '/src/migration-runner.mjs', EVENT_CORE_SERVER + '/tests/authz.test.mjs',
+      EVENT_CORE_SERVER + '/tests/crm-http.test.mjs', EVENT_CORE_SERVER + '/tests/event-core-http-postgres-acceptance.mjs',
+      EVENT_CORE_SERVER + '/tests/lead-status-transition.test.mjs', EVENT_CORE_SERVER + '/tests/migration-runner.test.mjs',
+      EVENT_CORE_SERVER + '/tests/postgres-acceptance.mjs', LOCAL_ADMIN + '/public/app.js',
+      LOCAL_ADMIN + '/src/event-core-auth-proxy.mjs', LOCAL_ADMIN + '/tests/crm-lead-status-ui-contract.test.mjs',
+      LOCAL_ADMIN + '/tests/event-core-auth-proxy.test.mjs'
+    ].includes(file) || isWithin(file, EVENT_CORE_SERVER + '/sql')
+  );
 
   const sourceTreeTriggered = normalizedPaths.some(file =>
     isWithin(file, 'candidate') ||
@@ -156,6 +181,13 @@ export function buildTestImpactPlan(paths, baseSha = null) {
   if (firstCrmWorkflowTriggered) {
     addCheck(checks, WORKFLOWS.firstCrm, 'postgres16-integration-audit', 'First CRM-cycle PostgreSQL integration and audit proofs.', true);
   }
+  if (leadRecordWorkspaceTriggered) {
+    addCheck(checks, WORKFLOWS.leadRecordWorkspace, 'event-core', 'Lead record Event Core read-route contracts.', true);
+    addCheck(checks, WORKFLOWS.leadRecordWorkspace, 'local-admin', 'Lead record URL, BFF and UI contracts.', true);
+  }
+  if (leadOperationalStatusTriggered) {
+    addCheck(checks, WORKFLOWS.leadOperationalStatus, 'focused-acceptance', 'Lead operational status Event Core, PostgreSQL 16 and Local Admin acceptance.', true);
+  }
 
   const knownProductPath = normalizedPaths.some(file =>
     isWithin(file, 'candidate') ||
@@ -176,7 +208,9 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     ...(ciToolsWorkflowTriggered ? [WORKFLOWS.ciTools] : []),
     ...(sourceTreeTriggered ? [WORKFLOWS.sourceTree] : []),
     ...(localAdminWorkflowTriggered ? [WORKFLOWS.localAdmin] : []),
-    ...(firstCrmWorkflowTriggered ? [WORKFLOWS.firstCrm] : [])
+    ...(firstCrmWorkflowTriggered ? [WORKFLOWS.firstCrm] : []),
+    ...(leadRecordWorkspaceTriggered ? [WORKFLOWS.leadRecordWorkspace] : []),
+    ...(leadOperationalStatusTriggered ? [WORKFLOWS.leadOperationalStatus] : [])
   ];
   const actualJobsByWorkflow = automaticWorkflows.map(workflow => ({
     workflow,
@@ -184,7 +218,9 @@ export function buildTestImpactPlan(paths, baseSha = null) {
       workflow === WORKFLOWS.ciTools ? ['ci-tooling'] :
       workflow === WORKFLOWS.sourceTree ? SOURCE_TREE_JOBS :
       workflow === WORKFLOWS.localAdmin ? ['local-admin-tests'] :
-      workflow === WORKFLOWS.firstCrm ? ['postgres16-integration-audit'] : []
+      workflow === WORKFLOWS.firstCrm ? ['postgres16-integration-audit'] :
+      workflow === WORKFLOWS.leadRecordWorkspace ? ['event-core', 'local-admin'] :
+      workflow === WORKFLOWS.leadOperationalStatus ? ['focused-acceptance'] : []
   }));
   const recommendedKeys = new Set(checks.map(item => item.key));
   const automaticallyExecutedKeys = new Set(actualJobsByWorkflow.flatMap(item =>
