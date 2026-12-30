@@ -12,6 +12,8 @@ on:
       - 'docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md'
       - 'docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md'
       - 'spikes/postgres-session-resolver/**'
+      - 'scripts/ci/node-test-reporter.mjs'
+      - 'scripts/ci/compare-test-reports.mjs'
       - '.github/workflows/**'
   push:
     branches:
@@ -26,6 +28,8 @@ on:
       - 'docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md'
       - 'docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md'
       - 'spikes/postgres-session-resolver/**'
+      - 'scripts/ci/node-test-reporter.mjs'
+      - 'scripts/ci/compare-test-reports.mjs'
       - '.github/workflows/**'
   workflow_dispatch:
 
