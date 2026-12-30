@@ -99,6 +99,31 @@ export function buildTestImpactPlan(paths, baseSha = null) {
   const ciToolsWorkflowTriggered = ciToolingChanged || ciToolsWorkflowChanged || sourceTreeWorkflowChanged;
   const firstCrmWorkflowTriggered = firstCrmChanged || firstCrmWorkflowChanged;
 
+  const recommendedTestSuites = [];
+  const suiteRuntimes = ['22.23.4', '24', '26'];
+  const recommendSuite = (suite, reason, automatic) => {
+    const runtimes = suite === 'ci-tooling-contract' ? ['22.23.4'] : suiteRuntimes;
+    for (const runtimeLabel of runtimes) {
+      recommendedTestSuites.push({ suite, runtimeLabel, reason, automatic });
+    }
+  };
+  if (localAdminChanged) {
+    recommendSuite('local-admin-unit-contract', 'Changed paths are within the Local Admin application.', sourceTreeTriggered);
+  }
+  if (eventCoreChanged) {
+    recommendSuite('event-core-unit-contract', 'Changed paths are within the Event Core application.', sourceTreeTriggered);
+  }
+  if (workflowFiles.length > 0) {
+    recommendSuite('local-admin-unit-contract', 'Workflow definition changes receive conservative source-tree unit coverage.', sourceTreeTriggered);
+    recommendSuite('event-core-unit-contract', 'Workflow definition changes receive conservative source-tree unit coverage.', sourceTreeTriggered);
+  }
+  if (ciToolingChanged || ciToolsWorkflowChanged || sourceTreeWorkflowChanged) {
+    recommendSuite('ci-tooling-contract', 'CI tooling sources or the CI tooling/source-tree workflow changed.', true);
+  }
+  const uniqueRecommendedTestSuites = [...new Map(
+    recommendedTestSuites.map(item => [item.suite + '|' + item.runtimeLabel, item])
+  ).values()].sort((a, b) => (a.suite + '|' + a.runtimeLabel).localeCompare(b.suite + '|' + b.runtimeLabel));
+
   const checks = [];
   addCheck(checks, WORKFLOWS.engineeringContract, 'engineering-contract', 'Every pull request must satisfy the engineering contract gate.', true);
 
@@ -192,6 +217,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     pathClassificationFailClosed: impact.failClosed,
     documentationOnly: allDocs,
     recommendedChecks: checks,
+    recommendedTestSuites: uniqueRecommendedTestSuites,
     predictedAutomaticWorkflows: automaticWorkflows,
     predictedExecutedJobs: actualJobsByWorkflow,
     predictedUnavoidableOvercoverage: unavoidableOvercoverage,
