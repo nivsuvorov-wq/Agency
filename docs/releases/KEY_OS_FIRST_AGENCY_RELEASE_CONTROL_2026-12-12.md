@@ -4376,3 +4376,13 @@ The candidate run's structured reports identify the following persistent failure
   - Broad source-tree suites remain RED/BASELINE-RED. No test suppression or assertion weakening was used.
 - PR #479 merged although the broad suite remained baseline-red; the merge did not change product readiness. This is source integration only, not a release approval.
 - No provider public-ingress enablement, staging, deployment, production/shared DB, real client data, employee pilot or paid resources. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 remain FAIL; OPS-01 remains $0.
+
+
+### MVP-06 — owner decision scope clarification — MANUAL INTAKE SCOPE OPEN — 2026-12-30
+
+- The retrieved owner approval confirms Option A: automatic round-robin plus manager manual reassignment. The approval record does not explicitly settle whether “new inbound leads” includes manager-created/manual lead intake or only external signed provider-webhook intake.
+- Merged implementation PR #479 currently triggers only for `raw_metadata.ingressKind = signed_provider_webhook`. It therefore does not auto-assign manager-created/manual leads.
+- Do not silently interpret this implementation boundary as an owner-approved exclusion. The manual-intake scope is OPEN pending explicit owner confirmation.
+- The manager assignment command remains available. No change to manager authorization, reassignment, task handoff or audit policy is implied.
+- Historical supporting docs were amended to mark old manual-only statements as superseded for signed provider-webhook intake and to preserve the unresolved manual-intake scope. The first-CRM-cycle spike acceptance asserting unassigned manual intake remains unchanged until scope is decided.
+- This is a scope clarification, not a request to roll back the merged provider-webhook behavior. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 remain FAIL; OPS-01 remains $0.
