@@ -175,7 +175,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     limits.push('The current source-tree baseline job bundles Local Admin and Event Core unit suites; the planner cannot select one suite independently.');
   }
   if (workflowFiles.length > 0) {
-    limits.push('Workflow-file changes are high impact; all source-tree jobs are recommended for observation, but GitHub path filters may not automatically trigger every listed workflow.');
+    limits.push('Every workflow-file change triggers the source-tree matrix; specialized workflows run automatically only when their own path filters match the changed file, and all other recommendations remain manual.');
   }
   if (checks.some(item => !item.automatic)) {
     limits.push('Some recommended checks are not guaranteed to start from current GitHub path filters; they are recommendations for integrator review, not proof of execution.');
