@@ -7,7 +7,8 @@ import {
   summarizeWorkflowRun,
   summarizePullRequest,
   aggregateEngineeringMetrics,
-  readMetricReports
+  readMetricReports,
+  summarizeTestReports
 } from '../summarize-engineering-metrics.mjs';
 
 const sha = 'a'.repeat(40);
@@ -237,4 +238,66 @@ test('aggregation deduplicates workflow reruns and repeated PR close events', ()
   assert.equal(result.workflowGroups[0].recent.failedRunCount, 0);
   assert.equal(result.mergedPullRequests.sampleCount, 1);
   assert.equal(result.mergedPullRequests.medianLeadTimeMs, 80_000);
+});
+
+test('workflow metrics ingest only structured test reports from the exact run and preserve failure identities as digests', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-test-metrics-'));
+  try {
+    const metadata = {
+      workflowName: 'KEY OS committed source tree CI',
+      workflowFile: 'key-os-source-tree-ci.yml',
+      eventName: 'pull_request',
+      ref: 'refs/pull/485/merge',
+      runId: '101',
+      runAttempt: 1,
+      headSha: sha,
+      testedSha: 'b'.repeat(40),
+      jobKey: 'baseline',
+      jobName: 'Source integrity, unit tests and build',
+      suite: 'event-core-unit-contract',
+      runtimeLabel: '24',
+      nodeVersion: 'v24.24.0',
+      missing: []
+    };
+    const report = [
+      { kind: 'run', schemaVersion: 1, metadata },
+      { kind: 'summary', complete: true, success: false, counts: { tests: 3, failed: 1, passed: 2, cancelled: 0, skipped: 0, todo: 0 }, durationMs: 250, failureRecords: 1, eventIntegrityErrors: [], metadataMissing: [] }
+    ].map(item => JSON.stringify(item)).join('\n') + '\n';
+    fs.writeFileSync(path.join(root, 'suite.jsonl'), report);
+    const summaries = summarizeTestReports(root, { id: 101, run_attempt: 1, head_sha: sha });
+    assert.equal(summaries.length, 1);
+    assert.equal(summaries[0].durationMs, 250);
+    assert.equal(summaries[0].failedCount, 1);
+    assert.deepEqual(summaries[0].failureIdentityDigests, []);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('aggregation reports test suite timing and failure identity changes only after comparable windows exist', () => {
+  const reports = Array.from({ length: 6 }, (_, index) => ({
+    kind: 'workflow_run_metrics',
+    runId: 700 + index,
+    runAttempt: 1,
+    workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+    workflowName: 'KEY OS committed source tree CI',
+    eventName: 'pull_request',
+    createdAt: iso(baseTime + index * 86_400_000),
+    conclusion: 'success',
+    testSuites: [{
+      suite: 'event-core-unit-contract',
+      runtimeLabel: '24',
+      nodeVersion: 'v24.24.0',
+      durationMs: index < 3 ? 1000 : 800,
+      testCount: 100,
+      passedCount: 99,
+      failedCount: 1,
+      failureIdentityDigests: [index < 3 ? 'a'.repeat(64) : 'b'.repeat(64)]
+    }]
+  }));
+  const result = aggregateEngineeringMetrics(reports, 3);
+  assert.equal(result.testSuiteGroups.length, 1);
+  assert.equal(result.testSuiteGroups[0].trendStatus, 'comparable');
+  assert.equal(result.testSuiteGroups[0].changePercent.duration, -20);
+  assert.deepEqual(result.testSuiteGroups[0].failureIdentityDelta, { new: 1, persistent: 0, cleared: 1 });
 });
