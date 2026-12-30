@@ -88,3 +88,9 @@ test('workflow files outside source-tree trigger set disclose manual source-tree
   assert.ok(jobKeys(plan).includes('local-admin-tests'));
   assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === false));
 });
+
+test('any workflow definition change is automatically covered by the source-tree workflow', () => {
+  const plan = buildTestImpactPlan(['.github/workflows/key-os-engineering-process-metrics.yml']);
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === true));
+  assert.ok(plan.predictedAutomaticWorkflows.includes('.github/workflows/key-os-source-tree-ci.yml'));
+});
