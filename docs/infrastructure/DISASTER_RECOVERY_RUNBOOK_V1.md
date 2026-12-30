@@ -1,7 +1,7 @@
 # KEY OS — Disaster Recovery Runbook v1
 
 **Status:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. No provider topology, recovery infrastructure or operational roster is established.  
-**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours (proposed only; not approved SLOs).
+**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours. Owner-approved on 2026-12-30 as recovery design objectives. These are not demonstrated SLOs and must not be reported as achieved until independent recovery capability is implemented and successfully exercised.
 
 ## 1. Scope
 
@@ -44,8 +44,8 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 - [ ] Inspect latest WAL archive in C.
 - [ ] Inspect object/file replication only if object/file storage is enabled; otherwise mark it out of scope.
 - [ ] Calculate expected data-loss window.
-- [ ] Compare PostgreSQL and required audit recovery points with the owner-approved RPO (if approved); include object/file timestamps only for enabled domains.
-- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Until an RPO is approved, report the measured window without declaring compliance.
+- [ ] Compare PostgreSQL and required audit recovery points with the owner-approved RPO ≤ 60 minutes; include object/file timestamps only for enabled domains.
+- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Report the measured window and declare compliance only after evidence shows the approved RPO ≤ 60 minutes is met.
 
 ### D — promote and serve
 - [ ] Promote B using the PostgreSQL-version-specific procedure.
