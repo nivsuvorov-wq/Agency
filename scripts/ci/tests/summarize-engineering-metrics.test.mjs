@@ -227,6 +227,8 @@ test('aggregation measures complete-inventory duplicate candidates and runner mi
     testSuites: [{
       suite: 'event-core-unit-contract',
       runtimeLabel: '22.23.4',
+      jobKey: workflowPath,
+      jobName: workflowPath,
       durationMs: 100,
       testCount: 10,
       passedCount: 10,
@@ -460,6 +462,8 @@ test('workflow telemetry retains the full-suite test-file inventory', () => {
     assert.equal(reports.length, 1);
     assert.deepEqual(reports[0].testFiles, ['tests/authz.test.mjs', 'tests/crm-http.test.mjs']);
     assert.equal(reports[0].fileInventoryComplete, true);
+    assert.equal(reports[0].jobKey, 'baseline');
+    assert.equal(reports[0].jobName, 'Source integrity, unit tests and build');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -46,6 +46,8 @@ export function summarizeTestReports(directory, run) {
     return {
       suite: metadata.suite,
       runtimeLabel: metadata.runtimeLabel,
+      jobKey: metadata.jobKey,
+      jobName: metadata.jobName,
       nodeVersion: metadata.nodeVersion,
       durationMs: report.summary.durationMs,
       testCount: report.summary.counts.tests,
@@ -589,14 +591,17 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       const files = [...new Set(suite.testFiles)].sort();
       if (files.length === 0) continue;
       const inventoryKey = [workflow.headSha, suite.suite, suite.runtimeLabel, JSON.stringify(files)].join('|');
-      const executions = duplicateInventoryGroups.get(inventoryKey) ?? [];
-      executions.push({ runId: workflow.runId, workflowPath: workflow.workflowPath ?? 'unknown' });
+      const executions = duplicateInventoryGroups.get(inventoryKey) ?? new Map();
+      const executionIdentity = [workflow.runId, suite.jobKey ?? workflow.workflowPath ?? 'unknown'].join('|');
+      if (!executions.has(executionIdentity)) {
+        executions.set(executionIdentity, { runId: workflow.runId, jobKey: suite.jobKey ?? null, workflowPath: workflow.workflowPath ?? 'unknown' });
+        completeTestSuiteExecutionCount += 1;
+      }
       duplicateInventoryGroups.set(inventoryKey, executions);
-      completeTestSuiteExecutionCount += 1;
     }
   }
-  const repeatedInventoryGroups = [...duplicateInventoryGroups.values()].filter(items => items.length > 1);
-  const duplicateExecutionCount = repeatedInventoryGroups.reduce((sum, items) => sum + items.length - 1, 0);
+  const repeatedInventoryGroups = [...duplicateInventoryGroups.values()].filter(items => items.size > 1);
+  const duplicateExecutionCount = repeatedInventoryGroups.reduce((sum, items) => sum + items.size - 1, 0);
   const duplicateTestExecutionMetrics = {
     status: completeTestSuiteExecutionCount ? 'measured' : 'insufficient_evidence',
     completeSuiteExecutionCount: completeTestSuiteExecutionCount,
@@ -605,7 +610,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     candidateDuplicateExecutionRatio: completeTestSuiteExecutionCount
       ? Number((duplicateExecutionCount / completeTestSuiteExecutionCount).toFixed(3))
       : null,
-    basis: 'same head SHA, suite, runtime and complete identical test-file inventory across distinct workflow runs; a candidate overlap, not proof that the executions are unnecessary'
+    basis: 'same head SHA, suite, runtime and complete identical test-file inventory across distinct job executions; duplicate reports from the same run/job are deduplicated, and overlap is a candidate rather than proof that executions are unnecessary'
   };
 
   const groups = new Map();
