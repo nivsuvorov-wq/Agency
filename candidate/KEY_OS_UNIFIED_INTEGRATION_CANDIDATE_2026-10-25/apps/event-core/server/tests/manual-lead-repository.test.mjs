@@ -6,8 +6,9 @@ import { createManualLeadRepository } from '../src/manual-lead-repository.mjs';
 const actorId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const contactId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+const agentId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 
-function poolHarness({ duplicate = false, duplicateHash = null, matches = [], managerActive = true } = {}) {
+function poolHarness({ duplicate = false, duplicateHash = null, matches = [], managerActive = true, agentActive = true } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -17,7 +18,9 @@ function poolHarness({ duplicate = false, duplicateHash = null, matches = [], ma
           calls.push({ sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
-          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: managerActive }], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return values[0] === actorId
+            ? { rows: [{ id: actorId, role: 'manager', active: managerActive }], rowCount: 1 }
+            : { rows: agentActive ? [{ id: agentId, role: 'agent', active: true }] : [], rowCount: agentActive ? 1 : 0 };
           if (sql.includes("provider='manual'")) return duplicate
             ? { rows: [{ lead_id: leadId, contact_id: contactId, request_hash: duplicateHash }], rowCount: 1 }
             : { rows: [], rowCount: 0 };
@@ -27,6 +30,8 @@ function poolHarness({ duplicate = false, duplicateHash = null, matches = [], ma
           if (sql.includes('INSERT INTO key_contact_identity_review_candidates')) return { rows: [], rowCount: 1 };
           if (sql.includes('INSERT INTO key_contacts')) return { rows: [{ id: contactId }], rowCount: 1 };
           if (sql.includes('INSERT INTO key_leads')) return { rows: [{ lead_id: leadId }], rowCount: 1 };
+          if (sql.includes('UPDATE key_leads')) return { rows: [{ assignment_version: 2 }], rowCount: 1 };
+          if (sql.includes('INSERT INTO key_lead_assignments')) return { rows: [], rowCount: 1 };
           if (sql.includes('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
           throw new Error('unexpected_sql:' + sql);
         },
@@ -71,6 +76,8 @@ test('creates provisional contact points, lead and audit atomically using truste
   assert.equal(leadInsert.values[7], expectedHash);
   assert.match(leadInsert.sql, /request_type/);
   assert.match(leadInsert.sql, /'new'/);
+  assert.match(leadInsert.sql, /'manual_manager_ui'/);
+  assert.equal(leadInsert.values[8], null, 'no explicit recipient allows the shared database trigger to allocate');
   const audit = pool.calls.find(x => x.sql.includes('INSERT INTO key_audit_events'));
   assert.equal(audit.values[0], command.principal.userId);
 });
@@ -147,4 +154,38 @@ test('manual intake characterization: retains its stricter phone-length and emai
     /invalid_contact_phone/
   );
   assert.equal(pool.calls.length, 0, 'manual intake rejects these values before opening a database connection');
+});
+
+
+test('explicit manager-selected agent is validated and assigned atomically without using the automatic cursor', async () => {
+  const pool = poolHarness();
+  const result = await createManualLeadRepository(pool).createLead({ ...command, assignedAgentId: agentId });
+  assert.deepEqual(result, { duplicate: false, leadId, contactId });
+  const leadInsert = pool.calls.find(call => call.sql.includes('INSERT INTO key_leads'));
+  assert.equal(leadInsert.values[8], agentId);
+  const recipientCheck = pool.calls.find(call => call.sql.includes('SELECT id, role, active FROM key_users'));
+  assert.deepEqual(recipientCheck.values, [agentId]);
+  const assignmentUpdate = pool.calls.find(call => call.sql.includes('UPDATE key_leads'));
+  assert.deepEqual(assignmentUpdate.values, [leadId, agentId]);
+  const history = pool.calls.find(call => call.sql.includes('INSERT INTO key_lead_assignments'));
+  assert.deepEqual(history.values.slice(0, 3), [leadId, agentId, actorId]);
+  assert.equal(history.values[3], 'manual:' + createHash('sha256').update(JSON.stringify({
+    requestType: command.requestType, contact: command.contact, source: command.source,
+    channel: command.channel, interest: command.interest, assignedAgentId: agentId
+  })).digest('hex'));
+  const assignmentAudit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events') && call.values[1] === leadId);
+  assert.equal(assignmentAudit.values[0], actorId);
+  assert.equal(JSON.parse(assignmentAudit.values[2]).responsibleUserId, agentId);
+  assert.ok(!pool.calls.some(call => call.sql.includes('key_lead_assignment_rotation_state')),
+    'explicit manager choice must not advance or read the round-robin cursor');
+});
+
+test('explicit recipient must be an active agent', async () => {
+  const pool = poolHarness({ agentActive: false });
+  await assert.rejects(
+    createManualLeadRepository(pool).createLead({ ...command, assignedAgentId: agentId }),
+    /invalid_assigned_agent_id/
+  );
+  assert.equal(pool.calls.at(-1).sql, 'ROLLBACK');
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_leads')), false);
 });
