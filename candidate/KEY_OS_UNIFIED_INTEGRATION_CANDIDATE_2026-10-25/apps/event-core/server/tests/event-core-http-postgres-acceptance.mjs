@@ -211,6 +211,136 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     const agentSession = await login(baseUrl, usernames.agent);
     const otherAgentSession = await login(baseUrl, usernames.otherAgent);
 
+    // Catalogue write acceptance: role gate, atomic command receipt, replay/conflict,
+    // optimistic versioning, minimized audit and append-only property history.
+    const catalogSuffix = randomUUID();
+    const developerCommand = {
+      requestId: 'http-catalog-developer-create-' + catalogSuffix,
+      name: 'HTTP Acceptance Developer ' + catalogSuffix.slice(0, 8),
+      phone: '+7 999 520-00-01',
+      email: 'catalog-' + catalogSuffix.slice(0, 8) + '@example.test',
+      description: 'Private catalogue description must not enter audit JSON'
+    };
+    const agentCatalogCreate = await postJson(
+      baseUrl, '/api/crm/catalog/developers', developerCommand,
+      { cookie: agentSession.cookie, csrf: agentSession.csrf }
+    );
+    assert.equal(agentCatalogCreate.response.status, 403, 'agent cannot create catalogue records');
+
+    const catalogCreated = await postJson(
+      baseUrl, '/api/crm/catalog/developers', developerCommand,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(catalogCreated.response.status, 201);
+    const developer = catalogCreated.payload?.item;
+    assert.ok(developer?.id);
+    assert.equal(Number(developer.version), 1);
+
+    const catalogReplay = await postJson(
+      baseUrl, '/api/crm/catalog/developers', developerCommand,
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(catalogReplay.response.status, 201);
+    assert.equal(catalogReplay.payload?.item?.id, developer.id,
+      'same catalogue command must replay the original entity');
+    const catalogKeyConflict = await postJson(
+      baseUrl, '/api/crm/catalog/developers',
+      { ...developerCommand, name: developerCommand.name + ' altered' },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(catalogKeyConflict.response.status, 409);
+    assert.equal(catalogKeyConflict.payload?.error, 'catalog_idempotency_key_reused');
+
+    const developerUpdated = await postJson(
+      baseUrl, '/api/crm/catalog/developers/' + developer.id,
+      { requestId: 'http-catalog-developer-update-' + catalogSuffix, expectedVersion: 1, status: 'active' },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(developerUpdated.response.status, 200);
+    assert.equal(developerUpdated.payload?.item?.status, 'active');
+    assert.equal(Number(developerUpdated.payload?.item?.version), 2);
+
+    const staleDeveloperUpdate = await postJson(
+      baseUrl, '/api/crm/catalog/developers/' + developer.id,
+      { requestId: 'http-catalog-developer-stale-' + catalogSuffix, expectedVersion: 1, status: 'inactive' },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(staleDeveloperUpdate.response.status, 409);
+    assert.equal(staleDeveloperUpdate.payload?.error, 'catalog_record_version_conflict');
+
+    const developerAudit = await observerPool.query(
+      `SELECT event_type,after_state FROM key_audit_events
+       WHERE entity_type='developer' AND entity_id=$1 ORDER BY occurred_at,id`,
+      [developer.id]
+    );
+    assert.deepEqual(developerAudit.rows.map(row => row.event_type), ['developer.created', 'developer.updated']);
+    assert.deepEqual(developerAudit.rows.map(row => row.after_state), [
+      { status: 'active', version: 1 }, { status: 'active', version: 2 }
+    ]);
+    const auditPayload = JSON.stringify(developerAudit.rows);
+    for (const forbidden of [developerCommand.phone, developerCommand.email, developerCommand.description]) {
+      assert.equal(auditPayload.includes(forbidden), false, 'catalogue audit must omit contact and free-text fields');
+    }
+
+    const projectCreated = await postJson(
+      baseUrl, '/api/crm/catalog/projects',
+      { requestId: 'http-catalog-project-create-' + catalogSuffix, developerId: developer.id, name: 'HTTP Acceptance Project ' + catalogSuffix.slice(0, 8), city: 'Voronezh' },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(projectCreated.response.status, 201);
+    const project = projectCreated.payload?.item;
+    assert.ok(project?.id);
+
+    const propertyCreated = await postJson(
+      baseUrl, '/api/crm/catalog/properties',
+      { requestId: 'http-catalog-property-create-' + catalogSuffix, projectId: project.id, unitNumber: 'HTTP-' + catalogSuffix.slice(0, 8), description: 'Property private description', sourceNote: 'Private source note' },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf }
+    );
+    assert.equal(propertyCreated.response.status, 201);
+    const property = propertyCreated.payload?.item;
+    assert.ok(property?.id);
+
+    const propertyUpdated = await postJson(
+      baseUrl, '/api/crm/catalog/properties/' + property.id,
+      {
+        requestId: 'http-catalog-property-update-' + catalogSuffix,
+        expectedVersion: 1,
+        price: '12500000.00',
+        priceCheckedAt: '2026-12-30T10:00:00.000Z',
+        externalAvailability: 'available',
+        availabilityCheckedAt: '2026-12-30T10:00:00.000Z',
+        description: 'Updated private property description',
+        sourceNote: 'Updated private source note'
+      },
+      { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
+    );
+    assert.equal(propertyUpdated.response.status, 200);
+    assert.equal(Number(propertyUpdated.payload?.item?.version), 2);
+    assert.equal(propertyUpdated.payload?.item?.external_availability, 'available');
+
+    const propertyHistory = await observerPool.query(
+      `SELECT event_type,before_state,after_state FROM key_property_history
+       WHERE property_id=$1 ORDER BY occurred_at,id`,
+      [property.id]
+    );
+    assert.deepEqual(propertyHistory.rows.map(row => row.event_type).sort(), ['availability_changed', 'created', 'price_changed', 'source_changed'].sort());
+    for (const row of propertyHistory.rows) {
+      for (const forbidden of ['Property private description', 'Updated private property description', 'Private source note', 'Updated private source note']) {
+        assert.equal(JSON.stringify(row).includes(forbidden), false, 'property history must omit free-text content');
+      }
+    }
+    const propertyAudit = await observerPool.query(
+      `SELECT event_type,after_state FROM key_audit_events
+       WHERE entity_type='property' AND entity_id=$1 ORDER BY occurred_at,id`,
+      [property.id]
+    );
+    assert.equal(propertyAudit.rowCount, 2, 'property create and update each append one audit event');
+    for (const row of propertyAudit.rows) {
+      for (const forbidden of ['Property private description', 'Updated private property description', 'Private source note', 'Updated private source note']) {
+        assert.equal(JSON.stringify(row).includes(forbidden), false, 'property audit must omit free-text content');
+      }
+    }
+
     const agentMe = await fetch(baseUrl + '/api/crm/me', {
       headers: { cookie: agentSession.cookie }
     });
@@ -596,7 +726,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     );
     assert.deepEqual(handoffAudit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned']);
 
-    console.log('PASS: Event Core HTTP + PostgreSQL auth, CRM scopes, lead/task lifecycle, manager reassignment, open-task handoff, idempotent replay, former-owner revocation and audit');
+    console.log('PASS: Event Core HTTP + PostgreSQL auth, CRM scopes, catalogue create/update/replay/version/audit/history, lead/task lifecycle, manager reassignment, open-task handoff, idempotent replay and former-owner revocation');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

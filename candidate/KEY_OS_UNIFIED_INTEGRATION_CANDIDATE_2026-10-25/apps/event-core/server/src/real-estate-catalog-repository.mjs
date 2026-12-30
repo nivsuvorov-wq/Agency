@@ -126,15 +126,23 @@ async function completeCommand(client,actorId,requestId,entityId,snapshot){
   );
   if(result.rows[0]?.completed!==true)throw conflict('catalog_command_completion_conflict');
 }
+function allowlistedState(fields,row){
+  const state=Object.fromEntries(fields.filter(key=>key!=='version'&&row?.[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]));
+  if(row?.version!==undefined&&row.version!==null){
+    const version=Number(row.version);
+    if(!Number.isSafeInteger(version)||version<1)throw new Error('catalog_version_out_of_range');
+    state.version=version;
+  }
+  return state;
+}
 function propertyHistoryState(row){
-  const fields=['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version'];
-  return Object.fromEntries(fields.filter(key=>row?.[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]));
+  return allowlistedState(['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version'],row);
 }
 function catalogAuditState(entityType,row){
   const fields=entityType==='property'
     ? ['price','currency','external_availability','source_kind','availability_checked_at','price_checked_at','version']
     : ['status','version'];
-  return Object.fromEntries(fields.filter(key=>row?.[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]));
+  return allowlistedState(fields,row);
 }
 async function appendAudit(client,principal,eventType,entityType,entityId,beforeState,afterState,requestId){
   await client.query(
