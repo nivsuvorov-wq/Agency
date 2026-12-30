@@ -110,11 +110,11 @@ try {
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 1;
 
-  // Supported current upgrade fixture: main at branch base f0bafc54b6d31ce8039095ef837f95ee0fa9ec0e
-  // carries the complete active 001–033 migration sequence. This PR adds only
-  // migration 034; preserve the historical A-08 001–032 -> 033 evidence separately.
-  if (finalVersion !== 34 || finalMigration !== '034_inbound_lead_round_robin.sql' || priorMigrationCount !== 33) {
-    throw new Error('Round-robin upgrade fixture must start from the current 001–033 schema and upgrade only migration 034.');
+  // Current main at this PR base carries the complete active 001–034 sequence.
+  // This change adds only migration 035; historical A-08 001–032 -> 033 and
+  // round-robin 001–033 -> 034 evidence remain separate.
+  if (finalVersion !== 35 || finalMigration !== '035_manual_lead_round_robin.sql' || priorMigrationCount !== 34) {
+    throw new Error('Manual round-robin upgrade fixture must start from the current 001–034 schema and upgrade only migration 035.');
   }
 
   // Prove PostgreSQL transaction rollback on the current final migration, including ACL changes.
@@ -156,17 +156,20 @@ try {
         to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NOT NULL AS prior_scoped_replay_routine_preserved,
         to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS prior_scoped_activity_routine_preserved,
         to_regprocedure('public.key_audit_append_security_event(text,text,text)') IS NOT NULL AS prior_security_audit_function_preserved,
-        to_regclass('public.key_lead_assignment_rotation_state') IS NULL AS rotation_table_rolled_back,
-        to_regprocedure('public.key_os_assign_inbound_lead_round_robin()') IS NULL AS rotation_function_rolled_back,
-        to_regprocedure('public.key_os_guard_automation_assignment_actor()') IS NULL AS actor_guard_function_rolled_back,
-        NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname IN ('key_os_inbound_lead_round_robin','key_lead_assignments_automation_actor_guard','key_audit_events_automation_actor_guard') AND NOT tgisinternal) AS round_robin_triggers_rolled_back,
-        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_lead_assignments' AND column_name='actor_type') AS assignment_actor_type_rolled_back,
+        to_regclass('public.key_lead_assignment_rotation_state') IS NOT NULL AS prior_rotation_table_preserved,
+        to_regprocedure('public.key_os_assign_inbound_lead_round_robin()') IS NOT NULL AS prior_rotation_function_preserved,
+        to_regprocedure('public.key_os_guard_automation_assignment_actor()') IS NOT NULL AS prior_actor_guard_function_preserved,
+        EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_inbound_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS prior_inbound_trigger_preserved,
+        EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_lead_assignments_automation_actor_guard' AND tgrelid='public.key_lead_assignments'::regclass AND NOT tgisinternal) AS prior_history_guard_preserved,
+        EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_audit_events_automation_actor_guard' AND tgrelid='public.key_audit_events'::regclass AND NOT tgisinternal) AS prior_audit_guard_preserved,
+        NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_manual_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS manual_trigger_rolled_back,
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_lead_assignments' AND column_name='actor_type') AS prior_assignment_actor_type_preserved,
         to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS prior_buyer_command_table_preserved,
         to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS prior_buyer_command_prune_preserved,
         to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS prior_buyer_command_begin_preserved,
         to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS prior_buyer_command_complete_preserved
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].rotation_table_rolled_back || !rollbackState.rows[0].rotation_function_rolled_back || !rollbackState.rows[0].actor_guard_function_rolled_back || !rollbackState.rows[0].round_robin_triggers_rolled_back || rollbackState.rows[0].assignment_actor_type_rolled_back || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_rolled_back || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
@@ -174,14 +177,14 @@ try {
   }
 
   // Preserve synthetic contact and employee-attributed assignment history from
-  // the supported 001–033 schema while migration 034 is pending. No real data is used.
+  // the supported 001–034 schema while migration 035 is pending. No real data is used.
   const upgradeFixtureBefore = await migrationClient.query(
     `INSERT INTO public.key_contacts (name, phone, email)
      VALUES ('A-08 synthetic upgrade fixture', '+7 999 000-00-08', 'a08-upgrade-fixture@example.test')
      RETURNING id, name, phone, email, created_at`
   );
   if (upgradeFixtureBefore.rowCount !== 1) {
-    throw new Error('Round-robin upgrade could not seed the synthetic pre-current contact fixture.');
+    throw new Error('Manual round-robin upgrade could not seed the synthetic pre-current contact fixture.');
   }
   const upgradeManager = await migrationClient.query(
     `INSERT INTO public.key_users (email, display_name, role)
@@ -227,7 +230,7 @@ try {
     runtimeDatabaseUrl: runtimeUrl
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
-    throw new Error(`Rollback recovery expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+    throw new Error(`Migration 035 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
   const upgradeFixtureAfter = await migrationClient.query(
@@ -274,7 +277,8 @@ try {
     `SELECT to_regclass('public.key_lead_assignment_rotation_state') IS NOT NULL AS state_created,
             to_regprocedure('public.key_os_assign_inbound_lead_round_robin()') IS NOT NULL AS function_created,
             to_regprocedure('public.key_os_guard_automation_assignment_actor()') IS NOT NULL AS actor_guard_created,
-            EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_inbound_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS trigger_created,
+            EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_inbound_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS inbound_trigger_created,
+            EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_manual_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS manual_trigger_created,
             EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_lead_assignments_automation_actor_guard' AND tgrelid='public.key_lead_assignments'::regclass AND NOT tgisinternal) AS history_guard_created,
             EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_audit_events_automation_actor_guard' AND tgrelid='public.key_audit_events'::regclass AND NOT tgisinternal) AS audit_guard_created,
             NOT has_function_privilege('keyos_runtime_acceptance','public.key_os_assign_inbound_lead_round_robin()','EXECUTE') AS assignment_function_hidden,
@@ -285,7 +289,7 @@ try {
             NOT has_column_privilege('keyos_runtime_acceptance','public.key_audit_events','actor_type','INSERT') AS audit_actor_type_hidden`
   );
   if (Object.values(roundRobinObjects.rows[0]).some(value => value !== true)) {
-    throw new Error('Migration 034 did not install the constrained allocator or protect its system-actor columns.');
+    throw new Error('Migration 035 did not preserve the shared allocator, install the manual trigger, or protect system-actor columns.');
   }
   const acl = migratedAuditAcl.rows[0];
   if (!acl.view_select_revoked || !acl.replay_function_created || !acl.activity_function_created || !acl.security_audit_function_created ||
@@ -466,8 +470,8 @@ try {
     migrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     rollbackFailureObserved: rollbackRefused,
     rollbackRetainedLedgerRows: priorMigrationCount,
-    upgradeBaseline: '001–033 (main at branch base f0bafc54)',
-    upgradeApplied: '034_inbound_lead_round_robin.sql',
+    upgradeBaseline: '001–034 (main at PR base 6823ccbc)',
+    upgradeApplied: '035_manual_lead_round_robin.sql',
     upgradeDataPreserved: true,
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
