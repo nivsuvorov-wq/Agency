@@ -8,6 +8,21 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
  * A remote/container proxy requires a separately reviewed source-IP/network
  * allowlist and must not use this loopback-only contract.
  */
+/**
+ * Event Core is reached through the same-host Local Admin BFF in the current
+ * approved topology. No public or remote-interface ingress is authorized.
+ * Enforce loopback independently of the optional voice proxy-auth feature.
+ */
+export function assertSafeEventCoreBinding(host) {
+  const normalizedHost = typeof host === 'string' ? host.trim().toLowerCase() : '';
+  if (!LOOPBACK_HOSTS.has(normalizedHost)) {
+    const error = new Error('event_core_requires_loopback_bind');
+    error.code = 'KEY_EVENT_CORE_BIND_UNSAFE';
+    throw error;
+  }
+  return true;
+}
+
 export function assertSafeVoiceProxyBinding(host, trustProxyAuth) {
   if (trustProxyAuth !== true) return true;
   const normalizedHost = typeof host === 'string' ? host.trim().toLowerCase() : '';
