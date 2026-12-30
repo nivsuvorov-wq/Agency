@@ -4150,7 +4150,7 @@ The repository's historical/standalone attachment projection may contain `review
 **Disposition:** the archived post-login observation is now corrected at source and covered by browser acceptance. This does not change MVP-06 overall status, Gate A A-03/A-04, operational recovery blockers or production-readiness status. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; broad suites are not green and no real-user pilot, deployment, external provider or paid resource was used.
 
 
-## MVP-06 — external inbound lead path source trace — BOUNDED FINDINGS / PARTIAL SOURCE FIX IN PR — 2026-12-30
+## MVP-06 — external inbound lead path source trace — BOUNDED FINDINGS / SOURCE FIX MERGED — 2026-12-30
 
 **Current source path:** Event Core `POST /webhooks/forms/:provider` verifies HMAC-SHA256 over the exact raw request body, normalizes a bounded field set and calls `createLeadRepository(pool).acceptLead()`. The repository uses a transaction-scoped provider/submission advisory lock, unique `(provider, submission_id)` identity and payload-hash conflict detection; contact identity intake/review and lead persistence are transactional. `POST /internal/leads` remains disabled (`410 direct_ingress_disabled`). This is source-level behavior; no real provider contract or end-to-end duplicate-delivery acceptance is established.
 
