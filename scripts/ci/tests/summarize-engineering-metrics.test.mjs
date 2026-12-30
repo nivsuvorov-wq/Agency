@@ -1,0 +1,173 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  summarizeWorkflowRun,
+  summarizePullRequest,
+  aggregateEngineeringMetrics
+} from '../summarize-engineering-metrics.mjs';
+
+const sha = 'a'.repeat(40);
+const baseTime = Date.parse('2026-12-01T10:00:00.000Z');
+const iso = value => new Date(value).toISOString();
+
+function workflowEvent(overrides = {}) {
+  return {
+    workflow_run: {
+      id: 101,
+      run_attempt: 1,
+      name: 'KEY OS CI tooling checks',
+      path: '.github/workflows/key-os-ci-tools.yml',
+      workflow_id: 501,
+      event: 'pull_request',
+      head_branch: 'feat/example',
+      head_sha: sha,
+      html_url: 'https://github.com/example/repo/actions/runs/101',
+      status: 'completed',
+      conclusion: 'success',
+      created_at: iso(baseTime),
+      run_started_at: iso(baseTime + 10_000),
+      updated_at: iso(baseTime + 40_000),
+      pull_requests: [{ number: 12 }],
+      ...overrides
+    }
+  };
+}
+
+function jobsPayload(overrides = {}) {
+  return {
+    total_count: 2,
+    jobs: [
+      {
+        id: 1,
+        name: 'lint',
+        status: 'completed',
+        conclusion: 'success',
+        created_at: iso(baseTime + 10_000),
+        started_at: iso(baseTime + 12_000),
+        completed_at: iso(baseTime + 22_000)
+      },
+      {
+        id: 2,
+        name: 'unit tests',
+        status: 'completed',
+        conclusion: 'success',
+        created_at: iso(baseTime + 11_000),
+        started_at: iso(baseTime + 13_000),
+        completed_at: iso(baseTime + 40_000)
+      }
+    ],
+    ...overrides
+  };
+}
+
+test('workflow metrics preserve run identity, job outcomes and timing without logs', () => {
+  const report = summarizeWorkflowRun(workflowEvent(), jobsPayload());
+  assert.equal(report.runId, 101);
+  assert.equal(report.headSha, sha);
+  assert.deepEqual(report.pullRequestNumbers, [12]);
+  assert.equal(report.workflowQueueWaitMs, 10_000);
+  assert.equal(report.workflowDurationMs, 30_000);
+  assert.equal(report.wallClockMs, 27_000);
+  assert.equal(report.totalJobRuntimeMs, 37_000);
+  assert.equal(report.successfulJobs, 2);
+  assert.equal(report.failedJobs, 0);
+  assert.equal(report.jobs[1].durationMs, 27_000);
+  assert.equal(Object.hasOwn(report.jobs[0], 'steps'), false);
+  assert.equal(Object.hasOwn(report.jobs[0], 'logs'), false);
+});
+
+test('workflow metrics reject incomplete or non-terminal run/job evidence', () => {
+  assert.throws(() => summarizeWorkflowRun({}, jobsPayload()), /payload is missing/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent({ status: 'in_progress' }), jobsPayload()), /must be completed/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent({ head_sha: 'short' }), jobsPayload()), /full 40-character SHA/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent(), { jobs: [] }), /no job metadata/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent(), jobsPayload({ total_count: 3 })), /metadata is incomplete/);
+  assert.throws(() => summarizeWorkflowRun(workflowEvent(), jobsPayload({ jobs: [{ ...jobsPayload().jobs[0], status: 'in_progress' }] })), /not terminal/);
+});
+
+test('workflow metrics reject negative time intervals and count cancelled/skipped jobs', () => {
+  assert.throws(() => summarizeWorkflowRun(workflowEvent({ run_started_at: iso(baseTime - 1) }), jobsPayload()), /negative/);
+  const payload = jobsPayload();
+  payload.jobs[0].conclusion = 'cancelled';
+  payload.jobs[1].conclusion = 'skipped';
+  const report = summarizeWorkflowRun(workflowEvent(), payload);
+  assert.equal(report.cancelledJobs, 1);
+  assert.equal(report.skippedJobs, 1);
+  assert.equal(report.successfulJobs, 0);
+});
+
+test('pull request metrics capture merge lead time and change size', () => {
+  const report = summarizePullRequest({
+    action: 'closed',
+    pull_request: {
+      number: 44,
+      merged: true,
+      created_at: iso(baseTime),
+      closed_at: iso(baseTime + 90_000),
+      merged_at: iso(baseTime + 80_000),
+      merge_commit_sha: sha,
+      commits: 4,
+      changed_files: 7,
+      additions: 210,
+      deletions: 35
+    }
+  });
+  assert.equal(report.leadTimeMs, 80_000);
+  assert.equal(report.commitCount, 4);
+  assert.equal(report.changedFileCount, 7);
+  assert.equal(report.additions, 210);
+});
+
+test('pull request metrics reject invalid event, missing merge time and inconsistent merge state', () => {
+  const event = {
+    action: 'closed',
+    pull_request: {
+      number: 44, merged: true, created_at: iso(baseTime),
+      closed_at: iso(baseTime + 90_000), merged_at: null, merge_commit_sha: sha
+    }
+  };
+  assert.throws(() => summarizePullRequest({ ...event, action: 'opened' }), /closed event/);
+  assert.throws(() => summarizePullRequest(event), /no merged_at/);
+  assert.throws(() => summarizePullRequest({
+    action: 'closed',
+    pull_request: { ...event.pull_request, merged: false, merged_at: iso(baseTime + 80_000) }
+  }), /unexpectedly has merged_at/);
+});
+
+test('aggregation compares like-for-like workflow/event windows and withholds premature trends', () => {
+  const reports = [];
+  for (let index = 0; index < 8; index += 1) {
+    const start = baseTime + index * 86_400_000;
+    reports.push({
+      schemaVersion: 1,
+      kind: 'workflow_run_metrics',
+      workflowPath: '.github/workflows/key-os-ci-tools.yml',
+      workflowName: 'CI tooling',
+      eventName: 'pull_request',
+      createdAt: iso(start),
+      conclusion: 'success',
+      workflowDurationMs: index < 3 ? 100_000 : 80_000,
+      wallClockMs: index < 3 ? 90_000 : 70_000,
+      totalJobRuntimeMs: index < 3 ? 110_000 : 90_000,
+      workflowQueueWaitMs: 5_000
+    });
+  }
+  reports.push({
+    schemaVersion: 1, kind: 'pull_request_metrics', merged: true,
+    leadTimeMs: 3600_000, commitCount: 3, changedFileCount: 5
+  });
+  const result = aggregateEngineeringMetrics(reports, 3);
+  assert.equal(result.workflowGroups.length, 1);
+  assert.equal(result.workflowGroups[0].trendStatus, 'comparable');
+  assert.equal(result.workflowGroups[0].recent.sampleCount, 3);
+  assert.equal(result.workflowGroups[0].changePercent.workflowDuration, -20);
+  assert.equal(result.mergedPullRequests.sampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianLeadTimeMs, 3600_000);
+  assert.equal(aggregateEngineeringMetrics(reports.slice(0, 4), 3).workflowGroups[0].trendStatus, 'insufficient_samples');
+});
+
+test('aggregation rejects unknown records and invalid comparison windows', () => {
+  assert.throws(() => aggregateEngineeringMetrics([]), /at least one report/);
+  assert.throws(() => aggregateEngineeringMetrics([{ kind: 'unknown' }]), /unknown report kind/);
+  assert.throws(() => aggregateEngineeringMetrics([{ kind: 'workflow_run_metrics' }], 2), /at least three samples/);
+});
