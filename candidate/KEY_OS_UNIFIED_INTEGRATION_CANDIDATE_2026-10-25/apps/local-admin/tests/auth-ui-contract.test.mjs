@@ -56,11 +56,11 @@ test('authenticated Event Core UI restores CSRF continuity but never reveals the
 
 
 test('agent and manager skip the full-screen authentication confirmation while administrator provisioning remains available', () => {
-  assert.match(authUi, /const isAdmin = user\\.role === 'admin'/);
-  assert.match(authUi, /auth\\$\\('#authScreen'\\)\\.hidden = !isAdmin/);
-  assert.match(authUi, /auth\\$\\('#authenticatedPanel'\\)\\.hidden = !isAdmin/);
-  assert.match(authUi, /auth\\$\\('#employeeProvisionPanel'\\)\\.hidden = !isAdmin/);
-  assert.match(authUi, /if \\(isAdmin\\) void loadEmployeeDirectory\\(\\)/);
+  assert.ok(authUi.includes("const isAdmin = user.role === 'admin'"));
+  assert.ok(authUi.includes("auth$('#authScreen').hidden = !isAdmin"));
+  assert.ok(authUi.includes("auth$('#authenticatedPanel').hidden = !isAdmin"));
+  assert.ok(authUi.includes("auth$('#employeeProvisionPanel').hidden = !isAdmin"));
+  assert.ok(authUi.includes("if (isAdmin) void loadEmployeeDirectory();"));
 });
 
 test('temporary password display clears on expiry and when the browser tab is hidden', () => {
