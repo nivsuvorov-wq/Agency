@@ -46,6 +46,8 @@ export function summarizeTestReports(directory, run) {
     return {
       suite: metadata.suite,
       runtimeLabel: metadata.runtimeLabel,
+      jobKey: metadata.jobKey,
+      jobName: metadata.jobName,
       nodeVersion: metadata.nodeVersion,
       durationMs: report.summary.durationMs,
       testCount: report.summary.counts.tests,
@@ -350,6 +352,23 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   }
   const workflows = [...latestWorkflowAttempt.values()];
 
+  const attemptsByRun = new Map();
+  for (const report of workflowRecords) {
+    const state = attemptsByRun.get(report.runId) ?? { maxAttempt: 1, attempts: new Set() };
+    state.maxAttempt = Math.max(state.maxAttempt, report.runAttempt);
+    state.attempts.add(report.runAttempt);
+    attemptsByRun.set(report.runId, state);
+  }
+  const rerunRunCount = [...attemptsByRun.values()].filter(item => item.maxAttempt > 1).length;
+  const additionalAttemptsObserved = [...attemptsByRun.values()].reduce((sum, item) => sum + item.maxAttempt - 1, 0);
+  const workflowRerunMetrics = {
+    status: attemptsByRun.size ? 'measured' : 'insufficient_evidence',
+    sampleCount: attemptsByRun.size,
+    rerunRunCount,
+    additionalAttemptsObserved,
+    rerunRunRate: attemptsByRun.size ? Number((rerunRunCount / attemptsByRun.size).toFixed(3)) : null
+  };
+
   const latestPullRequestClose = new Map();
   for (const report of pullRequestRecords) {
     if (!Number.isInteger(report.pullRequestNumber) || typeof report.closedAt !== 'string') fail('pull request report is missing identity or close timestamp');
@@ -563,6 +582,37 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     };
   });
 
+  const duplicateInventoryGroups = new Map();
+  let completeTestSuiteExecutionCount = 0;
+  for (const workflow of workflows) {
+    if (!workflow.headSha) continue;
+    for (const suite of workflow.testSuites ?? []) {
+      if (suite.fileInventoryComplete !== true || !Array.isArray(suite.testFiles)) continue;
+      const files = [...new Set(suite.testFiles)].sort();
+      if (files.length === 0) continue;
+      const inventoryKey = [workflow.headSha, suite.suite, suite.runtimeLabel, JSON.stringify(files)].join('|');
+      const executions = duplicateInventoryGroups.get(inventoryKey) ?? new Map();
+      const executionIdentity = [workflow.runId, suite.jobKey ?? workflow.workflowPath ?? 'unknown'].join('|');
+      if (!executions.has(executionIdentity)) {
+        executions.set(executionIdentity, { runId: workflow.runId, jobKey: suite.jobKey ?? null, workflowPath: workflow.workflowPath ?? 'unknown' });
+        completeTestSuiteExecutionCount += 1;
+      }
+      duplicateInventoryGroups.set(inventoryKey, executions);
+    }
+  }
+  const repeatedInventoryGroups = [...duplicateInventoryGroups.values()].filter(items => items.size > 1);
+  const duplicateExecutionCount = repeatedInventoryGroups.reduce((sum, items) => sum + items.size - 1, 0);
+  const duplicateTestExecutionMetrics = {
+    status: completeTestSuiteExecutionCount ? 'measured' : 'insufficient_evidence',
+    completeSuiteExecutionCount: completeTestSuiteExecutionCount,
+    repeatedInventoryGroupCount: repeatedInventoryGroups.length,
+    candidateDuplicateExecutionCount: duplicateExecutionCount,
+    candidateDuplicateExecutionRatio: completeTestSuiteExecutionCount
+      ? Number((duplicateExecutionCount / completeTestSuiteExecutionCount).toFixed(3))
+      : null,
+    basis: 'same head SHA, suite, runtime and complete identical test-file inventory across distinct job executions; duplicate reports from the same run/job are deduplicated, and overlap is a candidate rather than proof that executions are unnecessary'
+  };
+
   const groups = new Map();
   for (const report of workflows) {
     const key = String(report.workflowPath ?? report.workflowName ?? 'unknown') + '|' + String(report.eventName ?? 'unknown');
@@ -605,6 +655,31 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   const prOpenToMergeTimes = mergedPullRequests.map(item => Number.isFinite(item.prOpenToMergeMs)
     ? item.prOpenToMergeMs
     : item.leadTimeMs).filter(Number.isFinite);
+  const runnerUsageByPr = new Map();
+  for (const workflow of workflows) {
+    for (const prNumber of workflow.pullRequestNumbers ?? []) {
+      const usage = runnerUsageByPr.get(prNumber) ?? { runIds: new Set(), totalJobRuntimeMs: 0 };
+      usage.runIds.add(workflow.runId);
+      usage.totalJobRuntimeMs += Number.isFinite(workflow.totalJobRuntimeMs) ? workflow.totalJobRuntimeMs : 0;
+      runnerUsageByPr.set(prNumber, usage);
+    }
+  }
+  const acceptedPrRunnerMinutes = mergedPullRequests.map(pr => {
+    const usage = runnerUsageByPr.get(pr.pullRequestNumber);
+    return usage && usage.runIds.size > 0 ? {
+      pullRequestNumber: pr.pullRequestNumber,
+      workflowRunCount: usage.runIds.size,
+      runnerMinutes: usage.totalJobRuntimeMs / 60_000
+    } : null;
+  }).filter(Boolean);
+  const runnerMinutesPerMergedPullRequest = {
+    status: acceptedPrRunnerMinutes.length ? 'measured_proxy' : 'insufficient_evidence',
+    sampleCount: acceptedPrRunnerMinutes.length,
+    medianRunnerMinutes: median(acceptedPrRunnerMinutes.map(item => item.runnerMinutes)),
+    p90RunnerMinutes: percentile(acceptedPrRunnerMinutes.map(item => item.runnerMinutes), 0.9),
+    samples: acceptedPrRunnerMinutes,
+    basis: 'sum of workflow job runtime linked to each merged PR; runner-minute proxy, not billed currency cost'
+  };
   return {
     schemaVersion: 1,
     kind: 'engineering_metrics_aggregate',
@@ -622,6 +697,17 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       jobLevelMeanRecall: median(impactJobComparisons.map(item => item.recall)),
       jobLevelSamples: impactJobComparisons
     },
+    workflowReruns: workflowRerunMetrics,
+    duplicateTestExecution: duplicateTestExecutionMetrics,
+    runnerMinutesPerMergedPullRequest,
+    telemetryAvailability: {
+      flakyTestRate: { status: 'not_measurable', reason: 'reports retain failing identity digests but do not retain per-test pass/skip identities across comparable runs' },
+      prReworkRate: { status: 'not_measurable', reason: 'the collector currently records PR close events, not review-request and synchronize event history' },
+      escapedDefectRate: { status: 'not_measurable', reason: 'no confirmed post-merge issue-to-regression linkage source is collected' },
+      mutationScore: { status: 'not_measurable', reason: 'no mutation-run inventory is collected' },
+      branchAge: { status: 'not_measurable', reason: 'branch-ref and commit-age inventory is not part of workflow-run artifacts' },
+      billedCost: { status: 'not_measurable', reason: 'GitHub billing/cost data is not exposed to this collector' }
+    },
     mergedPullRequests: {
       sampleCount: mergedPullRequests.length,
       selectedWorkLeadTimeSampleCount: selectedWorkLeadTimes.length,
@@ -633,7 +719,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       medianCommitCount: median(mergedPullRequests.map(item => item.commitCount)),
       medianChangedFileCount: median(mergedPullRequests.map(item => item.changedFileCount))
     },
-    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Commit count is not a rework-rate measure; no regression-escape or rework rate is inferred from these fields.'
+    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Reruns are counted from observed run attempts; duplicate execution is only a same-SHA/suite/runtime/complete-inventory overlap candidate; runner minutes are a proxy, not billed cost. Commit count is not a rework-rate measure. Flaky, rework, escaped-defect, mutation, branch-age and monetary-cost rates remain unavailable without their source events.'
   };
 }
 
