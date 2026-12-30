@@ -276,8 +276,14 @@ async function assertAcl(client) {
   );
   const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_buyer_command_prune','key_buyer_command_begin','key_buyer_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events','key_audit_append_security_event']);
   if (definer.rowCount !== expectedDefiners.size ||
-      definer.rows.some(row => !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
-        !(row.proconfig || []).includes(row.proname === 'key_user_credentials_audit' ? 'search_path=pg_catalog, pg_temp' : 'search_path=pg_catalog, public, pg_temp'))) {
+      definer.rows.some(row => {
+        const expectedSearchPath = row.proname === 'key_user_credentials_audit'
+          ? 'search_path=pg_catalog, pg_temp'
+          : 'search_path=pg_catalog, public, pg_temp';
+        const actualSearchPaths = (row.proconfig || []).map(setting => setting.replaceAll('"', '').replace(/\\s+/g, ' ').trim());
+        return !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
+          !actualSearchPaths.includes(expectedSearchPath);
+      })) {
     throw new Error('Unexpected SECURITY DEFINER routine boundary: ' + JSON.stringify(definer.rows));
   }
   const definerTrigger = await client.query(
