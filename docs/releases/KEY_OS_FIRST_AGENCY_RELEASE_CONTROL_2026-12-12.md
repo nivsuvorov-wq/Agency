@@ -4119,3 +4119,19 @@ The repository's historical/standalone attachment projection may contain `review
 **Current active free-text carry-forward is limited to:** (1) catalogue descriptions rendered by the active catalogue UI; (2) Buyer Matching requirement notes consumed by its current panel; and (3) interaction notes accepted by the write command but not exposed through a mounted interaction-read route. Their exact content/handling/retention rules remain unspecified. Preserve existing source behavior and do not add readers, exports, search predicates, audit payloads or retention automation without a separate policy decision.
 
 **Disposition:** attachment review notes are removed from the active first-slice policy carry-forward and remain deferred with the attachment subsystem. No code, route, BFF, storage, scanner, migration, test or runtime behavior changed. No acceptance or production-readiness claim is added.
+
+
+## MVP-06 — runtime error handling and webhook idempotency reconciliation — MERGED / ACCEPTANCE EVIDENCE — 2026-12-30
+
+**Implementation:** PR [#475](https://github.com/nivsuvorov-wq/Agency/pull/475), squash merge `4eccb368cfe5fd925bcfadbe108c90729870abbe`.
+
+- Event Core registers a `pg.Pool` `error` listener for idle-client failures. The handler emits only a bounded event name, sanitized error class and sanitized error code; it never records the raw error message, SQL, connection details or request content.
+- Unexpected CRM dependency/auth-runtime failures now emit a bounded operational diagnostic containing the server-generated request ID when available, HTTP method, CRM path, sanitized error class and sanitized error code. Client responses remain generic `503 crm_temporarily_unavailable`; no SQL/error details are exposed.
+- Provider submission idempotency payload conflicts (`KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT`) now map to `409 idempotency_conflict` with `retryable: false`, distinct from transient persistence failures (`503 retryable: true`).
+- Added focused regression tests for pool error event handling and logger-failure containment, CRM diagnostic redaction/generic response behavior, and provider-submission conflict mapping.
+
+**Pull-request acceptance:** focused Event Core/PostgreSQL 16/Local Admin acceptance run `52770389559` PASS; lead-record workspace focused contracts run `52770389849` PASS. Source-tree run `52770389482` completed with inherited broad-suite failures; no tests were removed or skipped. The six baseline comparisons were independently checked against the pinned pre-change run `52763835996`: zero new failure identities in all six suite/runtime pairs. Event Core: 71 persistent failures on Node 22.23.4/24/26 (baseline 71); Local Admin: 46 persistent failures on Node 22.23.4/24/26 (baseline 46). Event Core test count increased from 988 to 992, with all four added tests passing. The broad suites remain baseline-red, not green.
+
+**Scope:** no schema/migration changes, provider configuration, deployment, external ingress/egress, live data, staging, paid resources or operational budget change. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 and all external recovery/operations gates remain unchanged.
+
+**External archive reconciliation:** the reported post-login blank CRM was not established as a current source defect. Current `auth-ui.js` reveals `.app-shell` and dispatches `keyos:authenticated`; current `app.js` handles that event with `loadCrmWorkspace()` and renders the authenticated workspace. The authenticated panel also contains the intentionally administrator-only employee directory. No auth/UI behavior was changed on the basis of the archive claim.
