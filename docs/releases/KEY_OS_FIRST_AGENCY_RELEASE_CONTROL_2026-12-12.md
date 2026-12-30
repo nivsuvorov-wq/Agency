@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `7ef5107c8d4211606e607fa6baf20d7c590b2aa0` at the start of this engineering-efficiency slice; live refresh is required before merge. **Open PRs:** 0 at preflight.
+- **Repository main:** `9f8cd1068abbdd36a790984270d902b1e668f0ea` after PR #521 merge. **Open PRs:** 0 at this refresh.
 - **Authority:** this file is the sole work queue and release-status authority. `docs/PROJECT_STATE.md` is navigation/product context only.
 - **Current application/source-test state:** PR #518 is the latest merged application-code slice, squash merge `5aa6bcaee1daf8fdf7199088afb826bb46953767` (P0-3 correlated HTTP 500, request ID and redacted diagnostics). Post-merge Source Tree run `52851532099` completed: Event Core and Local Admin PostgreSQL 16 acceptance passed on Node 22.23.4/24/26; Event Core runtime-role/full runtime-role, opaque-session, native Argon2id and Node 22.23.4 Chromium acceptance passed. Structured reports validated and compared against pinned baseline `52527629421`; zero new failure identities in all six suite/runtime pairs. Event Core remains at 69 failures (10 cleared vs baseline 79); Local Admin remains at 46 (2 cleared vs baseline 48). Broad unit/build jobs remain baseline-red; run conclusion FAILURE, not full-suite green. Gate A A-03/A-04 remain FAIL.
 - **MVP-06 L3 authorization/privacy and assignment-integrity repairs — PRs #493 and #495 MERGED:** #493 filters object-field metadata by agent/manager visibility and omits internal settings from list projections; #495 requires transactional custom-field writes and holds record/assignment plus field-visibility row locks through commit. Exact-head gates PASS (`52823116069`, `52824926037`). PR #495 source-tree run `52824925890` and post-merge main run `52825240660` both validated/compared all six suite/runtime reports with zero new failure identities. Event Core 79→69 (10 cleared) and Local Admin 48→46 (2 cleared) across Node 22/24/26. Role-visibility and assignment-lock regressions are cleared in all three runtimes; PG16, runtime-role/full runtime-role, opaque-session and native Argon2id acceptance checks PASS. Broad unit jobs remain baseline-red; this is not a full-suite green result.
@@ -187,6 +187,37 @@ EOE must never: change acceptance criteria; delete/skip/quarantine tests; alter 
 ### Success criteria
 
 The optimization is accepted only when: (a) the canonical process is represented once; (b) workflow/job/test-set coverage is mapped; (c) no mandatory checks are lost; (d) historical planner replay and negative tests meet the rollout gates before selective execution; (e) metrics explicitly distinguish measured, proxy and unavailable values; and (f) at least two comparable cohorts show a material reduction in CI wall-clock or runner minutes with no increase in new failure identities or escaped defects. Until then, retain the conservative matrix and shadow planner.
+
+## Workflow topology inventory — live main 2026-12-31
+
+**Inventory:** 14 workflow YAML files. The universal Source Tree workflow contains 8 logical job groups and expands to 18 actual jobs under its current matrix. This is a topology inventory, not permission to remove checks.
+
+| Workflow | Current responsibility | Relationship / disposition |
+|---|---|---|
+| `engineering-contract-gate.yml` | Every PR: contract metadata, changed-path plan and CI-tooling contract tests | Keep as universal PR metadata gate. |
+| `key-os-source-tree-ci.yml` | Candidate/release source tree, broad unit/build, PG16, runtime-role, session, Argon2id, Chromium and source integrity; Node 22.23.4/24/26 where applicable | Main acceptance/regression anchor; candidate/** and workflow changes trigger it. |
+| `key-os-ci-tools.yml` | CI scripts syntax and full CI-tooling tests; CI scripts and selected workflow edits | Keep distinct; its test set is broader than the one CI-tooling contract test embedded in Source Tree. |
+| `key-os-engineering-process-metrics.yml` | Completed runs and PR-close lifecycle collection | Keep; feeds privacy-minimized 90-day telemetry. |
+| `key-os-engineering-metrics-aggregation.yml` | Weekly artifact aggregation | Keep; scheduled summary, not a PR gate. |
+| `local-admin-auth-ui.yml` | Focused Local Admin auth/UI contracts | Candidate path overlap with Source Tree full Local Admin suite; duplicate execution candidate. |
+| `key-os-lead-record-workspace.yml` | Focused Event Core repository/HTTP/authz and Local Admin BFF/UI contracts | Candidate path overlap with Source Tree full Event Core and Local Admin unit suites; duplicate execution candidate. |
+| `lead-operational-status.yml` | Focused Event Core, PG16/Chromium and Local Admin acceptance | Candidate path overlap with Source Tree PG16/browser acceptance; strongest duplicate-execution candidate. |
+| `key-os-first-crm-cycle-integration.yml` | Separate spike/contact/assignment integration and PG16 proofs; also selected candidate paths | Keep for spike-only acceptance; some candidate-path overlap with Source Tree is intentional pending proof of equivalent proof boundaries. |
+| `key-os-lead-assignment-spike.yml` | Lead-assignment spike unit and PG16 acceptance | Keep: distinct spike DB acceptance even though first-CRM-cycle also runs assignment unit tests. |
+| `event-core-unit-tests.yml` | Push-only legacy feature branch plus manual dispatch | Not a main PR gate. Branch `feature/key-os-phase2-won-milestone-ui` still exists; retain until branch/last-run provenance is reconciled. |
+| `argon2id-reference-benchmark.yml` | Explicit benchmark spike, Node 22/24/26 | Keep isolated; not routine product CI. |
+| `cfo-cockpit-finance-kernel.yml` | CFO calculation kernel tests | Keep separate domain gate. |
+| `finance-repository-contract.yml` | Finance repository/read-model/schema contracts | Keep separate domain gate. |
+
+### Deduplication findings and safety boundary
+
+- Confirmed historical CI optimizations already merged: PR #417 separated Local Admin unit failure from PG acceptance; #420 removed the duplicate Local Admin unit invocation from the PG job; #421 added npm download caching without reusing `node_modules`; #422 reused the Event Core server dependency install with a conditional retry; #423 ran source/archive integrity work once per workflow instead of once per Node runtime. Do not recreate these changes.
+- The focused Local Admin auth UI, lead-record workspace and lead-operational-status workflows overlap with test files and/or PG16/browser acceptance already executed by Source Tree for candidate/** changes. They are the first candidates for consolidation into Source Tree while preserving exact test commands and coverage.
+- Do **not** remove or change their triggers yet: branch protection could not be read (403), and an empty visible ruleset list does not prove that no legacy required-check rule exists. Their check names may be required contexts. Obtain owner/admin-authorized required-check evidence first; then consolidate in one PR with a before/after workflow→job→test-set map and unchanged aggregate failure semantics.
+- The first-CRM-cycle and lead-assignment workflows have spike-only coverage not supplied by Source Tree. Preserve them unless their independent PostgreSQL proofs are explicitly mapped elsewhere.
+- The feature-branch-only Event Core workflow remains a stale-workflow candidate, not an approved deletion, while its target branch exists. Inspect last run, unique tests and branch disposition before retiring it.
+- No workflow YAML, job, matrix dimension, test command or required-check name changed in this inventory pass.
+
 
 ## 1. Product objective
 
