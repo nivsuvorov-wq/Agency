@@ -147,4 +147,6 @@ test('metrics workflow expands shell variables in GitHub API request', () => {
   const aggregation = fs.readFileSync(new URL('../../../.github/workflows/key-os-engineering-metrics-aggregation.yml', import.meta.url), 'utf8');
   assert.match(aggregation, /gh api [^\n]+ > "\$archive"/);
   assert.doesNotMatch(aggregation, /gh api --output/);
+  assert.match(workflow, /workflow-run .*test-reports/);
+  assert.match(workflow, /process\.stdout\.write\(a\.id \+ " " \+ a\.name \+ "\\n"\)/);
 });
