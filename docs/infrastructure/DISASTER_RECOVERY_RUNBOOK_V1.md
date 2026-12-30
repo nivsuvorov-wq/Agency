@@ -66,7 +66,7 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 
 ### F — close and recover
 - [ ] Notify employees and state any limitations.
-- [ ] Record actual RPO and RTO.
+- [ ] Record actual RPO and RTO with incident declaration, last acknowledged source transaction, restored PostgreSQL business-state timestamp, restored audit-state timestamp, service-restored timestamp and the smoke-test evidence used to establish the RTO endpoint; calculate effective RPO from the older required recovery point.
 - [ ] Preserve relevant logs and provider references.
 - [ ] Keep former A fenced until rebuilt and reseeded.
 - [ ] Perform controlled failback only under a separate procedure.
