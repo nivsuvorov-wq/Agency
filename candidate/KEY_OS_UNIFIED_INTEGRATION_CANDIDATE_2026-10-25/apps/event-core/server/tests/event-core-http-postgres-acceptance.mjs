@@ -234,7 +234,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     assert.equal(catalogCreated.response.status, 201);
     const developer = catalogCreated.payload?.item;
     assert.ok(developer?.id);
-    assert.equal(developer.version, 1);
+    assert.equal(Number(developer.version), 1);
 
     const catalogReplay = await postJson(
       baseUrl, '/api/crm/catalog/developers', developerCommand,
@@ -258,7 +258,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     );
     assert.equal(developerUpdated.response.status, 200);
     assert.equal(developerUpdated.payload?.item?.status, 'active');
-    assert.equal(developerUpdated.payload?.item?.version, 2);
+    assert.equal(Number(developerUpdated.payload?.item?.version), 2);
 
     const staleDeveloperUpdate = await postJson(
       baseUrl, '/api/crm/catalog/developers/' + developer.id,
@@ -315,7 +315,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
       { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
     );
     assert.equal(propertyUpdated.response.status, 200);
-    assert.equal(propertyUpdated.payload?.item?.version, 2);
+    assert.equal(Number(propertyUpdated.payload?.item?.version), 2);
     assert.equal(propertyUpdated.payload?.item?.external_availability, 'available');
 
     const propertyHistory = await observerPool.query(
