@@ -211,9 +211,7 @@ export function createObjectFieldMetadataRepository(pool) {
         try { await client.query('ROLLBACK'); }
         catch(rollbackError) { discardClientError = rollbackError; }
         throw error;
-      } finally {
-        client.release(discardClientError);
-      }
+      } finally { client.release(discardClientError); }
     }
   });
 }
