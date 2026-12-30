@@ -4,6 +4,7 @@ import { classifyChangedPaths } from './change-impact.mjs';
 
 const REQUIRED_FIELDS = [
   'Release Control item',
+  'Work start (UTC)',
   'Change impact',
   'Required checks',
   'Baseline/evidence',
@@ -58,6 +59,20 @@ export function validatePullRequest(pr, changedPaths = null) {
   }
 
   const item = values.get('Release Control item') || '';
+  const workStart = values.get('Work start (UTC)') || '';
+  if (workStart) {
+    const utcPattern = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/;
+    const workStartMs = utcPattern.test(workStart) ? Date.parse(workStart) : NaN;
+    const canonical = Number.isFinite(workStartMs) ? new Date(workStartMs).toISOString() : null;
+    const canonicalWithoutMillis = canonical?.replace('.000Z', 'Z');
+    if (!Number.isFinite(workStartMs) || (workStart !== canonical && workStart !== canonicalWithoutMillis)) {
+      errors.push('Work start (UTC) must be a valid UTC ISO-8601 timestamp');
+    } else {
+      const createdAtMs = Date.parse(pr.created_at ?? '');
+      if (!Number.isFinite(createdAtMs)) errors.push('pull_request created_at is required to validate Work start (UTC)');
+      else if (workStartMs > createdAtMs) errors.push('Work start (UTC) must not be later than pull request creation');
+    }
+  }
   if (item && !/^(?:MVP-\d{2}|OPS-\d{2}|GATE-[A-Z0-9-]+|DOCS-ONLY)(?:\b|:)/i.test(item)) {
     errors.push('Release Control item must identify an existing work item or DOCS-ONLY with rationale');
   }
