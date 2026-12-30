@@ -4135,3 +4135,16 @@ The repository's historical/standalone attachment projection may contain `review
 **Scope:** no schema/migration changes, provider configuration, deployment, external ingress/egress, live data, staging, paid resources or operational budget change. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 and all external recovery/operations gates remain unchanged.
 
 **External archive reconciliation:** the reported post-login blank CRM was not established as a current source defect. Current `auth-ui.js` reveals `.app-shell` and dispatches `keyos:authenticated`; current `app.js` handles that event with `loadCrmWorkspace()` and renders the authenticated workspace. The authenticated panel also contains the intentionally administrator-only employee directory. No auth/UI behavior was changed on the basis of the archive claim.
+
+
+## MVP-06 — direct CRM landing after employee authentication — MERGED / ACCEPTANCE EVIDENCE — 2026-12-30
+
+**Implementation:** PR [#476](https://github.com/nivsuvorov-wq/Agency/pull/476), squash merge `75131b0eddbf1ab560a4e24917998805e50089e7`.
+
+- The prior UI kept `.auth-screen` visible after successful authentication for every role. CSS gives it `min-height: 100vh`, so the authenticated confirmation occupied the first viewport and pushed the CRM workspace below it.
+- `showAuthenticated()` now retains the full-screen confirmation and employee provisioning/directory panel only for `admin`. For non-admin roles, `authScreen` and `authenticatedPanel` are hidden; the protected app shell is revealed and the existing `keyos:authenticated` event loads the CRM workspace. Admin provisioning remains unchanged.
+- The Chromium acceptance now waits for the CRM header for agent/manager sessions, asserts the auth screen is hidden after agent login and manager session restore, and continues to verify admin provisioning separately. No authentication protocol, session, CSRF, BFF, API, authorization or role policy changed.
+
+**Acceptance:** Local Admin auth proxy/UI workflow `52772169433` PASS. Source-tree run `52772169431` completed; the broad unit/contract jobs remain inherited baseline-red. The six suite/runtime reports were compared with pinned baseline run `52763835996`: zero new failure identities in all six pairs. Local Admin: 46 persistent failures / 157 passed / 2 skipped out of 205 tests on Node 22.23.4/24/26 (baseline 46 failures out of 204); Event Core: 71 persistent failures / 921 passed out of 992 tests on Node 22.23.4/24/26 (baseline 71 failures out of 988). The added Local Admin regression test passed. Event Core and Local Admin PostgreSQL 16 acceptance passed on Node 22.23.4/24/26; runtime-role full/least-privilege, opaque-session and native Argon2id checks passed. Structured CI failure report validation passed.
+
+**Disposition:** the archived post-login observation is now corrected at source and covered by browser acceptance. This does not change MVP-06 overall status, Gate A A-03/A-04, operational recovery blockers or production-readiness status. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; broad suites are not green and no real-user pilot, deployment, external provider or paid resource was used.
