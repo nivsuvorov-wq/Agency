@@ -33,7 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
-        run: gh api "repos/\${GITHUB_REPOSITORY}/actions/runs/\${RUN_ID}/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+        run: gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
       - name: Summarize completed workflow and jobs
         run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" > "$RUNNER_TEMP/workflow-run-metrics.json"
       - name: Upload workflow metrics artifact
