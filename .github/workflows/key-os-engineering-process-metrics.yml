@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: key-os-engineering-metrics-\${{ github.event.workflow_run.id || github.event.pull_request.number }}-\${{ github.event_name }}
+  group: key-os-engineering-metrics-${{ github.event.workflow_run.id || github.event.pull_request.number }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -31,16 +31,16 @@ jobs:
           ref: main
       - name: Fetch workflow job metadata
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         run: gh api "repos/\${GITHUB_REPOSITORY}/actions/runs/\${RUN_ID}/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
       - name: Summarize completed workflow and jobs
         run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" > "$RUNNER_TEMP/workflow-run-metrics.json"
       - name: Upload workflow metrics artifact
         uses: actions/upload-artifact@v4
         with:
-          name: engineering-metrics-workflow-\${{ github.event.workflow_run.id }}-\${{ github.event.workflow_run.run_attempt }}
-          path: \${{ runner.temp }}/workflow-run-metrics.json
+          name: engineering-metrics-workflow-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          path: ${{ runner.temp }}/workflow-run-metrics.json
           if-no-files-found: error
           retention-days: 90
 
@@ -57,7 +57,7 @@ jobs:
       - name: Upload pull request metrics artifact
         uses: actions/upload-artifact@v4
         with:
-          name: engineering-metrics-pr-\${{ github.event.pull_request.number }}
-          path: \${{ runner.temp }}/pull-request-metrics.json
+          name: engineering-metrics-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/pull-request-metrics.json
           if-no-files-found: error
           retention-days: 90
