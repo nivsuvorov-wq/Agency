@@ -89,6 +89,36 @@ export function summarizeTestImpactPlan(directory, run) {
   };
 }
 
+function summarizeTestReportCoverage(run, testReports) {
+  const workflowPath = String(run.path ?? '');
+  let expected = null;
+  if (workflowPath.endsWith('/key-os-source-tree-ci.yml')) {
+    expected = ['local-admin-unit-contract', 'event-core-unit-contract']
+      .flatMap(suite => ['22.23.4', '24', '26'].map(runtimeLabel => suite + '|' + runtimeLabel));
+  } else if (workflowPath.endsWith('/key-os-ci-tools.yml')) {
+    expected = ['ci-tooling-contract|22.23.4'];
+  }
+  const counts = new Map();
+  for (const report of testReports) {
+    const key = report.suite + '|' + report.runtimeLabel;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const actual = [...counts.keys()].sort();
+  const missing = expected ? expected.filter(key => !counts.has(key)) : [];
+  const unexpected = expected ? actual.filter(key => !expected.includes(key)) : [];
+  const duplicates = [...counts.entries()].filter(([, count]) => count > 1).map(([key]) => key).sort();
+  const complete = expected === null ? null : missing.length === 0 && unexpected.length === 0 && duplicates.length === 0;
+  return {
+    status: expected === null ? 'not_instrumented' : complete ? 'complete' : 'incomplete',
+    expectedCount: expected?.length ?? null,
+    actualCount: testReports.length,
+    complete,
+    missing,
+    unexpected,
+    duplicates
+  };
+}
+
 export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testImpactPlan = null) {
   const run = event?.workflow_run;
   if (!run || typeof run !== 'object') fail('workflow_run event payload is missing');
@@ -293,6 +323,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
 
   const testSuiteGroups = new Map();
   for (const workflow of workflows) {
+    if (workflow.testReportCoverage?.complete === false) continue;
     for (const suite of workflow.testSuites ?? []) {
       const key = [workflow.workflowPath ?? workflow.workflowName ?? 'unknown', workflow.eventName ?? 'unknown', suite.suite, suite.runtimeLabel].join('|');
       const list = testSuiteGroups.get(key) ?? [];
