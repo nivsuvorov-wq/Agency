@@ -2590,20 +2590,24 @@ async function assertInboundRoundRobinAssignment() {
   const priorAgents = await client.query(
     `UPDATE key_users SET active=false WHERE role='agent' AND active IS TRUE RETURNING id`
   );
+  const userValues = [
+    ...Array.from({ length: 10 }, (_, i) => `round-robin-agent-${i + 1}-${randomUUID()}@example.test`),
+    `round-robin-manager-${randomUUID()}@example.test`,
+    `round-robin-admin-${randomUUID()}@example.test`,
+    `round-robin-ops-${randomUUID()}@example.test`
+  ];
+  const userValueSql = Array.from({ length: 10 }, (_, i) =>
+    `(${i + 1},'Round Robin Agent ${i + 1}','agent')`
+  ).concat([
+    "($11,'Round Robin Manager','manager')",
+    "($12,'Round Robin Admin','admin')",
+    "($13,'Round Robin Operations','operations')"
+  ]).join(',');
   const createdUsers = await client.query(
     `INSERT INTO key_users (email, display_name, role)
-     VALUES
-       ${Array.from({ length: 10 }, (_, i) => `(${i + 1},'Round Robin Agent ${i + 1}','agent')`).join(',')},
-       ($11,'Round Robin Manager','manager'),
-       ($12,'Round Robin Admin','admin'),
-       ($13,'Round Robin Operations','operations')
+     VALUES ${userValueSql}
      RETURNING id, role, email`,
-    [
-      ...Array.from({ length: 10 }, (_, i) => `round-robin-agent-${i + 1}-${randomUUID()}@example.test`),
-      `round-robin-manager-${randomUUID()}@example.test`,
-      `round-robin-admin-${randomUUID()}@example.test`,
-      `round-robin-ops-${randomUUID()}@example.test`
-    ]
+    userValues
   );
   const agents = createdUsers.rows.filter(row => row.role === 'agent').map(row => row.id).sort();
   const managerId = createdUsers.rows.find(row => row.role === 'manager').id;
