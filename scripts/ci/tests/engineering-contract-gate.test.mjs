@@ -8,7 +8,7 @@ const complete = {
 - Release Control item: MVP-06
 - Change impact: L0 + L1 + L2
 - Required checks: L0 syntax/unit; L1 affected contracts; L2 PostgreSQL acceptance
-- Baseline/evidence: baseline 52527629421; candidate evidence pending exact-head CI
+- Baseline/evidence: baseline 52527629421abcdef0123456789abcdef012345; candidate evidence pending exact-head CI
 - Existing branch/PR reuse: checked; no overlapping open PR
 - Exceptions: none
 `
@@ -57,4 +57,9 @@ test('unclassified or placeholder values fail closed', () => {
 
 test('missing pull request payload fails closed', () => {
   assert.deepEqual(validatePullRequest(null), ['pull_request payload is missing']);
+});
+
+test('rejects untouched template placeholders', () => {
+  const body = complete.body.replace('MVP-06', '[MVP-06 / OPS-xx / DOCS-ONLY: rationale]');
+  assert.ok(validatePullRequest({ body }).some(error => error.includes('Release Control item')));
 });
