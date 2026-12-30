@@ -16,9 +16,11 @@
 
 ## PR-time Engineering Contract Gate
 
-Every PR must declare its single Release Control work item, change-impact tier, required checks, baseline/evidence provenance, branch/PR reuse check and exceptions in the repository PR template. The `Engineering contract metadata` workflow validates that these declarations are present and internally consistent. Functional changes must declare L0 and L1; documentation-only changes require an explicit `DOCS-ONLY` scope and reasoned test exemption.
+Every PR must declare its single Release Control work item, change-impact tier, required checks, baseline/evidence provenance, branch/PR reuse check and exceptions in the repository PR template. The `Engineering contract metadata` workflow compares the declared tiers with the actual changed paths from the exact PR base to the checked-out merge tree. Functional changes must declare L0 and L1; the path classifier adds L2/L3 for database, runtime, security, privacy, audit and other higher-impact boundaries. Under-declared tiers are rejected. `DOCS_ONLY` is accepted only when every changed path is documentation/process documentation; unknown or invalid paths fail closed. Deletions are included in path analysis.
 
-This is a metadata-completeness gate, not a test-selection engine and not proof that declared checks passed. Exact-head workflow results, baseline comparisons, security review and Release Control merge criteria remain separate requirements. Until GitHub repository rules make this check a required status, the integrator must enforce it as a hard merge condition. Do not claim branch-protection enforcement unless verified in repository settings.
+The gate enforces minimum risk tiers; it does not yet infer exact test commands, dynamically select every product test, prove that each named check ran, or replace exact-head workflow evidence. The dedicated CI tooling workflow runs syntax and contract tests for `scripts/ci/**` changes. Such changes do not trigger the broad product source-tree matrix; workflow-file edits can still trigger it. Product/runtime, test, migration and security changes retain applicable focused and source-tree acceptance. Never remove or weaken required checks merely to shorten feedback time.
+
+Exact-head workflow results, structured baseline comparisons, security review and Release Control merge criteria remain separate requirements. Until GitHub repository rules make this check a required status, the integrator must enforce it as a hard merge condition. Do not claim branch-protection enforcement unless verified in repository settings.
 
 ## Parallelism
 
