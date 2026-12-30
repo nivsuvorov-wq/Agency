@@ -4,6 +4,7 @@
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 - **Repository main:** `7ef5107c8d4211606e607fa6baf20d7c590b2aa0` at the start of this engineering-efficiency slice; live refresh is required before merge. **Open PRs:** 0 at preflight.
+- **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Authority:** this file is the sole work queue and release-status authority. `docs/PROJECT_STATE.md` is navigation/product context only.
 - **Current application/source-test state:** PR #518 is the latest merged application-code slice, squash merge `5aa6bcaee1daf8fdf7199088afb826bb46953767` (P0-3 correlated HTTP 500, request ID and redacted diagnostics). Post-merge Source Tree run `52851532099` completed: Event Core and Local Admin PostgreSQL 16 acceptance passed on Node 22.23.4/24/26; Event Core runtime-role/full runtime-role, opaque-session, native Argon2id and Node 22.23.4 Chromium acceptance passed. Structured reports validated and compared against pinned baseline `52527629421`; zero new failure identities in all six suite/runtime pairs. Event Core remains at 69 failures (10 cleared vs baseline 79); Local Admin remains at 46 (2 cleared vs baseline 48). Broad unit/build jobs remain baseline-red; run conclusion FAILURE, not full-suite green. Gate A A-03/A-04 remain FAIL.
 - **MVP-06 L3 authorization/privacy and assignment-integrity repairs — PRs #493 and #495 MERGED:** #493 filters object-field metadata by agent/manager visibility and omits internal settings from list projections; #495 requires transactional custom-field writes and holds record/assignment plus field-visibility row locks through commit. Exact-head gates PASS (`52823116069`, `52824926037`). PR #495 source-tree run `52824925890` and post-merge main run `52825240660` both validated/compared all six suite/runtime reports with zero new failure identities. Event Core 79→69 (10 cleared) and Local Admin 48→46 (2 cleared) across Node 22/24/26. Role-visibility and assignment-lock regressions are cleared in all three runtimes; PG16, runtime-role/full runtime-role, opaque-session and native Argon2id acceptance checks PASS. Broad unit jobs remain baseline-red; this is not a full-suite green result.
@@ -183,6 +184,30 @@ EOE must never: change acceptance criteria; delete/skip/quarantine tests; alter 
 - Branch cleanup is evidence-based: verify PR disposition, commit ancestry/patch equivalence, unique commits, tags/releases and references before deletion. Never bulk-delete by prefix or age. If branch deletion is not exposed by the authorized integration, record candidates and do not claim cleanup.
 - Every active document must have one declared role: authority, contract, execution procedure, evidence, navigation or historical archive. A pointer-only document whose destination already preserves its sole content is removable after inbound-link checks. Preserve unique decisions and evidence; archive only when traceability has future value.
 - Remove superseded instructions and stale links from README/INDEX/AGENTS rather than keeping multiple active copies. Do not create another plan, tracker, dashboard or roadmap for this work.
+
+### Initial repository inventory baseline — 2026-12-31
+
+The live inventory was collected from GitHub REST at main SHA `7ef5107c8d4211606e607fa6baf20d7c590b2aa0`, before PR #521 merged. It is a dated baseline, not a current count after subsequent merges.
+
+**Branches and PRs**
+- 580 branch refs and 510 PR records were returned (6 branch pages; 6 PR pages). The following branch classifications are non-exclusive because six branch refs have multiple PR records and the no-PR group includes `main`: 347 refs have at least one merged PR targeting `main`; 15 have a merged PR targeting another base; 140 have a closed unmerged PR; 1 has an open PR; 80 have no associated PR record.
+- 340 branch refs exactly match the head SHA of at least one merged PR targeting `main`. These are **cleanup candidates only**, not pre-approved deletions: verify no later unique commits, tags, release/automation consumers or other references before removal.
+- 22 `backup/*` refs have no PR association in this inventory. Preserve all backup refs. Do not bulk-delete the 80 no-PR refs or the 140 closed-unmerged refs; classify provenance and compare unique commits first.
+- The unsubmitted branch `chore/engineering-system-consolidation-20261231` was four documentation-only commits ahead of main; its unique authority/navigation corrections are being incorporated in this repository-hygiene follow-up. Its ref remains read-only provenance because the authorized GitHub connector exposes no branch-delete operation.
+- PR #521 merged as `9f8cd1068abbdd36a790984270d902b1e668f0ea`. It merged the initial Engineering Efficiency v2 policy and three pointer-only document removals. The authority/navigation reconciliation and this detailed inventory are being completed in this follow-up.
+- GitHub branch-protection/required-check settings remain unverified (administrative read returned 403). No branch deletion was performed.
+
+**Workflow topology**
+- 14 active `.github/workflows/*.yml` files were inventoried. The Source Tree workflow expands eight logical job groups into 18 actual jobs; current Source Tree PR execution includes the Node 22.23.4/24/26 suite matrix.
+- PR contract/tooling: `engineering-contract-gate.yml`, `key-os-ci-tools.yml`.
+- Broad regression: `key-os-source-tree-ci.yml`, `event-core-unit-tests.yml`.
+- Focused acceptance boundaries: `local-admin-auth-ui.yml`, `key-os-first-crm-cycle-integration.yml`, `key-os-lead-assignment-spike.yml`, `key-os-lead-record-workspace.yml`, `lead-operational-status.yml`, `argon2id-reference-benchmark.yml`, `cfo-cockpit-finance-kernel.yml`, `finance-repository-contract.yml`.
+- Telemetry: `key-os-engineering-process-metrics.yml`, `key-os-engineering-metrics-aggregation.yml`.
+- Several path triggers overlap by design and Source Tree remains conservative. This classification is a topology inventory, not proof that any workflow is redundant. No workflow was removed or disabled. Next CI change must map every workflow trigger, job identity, test command, runtime, artifact and mandatory status before deduplication.
+
+**Telemetry maturity**
+- Existing collector provides privacy-minimized workflow/job timings, terminal outcomes, suite/runtime summaries, stable failure-identity digests, test inventory, planner plan/actual comparison and separate selected-work versus PR open-to-merge duration.
+- The additional measures in Engineering Efficiency v2 (flaky/rerun/rework/escaped-defect/mutation/duplicate-execution/branch-age and monetary cost) are not yet all computable from the current collector's event schema. They remain unavailable until stable source events and validated calculations are added. Missing telemetry is not zero.
 
 ### Success criteria
 
