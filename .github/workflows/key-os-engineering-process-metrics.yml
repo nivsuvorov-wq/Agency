@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout default branch tooling
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
       - name: Fetch workflow job metadata
@@ -37,7 +37,7 @@ jobs:
       - name: Summarize completed workflow and jobs
         run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" > "$RUNNER_TEMP/workflow-run-metrics.json"
       - name: Upload workflow metrics artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: engineering-metrics-workflow-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
           path: ${{ runner.temp }}/workflow-run-metrics.json
@@ -49,13 +49,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout default branch tooling
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
       - name: Summarize pull request lifecycle
         run: node scripts/ci/summarize-engineering-metrics.mjs pull-request "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pull-request-metrics.json"
       - name: Upload pull request metrics artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: engineering-metrics-pr-${{ github.event.pull_request.number }}
           path: ${{ runner.temp }}/pull-request-metrics.json
