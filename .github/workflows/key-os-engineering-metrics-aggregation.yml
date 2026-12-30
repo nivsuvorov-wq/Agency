@@ -33,7 +33,7 @@ jobs:
             archive="$RUNNER_TEMP/engineering-metrics/$artifact_id.zip"
             destination="$RUNNER_TEMP/engineering-metrics/$artifact_id"
             mkdir -p "$destination"
-            gh api --output "$archive" "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$archive"
             unzip -q "$archive" -d "$destination"
             rm "$archive"
           done < <(
