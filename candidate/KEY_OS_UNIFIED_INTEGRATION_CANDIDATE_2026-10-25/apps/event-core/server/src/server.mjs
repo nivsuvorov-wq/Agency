@@ -15,6 +15,7 @@ import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup-scheduler.mjs';
 import { createGracefulShutdown } from './graceful-shutdown.mjs';
+import { registerPoolErrorHandler } from './runtime-error-logging.mjs';
 import { createMigrationReadinessHandler, loadExpectedMigrationChecksums } from './migration-readiness.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
@@ -26,6 +27,7 @@ if (missing.length) {
 const host = process.env.HOST || '127.0.0.1';
 assertSafeVoiceProxyBinding(host, process.env.VOICE_TRUST_PROXY_AUTH === 'true');
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true } });
+registerPoolErrorHandler(pool);
 const expectedMigrations = await loadExpectedMigrationChecksums();
 const readinessHandler = createMigrationReadinessHandler({ pool, expectedMigrations });
 const repository = createLeadRepository(pool);
