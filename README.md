@@ -16,10 +16,11 @@
 
 Ссылки ниже — справочная карта, а не обязательный список чтения при старте. Использовать только материалы, относящиеся к текущей задаче; краткий authority map находится в [Project State](docs/PROJECT_STATE.md).
 
-1. [Каталог реализации](docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) и [Source Manifest](docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json) — датированные source/path snapshots. Использовать для ориентации; capability status и inventory counts считать текущими только при совпадении audited SHA с актуальным source/test baseline. Иначе сверять live source и Release Control.
-3. [Карта документации](docs/INDEX.md) — навигация по решениям, security evidence, миграциям и историческим материалам.
-4. [Паспорт контекста проекта](docs/PROJECT_CONTEXT_PASSPORT.md), [product guardrails](docs/product/KEY_OS_PRODUCT_GUARDRAILS.md) и [architecture decision register](docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) — контекст и утверждённые границы.
-5. [Рабочее соглашение](docs/WORKING_AGREEMENT.md) и [AGENTS.md](AGENTS.md) — принципы и обязательная дисциплина работы.
+1. [Карта документации](docs/INDEX.md) — навигация по действующим решениям, security evidence, доменным контрактам и архиву.
+2. [Паспорт контекста проекта](docs/PROJECT_CONTEXT_PASSPORT.md), [product guardrails](docs/product/KEY_OS_PRODUCT_GUARDRAILS.md) и [architecture decision register](docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) — контекст и утверждённые границы.
+3. [Рабочее соглашение](docs/WORKING_AGREEMENT.md) и [AGENTS.md](AGENTS.md) — принципы и обязательная дисциплина работы.
+
+Датированные Implementation Catalog и Source Manifest — исторические снимки, не источник текущего capability status. Текущую реализацию подтверждают live source, Release Control и проверки на точном SHA.
 
 ## Цель KEY OS
 
@@ -38,7 +39,7 @@ KEY OS фиксирует работу агентства и подтвержд�
 - **Local Admin** — клиентский UI и BFF; не создаёт независимый CRM backend или canonical write model.
 - **CFO/Finance** (`apps/cfo-cockpit/`, `src/finance/`, `tests/finance/`) — отдельная финансовая наработка; не считать её подключённым к Event Core финансовым runtime.
 
-Это архитектурные решения, а не утверждение о полной реализации или production acceptance. Фактическое состояние каждого capability, runtime wiring и SQL см. только в [Implementation Catalog](docs/architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md) и его [Source Manifest](docs/architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json). Имя `candidate/` историческое: актуальный интегрированный кандидат находится в `main`, но наличие файла не доказывает доступность функции пользователю.
+Это архитектурные решения, а не утверждение о полной реализации или production acceptance. Фактическое состояние каждого capability, runtime wiring и SQL проверяй по live source и exact-SHA CI/acceptance evidence, отражённым в Release Control. Датированные каталоги и манифесты не являются текущей истиной. Имя `candidate/` историческое: актуальный интегрированный кандидат находится в `main`, но наличие файла не доказывает доступность функции пользователю.
 
 - `spikes/` — изолированные эксперименты, не production runtime.
 - `archive/` и `releases/internal/` — исторические исходники и релизные артефакты, публично доступные в этом репозитории. Эти каталоги не ограничены правами доступа и не являются активной поставкой; не размещайте в них секреты или реальные данные клиентов.
