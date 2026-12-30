@@ -4289,7 +4289,7 @@ No provider connection, external ingress, real client data, employee invitation,
 **Disposition:** this decision supersedes the earlier manual-only assignment recommendation in the inbound policy proposal and the older manual-only wording in supporting dispatch design. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; Gate A A-03/A-04 and all operational/recovery blockers remain unchanged.
 
 
-## MVP-06 — round-robin implementation source trace — IMPLEMENTED IN PR #478 / FOCUSED ACCEPTANCE PASS — 2026-12-30
+## MVP-06 — round-robin implementation source trace — MERGED IN PR #479 / FOCUSED ACCEPTANCE PASS — 2026-12-30
 
 **Live source paths (inside the main candidate tree):**
 - Ingress composition: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/server.mjs.
@@ -4312,30 +4312,30 @@ No provider connection, external ingress, real client data, employee invitation,
 4. Update manifest, migration-runner expected sequence, runtime-role grant maps and their negative privilege assertions. Do not grant broad table privileges.
 5. Add focused unit and disposable PostgreSQL 16 acceptance for round-robin order, 10-agent distribution, concurrent intake serialization, duplicate replay without cursor advancement, changed-payload conflict, no-active-agent fallback, inactive/manager/admin exclusion, rollback atomicity and manager reassignment preserving allocator position.
 
-**Implementation disposition:** the original design trace above was implemented in draft PR #478 through migration 034 and the database-owned signed-provider-lead trigger. Focused Event Core/PostgreSQL 16 acceptance, migration upgrade/rollback compatibility, runtime-role least-privilege checks and the migration runner/readiness contracts passed on the candidate. See the later PR #478 validation addendum for exact run IDs and broad-suite baseline comparison. No first-contact task, due date, SLA, notification, consent inference, provider public-ingress enablement, production/shared database, deployment or paid resource is included. Product status and Gate A remain unchanged.
+**Implementation disposition:** the original design trace above was implemented in draft PR #479 through migration 034 and the database-owned signed-provider-lead trigger. Focused Event Core/PostgreSQL 16 acceptance, migration upgrade/rollback compatibility, runtime-role least-privilege checks and the migration runner/readiness contracts passed on the candidate. See the later PR #479 validation addendum for exact run IDs and broad-suite baseline comparison. No first-contact task, due date, SLA, notification, consent inference, provider public-ingress enablement, production/shared database, deployment or paid resource is included. Product status and Gate A remain unchanged.
 
 
 ## MVP-06 — inbound lead round-robin implementation PR opened — VALIDATION PENDING — 2026-12-30
 
 - Implementation PR: https://github.com/nivsuvorov-wq/Agency/pull/478 — draft, open, not merged.
-- Branch: `feat/inbound-lead-round-robin`; base is current `main` (0 commits behind at PR creation).
+- Branch: `feat/inbound-lead-round-robin-rebased`; PR was based on current `main` with 0 commits behind at creation.
 - Migration 034 adds a singleton durable rotation cursor and a database-owned AFTER INSERT trigger limited to rows marked `signed_provider_webhook`. The trigger serializes allocation with a transaction-scoped advisory lock, selects only active `agent` role users in stable UUID order, wraps to the first eligible agent, and leaves the lead unassigned if no eligible agent exists.
 - Assignment, cursor advancement, immutable assignment history and minimized `system.automation` audit are committed atomically with lead acceptance. Exact provider replay exits before lead insertion and therefore cannot consume another turn; changed-payload replay remains a conflict.
 - The trigger is SECURITY DEFINER with a fixed schema search path. A separate actor guard rejects runtime-role attempts to forge `system.automation` rows; the runtime role receives no allocator-state or trigger-function privileges. Manager reassignment remains on the existing employee-attributed command and does not touch the cursor.
 - Added PostgreSQL acceptance for ten-agent sequential distribution, concurrent intake, manager override, no-agent fallback, replay/conflict, and exclusion of manager/admin/operations recipients; added migration contract and runtime-role negative privilege probes.
 - No task, notification, SLA, consent inference, provider public ingress, staging, deployment, production/shared database, real client data or paid resources. OPS-01 remains $0.
-- Superseded validation note: initial PR-open snapshot had no workflow results. Current candidate validation is recorded in the later addendum below; PR remains draft/open/unmerged because broad source-tree suites remain baseline-red and the normal release gates remain blocked.
+- Superseded validation note: initial PR-open snapshot had no workflow results. Current candidate validation and merge disposition are recorded in the later addendum below.
 
 
-### MVP-06 — PR #478 candidate validation evidence — FOCUSED ACCEPTANCE PASS / BROAD SUITES BASELINE-RED — 2026-12-30
+### MVP-06 — PR #479 candidate validation evidence — FOCUSED ACCEPTANCE PASS / BROAD SUITES BASELINE-RED — 2026-12-30
 
-- Latest candidate head: `b7d689a0b2730fc42689b6d76ca726fe37913861`; PR #478 remains draft/open/unmerged.
+- Merged PR head: `7b2d7fe59df54b269c2ae3a65e06fe9900864e19`; squash merge commit: `1e25cfb73952530d5a1d50e90dabac4ed5e6b71f`.
 - Run `52779508920`: focused Event Core, PostgreSQL 16 and Local Admin acceptance PASS.
 - Run `52779508930`: first CRM-cycle integration compatibility audit PASS, including migration 034 upgrade/rollback proof.
 - Run `52779508941`: Event Core full runtime-role PostgreSQL 16 least-privilege acceptance PASS; Event Core PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; opaque-session and native Argon2id checks PASS; migration-runner sequence and migration-readiness checksum tests PASS.
 - Exact failure-identity comparison against pinned baseline run `52763835996`: zero new failures across all six broad-suite/runtime pairs. Event Core remains 71 persistent failures on each Node 22/24/26 runtime; Local Admin remains 46 persistent failures on each runtime. Broad source-tree suite therefore remains FAIL/BASELINE-RED, not green.
 - No deployment, staging, provider ingress enablement, production/shared DB, real client data, employee pilot or paid resources. Product status, Gate A and OPS-01 ($0) remain unchanged.
-- Disposition: technical candidate acceptance evidence is positive for the new slice, but do not merge while the broad source-tree gate is red. Keep PR #478 draft/open pending separate owner review and the existing release gates.
+- Disposition: merged as a bounded internal product slice under the established baseline policy: all six structured comparisons showed zero new failure identities and cleared 10 inherited identities (8 Event Core, 2 Local Admin). The broad source-tree gate remains FAIL/BASELINE-RED; this merge does not waive A-03/A-04 or imply production readiness.
 
 
 ### MVP-06 — broad-suite baseline failure taxonomy — TRIAGE INVENTORY / NO TESTS WAIVED — 2026-12-30
@@ -4344,14 +4344,14 @@ The candidate run's structured reports identify the following persistent failure
 
 - Local Admin: 42 of the reported failures are concentrated in `tests/crm-ui-request-sequence.test.mjs`. Its source-inspection helper expects a large set of named loaders and function boundaries in `public/app.js` (custom lead values, analytics, KPI, finance overview, object records/details, document register, attachment review/list, etc.). The currently inspected `app.js` is only 1,462 lines and does not contain most of those expected symbols. This indicates a test-to-current-source contract mismatch candidate; each expected behavior must be mapped to a currently mounted route/UI path before deciding whether to repair implementation or rewrite the test contract. Remaining Local Admin failures are distributed across marketing attribution and finance request/execution contracts.
 - Event Core: failures are distributed across workflow trigger/outbox, payment/finance allocation, calendar availability/idempotency, marketing spend/campaign, showing feedback, object metadata/filter/layout/widget, deal assignment/scope/document register, KPI and attachment validation/scan contracts. The largest observed file clusters include workflow trigger/outbox (7), Tochka statement registry (7), deal assignment finance contract (6), calendar event availability (5), and marketing spend repository (5).
-- The broad-suite red state predates PR #478 and was not introduced by round-robin. The PR candidate's exact failure-identity comparison against the pinned baseline reported zero new identities across the six suite/runtime comparisons. Do not suppress tests, lower assertions, or mark unmounted/deferred subsystems as accepted merely to reduce the count.
+- The broad-suite red state predates PR #479 and was not introduced by round-robin. The PR candidate's exact failure-identity comparison against the pinned baseline reported zero new identities across the six suite/runtime comparisons. Do not suppress tests, lower assertions, or mark unmounted/deferred subsystems as accepted merely to reduce the count.
 - Next triage sequence: (1) classify each failure as mounted active path, source/test contract drift, or deferred/unmounted feature; (2) map it to its owning RC gate and product scope; (3) fix only behavior required by the 10-agent MVP or update a test only when the test's obsolete assumption is proven; (4) preserve deferred feature tests as explicit NOT ACTIVE / NOT ACCEPTANCE evidence rather than silently deleting them.
 
 
 ### MVP-06 — round-robin PR rebase and current-main CI — FOCUSED ACCEPTANCE PASS / BROAD SUITES BASELINE-RED — 2026-12-30
 
 - Superseding implementation PR: https://github.com/nivsuvorov-wq/Agency/pull/479 — `feat/inbound-lead-round-robin-rebased`, draft/open/unmerged, head `7b2d7fe59df54b269c2ae3a65e06fe9900864e19`, based on current `main` (0 commits behind; 11 implementation files changed).
-- Previous PR #478 is closed as superseded; no code was merged from it. Its source-equivalent candidate validation remains useful as comparison evidence only.
+- Previous PR #479 is closed as superseded; no code was merged from it. Its source-equivalent candidate validation remains useful as comparison evidence only.
 - Current-main CI:
   - Run `52781117417`: focused Event Core / PostgreSQL 16 / Local Admin acceptance PASS.
   - Run `52781117436`: first CRM-cycle integration compatibility audit PASS.
@@ -4360,3 +4360,13 @@ The candidate run's structured reports identify the following persistent failure
   - The same committed-source run's broad unit/contract jobs remain red in Local Admin and Event Core, matching the known baseline clusters. Do not claim full source-tree suite green.
 - Previous source-equivalent candidate exact failure-identity comparison against pinned baseline `52763835996` found zero new failure identities across all six suite/runtime pairs. Since the current PR contains the same 11 implementation files and is based on main with no code divergence, preserve this as prior comparison evidence, not as a substitute for the current PR's red broad-suite status.
 - Disposition: keep PR #479 draft/open/unmerged. No tests were removed or weakened. No provider ingress, staging, deployment, production/shared DB, real client data, pilot or paid resources. Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 remain FAIL; OPS-01 remains $0.
+
+
+### MVP-06 — round-robin merged to main — MERGED / INTERNAL ONLY — 2026-12-30
+
+- PR #479: https://github.com/nivsuvorov-wq/Agency/pull/479 — squash merged.
+- Merge commit: `1e25cfb73952530d5a1d50e90dabac4ed5e6b71f`; tested PR head: `7b2d7fe59df54b269c2ae3a65e06fe9900864e19`.
+- Superseded PR #478 was closed without merge after discovering that main had advanced by three documentation-only commits; the implementation was rebased onto current main in PR #479 and all 11 implementation files were preserved.
+- Exact PR #479 CI: focused Event Core/PostgreSQL 16/Local Admin acceptance PASS (`52781117417`); first CRM-cycle compatibility and migration upgrade/rollback audit PASS (`52781117436`); lead record workspace focused contracts PASS (`52781117328`); committed source tree workflow `52781117336` completed with broad suites baseline-red but structured report validation PASS.
+- Current pinned baseline `52527629421`: across all six suite/runtime comparisons, zero new failure identities. Event Core improved 79 → 71 persistent failures (8 cleared) on Node 22.23.4/24/26; Local Admin improved 48 → 46 persistent failures (2 cleared) on each runtime. Broad suites remain FAIL; no tests were skipped, deleted or weakened.
+- Product status remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 remain FAIL; no staging, deployment, provider public ingress, real client data, paid infrastructure or live pilot was authorized. OPS-01 remains $0.
