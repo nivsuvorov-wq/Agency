@@ -65,7 +65,7 @@ export function normalizeExternalLead(input, provider) {
     channel: text(input.channel, 100),
     utm,
     hasPaidAttribution,
-    property: text(input.property || input.interest_object, 100) || 'K15',
+    property: text(input.property || input.interest_object, 100),
     interestType: text(input.interest_type || input.interestType, 100),
     interest: text(input.interest, 1000),
     // Do not copy arbitrary provider payloads into logs or persistent records.
