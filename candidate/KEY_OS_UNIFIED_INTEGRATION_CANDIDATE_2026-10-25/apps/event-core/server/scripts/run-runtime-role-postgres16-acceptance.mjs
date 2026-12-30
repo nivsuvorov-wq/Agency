@@ -130,6 +130,7 @@ async function grantRuntime(client) {
   await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_lead_activity_events(uuid,uuid,integer) TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_audit_append_security_event(text,text,text) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_prune() TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_begin(uuid,text,text,text) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_complete(uuid,text,uuid,jsonb) TO ' + ident(runtimeRole));
@@ -226,6 +227,7 @@ async function assertAcl(client) {
     'has_table_privilege(current_user,\'public.key_audit_event_runtime_projection\',\'SELECT\') audit_projection_select,' +
     'has_function_privilege(current_user,\'public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)\',\'EXECUTE\') audit_replay_function_execute,' +
     'has_function_privilege(current_user,\'public.key_crm_lead_activity_events(uuid,uuid,integer)\',\'EXECUTE\') audit_activity_function_execute,' +
+    'has_function_privilege(current_user,\'public.key_audit_append_security_event(text,text,text)\',\'EXECUTE\') security_audit_function_execute,' +
     'has_function_privilege(current_user,\'public.key_buyer_command_prune()\',\'EXECUTE\') buyer_command_prune_execute,' +
     'has_function_privilege(current_user,\'public.key_buyer_command_begin(uuid,uuid,text,text,text)\',\'EXECUTE\') buyer_command_begin_execute,' +
     'has_function_privilege(current_user,\'public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)\',\'EXECUTE\') buyer_command_complete_execute,' +
@@ -240,7 +242,7 @@ async function assertAcl(client) {
   );
   const sensitive = sensitiveAcl.rows[0];
   if (sensitive.audit_before || sensitive.audit_after || sensitive.history_table_select || sensitive.audit_projection_select ||
-      !sensitive.audit_replay_function_execute || !sensitive.audit_activity_function_execute ||
+      !sensitive.audit_replay_function_execute || !sensitive.audit_activity_function_execute || !sensitive.security_audit_function_execute ||
       !sensitive.buyer_command_prune_execute || !sensitive.buyer_command_begin_execute || !sensitive.buyer_command_complete_execute ||
       sensitive.command_direct_access || sensitive.buyer_command_direct_access) {
     throw new Error('Sensitive payload/direct command ACL must remain unavailable: ' + JSON.stringify(sensitive));
@@ -260,10 +262,12 @@ async function assertAcl(client) {
     'key_buyer_command_begin(uuid,uuid,text,text,text)',
     'key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)',
     'key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)',
-    'key_crm_lead_activity_events(uuid,uuid,integer)'
+    'key_crm_lead_activity_events(uuid,uuid,integer)',
+    'key_audit_append_security_event(text,text,text)'
   ]);
-  if (directExec.rowCount !== expectedDirectExec.size ||
-      directExec.rows.some(row => !expectedDirectExec.has(row.routine))) {
+  const actualDirectExec = new Set(directExec.rows.map(row => row.routine.replace(/^public\./, '')));
+  if (directExec.rowCount !== expectedDirectExec.size || actualDirectExec.size !== expectedDirectExec.size ||
+      [...actualDirectExec].some(routine => !expectedDirectExec.has(routine))) {
     throw new Error('Unexpected direct function EXECUTE: ' + JSON.stringify(directExec.rows));
   }
   const definer = await client.query(
@@ -271,10 +275,16 @@ async function assertAcl(client) {
     'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
     'WHERE n.nspname=\'public\' AND p.prosecdef=true ORDER BY p.proname'
   );
-  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_buyer_command_prune','key_buyer_command_begin','key_buyer_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events']);
+  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_buyer_command_prune','key_buyer_command_begin','key_buyer_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events','key_audit_append_security_event']);
   if (definer.rowCount !== expectedDefiners.size ||
-      definer.rows.some(row => !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
-        !(row.proconfig || []).includes(row.proname === 'key_user_credentials_audit' ? 'search_path=pg_catalog, pg_temp' : 'search_path=pg_catalog, public, pg_temp'))) {
+      definer.rows.some(row => {
+        const expectedSearchPath = row.proname === 'key_user_credentials_audit'
+          ? 'search_path=pg_catalog, pg_temp'
+          : 'search_path=pg_catalog, public, pg_temp';
+        const actualSearchPaths = (row.proconfig || []).map(setting => setting.replaceAll('"', '').replace(/\s+/g, ' ').trim());
+        return !expectedDefiners.has(row.proname) || row.owner !== migrationRole ||
+          !actualSearchPaths.includes(expectedSearchPath);
+      })) {
     throw new Error('Unexpected SECURITY DEFINER routine boundary: ' + JSON.stringify(definer.rows));
   }
   const definerTrigger = await client.query(
@@ -414,6 +424,7 @@ async function main() {
     const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
     const version=manifest.migrations.length;
     acceptanceStage='migration_installation';
+    await migrator.query('SET search_path TO public');
     const migrated=await runMigrations({client:migrator,migrationsDir,manifestPath,environment:'test',
       confirmedDatabase:databaseName,expectedMigrationRole:migrationRole,runtimeDatabaseUrl:runtimeUrl});
     if(migrated.applied.length!==version||migrated.alreadyApplied!==0) throw new Error('expected clean migration 001 through final manifest version');
@@ -445,6 +456,62 @@ async function main() {
        VALUES (NULL, 'system.bootstrap', 'auth.employee.provisioned', 'employee_credential',
                gen_random_uuid(), '{}'::jsonb, '{}'::jsonb, 'runtime-forged-system-bootstrap')`);
     console.log('PASS: bootstrap audit actor is trigger-only; runtime role cannot set actor_type directly');
+
+    console.log('RUN: minimized anonymous security audit events');
+    const securityAuditRequestId = randomUUID();
+    await runtime.query(
+      'SELECT public.key_audit_append_security_event($1,$2,$3)',
+      ['auth.login.failed', 'invalid_credentials', securityAuditRequestId]
+    );
+    const securityAuditRow = await guard.query(
+      'SELECT actor_id,actor_type,event_type,entity_type,before_state,after_state,request_id FROM public.key_audit_events WHERE request_id=$1',
+      [securityAuditRequestId]
+    );
+    if (securityAuditRow.rowCount !== 1 ||
+        securityAuditRow.rows[0].actor_id !== null ||
+        securityAuditRow.rows[0].actor_type !== 'system.security' ||
+        securityAuditRow.rows[0].event_type !== 'auth.login.failed' ||
+        securityAuditRow.rows[0].entity_type !== 'security_event' ||
+        JSON.stringify(securityAuditRow.rows[0].before_state) !== '{}' ||
+        JSON.stringify(securityAuditRow.rows[0].after_state) !== JSON.stringify({ reasonCode: 'invalid_credentials' }) ||
+        securityAuditRow.rows[0].request_id !== securityAuditRequestId) {
+      throw new Error('Minimized anonymous security audit event did not persist its exact allowlisted envelope.');
+    }
+    const rateLimitAuditRequestId = randomUUID();
+    await runtime.query(
+      'SELECT public.key_audit_append_security_event($1,$2,$3)',
+      ['auth.login.rate_limited', 'rate_limit_exceeded', rateLimitAuditRequestId]
+    );
+    const rateLimitAuditRow = await guard.query(
+      'SELECT actor_id,actor_type,event_type,entity_type,before_state,after_state,request_id FROM public.key_audit_events WHERE request_id=$1',
+      [rateLimitAuditRequestId]
+    );
+    if (rateLimitAuditRow.rowCount !== 1 ||
+        rateLimitAuditRow.rows[0].actor_id !== null ||
+        rateLimitAuditRow.rows[0].actor_type !== 'system.security' ||
+        rateLimitAuditRow.rows[0].event_type !== 'auth.login.rate_limited' ||
+        rateLimitAuditRow.rows[0].entity_type !== 'security_event' ||
+        JSON.stringify(rateLimitAuditRow.rows[0].before_state) !== '{}' ||
+        JSON.stringify(rateLimitAuditRow.rows[0].after_state) !== JSON.stringify({ reasonCode: 'rate_limit_exceeded' }) ||
+        rateLimitAuditRow.rows[0].request_id !== rateLimitAuditRequestId) {
+      throw new Error('Minimized anonymous rate-limit audit event did not persist its exact allowlisted envelope.');
+    }
+    await expectDenied(runtime, 'runtime cannot directly forge system security audit actor',
+      `INSERT INTO public.key_audit_events
+         (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id)
+       VALUES (NULL, 'system.security', 'auth.login.failed', 'security_event',
+               gen_random_uuid(), '{}'::jsonb, '{"reasonCode":"invalid_credentials"}'::jsonb, 'runtime-forged-security-event')`);
+    let invalidSecurityEventRejected = false;
+    try {
+      await runtime.query(
+        'SELECT public.key_audit_append_security_event($1,$2,$3)',
+        ['auth.login.failed', 'unknown_username', randomUUID()]
+      );
+    } catch (error) {
+      invalidSecurityEventRejected = error.code === '22023';
+    }
+    if (!invalidSecurityEventRejected) throw new Error('Security audit function accepted an unapproved reason code.');
+    console.log('PASS: minimized anonymous security audit event envelope and direct-forgery rejection');
 
     console.log('RUN: auth session lifecycle');
     await assertAuthSessionStore(guard,runtimePool);

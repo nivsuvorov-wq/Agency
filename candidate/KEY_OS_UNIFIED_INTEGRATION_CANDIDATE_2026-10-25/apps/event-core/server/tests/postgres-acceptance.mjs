@@ -2657,6 +2657,8 @@ try {
   console.log('PASS: Stage 4 audit/history minimization and replay retention migration');
   await client.query(await sql('../sql/031_crm_audit_scoped_read_functions.sql'));
   console.log('PASS: scoped CRM audit readers and runtime view access revocation');
+  await client.query(await sql('../sql/033_minimized_security_audit_events.sql'));
+  console.log('PASS: minimized security audit append function');
   const backfilledIdentity = await client.query(
     `SELECT kind,normalized_value,normalization_version
        FROM key_contact_points WHERE contact_id=$1 ORDER BY kind`,

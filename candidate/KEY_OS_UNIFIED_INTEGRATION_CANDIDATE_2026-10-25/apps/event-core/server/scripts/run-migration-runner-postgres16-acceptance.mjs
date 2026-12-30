@@ -63,6 +63,7 @@ const migrationClient = new pg.Client({
   connectionTimeoutMillis: 5000,
   application_name: 'key-os-migration-acceptance'
 });
+let acceptanceStage = 'startup';
 const runtimeClient = new pg.Client({
   connectionString: runtimeUrl,
   ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
@@ -79,6 +80,7 @@ try {
   console.log(`DISPOSABLE TARGET VERIFIED: ${liveTarget.database} on PostgreSQL 16 at ${liveTarget.host}:${liveTarget.port}`);
 
   await migrationClient.connect();
+  await migrationClient.query('SET search_path TO public');
   await runtimeClient.connect();
   const runtimeIdentity = await runtimeClient.query(`
     SELECT current_database() AS database_name, current_user AS role_name,
@@ -108,6 +110,7 @@ try {
   const priorMigrationCount = finalVersion - 1;
 
   // Prove PostgreSQL transaction rollback on the current final migration, including ACL changes.
+  acceptanceStage = 'rollback_final_migration';
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
   let rollbackRefused = false;
   try {
@@ -144,18 +147,20 @@ try {
         to_regprocedure('public.key_catalog_command_prune()') IS NOT NULL AS prior_stage4_prune_routine_preserved,
         to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NOT NULL AS prior_scoped_replay_routine_preserved,
         to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS prior_scoped_activity_routine_preserved,
-        to_regclass('public.key_buyer_command_idempotency') IS NULL AS buyer_command_table_rolled_back,
-        to_regprocedure('public.key_buyer_command_prune()') IS NULL AS buyer_command_prune_rolled_back,
-        to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NULL AS buyer_command_begin_rolled_back,
-        to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NULL AS buyer_command_complete_rolled_back
+        to_regprocedure('public.key_audit_append_security_event(text,text,text)') IS NULL AS security_audit_function_rolled_back,
+        to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS prior_buyer_command_table_preserved,
+        to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS prior_buyer_command_prune_preserved,
+        to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS prior_buyer_command_begin_preserved,
+        to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS prior_buyer_command_complete_preserved
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].buyer_command_table_rolled_back || !rollbackState.rows[0].buyer_command_prune_rolled_back || !rollbackState.rows[0].buyer_command_begin_rolled_back || !rollbackState.rows[0].buyer_command_complete_rolled_back) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].security_audit_function_rolled_back || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
     await rm(rollbackFixtureDir, { recursive: true, force: true });
   }
 
+  acceptanceStage = 'apply_final_migration_and_verify_acl';
   const first = await runMigrations({
     client: migrationClient,
     migrationsDir,
@@ -173,6 +178,7 @@ try {
     "SELECT NOT has_table_privilege('keyos_runtime_acceptance','public.key_audit_event_runtime_projection','SELECT') AS view_select_revoked, " +
     "to_regprocedure('public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)') IS NOT NULL AS replay_function_created, " +
     "to_regprocedure('public.key_crm_lead_activity_events(uuid,uuid,integer)') IS NOT NULL AS activity_function_created, " +
+    "to_regprocedure('public.key_audit_append_security_event(text,text,text)') IS NOT NULL AS security_audit_function_created, " +
     "to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS buyer_command_table_created, " +
     "to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS buyer_command_prune_created, " +
     "to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS buyer_command_begin_created, " +
@@ -180,12 +186,13 @@ try {
     "NOT has_table_privilege('keyos_runtime_acceptance','public.key_buyer_command_idempotency','SELECT') AS buyer_command_table_hidden"
   );
   const acl = migratedAuditAcl.rows[0];
-  if (!acl.view_select_revoked || !acl.replay_function_created || !acl.activity_function_created ||
+  if (!acl.view_select_revoked || !acl.replay_function_created || !acl.activity_function_created || !acl.security_audit_function_created ||
       !acl.buyer_command_table_created || !acl.buyer_command_prune_created || !acl.buyer_command_begin_created ||
       !acl.buyer_command_complete_created || !acl.buyer_command_table_hidden) {
-    throw new Error('Migration 032 did not preserve scoped audit ACLs and install the bounded Buyer Matching command routines.');
+    throw new Error('Migration 033 did not preserve scoped audit ACLs and install the minimized security audit append function.');
   }
 
+  acceptanceStage = 'verify_idempotent_second_run';
   const second = await runMigrations({
     client: migrationClient,
     migrationsDir: path.resolve(serverRoot, 'sql'),
@@ -285,6 +292,7 @@ try {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
 
+  acceptanceStage = 'runtime_least_privilege_snapshot';
   const runtimePrivileges = await runtimeClient.query(`
     SELECT current_user AS role_name,
            NOT r.rolsuper AS not_superuser,
@@ -354,7 +362,28 @@ try {
     negativePrivilegeProbes: 8
   }, null, 2));
 } catch (error) {
-  console.error(`FAIL: ${error.message}`);
+  console.error(`FAIL: ${error.stack || error.message}`);
+  const reportPath = process.env.KEY_OS_MIGRATION_ACCEPTANCE_REPORT_PATH;
+  if (reportPath) {
+    try {
+      await writeFile(reportPath, JSON.stringify({
+        status: 'failed',
+        stage: acceptanceStage,
+        error: {
+          name: error?.name || 'Error',
+          code: error?.code || null,
+          message: String(error?.message || error),
+          constraint: error?.constraint || null,
+          detail: error?.detail || null,
+          schema: error?.schema || null,
+          table: error?.table || null,
+          routine: error?.routine || null
+        }
+      }, null, 2));
+    } catch (reportError) {
+      console.error('Could not write structured migration acceptance report:', reportError?.message || reportError);
+    }
+  }
   process.exitCode = 2;
 } finally {
   await runtimeClient.end().catch(() => {});

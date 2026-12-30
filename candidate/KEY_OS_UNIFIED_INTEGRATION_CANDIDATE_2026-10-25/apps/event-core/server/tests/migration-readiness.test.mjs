@@ -20,11 +20,11 @@ function fakePool(rows) {
 
 test('loads the complete active migration manifest and hashes the committed SQL files', async () => {
   const migrations = await loadExpectedMigrationChecksums();
-  assert.equal(migrations.length, 32);
+  assert.equal(migrations.length, 33);
   assert.equal(migrations[0].version, 1);
   assert.equal(migrations[0].filename, '001_init.sql');
-  assert.equal(migrations.at(-1).version, 32);
-  assert.equal(migrations.at(-1).filename, '032_buyer_matching_command_idempotency.sql');
+  assert.equal(migrations.at(-1).version, 33);
+  assert.equal(migrations.at(-1).filename, '033_minimized_security_audit_events.sql');
   assert.ok(migrations.every(item => /^[a-f0-9]{64}$/.test(item.checksum)));
 });
 

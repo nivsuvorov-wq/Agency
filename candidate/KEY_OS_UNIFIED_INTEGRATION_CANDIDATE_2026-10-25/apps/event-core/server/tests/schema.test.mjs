@@ -163,3 +163,24 @@ test('first-admin bootstrap audit actor is explicit and non-human', async () => 
   assert.match(migration, /REVOKE ALL ON FUNCTION (?:public\.)?key_user_credentials_audit\(\) FROM PUBLIC/i);
   assert.match(migration, /session_user = 'keyos_bootstrap_owner'/i);
 });
+
+
+test('security audit migration permits only minimized anonymous login failure and rate-limit events', async () => {
+  const migration = await readSql('../sql/033_minimized_security_audit_events.sql');
+  const minimizer = await readSql('../sql/030_stage4_audit_history_replay_retention.sql');
+  const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
+  assert.ok(manifest.migrations.includes('033_minimized_security_audit_events.sql'));
+  assert.match(migration, /actor_type = 'system\.security' AND actor_id IS NULL/i);
+  assert.match(migration, /event_type IN \('auth\.login\.failed', 'auth\.login\.rate_limited'\)/i);
+  assert.match(migration, /before_state = '\{\}'::jsonb/i);
+  assert.match(migration, /after_state = pg_catalog\.jsonb_build_object\('reasonCode', after_state->>'reasonCode'\)/i);
+  assert.match(migration, /reasonCode/);
+  assert.match(migration, /gen_random_uuid\(\)/);
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /SET search_path = pg_catalog, %I, pg_temp/i);
+  assert.match(migration, /target_schema text := current_schema\(\)/i);
+  assert.match(migration, /INSERT INTO %I\.key_audit_events/i);
+  assert.match(migration, /REVOKE ALL ON FUNCTION %I\.key_audit_append_security_event\(text,text,text\) FROM PUBLIC/i);
+  assert.match(minimizer, /'reasonCode'/);
+  assert.doesNotMatch(migration, /username|password|email|phone|clientKey|user_agent|ip_address/i);
+});
