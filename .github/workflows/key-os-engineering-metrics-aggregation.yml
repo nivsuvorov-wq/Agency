@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout aggregation tooling
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
       - name: Download retained engineering metrics artifacts
@@ -33,7 +33,7 @@ jobs:
             archive="$RUNNER_TEMP/engineering-metrics/$artifact_id.zip"
             destination="$RUNNER_TEMP/engineering-metrics/$artifact_id"
             mkdir -p "$destination"
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$archive"
+            gh api --output "$archive" "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip"
             unzip -q "$archive" -d "$destination"
             rm "$archive"
           done < <(
@@ -46,7 +46,7 @@ jobs:
           node scripts/ci/summarize-engineering-metrics.mjs aggregate "$RUNNER_TEMP/engineering-metrics" > "$RUNNER_TEMP/engineering-metrics-aggregate.json"
           cat "$RUNNER_TEMP/engineering-metrics-aggregate.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload engineering metrics trend report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: engineering-metrics-aggregate-${{ github.run_id }}
           path: ${{ runner.temp }}/engineering-metrics-aggregate.json
