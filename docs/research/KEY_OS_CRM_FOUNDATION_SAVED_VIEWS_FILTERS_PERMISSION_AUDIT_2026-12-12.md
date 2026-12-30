@@ -198,3 +198,12 @@ Read-only comparison against current main found:
 - Current-main `crm-record-scope-filter-groups.test.mjs` is present (blob `a65bb0a5b6c18463019cffc28f784da1560ed2f2`) and includes the backend saved-view test for preserving sibling root groups. This is separate from the missing Local Admin UI round-trip.
 
 **Current-main disposition:** backend sibling-group persistence is SOURCE_PRESENT; Local Admin full-tree restore/save/render/reorder is NOT PORTED; the UI source-contract test is present but mismatched with current-main source; browser and runtime acceptance remain NOT_RUN. The PR #151 branch implementation remains useful candidate work, but it is not integrated into current main.
+
+
+## 12. Current Release Control disposition — 2026-12-30
+
+The current authoritative Release Control explicitly places **saved views, advanced object workspaces and multi-level filter-tree UI outside the first operational MVP**. The full `nestedFilterGroups[]` UI implementation described in the historical PR #151 donor branch is therefore not an active porting task. Keep the donor implementation as reference only; do not restore the advanced object workspace or enable its saved-view/filter-tree surface merely to satisfy the inherited source-contract test.
+
+Current main still lacks the PR #151 root-group UI implementation, and `crm-object-workspace-filter-tree.test.mjs` still expresses that deferred contract. Its failure remains visible in the broad baseline and is classified as a deferred-feature contract, not an active first-slice regression, waiver or skipped test. Backend recursive filter and saved-view behavior remains source-present; this note does not claim current UI round-trip or browser acceptance.
+
+Reactivation requires an explicit owner-approved scope change and a bounded vertical slice with the current UI, persistence, role/record-scope and browser round-trip acceptance. Until then, retain the current first-slice UI and do not port the PR #151 donor bundle.
