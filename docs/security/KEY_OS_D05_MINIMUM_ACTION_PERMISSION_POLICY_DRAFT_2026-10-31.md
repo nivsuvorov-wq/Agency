@@ -283,3 +283,12 @@ No new source, route, permission or test was added by this reconciliation. Exist
 - PostgreSQL coverage: `employee-credential-postgres-assertions.mjs` runs two concurrent mutual admin-deactivation requests, expects exactly one to commit and one active admin to remain, then verifies that the surviving sole admin cannot deactivate themselves.
 - Exact-head PR #471 Event Core PostgreSQL 16 acceptance and post-merge main run `52750501010` both passed the relevant Event Core PostgreSQL/runtime-role acceptance jobs. The post-merge application/test checkpoint is `e62e5cb5fcd30f3b5f02cafed02c22ebe35e539e`; subsequent main changes were documentation-only.
 - **Disposition:** the self-deactivation and last-active-admin safeguards are implemented and covered by unit and disposable PostgreSQL concurrency acceptance. No new owner policy decision or source change is needed for these invariants. This does not add another-admin provisioning or break-glass recovery; those remain separate operational constraints. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## 24. Owner-approved admin employee directory read — 2026-12-30
+
+- Add named capability `auth.employee.directory.read` granted only to `admin`. It is separate from provisioning, temporary-password issue and deactivation; it does not grant any other employee-management action.
+- The capability is used only by `GET /api/auth/employees` and is checked after active server-session principal resolution and before the directory repository query.
+- The repository independently requires a well-formed active admin server-session principal. It selects only agent rows and the five approved projection fields: ID, username, display name, active flag and activation timestamp. Inactive agents remain listed for administrative visibility.
+- This is not a grant to read general employee credentials or broad user records. No email, phone, password hash, token, session or audit data is returned. The endpoint does not expose manager/admin accounts, role mutation, reactivation or deletion.
+- Implementation is being validated through exact-head unit, BFF, HTTP and Chromium/PostgreSQL acceptance. Until those checks complete, status is source implementation only; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
