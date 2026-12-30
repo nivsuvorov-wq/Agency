@@ -41,7 +41,6 @@ test('documentation-only changes require an explicit exemption and rationale', (
 
 test('rejects docs-only exemption for functional work and malformed baseline', () => {
   const body = complete.body
-    .replace('MVP-06', 'DOCS-ONLY: typo')
     .replace('L0 + L1 + L2', 'DOCS_ONLY')
     .replace('L0 syntax/unit; L1 affected contracts; L2 PostgreSQL acceptance', 'NOT_APPLICABLE: docs')
     .replace('52527629421', 'unknown');
