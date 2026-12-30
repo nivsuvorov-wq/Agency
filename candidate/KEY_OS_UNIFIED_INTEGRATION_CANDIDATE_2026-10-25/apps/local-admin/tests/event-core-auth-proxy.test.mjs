@@ -225,7 +225,7 @@ test('manager lead intake and active-agent directory use only the explicit authe
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/agents', headers: { cookie: sessionCookie } })).status, 200);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/agents');
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/agents?role=manager', headers: { cookie: sessionCookie } })).status, 400);
-  const payload = { requestId: 'manual-create-1', contact: { name: 'Synthetic', phone: '+7 900 000-00-00' }, source: 'Avito' };
+  const payload = { requestId: 'manual-create-1', contact: { name: 'Synthetic', phone: '+7 900 000-00-00' }, source: 'Avito', assignedAgentId: 'd8b0d1e2-1234-4234-9234-123456789abc' };
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads', headers: { cookie: sessionCookie }, body: payload })).status, 403);
   const created = await proxy({ method: 'POST', url: '/api/crm/leads', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: payload });
   assert.equal(created.status, 200);
