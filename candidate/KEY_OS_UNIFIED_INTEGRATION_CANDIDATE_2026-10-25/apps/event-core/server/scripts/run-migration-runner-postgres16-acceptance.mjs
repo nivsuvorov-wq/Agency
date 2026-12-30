@@ -109,6 +109,16 @@ try {
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 1;
 
+  // A-08 supported pre-current baseline: main immediately before PR #468,
+  // commit 7d549894a68468ba19db8590fb39f6f749b3f136, whose exact active
+  // manifest blob bb8332d687c7b3e2a1844af78468cf6ecd016efa contains 001–032.
+  // PR #468 adds only migration 033 to that ordered schema chain; all 001–032
+  // SQL files are unchanged. Keep this explicit so future migrations require
+  // a deliberate new upgrade-baseline decision rather than silently shifting it.
+  if (finalVersion !== 33 || finalMigration !== '033_minimized_security_audit_events.sql' || priorMigrationCount !== 32) {
+    throw new Error('A-08 upgrade fixture must start from the documented pre-current 001–032 schema and upgrade only migration 033.');
+  }
+
   // Prove PostgreSQL transaction rollback on the current final migration, including ACL changes.
   acceptanceStage = 'rollback_final_migration';
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
@@ -160,6 +170,18 @@ try {
     await rm(rollbackFixtureDir, { recursive: true, force: true });
   }
 
+  // Preserve a representative synthetic row from the supported 001–032
+  // pre-current schema while migration 033 is pending. This is disposable
+  // acceptance data only; no real contact data is used.
+  const upgradeFixtureBefore = await migrationClient.query(
+    `INSERT INTO public.key_contacts (name, phone, email)
+     VALUES ('A-08 synthetic upgrade fixture', '+7 999 000-00-08', 'a08-upgrade-fixture@example.test')
+     RETURNING id, name, phone, email, created_at`
+  );
+  if (upgradeFixtureBefore.rowCount !== 1) {
+    throw new Error('A-08 could not seed the synthetic pre-current data-preservation fixture.');
+  }
+
   acceptanceStage = 'apply_final_migration_and_verify_acl';
   const first = await runMigrations({
     client: migrationClient,
@@ -172,6 +194,22 @@ try {
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
     throw new Error(`Rollback recovery expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  }
+
+  const upgradeFixtureAfter = await migrationClient.query(
+    `SELECT id, name, phone, email, created_at
+     FROM public.key_contacts
+     WHERE id = $1`,
+    [upgradeFixtureBefore.rows[0].id]
+  );
+  const before = upgradeFixtureBefore.rows[0];
+  const after = upgradeFixtureAfter.rows[0];
+  if (upgradeFixtureAfter.rowCount !== 1 ||
+      after.name !== before.name ||
+      after.phone !== before.phone ||
+      after.email !== before.email ||
+      new Date(after.created_at).getTime() !== new Date(before.created_at).getTime()) {
+    throw new Error('A-08 upgrade from the supported 001–032 baseline did not preserve the synthetic contact row.');
   }
 
   const migratedAuditAcl = await migrationClient.query(
@@ -352,6 +390,9 @@ try {
     migrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     rollbackFailureObserved: rollbackRefused,
     rollbackRetainedLedgerRows: priorMigrationCount,
+    upgradeBaseline: '001–032 (main before PR #468)',
+    upgradeApplied: '033_minimized_security_audit_events.sql',
+    upgradeDataPreserved: true,
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
     ledgerRows: ledger.rows.length,
