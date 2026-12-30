@@ -79,6 +79,15 @@ const TEST_TARGET_RULES = [
     reason: 'Event Core bind, proxy trust and runtime network-boundary changes map to startup-safety and server-wiring contracts.'
   },
   {
+    id: 'event-core-login-rate-limit', suite: 'event-core-unit-contract',
+    matches: file => [EVENT_CORE_SERVER + '/src/login-rate-limiter.mjs',
+      EVENT_CORE_SERVER + '/src/login-rate-limit-cleanup-scheduler.mjs',
+      EVENT_CORE_SERVER + '/tests/login-rate-limiter.test.mjs',
+      EVENT_CORE_SERVER + '/tests/login-rate-limit-cleanup-scheduler.test.mjs'].includes(file),
+    testFiles: ['tests/login-rate-limiter.test.mjs','tests/login-rate-limit-cleanup-scheduler.test.mjs'],
+    reason: 'Login rate-limit enforcement and cleanup lifecycle changes map to atomic bucket and scheduler shutdown contracts.'
+  },
+  {
     id: 'event-core-object-metadata', suite: 'event-core-unit-contract',
     matches: file => [EVENT_CORE_SERVER + '/src/object-field-metadata-repository.mjs',EVENT_CORE_SERVER + '/tests/object-field-metadata-repository.test.mjs'].includes(file),
     testFiles: ['tests/object-field-metadata-repository.test.mjs'],
@@ -154,6 +163,9 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     [EVENT_CORE_SERVER + '/src/runtime-safety.mjs', EVENT_CORE_SERVER + '/src/server.mjs',
       LOCAL_ADMIN + '/src/server.mjs', LOCAL_ADMIN + '/src/event-core-auth-proxy.mjs'].includes(file) ||
     /(?:runtime-safety|auth-proxy|trusted-proxy|network-boundary|ingress)/i.test(file)
+  );
+  const loginRateLimitChanged = normalizedPaths.some(file =>
+    /(?:login-rate-limit|rate-limiter|throttle|brute-force)/i.test(file)
   );
   const sessionSpikeChanged = normalizedPaths.some(file => isWithin(file, 'spikes/postgres-session-resolver'));
   const firstCrmChanged = normalizedPaths.some(file =>
@@ -242,7 +254,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     if (eventCoreChanged || workflowFiles.length > 0 || impact.failClosed) {
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-postgres16', 'Event Core PostgreSQL 16 acceptance.', sourceTreeTriggered);
     }
-    if (sqlOrMigrationChanged || authOrCryptoChanged || authorizationMetadataChanged || networkBoundaryChanged || workflowFiles.length > 0 || impact.failClosed) {
+    if (sqlOrMigrationChanged || authOrCryptoChanged || authorizationMetadataChanged || networkBoundaryChanged || loginRateLimitChanged || workflowFiles.length > 0 || impact.failClosed) {
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-runtime-role-postgres16', 'Migration and least-privilege runtime-role acceptance.', sourceTreeTriggered);
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-full-runtime-role-postgres16', 'Full runtime-role and route acceptance.', sourceTreeTriggered);
     }
