@@ -158,13 +158,15 @@ try {
         to_regprocedure('public.key_audit_append_security_event(text,text,text)') IS NOT NULL AS prior_security_audit_function_preserved,
         to_regclass('public.key_lead_assignment_rotation_state') IS NULL AS rotation_table_rolled_back,
         to_regprocedure('public.key_os_assign_inbound_lead_round_robin()') IS NULL AS rotation_function_rolled_back,
+        to_regprocedure('public.key_os_guard_automation_assignment_actor()') IS NULL AS actor_guard_function_rolled_back,
+        NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname IN ('key_os_inbound_lead_round_robin','key_lead_assignments_automation_actor_guard','key_audit_events_automation_actor_guard') AND NOT tgisinternal) AS round_robin_triggers_rolled_back,
         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_lead_assignments' AND column_name='actor_type') AS assignment_actor_type_rolled_back,
         to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS prior_buyer_command_table_preserved,
         to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS prior_buyer_command_prune_preserved,
         to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS prior_buyer_command_begin_preserved,
         to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS prior_buyer_command_complete_preserved
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].rotation_table_rolled_back || !rollbackState.rows[0].rotation_function_rolled_back || rollbackState.rows[0].assignment_actor_type_rolled_back || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].rotation_table_rolled_back || !rollbackState.rows[0].rotation_function_rolled_back || !rollbackState.rows[0].actor_guard_function_rolled_back || !rollbackState.rows[0].round_robin_triggers_rolled_back || rollbackState.rows[0].assignment_actor_type_rolled_back || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
@@ -271,7 +273,12 @@ try {
   const roundRobinObjects = await migrationClient.query(
     `SELECT to_regclass('public.key_lead_assignment_rotation_state') IS NOT NULL AS state_created,
             to_regprocedure('public.key_os_assign_inbound_lead_round_robin()') IS NOT NULL AS function_created,
-            EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_inbound_lead_round_robin' AND NOT tgisinternal) AS trigger_created,
+            to_regprocedure('public.key_os_guard_automation_assignment_actor()') IS NOT NULL AS actor_guard_created,
+            EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_inbound_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS trigger_created,
+            EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_lead_assignments_automation_actor_guard' AND tgrelid='public.key_lead_assignments'::regclass AND NOT tgisinternal) AS history_guard_created,
+            EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_audit_events_automation_actor_guard' AND tgrelid='public.key_audit_events'::regclass AND NOT tgisinternal) AS audit_guard_created,
+            NOT has_function_privilege('keyos_runtime_acceptance','public.key_os_assign_inbound_lead_round_robin()','EXECUTE') AS assignment_function_hidden,
+            NOT has_function_privilege('keyos_runtime_acceptance','public.key_os_guard_automation_assignment_actor()','EXECUTE') AS actor_guard_hidden,
             NOT has_table_privilege('keyos_runtime_acceptance','public.key_lead_assignment_rotation_state','SELECT') AS state_hidden,
             NOT has_table_privilege('keyos_runtime_acceptance','public.key_lead_assignment_rotation_state','UPDATE') AS state_unwritable,
             NOT has_column_privilege('keyos_runtime_acceptance','public.key_lead_assignments','actor_type','INSERT') AS history_actor_type_hidden,
@@ -410,6 +417,10 @@ try {
            NOT has_table_privilege('public.key_users', 'SELECT') AS no_user_table_select,
            NOT has_table_privilege('public.key_audit_events', 'UPDATE') AS no_audit_update,
            NOT has_table_privilege('public.key_audit_events', 'TRUNCATE') AS no_audit_truncate,
+           NOT has_table_privilege('public.key_lead_assignment_rotation_state', 'SELECT') AS no_allocator_select,
+           NOT has_table_privilege('public.key_lead_assignment_rotation_state', 'UPDATE') AS no_allocator_update,
+           NOT has_column_privilege('public.key_lead_assignments', 'actor_type', 'INSERT') AS no_history_actor_type_insert,
+           NOT has_column_privilege('public.key_audit_events', 'actor_type', 'INSERT') AS no_audit_actor_type_insert,
            NOT has_sequence_privilege('public.key_audit_events_id_seq', 'USAGE') AS no_audit_sequence_usage,
            NOT has_sequence_privilege('public.key_audit_events_id_seq', 'UPDATE') AS no_audit_sequence_update
     FROM pg_roles r WHERE r.rolname = current_user
@@ -437,6 +448,14 @@ try {
     'TRUNCATE TABLE public.key_audit_events');
   await expectPermissionDenied(runtimeClient, 'mutate audit sequence',
     "SELECT setval('public.key_audit_events_id_seq', 1, false)");
+  await expectPermissionDenied(runtimeClient, 'read round-robin allocator',
+    'SELECT * FROM public.key_lead_assignment_rotation_state LIMIT 0');
+  await expectPermissionDenied(runtimeClient, 'write round-robin allocator',
+    'UPDATE public.key_lead_assignment_rotation_state SET updated_at=updated_at WHERE false');
+  await expectPermissionDenied(runtimeClient, 'forge automation history actor',
+    "INSERT INTO public.key_lead_assignments (lead_id,previous_assignee_id,new_assignee_id,actor_id,actor_type,request_id,reason) VALUES ('00000000-0000-4000-8000-000000000001',NULL,'00000000-0000-4000-8000-000000000002',NULL,'system.automation','inbound:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',NULL)");
+  await expectPermissionDenied(runtimeClient, 'forge automation audit actor',
+    "INSERT INTO public.key_audit_events (actor_id,actor_type,event_type,entity_type,entity_id,before_state,after_state,request_id) VALUES (NULL,'system.automation','lead.assigned','lead','00000000-0000-4000-8000-000000000001','{}'::jsonb,'{\"responsibleUserId\":\"00000000-0000-4000-8000-000000000002\",\"assignmentVersion\":2}'::jsonb,'inbound:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')");
   await expectPermissionDenied(runtimeClient, 'assume migration role',
     'SET ROLE keyos_migrator_acceptance');
 
@@ -457,7 +476,7 @@ try {
     runtimeRole: process.env.KEY_OS_RUNTIME_ROLE,
     runtimeLedgerRows: runtimeLedger.rows.length,
     runtimePrivileges: privilegeSnapshot,
-    negativePrivilegeProbes: 8
+    negativePrivilegeProbes: 12
   }, null, 2));
 } catch (error) {
   console.error(`FAIL: ${error.stack || error.message}`);
