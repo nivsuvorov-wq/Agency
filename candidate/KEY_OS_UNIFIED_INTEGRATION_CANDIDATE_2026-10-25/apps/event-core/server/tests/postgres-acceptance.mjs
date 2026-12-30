@@ -1691,7 +1691,6 @@ async function assertCrmInteractionReassignmentRace() {
   const oldOwner = actors.rows.find(row => row.email.includes('crm-race-owner-')).id;
   const newOwner = actors.rows.find(row => row.email.includes('crm-race-new-owner-')).id;
   const managerId = actors.rows.find(row => row.email.includes('crm-race-manager-')).id;
-  const managerPrincipalForAssignment = managerPrincipal;
   const assignmentPolicy = {
     authorize: async ({ actor, action }) =>
       actor.active === true && actor.role === 'manager' &&
@@ -2643,6 +2642,7 @@ async function assertInboundRoundRobinAssignment() {
   );
   const agents = createdUsers.rows.filter(row => row.role === 'agent').map(row => row.id).sort();
   const managerId = createdUsers.rows.find(row => row.role === 'manager').id;
+  const managerPrincipal = { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'c'.repeat(64) };
   const allocator = await client.query(
     `UPDATE key_lead_assignment_rotation_state
      SET last_assignee_id=NULL, updated_at=now()
