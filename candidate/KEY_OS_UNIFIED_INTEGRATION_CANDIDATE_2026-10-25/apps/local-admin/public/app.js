@@ -352,7 +352,7 @@ async function loadBuyerMatching(leadId) {
   if (!leadId || crmState.view !== 'leads') return;
   const state = crmState.buyerMatching, requestSequence = ++state.requestSequence;
   state.leadId = leadId; state.loading = true; state.error = ''; state.requirement = null; state.shortlist = []; state.suggestions = [];
-  renderCrmWorkspace();
+  if (crmState.recordTab === 'matching') renderCrmWorkspace();
   try {
     const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/buyer-matching');
     if (state.requestSequence !== requestSequence || crmState.selectedLeadId !== leadId || crmState.view !== 'leads') return;
@@ -362,7 +362,10 @@ async function loadBuyerMatching(leadId) {
   } catch (error) {
     if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId && crmState.view === 'leads') state.error = error.message;
   } finally {
-    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId && crmState.view === 'leads') { state.loading = false; renderCrmWorkspace(); }
+    if (state.requestSequence === requestSequence && crmState.selectedLeadId === leadId && crmState.view === 'leads') {
+      state.loading = false;
+      if (crmState.recordTab === 'matching') renderCrmWorkspace();
+    }
   }
 }
 function renderBuyerMatchingPanel(lead) {
