@@ -3,7 +3,7 @@
 **Status:** Proposed; Railway is the owner's preferred hosting candidate, not approved for production.  
 **Date:** 2026-11-01  
 **Load:** 5–15 concurrent employees; up to 100 GB files; predominantly business-hours usage.  
-**Proposed design targets only:** RPO ≤ 60 minutes; RTO ≤ 4 hours. These are not approved SLOs, measured capabilities or purchase/deployment commitments.
+**Owner-approved recovery objectives (2026-12-30):** RPO ≤ 60 minutes; RTO ≤ 4 hours for the accepted first-slice PostgreSQL business/audit state and authentication/CRM recovery boundary. These are approved targets, not measured capabilities or purchase/deployment commitments.
 
 ## 1. Purpose
 
@@ -67,7 +67,7 @@ For a future synthetic-data pilot only; not guaranteed capacity. Do not directly
 - Configure and monitor backups, archive age, restore-test status and storage capacity.
 - Export a second encrypted copy outside Railway with independent credentials.
 - Define the restore-to-alternate-provider procedure and test it with synthetic data.
-- Alert thresholds must be derived from the 60-minute RPO target and verified recovery behavior, not treated as proof by themselves.
+- Alert thresholds must be derived from the owner-approved 60-minute RPO objective and verified recovery behavior, not treated as proof by themselves.
 
 ### Files
 - Use a storage abstraction compatible with S3 semantics.
@@ -81,11 +81,11 @@ For a future synthetic-data pilot only; not guaranteed capacity. Do not directly
 
 ### RPO semantics
 
-The proposed RPO ≤ 60 minutes is a design target, not an approved SLO or demonstrated capability. For the currently accepted first-slice scope, measure the latest recoverable timestamps for PostgreSQL business state and audit state separately; the effective RPO is the older required recovery point. Object/file recovery is excluded until that domain is implemented, enabled and accepted. If a future release enables files, include their recovery point in the effective RPO.
+The owner-approved RPO ≤ 60 minutes is a recovery objective for the accepted first-slice scope, not a demonstrated capability. For the currently accepted first-slice scope, measure the latest recoverable timestamps for PostgreSQL business state and audit state separately; the effective RPO is the older required recovery point. Object/file recovery is excluded until that domain is implemented, enabled and accepted. If a future release enables files, include their recovery point in the effective RPO.
 
 ### RTO semantics
 
-The proposed RTO ≤ 4 hours is a design target, not an approved SLO or demonstrated capability. For the currently accepted first-slice scope, measure from incident declaration until login/session restoration, CRM read/write, required access-control checks and audit-write verification all pass. Finance, deal/contract, showing/feedback, calendar and document/file access are excluded unless separately implemented and accepted. The current [Disaster Recovery Runbook](DISASTER_RECOVERY_RUNBOOK_V1.md) governs the non-executable recovery scenario and evidence boundary; this design document does not authorize failover or production operations.
+The owner-approved RTO ≤ 4 hours is a recovery objective for the accepted first-slice scope, not a demonstrated capability. For the currently accepted first-slice scope, measure from incident declaration until login/session restoration, CRM read/write, required access-control checks and audit-write verification all pass. Finance, deal/contract, showing/feedback, calendar and document/file access are excluded unless separately implemented and accepted. The current [Disaster Recovery Runbook](DISASTER_RECOVERY_RUNBOOK_V1.md) governs the non-executable recovery scenario and evidence boundary; this design document does not authorize failover or production operations.
 
 ## 7. Failover
 
@@ -165,3 +165,10 @@ This document remains an infrastructure proposal, not an approved deployment pla
 ## Current-main portability clarification — 2026-12-24 (G127)
 
 The portability principles above (containerized services, PostgreSQL, S3-compatible storage and independent copy/export outside the hosting provider) are infrastructure design requirements. They do not establish an application-level CRM import/export function, a database portability package, a user-accessible data export, a completed backup/restore drill or an approved retention/erasure process. Current Event Core CRM HTTP and Local Admin BFF/UI have no general import/export routes; the narrow attachment signed-URL primitive remains unmounted and storage-disabled. Treat portability as **DESIGN REQUIREMENT / IMPLEMENTATION AND RECOVERY ACCEPTANCE NOT ESTABLISHED**. No provider, database, backup, export, storage or deployment operation was run.
+
+
+## 9. Owner approval and current implementation boundary — 2026-12-30
+
+The owner approved RPO ≤ 60 minutes and RTO ≤ 4 hours for first-slice PostgreSQL business/audit state and accepted authentication/CRM workflows. RPO is the older of the required PostgreSQL business-state and audit-state recovery points. RTO runs from incident declaration until login/session restoration, CRM read/write, access-control checks and audit-write verification pass. Files/object storage and deferred Finance, deal/contract, showing/feedback, calendar and external-integration domains are excluded until separately implemented and accepted.
+
+This approval does not select or authorize a provider, region, backup account, key custody model, retention, WAL/PITR configuration, recovery compute, monitoring, spending or deployment. OPS-01 remains `$0`; OPS-03 operational appointments are unassigned. Independent backup/recovery and monitoring remain unimplemented. No measured RPO/RTO or compliance claim is permitted until an approved design is provisioned and recovery exercises produce evidence.
