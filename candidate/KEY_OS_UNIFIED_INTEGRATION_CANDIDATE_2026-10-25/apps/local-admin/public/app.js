@@ -675,6 +675,9 @@ function renderCrmWorkspace() {
       '<label>Email<input name="email" type="email" maxlength="160" placeholder="client@example.test"></label>' +
       '<label>Источник<input name="source" maxlength="80" value="Ручное добавление"></label>' +
       '<label>Канал<select name="channel"><option value="">Не указан</option><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="website">Сайт</option><option value="other">Другое</option></select></label>' +
+      '<label>Ответственный агент<select name="assignedAgentId"><option value="">Автоматически по очереди</option>' +
+        crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') +
+      '</select></label>' +
       '<label class="crm-wide">Потребность покупателя<input name="interest" maxlength="500" placeholder="Бюджет, район, ЖК, комнаты, срок покупки"></label></div>' +
       '<p class="crm-form-error" id="crmCreateLeadError" role="alert"></p>' +
       '<div class="crm-create-actions"><button class="primary-button" type="submit">Создать лид</button><p class="crm-hint">Контакт и лид создаются одной транзакцией. Совпадение телефона или email останавливает создание — автоматического объединения нет.</p></div></form>'
@@ -1366,7 +1369,7 @@ document.addEventListener('submit', async event => {
       requestId,
       contact: { name: data.get('name'), phone: data.get('phone'), email: data.get('email') },
       requestType: data.get('requestType'), source: data.get('source'), channel: data.get('channel'),
-      interest: data.get('interest')
+      interest: data.get('interest'), assignedAgentId: data.get('assignedAgentId') || undefined
     }});
     delete createForm.dataset.requestId;
     createForm.reset(); createForm.hidden = true;

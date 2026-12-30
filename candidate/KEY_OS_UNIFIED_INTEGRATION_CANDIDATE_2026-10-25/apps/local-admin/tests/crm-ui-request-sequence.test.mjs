@@ -459,6 +459,20 @@ test('manual lead creation retains the same idempotency key across retries and r
   assert.ok(handler.indexOf('delete createForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads'"));
 });
 
+test('manual lead form defaults to shared round-robin and submits an optional explicit agent selection', () => {
+  const formStart = appSource.indexOf("const createForm = manager");
+  const formEnd = appSource.indexOf("let detail =", formStart);
+  const form = appSource.slice(formStart, formEnd);
+  assert.ok(formStart >= 0 && formEnd > formStart);
+  assert.match(form, /name="assignedAgentId"/);
+  assert.match(form, /value="">Автоматически по очереди/);
+  assert.match(form, /crmState\.agents\.map\(item =>/);
+  const start = appSource.indexOf("if (createForm.id !== 'crmCreateLeadForm') return;");
+  const nextHandler = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const handler = appSource.slice(start, nextHandler);
+  assert.match(handler, /assignedAgentId: data\.get\('assignedAgentId'\) \|\| undefined/);
+});
+
 test('unapproved lead-detail editing remains unavailable in the first-slice UI and BFF', () => {
   // D-05's owner-approved first-slice capability catalogue does not grant lead.update.details.
   // Keep the command unavailable until an explicit owner decision adds the capability and scope.

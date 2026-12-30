@@ -1923,10 +1923,11 @@ async function assertManualLeadCreation() {
   const scoped = scopedPool(freshSchema);
   const directory = createEmployeeDirectoryRepository(scoped);
   const agentId = randomUUID();
+  const secondAgentId = randomUUID();
   const inactiveAgentId = randomUUID();
   await client.query(
-    "INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,'Active Directory Agent','agent',true), ($3,$4,'Inactive Directory Agent','agent',false)",
-    [agentId, 'active-directory-' + randomUUID() + '@example.test', inactiveAgentId, 'inactive-directory-' + randomUUID() + '@example.test']
+    "INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,'Active Directory Agent','agent',true), ($3,$4,'Second Active Directory Agent','agent',true), ($5,$6,'Inactive Directory Agent','agent',false)",
+    [agentId, 'active-directory-' + randomUUID() + '@example.test', secondAgentId, 'second-active-directory-' + randomUUID() + '@example.test', inactiveAgentId, 'inactive-directory-' + randomUUID() + '@example.test']
   );
   const agents = await directory.listAssignableAgents(principal);
   assert.ok(agents.some(agent => agent.id === agentId), 'directory includes the active agent');
@@ -1944,6 +1945,15 @@ async function assertManualLeadCreation() {
   const retry = await repository.createLead(command);
   assert.equal(retry.duplicate, true);
   assert.equal(retry.leadId, created.leadId);
+  const createdAssignment = await client.query(
+    `SELECT l.responsible_user_id,l.assignment_version,a.actor_type
+     FROM key_leads l JOIN key_lead_assignments a ON a.lead_id=l.lead_id
+     WHERE l.lead_id=$1`, [created.leadId]
+  );
+  assert.ok(agents.some(agent => agent.id === createdAssignment.rows[0].responsible_user_id),
+    'manual lead is assigned by the shared allocator to an active agent');
+  assert.equal(Number(createdAssignment.rows[0].assignment_version), 2);
+  assert.equal(createdAssignment.rows[0].actor_type, 'system.automation');
   await assert.rejects(repository.createLead({ ...command, source: 'Different source' }),
     error => error.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT');
 
@@ -1965,6 +1975,31 @@ async function assertManualLeadCreation() {
   assert.equal(review.rowCount, 1, 'manual shared-identifier intake creates a review case');
   assert.equal(review.rows[0].candidate_contact_id, created.contactId, 'the existing contact is retained as a candidate');
   assert.deepEqual(review.rows[0].matched_kinds, ['phone']);
+
+  const cursorBeforeExplicit = await client.query(
+    'SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE'
+  );
+  const explicitLead = await repository.createLead({
+    ...command,
+    requestId: 'manual-explicit-' + randomUUID(),
+    assignedAgentId: agentId,
+    contact: { name: 'Explicitly Assigned Contact', phone: '+7 9' + String(Math.floor(100000000 + Math.random() * 900000000)), email: 'explicit-' + randomUUID() + '@example.test' }
+  });
+  const explicitAssignment = await client.query(
+    `SELECT l.responsible_user_id,l.assignment_version,a.actor_id,a.actor_type
+     FROM key_leads l JOIN key_lead_assignments a ON a.lead_id=l.lead_id
+     WHERE l.lead_id=$1`, [explicitLead.leadId]
+  );
+  assert.equal(explicitAssignment.rows[0].responsible_user_id, agentId,
+    'an explicit manager-selected agent takes priority over round-robin');
+  assert.equal(Number(explicitAssignment.rows[0].assignment_version), 2);
+  assert.equal(explicitAssignment.rows[0].actor_id, managerId);
+  assert.equal(explicitAssignment.rows[0].actor_type, 'employee');
+  const cursorAfterExplicit = await client.query(
+    'SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE'
+  );
+  assert.equal(cursorAfterExplicit.rows[0].last_assignee_id, cursorBeforeExplicit.rows[0].last_assignee_id,
+    'explicit manager selection does not advance the shared allocator cursor');
   const provisional = await client.query(
     'SELECT phone,email FROM key_contacts WHERE id=$1',
     [collision.contactId]
@@ -1972,7 +2007,7 @@ async function assertManualLeadCreation() {
   assert.deepEqual(provisional.rows[0], { phone: '', email: '' },
     'new manual contacts leave legacy globally-unique identity columns empty');
   const audit = await client.query(
-    "SELECT count(*)::int AS n, string_agg(after_state::text, '') AS states FROM key_audit_events WHERE entity_type='lead' AND entity_id=ANY($1::uuid[])",
+    "SELECT count(*)::int AS n, string_agg(after_state::text, '') AS states FROM key_audit_events WHERE event_type='lead.created.manual' AND entity_type='lead' AND entity_id=ANY($1::uuid[])",
     [[created.leadId, collision.leadId]]
   );
   assert.equal(audit.rows[0].n, 2, 'each manual lead creation appends one audit event');
@@ -2611,6 +2646,7 @@ async function assertInboundRoundRobinAssignment() {
   );
   const agents = createdUsers.rows.filter(row => row.role === 'agent').map(row => row.id).sort();
   const managerId = createdUsers.rows.find(row => row.role === 'manager').id;
+  const managerPrincipal = { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'c'.repeat(64) };
   const allocator = await client.query(
     `UPDATE key_lead_assignment_rotation_state
      SET last_assignee_id=NULL, updated_at=now()
@@ -2619,6 +2655,7 @@ async function assertInboundRoundRobinAssignment() {
   assert.equal(allocator.rowCount, 1, 'migration 034 installs one allocator state row');
 
   const repository = createLeadRepository(scopedPool(freshSchema));
+  const manualRepository = createManualLeadRepository(scopedPool(freshSchema));
   const makeInbound = (provider, suffix, overrides = {}) => ({
     leadId: randomUUID(),
     provider,
@@ -2664,6 +2701,19 @@ async function assertInboundRoundRobinAssignment() {
   );
   assert.equal(systemHistory.rows[0].n, 10, 'every automatic assignment has a minimized system history row');
 
+  // A manual manager-created lead consumes the next turn in the same allocator as provider ingress.
+  const manualLead = await manualRepository.createLead({
+    principal: managerPrincipal, requestId: 'round-robin-manual-' + randomUUID(), requestType: 'purchase',
+    contact: { name: 'Round Robin Manual', phone: '+7 9' + String(Math.floor(100000000 + Math.random() * 900000000)), email: 'round-robin-manual-' + randomUUID() + '@example.test' },
+    source: 'Manual', channel: 'phone', interest: 'Synthetic manual inquiry'
+  });
+  const manualAssignment = await client.query(
+    'SELECT responsible_user_id,assignment_version FROM key_leads WHERE lead_id=$1', [manualLead.leadId]
+  );
+  assert.equal(manualAssignment.rows[0].responsible_user_id, agents[0],
+    'manual intake shares the same cursor after ten provider leads and wraps to the first agent');
+  assert.equal(Number(manualAssignment.rows[0].assignment_version), 2);
+
   // Ten concurrent submissions serialize through the same allocator and yield one turn per agent.
   const concurrentInputs = Array.from({ length: 10 }, (_, i) =>
     makeInbound('round-robin-concurrent', 'concurrent-' + i)
@@ -2689,10 +2739,6 @@ async function assertInboundRoundRobinAssignment() {
       actor.role === 'manager' && ['lead.assign', 'lead.reassign'].includes(action),
     isEligibleTaskRecipient: async ({ recipient }) => recipient.active === true && recipient.role === 'agent'
   });
-  const managerPrincipal = {
-    userId: managerId, role: 'manager', active: true,
-    authMethod: 'server-session', sessionIdHash: 'c'.repeat(64)
-  };
   const cursorBeforeReassignment = await client.query(
     `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
   );
@@ -2716,6 +2762,11 @@ async function assertInboundRoundRobinAssignment() {
   await client.query(`UPDATE key_users SET active=false WHERE id=ANY($1::uuid[])`, [agents]);
   const noAgentInput = makeInbound('round-robin-no-agent', 'none');
   await repository.acceptLead(noAgentInput);
+  const noAgentManual = await manualRepository.createLead({
+    principal: managerPrincipal, requestId: 'round-robin-manual-no-agent-' + randomUUID(), requestType: 'purchase',
+    contact: { name: 'Round Robin Manual No Agent', phone: '+7 9' + String(Math.floor(100000000 + Math.random() * 900000000)), email: 'round-robin-manual-no-agent-' + randomUUID() + '@example.test' },
+    source: 'Manual', channel: 'phone', interest: 'Synthetic manual inquiry'
+  });
   const noAgentState = await client.query(
     `SELECT responsible_user_id FROM key_leads WHERE lead_id=$1`, [noAgentInput.leadId]
   );
@@ -2723,6 +2774,11 @@ async function assertInboundRoundRobinAssignment() {
     `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
   );
   assert.equal(noAgentState.rows[0].responsible_user_id, null);
+  const noAgentManualState = await client.query(
+    'SELECT responsible_user_id FROM key_leads WHERE lead_id=$1', [noAgentManual.leadId]
+  );
+  assert.equal(noAgentManualState.rows[0].responsible_user_id, null,
+    'manual lead remains unassigned in manager queue when no active agent exists');
   assert.equal(cursorAfterNoAgent.rows[0].last_assignee_id,
     cursorBeforeReassignment.rows[0].last_assignee_id);
 
@@ -2764,7 +2820,8 @@ async function assertInboundRoundRobinAssignment() {
   const assignedLeadIds = [
     ...sequential,
     ...concurrentInputs.map(input => input.leadId),
-    replayInput.leadId
+    replayInput.leadId,
+    manualLead.leadId
   ];
   const forbiddenRecipients = await client.query(
     `SELECT count(*)::int AS n FROM key_leads
@@ -2783,11 +2840,11 @@ async function assertInboundRoundRobinAssignment() {
        AND entity_type='lead' AND request_id LIKE 'inbound:%'`,
     [assignedLeadIds]
   );
-  assert.equal(automationAudit.rows[0].n, 21,
+  assert.equal(automationAudit.rows[0].n, 22,
     'only successful automatic assignments append system.automation lead audit rows');
 
   await client.query(`UPDATE key_users SET active=true WHERE id=ANY($1::uuid[])`, [priorAgents.rows.map(row => row.id)]);
-  console.log('PASS: inbound round-robin, ten-agent distribution, concurrency, manager override, no-agent fallback and idempotent replay');
+  console.log('PASS: shared provider/manual round-robin, ten-agent distribution, concurrency, explicit manager selection, manager override, no-agent fallback and idempotent replay');
 }
 
 
@@ -2865,7 +2922,8 @@ try {
   await client.query(await sql('../sql/033_minimized_security_audit_events.sql'));
   console.log('PASS: minimized security audit append function');
   await client.query(await sql('../sql/034_inbound_lead_round_robin.sql'));
-  console.log('PASS: constrained inbound round-robin state and system audit actor');
+  await client.query(await sql('../sql/035_manual_lead_round_robin.sql'));
+  console.log('PASS: shared provider/manual round-robin allocator and system audit actor');
   const backfilledIdentity = await client.query(
     `SELECT kind,normalized_value,normalization_version
        FROM key_contact_points WHERE contact_id=$1 ORDER BY kind`,

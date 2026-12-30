@@ -189,7 +189,7 @@ test('security audit migration permits only minimized anonymous login failure an
 test('migration 034 assigns only signed inbound leads through a database-owned deterministic round-robin trigger', async () => {
   const migration = await readSql('../sql/034_inbound_lead_round_robin.sql');
   const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
-  assert.ok(manifest.migrations.at(-1) === '034_inbound_lead_round_robin.sql');
+  assert.ok(manifest.migrations.includes('034_inbound_lead_round_robin.sql'));
   assert.match(migration, /CREATE TABLE key_lead_assignment_rotation_state/i);
   assert.match(migration, /pg_advisory_xact_lock/i);
   assert.match(migration, /WHERE active IS TRUE AND role = 'agent'/i);
@@ -202,5 +202,18 @@ test('migration 034 assigns only signed inbound leads through a database-owned d
   assert.match(migration, /request_id ~ '\^inbound:\[a-f0-9\]\{64\}\$'/i);
   assert.match(migration, /ON CONFLICT \(singleton\) DO NOTHING/i);
   assert.match(migration, /RETURN NEW/i);
+  assert.doesNotMatch(migration, /phone|email|user-agent|ip_address|request_body|free.?text/i);
+});
+
+
+test('migration 035 routes manager-created manual leads through the shared allocator unless an explicit recipient is selected', async () => {
+  const migration = await readSql('../sql/035_manual_lead_round_robin.sql');
+  const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.migrations.at(-1), '035_manual_lead_round_robin.sql');
+  assert.match(migration, /CREATE TRIGGER key_os_manual_lead_round_robin\s+AFTER INSERT ON key_leads/i);
+  assert.match(migration, /manual_manager_ui/i);
+  assert.match(migration, /initialAssigneeId/i);
+  assert.match(migration, /key_os_assign_inbound_lead_round_robin/i);
+  assert.match(migration, /same durable round-robin allocator/i);
   assert.doesNotMatch(migration, /phone|email|user-agent|ip_address|request_body|free.?text/i);
 });

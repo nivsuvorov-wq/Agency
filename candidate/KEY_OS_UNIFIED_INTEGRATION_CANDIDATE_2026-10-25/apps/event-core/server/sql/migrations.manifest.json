@@ -34,6 +34,7 @@
     "031_crm_audit_scoped_read_functions.sql",
     "032_buyer_matching_command_idempotency.sql",
     "033_minimized_security_audit_events.sql",
-    "034_inbound_lead_round_robin.sql"
+    "034_inbound_lead_round_robin.sql",
+    "035_manual_lead_round_robin.sql"
   ]
 }

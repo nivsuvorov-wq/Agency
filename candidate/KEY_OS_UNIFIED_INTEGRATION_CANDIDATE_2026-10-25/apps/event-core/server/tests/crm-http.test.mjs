@@ -723,6 +723,41 @@ test('lead creation rejects browser-supplied actor identity and agents cannot cr
   assert.equal(writes, 0);
 });
 
+test('manual lead creation accepts only a UUID for an optional manager-selected initial agent', async () => {
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const selectedAgentId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const received = [];
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    manualLeadRepository: { async createLead(command) { received.push(command); return { duplicate: false }; } },
+    verifyMutationRequest: async () => true,
+    authorizeAction: async () => true
+  });
+  const body = {
+    requestId: 'manual-explicit-assignee',
+    requestType: 'purchase',
+    contact: { name: 'Client', phone: '12345' },
+    assignedAgentId: selectedAgentId
+  };
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body })).status, 201);
+  assert.equal(received[0].assignedAgentId, selectedAgentId);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: { ...body, assignedAgentId: 'not-a-uuid' } })).status, 400);
+  assert.equal(received.length, 1, 'invalid selected recipient is rejected before repository access');
+
+  const deniedHandler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    leadRepository: {}, taskRepository: {},
+    manualLeadRepository: { async createLead(command) { received.push(command); return {}; } },
+    verifyMutationRequest: async () => true,
+    authorizeAction: async (_principal, action) => action === 'lead.create'
+  });
+  assert.equal((await deniedHandler({ method: 'POST', url: '/api/crm/leads', body })).status, 403,
+    'explicit initial assignment additionally requires lead.assign');
+  assert.equal(received.length, 1, 'unauthorized explicit assignment never reaches the repository');
+});
+
 test('manual lead identity collisions are surfaced as a conflict, not silently merged', async () => {
   const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
   const handler = createCrmHttpHandler({
