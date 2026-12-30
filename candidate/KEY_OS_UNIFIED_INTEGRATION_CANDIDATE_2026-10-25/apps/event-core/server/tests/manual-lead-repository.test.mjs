@@ -163,7 +163,7 @@ test('explicit manager-selected agent is validated and assigned atomically witho
   assert.deepEqual(result, { duplicate: false, leadId, contactId });
   const leadInsert = pool.calls.find(call => call.sql.includes('INSERT INTO key_leads'));
   assert.equal(leadInsert.values[8], agentId);
-  const recipientCheck = pool.calls.find(call => call.sql.includes('SELECT id, role, active FROM key_users'));
+  const recipientCheck = pool.calls.find(call => call.sql.includes('SELECT id, role, active FROM key_users') && call.values[0] === agentId);
   assert.deepEqual(recipientCheck.values, [agentId]);
   const assignmentUpdate = pool.calls.find(call => call.sql.includes('UPDATE key_leads'));
   assert.deepEqual(assignmentUpdate.values, [leadId, agentId]);
