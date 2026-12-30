@@ -1,4 +1,4 @@
-# Current operational snapshot — 2026-12-29
+# Current operational snapshot — 2026-12-30
 
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
