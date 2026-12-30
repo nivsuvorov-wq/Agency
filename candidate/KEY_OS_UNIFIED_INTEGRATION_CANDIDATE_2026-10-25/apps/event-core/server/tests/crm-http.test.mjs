@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -1398,4 +1398,31 @@ test('assignable-agent directory fails closed on policy denial and rejects inval
   }
   assert.equal(repositoryCalls, 0, 'policy denial or failure must not read the employee directory');
   assert.equal(authorizationCalls, 2);
+});
+
+
+test('unexpected CRM dependency failures return a generic 503 and emit bounded diagnostics', async () => {
+  const events = [];
+  const failure = Object.assign(new Error('password=secret SQL SELECT * FROM key_contacts'), { code: '08006' });
+  const { handler } = harness({
+    leadRepository: { async listAssignedLeads() { throw failure; } },
+    logger: event => events.push(event)
+  });
+  const response = await handler({
+    method: 'GET',
+    url: '/api/crm/leads?limit=10',
+    requestId: '4c4a4b7a-8d15-4f4a-9b43-0a0b0c0d0e0f'
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(response.body, { error: 'crm_temporarily_unavailable' });
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0], {
+    event: 'crm_request_failed',
+    requestId: '4c4a4b7a-8d15-4f4a-9b43-0a0b0c0d0e0f',
+    method: 'GET',
+    path: '/api/crm/leads',
+    errorName: 'Error',
+    errorCode: '08006'
+  });
+  assert.doesNotMatch(JSON.stringify(events), /password|secret|SELECT|key_contacts/);
 });
