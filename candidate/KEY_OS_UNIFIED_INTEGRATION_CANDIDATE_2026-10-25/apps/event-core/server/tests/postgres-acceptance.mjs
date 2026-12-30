@@ -2761,12 +2761,27 @@ async function assertInboundRoundRobinAssignment() {
     afterSecondReplayDelivery.rows[0].last_assignee_id,
     'changed-payload conflict must not consume a turn');
 
+  const assignedLeadIds = [
+    ...sequential,
+    ...concurrentInputs.map(input => input.leadId),
+    replayInput.leadId
+  ];
+  const forbiddenRecipients = await client.query(
+    `SELECT count(*)::int AS n FROM key_leads
+     WHERE lead_id=ANY($1::uuid[]) AND responsible_user_id=ANY($2::uuid[])`,
+    [assignedLeadIds, [managerId,
+      createdUsers.rows.find(row => row.role === 'admin').id,
+      createdUsers.rows.find(row => row.role === 'operations').id]]
+  );
+  assert.equal(forbiddenRecipients.rows[0].n, 0,
+    'manager, admin and operations users must never be round-robin recipients');
   const automationAudit = await client.query(
     `SELECT count(*)::int AS n
      FROM key_audit_events
-     WHERE actor_type='system.automation' AND actor_id IS NULL
-       AND event_type='lead.assigned' AND entity_type='lead'
-       AND request_id LIKE 'inbound:%'`
+     WHERE entity_id=ANY($1::uuid[]) AND actor_type='system.automation'
+       AND actor_id IS NULL AND event_type='lead.assigned'
+       AND entity_type='lead' AND request_id LIKE 'inbound:%'`,
+    [assignedLeadIds]
   );
   assert.equal(automationAudit.rows[0].n, 21,
     'only successful automatic assignments append system.automation lead audit rows');
