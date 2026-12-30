@@ -96,7 +96,7 @@ export function createManualLeadRepository(pool) {
             [leadId, assignedAgentId]
           );
           if (!assigned.rowCount) throw new Error('manual_initial_assignment_conflict');
-          const assignmentRequestId = 'manual:' + payloadHash;
+          const assignmentRequestId = 'manual:' + createHash('sha256').update(requestId).digest('hex');
           await client.query(
             `INSERT INTO key_lead_assignments
                (lead_id, previous_assignee_id, new_assignee_id, actor_id, actor_type, request_id, reason)
