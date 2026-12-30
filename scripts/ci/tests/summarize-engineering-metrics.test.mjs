@@ -341,3 +341,45 @@ test('test impact plan is validated and workflow recommendations are compared wi
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('source-tree telemetry explicitly reports missing and duplicate test report artifacts', () => {
+  const event = workflowEvent({ path: '.github/workflows/key-os-source-tree-ci.yml' });
+  const incomplete = summarizeWorkflowRun(event, jobsPayload());
+  assert.equal(incomplete.testReportCoverage.status, 'incomplete');
+  assert.equal(incomplete.testReportCoverage.expectedCount, 6);
+  assert.equal(incomplete.testReportCoverage.actualCount, 0);
+  assert.equal(incomplete.testReportCoverage.missing.length, 6);
+
+  const suites = ['local-admin-unit-contract', 'event-core-unit-contract'];
+  const runtimes = ['22.23.4', '24', '26'];
+  const completeReports = suites.flatMap(suite => runtimes.map(runtimeLabel => ({
+    suite, runtimeLabel, nodeVersion: 'v' + runtimeLabel + '.0'
+  })));
+  const complete = summarizeWorkflowRun(event, jobsPayload(), completeReports);
+  assert.equal(complete.testReportCoverage.status, 'complete');
+  assert.equal(complete.testReportCoverage.complete, true);
+
+  const duplicate = summarizeWorkflowRun(event, jobsPayload(), [...completeReports, completeReports[0]]);
+  assert.equal(duplicate.testReportCoverage.status, 'incomplete');
+  assert.deepEqual(duplicate.testReportCoverage.duplicates, ['local-admin-unit-contract|22.23.4']);
+});
+
+test('incomplete test report sets are excluded from suite performance and failure trends', () => {
+  const incomplete = {
+    kind: 'workflow_run_metrics',
+    runId: 900,
+    runAttempt: 1,
+    workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+    workflowName: 'KEY OS committed source tree CI',
+    eventName: 'pull_request',
+    createdAt: iso(baseTime),
+    conclusion: 'success',
+    testReportCoverage: { complete: false },
+    testSuites: [{
+      suite: 'event-core-unit-contract', runtimeLabel: '24', durationMs: 100,
+      testCount: 10, passedCount: 9, failedCount: 1, failureIdentityDigests: ['a'.repeat(64)]
+    }]
+  };
+  const result = aggregateEngineeringMetrics([incomplete]);
+  assert.equal(result.testSuiteGroups.length, 0);
+});
