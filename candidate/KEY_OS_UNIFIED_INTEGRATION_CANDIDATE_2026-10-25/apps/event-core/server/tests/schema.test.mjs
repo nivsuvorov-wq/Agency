@@ -184,3 +184,23 @@ test('security audit migration permits only minimized anonymous login failure an
   assert.match(minimizer, /'reasonCode'/);
   assert.doesNotMatch(migration, /username|password|email|phone|clientKey|user_agent|ip_address/i);
 });
+
+
+test('migration 034 assigns only signed inbound leads through a database-owned deterministic round-robin trigger', async () => {
+  const migration = await readSql('../sql/034_inbound_lead_round_robin.sql');
+  const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
+  assert.ok(manifest.migrations.at(-1) === '034_inbound_lead_round_robin.sql');
+  assert.match(migration, /CREATE TABLE key_lead_assignment_rotation_state/i);
+  assert.match(migration, /pg_advisory_xact_lock/i);
+  assert.match(migration, /WHERE active IS TRUE AND role = 'agent'/i);
+  assert.match(migration, /CREATE TRIGGER key_os_inbound_lead_round_robin AFTER INSERT ON %I\.key_leads/i);
+  assert.match(migration, /signed_provider_webhook/i);
+  assert.match(migration, /SECURITY DEFINER/i);
+  assert.match(migration, /SET search_path = pg_catalog, %I, pg_temp/i);
+  assert.match(migration, /REVOKE ALL ON FUNCTION %I\.key_os_assign_inbound_lead_round_robin\(\) FROM PUBLIC/i);
+  assert.match(migration, /actor_type = 'system\.automation' AND actor_id IS NULL/i);
+  assert.match(migration, /request_id ~ '\^inbound:\[a-f0-9\]\{64\}\$'/i);
+  assert.match(migration, /ON CONFLICT \(singleton\) DO NOTHING/i);
+  assert.match(migration, /RETURN NEW/i);
+  assert.doesNotMatch(migration, /phone|email|user-agent|ip_address|request_body|free.?text/i);
+});
