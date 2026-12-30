@@ -65,7 +65,6 @@ export function buildTestImpactPlan(paths, baseSha = null) {
   const ciToolingChanged = normalizedPaths.some(file => isWithin(file, 'scripts/ci'));
   const localAdminChanged = normalizedPaths.some(file => isWithin(file, LOCAL_ADMIN));
   const eventCoreChanged = normalizedPaths.some(file => isWithin(file, EVENT_CORE));
-  const eventCoreServerChanged = normalizedPaths.some(file => isWithin(file, EVENT_CORE_SERVER));
   const sqlOrMigrationChanged = normalizedPaths.some(file =>
     isWithin(file, EVENT_CORE_SERVER + '/sql') ||
     /\/(?:sql|migrations)\//.test(file) ||
