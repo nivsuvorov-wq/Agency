@@ -135,7 +135,7 @@ BEGIN
       WHERE singleton IS TRUE;
 
       request_key := 'inbound:' || pg_catalog.encode(
-        public.digest(NEW.provider || pg_catalog.chr(0) || NEW.submission_id, 'sha256'),
+        public.digest(NEW.provider || pg_catalog.chr(31) || NEW.submission_id, 'sha256'),
         'hex'
       );
 
