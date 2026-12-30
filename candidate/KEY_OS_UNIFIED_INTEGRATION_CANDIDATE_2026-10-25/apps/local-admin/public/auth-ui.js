@@ -32,7 +32,8 @@ async function authRequest(path, body, includeCsrf = false) {
       employee_provisioning_unavailable: 'Не удалось создать учётную запись. Проверьте соединение и повторите запрос.',
       temporary_password_reissue_unavailable: 'Не удалось выдать новый временный пароль.',
       request_integrity_rejected: 'Запрос не прошёл проверку безопасности. Обновите страницу и войдите снова.',
-      forbidden: 'Операция доступна только администратору.'
+      forbidden: 'Операция доступна только администратору.',
+      employee_directory_unavailable: 'Не удалось загрузить список сотрудников. Повторите попытку.'
     };
     throw new Error(messages[data.error] || 'Не удалось выполнить запрос. Попробуйте ещё раз.');
   }
@@ -97,6 +98,7 @@ async function showAuthenticated(data, user) {
   window.dispatchEvent(new CustomEvent('keyos:authenticated', {
     detail: { userId: user.id, role: user.role }
   }));
+  if (user.role === 'admin') void loadEmployeeDirectory();
 }
 
 function readCsrfCookie() {
@@ -215,6 +217,111 @@ async function submitFirstLoginChange(event) {
     auth$('#firstLoginPasswordConfirm').value = '';
   }
 }
+
+function formatEmployeeActivation(value) {
+  if (!value) return 'Ещё не активирован';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+}
+
+function renderEmployeeDirectory(employees) {
+  const rows = auth$('#employeeDirectoryRows');
+  if (!rows) return;
+  rows.replaceChildren();
+  if (!employees.length) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 5;
+    cell.className = 'empty-cell';
+    cell.textContent = 'Агентские учётные записи не найдены.';
+    row.append(cell);
+    rows.append(row);
+    return;
+  }
+  for (const employee of employees) {
+    const row = document.createElement('tr');
+    const name = document.createElement('td');
+    name.textContent = employee.displayName;
+    const username = document.createElement('td');
+    username.textContent = employee.username;
+    const status = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = 'employee-directory-status' + (employee.active ? '' : ' inactive');
+    pill.textContent = employee.active ? 'Активен' : 'Неактивен';
+    status.append(pill);
+    const activated = document.createElement('td');
+    activated.textContent = formatEmployeeActivation(employee.activatedAt);
+    const action = document.createElement('td');
+    if (employee.active) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'employee-directory-deactivate';
+      button.textContent = 'Деактивировать';
+      button.addEventListener('click', async () => {
+        if (!window.confirm('Деактивировать учётную запись ' + employee.username + '? Все активные сессии и одноразовые challenge будут отозваны.')) return;
+        button.disabled = true;
+        const message = auth$('#employeeDirectoryMessage');
+        if (message) message.textContent = 'Выполняется деактивация…';
+        try {
+          const result = await authRequest('/api/auth/employees/' + encodeURIComponent(employee.id) + '/deactivate', {}, true);
+          if (result.status !== 200 || result.data?.ok !== true) throw new Error('employee_deactivation_unavailable');
+          if (message) message.textContent = 'Сотрудник деактивирован. Сессии и незавершённые challenge отозваны.';
+          await loadEmployeeDirectory();
+        } catch (error) {
+          if (message) message.textContent = error.message || 'Не удалось деактивировать сотрудника.';
+          button.disabled = false;
+        }
+      });
+      action.append(button);
+    } else {
+      action.textContent = '—';
+    }
+    row.append(name, username, status, activated, action);
+    rows.append(row);
+  }
+}
+
+async function loadEmployeeDirectory() {
+  const rows = auth$('#employeeDirectoryRows');
+  const message = auth$('#employeeDirectoryMessage');
+  const refresh = auth$('#refreshEmployeeDirectory');
+  if (!rows || !message) return;
+  if (refresh) refresh.disabled = true;
+  message.textContent = 'Загружаем список сотрудников…';
+  try {
+    const response = await fetch('/api/auth/employees', {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin'
+    });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    if (!response.ok || !Array.isArray(data.employees)) {
+      const errors = {
+        unauthorized: 'Сессия завершена. Войдите повторно.',
+        forbidden: 'Список доступен только администратору.',
+        employee_directory_unavailable: 'Сервис списка сотрудников временно недоступен.'
+      };
+      throw new Error(errors[data.error] || 'Не удалось загрузить список сотрудников.');
+    }
+    renderEmployeeDirectory(data.employees);
+    message.textContent = 'Сотрудников: ' + data.employees.length + '. Отображаются только учётные записи агентов.';
+  } catch (error) {
+    rows.replaceChildren();
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 5;
+    cell.className = 'empty-cell';
+    cell.textContent = error.message || 'Не удалось загрузить список сотрудников.';
+    row.append(cell);
+    rows.append(row);
+    message.textContent = error.message || 'Не удалось загрузить список сотрудников.';
+  } finally {
+    if (refresh) refresh.disabled = false;
+  }
+}
+
+auth$('#refreshEmployeeDirectory')?.addEventListener('click', loadEmployeeDirectory);
 
 async function submitEmployeeProvision(event) {
   event.preventDefault();
