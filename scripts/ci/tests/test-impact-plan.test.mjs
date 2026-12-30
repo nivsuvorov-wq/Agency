@@ -120,3 +120,99 @@ test('specialized workflow definition edits predict their own jobs', () => {
   assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-lead-record-workspace.yml') && item.job === 'event-core'));
   assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('lead-operational-status.yml') && item.job === 'focused-acceptance'));
 });
+
+
+test('historical PR slices predict the specialized workflows observed in completed CI', () => {
+  const cases = [
+    {
+      pr: 473,
+      paths: [
+        root + '/apps/event-core/server/src/authz.mjs',
+        root + '/apps/event-core/server/tests/authz.test.mjs',
+        root + '/apps/local-admin/public/auth-ui.js',
+        root + '/apps/local-admin/public/styles.css',
+        root + '/apps/local-admin/src/event-core-auth-proxy.mjs'
+      ],
+      observed: [
+        '.github/workflows/key-os-source-tree-ci.yml',
+        '.github/workflows/local-admin-auth-ui.yml',
+        '.github/workflows/key-os-lead-record-workspace.yml',
+        '.github/workflows/lead-operational-status.yml'
+      ]
+    },
+    {
+      pr: 474,
+      paths: [
+        root + '/apps/local-admin/public/auth-ui.js',
+        root + '/apps/local-admin/tests/auth-ui-contract.test.mjs'
+      ],
+      observed: [
+        '.github/workflows/key-os-source-tree-ci.yml',
+        '.github/workflows/local-admin-auth-ui.yml'
+      ]
+    },
+    {
+      pr: 475,
+      paths: [
+        root + '/apps/event-core/server/src/adapter.mjs',
+        root + '/apps/event-core/server/src/crm-http.mjs',
+        root + '/apps/event-core/server/src/runtime-error-logging.mjs',
+        root + '/apps/event-core/server/src/server.mjs'
+      ],
+      observed: [
+        '.github/workflows/key-os-source-tree-ci.yml',
+        '.github/workflows/key-os-lead-record-workspace.yml',
+        '.github/workflows/lead-operational-status.yml'
+      ]
+    },
+    {
+      pr: 477,
+      paths: [root + '/apps/event-core/server/src/adapter.mjs'],
+      observed: ['.github/workflows/key-os-source-tree-ci.yml']
+    },
+    {
+      pr: 479,
+      paths: [
+        root + '/apps/event-core/server/sql/034_inbound_lead_round_robin.sql',
+        root + '/apps/event-core/server/src/migration-runner.mjs',
+        root + '/apps/event-core/server/src/repository.mjs',
+        root + '/apps/event-core/server/src/crm-repository.mjs',
+        root + '/apps/event-core/server/tests/migration-runner.test.mjs',
+        root + '/apps/event-core/server/tests/postgres-acceptance.mjs'
+      ],
+      observed: [
+        '.github/workflows/key-os-source-tree-ci.yml',
+        '.github/workflows/key-os-first-crm-cycle-integration.yml',
+        '.github/workflows/key-os-lead-record-workspace.yml',
+        '.github/workflows/lead-operational-status.yml'
+      ]
+    },
+    {
+      pr: 481,
+      paths: [
+        root + '/apps/event-core/server/sql/035_manual_lead_round_robin.sql',
+        root + '/apps/event-core/server/src/crm-http.mjs',
+        root + '/apps/event-core/server/src/manual-lead-repository.mjs',
+        root + '/apps/event-core/server/src/migration-runner.mjs',
+        root + '/apps/event-core/server/tests/event-core-http-postgres-acceptance.mjs',
+        root + '/apps/local-admin/public/app.js',
+        root + '/apps/local-admin/src/event-core-auth-proxy.mjs'
+      ],
+      observed: [
+        '.github/workflows/key-os-source-tree-ci.yml',
+        '.github/workflows/local-admin-auth-ui.yml',
+        '.github/workflows/key-os-first-crm-cycle-integration.yml',
+        '.github/workflows/key-os-lead-record-workspace.yml',
+        '.github/workflows/lead-operational-status.yml'
+      ]
+    }
+  ];
+
+  for (const sample of cases) {
+    const plan = buildTestImpactPlan(sample.paths);
+    const predicted = plan.predictedAutomaticWorkflows
+      .filter(workflow => workflow !== '.github/workflows/engineering-contract-gate.yml')
+      .sort();
+    assert.deepEqual(predicted, [...sample.observed].sort(), 'PR #' + sample.pr + ' workflow prediction mismatch');
+  }
+});
