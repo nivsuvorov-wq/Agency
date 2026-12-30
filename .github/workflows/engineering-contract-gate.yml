@@ -1,0 +1,29 @@
+name: KEY OS engineering contract gate
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: key-os-engineering-contract-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  engineering-contract:
+    name: Engineering contract metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Validate task scope, impact, checks and provenance declarations
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: node scripts/ci/engineering-contract-gate.mjs
+      - name: Test engineering contract gate
+        run: node --test scripts/ci/tests/engineering-contract-gate.test.mjs
