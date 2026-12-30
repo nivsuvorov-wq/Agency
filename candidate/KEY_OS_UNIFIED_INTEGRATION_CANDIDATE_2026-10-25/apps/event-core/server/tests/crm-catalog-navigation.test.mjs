@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const ui = await readFile(new URL('../../local-admin/public/app.js', root), 'utf8');
+const browserAcceptance = await readFile(new URL('./tests/employee-first-login-chromium-acceptance.mjs', root), 'utf8');
 
 test('catalog deep links serialize and restore a validated record and query state', () => {
   assert.match(ui, /function readCrmCatalogUrlState\(\)/);
@@ -29,4 +30,14 @@ test('manual catalogue selection creates a restorable browser-history entry', ()
   assert.match(ui, /if\(recordButton\)\{crmState\.catalog\.selectedId=recordButton\.dataset\.catalogRecord;writeCrmCatalogUrlState\(\);renderCrmWorkspace\(\);return;\}/);
   assert.match(ui, /history\.pushState\(state, '', url\)/);
   assert.match(ui, /savedCatalog = readCrmCatalogUrlState\(\)/);
+});
+
+test('Chromium acceptance covers catalogue deep links, filters, pagination and browser history', () => {
+  assert.match(browserAcceptance, /crmCatalogKind/);
+  assert.match(browserAcceptance, /crmCatalogRecord/);
+  assert.match(browserAcceptance, /await page\.reload\(\{ waitUntil: 'domcontentloaded' \}\)/);
+  assert.match(browserAcceptance, /await page\.goBack\(\{ waitUntil: 'domcontentloaded' \}\)/);
+  assert.match(browserAcceptance, /await page\.goForward\(\{ waitUntil: 'domcontentloaded' \}\)/);
+  assert.match(browserAcceptance, /data-catalog-page="next":not\(\[disabled\]\)/);
+  assert.match(browserAcceptance, /Chromium catalogue direct link, refresh, selected-record Back\/Forward, filter Back\/Forward and pagination Back\/Forward verified/);
 });
