@@ -99,8 +99,8 @@ export function createManualLeadRepository(pool) {
           const assignmentRequestId = 'manual:' + createHash('sha256').update(requestId).digest('hex');
           await client.query(
             `INSERT INTO key_lead_assignments
-               (lead_id, previous_assignee_id, new_assignee_id, actor_id, actor_type, request_id, reason)
-             VALUES ($1::uuid, NULL, $2::uuid, $3::uuid, 'employee', $4, NULL)`,
+               (lead_id, previous_assignee_id, new_assignee_id, actor_id, request_id, reason)
+             VALUES ($1::uuid, NULL, $2::uuid, $3::uuid, $4, NULL)`,
             [leadId, assignedAgentId, actorId, assignmentRequestId]
           );
           await client.query(
