@@ -492,3 +492,15 @@ This addendum supersedes the older static snapshot above for the employee-direct
 - Exact-head source-tree broad-suite comparator reported zero new failure identities across six suite/runtime pairs. Broad inherited Event Core (71) and Local Admin (46) failures remain; this does not establish full-suite green or production readiness.
 
 **Current disposition:** PR #473 merged at `ca34cc7800017c5bfe3e1b005c54cb0aec3d271d`; post-merge focused PostgreSQL/runtime-role acceptance and structured baseline comparison passed. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+## Current-main D-08 contact-route authorization disposition — 2026-12-30
+
+This addendum supersedes the earlier sentence above that called the missing `contact.read.via_assigned_lead` invocation a D-05 consistency gap. The controlling D-05 / Gate A decision is narrower: D-08 contact visibility is an owner-decided scope invariant implemented by `contact-scope-repository.mjs`; Gate A explicitly says not to add a separate named action absent a new owner decision. The route is Event-Core-only, not BFF-allowlisted and has no current Local Admin UI caller. It is not a user-facing first-slice journey and does not create manager contact access.
+
+Current source/test evidence:
+- `crm-http.mjs` validates GET, UUID and query shape, then delegates to `getContactForAssignedLead`; no contact list/search route is dispatched.
+- `contact-scope-repository.mjs` independently requires an active agent and parameterizes the contact ID and actor ID; SQL requires an `EXISTS` lead currently assigned to that actor and returns only the minimized contact projection.
+- `crm-http.test.mjs` verifies repository delegation, rejects unsupported query/list and malformed IDs before repository access, and verifies manager contact read denial.
+- `contact-scope-repository.test.mjs` verifies assigned-lead SQL predicate, minimized fields, rejection of malformed IDs/non-agent/inactive principals before query, and no record outside assigned-lead scope.
+
+**Disposition:** no action-key addition, route widening or code change is justified. Keep the route Event-Core-only and not BFF/UI exposed. Manager contact-detail UX/API remains the separate owner decision FIELD-04. This is a source/test-contract disposition, not a new runtime acceptance claim.
