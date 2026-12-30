@@ -8,6 +8,8 @@ import { createEmployeeCredentialRuntime } from './employee-credential-runtime.m
 import { createEmployeeCredentialAuthorizationPolicies } from './employee-credential-authorization.mjs';
 import { createEmployeeProvisionHttpHandler, employeeProvisionRateLimitSubject } from './employee-provision-http.mjs';
 import { createEmployeeDeactivationHttpHandler } from './employee-deactivation-http.mjs';
+import { createEmployeeDirectoryRepository } from './employee-directory-repository.mjs';
+import { createEmployeeDirectoryHttpHandler } from './employee-directory-http.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first-slice-runtime-config.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
@@ -56,6 +58,12 @@ const employeeProvisionHandler = createEmployeeProvisionHttpHandler({
     });
   }
 });
+const employeeDirectoryRepository = createEmployeeDirectoryRepository(pool);
+const employeeDirectoryHandler = createEmployeeDirectoryHttpHandler({
+  employeeDirectoryRepository,
+  resolvePrincipal: authRuntime.resolvePrincipal,
+  authorizeAction: authRuntime.authorizeAction
+});
 const employeeDeactivationHandler = createEmployeeDeactivationHttpHandler({
   credentialRepository: credentialRuntime.credentialRepository,
   resolvePrincipal: authRuntime.resolvePrincipal,
@@ -83,6 +91,7 @@ const server = createKeyHttpServer({
   employeeFirstLoginHandler: authRuntime.handleFirstLoginPasswordChange,
   employeeProvisionHandler,
   employeeDeactivationHandler,
+  employeeDirectoryHandler,
   employeeLogoutHandler: authRuntime.handleLogoutRequest,
   employeeMfaHandler: authRuntime.handleMfaRequest,
   crmHandler: crmRuntime.handleCrmRequest,
@@ -98,7 +107,7 @@ server.listen(port, host, () => {
     cleanup: authRuntime.cleanupExpiredLoginBuckets,
     onError: () => console.error('KEY Event Core login rate-limit cleanup failed; retrying on next hourly interval')
   });
-  console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, first-login password change, admin provisioning and employee deactivation, deferred MFA route and CRM handlers mounted; hourly login rate-limit bucket cleanup scheduled; internal product, not production-ready, production use not approved)`);
+  console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login, first-login password change, admin employee directory, provisioning and deactivation, deferred MFA route and CRM handlers mounted; hourly login rate-limit bucket cleanup scheduled; internal product, not production-ready, production use not approved)`);
 });
 const shutdown = createGracefulShutdown({
   server,
