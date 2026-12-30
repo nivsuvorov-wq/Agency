@@ -4378,3 +4378,12 @@ The candidate run's structured reports identify the following persistent failure
 - PR #479 was closed during metadata maintenance and cannot be reopened under repository policy; it was not merged. PR #478 was also closed as superseded and was not merged.
 - PR #480 points to the exact same source commit already validated in PR #479; it contains the same 11 implementation files and has no code delta. Its PR-specific workflow runs are triggered by opening this replacement draft; prior head validation remains evidence but must not be presented as a fresh #480 run.
 - Do not merge while the broad source-tree unit/contract suites remain baseline-red. Product status, Gate A A-03/A-04 and OPS-01 ($0) are unchanged.
+
+
+### MVP-06 — post-merge verification for round-robin — PASS / BASELINE-RED SUITES UNCHANGED — 2026-12-30
+
+- Post-merge main commit: `1e25cfb73952530d5a1d50e90dabac4ed5e6b71f`.
+- Post-merge first CRM-cycle compatibility audit `52781586350`: PASS.
+- Post-merge source-tree run `52781586324`: structured failure-report validation PASS; Event Core runtime-role and full runtime-role PostgreSQL 16 acceptance PASS; Event Core PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; opaque-session and native Argon2id checks PASS.
+- Broad source-tree suites remain baseline-red, exactly matching the PR-head comparison: Local Admin 46/205 failures, 157 pass, 2 skip on each runtime; Event Core 71/996 failures, 925 pass on each runtime. Against pinned baseline `52527629421`, all six comparisons have 0 new failure identities; 2 Local Admin and 8 Event Core identities remain cleared. No test was waived or weakened.
+- This post-merge evidence confirms the bounded internal assignment slice on main. It does not change A-03/A-04 FAIL, Gate A NOT ACCEPTED / RELEASE BLOCKED, OPS-01 $0, or INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
