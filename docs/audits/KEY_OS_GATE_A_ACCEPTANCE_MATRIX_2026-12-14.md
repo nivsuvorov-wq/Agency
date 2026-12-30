@@ -412,8 +412,15 @@ The owner approved bringing the demonstrated catalogue deep-link/history gap int
 
 | ID | Scenario | Expected result | Severity | Status |
 |---|---|---|---|---|
-| A-50 | Direct catalogue deep link and refresh | A valid URL restores catalogue kind, query, supported filters, page offset and selected record after authenticated workspace initialization. Invalid record IDs/filters fail closed to a safe list state. | P1 | IMPLEMENTED IN CANDIDATE / NOT RUN |
-| A-51 | Record selection and browser history | Manual record selection creates a URL/history entry; Back/Forward restores the prior selection and catalogue state without stale requests overwriting the current view. | P1 | IMPLEMENTED IN CANDIDATE / NOT RUN |
-| A-52 | Filter and pagination restoration | Search/status/availability/project filters and pagination are reflected in the URL and restored on refresh/history navigation; changing filters resets the page and selection. | P1 | IMPLEMENTED IN CANDIDATE / NOT RUN |
+| A-50 | Direct catalogue deep link and refresh | A valid URL restores catalogue kind, query, supported filters, page offset and selected record after authenticated workspace initialization. Invalid record IDs/filters fail closed to a safe list state. | P1 | PASS — Chromium on Node 22/24/26 |
+| A-51 | Record selection and browser history | Manual record selection creates a URL/history entry; Back/Forward restores the prior selection and catalogue state without stale requests overwriting the current view. | P1 | PASS — Chromium on Node 22/24/26 |
+| A-52 | Filter and pagination restoration | Search/status/availability/project filters and pagination are reflected in the URL and restored on refresh/history navigation; changing filters resets the page and selection. | P1 | PASS — Chromium on Node 22/24/26 |
 
 Acceptance requires exact-head Local Admin and Event Core navigation contract tests, plus browser verification of direct URL, refresh, selection, filter, pagination and Back/Forward behavior with synthetic data. Existing A-01–A-49 statuses are unchanged. The legacy assertion that assumes global-search catalogue routing is outside this extension because global search is not mounted in the first-slice runtime; do not wire it as part of this work.
+
+### A-50–A-52 evidence — PR #465 — 2026-12-30
+
+- Exact PR head: `dbb8d656991d07facb641be7a44296f4dee8dbd6`; tested merge tree: `b0e122fe8de9872dc983d65696229f958657a933`.
+- Chromium acceptance in `employee-first-login-chromium-acceptance.mjs` now drives the actual authenticated manager UI against isolated PostgreSQL 16 + Event Core + Local Admin using synthetic fixtures. It verifies direct catalogue URL with selected property/query/availability/project filter, refresh restoration, filter Back/Forward, two distinct record selections with Back/Forward, a real 51-record project fixture with next-page navigation, pagination Back/Forward and refresh on page two.
+- Source-tree PostgreSQL 16/Chromium acceptance passed on Node 22.23.4, 24 and 26. Focused Event Core/PostgreSQL 16/Local Admin acceptance passed; scoped read-route, lead-record URL/BFF/UI and Local Admin auth proxy/UI workflows passed.
+- Broad source-tree suites remain baseline-red, but structured exact-head comparison validated all six suite/runtime pairs: 0 new failures; Local Admin 48 persistent per runtime; Event Core 71 persistent per runtime and 8 cleared against pinned baseline. The comparison and cross-runtime validation jobs passed. Do not describe broad suites as green.
