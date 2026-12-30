@@ -51,7 +51,7 @@ test('session resolver spike changes recommend its own unit and PostgreSQL job',
   assert.ok(jobKeys(plan).includes('baseline'));
 });
 
-test('workflow changes fail closed to all source-tree jobs and disclose trigger uncertainty', () => {
+test('CI workflow changes fail closed and match source-tree workflow path triggers', () => {
   const plan = buildTestImpactPlan(['.github/workflows/key-os-ci-tools.yml']);
   for (const job of [
     'baseline', 'local-admin-postgres16', 'event-core-postgres16',
@@ -59,7 +59,7 @@ test('workflow changes fail closed to all source-tree jobs and disclose trigger 
     'session-resolver-spike', 'argon2id-native-runtime', 'failure-report-validation'
   ]) assert.ok(jobKeys(plan).includes(job), 'missing conservative workflow job ' + job);
   assert.ok(plan.limitations.some(item => item.includes('Workflow-file changes')));
-  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === false));
+  assert.ok(plan.recommendedChecks.filter(item => item.workflow.endsWith('key-os-source-tree-ci.yml')).every(item => item.automatic === true));
 });
 
 test('unclassified changes fail closed and never become an empty test plan', () => {
@@ -73,4 +73,10 @@ test('unclassified changes fail closed and never become an empty test plan', () 
 
 test('path evidence requires a full base SHA and a non-empty git diff', () => {
   assert.throws(() => readChangedPaths('bad-sha'), /full-commit-sha/);
+});
+
+test('workflow files outside source-tree trigger set disclose manual source-tree recommendation', () => {
+  const plan = buildTestImpactPlan(['.github/workflows/local-admin-auth-ui.yml']);
+  assert.ok(jobKeys(plan).includes('local-admin-tests'));
+  assert.ok(plan.recommendedChecks.some(item => item.workflow.endsWith('key-os-source-tree-ci.yml') && item.automatic === false));
 });
