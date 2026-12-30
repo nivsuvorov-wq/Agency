@@ -54,15 +54,6 @@ export function createManualLeadRepository(pool) {
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['submission:manual:' + requestId]);
         const actor = await client.query('SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE', [actorId]);
         if (!actor.rowCount || actor.rows[0].role !== 'manager' || actor.rows[0].active !== true) throw denied();
-        if (assignedAgentId) {
-          const recipient = await client.query(
-            "SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE",
-            [assignedAgentId]
-          );
-          if (!recipient.rowCount || recipient.rows[0].role !== 'agent' || recipient.rows[0].active !== true) {
-            throw badInput('assigned_agent_id');
-          }
-        }
         const prior = await client.query(
           "SELECT lead_id, contact_id, responsible_user_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider='manual' AND submission_id=$1",
           [requestId]
@@ -71,6 +62,15 @@ export function createManualLeadRepository(pool) {
           if (prior.rows[0].request_hash && prior.rows[0].request_hash !== payloadHash) throw idempotencyConflict();
           await client.query('COMMIT');
           return { duplicate: true, leadId: prior.rows[0].lead_id, contactId: prior.rows[0].contact_id };
+        }
+        if (assignedAgentId) {
+          const recipient = await client.query(
+            "SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE",
+            [assignedAgentId]
+          );
+          if (!recipient.rowCount || recipient.rows[0].role !== 'agent' || recipient.rows[0].active !== true) {
+            throw badInput('assigned_agent_id');
+          }
         }
 
         const identity = await prepareContactIdentityIntake(client, {
