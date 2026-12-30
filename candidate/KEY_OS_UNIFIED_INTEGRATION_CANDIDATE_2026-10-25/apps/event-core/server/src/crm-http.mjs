@@ -223,6 +223,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             ['source', 'channel', 'interest'].some(key => body[key] != null && typeof body[key] !== 'string')) {
           return fail(400, 'invalid_lead_payload');
         }
+        if (body.assignedAgentId != null) {
+          let assignmentAllowed = false;
+          try { assignmentAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.assign') === true; }
+          catch { assignmentAllowed = false; }
+          if (!assignmentAllowed) return fail(403, 'forbidden');
+        }
         const result = await manualLeadRepository.createLead({
           principal, requestId: body.requestId, requestType: body.requestType, contact: body.contact,
           source: body.source, channel: body.channel, interest: body.interest,
