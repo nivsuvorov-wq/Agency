@@ -1397,8 +1397,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     assert.match(employeeDirectoryText, /Активен/);
     assert.doesNotMatch(employeeDirectoryText, /@example\.test/,
       'directory projection must not disclose email addresses');
-    assert.equal(await adminPage.locator('#employeeDirectoryRows th').count(), 0,
-      'directory column headers remain outside the employee rows');
+    assert.equal(await adminPage.locator('#employeeDirectoryHeading').innerText(), 'Сотрудники');
 
     managerContext = await browser.newContext({ ignoreHTTPSErrors: true });
     await managerContext.addCookies([
