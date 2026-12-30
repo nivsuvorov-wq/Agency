@@ -27,10 +27,11 @@ function parseJsonLines(content, source = '<memory>') {
 
 export function parseReportContent(content, source = '<memory>') {
   const records = parseJsonLines(content, source);
-  if (records.some(record => !['run', 'failure', 'file', 'summary'].includes(record?.kind))) fail('report_schema_invalid', `${source}: unknown report record kind`);
+  if (records.some(record => !['run', 'failure', 'test', 'file', 'summary'].includes(record?.kind))) fail('report_schema_invalid', `${source}: unknown report record kind`);
   const runs = records.filter(record => record?.kind === 'run');
   const summaries = records.filter(record => record?.kind === 'summary');
   const failures = records.filter(record => record?.kind === 'failure');
+  const testOutcomes = records.filter(record => record?.kind === 'test');
   const fileRecords = records.filter(record => record?.kind === 'file');
   if (runs.length !== 1 || summaries.length !== 1 || records[0]?.kind !== 'run' || records.at(-1)?.kind !== 'summary') {
     fail('report_incomplete', `${source}: expected exactly one first run record and one final summary record`);
@@ -72,6 +73,31 @@ export function parseReportContent(content, source = '<memory>') {
     if (seen.has(failure.identity)) fail('report_identity_ambiguous', `${source}: duplicate failed-test identity ${failure.identity}`);
     seen.add(failure.identity);
   }
+  const testOutcomeInventoryComplete = summary.testOutcomeInventoryComplete === true;
+  if (testOutcomeInventoryComplete) {
+    const testSeen = new Set();
+    const outcomeCounts = { passed: 0, failed: 0 };
+    for (const outcome of testOutcomes) {
+      if (!outcome || typeof outcome.identity !== 'string' || typeof outcome.file !== 'string' ||
+          outcome.file.length === 0 || outcome.file.startsWith('/') || outcome.file.split('/').includes('..') ||
+          !Number.isInteger(outcome.nesting) || outcome.nesting < 0 ||
+          typeof outcome.fullNameHash !== 'string' || !/^[0-9a-f]{64}$/.test(outcome.fullNameHash) ||
+          !['passed', 'failed'].includes(outcome.outcome)) {
+        fail('report_test_outcome_invalid', `${source}: a test outcome has an invalid or incomplete identity`);
+      }
+      const expectedIdentity = `${outcome.file}::${outcome.nesting}::${outcome.fullNameHash}`;
+      if (outcome.identity !== expectedIdentity) fail('report_test_outcome_invalid', `${source}: test outcome identity does not match its file/nesting/name digest`);
+      if (testSeen.has(outcome.identity)) fail('report_test_outcome_ambiguous', `${source}: duplicate test outcome identity ${outcome.identity}`);
+      testSeen.add(outcome.identity);
+      outcomeCounts[outcome.outcome] += 1;
+    }
+    if (summary.testRecords !== testOutcomes.length || outcomeCounts.passed !== summary.counts.passed ||
+        outcomeCounts.failed !== summary.counts.failed || testOutcomes.length !== summary.counts.passed + summary.counts.failed) {
+      fail('report_test_outcome_count_mismatch', `${source}: test outcome inventory does not reconcile with summary counts`);
+    }
+  } else if (testOutcomes.length > 0 || summary.testRecords !== undefined || summary.testOutcomeInventoryComplete === false) {
+    fail('report_test_outcome_incomplete', `${source}: test outcome inventory is present but not complete`);
+  }
   const testFiles = fileRecords.map(record => record.file);
   const uniqueTestFiles = new Set(testFiles);
   if (fileRecords.some(record => typeof record.file !== 'string' || record.file.length === 0 ||
@@ -92,7 +118,7 @@ export function parseReportContent(content, source = '<memory>') {
   if (!major || !runtimeMajor || major !== runtimeMajor) fail('report_runtime_mismatch', `${source}: runtime label does not match process.version`);
   if (!/^[0-9a-f]{40}$/i.test(metadata.headSha) || !/^[0-9a-f]{40}$/i.test(metadata.testedSha)) fail('report_sha_invalid', `${source}: source head/tested SHA is not a full 40-character SHA`);
   if (!/^\d+$/.test(String(metadata.runId))) fail('report_run_id_invalid', `${source}: run ID is invalid`);
-  return { metadata, summary, failures, testFiles: [...uniqueTestFiles].sort(), fileInventoryComplete: fileRecords.length > 0, failureSet: new Set(failures.map(item => item.identity)) };
+  return { metadata, summary, failures, testOutcomes: testOutcomeInventoryComplete ? testOutcomes : null, testOutcomeInventoryComplete, testFiles: [...uniqueTestFiles].sort(), fileInventoryComplete: fileRecords.length > 0, failureSet: new Set(failures.map(item => item.identity)) };
 }
 
 export function parseReportFile(filePath) {

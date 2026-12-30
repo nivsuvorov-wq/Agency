@@ -47,6 +47,8 @@ export function summarizeTestReports(directory, run) {
       suite: metadata.suite,
       runtimeLabel: metadata.runtimeLabel,
       nodeVersion: metadata.nodeVersion,
+      jobKey: metadata.jobKey,
+      jobName: metadata.jobName,
       durationMs: report.summary.durationMs,
       testCount: report.summary.counts.tests,
       passedCount: report.summary.counts.passed,
@@ -54,6 +56,8 @@ export function summarizeTestReports(directory, run) {
       failureIdentityDigests: report.failures.map(item =>
         createHash('sha256').update(item.identity).digest('hex')
       ).sort(),
+      testOutcomeInventoryComplete: report.testOutcomeInventoryComplete,
+      testOutcomes: report.testOutcomes,
       testFiles: report.testFiles,
       fileInventoryComplete: report.fileInventoryComplete
     };
@@ -342,6 +346,28 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   const pullRequestRecords = records.filter(item => item?.kind === 'pull_request_metrics');
   if (workflowRecords.length + pullRequestRecords.length !== records.length) fail('metrics input contains an unknown report kind');
 
+  const attemptsByRun = new Map();
+  for (const report of workflowRecords) {
+    if (!Number.isInteger(report.runId) || !Number.isInteger(report.runAttempt) || report.runAttempt < 1) {
+      fail('workflow report is missing a valid run identity or attempt');
+    }
+    const attempts = attemptsByRun.get(report.runId) ?? new Set();
+    attempts.add(report.runAttempt);
+    attemptsByRun.set(report.runId, attempts);
+  }
+  const rerunGroups = [...attemptsByRun.values()];
+  const rerunRunCount = rerunGroups.filter(attempts => attempts.size > 1).length;
+  const observedAttemptCount = rerunGroups.reduce((sum, attempts) => sum + attempts.size, 0);
+  const additionalAttemptCount = rerunGroups.reduce((sum, attempts) => sum + Math.max(0, attempts.size - 1), 0);
+  const rerunMetrics = {
+    status: workflowRecords.length ? 'measured' : 'insufficient_evidence',
+    workflowRunCount: attemptsByRun.size,
+    observedAttemptCount,
+    rerunRunCount,
+    additionalAttemptCount,
+    rerunRate: attemptsByRun.size ? Number((rerunRunCount / attemptsByRun.size).toFixed(3)) : null
+  };
+
   const latestWorkflowAttempt = new Map();
   for (const report of workflowRecords) {
     if (!Number.isInteger(report.runId) || !Number.isInteger(report.runAttempt)) fail('workflow report is missing run identity or attempt');
@@ -359,6 +385,50 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     }
   }
   const pullRequests = [...latestPullRequestClose.values()];
+
+  const testOutcomeGroups = new Map();
+  let completeTestOutcomeReportCount = 0;
+  let incompleteTestOutcomeReportCount = 0;
+  for (const report of workflowRecords) {
+    if (report.testReportCoverage?.complete === false) continue;
+    for (const suite of report.testSuites ?? []) {
+      if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes)) {
+        incompleteTestOutcomeReportCount += 1;
+        continue;
+      }
+      completeTestOutcomeReportCount += 1;
+      const family = [
+        report.workflowPath ?? report.workflowName ?? 'unknown',
+        suite.jobKey ?? 'unknown',
+        suite.jobName ?? 'unknown',
+        suite.suite,
+        suite.runtimeLabel,
+        report.headSha
+      ].join('|');
+      for (const outcome of suite.testOutcomes) {
+        const key = family + '|' + outcome.identity;
+        const entry = testOutcomeGroups.get(key) ?? { observations: new Map() };
+        const observationKey = String(report.runId) + ':' + String(report.runAttempt);
+        if (entry.observations.has(observationKey)) fail('duplicate test outcome observation for the same workflow run attempt');
+        entry.observations.set(observationKey, outcome.outcome);
+        testOutcomeGroups.set(key, entry);
+      }
+    }
+  }
+  const comparableTestGroups = [...testOutcomeGroups.values()].filter(item => item.observations.size >= 2);
+  const flakyTestGroups = comparableTestGroups.filter(item => new Set(item.observations.values()).size > 1);
+  const testObservationCount = [...testOutcomeGroups.values()].reduce((sum, item) => sum + item.observations.size, 0);
+  const flakyTestMetrics = {
+    status: comparableTestGroups.length ? 'measured' : 'insufficient_evidence',
+    completeTestOutcomeReportCount,
+    incompleteTestOutcomeReportCount,
+    observedTestIdentityCount: testOutcomeGroups.size,
+    comparableTestIdentityCount: comparableTestGroups.length,
+    testObservationCount,
+    flakyTestIdentityCount: flakyTestGroups.length,
+    flakyRate: comparableTestGroups.length ? Number((flakyTestGroups.length / comparableTestGroups.length).toFixed(3)) : null,
+    interpretation: 'A test is classified flaky only when the same hashed test identity has both pass and fail outcomes for the same source SHA, workflow, job, suite and runtime across distinct completed run attempts.'
+  };
 
   const impactGroups = new Map();
   for (const workflow of workflows) {
@@ -611,6 +681,8 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     generatedAt: new Date().toISOString(),
     workflowGroups: workflowSummaries,
     testSuiteGroups: testSuiteSummaries,
+    reruns: rerunMetrics,
+    flakyTests: flakyTestMetrics,
     testTargetInventoryComparisons: { sampleCount: testTargetInventoryComparisons.length, samples: testTargetInventoryComparisons },
     testImpactPlanComparisons: {
       sampleCount: impactComparisons.length,
@@ -633,7 +705,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       medianCommitCount: median(mergedPullRequests.map(item => item.commitCount)),
       medianChangedFileCount: median(mergedPullRequests.map(item => item.changedFileCount))
     },
-    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Commit count is not a rework-rate measure; no regression-escape or rework rate is inferred from these fields.'
+    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Reruns use distinct observed attempts per workflow run. Flaky rate requires complete hashed test-outcome inventories and opposite outcomes for the same SHA/workflow/job/suite/runtime identity. Commit count is not a rework-rate measure; no regression-escape or rework rate is inferred from these fields.'
   };
 }
 
