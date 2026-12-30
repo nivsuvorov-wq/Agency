@@ -97,6 +97,8 @@ test('stop waits for an in-flight cleanup before allowing its pool owner to clos
   });
 
   const initial = scheduler.initialRun;
+  // Let the queued initial callback enter cleanup before requesting shutdown.
+  await Promise.resolve();
   const stopped = scheduler.stop();
   let stopResolved = false;
   void stopped.then(() => { stopResolved = true; });
