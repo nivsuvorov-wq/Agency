@@ -9,7 +9,10 @@ FOR EACH ROW
 WHEN (
   NEW.provider = 'manual' AND
   NEW.raw_metadata->>'ingressKind' = 'manual_manager_ui' AND
-  NULLIF(NEW.raw_metadata->>'initialAssigneeId', '') IS NULL
+  (
+    NEW.raw_metadata->'initialAssigneeId' IS NULL OR
+    NEW.raw_metadata->'initialAssigneeId' = 'null'::jsonb
+  )
 )
 EXECUTE FUNCTION key_os_assign_inbound_lead_round_robin();
 
