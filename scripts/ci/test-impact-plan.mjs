@@ -41,6 +41,65 @@ const FIRST_CRM_EXTRA_PATHS = new Set([
   EVENT_CORE_SERVER + '/src/repository.mjs'
 ]);
 
+const TEST_TARGET_RULES = [
+  {
+    id: 'ci-tooling-contract', suite: 'ci-tooling-contract',
+    matches: file => isWithin(file, 'scripts/ci'),
+    testFiles: ['scripts/ci/tests/ci-test-tools.test.mjs','scripts/ci/tests/engineering-contract-gate.test.mjs','scripts/ci/tests/engineering-metrics.test.mjs','scripts/ci/tests/summarize-engineering-metrics.test.mjs','scripts/ci/tests/test-impact-plan.test.mjs'],
+    reason: 'CI tooling source changes map to the complete focused CI-tooling contract suite.'
+  },
+  {
+    id: 'local-admin-auth-ui', suite: 'local-admin-unit-contract',
+    matches: file => [LOCAL_ADMIN + '/public/auth-ui.js',LOCAL_ADMIN + '/src/event-core-auth-proxy.mjs',LOCAL_ADMIN + '/tests/auth-ui-contract.test.mjs',LOCAL_ADMIN + '/tests/auth-proxy-mode.integration.test.mjs',LOCAL_ADMIN + '/tests/event-core-auth-proxy.test.mjs'].includes(file),
+    testFiles: ['tests/auth-ui-contract.test.mjs','tests/auth-proxy-mode.integration.test.mjs','tests/event-core-auth-proxy.test.mjs','tests/bff-http-integration.test.mjs'],
+    reason: 'Authentication UI and BFF proxy changes map to focused authentication and same-origin integration contracts.'
+  },
+  {
+    id: 'local-admin-lead-workspace', suite: 'local-admin-unit-contract',
+    matches: file => [LOCAL_ADMIN + '/public/app.js',LOCAL_ADMIN + '/public/styles.css',LOCAL_ADMIN + '/tests/crm-lead-status-ui-contract.test.mjs',LOCAL_ADMIN + '/tests/crm-record-tab-deep-link.test.mjs',LOCAL_ADMIN + '/tests/crm-ui-request-sequence.test.mjs',LOCAL_ADMIN + '/tests/lead-list-request-sequence.test.mjs',LOCAL_ADMIN + '/tests/lead-reassignment-ui-contract.test.mjs'].includes(file),
+    testFiles: ['tests/crm-lead-status-ui-contract.test.mjs','tests/crm-record-tab-deep-link.test.mjs','tests/crm-ui-request-sequence.test.mjs','tests/lead-list-request-sequence.test.mjs','tests/lead-reassignment-ui-contract.test.mjs','tests/event-core-auth-proxy.test.mjs'],
+    reason: 'Lead workspace rendering, navigation, request ordering and assignment changes map to the corresponding UI/BFF contracts.'
+  },
+  {
+    id: 'event-core-authz', suite: 'event-core-unit-contract',
+    matches: file => [EVENT_CORE_SERVER + '/src/authz.mjs',EVENT_CORE_SERVER + '/tests/authz.test.mjs',EVENT_CORE_SERVER + '/src/employee-credential-authorization.mjs'].includes(file),
+    testFiles: ['tests/authz.test.mjs','tests/employee-credential-authorization.test.mjs','tests/employee-login-http.test.mjs','tests/employee-login-service.test.mjs','tests/employee-first-login-http.test.mjs','tests/employee-deactivation-http.test.mjs'],
+    reason: 'Authorization and employee-principal changes map to action, login and credential lifecycle contracts.'
+  },
+  {
+    id: 'event-core-crm-http', suite: 'event-core-unit-contract',
+    matches: file => [EVENT_CORE_SERVER + '/src/crm-http.mjs',EVENT_CORE_SERVER + '/tests/crm-http.test.mjs',EVENT_CORE_SERVER + '/src/http-server.mjs',EVENT_CORE_SERVER + '/src/server.mjs'].includes(file),
+    testFiles: ['tests/crm-http.test.mjs','tests/http-server.test.mjs','tests/server-wiring.test.mjs','tests/first-crm-lifecycle-http-contract.test.mjs'],
+    reason: 'CRM route and HTTP composition changes map to route, server wiring and first-slice HTTP contracts.'
+  },
+  {
+    id: 'event-core-repositories', suite: 'event-core-unit-contract',
+    matches: file => [EVENT_CORE_SERVER + '/src/crm-repository.mjs',EVENT_CORE_SERVER + '/src/repository.mjs',EVENT_CORE_SERVER + '/src/manual-lead-repository.mjs',EVENT_CORE_SERVER + '/src/lead-assignment-repository.mjs',EVENT_CORE_SERVER + '/tests/crm-repository.test.mjs',EVENT_CORE_SERVER + '/tests/repository.test.mjs'].includes(file),
+    testFiles: ['tests/crm-repository.test.mjs','tests/repository.test.mjs','tests/manual-lead-repository.test.mjs','tests/lead-assignment-repository.test.mjs','tests/lead-scope-repository.test.mjs'],
+    reason: 'CRM and lead repository changes map to persistence, assignment and scope contracts.'
+  },
+  {
+    id: 'event-core-migrations', suite: 'event-core-unit-contract',
+    matches: file => isWithin(file, EVENT_CORE_SERVER + '/sql') || [EVENT_CORE_SERVER + '/src/migration-runner.mjs',EVENT_CORE_SERVER + '/tests/migration-runner.test.mjs',EVENT_CORE_SERVER + '/tests/migration-readiness.test.mjs',EVENT_CORE_SERVER + '/tests/schema.test.mjs'].includes(file),
+    testFiles: ['tests/migration-runner.test.mjs','tests/migration-readiness.test.mjs','tests/schema.test.mjs'],
+    reason: 'SQL and migration-runner changes map to migration ordering, readiness checksum and schema contract tests.'
+  }
+];
+
+function buildRecommendedTestTargets(paths) {
+  const targets = [];
+  for (const rule of TEST_TARGET_RULES) {
+    const sourcePaths = paths.filter(rule.matches);
+    if (!sourcePaths.length) continue;
+    const runtimes = rule.suite === 'ci-tooling-contract' ? ['22.23.4'] : ['22.23.4', '24', '26'];
+    for (const runtimeLabel of runtimes) targets.push({
+      id: rule.id, suite: rule.suite, runtimeLabel, testFiles: rule.testFiles, sourcePaths,
+      reason: rule.reason, execution: 'report_only', automatic: false
+    });
+  }
+  return targets.sort((a,b) => (a.suite+'|'+a.runtimeLabel+'|'+a.id).localeCompare(b.suite+'|'+b.runtimeLabel+'|'+b.id));
+}
+
 function isWithin(file, directory) {
   return file === directory || file.startsWith(directory + '/');
 }
@@ -254,6 +313,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     documentationOnly: allDocs,
     recommendedChecks: checks,
     recommendedTestSuites: uniqueRecommendedTestSuites,
+    recommendedTestTargets: buildRecommendedTestTargets(normalizedPaths),
     predictedAutomaticWorkflows: automaticWorkflows,
     predictedExecutedJobs: actualJobsByWorkflow,
     predictedUnavoidableOvercoverage: unavoidableOvercoverage,
