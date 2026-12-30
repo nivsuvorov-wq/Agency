@@ -50,17 +50,10 @@ export function createManualLeadRepository(pool) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        const stageQuery = async (stage, sql, values) => {
-          try { return await client.query(sql, values); }
-          catch (error) {
-            error.code = 'KEY_MANUAL_LEAD_' + stage;
-            throw error;
-          }
-        };
-        await stageQuery('IDEMPOTENCY_LOCK_FAILED', 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['submission:manual:' + requestId]);
-        const actor = await stageQuery('ACTOR_READ_FAILED', 'SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE', [actorId]);
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['submission:manual:' + requestId]);
+        const actor = await client.query('SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE', [actorId]);
         if (!actor.rowCount || actor.rows[0].role !== 'manager' || actor.rows[0].active !== true) throw denied();
-        const prior = await stageQuery('IDEMPOTENCY_READ_FAILED',
+        const prior = await client.query(
           "SELECT lead_id, contact_id, responsible_user_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider='manual' AND submission_id=$1",
           [requestId]
         );
@@ -70,7 +63,7 @@ export function createManualLeadRepository(pool) {
           return { duplicate: true, leadId: prior.rows[0].lead_id, contactId: prior.rows[0].contact_id };
         }
         if (assignedAgentId) {
-          const recipient = await stageQuery('EXPLICIT_RECIPIENT_READ_FAILED',
+          const recipient = await client.query(
             "SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE",
             [assignedAgentId]
           );
@@ -79,27 +72,21 @@ export function createManualLeadRepository(pool) {
           }
         }
 
-        let identity;
-        try {
-          identity = await prepareContactIdentityIntake(client, {
-            name: contact.name,
-            phone: contact.phone,
-            email: contact.email,
-            firstTouch: { source, channel },
-            lastPaidTouch: {}
-          });
-        } catch (error) {
-          error.code = 'KEY_MANUAL_LEAD_CONTACT_INTAKE_FAILED';
-          throw error;
-        }
-        const insertedLead = await stageQuery('LEAD_INSERT_FAILED',
+        const identity = await prepareContactIdentityIntake(client, {
+          name: contact.name,
+          phone: contact.phone,
+          email: contact.email,
+          firstTouch: { source, channel },
+          lastPaidTouch: {}
+        });
+        const insertedLead = await client.query(
           "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, request_type, received_at, source, channel, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, $4, now(), $5, $6, $7, 'new', jsonb_build_object('requestHash', $8::text, 'ingressKind', 'manual_manager_ui', 'initialAssigneeId', $9::text), now(), now()) RETURNING lead_id",
           [identity.contactId, 'manual', requestId, requestType, source, channel, interest, payloadHash, assignedAgentId]
         );
         const leadId = insertedLead.rows[0].lead_id;
 
         if (assignedAgentId) {
-          const assigned = await stageQuery('EXPLICIT_LEAD_UPDATE_FAILED',
+          const assigned = await client.query(
             `UPDATE key_leads
              SET responsible_user_id=$2::uuid,
                  assignment_version=assignment_version+1,
@@ -110,13 +97,13 @@ export function createManualLeadRepository(pool) {
           );
           if (!assigned.rowCount) throw new Error('manual_initial_assignment_conflict');
           const assignmentRequestId = 'manual:' + createHash('sha256').update(requestId).digest('hex');
-          await stageQuery('EXPLICIT_HISTORY_INSERT_FAILED',
+          await client.query(
             `INSERT INTO key_lead_assignments
                (lead_id, previous_assignee_id, new_assignee_id, actor_id, request_id, reason)
              VALUES ($1::uuid, NULL, $2::uuid, $3::uuid, $4, NULL)`,
             [leadId, assignedAgentId, actorId, assignmentRequestId]
           );
-          await stageQuery('EXPLICIT_AUDIT_INSERT_FAILED',
+          await client.query(
             `INSERT INTO key_audit_events
                (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
              VALUES ($1::uuid, 'lead.assigned', 'lead', $2::uuid, '{}'::jsonb, $3::jsonb, $4, now())`,
