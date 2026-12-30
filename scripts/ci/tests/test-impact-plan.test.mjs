@@ -80,6 +80,24 @@ test('network trust-boundary changes require L3, runtime-role checks and focused
   ));
 });
 
+test('login rate-limit changes require L3, runtime-role checks and focused scheduler tests', () => {
+  const paths = [
+    root + '/apps/event-core/server/src/login-rate-limiter.mjs',
+    root + '/apps/event-core/server/src/login-rate-limit-cleanup-scheduler.mjs',
+    root + '/apps/event-core/server/tests/login-rate-limit-cleanup-scheduler.test.mjs'
+  ];
+  const plan = buildTestImpactPlan(paths);
+  assert.deepEqual(plan.requiredRiskTiers, ['L0', 'L1', 'L2', 'L3']);
+  assert.ok(jobKeys(plan).includes('event-core-runtime-role-postgres16'));
+  assert.ok(jobKeys(plan).includes('event-core-full-runtime-role-postgres16'));
+  assert.ok(!jobKeys(plan).includes('argon2id-native-runtime'));
+  assert.ok(plan.recommendedTestTargets.some(item =>
+    item.id === 'event-core-login-rate-limit' &&
+    item.testFiles.includes('tests/login-rate-limiter.test.mjs') &&
+    item.testFiles.includes('tests/login-rate-limit-cleanup-scheduler.test.mjs')
+  ));
+});
+
 test('authentication and cryptography changes retain native Argon2id and runtime-role checks', () => {
   const plan = buildTestImpactPlan([root + '/apps/event-core/server/src/auth/employee-login.mjs']);
   assert.ok(jobKeys(plan).includes('argon2id-native-runtime'));
