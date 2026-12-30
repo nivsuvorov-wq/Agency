@@ -1,5 +1,5 @@
 -- Owner-approved deterministic round-robin assignment for newly accepted inbound leads.
--- System automation is narrowly scoped to initial lead assignment; employee assignment remains unchanged.
+-- A database trigger owns system attribution and allocator writes; the runtime role cannot forge them.
 BEGIN;
 
 CREATE TABLE key_lead_assignment_rotation_state (
@@ -68,11 +68,121 @@ ALTER TABLE key_audit_events
       )
     );
 
+DO $round_robin_function$
+DECLARE
+  target_schema text := current_schema();
+BEGIN
+  EXECUTE format($ddl$
+    CREATE OR REPLACE FUNCTION %I.key_os_assign_inbound_lead_round_robin()
+    RETURNS trigger
+    LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = pg_catalog, %I, pg_temp
+    AS $body$
+    DECLARE
+      last_agent uuid;
+      selected_agent uuid;
+      next_version bigint;
+      request_key text;
+    BEGIN
+      PERFORM pg_advisory_xact_lock(
+        pg_catalog.hashtextextended('key-os:inbound-lead-round-robin:v1', 0)
+      );
+
+      SELECT last_assignee_id INTO last_agent
+      FROM %I.key_lead_assignment_rotation_state
+      WHERE singleton IS TRUE
+      FOR UPDATE;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'inbound lead rotation state missing';
+      END IF;
+
+      SELECT id INTO selected_agent
+      FROM %I.key_users
+      WHERE active IS TRUE AND role = 'agent'
+        AND (last_agent IS NULL OR id > last_agent)
+      ORDER BY id
+      LIMIT 1
+      FOR SHARE;
+
+      IF selected_agent IS NULL AND last_agent IS NOT NULL THEN
+        SELECT id INTO selected_agent
+        FROM %I.key_users
+        WHERE active IS TRUE AND role = 'agent'
+        ORDER BY id
+        LIMIT 1
+        FOR SHARE;
+      END IF;
+
+      -- No eligible agent is a normal exception: retain the lead in the manager queue.
+      IF selected_agent IS NULL THEN
+        RETURN NEW;
+      END IF;
+
+      UPDATE %I.key_leads
+      SET responsible_user_id = selected_agent,
+          assignment_version = assignment_version + 1,
+          updated_at = clock_timestamp()
+      WHERE lead_id = NEW.lead_id AND responsible_user_id IS NULL
+      RETURNING assignment_version INTO next_version;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'inbound lead initial assignment conflict';
+      END IF;
+
+      UPDATE %I.key_lead_assignment_rotation_state
+      SET last_assignee_id = selected_agent,
+          updated_at = clock_timestamp()
+      WHERE singleton IS TRUE;
+
+      request_key := 'inbound:' || pg_catalog.encode(
+        public.digest(NEW.provider || pg_catalog.chr(0) || NEW.submission_id, 'sha256'),
+        'hex'
+      );
+
+      INSERT INTO %I.key_lead_assignments
+        (lead_id, previous_assignee_id, new_assignee_id, actor_id, actor_type, request_id, reason)
+      VALUES
+        (NEW.lead_id, NULL, selected_agent, NULL, 'system.automation', request_key, NULL);
+
+      INSERT INTO %I.key_audit_events
+        (actor_id, actor_type, event_type, entity_type, entity_id,
+         before_state, after_state, request_id, occurred_at)
+      VALUES
+        (NULL, 'system.automation', 'lead.assigned', 'lead', NEW.lead_id,
+         '{}'::jsonb,
+         pg_catalog.jsonb_build_object(
+           'responsibleUserId', selected_agent,
+           'assignmentVersion', next_version
+         ),
+         request_key, clock_timestamp());
+
+      RETURN NEW;
+    END;
+    $body$
+  $ddl$,
+    target_schema, target_schema, target_schema, target_schema,
+    target_schema, target_schema, target_schema, target_schema,
+    target_schema
+  );
+
+  EXECUTE format(
+    'REVOKE ALL ON FUNCTION %I.key_os_assign_inbound_lead_round_robin() FROM PUBLIC',
+    target_schema
+  );
+  EXECUTE format(
+    'CREATE TRIGGER key_os_inbound_lead_round_robin AFTER INSERT ON %I.key_leads ' ||
+    'FOR EACH ROW WHEN ((NEW.raw_metadata->>''ingressKind'') = ''signed_provider_webhook'') ' ||
+    'EXECUTE FUNCTION %I.key_os_assign_inbound_lead_round_robin()',
+    target_schema, target_schema
+  );
+END;
+$round_robin_function$;
+
 COMMENT ON TABLE key_lead_assignment_rotation_state IS
-  'Single durable round-robin position for new provider-ingress leads; updated in the same transaction as the lead assignment.';
+  'Single durable round-robin position for signed provider-ingress leads; trigger updates it atomically with the lead assignment.';
 COMMENT ON COLUMN key_lead_assignments.actor_type IS
-  'employee is a trusted manager assignment; system.automation is only the server-generated initial inbound round-robin assignment.';
+  'employee is a trusted manager assignment; system.automation is only the trigger-generated initial inbound round-robin assignment.';
 COMMENT ON COLUMN key_audit_events.actor_type IS
-  'system.automation is restricted to minimized initial inbound lead.assigned events by migration 034; it is not an employee login principal.';
+  'system.automation is restricted to minimized initial inbound lead.assigned events by migration 034; the runtime role cannot set this column.';
 
 COMMIT;
