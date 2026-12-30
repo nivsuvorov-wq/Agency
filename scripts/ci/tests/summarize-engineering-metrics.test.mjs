@@ -318,7 +318,11 @@ test('test impact plan is validated and workflow recommendations are compared wi
       changedPaths: ['candidate/example/src/file.mjs'],
       requiredRiskTiers: ['L0', 'L1'],
       predictedAutomaticWorkflows: ['.github/workflows/engineering-contract-gate.yml', '.github/workflows/key-os-source-tree-ci.yml'],
-      recommendedChecks: [{ workflow: '.github/workflows/engineering-contract-gate.yml', job: 'engineering-contract', automatic: true }]
+      recommendedChecks: [
+        { workflow: '.github/workflows/engineering-contract-gate.yml', job: 'engineering-contract', automatic: true },
+        { workflow: '.github/workflows/key-os-source-tree-ci.yml', job: 'baseline', automatic: true },
+        { workflow: '.github/workflows/key-os-source-tree-ci.yml', job: 'event-core-postgres16', automatic: true }
+      ]
     };
     fs.writeFileSync(path.join(root, 'test-impact-plan.json'), JSON.stringify(plan));
     const impact = summarizeTestImpactPlan(root, { head_sha: sha });
@@ -327,9 +331,13 @@ test('test impact plan is validated and workflow recommendations are compared wi
       headSha: sha, createdAt: iso(baseTime), conclusion: 'success', testSuites: []
     };
     const result = aggregateEngineeringMetrics([
-      { ...base, runId: 1, workflowPath: '.github/workflows/engineering-contract-gate.yml', testImpactPlan: impact },
-      { ...base, runId: 2, workflowPath: '.github/workflows/key-os-source-tree-ci.yml' },
-      { ...base, runId: 3, workflowPath: '.github/workflows/key-os-ci-tools.yml' }
+      { ...base, runId: 1, workflowPath: '.github/workflows/engineering-contract-gate.yml', testImpactPlan: impact, jobs: [{ name: 'Engineering contract metadata', startedAt: iso(baseTime), conclusion: 'success' }] },
+      { ...base, runId: 2, workflowPath: '.github/workflows/key-os-source-tree-ci.yml', jobs: [
+        { name: 'Source integrity, unit tests and build (24)', startedAt: iso(baseTime), conclusion: 'success' },
+        { name: 'Event Core PostgreSQL 16 acceptance from committed source (24)', startedAt: iso(baseTime), conclusion: 'success' },
+        { name: 'Local Admin PostgreSQL 16 acceptance from committed source (24)', startedAt: iso(baseTime), conclusion: 'success' }
+      ] },
+      { ...base, runId: 3, workflowPath: '.github/workflows/key-os-ci-tools.yml', jobs: [{ name: 'CI tooling syntax and contract tests', startedAt: iso(baseTime), conclusion: 'success' }] }
     ]);
     const comparison = result.testImpactPlanComparisons.samples[0];
     assert.equal(result.testImpactPlanComparisons.sampleCount, 1);
@@ -337,6 +345,14 @@ test('test impact plan is validated and workflow recommendations are compared wi
     assert.equal(comparison.recall, 1);
     assert.deepEqual(comparison.unpredictedWorkflowRuns, ['.github/workflows/key-os-ci-tools.yml']);
     assert.equal(comparison.status, 'all_recommended_workflows_observed');
+    const jobComparison = result.testImpactPlanComparisons.jobLevelSamples[0];
+    assert.equal(jobComparison.precision, 0.6);
+    assert.equal(jobComparison.recall, 1);
+    assert.equal(jobComparison.mappingComplete, true);
+    assert.deepEqual(jobComparison.unpredictedStartedChecks, [
+      '.github/workflows/key-os-ci-tools.yml:ci-tooling',
+      '.github/workflows/key-os-source-tree-ci.yml:local-admin-postgres16'
+    ]);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
