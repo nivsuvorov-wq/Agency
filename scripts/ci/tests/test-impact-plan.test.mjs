@@ -64,7 +64,7 @@ test('CI workflow changes fail closed and match source-tree workflow path trigge
     'event-core-runtime-role-postgres16', 'event-core-full-runtime-role-postgres16',
     'session-resolver-spike', 'argon2id-native-runtime', 'failure-report-validation'
   ]) assert.ok(jobKeys(plan).includes(job), 'missing conservative workflow job ' + job);
-  assert.ok(plan.limitations.some(item => item.includes('Workflow-file changes')));
+  assert.ok(plan.limitations.some(item => item.includes('Every workflow-file change triggers')));
   assert.ok(plan.recommendedChecks.filter(item => item.workflow.endsWith('key-os-source-tree-ci.yml')).every(item => item.automatic === true));
 });
 
