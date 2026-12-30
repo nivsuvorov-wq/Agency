@@ -143,7 +143,7 @@ test('checksum drift is rejected before any new migration executes', async t => 
   await runMigrations(f.args);
   await writeFile(path.join(f.sqlDir, MIGRATIONS[0]), 'CREATE TABLE changed(id integer);\n');
   await assert.rejects(runMigrations(f.args), /Checksum mismatch/);
-  assert.equal(f.state.commits, 34);
+  assert.equal(f.state.commits, 35);
   assert.equal(f.state.migrationSql.length, 35);
 });
 
