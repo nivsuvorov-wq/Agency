@@ -265,7 +265,7 @@ async function assertAcl(client) {
     'key_crm_lead_activity_events(uuid,uuid,integer)',
     'key_audit_append_security_event(text,text,text)'
   ]);
-  const actualDirectExec = new Set(directExec.rows.map(row => row.routine.replace(/^public\\./, '')));
+  const actualDirectExec = new Set(directExec.rows.map(row => row.routine.replace(/^public\./, '')));
   if (directExec.rowCount !== expectedDirectExec.size || actualDirectExec.size !== expectedDirectExec.size ||
       [...actualDirectExec].some(routine => !expectedDirectExec.has(routine))) {
     throw new Error('Unexpected direct function EXECUTE: ' + JSON.stringify(directExec.rows));
