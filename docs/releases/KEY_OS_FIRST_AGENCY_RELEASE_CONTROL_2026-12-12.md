@@ -4287,3 +4287,29 @@ No provider connection, external ingress, real client data, employee invitation,
 **Implementation gate:** source-trace the current lead-acceptance transaction, assignment repository, active-agent eligibility policy, assignment version/history/audit and migration manifest. Reuse the canonical assignment command/repository where transaction boundaries permit; do not add a second assignment model or queue. If the current transaction cannot atomically create the lead and assign it, use a reviewed transactional outbox/idempotent consumer rather than an unsafe post-commit best-effort call. Add focused concurrency, replay, no-active-agent, manager-reassignment and role-negative PostgreSQL acceptance before merge. No provider connection, public ingress, real client data, staging, deployment, paid resource or production DB is authorized; OPS-01 remains $0.
 
 **Disposition:** this decision supersedes the earlier manual-only assignment recommendation in the inbound policy proposal and the older manual-only wording in supporting dispatch design. Product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; Gate A A-03/A-04 and all operational/recovery blockers remain unchanged.
+
+
+## MVP-06 — round-robin implementation source trace — DESIGN VERIFIED / IMPLEMENTATION NOT STARTED — 2026-12-30
+
+**Live source paths (inside the main candidate tree):**
+- Ingress composition: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/server.mjs.
+- HMAC/normalization boundary: .../server/src/adapter.mjs.
+- Durable provider lead acceptance: .../server/src/repository.mjs, createLeadRepository().acceptLead().
+- Existing protected manager assignment: .../server/src/lead-assignment-repository.mjs, composed by .../server/src/first-slice-crm-runtime.mjs.
+- Canonical schema/migration chain: .../server/sql/001_init.sql through 033_minimized_security_audit_events.sql; manifest and runner are .../server/sql/migrations.manifest.json and .../server/src/migration-runner.mjs.
+- Least-privilege acceptance contract: .../server/scripts/run-runtime-role-postgres16-acceptance.mjs.
+
+**Verified transaction facts:**
+- acceptLead() already begins one transaction, locks the provider/submission identity, returns an existing lead before contact intake on exact replay, rejects changed-payload replay, then creates the provisional contact, lead and any identity-review case before commit. This is the correct insertion point for one-time automatic assignment: after the lead is durably inserted within the same transaction, before commit.
+- Existing manager assignment is a separate command requiring a trusted active manager server session and named action authorization. Preserve it for manual reassignment; do not impersonate a manager from webhook code.
+- Migration 017's key_lead_assignments.actor_id is NOT NULL and its history rows currently identify an employee actor. key_audit_events actor_type currently permits employee, system.bootstrap and system.security only; system.security is restricted to failed-login/rate-limit events. A system-generated lead assignment cannot be falsely attributed to an employee or inserted under system.security.
+- There is no durable round-robin cursor/state in the inspected canonical schema. Runtime-role PostgreSQL acceptance explicitly enumerates column-level SELECT/INSERT/UPDATE grants and must be updated for every new field/table.
+
+**Required implementation shape (no runtime change yet):**
+1. Add migration 034 with a singleton durable rotation state and a narrowly constrained system.automation actor representation for only the initial lead.assigned event. Keep employee-originated assignment history unchanged; constrain nullable actor identity to this exact automation event; preserve append-only history.
+2. In acceptLead(), after the existing duplicate/replay check and lead insert, take a transaction-scoped global allocator lock, select the next active role=agent user in stable ID order after the last assigned user (wrap to the first eligible agent), revalidate/lock the recipient, update responsible_user_id and assignment_version, advance the cursor and append minimized assignment history/audit in the same transaction. No eligible agent means no cursor change and the lead remains unassigned.
+3. Derive a bounded opaque server request ID from provider/submission identity; never persist raw provider submission IDs in the audit/history request field beyond existing lead identity columns.
+4. Update manifest, migration-runner expected sequence, runtime-role grant maps and their negative privilege assertions. Do not grant broad table privileges.
+5. Add focused unit and disposable PostgreSQL 16 acceptance for round-robin order, 10-agent distribution, concurrent intake serialization, duplicate replay without cursor advancement, changed-payload conflict, no-active-agent fallback, inactive/manager/admin exclusion, rollback atomicity and manager reassignment preserving allocator position.
+
+**Important boundary:** no first-contact task, due date, SLA, notification, consent inference, provider public-ingress enablement, production/shared database, migration application, deployment or paid resource is included. This source trace is design evidence only; implementation and all new acceptance remain NOT RUN. Product status and Gate A remain unchanged.
