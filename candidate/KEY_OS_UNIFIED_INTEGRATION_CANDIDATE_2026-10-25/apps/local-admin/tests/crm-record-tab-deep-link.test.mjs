@@ -52,6 +52,13 @@ test('leaving the lead workspace invalidates in-flight timeline, relations and m
   assert.match(invalidation, /crmState\.buyerMatching\.loading\s*=\s*false/);
 });
 
+test('buyer-matching background refresh does not rerender an inactive interaction form', () => {
+  const loader = sourceBetween('async function loadBuyerMatching(', 'function renderBuyerMatchingPanel(');
+  assert.equal((loader.match(/if \(crmState\.recordTab === 'matching'\) renderCrmWorkspace\(\);/g) || []).length, 2);
+  assert.doesNotMatch(loader, /(^|\\n)\\s*renderCrmWorkspace\\(\\);/);
+  assert.match(loader, /state\.loading = false;\\s*if \(crmState\.recordTab === 'matching'\) renderCrmWorkspace\(\);/);
+});
+
 test('interaction retries preserve the original idempotency key and occurredAt until payload edits or success', () => {
   const listeners = sourceBetween("document.addEventListener('input', event => {\n  if (['crmInteractionForm', 'crmCreateLeadForm'].includes(event.target.form?.id))", "document.addEventListener('change', event => {\n  if (event.target.form?.id === 'crmInteractionForm')");
   assert.match(listeners, /delete event\.target\.form\.dataset\.idempotencyKey/);
