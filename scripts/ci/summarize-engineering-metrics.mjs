@@ -269,6 +269,8 @@ export function summarizePullRequest(event) {
     selectedAt,
     selectedWorkLeadTimeMs,
     prOpenToMergeMs,
+    // Backward-compatible legacy alias; new consumers must use the explicitly named duration fields.
+    leadTimeMs: prOpenToMergeMs,
     workLeadTimeStatus: !pr.merged ? 'not_merged' : selectedAtMs === null ? 'missing_selection_timestamp' : 'measured',
     mergeCommitSha: pr.merged ? fullSha(pr.merge_commit_sha, 'pull request merge commit SHA') : null,
     commitCount: Number.isInteger(pr.commits) ? pr.commits : null,
@@ -626,6 +628,8 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       medianSelectedWorkLeadTimeMs: median(selectedWorkLeadTimes),
       prOpenToMergeSampleCount: prOpenToMergeTimes.length,
       medianPrOpenToMergeMs: median(prOpenToMergeTimes),
+      // Backward-compatible alias for historical dashboards; this is PR open-to-merge, not selected-work lead time.
+      medianLeadTimeMs: median(prOpenToMergeTimes),
       medianCommitCount: median(mergedPullRequests.map(item => item.commitCount)),
       medianChangedFileCount: median(mergedPullRequests.map(item => item.changedFileCount))
     },
