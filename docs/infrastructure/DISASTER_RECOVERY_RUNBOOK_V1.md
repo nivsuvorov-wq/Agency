@@ -1,7 +1,7 @@
 # KEY OS — Disaster Recovery Runbook v1
 
 **Status:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. No provider topology, recovery infrastructure or operational roster is established.  
-**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours (proposed only; not approved SLOs).
+**Targets:** RPO ≤ 60 minutes; RTO ≤ 4 hours (owner-approved objectives as of 2026-12-30; not implemented, measured or demonstrated SLOs).
 
 ## 1. Scope
 
@@ -44,8 +44,8 @@ Record incident ID, declaration time (UTC), symptoms, affected components, provi
 - [ ] Inspect latest WAL archive in C.
 - [ ] Inspect object/file replication only if object/file storage is enabled; otherwise mark it out of scope.
 - [ ] Calculate expected data-loss window.
-- [ ] Compare PostgreSQL and required audit recovery points with the owner-approved RPO (if approved); include object/file timestamps only for enabled domains.
-- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Until an RPO is approved, report the measured window without declaring compliance.
+- [ ] Compare PostgreSQL and required audit recovery points with the owner-approved RPO ≤ 60 minutes; include object/file timestamps only for enabled domains.
+- [ ] If a required recovery point exceeds the approved RPO, record the breach and obtain the incident commander decision. Report the measured window and evidence; do not claim compliance unless the complete approved recovery scope is restored within the target.
 
 ### D — promote and serve
 - [ ] Promote B using the PostgreSQL-version-specific procedure.
@@ -292,3 +292,12 @@ This addendum supersedes older capability wording above where it overstates the 
 - The only accepted backup/restore evidence remains PR #407's logical dump/restore within one disposable PostgreSQL 16 container. It does not prove independent/offsite backup, retention, encryption/key custody, WAL/PITR, provider recovery, fencing, failover, DNS cutover or measured RPO/RTO.
 
 **Operational disposition unchanged:** `DRAFT / NOT APPROVED / NOT EXECUTABLE / NOT EXERCISED`. OPS-01 remains $0; OPS-02 recovery objectives and OPS-03 operational appointments remain open; OPS-04 independent backup/recovery design and OPS-05 monitoring/alert delivery remain unselected/unconfigured; OPS-06 staging/live pilot remains blocked. No provider resource, backup, alert route, public ingress, restore/failover exercise, shared/live database, real user data or deployment is authorized by this addendum.
+
+
+## Owner-approved recovery objectives — 2026-12-30
+
+- The owner approved **RPO ≤ 60 minutes** and **RTO ≤ 4 hours** on 2026-12-30. These values supersede earlier statements in this runbook that described the same values as proposals or unapproved objectives.
+- RPO is measured against the oldest recoverable timestamp across the required first-slice data domains. RTO starts at incident declaration and ends only when the currently accepted first-slice authentication/CRM smoke checks, required access-control checks and audit-write verification pass, as defined in §5.
+- Approval is not evidence of capability. Current state remains **NOT IMPLEMENTED / NOT VALIDATED / NOT EXECUTABLE**: no independent backup domain, approved schedule, WAL/PITR, retention, encryption/key custody, recovery compute, monitoring/alerting, named operators or timed restore/failover exercise is established.
+- OPS-01 remains a $0 spending authorization. This decision does not authorize providers, accounts, resources, storage, deployment, staging, paid probes or real-user data. OPS-03 operational appointments and OPS-04/05 designs/configuration remain prerequisites to any executable recovery operation.
+- Until the required controls are approved, provisioned and tested, record recovery targets as objectives only and make no RPO/RTO compliance claim.
