@@ -2586,6 +2586,192 @@ async function assertCrmHistoryIntegrityPreflightRollback() {
 }
 
 
+async function assertInboundRoundRobinAssignment() {
+  const priorAgents = await client.query(
+    `UPDATE key_users SET active=false WHERE role='agent' AND active IS TRUE RETURNING id`
+  );
+  const createdUsers = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES
+       ${Array.from({ length: 10 }, (_, i) => `(${i + 1},'Round Robin Agent ${i + 1}','agent')`).join(',')},
+       ($11,'Round Robin Manager','manager'),
+       ($12,'Round Robin Admin','admin'),
+       ($13,'Round Robin Operations','operations')
+     RETURNING id, role, email`,
+    [
+      ...Array.from({ length: 10 }, (_, i) => `round-robin-agent-${i + 1}-${randomUUID()}@example.test`),
+      `round-robin-manager-${randomUUID()}@example.test`,
+      `round-robin-admin-${randomUUID()}@example.test`,
+      `round-robin-ops-${randomUUID()}@example.test`
+    ]
+  );
+  const agents = createdUsers.rows.filter(row => row.role === 'agent').map(row => row.id).sort();
+  const managerId = createdUsers.rows.find(row => row.role === 'manager').id;
+  const allocator = await client.query(
+    `UPDATE key_lead_assignment_rotation_state
+     SET last_assignee_id=NULL, updated_at=now()
+     WHERE singleton IS TRUE`
+  );
+  assert.equal(allocator.rowCount, 1, 'migration 034 installs one allocator state row');
+
+  const repository = createLeadRepository(scopedPool(freshSchema));
+  const makeInbound = (provider, suffix, overrides = {}) => ({
+    leadId: randomUUID(),
+    provider,
+    submissionId: suffix,
+    externalLeadId: '',
+    receivedAt: new Date().toISOString(),
+    contact: {
+      name: 'Round Robin ' + suffix,
+      phone: '+7 999 ' + randomUUID().replaceAll('-', '').slice(0, 7),
+      email: 'round-robin-' + randomUUID() + '@example.test'
+    },
+    source: 'synthetic',
+    channel: 'test',
+    utm: { source: '', medium: '', campaign: '', content: '', term: '', yclid: '', landingPage: '' },
+    hasPaidAttribution: false,
+    property: '',
+    interestType: '',
+    interest: '',
+    status: 'new',
+    ...overrides
+  });
+
+  // Ten sequential new submissions consume one turn each in stable UUID order.
+  const sequential = [];
+  for (let i = 0; i < agents.length; i++) {
+    const input = makeInbound('round-robin-sequential', 'seq-' + i);
+    await repository.acceptLead(input);
+    const row = await client.query(
+      `SELECT responsible_user_id, assignment_version
+       FROM key_leads WHERE lead_id=$1`,
+      [input.leadId]
+    );
+    assert.equal(row.rows[0].responsible_user_id, agents[i], 'each sequential lead goes to the next active agent');
+    assert.equal(Number(row.rows[0].assignment_version), 2);
+    sequential.push(input.leadId);
+  }
+  const systemHistory = await client.query(
+    `SELECT count(*)::int AS n
+     FROM key_lead_assignments
+     WHERE lead_id=ANY($1::uuid[]) AND actor_type='system.automation'
+       AND actor_id IS NULL AND previous_assignee_id IS NULL`,
+    [sequential]
+  );
+  assert.equal(systemHistory.rows[0].n, 10, 'every automatic assignment has a minimized system history row');
+
+  // Ten concurrent submissions serialize through the same allocator and yield one turn per agent.
+  const concurrentInputs = Array.from({ length: 10 }, (_, i) =>
+    makeInbound('round-robin-concurrent', 'concurrent-' + i)
+  );
+  await Promise.all(concurrentInputs.map(input => repository.acceptLead(input)));
+  const concurrentRows = await client.query(
+    `SELECT responsible_user_id, count(*)::int AS n
+     FROM key_leads
+     WHERE lead_id=ANY($1::uuid[])
+     GROUP BY responsible_user_id
+     ORDER BY responsible_user_id`,
+    [concurrentInputs.map(input => input.leadId)]
+  );
+  assert.deepEqual(
+    concurrentRows.rows.map(row => [row.responsible_user_id, row.n]),
+    agents.map(id => [id, 1]),
+    'concurrent submissions must preserve fair round-robin turn counts'
+  );
+
+  // A manager reassignment changes lead ownership but never rewinds/advances the allocator.
+  const managerRepository = createLeadAssignmentRepository(scopedPool(freshSchema), {
+    authorize: async ({ actor, action }) => actor.active === true &&
+      actor.role === 'manager' && ['lead.assign', 'lead.reassign'].includes(action),
+    isEligibleTaskRecipient: async ({ recipient }) => recipient.active === true && recipient.role === 'agent'
+  });
+  const managerPrincipal = {
+    userId: managerId, role: 'manager', active: true,
+    authMethod: 'server-session', sessionIdHash: 'c'.repeat(64)
+  };
+  const cursorBeforeReassignment = await client.query(
+    `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
+  );
+  await managerRepository.assignLead(managerPrincipal, {
+    leadId: sequential[0],
+    targetAgentId: agents[1],
+    expectedCurrentAssigneeId: agents[0],
+    expectedLeadVersion: 2,
+    requestId: 'round-robin-manager-reassignment',
+    reason: 'Manager coverage change',
+    taskHandoffs: []
+  });
+  const cursorAfterReassignment = await client.query(
+    `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
+  );
+  assert.equal(cursorAfterReassignment.rows[0].last_assignee_id,
+    cursorBeforeReassignment.rows[0].last_assignee_id,
+    'manager reassignment must not change the rotation cursor');
+
+  // With no active agents, accept the lead but do not change the cursor or fabricate a recipient.
+  await client.query(`UPDATE key_users SET active=false WHERE id=ANY($1::uuid[])`, [agents]);
+  const noAgentInput = makeInbound('round-robin-no-agent', 'none');
+  await repository.acceptLead(noAgentInput);
+  const noAgentState = await client.query(
+    `SELECT responsible_user_id FROM key_leads WHERE lead_id=$1`, [noAgentInput.leadId]
+  );
+  const cursorAfterNoAgent = await client.query(
+    `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
+  );
+  assert.equal(noAgentState.rows[0].responsible_user_id, null);
+  assert.equal(cursorAfterNoAgent.rows[0].last_assignee_id,
+    cursorBeforeReassignment.rows[0].last_assignee_id);
+
+  await client.query(`UPDATE key_users SET active=true WHERE id=ANY($1::uuid[])`, [agents]);
+
+  // Exact provider replay neither creates another lead nor consumes another turn.
+  const replayInput = makeInbound('round-robin-replay', 'replay');
+  await repository.acceptLead(replayInput);
+  const afterFirstReplayDelivery = await client.query(
+    `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
+  );
+  await repository.acceptLead(replayInput);
+  const afterSecondReplayDelivery = await client.query(
+    `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
+  );
+  assert.equal(afterSecondReplayDelivery.rows[0].last_assignee_id,
+    afterFirstReplayDelivery.rows[0].last_assignee_id);
+  const replayCounts = await client.query(
+    `SELECT count(*)::int AS leads,
+            (SELECT count(*)::int FROM key_lead_assignments WHERE lead_id=$1) AS assignments
+     FROM key_leads WHERE provider=$2 AND submission_id=$3`,
+    [replayInput.leadId, replayInput.provider, replayInput.submissionId]
+  );
+  assert.deepEqual(replayCounts.rows[0], { leads: 1, assignments: 1 });
+
+  const changedReplay = {
+    ...replayInput,
+    contact: { ...replayInput.contact, name: 'Changed replay payload' }
+  };
+  await assert.rejects(repository.acceptLead(changedReplay),
+    error => error?.code === 'KEY_PROVIDER_SUBMISSION_IDEMPOTENCY_CONFLICT');
+  const afterChangedReplay = await client.query(
+    `SELECT last_assignee_id FROM key_lead_assignment_rotation_state WHERE singleton IS TRUE`
+  );
+  assert.equal(afterChangedReplay.rows[0].last_assignee_id,
+    afterSecondReplayDelivery.rows[0].last_assignee_id,
+    'changed-payload conflict must not consume a turn');
+
+  const automationAudit = await client.query(
+    `SELECT count(*)::int AS n
+     FROM key_audit_events
+     WHERE actor_type='system.automation' AND actor_id IS NULL
+       AND event_type='lead.assigned' AND entity_type='lead'
+       AND request_id LIKE 'inbound:%'`
+  );
+  assert.equal(automationAudit.rows[0].n, 21,
+    'only successful automatic assignments append system.automation lead audit rows');
+
+  await client.query(`UPDATE key_users SET active=true WHERE id=ANY($1::uuid[])`, [priorAgents.rows.map(row => row.id)]);
+  console.log('PASS: inbound round-robin, ten-agent distribution, concurrency, manager override, no-agent fallback and idempotent replay');
+}
+
+
 try {
   acceptanceStage = 'initial_schema_and_migration_setup';
   await client.connect();
@@ -2659,6 +2845,8 @@ try {
   console.log('PASS: scoped CRM audit readers and runtime view access revocation');
   await client.query(await sql('../sql/033_minimized_security_audit_events.sql'));
   console.log('PASS: minimized security audit append function');
+  await client.query(await sql('../sql/034_inbound_lead_round_robin.sql'));
+  console.log('PASS: constrained inbound round-robin state and system audit actor');
   const backfilledIdentity = await client.query(
     `SELECT kind,normalized_value,normalization_version
        FROM key_contact_points WHERE contact_id=$1 ORDER BY kind`,
@@ -2702,6 +2890,7 @@ try {
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
+  await assertInboundRoundRobinAssignment();
   await assertEventCoreHttpPostgresAcceptance({ pool: scopedPool(freshSchema) });
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle, employee first-login provisioning lifecycle and shared login rate limiting');
 
