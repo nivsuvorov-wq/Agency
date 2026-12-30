@@ -113,3 +113,7 @@ At PR #219 head `ba5e55d196531da9807f74b17d24bcfa785eb518`:
 - Broad Source Tree remains an independent release gate; focused pilot success does not imply production readiness.
 
 **Pilot disposition:** ADAPT EXISTING KEY OS IMPLEMENTATION / ADD END-TO-END ACCEPTANCE / NO NEW POLICY / NO DONOR CODE.
+
+## Superseding assignment scope note — 2026-12-30
+
+The historical statement that all new inbound leads are unassigned and receive manager initial assignment is superseded for signed provider-webhook intake, which now uses the owner-approved round-robin implementation merged in PR #479. Whether manager-created/manual intake is included in the owner decision remains OPEN; do not treat the manual intake path as definitively excluded. Manager reassignment and task handoff rules remain unchanged.
