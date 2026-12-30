@@ -33,7 +33,7 @@ export function validatePullRequest(pr) {
     const prefix = '- ' + field + ':';
     const line = lines.find(item => item.trimStart().startsWith(prefix));
     const value = line ? line.trimStart().slice(prefix.length).trim() : '';
-    if (!value || /^(?:todo|tbd|fill this|describe|<.*>)$/i.test(value)) {
+    if (!value || /^(?:todo|tbd|fill this|describe|<.*>|\\[.*\\])$/i.test(value)) {
       errors.push(field + ' must contain a concrete value');
     } else {
       values.set(field, value);
