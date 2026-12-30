@@ -232,3 +232,15 @@ The database function accepts only the two exact event/reason pairs, is SECURITY
 - Post-merge main source-tree run `52740633583` on `43c9058098738beec40dc5cc8ab4f54115eda039` repeated the PostgreSQL 16 matrix on Node 22.23.4/24/26, full runtime-role and migration least-privilege acceptance, opaque-session and native Argon2id checks successfully. Post-merge structured comparison again found 0 new failures across all six suite/runtime pairs (Local Admin 46 persistent / 2 cleared; Event Core 71 persistent / 8 cleared). First CRM-cycle integration workflow `52740635879` passed.
 - This remains source-level acceptance only. No live database, production role grant, real employee credentials, paid resource, deployment or provider-backed probe was used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
+
+
+## Superseding current-main sole-admin continuity status — 2026-12-30
+
+This section supersedes the stale 2026-12-28 paragraph above that described self-deactivation and last-admin protection as missing.
+
+- Current main source `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-credential-repository.mjs` rejects `actorId === userId` with 403 before opening a database transaction.
+- When the target is an active admin, the repository locks actor/target user rows in deterministic order, obtains a transaction-scoped advisory lock `key-os:admin-deactivation-invariant`, counts active admins, and rejects deactivation when the count is one or less. This serializes competing admin-offboarding attempts.
+- Unit coverage in `tests/employee-credential-repository.test.mjs` verifies self-deactivation is denied before DB access and verifies the row-lock → advisory-lock → active-admin-count order.
+- Disposable PostgreSQL coverage in `tests/employee-credential-postgres-assertions.mjs` concurrently attempts mutual admin deactivation and asserts exactly one request commits, one active admin remains, and the surviving admin cannot deactivate themselves.
+- Exact-head PR #471 Event Core PostgreSQL 16 acceptance and post-merge main run `52750501010` both passed the relevant Event Core PostgreSQL/runtime-role acceptance jobs on the tested Node matrix. The post-merge source/test checkpoint is merge commit `e62e5cb5fcd30f3b5f02cafed02c22ebe35e539e`; subsequent changes to main were documentation-only.
+- **Disposition:** self-deactivation and last-active-admin protection are implemented and covered by unit + disposable PostgreSQL concurrency acceptance. No owner decision or source change is currently required for these two invariants. This does not create an additional-admin provisioning path or a break-glass recovery process; admin recovery, offsite backup and operational continuity remain separate release blockers. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
