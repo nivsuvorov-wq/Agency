@@ -192,6 +192,14 @@ test('report parser validates hashed test outcome inventories and keeps legacy r
   duplicate.at(-1).testRecords = 3;
   assert.throws(() => parse(duplicate.map(item => JSON.stringify(item)).join('\n') + '\n'), { code: 'report_test_outcome_ambiguous' });
   assert.equal(parse(report()).testOutcomeInventoryComplete, false);
+
+  const failureMismatch = structuredClone(records);
+  const failedOutcome = failureMismatch.find(item => item.kind === 'test' && item.outcome === 'failed');
+  failedOutcome.file = 'tests/other.test.mjs';
+  failedOutcome.fullNameHash = 'b'.repeat(64);
+  failedOutcome.identity = `${failedOutcome.file}::${failedOutcome.nesting}::${failedOutcome.fullNameHash}`;
+  assert.throws(() => parse(failureMismatch.map(item => JSON.stringify(item)).join('\n') + '\n'),
+    { code: 'report_test_outcome_failure_mismatch' });
 });
 
 test('incomplete summaries, count mismatches, cancelled tests and duplicate identities fail closed', () => {
