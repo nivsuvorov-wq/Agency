@@ -254,3 +254,72 @@ test('unmapped component paths retain full-suite recommendations and produce no 
   assert.equal(plan.mode, 'observation_only');
   assert.equal(plan.executionPolicy, 'no_checks_skipped');
 });
+
+
+test('historical application PR target sets are present in the observed full-suite file inventory', () => {
+  // Inventory captured from post-merge source-tree run 52816441985:
+  // Local Admin: 26 files; Event Core: 138 files. These are the mapped subset of those inventories.
+  const observed = {
+    'local-admin-unit-contract': new Set([
+      'tests/auth-ui-contract.test.mjs',
+      'tests/auth-proxy-mode.integration.test.mjs',
+      'tests/event-core-auth-proxy.test.mjs',
+      'tests/bff-http-integration.test.mjs',
+      'tests/crm-lead-status-ui-contract.test.mjs',
+      'tests/crm-record-tab-deep-link.test.mjs',
+      'tests/crm-ui-request-sequence.test.mjs',
+      'tests/lead-list-request-sequence.test.mjs',
+      'tests/lead-reassignment-ui-contract.test.mjs'
+    ]),
+    'event-core-unit-contract': new Set([
+      'tests/authz.test.mjs',
+      'tests/employee-credential-authorization.test.mjs',
+      'tests/employee-login-http.test.mjs',
+      'tests/employee-login-service.test.mjs',
+      'tests/employee-first-login-http.test.mjs',
+      'tests/employee-deactivation-http.test.mjs',
+      'tests/crm-http.test.mjs',
+      'tests/http-server.test.mjs',
+      'tests/server-wiring.test.mjs',
+      'tests/first-crm-lifecycle-http-contract.test.mjs',
+      'tests/crm-repository.test.mjs',
+      'tests/repository.test.mjs',
+      'tests/manual-lead-repository.test.mjs',
+      'tests/lead-assignment-repository.test.mjs',
+      'tests/lead-scope-repository.test.mjs',
+      'tests/migration-runner.test.mjs',
+      'tests/migration-readiness.test.mjs',
+      'tests/schema.test.mjs'
+    ])
+  };
+  const cases = [
+    { pr: 473, paths: [
+      root + '/apps/event-core/server/src/authz.mjs',
+      root + '/apps/local-admin/public/auth-ui.js',
+      root + '/apps/local-admin/src/event-core-auth-proxy.mjs'
+    ], targets: ['event-core-authz', 'local-admin-auth-ui'] },
+    { pr: 474, paths: [root + '/apps/local-admin/public/auth-ui.js'], targets: ['local-admin-auth-ui'] },
+    { pr: 475, paths: [root + '/apps/event-core/server/src/crm-http.mjs'], targets: ['event-core-crm-http'] },
+    { pr: 477, paths: [root + '/apps/event-core/server/src/adapter.mjs'], targets: [] },
+    { pr: 479, paths: [
+      root + '/apps/event-core/server/sql/034_inbound_lead_round_robin.sql',
+      root + '/apps/event-core/server/src/crm-repository.mjs'
+    ], targets: ['event-core-migrations', 'event-core-repositories'] },
+    { pr: 481, paths: [
+      root + '/apps/event-core/server/sql/035_manual_lead_round_robin.sql',
+      root + '/apps/event-core/server/src/crm-http.mjs',
+      root + '/apps/local-admin/public/app.js'
+    ], targets: ['event-core-crm-http', 'event-core-migrations', 'local-admin-lead-workspace'] }
+  ];
+  for (const sample of cases) {
+    const plan = buildTestImpactPlan(sample.paths);
+    const targets = [...new Set(plan.recommendedTestTargets.map(item => item.id))].sort();
+    assert.deepEqual(targets, [...sample.targets].sort(), 'historical PR #' + sample.pr + ' target mapping mismatch');
+    for (const target of plan.recommendedTestTargets) {
+      assert.ok(observed[target.suite], 'suite inventory must be available for ' + target.suite);
+      for (const file of target.testFiles) {
+        assert.ok(observed[target.suite].has(file), 'target file absent from observed full-suite inventory: PR #' + sample.pr + ' ' + file);
+      }
+    }
+  }
+});
