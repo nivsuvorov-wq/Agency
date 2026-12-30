@@ -103,7 +103,7 @@ test('weekly aggregate compares recent and previous windows only with three samp
   const reports = [];
   for (let i = 0; i < 10; i++) {
     reports.push({
-      schemaVersion: 1, kind: 'workflow_run_metrics',
+      schemaVersion: 1, kind: 'workflow_run_metrics', runId: 300 + i, runAttempt: 1,
       workflowPath: '.github/workflows/ci.yml', eventName: 'pull_request',
       createdAt: new Date(Date.UTC(2026, 11, 1 + i)).toISOString(),
       workflowDurationMs: i < 5 ? 100000 : 80000,
@@ -113,7 +113,7 @@ test('weekly aggregate compares recent and previous windows only with three samp
       conclusion: 'success'
     });
   }
-  reports.push({ schemaVersion: 1, kind: 'pull_request_metrics', merged: true, leadTimeMs: 86400000, commitCount: 3, changedFileCount: 5 });
+  reports.push({ schemaVersion: 1, kind: 'pull_request_metrics', pullRequestNumber: 42, closedAt: '2026-12-30T10:00:00Z', merged: true, leadTimeMs: 86400000, commitCount: 3, changedFileCount: 5 });
   const result = aggregateEngineeringMetrics(reports);
   const group = result.workflowGroups[0];
   assert.equal(group.trendStatus, 'comparable');
@@ -127,7 +127,7 @@ test('weekly aggregate compares recent and previous windows only with three samp
 
 test('weekly aggregate with insufficient history refuses to claim a trend', () => {
   const result = aggregateEngineeringMetrics([
-    { kind: 'workflow_run_metrics', workflowPath: 'ci.yml', eventName: 'pull_request', createdAt: '2026-12-30T00:00:00Z', workflowDurationMs: 100, wallClockMs: 90, totalJobRuntimeMs: 180, workflowQueueWaitMs: 10, conclusion: 'success' }
+    { kind: 'workflow_run_metrics', runId: 999, runAttempt: 1, workflowPath: 'ci.yml', eventName: 'pull_request', createdAt: '2026-12-30T00:00:00Z', workflowDurationMs: 100, wallClockMs: 90, totalJobRuntimeMs: 180, workflowQueueWaitMs: 10, conclusion: 'success' }
   ]);
   assert.equal(result.workflowGroups[0].trendStatus, 'insufficient_samples');
   assert.equal(result.workflowGroups[0].previous, null);
