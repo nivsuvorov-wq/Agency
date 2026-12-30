@@ -14,6 +14,12 @@
 7. Review the complete diff and security/privacy/data-integrity impact. Obtain independent review for high-risk changes when a real reviewer is available. Merge only under Release Control criteria.
 8. Update the existing Release Control with exact evidence and continue to its next action.
 
+## PR-time Engineering Contract Gate
+
+Every PR must declare its single Release Control work item, change-impact tier, required checks, baseline/evidence provenance, branch/PR reuse check and exceptions in the repository PR template. The `Engineering contract metadata` workflow validates that these declarations are present and internally consistent. Functional changes must declare L0 and L1; documentation-only changes require an explicit `DOCS-ONLY` scope and reasoned test exemption.
+
+This is a metadata-completeness gate, not a test-selection engine and not proof that declared checks passed. Exact-head workflow results, baseline comparisons, security review and Release Control merge criteria remain separate requirements. Until GitHub repository rules make this check a required status, the integrator must enforce it as a hard merge condition. Do not claim branch-protection enforcement unless verified in repository settings.
+
 ## Parallelism
 
 Serial execution is the default. Parallelize read-only retrieval/analysis when it reduces elapsed time. Parallel implementation or test execution is justified only when the runtime provides actual independent execution capacity, contracts are stable, file ownership is disjoint, and databases, fixtures, ports, services and filesystems are isolated. There is no minimum or target number of workstreams. Parallel tool calls are not independent agents.
