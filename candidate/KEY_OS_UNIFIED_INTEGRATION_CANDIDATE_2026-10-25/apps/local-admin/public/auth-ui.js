@@ -49,8 +49,16 @@ function hideTemporaryPassword() {
   if (expiry) expiry.textContent = '';
 }
 
+function clearEmployeeDirectory() {
+  const rows = auth$('#employeeDirectoryRows');
+  if (rows) rows.replaceChildren();
+  const message = auth$('#employeeDirectoryMessage');
+  if (message) message.textContent = 'Список скрыт до следующего входа администратора.';
+}
+
 function showLogin(title = 'Вход в систему', description = 'Войдите под своей учётной записью.') {
   firstLoginChallengeToken = null;
+  clearEmployeeDirectory();
   auth$('#loginForm').hidden = false;
   auth$('#firstLoginForm').hidden = true;
   auth$('#authenticatedPanel').hidden = true;
