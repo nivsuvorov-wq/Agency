@@ -63,6 +63,7 @@ const migrationClient = new pg.Client({
   connectionTimeoutMillis: 5000,
   application_name: 'key-os-migration-acceptance'
 });
+let acceptanceStage = 'startup';
 const runtimeClient = new pg.Client({
   connectionString: runtimeUrl,
   ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
@@ -79,6 +80,7 @@ try {
   console.log(`DISPOSABLE TARGET VERIFIED: ${liveTarget.database} on PostgreSQL 16 at ${liveTarget.host}:${liveTarget.port}`);
 
   await migrationClient.connect();
+  await migrationClient.query('SET search_path TO public');
   await runtimeClient.connect();
   const runtimeIdentity = await runtimeClient.query(`
     SELECT current_database() AS database_name, current_user AS role_name,
@@ -108,6 +110,7 @@ try {
   const priorMigrationCount = finalVersion - 1;
 
   // Prove PostgreSQL transaction rollback on the current final migration, including ACL changes.
+  acceptanceStage = 'rollback_final_migration';
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
   let rollbackRefused = false;
   try {
@@ -157,6 +160,7 @@ try {
     await rm(rollbackFixtureDir, { recursive: true, force: true });
   }
 
+  acceptanceStage = 'apply_final_migration_and_verify_acl';
   const first = await runMigrations({
     client: migrationClient,
     migrationsDir,
@@ -188,6 +192,7 @@ try {
     throw new Error('Migration 033 did not preserve scoped audit ACLs and install the minimized security audit append function.');
   }
 
+  acceptanceStage = 'verify_idempotent_second_run';
   const second = await runMigrations({
     client: migrationClient,
     migrationsDir: path.resolve(serverRoot, 'sql'),
@@ -287,6 +292,7 @@ try {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
 
+  acceptanceStage = 'runtime_least_privilege_snapshot';
   const runtimePrivileges = await runtimeClient.query(`
     SELECT current_user AS role_name,
            NOT r.rolsuper AS not_superuser,
@@ -356,7 +362,28 @@ try {
     negativePrivilegeProbes: 8
   }, null, 2));
 } catch (error) {
-  console.error(`FAIL: ${error.message}`);
+  console.error(`FAIL: ${error.stack || error.message}`);
+  const reportPath = process.env.KEY_OS_MIGRATION_ACCEPTANCE_REPORT_PATH;
+  if (reportPath) {
+    try {
+      await writeFile(reportPath, JSON.stringify({
+        status: 'failed',
+        stage: acceptanceStage,
+        error: {
+          name: error?.name || 'Error',
+          code: error?.code || null,
+          message: String(error?.message || error),
+          constraint: error?.constraint || null,
+          detail: error?.detail || null,
+          schema: error?.schema || null,
+          table: error?.table || null,
+          routine: error?.routine || null
+        }
+      }, null, 2));
+    } catch (reportError) {
+      console.error('Could not write structured migration acceptance report:', reportError?.message || reportError);
+    }
+  }
   process.exitCode = 2;
 } finally {
   await runtimeClient.end().catch(() => {});
