@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   summarizeWorkflowRun,
   summarizePullRequest,
@@ -137,4 +138,10 @@ test('weekly aggregate with insufficient history refuses to claim a trend', () =
 test('aggregate rejects unknown metric report kinds and invalid window sizes', () => {
   assert.throws(() => aggregateEngineeringMetrics([{ kind: 'unknown' }]), /unknown report kind/);
   assert.throws(() => aggregateEngineeringMetrics([{ kind: 'workflow_run_metrics' }], 2), /at least three/);
+});
+
+test('metrics workflow expands shell variables in GitHub API request', () => {
+  const workflow = fs.readFileSync(new URL('../../../.github/workflows/key-os-engineering-process-metrics.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /repos\/\$\{GITHUB_REPOSITORY\}\/actions\/runs\/\$\{RUN_ID\}\/jobs/);
+  assert.doesNotMatch(workflow, /\\\\\$\{(?:GITHUB_REPOSITORY|RUN_ID)\}/);
 });
