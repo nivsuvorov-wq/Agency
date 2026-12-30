@@ -264,3 +264,48 @@ This section supersedes the stale 2026-12-28 paragraph above that described self
 - Clipboard content is not erased by this UI control; this is display-surface hygiene, not a guarantee of erasure from clipboard managers, browser process memory or screenshots.
 - PR #474 merged by squash as `8091a74c563a35e3d67072b0d6c4e6c00655be43` from head `73b7333dcc8bec7e53ba605bb6412535db3287c5`. Focused Local Admin auth proxy/UI workflow `52763428507` passed. Exact-head broad comparator `52763428562` validated structured reports and found zero new failure identities across all six suite/runtime pairs (Local Admin 46 persistent / 2 cleared vs baseline 48; Event Core 71 persistent / 8 cleared vs baseline 79). Post-merge main run `52763835996` passed PostgreSQL 16 acceptance, runtime-role least-privilege, opaque-session and native Argon2id jobs; its structured comparison again found zero new failure identities with the same baseline counts.
 - Broad source-tree unit/contract jobs remain baseline-red; this PR does not close Gate A A-03/A-04 or establish production readiness. No API, credential semantics, schema, DB privilege, migration, provider or deployment change was made.
+
+
+## Current-main L3 authentication, session and employee-lifecycle reconciliation — 2026-12-30
+
+**Reviewed source baseline:** main application merge `3b788c3ed077ad9c33ce78b226dee4c3da67751d` (PR #481) plus Release Control reconciliation commit `328c524579d1c2a215ec3998ec1db03f29bba437`. This bounded review supersedes older route/lifecycle statements above where they conflict. It is a static source/wiring review with reuse of existing exact-SHA acceptance; it is not production security approval or a complete L3 release gate.
+
+### Verified authentication and session path
+
+- Event Core `server.mjs` composes one canonical employee-login runtime over the Event Core PostgreSQL pool and mounts password login, first-login password change, logout, protected CRM, admin agent provisioning/reissue, admin deactivation and admin employee-directory handlers. Local Admin is a client/BFF and forwards only explicit auth/CRM paths and methods.
+- Password login applies shared PostgreSQL rate limiting before credential lookup, uses a dummy Argon2id verification for unknown/inactive/unactivated/malformed identities, returns generic credential failure, and writes only the approved minimized security-event envelope for failed credentials/rate-limit denial. Rate-limit dependency or required audit-write failure fails closed with 503.
+- Temporary-password login produces a short-lived first-login challenge, never a normal session. Challenge persistence is SHA-256 hash-only, single-use, bounded to ten minutes and five failed attempts, and bound to the credential version. Permanent-password replacement, challenge consumption, credential-version change and existing-session revocation are transactional.
+- Session and CSRF values are independently generated 32-byte opaque tokens; only SHA-256 hashes are persisted. The session cookie is host-only `__Host-key_os_session`, Secure, HttpOnly, Path=/, SameSite=Lax. The synchronizer cookie is host-only `__Host-key_os_csrf`, Secure, Path=/, SameSite=Strict and intentionally readable by same-origin UI code. The raw CSRF value is held in page memory and sent in `x-csrf-token`; it is not stored in localStorage/sessionStorage.
+- Every protected request resolves the opaque session server-side, enforces revocation plus idle and absolute expiry, and reloads the authoritative active user/role. Idle expiry slides only up to the absolute expiry. Browser-supplied identity/role/permission fields do not construct the principal.
+- Every mutation requires exact configured HTTPS Origin, JSON content type and a session-bound CSRF hash comparison using constant-time equality. Local Admin replaces the browser Origin with its configured Event Core Origin and does not persist or trust browser identity headers.
+- Logout is mounted. A live session requires the same mutation-integrity proof, revokes only the authenticated current session and clears both cookies; missing/expired sessions are handled idempotently at the cookie boundary. Session rotation remains a tested repository primitive without an HTTP/BFF/UI caller. The `revokeAllSessions` primitive remains disabled in the active runtime (no authorization callback) and has no mounted route.
+
+### Role, employee lifecycle and privacy boundary
+
+- The current named-action map contains 22 explicit capabilities. CRM record scope remains separately enforced in repository SQL; admin and operations receive no routine CRM capability grants. Agent/manager permissions remain role-specific.
+- Employee administration is deliberately limited to the approved admin-only agent workflow: provisioning, temporary-password issue/reissue, deactivation and directory read. Deactivation rejects self-deactivation and protects the last active administrator; the transaction disables the target and revokes sessions, outstanding activation tokens and first-login challenges. Deactivation does not provide an additional-admin or break-glass recovery path.
+- `GET /api/auth/employees` requires an active admin server-session principal and `auth.employee.directory.read`. The repository independently checks the principal envelope and selects only agent rows; the response allowlist is exactly `id`, `username`, `displayName`, `active`, `activatedAt`, including inactive agents. No email, phone, credential material, token, session or audit projection is returned. The Local Admin panel clears directory rows when hidden.
+- Public activation-token delivery and password-reset delivery/routes remain unmounted. Temporary-password reissue is the supported first-slice recovery path for agent accounts. Reactivation, role changes, employee deletion and admin/manager directory listing remain unavailable.
+- MFA remains explicitly deferred for every first-slice role. The reserved route returns the non-enumerating `mfa_deferred` response; no MFA enrollment or verification flow is active.
+- The minimized immutable audit policy remains separate from operational diagnostics. The approved login failure/rate-limit event writer records only event/reason, opaque request ID and database timestamp with no submitted identity, credentials, IP, User-Agent or request body.
+
+### Exact evidence reused
+
+- PR #309 browser acceptance run `52165894521`: authenticated session restoration, CSRF rehydration, logout, both-cookie clearing, revoked-session denial and one logout audit event passed.
+- PR #471 post-merge run `52750501010`: Event Core PostgreSQL/runtime-role acceptance for self-deactivation and last-active-admin concurrency protection passed.
+- PR #473 exact-head runs `52756899557` (Event Core/PG16/Chromium/Local Admin), `52756899598` (scoped route contracts), `52756899695` (Local Admin auth proxy/UI), and post-merge `52757360706`: admin directory and deactivation path acceptance passed.
+- PR #474 post-merge run `52763835996`: PostgreSQL 16, runtime-role least privilege, opaque-session and native Argon2id checks passed.
+- PR #481 exact-head run `52791809444`: Event Core and Local Admin PG16 matrices on Node 22.23.4/24/26, full runtime-role HTTP acceptance, opaque-session and native Argon2id checks passed; focused Chromium run `52791809284` passed.
+- Current-main post-merge run `52792450779`: Event Core runtime-role least-privilege/full HTTP acceptance, Event Core and Local Admin PG16 matrices on Node 22.23.4/24/26, opaque-session and native Argon2id checks passed; structured failure-report validation passed. Compatibility audit `52792450734` passed.
+- Broad source-tree unit/contract jobs remain baseline-red: Event Core 71 and Local Admin 46 persistent failures across Node 22/24/26. The complete structured comparison against pinned baseline `52527629421` found zero new failure identities in all six suite/runtime pairs. This does not turn failed jobs green or close Gate A A-03/A-04.
+
+### Remaining L3 and release blockers
+
+- No production Origin/TLS/proxy/trusted-client configuration, production secrets, approved Argon2/session/rate-limit values or target-topology benchmark.
+- No supported admin recovery/break-glass procedure or additional-admin provisioning path.
+- Session rotation and administrator revoke-all are not mounted product flows.
+- MFA, public activation/reset delivery and general password-reset workflow remain deferred/unmounted.
+- Shared runtime database identity remains a separate trust-boundary limitation; per-user database identity/signed principal context is not implemented.
+- Independent/offsite backup, WAL/PITR, tested recovery compute/failover/fencing, approved RPO/RTO, monitoring/on-call ownership and real 10-agent pilot remain blocked.
+
+**Disposition:** the bounded source/wiring reconciliation found no new authentication, session, employee-lifecycle or role/route mismatch requiring an immediate source change. Existing focused acceptance is reused as listed; this review itself did not execute tests, Actions, migrations, database operations or browser flows. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 remain FAIL.
