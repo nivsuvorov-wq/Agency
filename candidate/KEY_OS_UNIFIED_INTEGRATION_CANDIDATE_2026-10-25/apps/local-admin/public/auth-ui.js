@@ -128,10 +128,11 @@ async function showAuthenticated(data, user) {
   auth$('#loginForm').reset();
   auth$('#loginForm').hidden = true;
   auth$('#firstLoginForm').hidden = true;
-  auth$('#authenticatedPanel').hidden = false;
-  auth$('#authScreen').hidden = false;
+  const isAdmin = user.role === 'admin';
+  auth$('#authenticatedPanel').hidden = !isAdmin;
+  auth$('#authScreen').hidden = !isAdmin;
   auth$('#authenticatedUser').textContent = user.displayName || user.username || 'Сотрудник';
-  auth$('#employeeProvisionPanel').hidden = user.role !== 'admin';
+  auth$('#employeeProvisionPanel').hidden = !isAdmin;
   document.querySelector('.app-shell')?.removeAttribute('hidden');
   hideTemporaryPassword();
   window.dispatchEvent(new CustomEvent('keyos:authenticated', {
