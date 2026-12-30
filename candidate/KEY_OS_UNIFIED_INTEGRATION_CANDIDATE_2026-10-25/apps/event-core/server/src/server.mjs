@@ -12,7 +12,7 @@ import { createEmployeeDirectoryRepository } from './employee-directory-reposito
 import { createEmployeeDirectoryHttpHandler } from './employee-directory-http.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first-slice-runtime-config.mjs';
-import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
+import { assertSafeEventCoreBinding, assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup-scheduler.mjs';
 import { createGracefulShutdown } from './graceful-shutdown.mjs';
 import { registerPoolErrorHandler } from './runtime-error-logging.mjs';
@@ -25,6 +25,7 @@ if (missing.length) {
   process.exit(1);
 }
 const host = process.env.HOST || '127.0.0.1';
+assertSafeEventCoreBinding(host);
 assertSafeVoiceProxyBinding(host, process.env.VOICE_TRUST_PROXY_AUTH === 'true');
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true } });
 registerPoolErrorHandler(pool);
