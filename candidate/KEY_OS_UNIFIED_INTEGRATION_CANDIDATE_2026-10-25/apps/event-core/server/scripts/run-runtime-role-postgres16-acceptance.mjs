@@ -275,7 +275,7 @@ async function assertAcl(client) {
     'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
     'WHERE n.nspname=\'public\' AND p.prosecdef=true ORDER BY p.proname'
   );
-  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_buyer_command_prune','key_buyer_command_begin','key_buyer_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events','key_audit_append_security_event']);
+  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_buyer_command_prune','key_buyer_command_begin','key_buyer_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events','key_audit_append_security_event','key_os_assign_inbound_lead_round_robin']);
   if (definer.rowCount !== expectedDefiners.size ||
       definer.rows.some(row => {
         const expectedSearchPath = row.proname === 'key_user_credentials_audit'
@@ -550,6 +550,10 @@ async function main() {
     await expectDenied(runtime,'runtime cannot mutate merge history','UPDATE public.key_contact_merge_events SET action=action WHERE false');
     await expectDenied(runtime,'runtime cannot truncate audit','TRUNCATE TABLE public.key_audit_events');
     await expectDenied(runtime,'runtime cannot set audit sequence','SELECT setval(\'public.key_audit_events_id_seq\',1,false)');
+    await expectDenied(runtime,'runtime cannot read allocator state','SELECT * FROM public.key_lead_assignment_rotation_state LIMIT 0');
+    await expectDenied(runtime,'runtime cannot update allocator state','UPDATE public.key_lead_assignment_rotation_state SET updated_at=updated_at WHERE false');
+    await expectDenied(runtime,'runtime cannot forge system assignment history actor',"INSERT INTO public.key_lead_assignments (lead_id,previous_assignee_id,new_assignee_id,actor_id,actor_type,request_id,reason) VALUES ('00000000-0000-4000-8000-000000000001',NULL,'00000000-0000-4000-8000-000000000002',NULL,'system.automation','inbound:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',NULL)");
+    await expectDenied(runtime,'runtime cannot forge system audit actor',"INSERT INTO public.key_audit_events (actor_id,actor_type,event_type,entity_type,entity_id,before_state,after_state,request_id) VALUES (NULL,'system.automation','lead.assigned','lead','00000000-0000-4000-8000-000000000001','{}'::jsonb,'{\"responsibleUserId\":\"00000000-0000-4000-8000-000000000002\",\"assignmentVersion\":2}'::jsonb,'inbound:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')");
     await expectDenied(runtime,'runtime cannot assume migration role','SET ROLE keyos_migrator_acceptance');
     await expectDenied(runtime,'runtime cannot create roles','CREATE ROLE keyos_runtime_escalation_probe');
     await expectDenied(runtime,'runtime cannot create public table','CREATE TABLE public.runtime_acl_escape(id integer)');
