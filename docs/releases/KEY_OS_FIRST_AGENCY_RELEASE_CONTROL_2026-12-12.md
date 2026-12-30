@@ -4065,7 +4065,7 @@ Reviewed current-main source composition and existing focused tests after PR #47
 
 ### Required decision order and implementation gates
 
-1. **OPS-01 first.** If the owner keeps $0, provider-backed recovery, hosted staging and paid egress tests remain blocked; continue only source-level and disposable local/CI work. If the owner changes the ceiling, obtain a specific provider/resource proposal and explicit action approval before provisioning.
+1. **OPS-01 remains CLOSED at $0.** Continue only source-level and disposable local/CI work. Any future change to the ceiling requires a specific owner decision; a changed ceiling would still not authorize a provider/resource action.
 2. **OPS-02 is resolved as a target decision; OPS-03 remains open.** Use the approved RPO/RTO targets to evaluate recovery designs, but do not approve or provision an operational design until accountability, cost and other controls are resolved.
 3. **OPS-04 and OPS-05 require a concrete jointly reviewed design.** Do not choose vendors, regions, key custody, retention, alert destinations or schedules by inference.
 4. **OPS-06 is last and separate.** A staging rehearsal is not a live pilot; neither is implied by approval of budget, objectives or architecture.
@@ -4074,9 +4074,9 @@ Reviewed current-main source composition and existing focused tests after PR #47
 ### Integrator disposition
 
 - No immediate owner response is required to continue no-cost source/evidence work. The current $0 ceiling remains binding.
-- Do not ask the owner to re-approve already-settled decisions, including the $0 boundary, admin-only deactivation, employee-directory five-field projection, or accepted auth/session behavior.
-- Do not manufacture a recovery design, RPO/RTO commitment, named roster, monitoring configuration or live-pilot plan from missing facts.
-- The next useful owner interaction is OPS-01 only if the owner wishes to change the current $0 ceiling. Otherwise retain all provider-backed operational gates as BLOCKED and proceed only with concrete, no-cost MVP-06 evidence gaps.
+- Do not ask the owner to re-approve already-settled decisions, including the $0 boundary, approved OPS-02 recovery objectives, admin-only deactivation, employee-directory five-field projection, or accepted auth/session behavior.
+- Do not manufacture a recovery design, operational roster, monitoring configuration or live-pilot plan from missing facts. The RPO/RTO target decision is settled; technical capability remains unverified.
+- The next useful owner interaction is OPS-03 when named operational appointments can be made, or OPS-01 only if the owner wishes to change the current $0 ceiling. Until then, retain provider-backed operational gates as BLOCKED and proceed only with concrete, no-cost MVP-06 evidence gaps.
 
 ## MVP-06 — current-main BFF canonical-path regression reconciliation — CLOSED — 2026-12-30
 
