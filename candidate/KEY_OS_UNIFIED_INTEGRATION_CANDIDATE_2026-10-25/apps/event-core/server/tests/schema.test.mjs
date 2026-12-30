@@ -210,7 +210,7 @@ test('migration 035 routes manager-created manual leads through the shared alloc
   const migration = await readSql('../sql/035_manual_lead_round_robin.sql');
   const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
   assert.equal(manifest.migrations.at(-1), '035_manual_lead_round_robin.sql');
-  assert.match(migration, /CREATE TRIGGER key_os_manual_lead_round_robin AFTER INSERT ON key_leads/i);
+  assert.match(migration, /CREATE TRIGGER key_os_manual_lead_round_robin\\s+AFTER INSERT ON key_leads/i);
   assert.match(migration, /manual_manager_ui/i);
   assert.match(migration, /initialAssigneeId/i);
   assert.match(migration, /key_os_assign_inbound_lead_round_robin/i);
