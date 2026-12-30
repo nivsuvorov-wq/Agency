@@ -4387,3 +4387,16 @@ The candidate run's structured reports identify the following persistent failure
 - Post-merge source-tree run `52781586324`: structured failure-report validation PASS; Event Core runtime-role and full runtime-role PostgreSQL 16 acceptance PASS; Event Core PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; Local Admin PostgreSQL 16 acceptance PASS on Node 22.23.4/24/26; opaque-session and native Argon2id checks PASS.
 - Broad source-tree suites remain baseline-red, exactly matching the PR-head comparison: Local Admin 46/205 failures, 157 pass, 2 skip on each runtime; Event Core 71/996 failures, 925 pass on each runtime. Against pinned baseline `52527629421`, all six comparisons have 0 new failure identities; 2 Local Admin and 8 Event Core identities remain cleared. No test was waived or weakened.
 - This post-merge evidence confirms the bounded internal assignment slice on main. It does not change A-03/A-04 FAIL, Gate A NOT ACCEPTED / RELEASE BLOCKED, OPS-01 $0, or INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
+
+
+### MVP-06 — post-merge verification and final PR disposition — MERGED / BROAD SUITE BASELINE-RED WITH ZERO NEW FAILURES — 2026-12-30
+
+- PR #479 was merged to `main`; merge commit `1e25cfb73952530d5a1d50e90dabac4ed5e6b71f`. The round-robin implementation is now present on main. PR #480 was a duplicate draft against the same source commit and has been closed without merge.
+- Post-merge committed-source CI run `52781586324`, tested SHA `1e25cfb73952530d5a1d50e90dabac4ed5e6b71f`; structured failure-report validator completed successfully.
+- Focused post-merge checks: Event Core runtime-role least-privilege PASS; Event Core PG16 acceptance PASS on Node 22.23.4/24/26; Local Admin PG16 acceptance PASS on Node 22.23.4/24/26; opaque-session and native Argon2id checks PASS on Node 22/24/26.
+- Structured failure identity comparison against pinned baseline run `52527629421`:
+  - Local Admin: 48 baseline failures -> 46 candidate failures on each Node 22/24/26 runtime; 0 new identities, 2 cleared, 46 persistent.
+  - Event Core: 79 baseline failures -> 71 candidate failures on each Node 22/24/26 runtime; 0 new identities, 8 cleared, 71 persistent.
+  - Broad source-tree suites remain RED/BASELINE-RED. No test suppression or assertion weakening was used.
+- PR #479 merged although the broad suite remained baseline-red; the merge did not change product readiness. This is source integration only, not a release approval.
+- No provider public-ingress enablement, staging, deployment, production/shared DB, real client data, employee pilot or paid resources. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Gate A A-03/A-04 remain FAIL; OPS-01 remains $0.
