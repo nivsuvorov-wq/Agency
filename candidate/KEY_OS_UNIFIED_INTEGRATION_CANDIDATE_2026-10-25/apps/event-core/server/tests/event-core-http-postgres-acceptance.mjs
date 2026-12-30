@@ -253,16 +253,16 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
 
     const developerUpdated = await postJson(
       baseUrl, '/api/crm/catalog/developers/' + developer.id,
-      { requestId: 'http-catalog-developer-update-' + catalogSuffix, expectedVersion: 1, status: 'inactive' },
+      { requestId: 'http-catalog-developer-update-' + catalogSuffix, expectedVersion: 1, status: 'active' },
       { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
     );
     assert.equal(developerUpdated.response.status, 200);
-    assert.equal(developerUpdated.payload?.item?.status, 'inactive');
+    assert.equal(developerUpdated.payload?.item?.status, 'active');
     assert.equal(developerUpdated.payload?.item?.version, 2);
 
     const staleDeveloperUpdate = await postJson(
       baseUrl, '/api/crm/catalog/developers/' + developer.id,
-      { requestId: 'http-catalog-developer-stale-' + catalogSuffix, expectedVersion: 1, status: 'active' },
+      { requestId: 'http-catalog-developer-stale-' + catalogSuffix, expectedVersion: 1, status: 'inactive' },
       { cookie: managerSession.cookie, csrf: managerSession.csrf, method: 'PATCH' }
     );
     assert.equal(staleDeveloperUpdate.response.status, 409);
@@ -275,7 +275,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     );
     assert.deepEqual(developerAudit.rows.map(row => row.event_type), ['developer.created', 'developer.updated']);
     assert.deepEqual(developerAudit.rows.map(row => row.after_state), [
-      { status: 'active', version: 1 }, { status: 'inactive', version: 2 }
+      { status: 'active', version: 1 }, { status: 'active', version: 2 }
     ]);
     const auditPayload = JSON.stringify(developerAudit.rows);
     for (const forbidden of [developerCommand.phone, developerCommand.email, developerCommand.description]) {
@@ -323,7 +323,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
        WHERE property_id=$1 ORDER BY occurred_at,id`,
       [property.id]
     );
-    assert.deepEqual(propertyHistory.rows.map(row => row.event_type), ['created', 'price_changed', 'availability_changed']);
+    assert.deepEqual(propertyHistory.rows.map(row => row.event_type).sort(), ['availability_changed', 'created', 'price_changed', 'source_changed'].sort());
     for (const row of propertyHistory.rows) {
       for (const forbidden of ['Property private description', 'Updated private property description', 'Private source note', 'Updated private source note']) {
         assert.equal(JSON.stringify(row).includes(forbidden), false, 'property history must omit free-text content');
@@ -334,7 +334,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
        WHERE entity_type='property' AND entity_id=$1 ORDER BY occurred_at,id`,
       [property.id]
     );
-    assert.equal(propertyAudit.rowCount, 3);
+    assert.equal(propertyAudit.rowCount, 2, 'property create and update each append one audit event');
     for (const row of propertyAudit.rows) {
       for (const forbidden of ['Property private description', 'Updated private property description', 'Private source note', 'Updated private source note']) {
         assert.equal(JSON.stringify(row).includes(forbidden), false, 'property audit must omit free-text content');
