@@ -56,13 +56,14 @@ test('rejects DOCS_ONLY when executable files are changed', () => {
 test('accepts a justified documentation-only change', () => {
   const body = [
     '- Release Control item: DOCS-ONLY: correct an existing canonical instruction',
+    '- Work start (UTC): 2026-12-30T17:59:00Z',
     '- Change impact: DOCS_ONLY',
     '- Required checks: NOT_APPLICABLE: prose-only change',
     '- Baseline/evidence: NOT_APPLICABLE: no executable source changed',
     '- Existing branch/PR reuse: checked; no overlapping open PR',
     '- Exceptions: none'
   ].join('\n');
-  const result = validatePullRequest({ body }, ['docs/engineering-guide.md', 'AGENTS.md']);
+  const result = validatePullRequest({ body, created_at: '2026-12-30T18:00:00Z' }, ['docs/engineering-guide.md', 'AGENTS.md']);
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.impactResult.tiers, ['L0']);
 });
