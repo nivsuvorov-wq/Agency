@@ -256,6 +256,41 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   }
   const pullRequests = [...latestPullRequestClose.values()];
 
+  const impactGroups = new Map();
+  for (const workflow of workflows) {
+    if (!workflow.headSha) continue;
+    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), runCount: 0 };
+    group.runCount += 1;
+    if (workflow.workflowPath) group.actual.add(workflow.workflowPath);
+    if (workflow.testImpactPlan) {
+      if (group.plan && JSON.stringify(group.plan.recommendedAutomaticWorkflows) !== JSON.stringify(workflow.testImpactPlan.recommendedAutomaticWorkflows)) {
+        fail('conflicting test-impact plans were recorded for the same source SHA');
+      }
+      group.plan = workflow.testImpactPlan;
+    }
+    impactGroups.set(workflow.headSha, group);
+  }
+  const impactComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+    const recommended = new Set(group.plan.recommendedAutomaticWorkflows);
+    const actual = group.actual;
+    const matched = [...recommended].filter(item => actual.has(item));
+    const missed = [...recommended].filter(item => !actual.has(item)).sort();
+    const overcoverage = [...actual].filter(item => !recommended.has(item)).sort();
+    return {
+      headSha,
+      changedPathCount: group.plan.changedPathCount,
+      observedWorkflowRunCount: group.runCount,
+      recommendedWorkflowCount: recommended.size,
+      actualWorkflowCount: actual.size,
+      matchedWorkflowCount: matched.length,
+      missedRecommendedWorkflows: missed,
+      unpredictedWorkflowRuns: overcoverage,
+      precision: actual.size ? Number((matched.length / actual.size).toFixed(3)) : null,
+      recall: recommended.size ? Number((matched.length / recommended.size).toFixed(3)) : null,
+      status: missed.length === 0 ? 'all_recommended_workflows_observed' : 'recommended_workflow_not_observed'
+    };
+  }).sort((a, b) => a.headSha.localeCompare(b.headSha));
+
   const testSuiteGroups = new Map();
   for (const workflow of workflows) {
     for (const suite of workflow.testSuites ?? []) {
@@ -351,6 +386,12 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     generatedAt: new Date().toISOString(),
     workflowGroups: workflowSummaries,
     testSuiteGroups: testSuiteSummaries,
+    testImpactPlanComparisons: {
+      sampleCount: impactComparisons.length,
+      meanPrecision: median(impactComparisons.map(item => item.precision)),
+      meanRecall: median(impactComparisons.map(item => item.recall)),
+      samples: impactComparisons
+    },
     mergedPullRequests: {
       sampleCount: mergedPullRequests.length,
       medianLeadTimeMs: median(mergedPullRequests.map(item => item.leadTimeMs)),
