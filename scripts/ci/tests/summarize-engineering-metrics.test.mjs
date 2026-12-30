@@ -108,7 +108,8 @@ test('pull request metrics capture merge lead time and change size', () => {
     pull_request: {
       number: 44,
       merged: true,
-      created_at: iso(baseTime),
+      body: '- Work start (UTC): ' + iso(baseTime),
+      created_at: iso(baseTime + 10_000),
       closed_at: iso(baseTime + 90_000),
       merged_at: iso(baseTime + 80_000),
       merge_commit_sha: sha,
@@ -118,10 +119,23 @@ test('pull request metrics capture merge lead time and change size', () => {
       deletions: 35
     }
   });
-  assert.equal(report.leadTimeMs, 80_000);
+  assert.equal(report.selectedAt, iso(baseTime));
+  assert.equal(report.selectedWorkLeadTimeMs, 80_000);
+  assert.equal(report.prOpenToMergeMs, 70_000);
+  assert.equal(report.workLeadTimeStatus, 'measured');
   assert.equal(report.commitCount, 4);
   assert.equal(report.changedFileCount, 7);
   assert.equal(report.additions, 210);
+});
+
+test('pull request metrics reject invalid work-start timestamps and duplicate fields', () => {
+  const base = { action: 'closed', pull_request: {
+    number: 44, merged: true, created_at: iso(baseTime), closed_at: iso(baseTime + 90_000),
+    merged_at: iso(baseTime + 80_000), merge_commit_sha: sha, commits: 1, changed_files: 1
+  }};
+  assert.throws(() => summarizePullRequest({ ...base, pull_request: { ...base.pull_request, body: '- Work start (UTC): 2026-12-01T10:00:00+02:00' } }), /valid UTC ISO-8601/);
+  assert.throws(() => summarizePullRequest({ ...base, pull_request: { ...base.pull_request, body: '- Work start (UTC): ' + iso(baseTime) + '\n- Work start (UTC): ' + iso(baseTime) } }), /multiple Work start/);
+  assert.throws(() => summarizePullRequest({ ...base, pull_request: { ...base.pull_request, body: '- Work start (UTC): ' + iso(baseTime + 1) } }), /later than pull request creation/);
 });
 
 test('pull request metrics reject invalid event, missing merge time and inconsistent merge state', () => {
@@ -171,8 +185,25 @@ test('aggregation compares like-for-like workflow/event windows and withholds pr
   assert.equal(result.workflowGroups[0].recent.sampleCount, 3);
   assert.equal(result.workflowGroups[0].changePercent.workflowDuration, -20);
   assert.equal(result.mergedPullRequests.sampleCount, 1);
-  assert.equal(result.mergedPullRequests.medianLeadTimeMs, 3600_000);
+  assert.equal(result.mergedPullRequests.selectedWorkLeadTimeSampleCount, 0);
+  assert.equal(result.mergedPullRequests.medianSelectedWorkLeadTimeMs, null);
+  assert.equal(result.mergedPullRequests.prOpenToMergeSampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianPrOpenToMergeMs, 3600_000);
   assert.equal(aggregateEngineeringMetrics(reports.slice(0, 4), 3).workflowGroups[0].trendStatus, 'insufficient_samples');
+});
+
+test('aggregation reports selected-work lead time separately from PR open-to-merge duration', () => {
+  const result = aggregateEngineeringMetrics([{
+    kind: 'pull_request_metrics', pullRequestNumber: 91, merged: true,
+    closedAt: iso(baseTime + 120_000), selectedAt: iso(baseTime),
+    selectedWorkLeadTimeMs: 120_000, prOpenToMergeMs: 60_000,
+    commitCount: 2, changedFileCount: 3
+  }]);
+  assert.equal(result.mergedPullRequests.sampleCount, 1);
+  assert.equal(result.mergedPullRequests.selectedWorkLeadTimeSampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianSelectedWorkLeadTimeMs, 120_000);
+  assert.equal(result.mergedPullRequests.prOpenToMergeSampleCount, 1);
+  assert.equal(result.mergedPullRequests.medianPrOpenToMergeMs, 60_000);
 });
 
 test('aggregation rejects unknown records and invalid comparison windows', () => {

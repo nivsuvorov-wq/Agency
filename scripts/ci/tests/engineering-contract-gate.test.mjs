@@ -4,9 +4,11 @@ import { validatePullRequest, readChangedPaths } from '../engineering-contract-g
 
 const complete = {
   number: 12,
+  created_at: '2026-12-30T18:00:00Z',
   body: [
     '## Engineering contract',
     '- Release Control item: MVP-06',
+    '- Work start (UTC): 2026-12-30T17:59:00Z',
     '- Change impact: L0 + L1 + L2',
     '- Required checks: L0 syntax/unit; L1 affected contracts; L2 PostgreSQL acceptance',
     '- Baseline/evidence: baseline 52527629421abcdef0123456789abcdef0123456; candidate evidence pending exact-head CI',
@@ -21,9 +23,18 @@ test('accepts a complete functional engineering contract against changed paths',
   assert.deepEqual(result.impactResult.tiers, ['L0', 'L1', 'L2']);
 });
 
-test('rejects missing task, impact, checks, baseline and reuse evidence', () => {
+test('rejects missing task, work-start timestamp, impact, checks, baseline and reuse evidence', () => {
   const result = validatePullRequest({ number: 1, body: '' });
-  assert.equal(result.errors.length, 6);
+  assert.equal(result.errors.length, 7);
+});
+
+test('rejects invalid or post-creation work-start timestamps', () => {
+  const missing = { ...complete, body: complete.body.replace(/- Work start \(UTC\):.*\n/, '') };
+  assert.ok(validatePullRequest(missing, ['scripts/ci/gate.mjs']).errors.some(error => error.includes('Work start (UTC)')));
+  const malformed = { ...complete, body: complete.body.replace('2026-12-30T17:59:00Z', '2026-12-30T17:59:00+02:00') };
+  assert.ok(validatePullRequest(malformed, ['scripts/ci/gate.mjs']).errors.some(error => error.includes('valid UTC ISO-8601')));
+  const future = { ...complete, body: complete.body.replace('2026-12-30T17:59:00Z', '2026-12-30T18:01:00Z') };
+  assert.ok(validatePullRequest(future, ['scripts/ci/gate.mjs']).errors.some(error => error.includes('later than pull request creation')));
 });
 
 test('functional changes require L0 and L1', () => {
@@ -45,13 +56,14 @@ test('rejects DOCS_ONLY when executable files are changed', () => {
 test('accepts a justified documentation-only change', () => {
   const body = [
     '- Release Control item: DOCS-ONLY: correct an existing canonical instruction',
+    '- Work start (UTC): 2026-12-30T17:59:00Z',
     '- Change impact: DOCS_ONLY',
     '- Required checks: NOT_APPLICABLE: prose-only change',
     '- Baseline/evidence: NOT_APPLICABLE: no executable source changed',
     '- Existing branch/PR reuse: checked; no overlapping open PR',
     '- Exceptions: none'
   ].join('\n');
-  const result = validatePullRequest({ body }, ['docs/engineering-guide.md', 'AGENTS.md']);
+  const result = validatePullRequest({ body, created_at: '2026-12-30T18:00:00Z' }, ['docs/engineering-guide.md', 'AGENTS.md']);
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.impactResult.tiers, ['L0']);
 });

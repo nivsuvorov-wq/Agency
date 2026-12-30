@@ -239,7 +239,25 @@ export function summarizePullRequest(event) {
   const mergedAt = pr.merged_at ? timestamp(pr.merged_at, 'pull request merged_at') : null;
   if (pr.merged && mergedAt === null) fail('merged pull request has no merged_at timestamp');
   if (!pr.merged && mergedAt !== null) fail('unmerged pull request unexpectedly has merged_at');
-  const leadTimeMs = mergedAt === null ? null : nonNegativeDelta(mergedAt, createdAt, 'pull request lead time');
+  const body = typeof pr.body === 'string' ? pr.body : '';
+  const workStartLines = body.split(/\r?\n/).filter(line => line.trimStart().startsWith('- Work start (UTC):'));
+  if (workStartLines.length > 1) fail('pull request has multiple Work start (UTC) fields');
+  let selectedAt = null;
+  let selectedAtMs = null;
+  if (workStartLines.length === 1) {
+    selectedAt = workStartLines[0].trimStart().slice('- Work start (UTC):'.length).trim();
+    const utcPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
+    selectedAtMs = utcPattern.test(selectedAt) ? Date.parse(selectedAt) : NaN;
+    const canonical = Number.isFinite(selectedAtMs) ? new Date(selectedAtMs).toISOString() : null;
+    if (!Number.isFinite(selectedAtMs) || (selectedAt !== canonical && selectedAt !== canonical?.replace('.000Z', 'Z'))) {
+      fail('Work start (UTC) must be a valid UTC ISO-8601 timestamp');
+    }
+    if (selectedAtMs > createdAt) fail('Work start (UTC) must not be later than pull request creation');
+  }
+  const prOpenToMergeMs = mergedAt === null ? null : nonNegativeDelta(mergedAt, createdAt, 'PR open-to-merge duration');
+  const selectedWorkLeadTimeMs = mergedAt === null || selectedAtMs === null
+    ? null
+    : nonNegativeDelta(mergedAt, selectedAtMs, 'selected-work lead time');
   return {
     schemaVersion: 1,
     kind: 'pull_request_metrics',
@@ -248,7 +266,12 @@ export function summarizePullRequest(event) {
     createdAt: pr.created_at,
     closedAt: pr.closed_at ?? null,
     mergedAt: pr.merged_at ?? null,
-    leadTimeMs,
+    selectedAt,
+    selectedWorkLeadTimeMs,
+    prOpenToMergeMs,
+    // Backward-compatible legacy alias; new consumers must use the explicitly named duration fields.
+    leadTimeMs: prOpenToMergeMs,
+    workLeadTimeStatus: !pr.merged ? 'not_merged' : selectedAtMs === null ? 'missing_selection_timestamp' : 'measured',
     mergeCommitSha: pr.merged ? fullSha(pr.merge_commit_sha, 'pull request merge commit SHA') : null,
     commitCount: Number.isInteger(pr.commits) ? pr.commits : null,
     changedFileCount: Number.isInteger(pr.changed_files) ? pr.changed_files : null,
@@ -577,7 +600,11 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     };
   });
 
-  const mergedPullRequests = pullRequests.filter(item => item.merged && Number.isFinite(item.leadTimeMs));
+  const mergedPullRequests = pullRequests.filter(item => item.merged);
+  const selectedWorkLeadTimes = mergedPullRequests.map(item => item.selectedWorkLeadTimeMs).filter(Number.isFinite);
+  const prOpenToMergeTimes = mergedPullRequests.map(item => Number.isFinite(item.prOpenToMergeMs)
+    ? item.prOpenToMergeMs
+    : item.leadTimeMs).filter(Number.isFinite);
   return {
     schemaVersion: 1,
     kind: 'engineering_metrics_aggregate',
@@ -597,7 +624,12 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     },
     mergedPullRequests: {
       sampleCount: mergedPullRequests.length,
-      medianLeadTimeMs: median(mergedPullRequests.map(item => item.leadTimeMs)),
+      selectedWorkLeadTimeSampleCount: selectedWorkLeadTimes.length,
+      medianSelectedWorkLeadTimeMs: median(selectedWorkLeadTimes),
+      prOpenToMergeSampleCount: prOpenToMergeTimes.length,
+      medianPrOpenToMergeMs: median(prOpenToMergeTimes),
+      // Backward-compatible alias for historical dashboards; this is PR open-to-merge, not selected-work lead time.
+      medianLeadTimeMs: median(prOpenToMergeTimes),
       medianCommitCount: median(mergedPullRequests.map(item => item.commitCount)),
       medianChangedFileCount: median(mergedPullRequests.map(item => item.changedFileCount))
     },
