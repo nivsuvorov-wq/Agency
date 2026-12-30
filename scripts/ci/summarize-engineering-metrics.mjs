@@ -58,7 +58,38 @@ export function summarizeTestReports(directory, run) {
   });
 }
 
-export function summarizeWorkflowRun(event, jobsPayload, testReports = []) {
+export function summarizeTestImpactPlan(directory, run) {
+  if (!directory || !fs.existsSync(directory)) return null;
+  const files = [];
+  function visit(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const target = path.join(current, entry.name);
+      if (entry.isDirectory()) visit(target);
+      else if (entry.isFile() && entry.name === 'test-impact-plan.json') files.push(target);
+    }
+  }
+  visit(directory);
+  if (files.length === 0) return null;
+  if (files.length !== 1) fail('expected at most one test-impact plan artifact for a workflow run');
+  const plan = readJson(files[0]);
+  if (plan.schemaVersion !== 1 || plan.mode !== 'observation_only' || plan.executionPolicy !== 'no_checks_skipped' ||
+      !Array.isArray(plan.predictedAutomaticWorkflows) || !Array.isArray(plan.recommendedChecks) ||
+      !Array.isArray(plan.changedPaths) || plan.changedPaths.length === 0 ||
+      !/^[0-9a-f]{40}$/i.test(plan.baseSha ?? '') || !/^[0-9a-f]{40}$/i.test(run.head_sha ?? '')) {
+    fail('test-impact plan artifact is incomplete or invalid');
+  }
+  return {
+    baseSha: plan.baseSha,
+    changedPathCount: plan.changedPaths.length,
+    requiredRiskTiers: plan.requiredRiskTiers,
+    recommendedAutomaticWorkflows: [...new Set(plan.predictedAutomaticWorkflows)].sort(),
+    recommendedChecks: plan.recommendedChecks.map(item => ({ workflow: item.workflow, job: item.job, automatic: item.automatic })),
+    unavoidableOvercoverageCount: plan.predictedUnavoidableOvercoverage?.length ?? 0,
+    manualReviewRequiredCount: plan.manualReviewRequired?.length ?? 0
+  };
+}
+
+export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testImpactPlan = null) {
   const run = event?.workflow_run;
   if (!run || typeof run !== 'object') fail('workflow_run event payload is missing');
   if (run.status !== 'completed' || typeof run.conclusion !== 'string') fail('workflow run must be completed before metrics are recorded');
@@ -141,7 +172,8 @@ export function summarizeWorkflowRun(event, jobsPayload, testReports = []) {
     skippedJobs: count('skipped'),
     otherJobs: jobs.length - count('success') - count('failure') - count('cancelled') - count('skipped'),
     jobs,
-    testSuites: testReports
+    testSuites: testReports,
+    testImpactPlan
   };
 }
 
@@ -347,17 +379,17 @@ export function readMetricReports(directory) {
 }
 
 function main() {
-  const [, , mode, first, second, third] = process.argv;
+  const [, , mode, first, second, third, fourth] = process.argv;
   let result;
   if (mode === 'workflow-run' && first && second) {
-    result = summarizeWorkflowRun(readJson(first), readJson(second), summarizeTestReports(third, readJson(first).workflow_run));
+    result = summarizeWorkflowRun(readJson(first), readJson(second), summarizeTestReports(third, readJson(first).workflow_run), summarizeTestImpactPlan(fourth, readJson(first).workflow_run));
   } else if (mode === 'pull-request' && first) {
     result = summarizePullRequest(readJson(first));
   } else if (mode === 'aggregate' && first) {
     const records = readMetricReports(first);
     result = aggregateEngineeringMetrics(records);
   } else {
-    fail('usage: node summarize-engineering-metrics.mjs workflow-run <event.json> <jobs.json> [test-report-directory] | pull-request <event.json> | aggregate <metrics-directory>');
+    fail('usage: node summarize-engineering-metrics.mjs workflow-run <event.json> <jobs.json> [test-report-directory] [impact-plan-directory] | pull-request <event.json> | aggregate <metrics-directory>');
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 }
