@@ -1,6 +1,6 @@
-# KEY OS — Gate A acceptance matrix (reference only)
+# KEY OS — Gate A acceptance matrix and execution record
 
-> **OWNER-AUTHORIZED EXECUTION RECORDED — A-01–A-49 executed/assessed against the current application-source tree; row outcomes are recorded below and in §16. A-50–A-52 remain independently PASS. Overall Gate A is NOT ACCEPTED / RELEASE BLOCKED.** “Gate A” is a legacy label used by this acceptance matrix, not the current Release Control task order. Do not run other matrix commands, migrations or browser checks unless Release Control explicitly authorizes that exact work. The sole active work order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical preparation provenance only. PR #465 provides exact-head Chromium/PostgreSQL 16 acceptance for the owner-approved A-50–A-52 extension; it does not upgrade A-01–A-49 or establish overall Gate A PASS.
+> **OWNER-AUTHORIZED EXECUTION RECORDED — A-01–A-49 executed/assessed against the current application-source tree; row outcomes are recorded below and in §16. A-50–A-52 remain independently PASS. Overall Gate A is NOT ACCEPTED / RELEASE BLOCKED.** “Gate A” is a legacy label used by this acceptance matrix, not the current Release Control task order. Do not run other matrix commands, migrations or browser checks unless Release Control explicitly authorizes that exact work. The sole active work order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical preparation provenance only. PR #465 provides exact-head Chromium/PostgreSQL 16 acceptance for A-50–A-52; the later owner-authorized A-01–A-49 execution and row dispositions are recorded in §16.
 
 **Date:** 2026-12-14  
 **Scope:** current first-slice baseline only; capability IDs `auth_sessions`, `crm_leads_tasks_assignment_interactions`, `buyer_purchase_manual_intake`, `developer_project_property_catalogue`, `buyer_requirements_matching` from the Implementation Catalog/Source Manifest. Event Core auth/CRM, Local Admin, developer catalogue and Buyer Matching V2. Calendar/showing, deal lifecycle, Finance Core, background workers and isolated platform modules are outside this matrix scope and remain separately NOT_ACCEPTED/NOT_RUN.  
@@ -10,7 +10,7 @@
 
 
 
-> **Authority reconciliation (2026-12-14):** this is a prepared test/acceptance specification only. It is not the capability catalog, active backlog or permission to execute. The active task order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md); current source/wiring status is in [Implementation Catalog](../architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md), mirrored by [Source Manifest](../architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json). The matrix's older code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical preparation provenance; use the catalog's `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` as the application-source baseline. A-01–A-49 remain NOT RUN unless a later exact-SHA execution record says otherwise. A-50–A-52 are the separately owner-authorized and executed exception recorded in §14. No further Actions/tests may be run without separate explicit owner authorization.
+> **Authority reconciliation (2026-12-14):** this is a prepared test/acceptance specification only. It is not the capability catalog, active backlog or permission to execute. The active task order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md); current source/wiring status is in [Implementation Catalog](../architecture/KEY_OS_MAIN_IMPLEMENTATION_CATALOG_2026-12-14.md), mirrored by [Source Manifest](../architecture/KEY_OS_MAIN_SOURCE_MANIFEST_2026-12-14.json). The matrix's older code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical preparation provenance; use the catalog's `5d7f4682fa7c494d106f892e41eb4dfa0f2fcadc` as the application-source baseline. As of this 2026-12-14 reconciliation, A-01–A-49 were NOT RUN; §16 supersedes that historical status with the owner-authorized current-source execution record. A-50–A-52 are the separately owner-authorized and executed exception recorded in §14. No further Actions/tests may be run without separate explicit owner authorization.
 
 ## 0A. Capability-to-check crosswalk
 
@@ -59,13 +59,13 @@ Allowed statuses: `NOT RUN`, `RUNNING`, `PASS`, `FAIL`, `BLOCKED`, `NOT APPLICAB
 
 | Prerequisite | Required evidence | Status |
 |---|---|---|
-| Candidate SHA | Exact full SHA and clean working tree | NOT RUN |
-| Node runtimes | Node 22.23.4, 24 and 26 as CI matrix | NOT RUN |
-| PostgreSQL | Disposable PostgreSQL 16.15; record image digest and server version | NOT RUN |
-| Dependencies | `npm ci --ignore-scripts --no-audit --no-fund` succeeds using committed lockfiles | NOT RUN |
-| Environment | Test-only URLs/secrets; production/provider integrations absent | NOT RUN |
-| Migration baseline | Manifest and checksums captured; clean database has no pre-existing app schema | NOT RUN |
-| Test artifacts | Logs, exit codes, job URLs, DB migration ledger snapshot | NOT RUN |
+| Candidate SHA | Exact full SHA and clean working tree | PASS — tested source `7f8464d480cf823221481f6c6e819d6d946a668f`; current main `9178ca6d0c1dd4953a0ea2a6c84f669bdd4792f3` is docs-only ahead |
+| Node runtimes | Node 22.23.4, 24 and 26 as CI matrix | PASS — source-tree run `52742988484` |
+| PostgreSQL | Disposable PostgreSQL 16.15; record image digest and server version | PASS — guarded disposable PG16 jobs; pinned image digest in workflow |
+| Dependencies | `npm ci --ignore-scripts --no-audit --no-fund` succeeds using committed lockfiles | PASS — source-tree, PG16 and runtime-role jobs |
+| Environment | Test-only URLs/secrets; production/provider integrations absent | PASS — isolated test-only credentials and local disposable DBs; no provider credentials/ingress |
+| Migration baseline | Manifest and checksums captured; clean database has no pre-existing app schema | PASS — current manifest 001–033; fresh-schema and migration-runner acceptance |
+| Test artifacts | Logs, exit codes, job URLs, DB migration ledger snapshot | PASS — run/job URLs and structured report artifacts; migration/ledger assertions linked in PG16 job outputs |
 
 Before execution, reconfirm that the source tree is still the expected baseline. If main has advanced from `f725d9b932b00126ba36fc9d2db1870830186aaf`, do not silently reuse this matrix: record the new SHA and compare the changed files, migration manifest, package scripts and runtime composition.
 
@@ -428,7 +428,7 @@ Acceptance requires exact-head Local Admin and Event Core navigation contract te
 ## 15. Current execution boundary — 2026-12-30
 
 - **A-50–A-52:** PASS on exact PR #465 code head `dbb8d656991d07facb641be7a44296f4dee8dbd6`, with real Chromium/PostgreSQL 16 synthetic-data acceptance on Node 22.23.4, 24 and 26. PR #465 merged as `1fa7d433c265372375132eaba2932ce8fee05277`; post-merge source-tree run `52733291326` passed the same acceptance on all three runtimes.
-- **A-01–A-49:** remain NOT RUN in this matrix. Other focused and source-tree CI workflows recorded in Release Control are regression evidence for their covered contracts, not a retroactive PASS for every prepared matrix row.
+- **A-01–A-49:** this older execution-boundary note is superseded by §16. Use the row-level outcomes and exact-source evidence recorded there; do not infer a full Gate A PASS from the passing subset.
 - **Overall Gate A:** NOT ACCEPTED / RELEASE BLOCKED. The A-50–A-52 extension is accepted independently; it does not imply completion of the full A-01–A-49 matrix, production readiness or live pilot authorization.
 
 
