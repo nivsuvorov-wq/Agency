@@ -32,6 +32,7 @@ test('security audit writer rejects arbitrary events, reasons and request metada
   });
   for (const command of [
     { eventType: 'auth.login.failed', reasonCode: 'unknown_username', requestId: 'r1' },
+    { requestId: 'r0' },
     { eventType: 'auth.login.rate_limited', reasonCode: 'invalid_credentials', requestId: 'r2' },
     { eventType: 'lead.exported', reasonCode: 'rate_limit_exceeded', requestId: 'r3' },
     { eventType: 'auth.login.failed', reasonCode: 'invalid_credentials', requestId: 'email@example.com' },
