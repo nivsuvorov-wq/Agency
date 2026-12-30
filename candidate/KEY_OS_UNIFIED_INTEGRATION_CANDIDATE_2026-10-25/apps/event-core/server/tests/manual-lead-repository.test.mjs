@@ -169,10 +169,7 @@ test('explicit manager-selected agent is validated and assigned atomically witho
   assert.deepEqual(assignmentUpdate.values, [leadId, agentId]);
   const history = pool.calls.find(call => call.sql.includes('INSERT INTO key_lead_assignments'));
   assert.deepEqual(history.values.slice(0, 3), [leadId, agentId, actorId]);
-  assert.equal(history.values[3], 'manual:' + createHash('sha256').update(JSON.stringify({
-    requestType: command.requestType, contact: command.contact, source: command.source,
-    channel: command.channel, interest: command.interest, assignedAgentId: agentId
-  })).digest('hex'));
+  assert.equal(history.values[3], 'manual:' + createHash('sha256').update(command.requestId).digest('hex'));
   const assignmentAudit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events') && call.values[1] === leadId);
   assert.equal(assignmentAudit.values[0], actorId);
   assert.equal(JSON.parse(assignmentAudit.values[2]).responsibleUserId, agentId);
