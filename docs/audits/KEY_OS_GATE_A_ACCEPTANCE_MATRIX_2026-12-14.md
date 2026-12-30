@@ -1,12 +1,12 @@
 # KEY OS — Gate A acceptance matrix (reference only)
 
-> **REFERENCE MATRIX ONLY — A-01–A-49 REMAIN NOT RUN; A-50–A-52 ARE OWNER-APPROVED AND PASS.** “Gate A” is a legacy label used by this acceptance matrix, not the current Release Control task order. Do not run other matrix commands, migrations or browser checks unless Release Control explicitly authorizes that exact work. The sole active work order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical preparation provenance only. PR #465 provides exact-head Chromium/PostgreSQL 16 acceptance for the owner-approved A-50–A-52 extension; it does not upgrade A-01–A-49 or establish overall Gate A PASS.
+> **OWNER-AUTHORIZED EXECUTION RECORDED — A-01–A-49 executed/assessed against the current application-source tree; row outcomes are recorded below and in §16. A-50–A-52 remain independently PASS. Overall Gate A is NOT ACCEPTED / RELEASE BLOCKED.** “Gate A” is a legacy label used by this acceptance matrix, not the current Release Control task order. Do not run other matrix commands, migrations or browser checks unless Release Control explicitly authorizes that exact work. The sole active work order is [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Code baseline `f725d9b932b00126ba36fc9d2db1870830186aaf` is historical preparation provenance only. PR #465 provides exact-head Chromium/PostgreSQL 16 acceptance for the owner-approved A-50–A-52 extension; it does not upgrade A-01–A-49 or establish overall Gate A PASS.
 
 **Date:** 2026-12-14  
 **Scope:** current first-slice baseline only; capability IDs `auth_sessions`, `crm_leads_tasks_assignment_interactions`, `buyer_purchase_manual_intake`, `developer_project_property_catalogue`, `buyer_requirements_matching` from the Implementation Catalog/Source Manifest. Event Core auth/CRM, Local Admin, developer catalogue and Buyer Matching V2. Calendar/showing, deal lifecycle, Finance Core, background workers and isolated platform modules are outside this matrix scope and remain separately NOT_ACCEPTED/NOT_RUN.  
 **Matrix preparation baseline:** `f725d9b932b00126ba36fc9d2db1870830186aaf`; **historical main checkpoint at matrix preparation:** `374fd99797cc529fe2400143d2f97049061972bf`. These are provenance SHAs, not a claim that the matrix has been rerun on later main.  
 **Architecture reference:** `docs/audits/KEY_OS_END_TO_END_ARCHITECTURE_AUDIT_2026-12-14.md`.  
-**Status:** A-01–A-49 PREPARED / NOT RUN; A-50–A-52 PASS on exact PR #465 code head. Overall Gate A remains NOT ACCEPTED / RELEASE BLOCKED.
+**Status:** A-01–A-49 assessed against the exact current application-source tree (tested source SHA `7f8464d480cf823221481f6c6e819d6d946a668f`; current `main` `9178ca6d0c1dd4953a0ea2a6c84f669bdd4792f3` differs only in Release Control documentation). A-01–A-02, A-05–A-07, A-09–A-27, A-29–A-47 and A-49 PASS; A-03/A-04 FAIL due baseline-red broad suites; A-08 and A-48 BLOCKED; A-28 NOT APPLICABLE (provider ingress excluded). A-50–A-52 remain PASS. Overall Gate A remains NOT ACCEPTED / RELEASE BLOCKED.
 
 
 
@@ -75,20 +75,20 @@ Before execution, reconfirm that the source tree is still the expected baseline.
 
 | ID | Surface | Execution | Acceptance criteria | Severity if failed | Status |
 |---|---|---|---|---|---|
-| A-01 | Release/source integrity | Existing source-tree CI integrity step | All referenced archive hashes, ZIP checks, lockfile hashes, package metadata and expected scripts validate | P1 | NOT RUN |
-| A-02 | Event Core app regression | From `apps/event-core`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test`; `npm run build` | All existing regression tests and build pass; no generated source drift | P1 | NOT RUN |
-| A-03 | Event Core server tests | From `apps/event-core/server`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test` | All server unit/contract tests pass | P1 | NOT RUN |
-| A-04 | Local Admin tests | From `apps/local-admin`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test` | All UI/BFF/auth-proxy and contract tests pass | P1 | NOT RUN |
-| A-05 | Runtime composition smoke | Start Event Core using test config and inspect health/startup logs | One canonical Event Core runtime starts; required repositories and routes are composed; no accidental Local JSON/demo backend in proxy mode | P0 | NOT RUN |
+| A-01 | Release/source integrity | Existing source-tree CI integrity step | All referenced archive hashes, ZIP checks, lockfile hashes, package metadata and expected scripts validate | P1 | PASS — source-tree run `52742988484`, Node 22.23.4 |
+| A-02 | Event Core app regression | From `apps/event-core`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test`; `npm run build` | All existing regression tests and build pass; no generated source drift | P1 | PASS — run `52742988484`, Node 22.23.4/24/26 |
+| A-03 | Event Core server tests | From `apps/event-core/server`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test` | All server unit/contract tests pass | P1 | FAIL — 71 persistent baseline identities on Node 22.23.4/24/26; 8 cleared vs baseline 79; 0 new |
+| A-04 | Local Admin tests | From `apps/local-admin`: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test` | All UI/BFF/auth-proxy and contract tests pass | P1 | FAIL — 46 persistent baseline identities on Node 22.23.4/24/26; 2 cleared vs baseline 48; 0 new |
+| A-05 | Runtime composition smoke | Start Event Core using test config and inspect health/startup logs | One canonical Event Core runtime starts; required repositories and routes are composed; no accidental Local JSON/demo backend in proxy mode | P0 | PASS — HTTP/PostgreSQL acceptance on Node 22.23.4/24/26; Chromium composition on Node 22.23.4 |
 
 ### B. PostgreSQL schema and migration safety
 
 | ID | Surface | Execution | Acceptance criteria | Severity if failed | Status |
 |---|---|---|---|---|---|
-| A-06 | Clean install | Guarded Event Core PostgreSQL acceptance on a fresh disposable PostgreSQL 16 DB | Manifest migrations 001–025 apply in declared order; schema constraints/indexes exist; migration ledger/checksums match | P0 | NOT RUN |
-| A-07 | Migration runner integrity | `npm run test:migrations:postgres` in server package, using disposable DB only | Checksum mismatch, duplicate application, unknown ledger entries and invalid ordering fail closed; repeat run is safe | P0 | NOT RUN |
-| A-08 | Upgrade path | Restore/use a disposable DB at the documented supported pre-current state, then run guarded upgrade | Upgrade reaches same schema/ledger as clean install; no destructive loss outside documented migration contract | P0 | NOT RUN |
-| A-09 | DB isolation | Inspect test DB identity and ensure no shared/prod URL can be selected | Every destructive test connects only to the explicitly created disposable database | P0 | NOT RUN |
+| A-06 | Clean install | Guarded Event Core PostgreSQL acceptance on a fresh disposable PostgreSQL 16 DB | Current manifest migrations 001–033 apply in declared order; schema constraints/indexes exist; migration ledger/checksums match | P0 | PASS — full runtime-role migration acceptance, run `52742988484` |
+| A-07 | Migration runner integrity | `npm run test:migrations:postgres` in server package, using disposable DB only | Checksum mismatch, duplicate application, unknown ledger entries and invalid ordering fail closed; repeat run is safe | P0 | PASS — migration runner unit + PostgreSQL 16 acceptance, run `52742988484` |
+| A-08 | Upgrade path | Restore/use a disposable DB at the documented supported pre-current state, then run guarded upgrade | Upgrade reaches same schema/ledger as clean install; no destructive loss outside documented migration contract | P0 | BLOCKED — no documented full pre-current schema fixture; existing legacy test covers only a minimal migration-002 fixture. No baseline invented |
+| A-09 | DB isolation | Inspect test DB identity and ensure no shared/prod URL can be selected | Every destructive test connects only to the explicitly created disposable database | P0 | PASS — guarded isolated PostgreSQL 16 targets; no shared/live DB |
 
 Migration manifest membership is not proof of application. Record the exact migration names, checksums, applied timestamps and final schema version. If a supported upgrade fixture is not documented or cannot be produced, mark A-08 BLOCKED and do not invent a baseline.
 
@@ -98,15 +98,15 @@ Create synthetic manager, agent A, agent B and one explicitly unauthorized/disab
 
 | ID | Scenario | Expected result | Severity | Status |
 |---|---|---|---|---|
-| A-10 | Valid employee login | Valid test credentials establish authenticated employee principal and session | P0 | NOT RUN |
-| A-11 | Invalid credentials | Generic denial; no session created; no sensitive account disclosure | P0 | NOT RUN |
-| A-12 | Session expiry/revocation | Expired/revoked/disabled principal cannot access protected routes | P0 | NOT RUN |
-| A-13 | CSRF/mutation integrity | State-changing request without valid required CSRF/origin/integrity proof is rejected | P0 | NOT RUN |
-| A-14 | Manager scope | Manager can read agency-wide purchase leads and assign work within policy | P0 | NOT RUN |
-| A-15 | Agent A scope | Agent A can access only assigned lead records and permitted related tasks/interactions | P0 | NOT RUN |
-| A-16 | Agent B isolation | Agent B cannot read, update, enumerate or infer Agent A's restricted lead data by ID, filter, pagination or related resource | P0 | NOT RUN |
-| A-17 | Unauthorized role | Unsupported, disabled or insufficient role receives deny-by-default response | P0 | NOT RUN |
-| A-18 | Audit atomicity | Authorized mutation and its audit evidence commit together; failed mutation leaves no false success audit | P1 | NOT RUN |
+| A-10 | Valid employee login | Valid test credentials establish authenticated employee principal and session | P0 | PASS — HTTP/PostgreSQL + Chromium acceptance |
+| A-11 | Invalid credentials | Generic denial; no session created; no sensitive account disclosure | P0 | PASS — generic denial/no session; HTTP/PostgreSQL acceptance |
+| A-12 | Session expiry/revocation | Expired/revoked/disabled principal cannot access protected routes | P0 | PASS — expiry/revocation/deactivation; HTTP + Chromium acceptance |
+| A-13 | CSRF/mutation integrity | State-changing request without valid required CSRF/origin/integrity proof is rejected | P0 | PASS — missing-CSRF mutation denied without state change; BFF/HTTP tests |
+| A-14 | Manager scope | Manager can read agency-wide purchase leads and assign work within policy | P0 | PASS — manager agency scope; HTTP/PostgreSQL acceptance |
+| A-15 | Agent A scope | Agent A can access only assigned lead records and permitted related tasks/interactions | P0 | PASS — assigned-agent scope; HTTP/PostgreSQL acceptance |
+| A-16 | Agent B isolation | Agent B cannot read, update, enumerate or infer Agent A's restricted lead data by ID, filter, pagination or related resource | P0 | PASS — other-agent direct/API denial; HTTP + Chromium acceptance |
+| A-17 | Unauthorized role | Unsupported, disabled or insufficient role receives deny-by-default response | P0 | PASS — deny-by-default role/action tests and runtime-role acceptance |
+| A-18 | Audit atomicity | Authorized mutation and its audit evidence commit together; failed mutation leaves no false success audit | P1 | PASS — transactional audit/rollback and append-only PostgreSQL assertions |
 
 For every negative authorization case, test both direct HTTP calls and UI navigation. Hiding a button is not authorization. Verify status code and response shape without leaking restricted record existence or personal data.
 
@@ -114,16 +114,16 @@ For every negative authorization case, test both direct HTTP calls and UI naviga
 
 | ID | Scenario | Expected result | Severity | Status |
 |---|---|---|---|---|
-| A-19 | Manual purchase lead intake | Manager/authorized intake creates a purchase-only lead with normalized contact identity and required provenance | P0 | NOT RUN |
-| A-20 | Invalid/incomplete intake | Missing or invalid required fields rejected with actionable validation; no partial lead | P1 | NOT RUN |
-| A-21 | Duplicate/idempotent intake | Replaying the same idempotency key does not create duplicate leads or duplicate side effects | P0 | NOT RUN |
-| A-22 | Contact identity normalization | Equivalent supported phone/contact formats resolve according to canonical normalization without accidental cross-person merge | P1 | NOT RUN |
-| A-23 | Assignment | Manager assigns lead to Agent A; assignment history/audit is preserved | P0 | NOT RUN |
-| A-24 | Reassignment | Manager reassigns lead to Agent B; scope changes correctly and history remains auditable | P0 | NOT RUN |
-| A-25 | Agent self-escalation | Agent cannot assign/reassign outside explicit permission policy | P0 | NOT RUN |
-| A-26 | Task creation/completion | Authorized employee creates and completes a next task; task remains linked to the correct lead and actor | P1 | NOT RUN |
-| A-27 | Interaction history | Calls/notes/interactions append to the correct lead with actor/time and do not overwrite history | P1 | NOT RUN |
-| A-28 | Provider ingress boundary | No provider/webhook path is treated as accepted unless a separate provider contract test exists; manual intake remains distinct | P1 | NOT RUN |
+| A-19 | Manual purchase lead intake | Manager/authorized intake creates a purchase-only lead with normalized contact identity and required provenance | P0 | PASS — manual purchase intake; HTTP/PostgreSQL acceptance |
+| A-20 | Invalid/incomplete intake | Missing or invalid required fields rejected with actionable validation; no partial lead | P1 | PASS — invalid intake rollback/validation; PostgreSQL acceptance |
+| A-21 | Duplicate/idempotent intake | Replaying the same idempotency key does not create duplicate leads or duplicate side effects | P0 | PASS — idempotent and concurrent replay/conflict; PostgreSQL acceptance |
+| A-22 | Contact identity normalization | Equivalent supported phone/contact formats resolve according to canonical normalization without accidental cross-person merge | P1 | PASS — phone/contact normalization and collision-safe migration assertions |
+| A-23 | Assignment | Manager assigns lead to Agent A; assignment history/audit is preserved | P0 | PASS — manager assignment and audit; HTTP/PostgreSQL acceptance |
+| A-24 | Reassignment | Manager reassigns lead to Agent B; scope changes correctly and history remains auditable | P0 | PASS — reassignment, task handoff, replay and former-owner revocation; HTTP + Chromium |
+| A-25 | Agent self-escalation | Agent cannot assign/reassign outside explicit permission policy | P0 | PASS — unauthorized agent assignment denied; PostgreSQL/HTTP assertions |
+| A-26 | Task creation/completion | Authorized employee creates and completes a next task; task remains linked to the correct lead and actor | P1 | PASS — task create/complete and atomic interaction follow-up; HTTP/PostgreSQL + Chromium |
+| A-27 | Interaction history | Calls/notes/interactions append to the correct lead with actor/time and do not overwrite history | P1 | PASS — append-only interaction/timeline evidence; HTTP/PostgreSQL + Chromium |
+| A-28 | Provider ingress boundary | No provider/webhook path is treated as accepted unless a separate provider contract test exists; manual intake remains distinct | P1 | NOT APPLICABLE — provider/webhook ingress is not part of Gate A; manual intake is distinct and no provider E2E is claimed |
 
 Do not claim provider webhook E2E is covered by manual intake tests. If provider ingress is not part of this main-baseline Gate A execution, record it as outside scope and preserve the blocker.
 
@@ -131,12 +131,12 @@ Do not claim provider webhook E2E is covered by manual intake tests. If provider
 
 | ID | Scenario | Expected result | Severity | Status |
 |---|---|---|---|---|
-| A-29 | Catalogue read | Authorized user reads developer → project → property hierarchy through Event Core | P1 | NOT RUN |
-| A-30 | Catalogue role scope | Unauthorized/agent write attempts are denied; manager-only controls match documented policy | P0 | NOT RUN |
-| A-31 | Property provenance | External availability/price observation retains source and observation/check timestamps | P1 | NOT RUN |
-| A-32 | Staleness semantics | Stale or missing observation is not presented as guaranteed live availability or reservation | P1 | NOT RUN |
-| A-33 | BFF route allowlist | Only explicitly allowed method/path/query combinations reach Event Core | P0 | NOT RUN |
-| A-34 | Demo backend isolation | When Event Core proxy mode is active, Local Admin does not silently serve synthetic Local JSON data as canonical CRM/catalogue data | P0 | NOT RUN |
+| A-29 | Catalogue read | Authorized user reads developer → project → property hierarchy through Event Core | P1 | PASS — developer/project/property reads; PostgreSQL + Chromium |
+| A-30 | Catalogue role scope | Unauthorized/agent write attempts are denied; manager-only controls match documented policy | P0 | PASS — agent catalogue write denied; PostgreSQL acceptance |
+| A-31 | Property provenance | External availability/price observation retains source and observation/check timestamps | P1 | PASS — source/check timestamps and availability provenance; PostgreSQL + Chromium |
+| A-32 | Staleness semantics | Stale or missing observation is not presented as guaranteed live availability or reservation | P1 | PASS — stale/unknown availability is not represented as a reservation; PostgreSQL + UI assertions |
+| A-33 | BFF route allowlist | Only explicitly allowed method/path/query combinations reach Event Core | P0 | PASS — explicit BFF method/path/query allowlist and CSRF tests |
+| A-34 | Demo backend isolation | When Event Core proxy mode is active, Local Admin does not silently serve synthetic Local JSON data as canonical CRM/catalogue data | P0 | PASS — Event Core proxy mode disables Local JSON demo API; Local Admin BFF integration |
 
 No real developer inventory or external reservation should be modified during these tests.
 
@@ -144,15 +144,15 @@ No real developer inventory or external reservation should be modified during th
 
 | ID | Scenario | Expected result | Severity | Status |
 |---|---|---|---|---|
-| A-35 | Buyer requirements create/update | Authorized manager/assigned agent updates only allowed requirement fields | P0 | NOT RUN |
-| A-36 | Matching ranking | SQL computes canonical criterion metrics/disposition and ranking before LIMIT; no JS post-limit re-ranking | P0 | NOT RUN |
-| A-37 | SQL/JS parity | SQL and explainability evaluator agree on fixtures for supported criteria, boundary values and dispositions | P0 | NOT RUN |
-| A-38 | Unknown/unsupported criteria | Unknown criteria fail closed or produce documented unsupported disposition; no silent permissive match | P1 | NOT RUN |
-| A-39 | Scope isolation | Agent sees only eligible assigned-lead matches/shortlists; manager scope follows agency policy | P0 | NOT RUN |
-| A-40 | Shortlist add/update | Only owner-approved capabilities `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update` are exposed and enforced | P0 | NOT RUN |
-| A-41 | Duplicate shortlist operation | Repeated add/update request is idempotent or returns documented conflict without duplicate rows | P1 | NOT RUN |
-| A-42 | Presented fail-closed guard | A shortlist item cannot be marked `presented` without accepted held-showing evidence for the same lead/property | P0 | NOT RUN |
-| A-43 | Calendar absence behavior | Until Gate B is accepted, the held-showing guard rejects presentation; tests must not bypass it | P0 | NOT RUN |
+| A-35 | Buyer requirements create/update | Authorized manager/assigned agent updates only allowed requirement fields | P0 | PASS — buyer requirement save/update; PostgreSQL + HTTP acceptance |
+| A-36 | Matching ranking | SQL computes canonical criterion metrics/disposition and ranking before LIMIT; no JS post-limit re-ranking | P0 | PASS — SQL canonical ordering/ranking before result limit; PostgreSQL fixtures |
+| A-37 | SQL/JS parity | SQL and explainability evaluator agree on fixtures for supported criteria, boundary values and dispositions | P0 | PASS — independent SQL metrics vs JS evaluator parity; PostgreSQL fixtures |
+| A-38 | Unknown/unsupported criteria | Unknown criteria fail closed or produce documented unsupported disposition; no silent permissive match | P1 | PASS — unknown/unsupported evidence disposition; PostgreSQL fixtures |
+| A-39 | Scope isolation | Agent sees only eligible assigned-lead matches/shortlists; manager scope follows agency policy | P0 | PASS — assigned-agent scope and reassignment replay revocation; PostgreSQL/HTTP |
+| A-40 | Shortlist add/update | Only owner-approved capabilities `buyer_requirement.update`, `buyer_shortlist.add`, `buyer_shortlist.update` are exposed and enforced | P0 | PASS — owner-approved requirement/shortlist command capabilities; PostgreSQL + HTTP |
+| A-41 | Duplicate shortlist operation | Repeated add/update request is idempotent or returns documented conflict without duplicate rows | P1 | PASS — buyer command idempotency and changed-payload conflict; PostgreSQL |
+| A-42 | Presented fail-closed guard | A shortlist item cannot be marked `presented` without accepted held-showing evidence for the same lead/property | P0 | PASS — presented transition rejected without matching held-showing evidence; PostgreSQL |
+| A-43 | Calendar absence behavior | Until Gate B is accepted, the held-showing guard rejects presentation; tests must not bypass it | P0 | PASS — calendar absence keeps presented guard fail-closed; PostgreSQL |
 
 Use fixed synthetic fixtures that cover exact matches, partial matches, excluded criteria, unavailable/stale properties, no-result cases, ranking ties, pagination/limit boundaries and cross-agent access. Record fixture IDs and expected ordering. Do not tune scoring thresholds during the test run.
 
@@ -162,12 +162,12 @@ Run against Event Core proxy mode and disposable test database, with separate br
 
 | ID | Scenario | Expected result | Severity | Status |
 |---|---|---|---|---|
-| A-44 | Login/logout navigation | Correct authenticated state and session teardown; no stale privileged UI after logout | P0 | NOT RUN |
-| A-45 | Manager workflow | Manager can intake, inspect, assign and review permitted purchase lead activity | P1 | NOT RUN |
-| A-46 | Agent A workflow | Agent A sees assigned lead, requirements, matching results and shortlist controls permitted by policy | P1 | NOT RUN |
-| A-47 | Agent B isolation | Agent B cannot access Agent A's record by UI navigation, copied URL or direct API request | P0 | NOT RUN |
-| A-48 | Error/empty/loading states | API errors, no matches, stale catalogue and denied actions are explicit; no fake success | P1 | NOT RUN |
-| A-49 | Refresh/session behavior | Refresh and navigation preserve valid session state; expired session returns to safe login state | P1 | NOT RUN |
+| A-44 | Login/logout navigation | Correct authenticated state and session teardown; no stale privileged UI after logout | P0 | PASS — login/logout/session teardown; Chromium on Node 22.23.4 |
+| A-45 | Manager workflow | Manager can intake, inspect, assign and review permitted purchase lead activity | P1 | PASS — manager intake/inspect/assign/activity workflow; Chromium on Node 22.23.4 |
+| A-46 | Agent A workflow | Agent A sees assigned lead, requirements, matching results and shortlist controls permitted by policy | P1 | PASS — agent assigned-lead/requirements/matching/shortlist workflow; Chromium on Node 22.23.4 |
+| A-47 | Agent B isolation | Agent B cannot access Agent A's record by UI navigation, copied URL or direct API request | P0 | PASS — separate-agent direct/API and UI isolation; Chromium on Node 22.23.4 |
+| A-48 | Error/empty/loading states | API errors, no matches, stale catalogue and denied actions are explicit; no fake success | P1 | BLOCKED — stale catalogue and denied actions covered; complete API-error + no-match UI state acceptance not demonstrated |
+| A-49 | Refresh/session behavior | Refresh and navigation preserve valid session state; expired session returns to safe login state | P1 | PASS — refresh/session restore/expired and revoked session denial; Chromium on Node 22.23.4 |
 
 Calendar/showing screens are intentionally excluded from Gate A because they are not integrated in main. Do not use prototype-only screens as evidence of canonical backend acceptance.
 
@@ -430,3 +430,45 @@ Acceptance requires exact-head Local Admin and Event Core navigation contract te
 - **A-50–A-52:** PASS on exact PR #465 code head `dbb8d656991d07facb641be7a44296f4dee8dbd6`, with real Chromium/PostgreSQL 16 synthetic-data acceptance on Node 22.23.4, 24 and 26. PR #465 merged as `1fa7d433c265372375132eaba2932ce8fee05277`; post-merge source-tree run `52733291326` passed the same acceptance on all three runtimes.
 - **A-01–A-49:** remain NOT RUN in this matrix. Other focused and source-tree CI workflows recorded in Release Control are regression evidence for their covered contracts, not a retroactive PASS for every prepared matrix row.
 - **Overall Gate A:** NOT ACCEPTED / RELEASE BLOCKED. The A-50–A-52 extension is accepted independently; it does not imply completion of the full A-01–A-49 matrix, production readiness or live pilot authorization.
+
+
+## 16. Owner-authorized A-01–A-49 execution record — 2026-12-30
+
+### Authorization and exact source
+
+- Owner explicitly authorized execution/assessment of A-01–A-49 in the project conversation on 2026-12-30. This authorizes only the Gate A test/acceptance scope; it does not authorize production/shared DB access, provider ingress, external side effects, deployment, paid infrastructure, migrations outside guarded disposable acceptance, or manual Actions dispatch/reruns.
+- Current `main`: `9178ca6d0c1dd4953a0ea2a6c84f669bdd4792f3`. Exact application-source tree tested by the post-merge workflow: `7f8464d480cf823221481f6c6e819d6d946a668f`. Compare `7f8464d...9178ca6d` is three commits / one changed path, all changes confined to this Release Control document; no application, test, migration, package or workflow path changed. The application-source evidence therefore remains valid for current main.
+- Main push workflow: [run 52742988484](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484). All 15 jobs completed; the report-set validation/baseline comparator job passed. No manual dispatch or rerun was used.
+
+### Results by execution family
+
+- **A-01:** source/archive/lockfile/package integrity step passed on Node 22.23.4.
+- **A-02:** Event Core application regression and build passed on Node 22.23.4, 24 and 26.
+- **A-03:** Event Core server unit/contract suite failed on all three runtimes with 71 persistent inherited failure identities; 8 identities cleared relative to pinned baseline 79. The structured comparator found zero new failure identities. The 71 identities were previously crosswalked to deferred/unmounted domains or dormant subpaths; this does not change the row's FAIL status because the row's stated acceptance criterion requires the full server suite to pass.
+- **A-04:** Local Admin unit/contract suite failed on all three runtimes with 46 persistent inherited identities; 2 cleared relative to pinned baseline 48. The structured comparator found zero new failure identities. The row remains FAIL; a green focused workflow or browser pass does not override the full-suite criterion.
+- **A-05:** actual Event Core + Local Admin proxy/runtime startup and HTTP path were exercised by the PostgreSQL 16 HTTP acceptance; the Node 22.23.4 Chromium job also started both processes and drove authenticated browser workflows.
+- **A-06–A-07:** full migration-runner PostgreSQL 16 acceptance used the current manifest (001–033), separate migration/runtime roles, checksum/order/idempotence and deliberate transaction rollback/ACL checks. The old 001–025 range in the original matrix was stale and is superseded by the current manifest. The ordinary PostgreSQL acceptance also exercised fresh isolated schemas and migration-specific rollback assertions.
+- **A-08:** BLOCKED. No documented, supported full pre-current schema fixture exists. The legacy fixture in `postgres-acceptance.mjs` exercises only a minimal migration-002 forward-migration shape; it is not evidence of a complete supported upgrade. No baseline was invented.
+- **A-09:** destructive tests used only guarded disposable PostgreSQL 16 databases on isolated CI runners. URL, database, role and server target checks passed. No shared/live database was contacted.
+- **A-10–A-27:** current Event Core HTTP/PostgreSQL and repository acceptance exercised employee login/session, invalid credential denial, revocation/deactivation, CSRF rejection, manager/agent scope, cross-agent denial, transactional audit, manual purchase intake, validation/idempotency, contact normalization, assignment/reassignment, task completion, interactions and timeline. Chromium acceptance exercised the corresponding manager/agent workflows and handoff.
+- **A-28:** NOT APPLICABLE. Provider/webhook ingress is not part of the manual-intake Gate A scope and is not accepted by these tests. No provider E2E claim is made.
+- **A-29–A-34:** catalogue read/role/provenance/staleness, manager create/update, audit/history minimization, BFF route allowlist and proxy-mode demo API isolation were exercised by PostgreSQL/HTTP/BFF integration acceptance.
+- **A-35–A-43:** Buyer Matching requirement save/replay/conflict, SQL canonical ordering, independent SQL/JS metric parity, unknown evidence handling, scope, shortlist command idempotency and held-showing fail-closed guard were exercised against disposable PostgreSQL 16. Calendar/showing positive workflow remains outside Gate A.
+- **A-44–A-47 and A-49:** authenticated Chromium acceptance on Node 22.23.4 exercised login/logout/session restore, manager and agent journeys, separate-agent isolation, direct API denial and revocation behavior. PostgreSQL acceptance ran on Node 22.23.4/24/26; Chromium is intentionally installed/run only in the Node 22.23.4 job.
+- **A-48:** BLOCKED. Stale catalogue request ownership and denied BFF/Event Core actions have passing focused coverage, but the full combination of API-error and no-match UI states is not demonstrated by the exact-run browser acceptance. Do not upgrade this row by source inspection alone.
+
+### Workflow and report evidence
+
+- Source-tree baseline jobs: Node 22.23.4 [job 163240621497](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621497), Node 24 [job 163240621549](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621549), Node 26 [job 163240621489](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621489).
+- Event Core PostgreSQL 16: Node 22.23.4 [job 163240621384](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621384), Node 24 [job 163240621398](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621398), Node 26 [job 163240621283](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621283).
+- Full runtime-role PostgreSQL 16 [job 163240620996](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240620996); migration-runner / least-privilege acceptance [job 163240621359](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621359).
+- Local Admin PostgreSQL 16: [job 163240621349](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621349), [job 163240621339](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621339), [job 163240621731](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163240621731).
+- Structured report validation and pinned-baseline comparison [job 163241198561](https://github.com/nivsuvorov-wq/Agency/actions/runs/52742988484/job/163241198561): all six suite/runtime report sets validated; **0 new failure identities**. Local Admin: 46 persistent / 2 cleared vs baseline 48. Event Core: 71 persistent / 8 cleared vs baseline 79.
+- The full source-tree workflow is **not green** because A-03 and A-04 broad unit suites remain baseline-red. No tests were skipped, deleted, weakened or relabeled as passed.
+
+### Gate A decision
+
+- **A-01–A-49:** NOT ACCEPTED as a whole. A-03 and A-04 FAIL; A-08 and A-48 BLOCKED; A-28 is NOT APPLICABLE. Passing individual rows remain valid within their stated scope.
+- **A-50–A-52:** remain independently PASS under §14.
+- No production readiness, live pilot, provider integration, staging, deployment or Gate B acceptance is implied. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- **Next:** classify the 46 Local Admin failure identities against the active first-slice UI/BFF journey, then close only an evidenced active-slice defect or obsolete test contract; separately add the missing A-48 API-error/no-match browser assertions if the current UI supports the required states. A-08 remains blocked until a supported pre-current schema fixture is documented.
