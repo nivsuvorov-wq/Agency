@@ -186,6 +186,7 @@ test('inactive and unactivated credentials use dummy hash and cannot create a se
     assert.equal((await service.authenticate(command)).status, 401);
     assert.equal(calls.verify[0].hash, dummyHash);
     assert.equal(calls.sessions.length, 0);
+    assert.deepEqual(calls.audit, [{ eventType: 'auth.login.failed', reasonCode: 'invalid_credentials', requestId: command.requestId }]);
   }
 });
 
@@ -264,6 +265,9 @@ test('invalid input is rejected before rate limiting', async () => {
   const result = await service.authenticate({ ...command, clientKey: '' });
   assert.equal(result.status, 400);
   assert.equal(calls.rate.length, 0);
+  assert.deepEqual(calls.audit, []);
+  const invalidRequestId = await service.authenticate({ ...command, requestId: 'invalid request id' });
+  assert.equal(invalidRequestId.status, 400);
   assert.deepEqual(calls.audit, []);
 });
 
