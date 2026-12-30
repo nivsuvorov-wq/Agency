@@ -4075,3 +4075,11 @@ Reviewed current-main source composition and existing focused tests after PR #47
 - Do not ask the owner to re-approve already-settled decisions, including the $0 boundary, admin-only deactivation, employee-directory five-field projection, or accepted auth/session behavior.
 - Do not manufacture a recovery design, RPO/RTO commitment, named roster, monitoring configuration or live-pilot plan from missing facts.
 - The next useful owner interaction is OPS-01 only if the owner wishes to change the current $0 ceiling. Otherwise retain all provider-backed operational gates as BLOCKED and proceed only with concrete, no-cost MVP-06 evidence gaps.
+
+## MVP-06 — current-main BFF canonical-path regression reconciliation — CLOSED — 2026-12-30
+
+The older RC-0.3 carry-forward at §4A item 6 and the earlier route-matrix §BFF raw-path finding are superseded for current-main status. The raw-path/canonical-path equality guard is already implemented in `apps/local-admin/src/event-core-auth-proxy.mjs` (blob `cef127148f268d14ab8f1ff5329f3ca72baebd02`): the proxy compares the raw request pathname with normalized `target.pathname` before auth/CRM route resolution and returns 404 on mismatch.
+
+The current BFF test `apps/local-admin/tests/event-core-auth-proxy.test.mjs` (blob `8b49c79a4994cd343b4064f2800997001c06f1e1`) verifies that `/api/crm/leads/%2e%2e/me` is rejected with zero upstream calls and that canonical `/api/crm/me` forwards normally. Focused Local Admin auth-proxy/UI workflow passed on exact PR #473 head in run `52756899695`; post-merge main Local Admin PostgreSQL, opaque-session and native Argon2id jobs passed in run `52757360706`. These focused results do not change the broad baseline-red status.
+
+The focused regression explicitly covers the encoded dot-segment alias and canonical positive control; it does not individually enumerate every encoded-slash, trailing-slash or backslash variant mentioned in the historical archive. No further code change is justified by the current evidence. The active route matrix now records this finding as closed. A-03/A-04 remain FAIL; no test was weakened or skipped, and no deployment, provider, live-data or paid-resource action occurred.
