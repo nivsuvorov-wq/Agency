@@ -179,6 +179,53 @@ BEGIN
 END;
 $round_robin_function$;
 
+
+DO $automation_actor_guard$
+DECLARE
+  target_schema text := current_schema();
+BEGIN
+  EXECUTE format($ddl$
+    CREATE OR REPLACE FUNCTION %I.key_os_guard_automation_assignment_actor()
+    RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog, %I, pg_temp
+    AS $body$
+    DECLARE
+      relation_owner text;
+    BEGIN
+      IF NEW.actor_type = 'system.automation' THEN
+        SELECT pg_catalog.pg_get_userbyid(c.relowner)
+          INTO relation_owner
+        FROM pg_catalog.pg_class c
+        JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = TG_TABLE_SCHEMA AND c.relname = TG_TABLE_NAME;
+        IF relation_owner IS NULL OR current_user <> relation_owner THEN
+          RAISE EXCEPTION 'system automation assignment actor is database-owned'
+            USING ERRCODE = '42501';
+        END IF;
+      END IF;
+      RETURN NEW;
+    END;
+    $body$
+  $ddl$, target_schema, target_schema);
+
+  EXECUTE format(
+    'REVOKE ALL ON FUNCTION %I.key_os_guard_automation_assignment_actor() FROM PUBLIC',
+    target_schema
+  );
+  EXECUTE format(
+    'CREATE TRIGGER key_lead_assignments_automation_actor_guard BEFORE INSERT ON %I.key_lead_assignments ' ||
+    'FOR EACH ROW EXECUTE FUNCTION %I.key_os_guard_automation_assignment_actor()',
+    target_schema, target_schema
+  );
+  EXECUTE format(
+    'CREATE TRIGGER key_audit_events_automation_actor_guard BEFORE INSERT ON %I.key_audit_events ' ||
+    'FOR EACH ROW EXECUTE FUNCTION %I.key_os_guard_automation_assignment_actor()',
+    target_schema, target_schema
+  );
+END;
+$automation_actor_guard$;
+
 COMMENT ON TABLE key_lead_assignment_rotation_state IS
   'Single durable round-robin position for signed provider-ingress leads; trigger updates it atomically with the lead assignment.';
 COMMENT ON COLUMN key_lead_assignments.actor_type IS
