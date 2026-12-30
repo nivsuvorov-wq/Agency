@@ -270,7 +270,7 @@ async function assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage,
       ]);
       const page = await context.newPage();
       await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-      await page.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+      await page.locator('.crm-header').waitFor({ state: 'visible', timeout: 20000 });
       pages.push(page);
     }
 
@@ -1429,7 +1429,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     ]);
     const handoffAgentPage = await handoffAgentContext.newPage();
     await handoffAgentPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await handoffAgentPage.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+    await handoffAgentPage.locator('.crm-header').waitFor({ state: 'visible', timeout: 20000 });
 
     const employeeContext = await browser.newContext({ ignoreHTTPSErrors: true });
     const employeePage = await employeeContext.newPage();
@@ -1459,9 +1459,11 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await employeePage.locator('#authUsername').fill(username);
     await employeePage.locator('#authPassword').fill(permanentPassword);
     await employeePage.locator('#loginSubmit').click();
-    await employeePage.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+    await employeePage.locator('.crm-header').waitFor({ state: 'visible', timeout: 20000 });
     assert.equal(await employeePage.locator('#employeeProvisionPanel').isVisible(), false,
       'agent must not see the admin provisioning panel');
+    assert.equal(await employeePage.locator('#authScreen').isVisible(), false,
+      'agent must land directly in the CRM workspace after login');
     assert.equal(
       (await employeeContext.cookies(baseUrl)).some(cookie => cookie.name === '__Host-key_os_session'),
       true,
@@ -1502,11 +1504,11 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     );
     assert.equal(managerSessionBeforeLogout.rows[0].count, 1);
     await managerPage.reload({ waitUntil: 'domcontentloaded' });
-    await managerPage.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+    await managerPage.locator('.crm-header').waitFor({ state: 'visible', timeout: 20000 });
     assert.equal(await managerPage.locator('#loginForm').isVisible(), false,
       'reload must not restore the unauthenticated login form');
-    assert.equal(await managerPage.locator('#authScreen').isVisible(), true,
-      'the authenticated account panel remains available after session restoration');
+    assert.equal(await managerPage.locator('#authScreen').isVisible(), false,
+      'manager session restoration must bypass the full-screen authentication confirmation');
     assert.equal(await managerPage.locator('.app-shell').isVisible(), true,
       'reload must restore the protected workspace from the server session');
     const restoredCsrf = await managerPage.evaluate(() => window.KEYOS_AUTH?.getCsrfToken() || null);
@@ -1595,7 +1597,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await reissuedPage.locator('#authUsername').fill(username);
     await reissuedPage.locator('#authPassword').fill(postReissuePassword);
     await reissuedPage.locator('#loginSubmit').click();
-    await reissuedPage.locator('#authenticatedPanel').waitFor({ state: 'visible', timeout: 20000 });
+    await reissuedPage.locator('.crm-header').waitFor({ state: 'visible', timeout: 20000 });
     assert.equal(
       (await reissuedContext.cookies(baseUrl)).some(cookie => cookie.name === '__Host-key_os_session'),
       true,
