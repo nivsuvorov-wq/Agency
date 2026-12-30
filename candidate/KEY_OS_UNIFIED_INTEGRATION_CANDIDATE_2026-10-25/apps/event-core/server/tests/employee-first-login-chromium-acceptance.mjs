@@ -1006,6 +1006,87 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   assert.ok(property.rows[0].availability_checked_at);
   assert.ok(property.rows[0].price_checked_at);
   assert.equal(property.rows[0].created_by, managerId);
+
+  // Isolate exactly 51 properties in this project so the browser exercises a real second page.
+  await client.query(
+    `INSERT INTO key_properties(project_id,unit_number,created_by,updated_by)
+     SELECT $1::uuid,'BROWSER-PAGE-' || $2 || '-' || n::text,$3::uuid,$3::uuid
+       FROM generate_series(1,50) AS n`,
+    [projectId, suffix, managerId]
+  );
+
+  const catalogOrigin = new URL(page.url()).origin;
+  const directCatalogUrl = new URL('/', catalogOrigin);
+  directCatalogUrl.searchParams.set('crmCatalogKind', 'properties');
+  directCatalogUrl.searchParams.set('crmCatalogQuery', unitNumber);
+  directCatalogUrl.searchParams.set('crmCatalogRecord', property.rows[0].id);
+  directCatalogUrl.searchParams.set('crmCatalogAvailability', 'available');
+  directCatalogUrl.searchParams.set('crmCatalogProject', projectId);
+  directCatalogUrl.searchParams.set('crmCatalogOffset', '0');
+  await page.goto(directCatalogUrl.toString(), { waitUntil: 'domcontentloaded' });
+  const selectedProperty = page.locator('[data-catalog-record="' + property.rows[0].id + '"]');
+  await selectedProperty.waitFor({ state: 'visible', timeout: 20000 });
+  assert.match(await selectedProperty.getAttribute('class') || '', /selected/,
+    'direct catalogue URL must restore the requested selected property');
+  assert.equal(await page.locator('[data-catalog-search]').inputValue(), unitNumber);
+  assert.equal(await page.locator('[data-catalog-availability]').inputValue(), 'available');
+  assert.equal(await page.locator('[data-catalog-project]').inputValue(), projectId);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-catalog-record="' + property.rows[0].id + '"].selected').waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(new URL(page.url()).searchParams.get('crmCatalogRecord'), property.rows[0].id,
+    'refresh must preserve the selected catalogue record');
+
+  await page.locator('[data-catalog-availability]').selectOption('unknown');
+  await page.waitForFunction(() => new URL(location.href).searchParams.get('crmCatalogAvailability') === 'unknown');
+  assert.equal(await page.locator('[data-catalog-record]').count(), 0,
+    'the changed availability filter must apply to the current search');
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-catalog-record="' + property.rows[0].id + '"].selected').waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(new URL(page.url()).searchParams.get('crmCatalogAvailability'), 'available',
+    'Back must restore the prior filter and selected record');
+  await page.goForward({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => new URL(location.href).searchParams.get('crmCatalogAvailability') === 'unknown');
+  assert.equal(await page.locator('[data-catalog-record]').count(), 0,
+    'Forward must restore the subsequent filter state');
+
+  const pagedCatalogUrl = new URL('/', catalogOrigin);
+  pagedCatalogUrl.searchParams.set('crmCatalogKind', 'properties');
+  pagedCatalogUrl.searchParams.set('crmCatalogProject', projectId);
+  await page.goto(pagedCatalogUrl.toString(), { waitUntil: 'domcontentloaded' });
+  await page.getByText('Всего: 51', { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  const firstPageRows = page.locator('[data-catalog-record]');
+  await firstPageRows.nth(1).waitFor({ state: 'visible', timeout: 20000 });
+  const firstRecordId = await firstPageRows.nth(0).getAttribute('data-catalog-record');
+  const secondRecordId = await firstPageRows.nth(1).getAttribute('data-catalog-record');
+  assert.ok(firstRecordId && secondRecordId && firstRecordId !== secondRecordId);
+  await firstPageRows.nth(0).click();
+  await page.waitForFunction(id => new URL(location.href).searchParams.get('crmCatalogRecord') === id, firstRecordId);
+  await page.locator('[data-catalog-record="' + secondRecordId + '"]').click();
+  await page.waitForFunction(id => new URL(location.href).searchParams.get('crmCatalogRecord') === id, secondRecordId);
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-catalog-record="' + firstRecordId + '"].selected').waitFor({ state: 'visible', timeout: 20000 });
+  await page.goForward({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-catalog-record="' + secondRecordId + '"].selected').waitFor({ state: 'visible', timeout: 20000 });
+
+  await page.locator('[data-catalog-page="next"]:not([disabled])').click();
+  await page.waitForFunction(() => new URL(location.href).searchParams.get('crmCatalogOffset') === '50');
+  await page.locator('[data-catalog-record]').first().waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await page.locator('[data-catalog-record]').count(), 1,
+    'the isolated 51-record fixture must render one record on page two');
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-catalog-record="' + secondRecordId + '"].selected').waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(new URL(page.url()).searchParams.get('crmCatalogOffset'), null,
+    'Back from page two must restore page one and its selected record');
+  await page.goForward({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-catalog-record]').first().waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(new URL(page.url()).searchParams.get('crmCatalogOffset'), '50',
+    'Forward must restore page two');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-catalog-record]').first().waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(new URL(page.url()).searchParams.get('crmCatalogOffset'), '50',
+    'refresh must preserve the second-page offset');
+  console.log('PASS: Chromium catalogue direct link, refresh, selected-record Back/Forward, filter Back/Forward and pagination Back/Forward verified');
   console.log('PASS: Chromium manager creates developer → project → property through catalog UI; persisted ownership and external-availability evidence verified');
   return { developerId, projectId, propertyId: property.rows[0].id, projectName, sourceLabel };
 }
