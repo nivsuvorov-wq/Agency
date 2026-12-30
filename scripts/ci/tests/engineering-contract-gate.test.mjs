@@ -47,6 +47,13 @@ test('rejects under-declared L3 for security-sensitive changed paths', () => {
   assert.ok(result.errors.some(error => error.includes('L3')));
 });
 
+test('requires L3 for object-field metadata role-visibility boundaries', () => {
+  const path = 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/object-field-metadata-repository.mjs';
+  const result = validatePullRequest(complete, [path]);
+  assert.ok(result.errors.some(error => error.includes('L3')));
+  assert.equal(result.impactResult.decisions[0].reason, 'security_privacy_or_audit_boundary');
+});
+
 test('rejects DOCS_ONLY when executable files are changed', () => {
   const body = complete.body.replace('L0 + L1 + L2', 'DOCS_ONLY');
   const pr = { ...complete, body };
