@@ -164,6 +164,41 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
 const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+function readCrmCatalogUrlState() {
+  const params = new URLSearchParams(window.location.search);
+  const kind = params.get('crmCatalogKind');
+  if (!Object.hasOwn(CRM_CATALOG_LABELS, kind)) return null;
+  const query = (params.get('crmCatalogQuery') || '').slice(0, 200);
+  const catalogRecordId = params.get('crmCatalogRecord') || '';
+  const rawOffset = Number(params.get('crmCatalogOffset') || 0);
+  return {
+    kind,
+    query,
+    offset: Number.isSafeInteger(rawOffset) && rawOffset >= 0 && rawOffset <= 100000 ? rawOffset : 0,
+    status: params.get('crmCatalogStatus') || '',
+    externalAvailability: params.get('crmCatalogAvailability') || '',
+    projectId: params.get('crmCatalogProject') || '',
+    catalogRecordId:/^[0-9a-f-]{36}$/i.test(catalogRecordId) ? catalogRecordId : null
+  };
+}
+function writeCrmCatalogUrlState(method = 'push') {
+  const url = new URL(window.location.href);
+  const params = url.searchParams;
+  if (crmState.view === 'catalog') {
+    params.set('crmCatalogKind', crmState.catalog.kind);
+    if (crmState.catalog.query) params.set('crmCatalogQuery', crmState.catalog.query); else params.delete('crmCatalogQuery');
+    if (crmState.catalog.selectedId) params.set('crmCatalogRecord', crmState.catalog.selectedId); else params.delete('crmCatalogRecord');
+    if (crmState.catalog.offset) params.set('crmCatalogOffset', String(crmState.catalog.offset)); else params.delete('crmCatalogOffset');
+    if (crmState.catalog.status) params.set('crmCatalogStatus', crmState.catalog.status); else params.delete('crmCatalogStatus');
+    if (crmState.catalog.externalAvailability) params.set('crmCatalogAvailability', crmState.catalog.externalAvailability); else params.delete('crmCatalogAvailability');
+    if (crmState.catalog.projectId) params.set('crmCatalogProject', crmState.catalog.projectId); else params.delete('crmCatalogProject');
+  } else {
+    ['crmCatalogKind','crmCatalogQuery','crmCatalogRecord','crmCatalogOffset','crmCatalogStatus','crmCatalogAvailability','crmCatalogProject'].forEach(key => params.delete(key));
+  }
+  const state = { crmView: crmState.view, crmCatalogKind: crmState.catalog.kind, crmCatalogQuery: crmState.catalog.query, crmCatalogRecord: crmState.catalog.selectedId };
+  if (method === 'replace') history.replaceState(state, '', url);
+  else history.pushState(state, '', url);
+}
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
   const recordId = crmState.selectedLeadId;
@@ -193,6 +228,7 @@ function restoreCrmWorkspaceUrlState() {
 function writeCrmWorkspaceUrlState() {
   const url = new URL(window.location.href);
   if (crmState.view !== 'leads') ['crmRecord','crmRecordTab'].forEach(key=>url.searchParams.delete(key));
+  if (crmState.view !== 'catalog') ['crmCatalogKind','crmCatalogQuery','crmCatalogRecord','crmCatalogOffset','crmCatalogStatus','crmCatalogAvailability','crmCatalogProject'].forEach(key=>url.searchParams.delete(key));
   history.pushState({ crmView: crmState.view }, '', url);
 }
 async function crmRequest(path, options = {}) {
@@ -789,7 +825,7 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
-async function loadRealEstateCatalog(kind=crmState.catalog.kind,offset=crmState.catalog.offset){
+async function loadRealEstateCatalog(kind=crmState.catalog.kind, {selectedId=crmState.catalog.selectedId}={}){
   if(!CRM_CATALOG_LABELS[kind] || crmState.view !== 'catalog')return;
   const state=crmState.catalog;
   const request=Object.freeze({
@@ -800,11 +836,12 @@ async function loadRealEstateCatalog(kind=crmState.catalog.kind,offset=crmState.
     externalAvailability:state.externalAvailability,
     projectId:state.projectId,
     limit:state.limit,
-    offset,
+    offset:state.offset,
+    selectedId,
     workspaceView:crmState.view
   });
   state.requestSequence=request.sequence;
-  state.kind=kind;state.offset=request.offset;state.loading=true;state.error='';state.selectedId=null;renderCrmWorkspace();
+  state.kind=kind;state.offset=request.offset;state.loading=true;state.error='';state.selectedId=selectedId||null;renderCrmWorkspace();
   const isCurrentLoad=()=>state.requestSequence===request.sequence&&state.kind===request.kind&&crmState.view===request.workspaceView&&request.workspaceView==='catalog';
   try{
     if(request.kind==='projects'&&!state.developers.length){
@@ -826,7 +863,9 @@ async function loadRealEstateCatalog(kind=crmState.catalog.kind,offset=crmState.
     if(!isCurrentLoad())return;
     state[request.kind]=Array.isArray(response.items)?response.items:[];
     state.total=Number.isSafeInteger(response.total)&&response.total>=0?response.total:state[request.kind].length;
-    state.selectedId=state[request.kind][0]?.id||null;
+    const previousSelectedId=state.selectedId;
+    state.selectedId=state[request.kind].some(item=>item.id===selectedId)?selectedId:state[request.kind][0]?.id||null;
+    if(previousSelectedId!==state.selectedId)writeCrmCatalogUrlState('replace');
   }catch(error){
     if(!isCurrentLoad())return;
     state.error=error.message;
@@ -913,7 +952,17 @@ async function loadCrmWorkspace() {
           if (selected.item) crmState.leads.unshift(selected.item);
         } catch { /* An inaccessible deep link falls back to the scoped lead list. */ }
       }
-      restoreCrmWorkspaceUrlState();
+      const saved = readCrmCatalogUrlState();
+      if (saved) {
+        crmState.view = 'catalog';
+        crmState.catalog.kind = saved.kind;
+        crmState.catalog.query = saved.query;
+        crmState.catalog.offset = saved.offset;
+        crmState.catalog.status = saved.status;
+        crmState.catalog.externalAvailability = saved.externalAvailability;
+        crmState.catalog.projectId = saved.projectId;
+        if(saved.catalogRecordId)crmState.catalog.selectedId=saved.catalogRecordId;
+      } else restoreCrmWorkspaceUrlState();
     }
   } catch (error) {
     crmState.error = error.message;
@@ -925,6 +974,7 @@ async function loadCrmWorkspace() {
   } finally {
     crmState.loading = false;
     renderCrmWorkspace();
+    if (crmState.view === 'catalog') loadRealEstateCatalog(crmState.catalog.kind,{selectedId:crmState.catalog.selectedId});
     if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
@@ -934,6 +984,22 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
   if (!crmState.user) return;
+  const savedCatalog = readCrmCatalogUrlState();
+  if (history.state?.crmView === 'catalog' || savedCatalog) {
+    crmState.view = 'catalog';
+    if (savedCatalog) {
+      crmState.catalog.kind = savedCatalog.kind;
+      crmState.catalog.query = savedCatalog.query;
+      crmState.catalog.offset = savedCatalog.offset;
+      crmState.catalog.status = savedCatalog.status;
+      crmState.catalog.externalAvailability = savedCatalog.externalAvailability;
+      crmState.catalog.projectId = savedCatalog.projectId;
+      crmState.catalog.selectedId = savedCatalog.catalogRecordId;
+    }
+    renderCrmWorkspace();
+    loadRealEstateCatalog(crmState.catalog.kind,{selectedId:crmState.catalog.selectedId});
+    return;
+  }
   const requestedView = history.state?.crmView;
   crmState.view = requestedView === 'catalog' || (requestedView === 'contactReviews' && crmState.user?.role === 'manager') ? requestedView : 'leads';
   if (crmState.view === 'catalog') { renderCrmWorkspace(); loadRealEstateCatalog(); return; }
@@ -951,27 +1017,27 @@ document.addEventListener('click', event => {
     const nextView=['catalog','contactReviews'].includes(requestedView)?requestedView:'leads';
     if (nextView === 'contactReviews' && crmState.user?.role !== 'manager') return;
     invalidateCrmWorkspaceReadRequests(nextView);
-    writeCrmWorkspaceUrlState();
-    if(nextView==='catalog')loadRealEstateCatalog();
-    else if(nextView==='contactReviews')loadContactIdentityReviews();
-    else renderCrmWorkspace();
+    if(nextView==='catalog'){writeCrmCatalogUrlState();loadRealEstateCatalog();}
+    else {writeCrmWorkspaceUrlState();if(nextView==='contactReviews')loadContactIdentityReviews();else renderCrmWorkspace();}
     return;
   }
   const kindButton=event.target.closest('[data-catalog-kind]');
   if(kindButton){
-    crmState.catalog.status='';crmState.catalog.externalAvailability='';crmState.catalog.offset=0;
+    crmState.catalog.kind=kindButton.dataset.catalogKind;
+    crmState.catalog.status='';crmState.catalog.externalAvailability='';crmState.catalog.offset=0;crmState.catalog.selectedId=null;
     if(kindButton.dataset.catalogKind!=='properties')crmState.catalog.projectId='';
-    loadRealEstateCatalog(kindButton.dataset.catalogKind,0);
+    writeCrmCatalogUrlState();
+    loadRealEstateCatalog(kindButton.dataset.catalogKind,{selectedId:null});
     return;
   }
   const recordButton=event.target.closest('[data-catalog-record]');
-  if(recordButton){crmState.catalog.selectedId=recordButton.dataset.catalogRecord;renderCrmWorkspace();return;}
+  if(recordButton){crmState.catalog.selectedId=recordButton.dataset.catalogRecord;writeCrmCatalogUrlState();renderCrmWorkspace();return;}
   if(event.target.closest('[data-catalog-refresh]'))loadRealEstateCatalog();
   const pageButton=event.target.closest('[data-catalog-page]');
   if(pageButton&&!pageButton.disabled){
     const state=crmState.catalog;
     const nextOffset=pageButton.dataset.catalogPage==='next'?state.offset+state.limit:Math.max(0,state.offset-state.limit);
-    if(nextOffset!==state.offset)loadRealEstateCatalog(state.kind,nextOffset);
+    if(nextOffset!==state.offset){state.offset=nextOffset;state.selectedId=null;writeCrmCatalogUrlState();loadRealEstateCatalog(state.kind,{selectedId:null});}
     return;
   }
 });
@@ -983,10 +1049,10 @@ document.addEventListener('input', event => {
   }
 });
 document.addEventListener('change', event => {
-  if(event.target.matches('[data-catalog-search]'))loadRealEstateCatalog(crmState.catalog.kind,0);
-  if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;loadRealEstateCatalog(crmState.catalog.kind,0);}
-  if(event.target.matches('[data-catalog-availability]')){crmState.catalog.externalAvailability=event.target.value;loadRealEstateCatalog(crmState.catalog.kind,0);}
-  if(event.target.matches('[data-catalog-project]')){crmState.catalog.projectId=event.target.value;loadRealEstateCatalog(crmState.catalog.kind,0);}
+  if(event.target.matches('[data-catalog-search]')){crmState.catalog.offset=0;crmState.catalog.selectedId=null;writeCrmCatalogUrlState();loadRealEstateCatalog(crmState.catalog.kind,{selectedId:null});}
+  if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;crmState.catalog.offset=0;crmState.catalog.selectedId=null;writeCrmCatalogUrlState();loadRealEstateCatalog(crmState.catalog.kind,{selectedId:null});}
+  if(event.target.matches('[data-catalog-availability]')){crmState.catalog.externalAvailability=event.target.value;crmState.catalog.offset=0;crmState.catalog.selectedId=null;writeCrmCatalogUrlState();loadRealEstateCatalog(crmState.catalog.kind,{selectedId:null});}
+  if(event.target.matches('[data-catalog-project]')){crmState.catalog.projectId=event.target.value;crmState.catalog.offset=0;crmState.catalog.selectedId=null;writeCrmCatalogUrlState();loadRealEstateCatalog(crmState.catalog.kind,{selectedId:null});}
 });
 document.addEventListener('submit', async event => {
   const requirementForm = event.target.closest('#buyerRequirementForm');
@@ -1033,7 +1099,7 @@ document.addEventListener('submit', async event => {
   try{
     await crmRequest(endpoint,{method:isUpdate?'PATCH':'POST',body});
     toast(isUpdate?'Запись каталога обновлена.':'Запись добавлена в каталог.');
-    await loadRealEstateCatalog(kind);
+    await loadRealEstateCatalog(kind,{selectedId:isUpdate?form.dataset.recordId:null});
   }catch(error){
     crmState.catalog.error=error.message;
     renderCrmWorkspace();
