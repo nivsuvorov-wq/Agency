@@ -3852,3 +3852,15 @@ This completes the non-invasive inventory requested by the preceding queue item.
 - Replaced two obsolete implementation-specific assertions with stronger semantic contracts for the mounted manager assignment path (role-scoped controls, preview-before-write, version and request identity, stale reassignment preview) and current workspace bootstrap URL resolution/popstate behavior. No tests were removed or skipped.
 - Exact-head source-tree run `52734424661`: Local Admin auth proxy/UI workflow `52734265919` passed; PostgreSQL 16 acceptance, Event Core runtime-role full/least-privilege, opaque-session and native Argon2id checks passed on Node 22.23.4/24/26. Structured report validation and baseline comparison passed.
 - Post-merge main run `52734770785`: all PostgreSQL 16/runtime-role/opaque-session/Argon2id checks passed; structured report validation and pinned-baseline comparison passed. Across all six suite/runtime pairs: **0 new failures**. Local Admin: 46 persistent, **2 cleared** against baseline 48 on each runtime. Event Core: 71 persistent, 8 cleared against baseline 79 on each runtime. Broad source-tree suites remain baseline-red.
+
+
+### Owner decision — minimized immutable security-event audit records — APPROVED POLICY / COVERAGE NOT YET VERIFIED — 2026-12-30
+
+The owner approved recording security events in the immutable audit ledger using only a minimized, bounded envelope; operational logs remain separate for diagnostics.
+
+- **Allowed:** event type, timestamp, authenticated actor/principal ID when available, affected subject ID only when already known from trusted context, bounded reason/result code, and an existing server-generated request ID when available.
+- **Unauthenticated failures:** no attempted username/login, email, phone, password, token or submitted payload. Actor/subject IDs are absent unless independently established by trusted context.
+- **Rate limiting:** no raw username, client address, IP, User-Agent, limiter key, request body or free text. Record only event type/time, bounded reason and trusted actor ID when available.
+- **Never store in audit payload:** PII, credentials/secrets, IP/User-Agent, descriptions, arbitrary text, request/response bodies or other submitted content. Preserve append-only behavior. Operational logs are a separate redacted diagnostic channel, not the audit source of truth.
+- Privileged reads, exports, bulk access and audit-ledger reads are explicitly outside this decision and must not be added by inference.
+- **Status:** owner policy approved; source-level event coverage remains to be mapped and verified. Next source-only task: inspect current authentication/session/rate-limit audit writes, implement only missing approved events and add privacy-negative tests. Do not introduce a migration or runtime change until the existing schema/event contract is understood. No live DB, deployment, paid resource or provider probe is authorized.
