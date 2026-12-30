@@ -232,7 +232,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const result = await manualLeadRepository.createLead({
           principal, requestId: body.requestId, requestType: body.requestType, contact: body.contact,
           source: body.source, channel: body.channel, interest: body.interest,
-          assignedAgentId: body.assignedAgentId
+          ...(body.assignedAgentId != null ? { assignedAgentId: body.assignedAgentId } : {})
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
