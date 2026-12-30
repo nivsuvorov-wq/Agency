@@ -393,11 +393,11 @@ test('test impact plan is validated and workflow recommendations are compared wi
     assert.equal(targetComparison.status, 'all_recommended_test_files_present');
     assert.equal(targetComparison.inventoryComplete, true);
     assert.equal(targetComparison.recommendedTestFileCount, 2);
-    assert.equal(targetComparison.observedFullSuiteTestFileCount, 4);
+    assert.equal(targetComparison.observedFullSuiteTestFileCount, 3);
     assert.equal(targetComparison.matchedTestFileCount, 2);
     assert.equal(targetComparison.targetFilePresenceRate, 1);
-    assert.equal(targetComparison.candidateSubsetRatio, 0.5);
-    assert.equal(targetComparison.potentialFileCountReduction, 2);
+    assert.equal(targetComparison.candidateSubsetRatio, 0.667);
+    assert.equal(targetComparison.potentialFileCountReduction, 1);
     const jobComparison = result.testImpactPlanComparisons.jobLevelSamples[0];
     assert.equal(jobComparison.precision, 0.75);
     assert.equal(jobComparison.recall, 1);
