@@ -46,6 +46,7 @@ function touchFromLead(lead) {
  * automatic contact reuse, merge, or overwrite. Provider submission idempotency
  * is checked before contact identity intake, within the same transaction.
  */
+
 export function createLeadRepository(pool) {
   return {
     async acceptLead(lead) {
@@ -96,7 +97,7 @@ export function createLeadRepository(pool) {
             lead.receivedAt, lead.source, lead.channel, lead.utm.source, lead.utm.medium,
             lead.utm.campaign, lead.utm.content, lead.utm.term, lead.utm.yclid,
             lead.utm.landingPage, lead.property, lead.interestType, lead.interest,
-            lead.status, JSON.stringify({ hasPaidAttribution: lead.hasPaidAttribution, requestHash })
+            lead.status, JSON.stringify({ hasPaidAttribution: lead.hasPaidAttribution, requestHash, ingressKind: 'signed_provider_webhook' })
           ]
         );
 
