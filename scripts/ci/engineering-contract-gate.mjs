@@ -29,7 +29,7 @@ export function readChangedPaths(baseSha) {
   if (typeof baseSha !== 'string' || !/^[0-9a-f]{40}$/i.test(baseSha)) {
     throw new Error('pull request base SHA must be a full 40-character SHA');
   }
-  const result = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMR', baseSha + '...HEAD'], {
+  const result = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMRTD', baseSha + '...HEAD'], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -105,7 +105,7 @@ export function validatePullRequest(pr, changedPaths = null) {
     }
   }
 
-  return { errors, impactResult };
+  return { errors, impactResult, declaredTiers: [...declaredTiers] };
 }
 
 function main() {
@@ -118,7 +118,7 @@ function main() {
     fail(error.message);
     return;
   }
-  const { errors, impactResult } = validatePullRequest(pr, changedPaths);
+  const { errors, impactResult, declaredTiers } = validatePullRequest(pr, changedPaths);
   if (errors.length) {
     for (const error of errors) process.stderr.write('- ' + error + '\n');
     fail('complete the engineering-contract fields and declare all tiers required by the changed paths');
