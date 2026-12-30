@@ -2597,7 +2597,7 @@ async function assertInboundRoundRobinAssignment() {
     `round-robin-ops-${randomUUID()}@example.test`
   ];
   const userValueSql = Array.from({ length: 10 }, (_, i) =>
-    `(${i + 1},'Round Robin Agent ${i + 1}','agent')`
+    `($${i + 1},'Round Robin Agent ${i + 1}','agent')`
   ).concat([
     "($11,'Round Robin Manager','manager')",
     "($12,'Round Robin Admin','admin')",
