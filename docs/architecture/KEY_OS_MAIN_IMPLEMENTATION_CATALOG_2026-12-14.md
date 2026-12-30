@@ -684,11 +684,11 @@ The developer/project/property catalogue is source-wired through Event Core HTTP
 - The Source Manifest now distinguishes the repository documentation snapshot (`c6ef58d...`) from the unchanged application-source baseline (`fddd197...`).
 - Acceptance remains unchanged: focused tests NOT RUN; Gate A A-01–A-49 NOT RUN; no CI, runtime, PostgreSQL, browser or deployment acceptance.
 
-## Engineering delivery architecture
+## Engineering delivery architecture — historical section superseded 2026-12-31
 
-The engineering feedback system is part of the repository's delivery architecture, not a product runtime subsystem. Its canonical operating contract is Developer Feedback Loop (../development/KEY_OS_DEVELOPER_FEEDBACK_LOOP.md). It governs L0 static preflight, L1 focused contracts, L2 affected integration acceptance and L3 full regression; dependency-aware test selection; isolated parallel lanes; CI orchestration; failure classification/analysis; and evidence/metrics retention.
+This dated catalogue section previously pointed to the Developer Feedback Loop and to fast-feedback scripts/workflows that are absent from current main. Those references are obsolete and are not executable instructions.
 
-Existing implementation surfaces include scripts/dev/test-fast.sh, detect-test-impact.mjs, analyze-test-diagnostics.mjs, their contract tests, collect-ci-diagnostics.sh, .github/workflows/key-os-fast-feedback.yml and source-tree CI. Do not create competing runners or analyzers. The presence of these files is not proof that all dependencies are mapped or that all parallel test environments are isolated. Validate capability against current source and exact-run evidence. Process tooling must not become a second source of task order: Release Control remains authoritative. No change to CRM runtime boundaries, product scope, production status or release gates is implied by this engineering standard.
+Current engineering procedure: [Engineering Guide](../development/KEY_OS_ENGINEERING_GUIDE.md). Current work order, CI topology, telemetry, test-impact rollout gates and optimization guardrails: [Release Control](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). The current planner remains observation-only; unknown paths fail closed to the full applicable checks. This historical catalogue is not a second engineering policy or live capability inventory.
 
 
 ## 6G. MVP-05 manager activity read — owner-approved (2026-12-27)
