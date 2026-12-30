@@ -327,7 +327,7 @@ test('workflow telemetry retains the full-suite test-file inventory', () => {
         durationMs: 12, failureRecords: 0, fileCount: 2, fileInventoryComplete: true,
         duplicateIdentities: [], eventIntegrityErrors: [], metadataMissing: [], reason: null }
     ];
-    fs.writeFileSync(reportPath, records.map(item => JSON.stringify(item)).join('\\n') + '\\n');
+    fs.writeFileSync(reportPath, records.map(item => JSON.stringify(item)).join('\n') + '\n');
     const reports = summarizeTestReports(root, { id: 900, run_attempt: 1, head_sha: sha });
     assert.equal(reports.length, 1);
     assert.deepEqual(reports[0].testFiles, ['tests/authz.test.mjs', 'tests/crm-http.test.mjs']);
