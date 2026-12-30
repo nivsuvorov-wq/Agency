@@ -32,7 +32,8 @@ test('listObjects filters role-hidden fields and never returns field settings', 
   const fields = [
     { id: 'field-visible-agent', field_key: 'visible_agent', settings: { agentVisible: true, managerVisible: true } },
     { id: 'field-hidden-agent', field_key: 'hidden_agent', settings: { agentVisible: false, managerVisible: true } },
-    { id: 'field-hidden-manager', field_key: 'hidden_manager', settings: { agentVisible: true, managerVisible: false } }
+    { id: 'field-hidden-manager', field_key: 'hidden_manager', settings: { agentVisible: true, managerVisible: false } },
+    { id: 'field-default-visible', field_key: 'default_visible', settings: null }
   ];
   const pool = { query: async () => ({ rows: [{
     id: 'object-1', object_key: 'leads', table_name: 'key_leads',
@@ -41,11 +42,11 @@ test('listObjects filters role-hidden fields and never returns field settings', 
   const repository = createObjectFieldMetadataRepository(pool);
 
   const agentObjects = await repository.listObjects({ userId, role: 'agent', active: true });
-  assert.deepEqual(agentObjects[0].fields.map(field => field.key), ['visible_agent', 'hidden_manager']);
+  assert.deepEqual(agentObjects[0].fields.map(field => field.key), ['visible_agent', 'hidden_manager', 'default_visible']);
   assert.ok(agentObjects[0].fields.every(field => !Object.hasOwn(field, 'settings')));
 
   const managerObjects = await repository.listObjects({ userId, role: 'manager', active: true });
-  assert.deepEqual(managerObjects[0].fields.map(field => field.key), ['visible_agent', 'hidden_agent']);
+  assert.deepEqual(managerObjects[0].fields.map(field => field.key), ['visible_agent', 'hidden_agent', 'default_visible']);
   assert.ok(managerObjects[0].fields.every(field => !Object.hasOwn(field, 'settings')));
 });
 
