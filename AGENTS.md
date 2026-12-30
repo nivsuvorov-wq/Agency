@@ -19,7 +19,8 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 
 ## Execution
 
-- Before opening or updating a PR, complete the Engineering contract fields in `.github/pull_request_template.md`. The `Engineering contract metadata` GitHub Actions check must pass before merge. This check validates declarations only; it does not prove tests ran, replace exact-SHA CI review, or override Release Control. Until repository rules enforce the status as required, the integrator must treat a missing/failed gate as a merge blocker.
+- Before opening or updating a PR, complete every Engineering contract field in `.github/pull_request_template.md`. The `Engineering contract metadata` GitHub Actions check must pass before merge. It derives minimum L0-L3 tiers from the actual PR changed paths and rejects under-declaration or an invalid `DOCS_ONLY` claim. It does not choose individual test commands or prove those checks passed; exact-head CI evidence and Release Control acceptance remain mandatory. Until repository rules enforce this status as required, the integrator treats a missing/failed gate as a hard merge blocker.
+- CI routing: edits limited to `scripts/ci/**` run the focused CI tooling syntax and contract workflow; they must not trigger the broad product source-tree matrix. Product/runtime, test, migration and workflow changes retain their applicable source-tree and focused acceptance checks. A workflow-file edit can still trigger the broad source-tree workflow. Never skip or weaken tests to obtain a green result.
 
 - Work on the one active authorized item. Deliver the smallest complete user-facing vertical slice; do not create speculative features, repeated audits or parallel plans.
 - Serial execution is the default. Parallelize read-only retrieval freely; parallelize implementation/tests only when real independent capacity, disjoint file ownership and isolated resources are available. There is no concurrency quota.
