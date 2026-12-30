@@ -148,10 +148,15 @@ test('saving an empty property type preserves the non-null legacy apartment defa
 test('Buyer Matching save replays the original response and rejects payload changes for the same key', async () => {
   const pool = scopedPool();
   const repository = createBuyerMatchingRepository(pool);
-  const payload = { city: 'Воронеж', requestId: 'save-idempotency-1' };
+  const payload = { city: 'Воронеж', notes: 'private buyer context', requestId: 'save-idempotency-1' };
   const first = await repository.save(principal('agent', agentId), leadId, payload);
   const replay = await repository.save(principal('agent', agentId), leadId, payload);
   assert.deepEqual(JSON.parse(JSON.stringify(replay)), JSON.parse(JSON.stringify(first)));
+  assert.equal(first.requirement.notes, undefined);
+  const saveSnapshot = pool.calls.find(call => call.sql?.includes('key_buyer_command_complete'));
+  assert.ok(saveSnapshot);
+  assert.equal(saveSnapshot.values[5].includes('private buyer context'), false);
+  assert.equal(saveSnapshot.values[5].includes('"notes"'), false);
   assert.equal(pool.calls.filter(call => call.sql?.startsWith('INSERT INTO key_buyer_requirements')).length, 1);
   await assert.rejects(
     repository.save(principal('agent', agentId), leadId, { city: 'Липецк', requestId: payload.requestId }),
@@ -263,6 +268,21 @@ test('shortlist position rejects booleans and blank strings before database acce
     );
     assert.equal(pool.calls.length, 0, 'invalid position must be rejected before acquiring a connection');
   }
+});
+
+test('shortlist update response and idempotency snapshot exclude free-text notes', async () => {
+  const pool = shortlistPool();
+  const repository = createBuyerMatchingRepository(pool);
+  const result = await repository.updateItem(
+    principal('manager', managerId), leadId,
+    'e8b0d1e2-1234-4234-9234-123456789abc',
+    { status: 'removed', note: 'sensitive follow-up context', requestId: 'shortlist-update-free-text' }
+  );
+  assert.equal(result.note, undefined);
+  const snapshot = pool.calls.find(call => call.sql?.includes('key_buyer_command_complete'));
+  assert.ok(snapshot);
+  assert.equal(snapshot.values[5].includes('sensitive follow-up context'), false);
+  assert.equal(snapshot.values[5].includes('"note"'), false);
 });
 
 test('shortlist item from another lead cannot be updated through the supplied lead route', async () => {
@@ -460,7 +480,11 @@ test('adding an eligible property creates one shortlist item and a minimized aud
   assert.equal(result.duplicate, false);
   assert.equal(result.item.status, 'proposed');
   assert.equal(result.item.position, 3);
-  assert.equal(result.item.note, 'Buyer requested a follow-up');
+  assert.equal(result.item.note, undefined);
+  const snapshot = pool.calls.find(call => call.sql?.includes('key_buyer_command_complete'));
+  assert.ok(snapshot);
+  assert.equal(snapshot.values[5].includes('Buyer requested a follow-up'), false);
+  assert.equal(snapshot.values[5].includes('"note"'), false);
   const insert = pool.calls.find(call => call.sql.startsWith('INSERT INTO key_buyer_shortlist_items'));
   assert.ok(insert);
   const audit = pool.calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
