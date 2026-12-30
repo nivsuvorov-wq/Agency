@@ -472,3 +472,23 @@ The exact merge and focused-CI evidence, inherited broad-suite comparison and re
 - Response allowlist is exactly `id, username, displayName, active, activatedAt` for agent accounts. Inactive agent accounts remain visible. Email, phone, passwords, tokens, sessions, role details and audit payloads are excluded.
 - Row deactivation uses the already mounted `POST /api/auth/employees/:uuid/deactivate` route, including existing CSRF, named-action, rate-limit and atomic revocation/audit controls.
 - No other user-management actions are introduced. PR #473 merged as `ca34cc7800017c5bfe3e1b005c54cb0aec3d271d`. Exact-head Event Core/PostgreSQL 16/Chromium/Local Admin acceptance and scoped contracts passed; broad-suite comparison found zero new failure identities across six suite/runtime pairs. Post-merge main run `52757360706` passed Event Core PostgreSQL 16/runtime-role acceptance and structured comparison found zero new failure identities across six suite/runtime pairs. Broad suites remain baseline-red.
+
+
+## 9. Admin employee directory auth route — PR #473 current-main addendum — 2026-12-30
+
+This addendum supersedes the older static snapshot above for the employee-directory management surface. It does not convert the historical CRM route-family inventory into a complete current route catalogue.
+
+| UI action | Local Admin BFF | Event Core | Authorization / projection | Evidence |
+|---|---|---|---|---|
+| Admin agent directory list | `GET /api/auth/employees`; exact auth route allowlist; requires session cookie; query strings rejected at BFF; read-only forwarding, no CSRF mutation token | `employee-directory-http.mjs` mounted GET; accepts only a single bounded `limit` (1–100), default 100 | Active `server-session` admin principal; named action `auth.employee.directory.read`; repository independently rechecks active admin, server-session method, UUID principal and session-hash format. SQL selects only agent rows and projects `id, username, displayName, active, activatedAt`; inactive agents are included. | PR #473 exact-head focused Event Core/PostgreSQL 16/Chromium/Local Admin acceptance run `52756899557`; scoped read-route contract run `52756899598`; Local Admin auth proxy/UI run `52756899695`; post-merge main run `52757360706`. |
+| Temporary password reissue from selected row | Existing authenticated CSRF-protected POST route, username path segment | Existing `employee-provision-http.mjs` reissue action | Existing named `auth.employee.temporary_password.issue`; one-time temporary secret behavior unchanged | Existing employee credential focused acceptance; PR #473 reuses this route, no new credential semantics. |
+| Deactivate selected row | Existing authenticated CSRF-protected POST route keyed by employee UUID | Existing employee-deactivation handler and transactional repository | Existing admin-only policy, self-deactivation and last-active-admin protections; sessions/tokens/challenges revoked atomically with audit | PR #471 focused PostgreSQL concurrency acceptance; PR #473 Chromium integration exercises directory action. |
+
+**Negative/privacy boundaries**
+- Directory read is not exposed to unauthenticated, manager or agent principals; action-policy denial and authorization-adapter failure fail closed before repository access.
+- BFF rejects unknown query parameters before upstream forwarding; Event Core independently rejects unknown, duplicate or out-of-range query values.
+- The response schema rejects malformed repository projections; only the five allowlisted fields are serialized. Email, phone, password hash, token, session, IP, User-Agent and audit payload are not returned.
+- No manager/admin directory, role change, reactivation, account deletion, credential reveal, activation/reset delivery or general audit reader is introduced.
+- Exact-head source-tree broad-suite comparator reported zero new failure identities across six suite/runtime pairs. Broad inherited Event Core (71) and Local Admin (46) failures remain; this does not establish full-suite green or production readiness.
+
+**Current disposition:** PR #473 merged at `ca34cc7800017c5bfe3e1b005c54cb0aec3d271d`; post-merge focused PostgreSQL/runtime-role acceptance and structured baseline comparison passed. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
