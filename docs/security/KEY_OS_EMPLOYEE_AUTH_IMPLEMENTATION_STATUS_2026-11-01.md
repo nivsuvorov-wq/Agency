@@ -246,7 +246,7 @@ This section supersedes the stale 2026-12-28 paragraph above that described self
 - **Disposition:** self-deactivation and last-active-admin protection are implemented and covered by unit + disposable PostgreSQL concurrency acceptance. No owner decision or source change is currently required for these two invariants. This does not create an additional-admin provisioning path or a break-glass recovery process; admin recovery, offsite backup and operational continuity remain separate release blockers. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
 
-## Owner-approved admin employee directory — source implementation in PR review — 2026-12-30
+## Owner-approved admin employee directory — MERGED — 2026-12-30
 
 - Owner approved a minimal admin-only employee directory for agent accounts and integration in Local Admin.
 - `GET /api/auth/employees` is a read-only Event Core endpoint behind the Local Admin BFF. It requires an active `server-session` admin principal and the explicit `auth.employee.directory.read` named capability.
@@ -254,4 +254,4 @@ This section supersedes the stale 2026-12-28 paragraph above that described self
 - Local Admin displays the directory only in the authenticated admin panel, supports explicit refresh, and exposes deactivation through the existing CSRF-protected atomic offboarding endpoint. The table is cleared when the authenticated panel is hidden.
 - No reactivation, role changes, employee deletion, manager/admin listing, new credentials route, schema migration or database privilege expansion is included.
 - The repository-owned donor-reuse skill was applied: NextCRM MIT at pinned commit `b3526aa76e131fe8fef21591b62799d55483f79f`, exact admin users page and row-actions files inspected; disposition `ADAPT_PATTERN` only. Its Next.js/Prisma actions are not imported.
-- Verification status at documentation time: implementation and focused tests authored; exact-head CI/Chromium/PostgreSQL evidence pending. No production/live database, real employee data, deployment or paid infrastructure used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+- PR #473 merged by squash as `ca34cc7800017c5bfe3e1b005c54cb0aec3d271d` from exact reviewed head `08aa76edfe6207df5547ea20079005bf9f7d367d`. Exact-head focused Event Core/PostgreSQL 16/Chromium/Local Admin acceptance run `52756899557`, Local Admin auth UI run `52756899695`, and scoped route contracts run `52756899598` passed. The source-tree broad-suite comparator run `52756899573` found zero new failure identities across all six suite/runtime pairs; inherited failures remain 71 Event Core and 46 Local Admin, with 8 and 2 cleared respectively. Post-merge main verification is pending in run `52757360706`. No production/live database, real employee data, deployment or paid infrastructure used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
