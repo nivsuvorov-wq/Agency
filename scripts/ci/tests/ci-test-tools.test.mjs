@@ -249,6 +249,19 @@ test('change impact classifier selects database and security tiers conservativel
   assert.equal(result.decisions[2].reason, 'local_admin_browser_surface');
 });
 
+test('network bind, trusted-proxy and BFF entrypoint changes require L3 classification', () => {
+  const root = 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25';
+  const result = classifyChangedPaths([
+    root + '/apps/event-core/server/src/runtime-safety.mjs',
+    root + '/apps/event-core/server/src/server.mjs',
+    root + '/apps/local-admin/src/event-core-auth-proxy.mjs',
+    root + '/apps/local-admin/src/server.mjs'
+  ]);
+  assert.deepEqual(result.tiers, ['L0', 'L1', 'L2', 'L3']);
+  assert.ok(result.decisions.every(item => item.reason === 'security_privacy_or_audit_boundary'));
+  assert.equal(result.failClosed, false);
+});
+
 test('change impact classifier fails closed for unknown candidate and invalid paths', () => {
   const result = classifyChangedPaths([
     'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/unmapped/file.bin',
