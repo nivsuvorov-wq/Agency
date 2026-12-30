@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/test-reports"
           gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?per_page=100" > "$RUNNER_TEMP/artifacts.json"
-            node -e 'const data=require(process.argv[1]); for (const a of data.artifacts ?? []) if (!a.expired && /^ci-test-report-(local-admin|event-core|ci-tooling)|test-impact-plan-/.test(a.name)) process.stdout.write(a.id + " " + a.name + "\n")' "$RUNNER_TEMP/artifacts.json" | while read -r artifact_id artifact_name; do
+            node -e 'const data=require(process.argv[1]); for (const a of data.artifacts ?? []) if (!a.expired && /^(?:ci-test-report-(?:local-admin|event-core|ci-tooling)-|test-impact-plan-)/.test(a.name)) process.stdout.write(a.id + " " + a.name + "\n")' "$RUNNER_TEMP/artifacts.json" | while read -r artifact_id artifact_name; do
             [ -n "$artifact_id" ] || continue
             archive="$RUNNER_TEMP/test-reports/$artifact_id.zip"
             destination="$RUNNER_TEMP/test-reports/$artifact_id"
@@ -53,7 +53,7 @@ jobs:
             rm "$archive"
           done
       - name: Summarize completed workflow and jobs
-        run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/test-reports" > "$RUNNER_TEMP/workflow-run-metrics.json" "$RUNNER_TEMP/test-reports"
+        run: node scripts/ci/summarize-engineering-metrics.mjs workflow-run "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/test-reports" "$RUNNER_TEMP/test-reports" > "$RUNNER_TEMP/workflow-run-metrics.json"
       - name: Upload workflow metrics artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
