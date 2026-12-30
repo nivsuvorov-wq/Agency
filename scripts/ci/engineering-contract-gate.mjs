@@ -29,7 +29,7 @@ export function readChangedPaths(baseSha) {
   if (typeof baseSha !== 'string' || !/^[0-9a-f]{40}$/i.test(baseSha)) {
     throw new Error('pull request base SHA must be a full 40-character SHA');
   }
-  const result = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMRTD', baseSha + '...HEAD'], {
+  const result = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMRTD', baseSha, 'HEAD'], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe']
   });
