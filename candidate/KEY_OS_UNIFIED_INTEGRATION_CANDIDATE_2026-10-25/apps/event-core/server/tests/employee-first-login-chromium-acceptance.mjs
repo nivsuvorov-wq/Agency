@@ -712,9 +712,20 @@ async function assertAgentInteractionFollowupBrowser(client, managerPage, agentP
   const pad = value => String(value).padStart(2, '0');
   const dueLocal = [due.getFullYear(), pad(due.getMonth() + 1), pad(due.getDate())].join('-') + 'T' + pad(due.getHours()) + ':' + pad(due.getMinutes());
   const agentOrigin = new URL(agentPage.url()).origin;
+  const matchingPath = '**/api/crm/leads/' + leadId + '/buyer-matching';
+  let releaseMatchingResponse;
+  let signalMatchingRequest;
+  const matchingResponseGate = new Promise(resolve => { releaseMatchingResponse = resolve; });
+  const matchingRequestSeen = new Promise(resolve => { signalMatchingRequest = resolve; });
+  await agentPage.route(matchingPath, async route => {
+    signalMatchingRequest();
+    await matchingResponseGate;
+    await route.continue();
+  });
   await agentPage.goto(agentOrigin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=actions', { waitUntil: 'domcontentloaded' });
   const form = agentPage.locator('#crmInteractionForm');
   await form.waitFor({ state: 'visible', timeout: 20000 });
+  await matchingRequestSeen;
   await form.locator('select[name="channel"]').selectOption('phone');
   await form.locator('select[name="direction"]').selectOption('outbound');
   await form.locator('input[name="outcome"]').fill(outcome);
@@ -723,6 +734,15 @@ async function assertAgentInteractionFollowupBrowser(client, managerPage, agentP
   await form.locator('input[name="taskTitle"]').fill(taskTitle);
   const submittedFormData = await form.evaluate(element => Object.fromEntries(new FormData(element).entries()));
   assert.equal(submittedFormData.outcome, outcome, 'browser form must retain the entered interaction outcome before submission');
+  const matchingResponse = agentPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/leads/' + leadId + '/buyer-matching' &&
+    response.request().method() === 'GET'
+  );
+  releaseMatchingResponse();
+  await matchingResponse;
+  const refreshedFormData = await form.evaluate(element => Object.fromEntries(new FormData(element).entries()));
+  assert.equal(refreshedFormData.outcome, outcome, 'background Buyer Matching completion must not clear an active interaction form');
+  await agentPage.unroute(matchingPath);
   const initialTaskCount = await agentPage.locator('.crm-task').count();
   const interactionResponsePromise = agentPage.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/crm/leads/' + leadId + '/interactions' &&
