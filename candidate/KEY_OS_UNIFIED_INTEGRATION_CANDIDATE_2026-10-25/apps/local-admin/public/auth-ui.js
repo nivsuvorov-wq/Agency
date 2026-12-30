@@ -138,7 +138,7 @@ async function showAuthenticated(data, user) {
   window.dispatchEvent(new CustomEvent('keyos:authenticated', {
     detail: { userId: user.id, role: user.role }
   }));
-  if (user.role === 'admin') void loadEmployeeDirectory();
+  if (isAdmin) void loadEmployeeDirectory();
 }
 
 function readCsrfCookie() {
