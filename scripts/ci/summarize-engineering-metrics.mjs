@@ -155,6 +155,8 @@ export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testI
       name: job.name,
       status: job.status,
       conclusion: job.conclusion,
+      startedAt: job.started_at ?? null,
+      completedAt: job.completed_at ?? null,
       queueWaitMs,
       durationMs
     };
