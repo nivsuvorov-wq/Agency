@@ -244,3 +244,14 @@ This section supersedes the stale 2026-12-28 paragraph above that described self
 - Disposable PostgreSQL coverage in `tests/employee-credential-postgres-assertions.mjs` concurrently attempts mutual admin deactivation and asserts exactly one request commits, one active admin remains, and the surviving admin cannot deactivate themselves.
 - Exact-head PR #471 Event Core PostgreSQL 16 acceptance and post-merge main run `52750501010` both passed the relevant Event Core PostgreSQL/runtime-role acceptance jobs on the tested Node matrix. The post-merge source/test checkpoint is merge commit `e62e5cb5fcd30f3b5f02cafed02c22ebe35e539e`; subsequent changes to main were documentation-only.
 - **Disposition:** self-deactivation and last-active-admin protection are implemented and covered by unit + disposable PostgreSQL concurrency acceptance. No owner decision or source change is currently required for these two invariants. This does not create an additional-admin provisioning path or a break-glass recovery process; admin recovery, offsite backup and operational continuity remain separate release blockers. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## Owner-approved admin employee directory — source implementation in PR review — 2026-12-30
+
+- Owner approved a minimal admin-only employee directory for agent accounts and integration in Local Admin.
+- `GET /api/auth/employees` is a read-only Event Core endpoint behind the Local Admin BFF. It requires an active `server-session` admin principal and the explicit `auth.employee.directory.read` named capability.
+- The repository returns only `id`, `username`, `displayName`, `active` and `activatedAt` for `role='agent'` accounts, including inactive accounts. It does not project email, phone, password material, activation tokens, sessions or audit payloads.
+- Local Admin displays the directory only in the authenticated admin panel, supports explicit refresh, and exposes deactivation through the existing CSRF-protected atomic offboarding endpoint. The table is cleared when the authenticated panel is hidden.
+- No reactivation, role changes, employee deletion, manager/admin listing, new credentials route, schema migration or database privilege expansion is included.
+- The repository-owned donor-reuse skill was applied: NextCRM MIT at pinned commit `b3526aa76e131fe8fef21591b62799d55483f79f`, exact admin users page and row-actions files inspected; disposition `ADAPT_PATTERN` only. Its Next.js/Prisma actions are not imported.
+- Verification status at documentation time: implementation and focused tests authored; exact-head CI/Chromium/PostgreSQL evidence pending. No production/live database, real employee data, deployment or paid infrastructure used. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
