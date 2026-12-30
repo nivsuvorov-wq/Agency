@@ -344,7 +344,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
         if (suite.fileInventoryComplete === true && Array.isArray(suite.testFiles)) {
           group.actualTestSuiteInventories.add(suiteRuntime);
           for (const testFile of suite.testFiles) group.actualTestFiles.add(suiteRuntime + '|' + testFile);
-        } else group.incompleteFileInventories += 1;
+        }
       }
     }
     if (workflow.testImpactPlan) {
