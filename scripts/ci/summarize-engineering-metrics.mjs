@@ -203,6 +203,7 @@ export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testI
     otherJobs: jobs.length - count('success') - count('failure') - count('cancelled') - count('skipped'),
     jobs,
     testSuites: testReports,
+    testReportCoverage: summarizeTestReportCoverage(run, testReports),
     testImpactPlan
   };
 }
