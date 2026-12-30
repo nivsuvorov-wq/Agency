@@ -21,9 +21,10 @@ export function classifyChangedPaths(paths) {
 
     let tiers;
     let reason;
-    if (/^(docs\/|README(?:\.|$)|CHANGELOG(?:\.|$))/.test(file)) {
+    if (/^(docs\/|README(?:\.|$)|CHANGELOG(?:\.|$))/.test(file) ||
+        file === 'AGENTS.md' || file === '.github/pull_request_template.md') {
       tiers = ['L0'];
-      reason = 'documentation_only';
+      reason = 'process_documentation';
     } else if (file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')) {
       tiers = ['L0', 'L1', 'L2'];
       reason = 'ci_or_test_infrastructure';
