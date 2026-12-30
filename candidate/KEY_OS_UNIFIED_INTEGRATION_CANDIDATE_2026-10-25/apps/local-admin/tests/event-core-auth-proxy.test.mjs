@@ -455,3 +455,32 @@ test('employee deactivation is an exact admin-auth POST allowlist entry with ses
   })).status, 404);
   assert.equal(calls.length, 1);
 });
+
+test('admin employee directory GET is an authenticated read-only BFF allowlist route', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify({ employees: [] }), { status: 200 });
+    }
+  });
+  assert.equal((await proxy({ method: 'GET', url: '/api/auth/employees' })).status, 401);
+  const result = await proxy({
+    method: 'GET',
+    url: '/api/auth/employees',
+    headers: { cookie: sessionCookie }
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { employees: [] });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/auth/employees');
+  assert.equal(calls[0].options.method, 'GET');
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers['x-csrf-token'], undefined);
+  assert.equal((await proxy({
+    method: 'GET', url: '/api/auth/employees?role=admin',
+    headers: { cookie: sessionCookie }
+  })).status, 400);
+  assert.equal(calls.length, 1, 'unapproved query parameters never reach Event Core');
+});
