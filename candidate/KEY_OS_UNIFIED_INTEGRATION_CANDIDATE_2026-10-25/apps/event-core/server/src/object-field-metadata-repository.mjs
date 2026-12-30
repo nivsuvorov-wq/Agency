@@ -12,16 +12,22 @@ function validateManager(principal) {
   validateActive(principal);
   if (principal.role !== 'manager') throw denied();
 }
-function mapField(row) {
-  return { id: row.id, key: row.field_key, columnName: row.column_name, label: row.label,
+function mapField(row, { includeSettings = true } = {}) {
+  const field = { id: row.id, key: row.field_key, columnName: row.column_name, label: row.label,
     description: row.description, type: row.field_type, nullable: row.is_nullable,
-    defaultValue: row.default_value, options: row.options, settings: row.settings,
+    defaultValue: row.default_value, options: row.options,
     system: row.is_system, active: row.is_active, uiEditable: row.is_ui_editable, position: row.position };
+  if (includeSettings) field.settings = row.settings;
+  return field;
 }
-function mapObject(row) {
+function mapObject(row, { role = 'manager', includeSettings = true } = {}) {
+  const fields = Array.isArray(row.fields) ? row.fields.filter(field => {
+    const visibilityKey = role === 'agent' ? 'agentVisible' : 'managerVisible';
+    return field.settings?.[visibilityKey] !== false;
+  }).map(field => mapField(field, { includeSettings })) : [];
   return { id: row.id, key: row.object_key, tableName: row.table_name, labelSingular: row.label_singular,
     labelPlural: row.label_plural, description: row.description, icon: row.icon, system: row.is_system,
-    active: row.is_active, searchable: row.is_searchable, fields: Array.isArray(row.fields) ? row.fields.map(mapField) : [] };
+    active: row.is_active, searchable: row.is_searchable, fields };
 }
 function validateFieldValue(field, value) {
   if (value === null) { if (!field.is_nullable) throw invalid('field_value_required'); return null; }
@@ -49,7 +55,7 @@ export function createObjectFieldMetadataRepository(pool) {
         FROM key_object_metadata o LEFT JOIN key_field_metadata f
         ON f.object_metadata_id=o.id AND f.is_active=true
         WHERE o.is_active=true GROUP BY o.id ORDER BY o.label_plural,o.object_key`);
-      return result.rows.map(mapObject);
+      return result.rows.map(row => mapObject(row, { role: principal.role, includeSettings: false }));
     },
     async getObject(principal, objectKey) {
       validateManager(principal);

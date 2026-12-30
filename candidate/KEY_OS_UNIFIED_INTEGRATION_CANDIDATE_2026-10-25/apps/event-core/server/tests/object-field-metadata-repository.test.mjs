@@ -32,7 +32,8 @@ test('listObjects filters role-hidden fields and never returns field settings', 
   const fields = [
     { id: 'field-visible-agent', field_key: 'visible_agent', settings: { agentVisible: true, managerVisible: true } },
     { id: 'field-hidden-agent', field_key: 'hidden_agent', settings: { agentVisible: false, managerVisible: true } },
-    { id: 'field-hidden-manager', field_key: 'hidden_manager', settings: { agentVisible: true, managerVisible: false } }
+    { id: 'field-hidden-manager', field_key: 'hidden_manager', settings: { agentVisible: true, managerVisible: false } },
+    { id: 'field-default-visible', field_key: 'default_visible', settings: null }
   ];
   const pool = { query: async () => ({ rows: [{
     id: 'object-1', object_key: 'leads', table_name: 'key_leads',
@@ -41,10 +42,40 @@ test('listObjects filters role-hidden fields and never returns field settings', 
   const repository = createObjectFieldMetadataRepository(pool);
 
   const agentObjects = await repository.listObjects({ userId, role: 'agent', active: true });
-  assert.deepEqual(agentObjects[0].fields.map(field => field.key), ['visible_agent', 'hidden_manager']);
+  assert.deepEqual(agentObjects[0].fields.map(field => field.key), ['visible_agent', 'hidden_manager', 'default_visible']);
   assert.ok(agentObjects[0].fields.every(field => !Object.hasOwn(field, 'settings')));
 
   const managerObjects = await repository.listObjects({ userId, role: 'manager', active: true });
-  assert.deepEqual(managerObjects[0].fields.map(field => field.key), ['visible_agent', 'hidden_agent']);
+  assert.deepEqual(managerObjects[0].fields.map(field => field.key), ['visible_agent', 'hidden_agent', 'default_visible']);
   assert.ok(managerObjects[0].fields.every(field => !Object.hasOwn(field, 'settings')));
 });
+
+test('manager-only object definitions retain presentation settings while agents cannot read them', async () => {
+  const { createObjectFieldMetadataRepository } = await import('../src/object-field-metadata-repository.mjs');
+  const fields = [
+    { id: 'field-manager', field_key: 'manager_only', settings: { agentVisible: false, managerVisible: true } },
+    { id: 'field-agent', field_key: 'agent_only', settings: { agentVisible: true, managerVisible: false } }
+  ];
+  let queryCount = 0;
+  const pool = { query: async () => {
+    queryCount += 1;
+    return { rows: [{
+      id: 'object-1', object_key: 'leads', table_name: 'key_leads',
+      label_singular: 'Lead', label_plural: 'Leads', fields
+    }] };
+  } };
+  const repository = createObjectFieldMetadataRepository(pool);
+
+  await assert.rejects(
+    repository.getObject({ userId: '11111111-1111-4111-8111-111111111111', role: 'agent', active: true }, 'leads'),
+    error => error.status === 403
+  );
+  assert.equal(queryCount, 0);
+
+  const result = await repository.getObject({
+    userId: '22222222-2222-4222-8222-222222222222', role: 'manager', active: true
+  }, 'leads');
+  assert.deepEqual(result.fields.map(field => field.key), ['manager_only']);
+  assert.deepEqual(result.fields[0].settings, { agentVisible: false, managerVisible: true });
+});
+
