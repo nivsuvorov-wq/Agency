@@ -469,6 +469,25 @@ async function main() {
         securityAuditRow.rows[0].request_id !== securityAuditRequestId) {
       throw new Error('Minimized anonymous security audit event did not persist its exact allowlisted envelope.');
     }
+    const rateLimitAuditRequestId = randomUUID();
+    await runtime.query(
+      'SELECT public.key_audit_append_security_event($1,$2,$3)',
+      ['auth.login.rate_limited', 'rate_limit_exceeded', rateLimitAuditRequestId]
+    );
+    const rateLimitAuditRow = await guard.query(
+      'SELECT actor_id,actor_type,event_type,entity_type,before_state,after_state,request_id FROM public.key_audit_events WHERE request_id=$1',
+      [rateLimitAuditRequestId]
+    );
+    if (rateLimitAuditRow.rowCount !== 1 ||
+        rateLimitAuditRow.rows[0].actor_id !== null ||
+        rateLimitAuditRow.rows[0].actor_type !== 'system.security' ||
+        rateLimitAuditRow.rows[0].event_type !== 'auth.login.rate_limited' ||
+        rateLimitAuditRow.rows[0].entity_type !== 'security_event' ||
+        JSON.stringify(rateLimitAuditRow.rows[0].before_state) !== '{}' ||
+        JSON.stringify(rateLimitAuditRow.rows[0].after_state) !== JSON.stringify({ reasonCode: 'rate_limit_exceeded' }) ||
+        rateLimitAuditRow.rows[0].request_id !== rateLimitAuditRequestId) {
+      throw new Error('Minimized anonymous rate-limit audit event did not persist its exact allowlisted envelope.');
+    }
     await expectDenied(runtime, 'runtime cannot directly forge system security audit actor',
       `INSERT INTO public.key_audit_events
          (actor_id, actor_type, event_type, entity_type, entity_id, before_state, after_state, request_id)
