@@ -356,16 +356,24 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     attemptsByRun.set(report.runId, attempts);
   }
   const rerunGroups = [...attemptsByRun.values()];
-  const rerunRunCount = rerunGroups.filter(attempts => attempts.size > 1).length;
+  const completeRerunGroups = rerunGroups.filter(attempts => {
+    const maximum = Math.max(...attempts);
+    return attempts.size === maximum && Array.from({ length: maximum }, (_, index) => index + 1).every(attempt => attempts.has(attempt));
+  });
+  const rerunRunCount = completeRerunGroups.filter(attempts => attempts.size > 1).length;
   const observedAttemptCount = rerunGroups.reduce((sum, attempts) => sum + attempts.size, 0);
-  const additionalAttemptCount = rerunGroups.reduce((sum, attempts) => sum + Math.max(0, attempts.size - 1), 0);
+  const additionalAttemptCount = completeRerunGroups.reduce((sum, attempts) => sum + Math.max(0, attempts.size - 1), 0);
   const rerunMetrics = {
-    status: workflowRecords.length ? 'measured' : 'insufficient_evidence',
-    workflowRunCount: attemptsByRun.size,
+    status: completeRerunGroups.length === rerunGroups.length && rerunGroups.length > 0
+      ? 'measured'
+      : completeRerunGroups.length > 0 ? 'partial' : 'insufficient_evidence',
+    observedWorkflowRunCount: attemptsByRun.size,
+    completeWorkflowRunCount: completeRerunGroups.length,
+    incompleteWorkflowRunCount: attemptsByRun.size - completeRerunGroups.length,
     observedAttemptCount,
     rerunRunCount,
     additionalAttemptCount,
-    rerunRate: attemptsByRun.size ? Number((rerunRunCount / attemptsByRun.size).toFixed(3)) : null
+    rerunRate: completeRerunGroups.length ? Number((rerunRunCount / completeRerunGroups.length).toFixed(3)) : null
   };
 
   const latestWorkflowAttempt = new Map();
@@ -392,20 +400,19 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   for (const report of workflowRecords) {
     if (report.testReportCoverage?.complete === false) continue;
     for (const suite of report.testSuites ?? []) {
-      if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes)) {
+      const workflowIdentity = report.workflowPath ?? report.workflowName;
+      const familyParts = [workflowIdentity, suite.jobKey, suite.jobName, suite.suite, suite.runtimeLabel, report.headSha];
+      if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes) ||
+          familyParts.some(value => typeof value !== 'string' || value.length === 0) ||
+          !/^[0-9a-f]{40}$/i.test(report.headSha)) {
         incompleteTestOutcomeReportCount += 1;
         continue;
       }
       completeTestOutcomeReportCount += 1;
-      const family = [
-        report.workflowPath ?? report.workflowName ?? 'unknown',
-        suite.jobKey ?? 'unknown',
-        suite.jobName ?? 'unknown',
-        suite.suite,
-        suite.runtimeLabel,
-        report.headSha
-      ].join('|');
+      const family = familyParts.join('|');
       for (const outcome of suite.testOutcomes) {
+        if (!outcome || typeof outcome.identity !== 'string' || outcome.identity.length === 0 ||
+            !['passed', 'failed'].includes(outcome.outcome)) fail('test outcome telemetry contains an invalid identity or outcome');
         const key = family + '|' + outcome.identity;
         const entry = testOutcomeGroups.get(key) ?? { observations: new Map() };
         const observationKey = String(report.runId) + ':' + String(report.runAttempt);

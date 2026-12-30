@@ -629,7 +629,9 @@ test('aggregation measures reruns and flaky tests only within the same SHA/workf
   ]);
   assert.deepEqual(result.reruns, {
     status: 'measured',
-    workflowRunCount: 3,
+    observedWorkflowRunCount: 3,
+    completeWorkflowRunCount: 3,
+    incompleteWorkflowRunCount: 0,
     observedAttemptCount: 4,
     rerunRunCount: 1,
     additionalAttemptCount: 1,
