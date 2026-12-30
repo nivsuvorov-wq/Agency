@@ -307,6 +307,25 @@ test('aggregation reports test suite timing and failure identity changes only af
   assert.deepEqual(result.testSuiteGroups[0].failureIdentityDelta, { new: 1, persistent: 0, cleared: 1 });
 });
 
+test('test-impact plan rejects unsafe or incomplete report-only target metadata', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-invalid-target-plan-'));
+  try {
+    fs.writeFileSync(path.join(root, 'test-impact-plan.json'), JSON.stringify({
+      schemaVersion: 1, mode: 'observation_only', executionPolicy: 'no_checks_skipped',
+      baseSha: sha, changedPaths: ['candidate/example/src/authz.mjs'],
+      predictedAutomaticWorkflows: [], recommendedChecks: [],
+      recommendedTestTargets: [{
+        id: 'bad-target', suite: 'event-core-unit-contract', runtimeLabel: '24',
+        testFiles: ['../outside.test.mjs'], sourcePaths: ['candidate/example/src/authz.mjs'],
+        execution: 'report_only', automatic: false
+      }]
+    }));
+    assert.throws(() => summarizeTestImpactPlan(root, { head_sha: sha }), /invalid report-only test targets/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('workflow telemetry retains the full-suite test-file inventory', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-test-files-'));
   try {
@@ -348,6 +367,7 @@ test('test impact plan is validated and workflow recommendations are compared wi
       changedPaths: ['candidate/example/src/file.mjs'],
       requiredRiskTiers: ['L0', 'L1'],
       predictedAutomaticWorkflows: ['.github/workflows/engineering-contract-gate.yml', '.github/workflows/key-os-source-tree-ci.yml', '.github/workflows/key-os-lead-record-workspace.yml', '.github/workflows/lead-operational-status.yml'],
+      recommendedTestTargets: [{ id: 'event-core-crm-http', suite: 'event-core-unit-contract', runtimeLabel: '24', testFiles: ['tests/crm-http.test.mjs', 'tests/http-server.test.mjs'], sourcePaths: ['candidate/example/src/crm-http.mjs'], execution: 'report_only', automatic: false }],
       recommendedChecks: [
         { workflow: '.github/workflows/engineering-contract-gate.yml', job: 'engineering-contract', automatic: true },
         { workflow: '.github/workflows/key-os-source-tree-ci.yml', job: 'baseline', automatic: true },
@@ -365,7 +385,10 @@ test('test impact plan is validated and workflow recommendations are compared wi
     };
     const result = aggregateEngineeringMetrics([
       { ...base, runId: 1, workflowPath: '.github/workflows/engineering-contract-gate.yml', testImpactPlan: impact, jobs: [{ name: 'Engineering contract metadata', startedAt: iso(baseTime), conclusion: 'success' }] },
-      { ...base, runId: 2, workflowPath: '.github/workflows/key-os-source-tree-ci.yml', jobs: [
+      { ...base, runId: 2, workflowPath: '.github/workflows/key-os-source-tree-ci.yml', testSuites: [
+        { suite: 'event-core-unit-contract', runtimeLabel: '24', fileInventoryComplete: true, testFiles: ['tests/crm-http.test.mjs', 'tests/http-server.test.mjs', 'tests/authz.test.mjs'] },
+        { suite: 'local-admin-unit-contract', runtimeLabel: '24', fileInventoryComplete: true, testFiles: ['tests/auth-ui-contract.test.mjs'] }
+      ], jobs: [
         { name: 'Source integrity, unit tests and build (24)', startedAt: iso(baseTime), conclusion: 'success' },
         { name: 'Event Core PostgreSQL 16 acceptance from committed source (24)', startedAt: iso(baseTime), conclusion: 'success' },
         { name: 'Local Admin PostgreSQL 16 acceptance from committed source (24)', startedAt: iso(baseTime), conclusion: 'success' }
@@ -385,6 +408,15 @@ test('test impact plan is validated and workflow recommendations are compared wi
     assert.equal(comparison.recall, 1);
     assert.deepEqual(comparison.unpredictedWorkflowRuns, ['.github/workflows/key-os-ci-tools.yml']);
     assert.equal(comparison.status, 'all_recommended_workflows_observed');
+    const targetComparison = result.testTargetInventoryComparisons.samples[0];
+    assert.equal(targetComparison.status, 'all_recommended_test_files_present');
+    assert.equal(targetComparison.inventoryComplete, true);
+    assert.equal(targetComparison.recommendedTestFileCount, 2);
+    assert.equal(targetComparison.observedFullSuiteTestFileCount, 3);
+    assert.equal(targetComparison.matchedTestFileCount, 2);
+    assert.equal(targetComparison.targetFilePresenceRate, 1);
+    assert.equal(targetComparison.candidateSubsetRatio, 0.667);
+    assert.equal(targetComparison.potentialFileCountReduction, 1);
     const jobComparison = result.testImpactPlanComparisons.jobLevelSamples[0];
     assert.equal(jobComparison.precision, 0.75);
     assert.equal(jobComparison.recall, 1);

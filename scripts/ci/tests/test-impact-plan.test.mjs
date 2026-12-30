@@ -216,3 +216,41 @@ test('historical PR slices predict the specialized workflows observed in complet
     assert.deepEqual(predicted, [...sample.observed].sort(), 'PR #' + sample.pr + ' workflow prediction mismatch');
   }
 });
+
+
+test('component test targets are explicit, suite-scoped and report-only', () => {
+  const crm = buildTestImpactPlan([root + '/apps/event-core/server/src/crm-http.mjs']);
+  const crmTargets = crm.recommendedTestTargets.filter(item => item.id === 'event-core-crm-http');
+  assert.equal(crmTargets.length, 3);
+  assert.deepEqual(crmTargets[0].testFiles, ['tests/crm-http.test.mjs','tests/http-server.test.mjs','tests/server-wiring.test.mjs','tests/first-crm-lifecycle-http-contract.test.mjs']);
+  assert.ok(crmTargets.every(item => item.execution === 'report_only' && item.automatic === false));
+  assert.ok(crmTargets.every(item => item.suite === 'event-core-unit-contract'));
+  const localAdmin = buildTestImpactPlan([root + '/apps/local-admin/public/app.js']);
+  const uiTarget = localAdmin.recommendedTestTargets.find(item => item.id === 'local-admin-lead-workspace');
+  assert.ok(uiTarget);
+  assert.ok(uiTarget.testFiles.includes('tests/lead-reassignment-ui-contract.test.mjs'));
+  const auth = buildTestImpactPlan([root + '/apps/event-core/server/src/authz.mjs']);
+  assert.ok(auth.recommendedTestTargets.some(item => item.id === 'event-core-authz' && item.testFiles.includes('tests/employee-credential-authorization.test.mjs')));
+  const migration = buildTestImpactPlan([root + '/apps/event-core/server/sql/migrations/036_example.sql']);
+  assert.ok(migration.recommendedTestTargets.some(item => item.id === 'event-core-migrations' && item.testFiles.includes('tests/schema.test.mjs')));
+});
+
+test('CI tooling target maps to the complete focused tooling contract suite', () => {
+  const plan = buildTestImpactPlan(['scripts/ci/test-impact-plan.mjs']);
+  const target = plan.recommendedTestTargets.find(item => item.id === 'ci-tooling-contract');
+  assert.ok(target);
+  assert.equal(target.suite, 'ci-tooling-contract');
+  assert.equal(target.runtimeLabel, '22.23.4');
+  assert.equal(target.testFiles.length, 5);
+  assert.equal(target.execution, 'report_only');
+  assert.equal(target.automatic, false);
+});
+
+
+test('unmapped component paths retain full-suite recommendations and produce no guessed file targets', () => {
+  const plan = buildTestImpactPlan([root + '/apps/event-core/server/src/new-unclassified-module.mjs']);
+  assert.equal(plan.recommendedTestTargets.length, 0);
+  assert.ok(plan.recommendedTestSuites.some(item => item.suite === 'event-core-unit-contract' && item.automatic));
+  assert.equal(plan.mode, 'observation_only');
+  assert.equal(plan.executionPolicy, 'no_checks_skipped');
+});
