@@ -25,3 +25,6 @@ The comparator pairs reports by workflow file/name, event, ref, job key/name, su
 Output includes new, persistent, and cleared failures for each exact suite/runtime pair, plus cross-runtime intersection, union, partial overlap, and runtime-only failures for both runs. Exit codes: `0` no new failures; `1` at least one new failure; `2` incomplete, ambiguous, or mismatched evidence.
 
 The reports are scoped to the two unit/contract suites named above. PostgreSQL acceptance, browser acceptance, build checks, and non-`node:test` regression scripts remain represented by their existing workflow job/step results; this report format does not replace those gates.
+
+
+The Node test reporter also emits a privacy-minimized inventory of test file paths observed in each full-suite run. This inventory is carried into workflow telemetry to support report-only test-target coverage analysis. Older reports without file inventory remain readable for baseline failure comparisons; they are marked as legacy/inventory-unavailable rather than treated as complete file-level evidence.

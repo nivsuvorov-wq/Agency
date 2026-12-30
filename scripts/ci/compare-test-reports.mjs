@@ -27,10 +27,11 @@ function parseJsonLines(content, source = '<memory>') {
 
 export function parseReportContent(content, source = '<memory>') {
   const records = parseJsonLines(content, source);
-  if (records.some(record => !['run', 'failure', 'summary'].includes(record?.kind))) fail('report_schema_invalid', `${source}: unknown report record kind`);
+  if (records.some(record => !['run', 'failure', 'file', 'summary'].includes(record?.kind))) fail('report_schema_invalid', `${source}: unknown report record kind`);
   const runs = records.filter(record => record?.kind === 'run');
   const summaries = records.filter(record => record?.kind === 'summary');
   const failures = records.filter(record => record?.kind === 'failure');
+  const fileRecords = records.filter(record => record?.kind === 'file');
   if (runs.length !== 1 || summaries.length !== 1 || records[0]?.kind !== 'run' || records.at(-1)?.kind !== 'summary') {
     fail('report_incomplete', `${source}: expected exactly one first run record and one final summary record`);
   }
@@ -71,12 +72,27 @@ export function parseReportContent(content, source = '<memory>') {
     if (seen.has(failure.identity)) fail('report_identity_ambiguous', `${source}: duplicate failed-test identity ${failure.identity}`);
     seen.add(failure.identity);
   }
+  const testFiles = fileRecords.map(record => record.file);
+  const uniqueTestFiles = new Set(testFiles);
+  if (fileRecords.some(record => typeof record.file !== 'string' || record.file.length === 0 ||
+      record.file.startsWith('/') || record.file.split('/').includes('..')) ||
+      uniqueTestFiles.size !== testFiles.length) {
+    fail('report_file_inventory_invalid', `${source}: test-file inventory contains an unsafe or duplicate path`);
+  }
+  if (fileRecords.length > 0) {
+    if (summary.fileInventoryComplete !== true || summary.fileCount !== fileRecords.length ||
+        failures.some(failure => !uniqueTestFiles.has(failure.file))) {
+      fail('report_file_inventory_incomplete', `${source}: test-file inventory does not reconcile with the summary and failures`);
+    }
+  } else if (summary.fileInventoryComplete === true || (summary.fileCount !== undefined && summary.fileCount !== 0)) {
+    fail('report_file_inventory_incomplete', `${source}: summary claims a file inventory that is absent`);
+  }
   const major = /^v?(\d+)\./.exec(metadata.nodeVersion)?.[1];
   const runtimeMajor = /^\d+/.exec(metadata.runtimeLabel)?.[0];
   if (!major || !runtimeMajor || major !== runtimeMajor) fail('report_runtime_mismatch', `${source}: runtime label does not match process.version`);
   if (!/^[0-9a-f]{40}$/i.test(metadata.headSha) || !/^[0-9a-f]{40}$/i.test(metadata.testedSha)) fail('report_sha_invalid', `${source}: source head/tested SHA is not a full 40-character SHA`);
   if (!/^\d+$/.test(String(metadata.runId))) fail('report_run_id_invalid', `${source}: run ID is invalid`);
-  return { metadata, summary, failures, failureSet: new Set(failures.map(item => item.identity)) };
+  return { metadata, summary, failures, testFiles: [...uniqueTestFiles].sort(), fileInventoryComplete: fileRecords.length > 0, failureSet: new Set(failures.map(item => item.identity)) };
 }
 
 export function parseReportFile(filePath) {

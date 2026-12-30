@@ -53,7 +53,9 @@ export function summarizeTestReports(directory, run) {
       failedCount: report.summary.counts.failed,
       failureIdentityDigests: report.failures.map(item =>
         createHash('sha256').update(item.identity).digest('hex')
-      ).sort()
+      ).sort(),
+      testFiles: report.testFiles,
+      fileInventoryComplete: report.fileInventoryComplete
     };
   });
 }

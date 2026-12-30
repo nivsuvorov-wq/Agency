@@ -69,6 +69,7 @@ function eventKey(file, data) {
 export async function* createCiTestReporter(source, options = {}) {
   const metadata = readMetadata(options.env ?? process.env, options.nodeVersion ?? process.version);
   const failures = [];
+  const filesSeen = new Set();
   const eventIntegrityErrors = [];
   const stacksByFile = new Map();
   const pathsByEventKey = new Map();
@@ -86,6 +87,7 @@ export async function* createCiTestReporter(source, options = {}) {
         eventIntegrityErrors.push('invalid_test_start');
         continue;
       }
+      filesSeen.add(file);
       const stack = stacksByFile.get(file) ?? [];
       stack.length = nesting;
       stack[nesting] = name;
@@ -157,9 +159,13 @@ export async function* createCiTestReporter(source, options = {}) {
     Number.isInteger(counts.tests) && Number.isInteger(counts.passed) &&
     Number.isInteger(counts.cancelled) && Number.isInteger(counts.skipped) && Number.isInteger(counts.todo) &&
     counts.tests === counts.passed + counts.failed + counts.cancelled + counts.skipped + counts.todo);
+  for (const file of [...filesSeen].sort()) yield `${JSON.stringify({ kind: 'file', file })}\n`;
+
   const summary = {
     kind: 'summary',
-    complete: Boolean(finalSummary && metadata.missing.length === 0 && eventIntegrityErrors.length === 0 &&
+    fileCount: filesSeen.size,
+    fileInventoryComplete: filesSeen.size > 0,
+    complete: Boolean(finalSummary && filesSeen.size > 0 && metadata.missing.length === 0 && eventIntegrityErrors.length === 0 &&
       failures.every(item => item.identity !== null) && duplicateIdentities.length === 0 &&
       countConsistent && counts.cancelled === 0 &&
       (finalSummary.success ? counts.failed === 0 : counts.failed > 0)),

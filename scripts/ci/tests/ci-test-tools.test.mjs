@@ -44,7 +44,7 @@ async function collectReporter(events, overrides = {}) {
   }
 }
 
-function report({ runId = '200', sha = 'b'.repeat(40), testedSha = null, suite = 'event-core-unit-contract', runtime = '22.23.4', nodeVersion = 'v22.23.4', eventName = 'push', ref = 'refs/heads/main', failures = [], counts = null, complete = true, workflowFile = 'key-os-source-tree-ci.yml', jobKey = 'baseline' } = {}) {
+function report({ runId = '200', sha = 'b'.repeat(40), testedSha = null, suite = 'event-core-unit-contract', runtime = '22.23.4', nodeVersion = 'v22.23.4', eventName = 'push', ref = 'refs/heads/main', failures = [], testFiles = null, counts = null, complete = true, workflowFile = 'key-os-source-tree-ci.yml', jobKey = 'baseline' } = {}) {
   const metadata = {
     workflowName: 'KEY OS committed source tree CI', workflowFile, eventName, ref,
     runId, runAttempt: 1, headSha: sha, testedSha: testedSha ?? sha, jobKey,
@@ -59,8 +59,15 @@ function report({ runId = '200', sha = 'b'.repeat(40), testedSha = null, suite =
     const fullNameHash = createHash('sha256').update(fullName, 'utf8').digest('hex');
     records.push({ kind: 'failure', identity: `${file}::${nesting}::${fullNameHash}`, identityMissing: false, file, name, fullName, fullNameHash, nesting, line: 10, column: 1, error: { name: 'AssertionError', message: `failed ${item}`, stack: `at test (${item})` } });
   }
+  if (testFiles !== null) {
+    for (const file of [...testFiles].sort()) records.push({ kind: 'file', file });
+  }
   const testCounts = counts ?? { tests: failures.length, passed: 0, failed: failures.length, cancelled: 0, skipped: 0, todo: 0 };
-  records.push({ kind: 'summary', complete, success: testCounts.failed === 0, counts: testCounts, durationMs: 1, failureRecords: failures.length, duplicateIdentities: [], eventIntegrityErrors: [], metadataMissing: [], reason: null });
+  records.push({
+    kind: 'summary', complete, success: testCounts.failed === 0, counts: testCounts, durationMs: 1,
+    failureRecords: failures.length, duplicateIdentities: [], eventIntegrityErrors: [], metadataMissing: [], reason: null,
+    ...(testFiles === null ? {} : { fileCount: testFiles.length, fileInventoryComplete: testFiles.length > 0 })
+  });
   return records.map(item => JSON.stringify(item)).join('\n') + '\n';
 }
 
@@ -93,6 +100,9 @@ test('Node reporter emits compact failed-test identities, source location and su
   assert.equal(records[1].error.message.includes('[REDACTED]'), true);
   assert.equal(records[1].error.message.includes('[EMAIL]'), true);
   assert.equal(records[1].error.message.includes('[PHONE]'), true);
+  assert.deepEqual(records.filter(x => x.kind === 'file').map(x => x.file), ['tests/sample.test.mjs']);
+  assert.equal(records.at(-1).fileInventoryComplete, true);
+  assert.equal(records.at(-1).fileCount, 1);
   assert.equal(records.at(-1).complete, true);
 });
 
@@ -128,6 +138,18 @@ test('pair comparator rejects self-comparison and runtime/suite/job mismatches',
   assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), suite: 'local-admin-unit-contract' })), base), { code: 'job_identity_mismatch' });
   assert.throws(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), jobKey: 'other' })), base), { code: 'job_identity_mismatch' });
   assert.doesNotThrow(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), eventName: 'pull_request', ref: 'refs/pull/455/merge' })), base));
+});
+
+test('report parser validates a complete test-file inventory while accepting legacy reports', () => {
+  const withInventory = parse(report({
+    testFiles: ['tests/auth.test.mjs', 'tests/crm.test.mjs'],
+    counts: { tests: 2, passed: 2, failed: 0, cancelled: 0, skipped: 0, todo: 0 }
+  }));
+  assert.deepEqual(withInventory.testFiles, ['tests/auth.test.mjs', 'tests/crm.test.mjs']);
+  assert.equal(withInventory.fileInventoryComplete, true);
+  assert.equal(parse(report()).fileInventoryComplete, false);
+  assert.throws(() => parse(report({ testFiles: ['../outside.test.mjs'] })), { code: 'report_file_inventory_invalid' });
+  assert.throws(() => parse(report({ testFiles: ['tests/a.test.mjs', 'tests/a.test.mjs'] })), { code: 'report_file_inventory_invalid' });
 });
 
 test('incomplete summaries, count mismatches, cancelled tests and duplicate identities fail closed', () => {

@@ -307,6 +307,36 @@ test('aggregation reports test suite timing and failure identity changes only af
   assert.deepEqual(result.testSuiteGroups[0].failureIdentityDelta, { new: 1, persistent: 0, cleared: 1 });
 });
 
+test('workflow telemetry retains the full-suite test-file inventory', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-test-files-'));
+  try {
+    const reportPath = path.join(root, 'suite.jsonl');
+    const metadata = {
+      workflowName: 'KEY OS committed source tree CI', workflowFile: 'key-os-source-tree-ci.yml',
+      eventName: 'pull_request', ref: 'refs/pull/999/merge', runId: '900', runAttempt: 1,
+      headSha: sha, testedSha: sha, jobKey: 'baseline',
+      jobName: 'Source integrity, unit tests and build', suite: 'event-core-unit-contract',
+      runtimeLabel: '22.23.4', nodeVersion: 'v22.23.4', missing: []
+    };
+    const records = [
+      { kind: 'run', schemaVersion: 1, metadata },
+      { kind: 'file', file: 'tests/authz.test.mjs' },
+      { kind: 'file', file: 'tests/crm-http.test.mjs' },
+      { kind: 'summary', complete: true, success: true,
+        counts: { tests: 2, passed: 2, failed: 0, cancelled: 0, skipped: 0, todo: 0 },
+        durationMs: 12, failureRecords: 0, fileCount: 2, fileInventoryComplete: true,
+        duplicateIdentities: [], eventIntegrityErrors: [], metadataMissing: [], reason: null }
+    ];
+    fs.writeFileSync(reportPath, records.map(item => JSON.stringify(item)).join('\n') + '\n');
+    const reports = summarizeTestReports(root, { id: 900, run_attempt: 1, head_sha: sha });
+    assert.equal(reports.length, 1);
+    assert.deepEqual(reports[0].testFiles, ['tests/authz.test.mjs', 'tests/crm-http.test.mjs']);
+    assert.equal(reports[0].fileInventoryComplete, true);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('test impact plan is validated and workflow recommendations are compared with actual runs by source SHA', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-impact-plan-'));
   try {
