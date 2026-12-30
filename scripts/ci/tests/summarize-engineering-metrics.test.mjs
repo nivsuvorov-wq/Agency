@@ -664,7 +664,7 @@ test('workflow telemetry preserves hashed test outcomes for stability analysis',
     const reports = summarizeTestReports(root, { id: 900, run_attempt: 1, head_sha: sha });
     assert.equal(reports.length, 1);
     assert.equal(reports[0].testOutcomeInventoryComplete, true);
-    assert.deepEqual(reports[0].testOutcomes, [{ identity, file, nesting: 0, fullNameHash: nameHash, outcome: 'passed' }]);
+    assert.deepEqual(reports[0].testOutcomes, [{ kind: 'test', identity, file, nesting: 0, fullNameHash: nameHash, outcome: 'passed' }]);
     assert.equal(reports[0].jobKey, 'baseline');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
