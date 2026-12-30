@@ -206,6 +206,77 @@ test('aggregation reports selected-work lead time separately from PR open-to-mer
   assert.equal(result.mergedPullRequests.medianPrOpenToMergeMs, 60_000);
 });
 
+
+test('aggregation measures complete-inventory duplicate candidates and runner minutes per merged PR', () => {
+  const makeRun = (runId, workflowPath, testFiles, totalJobRuntimeMs, createdOffset) => ({
+    kind: 'workflow_run_metrics',
+    runId,
+    runAttempt: 1,
+    workflowPath,
+    workflowName: workflowPath,
+    eventName: 'pull_request',
+    headSha: sha,
+    createdAt: iso(baseTime + createdOffset),
+    conclusion: 'success',
+    workflowDurationMs: totalJobRuntimeMs,
+    wallClockMs: totalJobRuntimeMs,
+    totalJobRuntimeMs,
+    workflowQueueWaitMs: 0,
+    pullRequestNumbers: [88],
+    jobs: [],
+    testSuites: [{
+      suite: 'event-core-unit-contract',
+      runtimeLabel: '22.23.4',
+      durationMs: 100,
+      testCount: 10,
+      passedCount: 10,
+      failedCount: 0,
+      failureIdentityDigests: [],
+      testFiles,
+      fileInventoryComplete: true
+    }]
+  });
+  const pr = {
+    kind: 'pull_request_metrics',
+    pullRequestNumber: 88,
+    merged: true,
+    createdAt: iso(baseTime),
+    closedAt: iso(baseTime + 300_000),
+    mergedAt: iso(baseTime + 300_000),
+    selectedWorkLeadTimeMs: 300_000,
+    prOpenToMergeMs: 300_000,
+    mergeCommitSha: 'b'.repeat(40),
+    commitCount: 2,
+    changedFileCount: 3
+  };
+  const result = aggregateEngineeringMetrics([
+    makeRun(201, '.github/workflows/key-os-source-tree-ci.yml', ['tests/a.test.mjs', 'tests/b.test.mjs'], 60_000, 1_000),
+    makeRun(202, '.github/workflows/key-os-first-crm-cycle-integration.yml', ['tests/b.test.mjs', 'tests/a.test.mjs'], 120_000, 2_000),
+    makeRun(203, '.github/workflows/local-admin-auth-ui.yml', ['tests/c.test.mjs'], 30_000, 3_000),
+    pr
+  ], 3);
+  assert.equal(result.duplicateTestExecution.status, 'measured');
+  assert.equal(result.duplicateTestExecution.completeSuiteExecutionCount, 3);
+  assert.equal(result.duplicateTestExecution.repeatedInventoryGroupCount, 1);
+  assert.equal(result.duplicateTestExecution.candidateDuplicateExecutionCount, 1);
+  assert.equal(result.duplicateTestExecution.candidateDuplicateExecutionRatio, 0.333);
+  assert.equal(result.runnerMinutesPerMergedPullRequest.status, 'measured_proxy');
+  assert.equal(result.runnerMinutesPerMergedPullRequest.sampleCount, 1);
+  assert.equal(result.runnerMinutesPerMergedPullRequest.samples[0].runnerMinutes, 3.5);
+  assert.equal(result.telemetryAvailability.flakyTestRate.status, 'not_measurable');
+  assert.equal(result.telemetryAvailability.prReworkRate.status, 'not_measurable');
+});
+
+test('rerun and duplicate-execution metrics explicitly report insufficient evidence when no workflow records exist', () => {
+  const result = aggregateEngineeringMetrics([], 3);
+  assert.equal(result.workflowReruns.status, 'insufficient_evidence');
+  assert.equal(result.workflowReruns.rerunRunRate, null);
+  assert.equal(result.duplicateTestExecution.status, 'insufficient_evidence');
+  assert.equal(result.duplicateTestExecution.candidateDuplicateExecutionRatio, null);
+  assert.equal(result.runnerMinutesPerMergedPullRequest.status, 'insufficient_evidence');
+  assert.equal(result.runnerMinutesPerMergedPullRequest.medianRunnerMinutes, null);
+});
+
 test('aggregation rejects unknown records and invalid comparison windows', () => {
   assert.deepEqual(aggregateEngineeringMetrics([]).workflowGroups, []);
   assert.throws(() => aggregateEngineeringMetrics([{ kind: 'unknown' }]), /unknown report kind/);
@@ -270,6 +341,13 @@ test('aggregation deduplicates workflow reruns and repeated PR close events', ()
   assert.equal(result.workflowGroups[0].recent.failedRunCount, 0);
   assert.equal(result.mergedPullRequests.sampleCount, 1);
   assert.equal(result.mergedPullRequests.medianLeadTimeMs, 80_000);
+  assert.deepEqual(result.workflowReruns, {
+    status: 'measured',
+    sampleCount: 1,
+    rerunRunCount: 1,
+    additionalAttemptsObserved: 1,
+    rerunRunRate: 1
+  });
 });
 
 test('workflow metrics ingest only structured test reports from the exact run and preserve failure identities as digests', () => {
