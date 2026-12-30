@@ -471,4 +471,4 @@ The exact merge and focused-CI evidence, inherited broad-suite comparison and re
 - Event Core resolves the authoritative principal, requires active role `admin` and named action `auth.employee.directory.read`, then invokes the dedicated directory projection.
 - Response allowlist is exactly `id, username, displayName, active, activatedAt` for agent accounts. Inactive agent accounts remain visible. Email, phone, passwords, tokens, sessions, role details and audit payloads are excluded.
 - Row deactivation uses the already mounted `POST /api/auth/employees/:uuid/deactivate` route, including existing CSRF, named-action, rate-limit and atomic revocation/audit controls.
-- No other user-management actions are introduced. Exact-head browser/PostgreSQL/CI evidence remains pending until the implementation PR completes.
+- No other user-management actions are introduced. PR #473 merged as `ca34cc7800017c5bfe3e1b005c54cb0aec3d271d`. Exact-head Event Core/PostgreSQL 16/Chromium/Local Admin acceptance and scoped contracts passed; broad-suite comparison found zero new failure identities across six suite/runtime pairs. Post-merge main verification is pending.
