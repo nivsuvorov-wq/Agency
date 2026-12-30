@@ -301,3 +301,38 @@ This addendum supersedes older capability wording above where it overstates the 
 - Approval is not evidence of capability. Current state remains **NOT IMPLEMENTED / NOT VALIDATED / NOT EXECUTABLE**: no independent backup domain, approved schedule, WAL/PITR, retention, encryption/key custody, recovery compute, monitoring/alerting, named operators or timed restore/failover exercise is established.
 - OPS-01 remains a $0 spending authorization. This decision does not authorize providers, accounts, resources, storage, deployment, staging, paid probes or real-user data. OPS-03 operational appointments and OPS-04/05 designs/configuration remain prerequisites to any executable recovery operation.
 - Until the required controls are approved, provisioned and tested, record recovery targets as objectives only and make no RPO/RTO compliance claim.
+
+
+## Vendor-neutral recovery design requirements — draft, not an approved topology
+
+This section translates the approved objectives into acceptance requirements. It deliberately does not select a provider, account, region, topology, retention period, encryption service, or billable resource.
+
+### Recovery-point requirements (RPO ≤ 60 minutes)
+
+- The design must provide a recoverable PostgreSQL state whose end-to-end age is no more than 60 minutes at the point recovery is required. Measure from the latest transaction acknowledged by the primary to the latest transaction durably recoverable from the independent recovery domain; do not equate backup-job start time or job success with achieved RPO.
+- A periodic base backup alone is insufficient unless its measured recovery point meets the target under the defined failure model. The design must evaluate continuous or sufficiently frequent WAL archiving, archive delivery/verification lag, and point-in-time recovery. Any required object/file domain must have an independently measured recovery watermark; otherwise explicitly exclude it from the approved release data scope.
+- Alert thresholds must leave enough margin for detection, retry and repair before the 60-minute objective is breached. Thresholds and delivery paths remain a design decision under OPS-05.
+- Evidence must include transaction marker timestamps, archive/backup timestamps, independent-copy confirmation, restore-point selection and the calculated end-to-end recovery-point age.
+
+### Recovery-time requirements (RTO ≤ 4 hours)
+
+- The measured interval starts at incident declaration and ends only when the §5 first-slice application, authorization and audit-write acceptance checks pass against the recovered environment.
+- The design must account for detection/decision, fencing, recovery compute availability, database restore or promotion, schema/configuration/secrets readiness, application start, ingress/DNS where applicable, smoke checks and communications. Do not omit human decision or provider control-plane delays from the measured interval.
+- Recovery steps must be executable by the assigned OPS-03 roles, with protected credentials and explicit authority for fencing, promotion and failback. A design that depends on an unavailable individual or unapproved account does not satisfy the objective.
+- Evidence must include a timed end-to-end exercise, all phase timestamps, failures/retries, actual RPO, actual RTO and proof that the old primary cannot accept writes after promotion.
+
+### Mandatory design decisions before implementation
+
+1. OPS-03: appoint accountable operational roles and define coverage, deputies and promotion/failback authority in a protected register.
+2. OPS-04: select an independent backup failure domain and account boundary; define base-backup/WAL strategy, copy verification, retention/immutability, encryption/key custody, recovery compute and restoration of database roles/grants/configuration.
+3. OPS-05: define backup/archive freshness, failure, capacity, restore-test and recovery-service signals; alert delivery and escalation must be tested.
+4. OPS-01: obtain an explicit cost/resource authorization for the selected design. Current authorization remains $0; therefore no provisioning or paid validation is permitted.
+5. Define failure scenarios and acceptance thresholds, then run isolated restore and timed recovery exercises before treating either objective as demonstrated.
+
+### Design exit criteria
+
+- A reviewed design maps every required first-slice data domain to a recovery mechanism and measurable recovery watermark.
+- The design demonstrates how the worst-case recoverable data age stays within 60 minutes, including archive/copy lag and detection delay.
+- The complete recovery sequence can be performed within four hours, including authorization and application validation.
+- Independent storage, key access, operator availability, monitoring and restore evidence are accounted for without relying on the failed primary or its credentials alone.
+- All assumptions, exclusions, costs, owners and residual risks are recorded. Until these criteria are evidenced in an approved environment, the runbook remains non-executable and no compliance claim is allowed.
