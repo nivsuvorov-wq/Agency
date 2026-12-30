@@ -210,7 +210,7 @@ The live inventory was collected from GitHub REST at main SHA `7ef5107c8d4211606
 **Telemetry maturity**
 - Existing collector provides privacy-minimized workflow/job timings, terminal outcomes, suite/runtime summaries, stable failure-identity digests, test inventory, planner plan/actual comparison and separate selected-work versus PR open-to-merge duration.
 - PR #525 adds observed workflow rerun rate (from `run_attempt`), candidate duplicate execution ratio (same SHA/suite/runtime/complete file inventory, deduplicated by run/job identity) and runner minutes per merged PR as a clearly labelled proxy. Exact-head L0/L1/L2 validation is pending for this candidate.
-- Flaky test rate, PR rework, escaped defects, mutation score, branch age and billed currency cost remain unavailable because their source events are not collected. Missing telemetry is not zero.
+- Flaky test rate remains unavailable until the active telemetry extension records complete hashed per-test pass/fail outcomes and comparable same-SHA/workflow/job/suite/runtime observations. The extension stores no test names or raw payloads and does not affect test selection. PR rework, escaped defects, mutation score, branch age and billed currency cost still lack reliable source events. Missing telemetry is not zero.
 
 ### Workflow topology inventory and deduplication findings — live main 2026-12-31
 

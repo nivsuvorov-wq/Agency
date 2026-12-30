@@ -69,6 +69,7 @@ function eventKey(file, data) {
 export async function* createCiTestReporter(source, options = {}) {
   const metadata = readMetadata(options.env ?? process.env, options.nodeVersion ?? process.version);
   const failures = [];
+  const testOutcomes = [];
   const filesSeen = new Set();
   const eventIntegrityErrors = [];
   const stacksByFile = new Map();
@@ -110,7 +111,6 @@ export async function* createCiTestReporter(source, options = {}) {
       const fullName = queue?.length ? queue.shift() : null;
       if (key && queue?.length === 0) pathsByEventKey.delete(key);
       if (fullName === null) eventIntegrityErrors.push('test_result_without_start');
-      if (event.type !== 'test:fail') continue;
 
       const details = data.details ?? {};
       if (details.type === 'suite' || data.skip || data.todo) continue;
@@ -120,6 +120,22 @@ export async function* createCiTestReporter(source, options = {}) {
       const identity = file && fullNameHash !== null && nesting !== null
         ? `${file}::${nesting}::${fullNameHash}`
         : null;
+      if (identity === null) {
+        eventIntegrityErrors.push('test_identity_missing');
+      } else {
+        const outcome = {
+          kind: 'test',
+          identity,
+          file,
+          nesting,
+          fullNameHash,
+          outcome: event.type === 'test:pass' ? 'passed' : 'failed'
+        };
+        testOutcomes.push(outcome);
+        yield `${JSON.stringify(outcome)}\n`;
+      }
+      if (event.type !== 'test:fail') continue;
+
       const failure = {
         kind: 'failure',
         identity,
@@ -153,20 +169,34 @@ export async function* createCiTestReporter(source, options = {}) {
     .filter(item => item.identity !== null)
     .map(item => item.identity)
     .filter((identity, index, values) => values.indexOf(identity) !== index);
+  const duplicateTestIdentities = testOutcomes
+    .map(item => item.identity)
+    .filter((identity, index, values) => values.indexOf(identity) !== index);
   if ([...pathsByEventKey.values()].some(queue => queue.length > 0)) eventIntegrityErrors.push('test_start_without_result');
   const counts = finalSummary?.counts;
   const countConsistent = Boolean(counts && Number.isInteger(counts.failed) && counts.failed === failures.length &&
     Number.isInteger(counts.tests) && Number.isInteger(counts.passed) &&
     Number.isInteger(counts.cancelled) && Number.isInteger(counts.skipped) && Number.isInteger(counts.todo) &&
     counts.tests === counts.passed + counts.failed + counts.cancelled + counts.skipped + counts.todo);
+  const testOutcomeCounts = {
+    passed: testOutcomes.filter(item => item.outcome === 'passed').length,
+    failed: testOutcomes.filter(item => item.outcome === 'failed').length
+  };
+  const testOutcomeInventoryComplete = Boolean(counts && testOutcomes.length === counts.passed + counts.failed &&
+    testOutcomeCounts.passed === counts.passed && testOutcomeCounts.failed === counts.failed &&
+    duplicateTestIdentities.length === 0 && eventIntegrityErrors.length === 0);
   for (const file of [...filesSeen].sort()) yield `${JSON.stringify({ kind: 'file', file })}\n`;
 
   const summary = {
     kind: 'summary',
     fileCount: filesSeen.size,
     fileInventoryComplete: filesSeen.size > 0,
+    testRecords: testOutcomes.length,
+    testOutcomeInventoryComplete,
+    testOutcomeCounts,
     complete: Boolean(finalSummary && filesSeen.size > 0 && metadata.missing.length === 0 && eventIntegrityErrors.length === 0 &&
       failures.every(item => item.identity !== null) && duplicateIdentities.length === 0 &&
+      duplicateTestIdentities.length === 0 && testOutcomeInventoryComplete &&
       countConsistent && counts.cancelled === 0 &&
       (finalSummary.success ? counts.failed === 0 : counts.failed > 0)),
     success: finalSummary?.success ?? null,
@@ -174,6 +204,7 @@ export async function* createCiTestReporter(source, options = {}) {
     durationMs: finalSummary?.durationMs ?? null,
     failureRecords: failures.length,
     duplicateIdentities: [...new Set(duplicateIdentities)],
+    duplicateTestIdentities: [...new Set(duplicateTestIdentities)],
     eventIntegrityErrors: [...new Set(eventIntegrityErrors)],
     metadataMissing: metadata.missing,
     reason: finalSummary ? null : 'missing_final_summary'

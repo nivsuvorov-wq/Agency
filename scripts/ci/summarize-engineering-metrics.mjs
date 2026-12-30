@@ -56,6 +56,8 @@ export function summarizeTestReports(directory, run) {
       failureIdentityDigests: report.failures.map(item =>
         createHash('sha256').update(item.identity).digest('hex')
       ).sort(),
+      testOutcomeInventoryComplete: report.testOutcomeInventoryComplete,
+      testOutcomes: report.testOutcomes,
       testFiles: report.testFiles,
       fileInventoryComplete: report.fileInventoryComplete
     };
@@ -379,6 +381,51 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   }
   const pullRequests = [...latestPullRequestClose.values()];
 
+  const testOutcomeGroups = new Map();
+  let completeTestOutcomeReportCount = 0;
+  let incompleteTestOutcomeReportCount = 0;
+  for (const report of workflowRecords) {
+    if (report.testReportCoverage?.complete === false) continue;
+    for (const suite of report.testSuites ?? []) {
+      const workflowIdentity = report.workflowPath ?? report.workflowName;
+      const familyParts = [workflowIdentity, suite.jobKey, suite.jobName, suite.suite, suite.runtimeLabel, report.headSha];
+      if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes) ||
+          familyParts.some(value => typeof value !== 'string' || value.length === 0) ||
+          !/^[0-9a-f]{40}$/i.test(report.headSha)) {
+        incompleteTestOutcomeReportCount += 1;
+        continue;
+      }
+      completeTestOutcomeReportCount += 1;
+      const family = familyParts.join('|');
+      for (const outcome of suite.testOutcomes) {
+        if (!outcome || typeof outcome.identity !== 'string' || outcome.identity.length === 0 ||
+            !['passed', 'failed'].includes(outcome.outcome)) fail('test outcome telemetry contains an invalid identity or outcome');
+        const key = family + '|' + outcome.identity;
+        const entry = testOutcomeGroups.get(key) ?? { observations: new Map() };
+        const observationKey = String(report.runId) + ':' + String(report.runAttempt);
+        if (entry.observations.has(observationKey)) fail('duplicate test outcome observation for the same workflow run attempt');
+        entry.observations.set(observationKey, outcome.outcome);
+        testOutcomeGroups.set(key, entry);
+      }
+    }
+  }
+  const comparableTestGroups = [...testOutcomeGroups.values()].filter(item => item.observations.size >= 2);
+  const flakyTestGroups = comparableTestGroups.filter(item => new Set(item.observations.values()).size > 1);
+  const testObservationCount = [...testOutcomeGroups.values()].reduce((sum, item) => sum + item.observations.size, 0);
+  const flakyTestMetrics = {
+    status: comparableTestGroups.length
+      ? (incompleteTestOutcomeReportCount > 0 ? 'partial' : 'measured')
+      : 'insufficient_evidence',
+    completeTestOutcomeReportCount,
+    incompleteTestOutcomeReportCount,
+    observedTestIdentityCount: testOutcomeGroups.size,
+    comparableTestIdentityCount: comparableTestGroups.length,
+    testObservationCount,
+    flakyTestIdentityCount: flakyTestGroups.length,
+    flakyRate: comparableTestGroups.length ? Number((flakyTestGroups.length / comparableTestGroups.length).toFixed(3)) : null,
+    interpretation: 'A test is classified flaky only when the same hashed test identity has both pass and fail outcomes for the same source SHA, workflow, job, suite and runtime across distinct completed run attempts.'
+  };
+
   const impactGroups = new Map();
   for (const workflow of workflows) {
     if (!workflow.headSha) continue;
@@ -701,7 +748,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     duplicateTestExecution: duplicateTestExecutionMetrics,
     runnerMinutesPerMergedPullRequest,
     telemetryAvailability: {
-      flakyTestRate: { status: 'not_measurable', reason: 'reports retain failing identity digests but do not retain per-test pass/skip identities across comparable runs' },
+      flakyTestRate: flakyTestMetrics,
       prReworkRate: { status: 'not_measurable', reason: 'the collector currently records PR close events, not review-request and synchronize event history' },
       escapedDefectRate: { status: 'not_measurable', reason: 'no confirmed post-merge issue-to-regression linkage source is collected' },
       mutationScore: { status: 'not_measurable', reason: 'no mutation-run inventory is collected' },
@@ -719,7 +766,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       medianCommitCount: median(mergedPullRequests.map(item => item.commitCount)),
       medianChangedFileCount: median(mergedPullRequests.map(item => item.changedFileCount))
     },
-    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Reruns are counted from observed run attempts; duplicate execution is only a same-SHA/suite/runtime/complete-inventory overlap candidate; runner minutes are a proxy, not billed cost. Commit count is not a rework-rate measure. Flaky, rework, escaped-defect, mutation, branch-age and monetary-cost rates remain unavailable without their source events.'
+    interpretation: 'Compare like workflow/event groups only. A trend is eligible only with at least three samples in each window. Reruns are counted from observed run attempts; duplicate execution is only a same-SHA/suite/runtime/complete-inventory overlap candidate; runner minutes are a proxy, not billed cost. Flakiness requires opposite hashed outcomes for the same SHA/workflow/job/suite/runtime across attempts. Commit count is not a rework-rate measure. Rework, escaped-defect, mutation, branch-age and monetary-cost rates remain unavailable without their source events.'
   };
 }
 
