@@ -717,7 +717,8 @@ test('catalogue loader snapshots page and filter inputs and commits only the cur
   assert.match(loader, /sequence:state\.requestSequence\+1/);
   assert.match(loader, /projectId:state\.projectId/);
   assert.match(loader, /limit:state\.limit/);
-  assert.match(loader, /offset,/);
+  assert.match(loader, /offset:state\.offset/);
+  assert.match(loader, /selectedId,/);
   assert.match(loader, /state\.requestSequence===request\.sequence/);
   assert.match(loader, /state\.offset=request\.offset/);
   assert.match(loader, /new URLSearchParams\(\{limit:String\(request\.limit\),offset:String\(request\.offset\)\}\)/);
@@ -749,9 +750,9 @@ test('catalogue paging and filters reset or move offset without bypassing reques
   const change = appSource.slice(changeStart, submitStart);
   assert.match(click, /data-catalog-page/);
   assert.match(click, /state\.offset\+state\.limit/);
-  assert.match(click, /loadRealEstateCatalog\(state\.kind,nextOffset\)/);
+  assert.match(click, /state\.offset=nextOffset;state\.selectedId=null;writeCrmCatalogUrlState\(\);loadRealEstateCatalog\(state\.kind,\{selectedId:null\}\)/);
   assert.match(change, /data-catalog-project/);
-  assert.match(change, /loadRealEstateCatalog\(crmState\.catalog\.kind,0\)/);
+  assert.match(change, /writeCrmCatalogUrlState\(\);loadRealEstateCatalog\(crmState\.catalog\.kind,\{selectedId:null\}\)/);
 });
 
 
