@@ -8,7 +8,8 @@ import {
   summarizePullRequest,
   aggregateEngineeringMetrics,
   readMetricReports,
-  summarizeTestReports
+  summarizeTestReports,
+  summarizeTestImpactPlan
 } from '../summarize-engineering-metrics.mjs';
 
 const sha = 'a'.repeat(40);
@@ -304,4 +305,39 @@ test('aggregation reports test suite timing and failure identity changes only af
   assert.equal(result.testSuiteGroups[0].trendStatus, 'comparable');
   assert.equal(result.testSuiteGroups[0].changePercent.duration, -20);
   assert.deepEqual(result.testSuiteGroups[0].failureIdentityDelta, { new: 1, persistent: 0, cleared: 1 });
+});
+
+test('test impact plan is validated and workflow recommendations are compared with actual runs by source SHA', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'key-os-impact-plan-'));
+  try {
+    const plan = {
+      schemaVersion: 1,
+      mode: 'observation_only',
+      executionPolicy: 'no_checks_skipped',
+      baseSha: 'b'.repeat(40),
+      changedPaths: ['candidate/example/src/file.mjs'],
+      requiredRiskTiers: ['L0', 'L1'],
+      predictedAutomaticWorkflows: ['.github/workflows/engineering-contract-gate.yml', '.github/workflows/key-os-source-tree-ci.yml'],
+      recommendedChecks: [{ workflow: '.github/workflows/engineering-contract-gate.yml', job: 'engineering-contract', automatic: true }]
+    };
+    fs.writeFileSync(path.join(root, 'test-impact-plan.json'), JSON.stringify(plan));
+    const impact = summarizeTestImpactPlan(root, { head_sha: sha });
+    const base = {
+      kind: 'workflow_run_metrics', runAttempt: 1, eventName: 'pull_request',
+      headSha: sha, createdAt: iso(baseTime), conclusion: 'success', testSuites: []
+    };
+    const result = aggregateEngineeringMetrics([
+      { ...base, runId: 1, workflowPath: '.github/workflows/engineering-contract-gate.yml', testImpactPlan: impact },
+      { ...base, runId: 2, workflowPath: '.github/workflows/key-os-source-tree-ci.yml' },
+      { ...base, runId: 3, workflowPath: '.github/workflows/key-os-ci-tools.yml' }
+    ]);
+    const comparison = result.testImpactPlanComparisons.samples[0];
+    assert.equal(result.testImpactPlanComparisons.sampleCount, 1);
+    assert.equal(comparison.precision, 0.667);
+    assert.equal(comparison.recall, 1);
+    assert.deepEqual(comparison.unpredictedWorkflowRuns, ['.github/workflows/key-os-ci-tools.yml']);
+    assert.equal(comparison.status, 'all_recommended_workflows_observed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
