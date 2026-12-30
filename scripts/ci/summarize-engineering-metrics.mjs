@@ -256,7 +256,14 @@ const WORKFLOW_JOB_ALIASES = {
     { key: 'failure-report-validation', pattern: /^Validate structured CI failure reports$/ }
   ],
   '.github/workflows/local-admin-auth-ui.yml': [{ key: 'local-admin-tests', pattern: /^Local Admin auth proxy and UI tests$/ }],
-  '.github/workflows/key-os-first-crm-cycle-integration.yml': [{ key: 'postgres16-integration-audit', pattern: /^Canonical Event Core plus contact and assignment proofs$/ }]
+  '.github/workflows/key-os-first-crm-cycle-integration.yml': [{ key: 'postgres16-integration-audit', pattern: /^Canonical Event Core plus contact and assignment proofs$/ }],
+  '.github/workflows/key-os-lead-record-workspace.yml': [
+    { key: 'event-core', pattern: /^Scoped Event Core read route contracts$/ },
+    { key: 'local-admin', pattern: /^Lead record URL, BFF and UI contracts$/ }
+  ],
+  '.github/workflows/lead-operational-status.yml': [
+    { key: 'focused-acceptance', pattern: /^Focused Event Core, PostgreSQL 16 and Local Admin acceptance$/ }
+  ]
 };
 
 function observedCheckIdentity(workflowPath, jobName) {
