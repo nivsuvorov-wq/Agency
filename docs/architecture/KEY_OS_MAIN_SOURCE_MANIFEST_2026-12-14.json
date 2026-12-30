@@ -142,6 +142,7 @@
       "wiring_notes": [
         "Employee login, credential provisioning/reissue and first-login handlers are composed by Event Core server.mjs and dispatched by http-server.mjs.",
         "Local Admin BFF exact auth allowlist and auth-ui.js expose admin provisioning/reissue and employee first-login; the permanent password is entered by the employee and is never returned to the administrator.",
+        "PR #473 adds authenticated admin-only GET /api/auth/employees through the Local Admin BFF; Event Core checks auth.employee.directory.read and projects only agent id, username, displayName, active and activatedAt, including inactive accounts. The UI reuses the existing temporary-password reissue and CSRF-protected atomic deactivation routes.",
         "Migration 027 is registered in the source manifest and was executed only in disposable PostgreSQL 16 acceptance.",
         "Temporary password and first-login challenges are hash-only, bounded-expiry and single-use; first-login challenge is bound to credential version; no normal session is issued before permanent-password change.",
         "Argon2id, fail-closed Pwned Passwords k-anonymity using only five SHA-1 prefix characters, rate limits, audit and session revocation are wired.",
