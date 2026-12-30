@@ -745,6 +745,17 @@ test('manual lead creation accepts only a UUID for an optional manager-selected 
   assert.equal(received[0].assignedAgentId, selectedAgentId);
   assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: { ...body, assignedAgentId: 'not-a-uuid' } })).status, 400);
   assert.equal(received.length, 1, 'invalid selected recipient is rejected before repository access');
+
+  const deniedHandler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    leadRepository: {}, taskRepository: {},
+    manualLeadRepository: { async createLead(command) { received.push(command); return {}; } },
+    verifyMutationRequest: async () => true,
+    authorizeAction: async (_principal, action) => action === 'lead.create'
+  });
+  assert.equal((await deniedHandler({ method: 'POST', url: '/api/crm/leads', body })).status, 403,
+    'explicit initial assignment additionally requires lead.assign');
+  assert.equal(received.length, 1, 'unauthorized explicit assignment never reaches the repository');
 });
 
 test('manual lead identity collisions are surfaced as a conflict, not silently merged', async () => {
