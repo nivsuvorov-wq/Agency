@@ -258,3 +258,11 @@ The owner approved automatic deterministic round-robin assignment of each newly 
 - This decision does not approve first-task creation, notifications, SLA/escalation, working-hours calendar, consent mapping, provider-specific public ingress or deployment. Those remain separate decisions/gates.
 
 The prior manual-assignment acceptance scenario in §11 must be replaced for new inbound leads by: “a newly accepted lead is assigned exactly once to the next active agent in round-robin order; replay does not advance the turn; manager reassignment remains available and does not alter the allocator position; no eligible active agent leaves the lead unassigned.” Existing manager manual assignment remains valid for manager-created leads and explicit exceptions.
+
+
+## Implementation status — Option A round-robin — MERGED / TASK AND NOTIFICATION SLICES DEFERRED — 2026-12-30
+
+- The owner-approved Option A assignment slice is implemented by PR #479, squash merge `1e25cfb73952530d5a1d50e90dabac4ed5e6b71f`.
+- New signed-provider leads are assigned atomically to active agent-role accounts in deterministic equal-turn order. Concurrent intake is serialized; replay does not consume another turn; no eligible agent leaves the lead unassigned; manager reassignment preserves the existing protected command and does not move the cursor.
+- Focused and post-merge PostgreSQL 16 acceptance passed on Node 22/24/26, including runtime-role least privilege and 10-agent sequential/concurrent distribution. Broad source-tree suites remain baseline-red with zero new failure identities; see Release Control.
+- This implementation does not authorize or implement task-on-assignment, due-time policy, notifications, SLA/escalation, business-hours calendars, consent/purpose mapping, public provider ingress, staging, deployment or live pilot. Those remain separate owner decisions. OPS-01 remains $0 and product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY.
