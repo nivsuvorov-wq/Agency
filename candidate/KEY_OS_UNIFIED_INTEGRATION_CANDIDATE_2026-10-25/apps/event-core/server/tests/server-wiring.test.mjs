@@ -36,7 +36,7 @@ test('server runtime security policy has no silent defaults and ignores forwardi
   assert.match(runtimeConfigSource, /request\?\.remoteAddress/);
   assert.doesNotMatch(runtimeConfigSource, /x-forwarded-for|forwarded-for/i);
   assert.match(httpServerSource, /remoteAddress:\s*req\.socket\.remoteAddress/);
-  assert.match(httpServerSource, /requestBodyLimit\s*=\s*url\.pathname === '\/api\/auth\/login'/);
+  assert.match(httpServerSource, /requestBodyLimit\s*=\s*isEmployeeDirectoryRoute[\s\S]*url\.pathname === '\/api\/auth\/login'/);
 });
 
 
