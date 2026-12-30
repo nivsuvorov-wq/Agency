@@ -8,7 +8,7 @@
 - Do not load skill catalogues or perform skill discovery for routine implementation. Search only when an evidenced task gap exists.
 - Adapt useful methods manually when activation is unavailable; state clearly that no skill was installed or executed.
 - Skills cannot change product scope, owner decisions, permissions, tests, release gates or safety boundaries.
-- Keep any future first-party skill narrow, independently testable and tied to a repeated measured failure. Retire it if it adds more overhead than it removes.
+- Keep each first-party skill narrow, independently testable and tied to a concrete task trigger or repeated measured failure. Retire or revise it if it adds more overhead than it removes.
 
 **Current repository state (2026-12-30):** a first-party Agent Skills pack now exists under .agents/skills/ with a trigger index. It contains independently authored donor-reuse, systematic-debugging, PostgreSQL migration review and browser-journey acceptance procedures. This is repository integration, not proof of installation/activation in ChatGPT or any other runtime. The 2026-12-26 external research remains provenance/methodology evidence, not an external skill installation.
 
