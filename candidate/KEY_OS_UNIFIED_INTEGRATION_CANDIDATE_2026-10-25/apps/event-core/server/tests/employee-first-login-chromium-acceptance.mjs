@@ -721,6 +721,8 @@ async function assertAgentInteractionFollowupBrowser(client, managerPage, agentP
   await form.locator('textarea[name="notes"]').fill(notes);
   await form.locator('input[name="dueAt"]').fill(dueLocal);
   await form.locator('input[name="taskTitle"]').fill(taskTitle);
+  const submittedFormData = await form.evaluate(element => Object.fromEntries(new FormData(element).entries()));
+  assert.equal(submittedFormData.outcome, outcome, 'browser form must retain the entered interaction outcome before submission');
   const initialTaskCount = await agentPage.locator('.crm-task').count();
   const interactionResponsePromise = agentPage.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/crm/leads/' + leadId + '/interactions' &&
@@ -729,6 +731,8 @@ async function assertAgentInteractionFollowupBrowser(client, managerPage, agentP
   await form.locator('button[type="submit"]').click();
   const interactionResponse = await interactionResponsePromise;
   const interactionPayload = await interactionResponse.json();
+  const submittedRequest = interactionResponse.request().postDataJSON();
+  assert.equal(submittedRequest?.outcome, outcome, 'interaction HTTP payload must preserve the submitted form outcome');
   assert.ok(interactionResponse.status() === 200 || interactionResponse.status() === 201,
     'agent interaction endpoint must accept the atomic command');
   assert.match(interactionPayload?.item?.interactionId || '', /^[0-9a-f-]{36}$/i,
