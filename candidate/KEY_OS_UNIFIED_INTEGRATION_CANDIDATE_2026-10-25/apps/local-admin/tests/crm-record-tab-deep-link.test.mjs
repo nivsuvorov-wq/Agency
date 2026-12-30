@@ -55,8 +55,8 @@ test('leaving the lead workspace invalidates in-flight timeline, relations and m
 test('buyer-matching background refresh does not rerender an inactive interaction form', () => {
   const loader = sourceBetween('async function loadBuyerMatching(', 'function renderBuyerMatchingPanel(');
   assert.equal((loader.match(/if \(crmState\.recordTab === 'matching'\) renderCrmWorkspace\(\);/g) || []).length, 2);
-  assert.doesNotMatch(loader, /(^|\\n)\\s*renderCrmWorkspace\\(\\);/);
-  assert.match(loader, /state\.loading = false;\\s*if \(crmState\.recordTab === 'matching'\) renderCrmWorkspace\(\);/);
+  assert.doesNotMatch(loader, /(^|\n)\s*renderCrmWorkspace\\(\\);/);
+  assert.match(loader, /state\.loading = false;\s*if \(crmState\.recordTab === 'matching'\) renderCrmWorkspace\(\);/);
 });
 
 test('interaction retries preserve the original idempotency key and occurredAt until payload edits or success', () => {
