@@ -24,7 +24,7 @@ const command = {
 };
 
 function harness(overrides = {}) {
-  const calls = { rate: [], lookup: [], verify: [], sessions: [] };
+  const calls = { rate: [], lookup: [], verify: [], sessions: [], audit: [] };
   const dependencies = {
     credentialReader: {
       async findByUsername(username) {
@@ -42,6 +42,9 @@ function harness(overrides = {}) {
     },
     sessionStore: {
       async issueSession(input) { calls.sessions.push(input); return session; }
+    },
+    securityAuditWriter: {
+      async append(input) { calls.audit.push(input); return true; }
     },
     ...overrides
   };
@@ -79,6 +82,7 @@ test('successful login verifies stored hash and returns only CSRF token plus sec
   assert.equal(calls.verify.length, 1);
   assert.equal(calls.verify[0].hash, realHash);
   assert.deepEqual(calls.rate, [{ username: 'agent.one', clientKey: command.clientKey }]);
+  assert.deepEqual(calls.audit, []);
 });
 
 test('temporary password returns a short-lived first-login challenge and never issues a normal session', async () => {
@@ -131,6 +135,7 @@ test('expired temporary password uses dummy verification and cannot obtain a fir
   assert.equal(calls.verify[0].hash, dummyHash);
   assert.deepEqual(challengeCalls, []);
   assert.deepEqual(calls.sessions, []);
+  assert.deepEqual(calls.audit, [{ eventType: 'auth.login.failed', reasonCode: 'invalid_credentials', requestId: command.requestId }]);
 });
 
 test('first-login challenge issuance fails closed and never creates a session', async () => {
@@ -154,6 +159,7 @@ test('first-login challenge issuance fails closed and never creates a session', 
   });
   assert.equal((await issuerFailure.service.authenticate(command)).status, 401);
   assert.deepEqual(issuerFailure.calls.sessions, []);
+  assert.deepEqual(issuerFailure.calls.audit, [{ eventType: 'auth.login.failed', reasonCode: 'invalid_credentials', requestId: command.requestId }]);
 });
 
 test('unknown username still performs dummy Argon2id verification and returns generic failure', async () => {
@@ -166,6 +172,7 @@ test('unknown username still performs dummy Argon2id verification and returns ge
   assert.equal(calls.verify.length, 1);
   assert.equal(calls.verify[0].hash, dummyHash);
   assert.equal(calls.sessions.length, 0);
+  assert.deepEqual(calls.audit, [{ eventType: 'auth.login.failed', reasonCode: 'invalid_credentials', requestId: command.requestId }]);
 });
 
 test('inactive and unactivated credentials use dummy hash and cannot create a session', async () => {
@@ -208,6 +215,7 @@ test('wrong password does not create a session and response does not reveal acco
   assert.equal(result.status, 401);
   assert.deepEqual(result.body, { error: 'invalid_credentials' });
   assert.equal(calls.sessions.length, 0);
+  assert.deepEqual(calls.audit, [{ eventType: 'auth.login.failed', reasonCode: 'invalid_credentials', requestId: command.requestId }]);
 });
 
 test('shared rate limiter denial prevents credential lookup and password verification', async () => {
@@ -219,6 +227,7 @@ test('shared rate limiter denial prevents credential lookup and password verific
   assert.equal(calls.lookup.length, 0);
   assert.equal(calls.verify.length, 0);
   assert.equal(calls.sessions.length, 0);
+  assert.deepEqual(calls.audit, [{ eventType: 'auth.login.rate_limited', reasonCode: 'rate_limit_exceeded', requestId: command.requestId }]);
 });
 
 test('rate limiter and credential store outages fail closed as 503', async () => {
@@ -255,6 +264,7 @@ test('invalid input is rejected before rate limiting', async () => {
   const result = await service.authenticate({ ...command, clientKey: '' });
   assert.equal(result.status, 400);
   assert.equal(calls.rate.length, 0);
+  assert.deepEqual(calls.audit, []);
 });
 
 test('credential reader uses parameterized username lookup and returns only internal credential fields', async () => {
@@ -275,4 +285,17 @@ test('credential reader uses parameterized username lookup and returns only inte
   assert.match(calls[0].sql, /WHERE c\.username_normalized = lower\(\$1\)/);
   assert.deepEqual(credential, activeCredential);
   assert.equal(await reader.findByUsername('x; DROP TABLE key_users'), null);
+});
+
+
+test('security audit write failure fails closed without exposing authentication details', async () => {
+  const { service, calls } = harness({
+    verifyPassword: async () => false,
+    securityAuditWriter: { async append() { throw new Error('audit storage detail'); } }
+  });
+  const result = await service.authenticate(command);
+  assert.equal(result.status, 503);
+  assert.equal(result.body.error, 'authentication_temporarily_unavailable');
+  assert.equal(JSON.stringify(result).includes('audit storage detail'), false);
+  assert.deepEqual(calls.sessions, []);
 });
