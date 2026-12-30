@@ -84,6 +84,9 @@ export function summarizeTestImpactPlan(directory, run) {
     requiredRiskTiers: plan.requiredRiskTiers,
     recommendedAutomaticWorkflows: [...new Set(plan.predictedAutomaticWorkflows)].sort(),
     recommendedChecks: plan.recommendedChecks.map(item => ({ workflow: item.workflow, job: item.job, automatic: item.automatic })),
+    recommendedTestSuites: Array.isArray(plan.recommendedTestSuites)
+      ? plan.recommendedTestSuites.map(item => ({ suite: item.suite, runtimeLabel: item.runtimeLabel, automatic: item.automatic }))
+      : null,
     unavoidableOvercoverageCount: plan.predictedUnavoidableOvercoverage?.length ?? 0,
     manualReviewRequiredCount: plan.manualReviewRequired?.length ?? 0
   };
@@ -315,9 +318,13 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   const impactGroups = new Map();
   for (const workflow of workflows) {
     if (!workflow.headSha) continue;
-    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), runCount: 0 };
+    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), actualTestSuites: new Set(), incompleteTestReportRuns: 0, runCount: 0 };
     group.runCount += 1;
     if (workflow.workflowPath) group.actual.add(workflow.workflowPath);
+    if (workflow.testReportCoverage?.complete === false) group.incompleteTestReportRuns += 1;
+    if (workflow.testReportCoverage?.complete !== false) {
+      for (const suite of workflow.testSuites ?? []) group.actualTestSuites.add(suite.suite + '|' + suite.runtimeLabel);
+    }
     if (workflow.testImpactPlan) {
       if (group.plan && JSON.stringify(group.plan.recommendedAutomaticWorkflows) !== JSON.stringify(workflow.testImpactPlan.recommendedAutomaticWorkflows)) {
         fail('conflicting test-impact plans were recorded for the same source SHA');
@@ -343,7 +350,37 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       unpredictedWorkflowRuns: overcoverage,
       precision: actual.size ? Number((matched.length / actual.size).toFixed(3)) : null,
       recall: recommended.size ? Number((matched.length / recommended.size).toFixed(3)) : null,
-      status: missed.length === 0 ? 'all_recommended_workflows_observed' : 'recommended_workflow_not_observed'
+      status: missed.length === 0 ? 'all_recommended_workflows_observed' : 'recommended_workflow_not_observed',
+      testSuiteComparison: group.plan.recommendedTestSuites === null ? {
+        status: 'not_available',
+        recommendedSuiteCount: null,
+        actualSuiteCount: group.actualTestSuites.size,
+        incompleteTestReportRuns: group.incompleteTestReportRuns,
+        precision: null,
+        recall: null,
+        missedRecommendedSuites: [],
+        unpredictedSuiteRuns: []
+      } : (() => {
+        const recommendedSuites = new Set(group.plan.recommendedTestSuites
+          .filter(item => item.automatic)
+          .map(item => item.suite + '|' + item.runtimeLabel));
+        const actualSuites = group.actualTestSuites;
+        const matchedSuites = [...recommendedSuites].filter(item => actualSuites.has(item));
+        const missedSuites = [...recommendedSuites].filter(item => !actualSuites.has(item)).sort();
+        const overcoveredSuites = [...actualSuites].filter(item => !recommendedSuites.has(item)).sort();
+        const complete = group.incompleteTestReportRuns === 0;
+        return {
+          status: !complete ? 'incomplete_observation' : missedSuites.length ? 'review_required' : 'complete',
+          recommendedSuiteCount: recommendedSuites.size,
+          actualSuiteCount: actualSuites.size,
+          matchedSuiteCount: matchedSuites.length,
+          incompleteTestReportRuns: group.incompleteTestReportRuns,
+          missedRecommendedSuites: missedSuites,
+          unpredictedSuiteRuns: overcoveredSuites,
+          precision: actualSuites.size ? Number((matchedSuites.length / actualSuites.size).toFixed(3)) : null,
+          recall: recommendedSuites.size ? Number((matchedSuites.length / recommendedSuites.size).toFixed(3)) : null
+        };
+      })()
     };
   }).sort((a, b) => a.headSha.localeCompare(b.headSha));
 
