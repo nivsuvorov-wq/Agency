@@ -171,3 +171,10 @@ test('aggregation rejects unknown records and invalid comparison windows', () =>
   assert.throws(() => aggregateEngineeringMetrics([{ kind: 'unknown' }]), /unknown report kind/);
   assert.throws(() => aggregateEngineeringMetrics([{ kind: 'workflow_run_metrics' }], 2), /at least three samples/);
 });
+
+test('aggregation emits an explicit insufficient-data report before the first samples', () => {
+  const result = aggregateEngineeringMetrics([], 3);
+  assert.deepEqual(result.workflowGroups, []);
+  assert.equal(result.mergedPullRequests.sampleCount, 0);
+  assert.equal(result.mergedPullRequests.medianLeadTimeMs, null);
+});
