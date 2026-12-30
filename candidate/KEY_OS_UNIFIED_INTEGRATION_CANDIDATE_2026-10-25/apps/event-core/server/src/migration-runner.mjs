@@ -61,11 +61,12 @@ export function validateManifest(manifest) {
     "031_crm_audit_scoped_read_functions.sql",
     "032_buyer_matching_command_idempotency.sql",
     "033_minimized_security_audit_events.sql",
-    "034_inbound_lead_round_robin.sql"
+    "034_inbound_lead_round_robin.sql",
+    "035_manual_lead_round_robin.sql"
   ];
   if (manifest.migrations.length !== expected.length ||
       manifest.migrations.some((name, index) => name !== expected[index])) {
-    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–034.');
+    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–035.');
   }
   if (manifest.migrations.some(name => !/^\d{3}_[a-z0-9_]+\.sql$/.test(name) || /preflight/i.test(name))) {
     throw new Error('Manifest contains an invalid migration filename or a preflight script.');
