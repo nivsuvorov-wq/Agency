@@ -5,7 +5,7 @@ const AUTH_ROUTES = new Map([
   ['/api/auth/login', new Set(['POST'])],
   ['/api/auth/logout', new Set(['POST'])],
   ['/api/auth/first-login/change', new Set(['POST'])],
-  ['/api/auth/employees', new Set(['POST'])]
+  ['/api/auth/employees', new Set(['GET', 'POST'])]
 ]);
 const TEMP_PASSWORD_REISSUE_ROUTE = /^\/api\/auth\/employees\/[A-Za-z0-9][A-Za-z0-9._-]{2,63}\/temporary-password$/;
 const EMPLOYEE_DEACTIVATION_ROUTE = /^\/api\/auth\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/deactivate$/i;
@@ -175,7 +175,7 @@ export function createEventCoreAuthProxy({
     const isEmployeeDeactivation = EMPLOYEE_DEACTIVATION_ROUTE.test(target.pathname);
     const authMethods = AUTH_ROUTES.get(target.pathname) ||
       (isTemporaryPasswordReissue || isEmployeeDeactivation ? new Set(['POST']) : null);
-    const isAdminAuthMutation = target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation;
+    const isAdminAuthMutation = target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation);
     const crmMatch = resolveCrmRoute(target.pathname, method);
     if (authMethods && target.search) {
       return { status: 400, body: { error: 'invalid_query' }, headers: {} };
@@ -221,7 +221,7 @@ export function createEventCoreAuthProxy({
 
     const headers = { origin: eventCoreOrigin };
     if (body !== undefined) headers['content-type'] = 'application/json';
-    const rateLimitedAuthRoute = target.pathname === '/api/auth/login' ||
+    const rateLimitedAuthRoute = method !== 'GET' && (target.pathname === '/api/auth/login' ||
       target.pathname === '/api/auth/first-login/change' ||
       target.pathname === '/api/auth/employees' || isTemporaryPasswordReissue || isEmployeeDeactivation;
     if (clientIdentitySecret && rateLimitedAuthRoute) {
