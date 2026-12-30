@@ -33,7 +33,7 @@ function providerRequestHash(value) {
   })).digest('hex');
 }
 
-function providerPool({ matches = [], prior = null, insertConflict = false, racePrior = null, agents = [], lastAssigneeId = null } = {}) {
+function providerPool({ matches = [], prior = null, insertConflict = false, racePrior = null } = {}) {
   const calls = [];
   let leadInsertAttempted = false;
   const client = {
@@ -46,14 +46,6 @@ function providerPool({ matches = [], prior = null, insertConflict = false, race
         const existing = leadInsertAttempted ? racePrior : prior;
         return existing ? { rowCount: 1, rows: [existing] } : { rowCount: 0, rows: [] };
       }
-      if (text.includes('SELECT last_assignee_id')) return { rowCount: 1, rows: [{ last_assignee_id: lastAssigneeId }] };
-      if (text.includes('SELECT id') && text.includes('FROM key_users') && text.includes("role = 'agent'")) {
-        const eligible = agents.filter(agent => !values[0] || agent > values[0]).sort();
-        return eligible.length ? { rowCount: 1, rows: [{ id: eligible[0] }] } : { rowCount: 0, rows: [] };
-      }
-      if (text.includes('UPDATE key_leads') && text.includes('responsible_user_id')) return { rowCount: 1, rows: [{ assignment_version: 2 }] };
-      if (text.includes('UPDATE key_lead_assignment_rotation_state')) { lastAssigneeId = values[0]; return { rowCount: 1, rows: [] }; }
-      if (text.includes('INSERT INTO key_lead_assignments') || text.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
       if (text.includes('SELECT roots.root_id AS contact_id')) return { rowCount: matches.length, rows: matches };
       if (text.includes('INSERT INTO key_contacts')) return { rowCount: 1, rows: [{ id: 'a8b0d1e2-1234-4234-9234-123456789abc' }] };
       if (text.includes('INSERT INTO key_contact_points')) return { rowCount: 1, rows: [] };
@@ -188,60 +180,26 @@ test('provider identity locks are deterministic opaque hashes, not raw identifie
 });
 
 
-test('new inbound leads receive one deterministic round-robin turn among active-agent candidates', async () => {
-  const agents = [
-    'b8b0d1e2-1234-4234-9234-123456789abc',
-    'c8b0d1e2-1234-4234-9234-123456789abc',
-    'd8b0d1e2-1234-4234-9234-123456789abc'
-  ];
-  const { calls, pool } = providerPool({ agents, lastAssigneeId: agents[0] });
+
+
+test('signed provider ingress marks the lead for database-owned round-robin assignment', async () => {
+  const { calls, pool } = providerPool();
   await createLeadRepository(pool).acceptLead(lead());
-  const recipientQuery = calls.find(call => call.sql.includes('FROM key_users') && call.sql.includes("role = 'agent'"));
-  assert.deepEqual(recipientQuery.values, [agents[0]]);
-  assert.ok(calls.some(call => call.sql.includes('UPDATE key_leads') && call.sql.includes('responsible_user_id')));
-  assert.ok(calls.some(call => call.sql.includes('UPDATE key_lead_assignment_rotation_state')));
-  const history = calls.find(call => call.sql.includes('INSERT INTO key_lead_assignments'));
-  assert.ok(history.sql.includes("'system.automation'"));
-  assert.equal(history.values[0], lead().leadId);
-  assert.match(history.values[2], /^inbound:[a-f0-9]{64}$/);
-  const audit = calls.find(call => call.sql.includes('INSERT INTO key_audit_events'));
-  assert.ok(audit.sql.includes("'system.automation'"));
-  assert.deepEqual(JSON.parse(audit.values[1]), {
-    responsibleUserId: agents[1], assignmentVersion: 2
-  });
+  const insert = calls.find(call => call.sql.includes('INSERT INTO key_leads'));
+  const metadata = JSON.parse(insert.values.at(-1));
+  assert.equal(metadata.ingressKind, 'signed_provider_webhook');
+  assert.match(metadata.requestHash, /^[a-f0-9]{64}$/);
+  assert.ok(!calls.some(call =>
+    /key_lead_assignment_rotation_state|INSERT INTO key_lead_assignments|INSERT INTO key_audit_events/.test(call.sql)
+  ), 'the application role must not write allocator state or forge system automation audit');
 });
 
-test('round-robin wraps to the first eligible active agent when the cursor reaches the end', async () => {
-  const agents = [
-    'b8b0d1e2-1234-4234-9234-123456789abc',
-    'c8b0d1e2-1234-4234-9234-123456789abc'
-  ];
-  const { calls, pool } = providerPool({ agents, lastAssigneeId: agents[1] });
-  await createLeadRepository(pool).acceptLead(lead());
-  const recipientQueries = calls.filter(call => call.sql.includes('FROM key_users') && call.sql.includes("role = 'agent'"));
-  assert.equal(recipientQueries.length, 2);
-  assert.deepEqual(recipientQueries[0].values, [agents[1]]);
-  assert.deepEqual(recipientQueries[1].values, []);
-  assert.ok(calls.some(call => call.sql.includes('INSERT INTO key_lead_assignments')));
-});
-
-test('no active agents leaves inbound lead unassigned and does not advance the rotation cursor', async () => {
-  const { calls, pool } = providerPool({ agents: [] });
-  await createLeadRepository(pool).acceptLead(lead());
-  assert.ok(calls.some(call => call.sql.includes('INSERT INTO key_leads')));
-  assert.ok(!calls.some(call => call.sql.includes('UPDATE key_leads') && call.sql.includes('responsible_user_id')));
-  assert.ok(!calls.some(call => call.sql.includes('UPDATE key_lead_assignment_rotation_state')));
-  assert.ok(!calls.some(call => call.sql.includes('INSERT INTO key_lead_assignments')));
-  assert.ok(!calls.some(call => call.sql.includes('INSERT INTO key_audit_events')));
-});
-
-test('provider replay returns before acquiring the round-robin lock', async () => {
+test('exact provider replay does not request another database-triggered assignment', async () => {
   const original = lead();
   const { calls, pool } = providerPool({
-    prior: { lead_id: original.leadId, request_hash: providerRequestHash(original) },
-    agents: ['b8b0d1e2-1234-4234-9234-123456789abc']
+    prior: { lead_id: original.leadId, request_hash: providerRequestHash(original) }
   });
-  const result = await createLeadRepository(pool).acceptLead(original);
-  assert.deepEqual(result, { duplicate: true, leadId: original.leadId });
-  assert.equal(calls.some(call => call.values?.[0] === 'key-os:inbound-lead-round-robin:v1'), false);
+  await createLeadRepository(pool).acceptLead(original);
+  assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_leads')), false);
+  assert.equal(calls.some(call => call.sql.includes('key_lead_assignment_rotation_state')), false);
 });
