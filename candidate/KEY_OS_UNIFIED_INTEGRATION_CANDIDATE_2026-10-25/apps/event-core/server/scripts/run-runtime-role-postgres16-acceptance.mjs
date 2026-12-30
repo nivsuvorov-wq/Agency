@@ -73,7 +73,7 @@ const INSERT = {
   key_leads: ['lead_id','contact_id','provider','submission_id','external_lead_id','received_at','request_type','source','channel','utm_source','utm_medium','utm_campaign','utm_content','utm_term','yclid','landing_page','property','interest_type','interest','status','raw_metadata','created_at','updated_at'],
   key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
-  key_lead_assignments: ['lead_id','previous_assignee_id','new_assignee_id','actor_id','request_id','reason'],
+  key_lead_assignments: ['lead_id','previous_assignee_id','new_assignee_id','actor_id','actor_type','request_id','reason'],
   key_task_assignments: ['task_id','lead_id','previous_assignee_id','new_assignee_id','actor_id','request_id'],
   key_tasks: ['contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority'],
   key_interactions: ['contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
