@@ -208,7 +208,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create') === true; } catch { createAllowed = false; }
         if (!createAllowed) return fail(403, 'forbidden');
         const body = request?.body;
-        const allowed = ['requestId', 'requestType', 'contact', 'source', 'channel', 'interest'];
+        const allowed = ['requestId', 'requestType', 'contact', 'source', 'channel', 'interest', 'assignedAgentId'];
         const contactKeys = ['name', 'phone', 'email'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowed.includes(key)) ||
@@ -217,6 +217,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             !body.contact || typeof body.contact !== 'object' || Array.isArray(body.contact) ||
             Object.keys(body.contact).some(key => !contactKeys.includes(key)) ||
             typeof body.contact.name !== 'string' ||
+            (body.assignedAgentId != null && (typeof body.assignedAgentId !== 'string' || !UUID.test(body.assignedAgentId))) ||
             (body.contact.phone != null && typeof body.contact.phone !== 'string') ||
             (body.contact.email != null && typeof body.contact.email !== 'string') ||
             ['source', 'channel', 'interest'].some(key => body[key] != null && typeof body[key] !== 'string')) {
@@ -224,7 +225,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         }
         const result = await manualLeadRepository.createLead({
           principal, requestId: body.requestId, requestType: body.requestType, contact: body.contact,
-          source: body.source, channel: body.channel, interest: body.interest
+          source: body.source, channel: body.channel, interest: body.interest,
+          assignedAgentId: body.assignedAgentId
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
