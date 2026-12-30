@@ -1013,7 +1013,7 @@ document.addEventListener('submit', async event => {
       finishBuyerCommand(requestKey,requestId);
       toast('Требования сохранены. Подбор пересчитан.');
       await loadBuyerMatching(requirementForm.dataset.leadId);
-    } catch(error) { if(error.status===409)finishBuyerCommand(requestKey,requestId); crmState.buyerMatching.error=error.message; renderCrmWorkspace(); }
+    } catch(error) { crmState.buyerMatching.error=error.message; renderCrmWorkspace(); }
     finally { if(button.isConnected)button.disabled=false; }
     return;
   }
@@ -1143,7 +1143,7 @@ document.addEventListener('click', async event => {
       finishBuyerCommand(requestKey,requestId);
       toast('Объект добавлен в shortlist.');
       await loadBuyerMatching(leadId);
-    }catch(error){if(error.status===409)finishBuyerCommand(requestKey,requestId);crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
+    }catch(error){crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
     return;
   }
   const taskAction = event.target.closest('[data-crm-task-status]');
@@ -1197,7 +1197,7 @@ document.addEventListener('change', async event => {
       finishBuyerCommand(requestKey,requestId);
       toast('Статус объекта в shortlist обновлён.');
       await loadBuyerMatching(leadId);
-    }catch(error){if(error.status===409)finishBuyerCommand(requestKey,requestId);crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
+    }catch(error){crmState.buyerMatching.error=error.message;renderCrmWorkspace();}
     return;
   }
   const select = event.target.closest('[data-crm-assign]');
