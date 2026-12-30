@@ -391,3 +391,19 @@ This addendum supersedes conflicting lifecycle/employee-offboarding statements i
 - Existing lifecycle test inventory: session store 13 tests, login service 16, first-login repository 5, logout HTTP 4 and actual HTTP-server auth dispatch 13. Post-merge main run `52763835996` passed PostgreSQL 16 acceptance, runtime-role least-privilege, opaque-session tests and native Argon2id on Node 22.23.4/24/26. Structured baseline comparison found zero new failure identities across all six suite/runtime pairs; broad inherited suites remain baseline-red as Release Control records.
 
 **Disposition:** the mounted first-slice lifecycle and current offboarding surface pass this bounded source/wiring/test review. This does not constitute production security approval, deployment acceptance or full-suite green. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+
+## Current-main lifecycle and trusted-principal status correction — 2026-12-30
+
+This addendum supersedes the older current-main statements above that describe logout/session restoration, employee provisioning, deactivation or the admin directory as unmounted. It records source/wiring status only; it does not change owner-approved policy or convert the draft into production approval.
+
+- Event Core currently mounts password login, first-login password change, logout, CRM, admin-only agent provisioning/temporary-password reissue, admin-only employee deactivation and admin-only agent directory read. Local Admin BFF forwards these routes through explicit path/method allowlists.
+- The principal is reconstructed per request from the opaque server session and the authoritative active employee row/current role. Session and CSRF tokens are hash-only in PostgreSQL; idle and absolute expiry are enforced. Mutations require exact HTTPS Origin, JSON content type and session-bound CSRF. Logout revokes only the current session and clears both host-only cookies.
+- The temporary-password first-login challenge is one-time, hash-only, expiry- and credential-version-bound. The employee creates the permanent password; the temporary password never creates a normal session. First-login change and admin deactivation revoke affected sessions transactionally.
+- Admin deactivation is mounted and owner-approved. It denies self-deactivation and protects the last active admin. The admin directory is mounted and returns only the approved five-field projection for agent accounts, including inactive accounts. Neither workflow adds reactivation, role changes, deletion or a break-glass account recovery path.
+- MFA remains deferred for every first-slice role. Public activation/reset delivery remains unmounted. The tested session-rotation primitive and policy-gated revoke-all primitive are not exposed through HTTP/BFF/UI.
+- The current action policy has 22 explicit named capabilities; CRM record/resource scope remains independently enforced by repositories. Admin and operations have no routine CRM grants.
+- Current-main post-merge evidence: run `52792450779` passed Event Core runtime-role least-privilege/full HTTP acceptance, Event Core and Local Admin PostgreSQL 16 matrices on Node 22.23.4/24/26, opaque-session and native Argon2id checks. Compatibility audit `52792450734` passed. Broad unit/contract suites remain baseline-red (Event Core 71, Local Admin 46); structured comparison against baseline `52527629421` found zero new failure identities across all six suite/runtime pairs.
+- Remaining deployment/release gaps include production Origin/TLS/proxy/trusted-client configuration and secrets, approved production Argon2/session/rate-limit values, admin recovery/break-glass, independent backup/restore/failover and operational ownership. Product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+This reconciliation was a static source review reusing the cited acceptance evidence. It did not run tests, Actions, browser, PostgreSQL, migrations or deployment.
