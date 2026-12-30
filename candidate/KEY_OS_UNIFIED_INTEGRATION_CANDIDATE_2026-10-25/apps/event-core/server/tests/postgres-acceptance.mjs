@@ -2651,7 +2651,6 @@ async function assertInboundRoundRobinAssignment() {
   assert.equal(allocator.rowCount, 1, 'migration 034 installs one allocator state row');
 
   const repository = createLeadRepository(scopedPool(freshSchema));
-  const managerPrincipal = { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'c'.repeat(64) };
   const manualRepository = createManualLeadRepository(scopedPool(freshSchema));
   const makeInbound = (provider, suffix, overrides = {}) => ({
     leadId: randomUUID(),
