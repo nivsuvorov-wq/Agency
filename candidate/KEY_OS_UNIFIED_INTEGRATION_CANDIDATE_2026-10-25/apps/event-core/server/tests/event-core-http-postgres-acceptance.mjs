@@ -452,7 +452,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
         requestType: 'purchase',
         contact: {
           name: 'Manager explicit assignment ' + suffix,
-          phone: '+7 999 ' + randomUUID().replaceAll('-', '').slice(0, 7),
+          phone: '+7 999 ' + String(Math.floor(1000000 + Math.random() * 9000000)),
           email: 'manager-explicit-' + suffix + '@example.test'
         },
         source: 'HTTP acceptance',
