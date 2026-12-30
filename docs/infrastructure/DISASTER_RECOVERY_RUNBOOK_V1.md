@@ -118,7 +118,7 @@ The original business-validation checklist is a future target, not a current-mai
 2. Assign accountable service owner, incident commander, infrastructure operator, application verifier and communications owner; define on-call coverage and protected contact/credential registers.
 3. Approve severity/declaration authority, incident communications, evidence preservation, security-incident escalation, credential compromise and break-glass access/revocation procedures. The identity/session contract lists break-glass as an open decision; this runbook does not define or authorize it.
 4. Provision independent backups and WAL/PITR only after topology and retention decisions; verify encryption, credential separation, integrity monitoring and access logging.
-5. Define approved RPO/RTO measurement start/end points and obtain owner approval. The listed RPO ≤60 minutes and RTO ≤4 hours remain proposed targets, not demonstrated or accepted service objectives.
+5. Measurement boundaries are owner-approved: RPO is the older recoverable timestamp across required PostgreSQL business and audit state; RTO starts at incident declaration and ends after accepted login/session restoration, CRM read/write, access-control checks and audit-write verification. The targets are approved, but compliance remains unmeasured.
 6. Replace provider-generic steps with versioned provider-specific fencing, promotion, restore, DNS and failback instructions. Add explicit abort conditions and two-person approval where required.
 7. Build a synthetic-data exercise matrix limited to capabilities actually mounted in the selected release; add Finance, attachments, external providers and other deferred domains only after their separate acceptance.
 8. Conduct and record an isolated restore and full failover rehearsal, including actual data-loss window, service-restoration time, integrity checks, access controls, deviations and corrective-action owners.
@@ -174,7 +174,7 @@ This recurring CI exercise is evidence of logical database dump/restore within o
 2. The source-level Quick Tunnel/Caddy/BFF/Event Core staging pattern remains implemented and CI-checked, but it is not deployed. Do not create a hosted staging environment under the current authorization.
 3. Select and provision an independent backup target and recovery compute; define encryption, credential separation, retention, WAL/PITR, integrity monitoring and alert ownership.
 4. Assign named incident commander, infrastructure operator, application verifier and communications owner in a protected operational register; define on-call coverage, incident authority, break-glass and credential-compromise procedures.
-5. Obtain explicit owner approval for RPO/RTO targets and measurement definitions. RPO ≤60 minutes / RTO ≤4 hours remain proposals.
+5. Owner approval of the targets and first-slice measurement boundaries is recorded in the 2026-12-30 addendum. Compliance remains unmeasured; the independent recovery design and executable provider-specific procedures remain unapproved.
 6. Only after gates 1–5, conduct an isolated synthetic restore rehearsal and then a synthetic failover/fencing rehearsal. Record actual PostgreSQL/audit recovery points, any file/object scope if later enabled, service restoration time, access-control smoke results, deviations and corrective-action owners.
 
 Until these gates close, §§3–8 remain planning prompts. Do not execute failover, backup, restore, DNS, provider, credential or production-data operations based on this draft.
