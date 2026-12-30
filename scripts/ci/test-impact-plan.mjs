@@ -73,6 +73,12 @@ const TEST_TARGET_RULES = [
     reason: 'CRM route and HTTP composition changes map to route, server wiring and first-slice HTTP contracts.'
   },
   {
+    id: 'event-core-object-metadata', suite: 'event-core-unit-contract',
+    matches: file => [EVENT_CORE_SERVER + '/src/object-field-metadata-repository.mjs',EVENT_CORE_SERVER + '/tests/object-field-metadata-repository.test.mjs'].includes(file),
+    testFiles: ['tests/object-field-metadata-repository.test.mjs'],
+    reason: 'Object-field metadata projection and role-visibility changes map to the field metadata authorization contract.'
+  },
+  {
     id: 'event-core-repositories', suite: 'event-core-unit-contract',
     matches: file => [EVENT_CORE_SERVER + '/src/crm-repository.mjs',EVENT_CORE_SERVER + '/src/repository.mjs',EVENT_CORE_SERVER + '/src/manual-lead-repository.mjs',EVENT_CORE_SERVER + '/src/lead-assignment-repository.mjs',EVENT_CORE_SERVER + '/tests/crm-repository.test.mjs',EVENT_CORE_SERVER + '/tests/repository.test.mjs'].includes(file),
     testFiles: ['tests/crm-repository.test.mjs','tests/repository.test.mjs','tests/manual-lead-repository.test.mjs','tests/lead-assignment-repository.test.mjs','tests/lead-scope-repository.test.mjs'],
@@ -134,6 +140,9 @@ export function buildTestImpactPlan(paths, baseSha = null) {
   const authOrCryptoChanged = normalizedPaths.some(file =>
     /(?:^|\/)(?:auth|authz|session|identity|contact-identity)(?:[./_-]|$)/i.test(file) ||
     /(?:argon2|password|credential|csrf|cookie|principal|permission|authorization|audit|redact|privacy)/i.test(file)
+  );
+  const authorizationMetadataChanged = normalizedPaths.some(file =>
+    /(?:object-field-metadata|field-visibility|role-projection)/i.test(file)
   );
   const sessionSpikeChanged = normalizedPaths.some(file => isWithin(file, 'spikes/postgres-session-resolver'));
   const firstCrmChanged = normalizedPaths.some(file =>
@@ -222,7 +231,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
     if (eventCoreChanged || workflowFiles.length > 0 || impact.failClosed) {
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-postgres16', 'Event Core PostgreSQL 16 acceptance.', sourceTreeTriggered);
     }
-    if (sqlOrMigrationChanged || authOrCryptoChanged || workflowFiles.length > 0 || impact.failClosed) {
+    if (sqlOrMigrationChanged || authOrCryptoChanged || authorizationMetadataChanged || workflowFiles.length > 0 || impact.failClosed) {
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-runtime-role-postgres16', 'Migration and least-privilege runtime-role acceptance.', sourceTreeTriggered);
       addCheck(checks, WORKFLOWS.sourceTree, 'event-core-full-runtime-role-postgres16', 'Full runtime-role and route acceptance.', sourceTreeTriggered);
     }
