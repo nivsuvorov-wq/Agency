@@ -1,0 +1,394 @@
+{
+  "schema_version": 1,
+  "repository": "nivsuvorov-wq/Agency",
+  "source_commit": "fc37b0b017256f10f241d35a3d537124668de655",
+  "generated_on": "2026-12-31",
+  "policy": "OBSERVATION_ONLY; no test selection or workflow mutation",
+  "workflows": [
+    {
+      "file": "argon2id-reference-benchmark.yml",
+      "events": [
+        "pull_request"
+      ],
+      "job": "benchmark",
+      "commands": [
+        "npm ci --no-audit --no-fund",
+        "node ../../../../../spikes/argon2id-benchmark/benchmark.mjs"
+      ],
+      "runtime": "Node matrix; Event Core server working directory",
+      "purpose": "benchmark_only"
+    },
+    {
+      "file": "cfo-cockpit-finance-kernel.yml",
+      "events": [
+        "pull_request",
+        "push"
+      ],
+      "job": "finance-kernel",
+      "commands": [
+        "node --test tests/finance/cfoCockpitKernel.test.mjs tests/finance/cfoCockpitAdapters.test.mjs tests/finance/cfoCockpitViewModel.test.mjs tests/finance/cfoCockpitSnapshot.test.mjs tests/finance/rubMoney.test.mjs",
+        "npx --yes esbuild@0.24.2 apps/cfo-cockpit/src/CFOCockpit.jsx --bundle --external:react --external:lucide-react --outfile=/tmp/cfo-cockpit.js"
+      ],
+      "purpose": "specialized_finance_acceptance"
+    },
+    {
+      "file": "engineering-contract-gate.yml",
+      "events": [
+        "pull_request"
+      ],
+      "job": "engineering-contract",
+      "commands": [
+        "git fetch --no-tags --depth=1 origin \"$BASE_SHA\"",
+        "node scripts/ci/test-impact-plan.mjs --base \"$BASE_SHA\" > \"$RUNNER_TEMP/test-impact-plan.json\"",
+        "node scripts/ci/engineering-contract-gate.mjs",
+        "node --test scripts/ci/tests/*.test.mjs"
+      ],
+      "purpose": "pr_governance"
+    },
+    {
+      "file": "event-core-unit-tests.yml",
+      "events": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "job": "unit",
+      "commands": [
+        "npm install --no-audit --no-fund",
+        "npm test"
+      ],
+      "purpose": "legacy_or_specialized_event_core_unit"
+    },
+    {
+      "file": "finance-repository-contract.yml",
+      "events": [
+        "pull_request"
+      ],
+      "job": "finance-repository",
+      "commands": [
+        "node --test tests/finance-repository.test.mjs tests/finance-read-model.test.mjs tests/finance-schema.test.mjs"
+      ],
+      "purpose": "specialized_finance_acceptance"
+    },
+    {
+      "file": "key-os-ci-tools.yml",
+      "events": [
+        "pull_request",
+        "push"
+      ],
+      "job": "ci-tooling",
+      "commands": [
+        "for file in scripts/ci/*.mjs; do node --check \"$file\"; done",
+        "node --test --test-concurrency=1 --test-reporter=spec --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" --test-reporter-destination=stdout --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/ci-tooling.jsonl\" scripts/ci/tests/*.test.mjs"
+      ],
+      "purpose": "ci_tooling_acceptance"
+    },
+    {
+      "file": "key-os-engineering-metrics-aggregation.yml",
+      "events": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "job": "aggregate",
+      "commands": [
+        "node scripts/ci/summarize-engineering-metrics.mjs aggregate \"$RUNNER_TEMP/engineering-metrics\"",
+        "node scripts/ci/recommend-engineering-optimizations.mjs \"$RUNNER_TEMP/engineering-metrics-aggregate.json\""
+      ],
+      "purpose": "telemetry_aggregation_shadow_optimizer"
+    },
+    {
+      "file": "key-os-engineering-process-metrics.yml",
+      "events": [
+        "workflow_run",
+        "pull_request"
+      ],
+      "jobs": [
+        {
+          "id": "workflow-run-metrics",
+          "commands": [
+            "gh api repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100",
+            "node scripts/ci/summarize-engineering-metrics.mjs workflow-run ..."
+          ]
+        },
+        {
+          "id": "pull-request-metrics",
+          "commands": [
+            "node scripts/ci/summarize-engineering-metrics.mjs pull-request \"$GITHUB_EVENT_PATH\""
+          ]
+        }
+      ],
+      "purpose": "telemetry_producer"
+    },
+    {
+      "file": "key-os-first-crm-cycle-integration.yml",
+      "events": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "job": "postgres16-integration-audit",
+      "commands": [
+        "npm ci --ignore-scripts --no-audit --no-fund && npm test (spikes/lead-assignment)",
+        "npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run test:postgres (spikes/contact-identity-review)",
+        "npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run test:postgres (spikes/first-crm-cycle-integration)"
+      ],
+      "purpose": "crm_spike_integration_acceptance"
+    },
+    {
+      "file": "key-os-lead-assignment-spike.yml",
+      "events": [
+        "pull_request",
+        "push"
+      ],
+      "job": "lead-assignment-postgres16",
+      "commands": [
+        "npm ci --ignore-scripts --no-audit --no-fund",
+        "npm test",
+        "npm run test:postgres"
+      ],
+      "purpose": "lead_assignment_spike_acceptance"
+    },
+    {
+      "file": "key-os-lead-record-workspace.yml",
+      "events": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "jobs": [
+        {
+          "id": "event-core",
+          "commands": [
+            "node --check tests/postgres-acceptance.mjs && node --test tests/crm-repository.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs"
+          ]
+        },
+        {
+          "id": "local-admin",
+          "commands": [
+            "node --check public/app.js && node --check src/event-core-auth-proxy.mjs",
+            "node --test tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs tests/lead-list-request-sequence.test.mjs tests/lead-reassignment-ui-contract.test.mjs"
+          ]
+        }
+      ],
+      "purpose": "focused_crm_acceptance"
+    },
+    {
+      "file": "key-os-source-tree-ci.yml",
+      "events": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "jobs": [
+        {
+          "id": "baseline",
+          "commands": [
+            "npm ci && node --test tests/*.test.mjs (Local Admin; reporter output)",
+            "npm ci && npm test && npm run build (Event Core)",
+            "node --check and node --test first-admin bootstrap tests",
+            "node --check and node --test migration runner/readiness/schema tests",
+            "node --test tests/*.test.mjs (Event Core; reporter output)",
+            "CI failure report/comparator tests",
+            "reproducible source archive checks"
+          ]
+        },
+        {
+          "id": "local-admin-postgres16",
+          "commands": [
+            "npm ci --ignore-scripts --no-audit --no-fund",
+            "./scripts/run-postgres-acceptance.sh"
+          ]
+        },
+        {
+          "id": "event-core-postgres16",
+          "commands": [
+            "npm ci --ignore-scripts --no-audit --no-fund",
+            "npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.66.1",
+            "npx playwright install --with-deps chromium",
+            "npm run test:postgres:safe"
+          ]
+        },
+        {
+          "id": "event-core-runtime-role-postgres16",
+          "commands": [
+            "npm ci --ignore-scripts --no-audit --no-fund",
+            "node --test tests/migration-runner.test.mjs",
+            "npm run test:migrations:postgres"
+          ]
+        },
+        {
+          "id": "event-core-full-runtime-role-postgres16",
+          "commands": [
+            "npm ci --ignore-scripts --no-audit --no-fund",
+            "npm run test:runtime-role:postgres"
+          ]
+        },
+        {
+          "id": "session-resolver-spike",
+          "commands": [
+            "npm ci --ignore-scripts --no-audit --no-fund",
+            "npm test",
+            "npm run test:postgres"
+          ]
+        },
+        {
+          "id": "argon2id-native-runtime",
+          "commands": [
+            "npm ci --no-audit --no-fund",
+            "npm run test:argon2"
+          ]
+        },
+        {
+          "id": "failure-report-validation",
+          "commands": [
+            "node scripts/ci/compare-test-reports.mjs validate \"$RUNNER_TEMP/ci-test-reports\"",
+            "node scripts/ci/compare-test-reports.mjs \"$RUNNER_TEMP/ci-test-reports\" \"$RUNNER_TEMP/ci-baseline-reports\""
+          ]
+        }
+      ],
+      "purpose": "broad_source_regression"
+    },
+    {
+      "file": "lead-operational-status.yml",
+      "events": [
+        "pull_request"
+      ],
+      "job": "focused-acceptance",
+      "commands": [
+        "npm ci --no-audit --no-fund",
+        "npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.66.1",
+        "npx playwright install --with-deps chromium",
+        "node --test --test-concurrency=1 tests/lead-status-transition.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs tests/migration-runner.test.mjs",
+        "npm run test:postgres:safe",
+        "node --check public/app.js && node --check src/event-core-auth-proxy.mjs",
+        "node --test tests/event-core-auth-proxy.test.mjs tests/crm-lead-status-ui-contract.test.mjs"
+      ],
+      "purpose": "focused_crm_acceptance"
+    },
+    {
+      "file": "local-admin-auth-ui.yml",
+      "events": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "job": "local-admin-tests",
+      "commands": [
+        "node --check public/app.js && node --check public/auth-ui.js && node --check src/event-core-auth-proxy.mjs && node --check src/server.mjs",
+        "node --test --test-name-pattern=\"lead interaction retries preserve the original occurredAt with the idempotency key\" tests/crm-ui-request-sequence.test.mjs",
+        "node --test tests/auth-ui-contract.test.mjs tests/event-core-auth-proxy.test.mjs tests/auth-proxy-mode.integration.test.mjs tests/bff-http-integration.test.mjs tests/event-core-bff-http-contract.test.mjs tests/catalogue-bff-http-integration.test.mjs"
+      ],
+      "purpose": "focused_local_admin_auth_acceptance"
+    }
+  ],
+  "finding": {
+    "candidate_overlaps": [
+      "key-os-source-tree-ci.yml ↔ key-os-lead-record-workspace.yml",
+      "key-os-source-tree-ci.yml ↔ lead-operational-status.yml",
+      "key-os-source-tree-ci.yml ↔ local-admin-auth-ui.yml",
+      "key-os-first-crm-cycle-integration.yml ↔ key-os-lead-assignment-spike.yml",
+      "key-os-source-tree-ci.yml ↔ lead-operational-status.yml: both invoke Event Core test:postgres:safe; source-tree adds Node 22/24/26 matrix and backup/restore acceptance on Node 22, while focused workflow runs Node 22.23.4 with Chromium."
+    ],
+    "proven_duplicate_executions": [],
+    "consolidation_authorized": false,
+    "limitations": [
+      "Path filters remain authoritative in each workflow YAML; manifest is pinned to source_commit.",
+      "No exact-run artifact replay or branch-protection check was used to claim equivalence.",
+      "Package scripts are expanded in package_scripts_resolved, but npm test suite membership still depends on the checked-out test files at source_commit."
+    ],
+    "execution_comparisons": [
+      {
+        "workflows": [
+          "key-os-source-tree-ci.yml",
+          "lead-operational-status.yml"
+        ],
+        "shared_behavior": [
+          "Both invoke Event Core server npm run test:postgres:safe, resolved to node scripts/run-postgres16-acceptance.mjs.",
+          "Both use the same pinned postgres:16.15-alpine image digest.",
+          "Both enable RUN_CHROMIUM_ACCEPTANCE on Node 22.23.4.",
+          "The focused workflow's Event Core unit files and Local Admin proxy/status files are included in the broader Source Tree tests/*.test.mjs suites."
+        ],
+        "differences": [
+          "Source Tree runs Node 22.23.4, 24 and 26; focused workflow runs Node 22.23.4 only.",
+          "Source Tree enables RUN_BACKUP_RESTORE_ACCEPTANCE on Node 22.23.4; focused workflow does not.",
+          "Source Tree uses a Docker-host-network PostgreSQL container; focused workflow uses a GitHub Actions service container.",
+          "Runner declarations differ (ubuntu-latest versus ubuntu-24.04); exact runner-image equivalence is not pinned."
+        ],
+        "path_coverage": "All lead-operational-status path filters are within candidate/** or .github/workflows/**, both covered by Source Tree pull_request filters.",
+        "disposition": "HIGH_OVERLAP_NOT_EQUIVALENT; retain both until an explicit decision proves the focused signal is unnecessary and exact execution semantics/check consumers are reconciled."
+      },
+      {
+        "workflows": [
+          "key-os-source-tree-ci.yml",
+          "key-os-lead-record-workspace.yml",
+          "local-admin-auth-ui.yml"
+        ],
+        "shared_behavior": [
+          "Focused Event Core/Local Admin test files are included by the broad Source Tree tests/*.test.mjs suites."
+        ],
+        "differences": [
+          "Focused workflows provide isolated check identity and narrower failure attribution; their triggers differ and do not establish redundant required-check semantics."
+        ],
+        "disposition": "SUBSET_OVERLAP; retain until check-consumer and failure-signal equivalence are proven."
+      },
+      {
+        "workflows": [
+          "key-os-first-crm-cycle-integration.yml",
+          "key-os-lead-assignment-spike.yml"
+        ],
+        "shared_behavior": [
+          "Both run lead-assignment spike npm test."
+        ],
+        "differences": [
+          "The first CRM cycle workflow adds contact-identity and integration suites plus PostgreSQL acceptance; the standalone lead-assignment workflow runs its own PostgreSQL acceptance."
+        ],
+        "disposition": "PARTIAL_TEST_OVERLAP; not a duplicate."
+      }
+    ]
+  },
+  "package_scripts_resolved": {
+    "candidate/.../apps/event-core/server/package.json": {
+      "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+      "test_postgres": "node scripts/run-postgres16-acceptance.mjs",
+      "test_postgres_safe": "node scripts/run-postgres16-acceptance.mjs",
+      "test_argon2": "node --test tests/argon2-runtime.acceptance.mjs tests/employee-login-runtime.acceptance.mjs",
+      "test_migrations_postgres": "node scripts/run-migration-runner-postgres16-acceptance.mjs",
+      "test_runtime_role_postgres": "node scripts/run-runtime-role-postgres16-acceptance.mjs"
+    },
+    "candidate/.../apps/local-admin/package.json": {
+      "test": "node --test tests/*.test.mjs",
+      "test_postgres": "node --test tests/postgres.integration.test.mjs"
+    },
+    "candidate/.../apps/event-core/package.json": {
+      "test": "python3 tests/test_cleanup_integrity.py && node tests/test_static_analysis.cjs && node tests/test_runtime_smoke.cjs && node tests/test_lead_first_task_regression.cjs && node tests/test_agent_command_regression.cjs && node tests/test_voice_controller.cjs && node tests/test_event_result_sheet.cjs && node tests/test_voice_intelligence.cjs && node tests/test_voice_cloud_client.cjs",
+      "build": "python3 build/build.py"
+    },
+    "spikes/lead-assignment/package.json": {
+      "test": "node --test",
+      "test_postgres": "node tests/postgres-acceptance.mjs"
+    },
+    "spikes/contact-identity-review/package.json": {
+      "test": "node --test",
+      "test_postgres": "node tests/postgres-acceptance.mjs"
+    },
+    "spikes/first-crm-cycle-integration/package.json": {
+      "test": "node --test --test-force-exit --test-concurrency=1 tests/*.test.mjs",
+      "test_postgres": "node tests/postgres-acceptance.mjs"
+    },
+    "spikes/postgres-session-resolver/package.json": {
+      "test": "node --test tests/*.test.mjs",
+      "test_postgres": "node tests/postgres-acceptance.mjs"
+    }
+  },
+  "engineering_contract": {
+    "changed_path": "scripts/ci/workflow-topology-manifest.json",
+    "classifier": "scripts/ci/** => ci_or_test_infrastructure",
+    "required_tiers": [
+      "L0",
+      "L1",
+      "L2"
+    ],
+    "checks": [
+      "Engineering Contract Gate",
+      "CI tooling syntax and contract tests"
+    ],
+    "product_runtime_tests_changed": false
+  }
+}
