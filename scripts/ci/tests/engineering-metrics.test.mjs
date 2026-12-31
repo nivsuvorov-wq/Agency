@@ -238,6 +238,7 @@ test('planner precision and recall aggregates are arithmetic means, not medians'
       baseSha: 'a'.repeat(40),
       changedPathCount: 1,
       recommendedAutomaticWorkflows: [contractWorkflow, sourceWorkflow],
+      recommendedTestSuites: [],
       recommendedTestTargets: [],
       recommendedChecks: []
     };
