@@ -491,8 +491,8 @@ test('calendar and showing commands are narrowly allowlisted with CSRF on mutati
     calls.push({ url: String(url), options });
     return new Response(JSON.stringify({ items: [] }), { status: options.method === 'POST' ? 201 : 200 });
   } });
-  const calendar = '/api/crm/calendar';
-  const create = '/api/crm/calendar/events';
+  const calendar = '/api/crm/calendar/events';
+  const create = calendar;
   const query = '?from=2026-12-01T00%3A00%3A00.000Z&to=2026-12-08T00%3A00%3A00.000Z';
   assert.equal((await proxy({ method: 'GET', url: calendar + query, headers: { cookie: sessionCookie } })).status, 200);
   assert.equal((await proxy({ method: 'GET', url: calendar + '?role=manager', headers: { cookie: sessionCookie } })).status, 400);

@@ -29,8 +29,7 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/shortlist$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/shortlist/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() },
   { pattern: new RegExp('^/api/crm/catalog/(developers|projects|properties)/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() },
-  { pattern: /^\/api\/crm\/calendar$/, methods: new Set(['GET']), query: new Set(['from', 'to', 'assigneeId']) },
-  { pattern: /^\/api\/crm\/calendar\/events$/, methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\/api\/crm\/calendar\/events$/, methods: new Set(['GET', 'POST']), query: new Set(['from', 'to', 'assigneeId']) },
   { pattern: new RegExp('^/api/crm/calendar/events/(' + CRM_UUID + ')
   { pattern: /^\/api\/crm\/contact-identity\/reviews$/, methods: new Set(['GET']), query: new Set(['limit']) },
   { pattern: /^\/api\/crm\/contact-identity\/merge-events$/, methods: new Set(['GET']), query: new Set(['limit']) },

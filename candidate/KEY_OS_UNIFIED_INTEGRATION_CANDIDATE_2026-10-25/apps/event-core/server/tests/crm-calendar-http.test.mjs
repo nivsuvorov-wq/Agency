@@ -34,13 +34,13 @@ function harness({ role = 'agent', calendarRepository = {}, authorizeAction } = 
 
 test('calendar list validates bounded date range and delegates role scope to repository', async () => {
   const { handler, calls } = harness();
-  const response = await handler({ method: 'GET', url: '/api/crm/calendar?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) });
+  const response = await handler({ method: 'GET', url: '/api/crm/calendar/events?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) });
   assert.equal(response.status, 200);
   assert.deepEqual(response.body.items, [{ id: eventId }]);
   assert.equal(calls[0][0], 'list');
   assert.equal(calls[0][2].from, from);
   assert.equal(calls[0][2].to, to);
-  assert.equal((await handler({ method: 'GET', url: '/api/crm/calendar?from=bad&to=' + encodeURIComponent(to) })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/calendar/events?from=bad&to=' + encodeURIComponent(to) })).status, 400);
 });
 
 test('manager can create a showing through CSRF and named-action authorization', async () => {

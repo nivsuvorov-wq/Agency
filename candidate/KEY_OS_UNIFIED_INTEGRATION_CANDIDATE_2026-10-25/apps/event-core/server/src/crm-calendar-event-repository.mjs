@@ -19,7 +19,7 @@ async function readEventProperties(db,eventId){
   JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=$1::uuid ORDER BY pr.name,p.unit_number,p.id`,[eventId]);
  return r.rows;
 }
-export function createCrmCalendarEventRepository(pool){
+export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}={}){
  const backgroundJobs=createBackgroundJobRepository(pool);
  async function enqueueMeetingReminders(client,event,recipientIds){
   if(event.status!=='scheduled')return 0;
@@ -100,7 +100,7 @@ export function createCrmCalendarEventRepository(pool){
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
       VALUES($1::uuid,'calendar_event.created','calendar_event',$2::uuid,'{}'::jsonb,$3::jsonb,$4)`,
       [principal.userId,created.rows[0].id,JSON.stringify({leadId,startsAt,endsAt,eventPurpose:purpose,responsibleAgentId,attendeeIds:ids,propertyIds:selectedPropertyIds}),input.requestId]);
-    await enqueueMeetingReminders(client,created.rows[0],ids);
+    if(scheduleReminders)await enqueueMeetingReminders(client,created.rows[0],ids);
     const linkedProperties=await readEventProperties(client,created.rows[0].id);
     await client.query('COMMIT');return {...created.rows[0],properties:linkedProperties};
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
@@ -161,7 +161,7 @@ export function createCrmCalendarEventRepository(pool){
       VALUES($1::uuid,'calendar_event.updated','calendar_event',$2::uuid,$3::jsonb,$4::jsonb,$5)`,
       [principal.userId,eventId,JSON.stringify({version:old.version,status:old.status,eventPurpose:old.event_purpose,responsibleAgentId:old.responsible_agent_id,attendanceResult:old.attendance_result,startsAt:old.starts_at,endsAt:old.ends_at,attendeeIds:previousAttendees.rows.map(row=>row.user_id),propertyIds:previousProperties.map(row=>row.id)}),
        JSON.stringify({version:upd.rows[0].version,status:upd.rows[0].status,eventPurpose:upd.rows[0].event_purpose,responsibleAgentId:upd.rows[0].responsible_agent_id,attendanceResult:upd.rows[0].attendance_result,startsAt:upd.rows[0].starts_at,endsAt:upd.rows[0].ends_at,attendeeIds:currentAttendees.rows.map(row=>row.user_id),propertyIds:currentProperties.map(row=>row.id)}),input.requestId||'']);
-    await enqueueMeetingReminders(client,upd.rows[0],currentAttendees.rows.map(row=>row.user_id));
+    if(scheduleReminders)await enqueueMeetingReminders(client,upd.rows[0],currentAttendees.rows.map(row=>row.user_id));
     await client.query('COMMIT');return {...upd.rows[0],properties:currentProperties};
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
   },

@@ -147,12 +147,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, { items });
       }
 
-      const calendarListPath = path === '/api/crm/calendar';
-      const calendarCreatePath = path === '/api/crm/calendar/events';
+      const calendarCollectionPath = path === '/api/crm/calendar/events';
       const calendarItemMatch = path.match(/^\/api\/crm\/calendar\/events\/([0-9a-f-]{36})(?:\/(attendance|response))?$/i);
-      if (calendarListPath || calendarCreatePath || calendarItemMatch) {
+      if (calendarCollectionPath || calendarItemMatch) {
         if (!calendarEventRepository) return fail(404, 'not_found');
-        if (calendarListPath && method === 'GET') {
+        if (calendarCollectionPath && method === 'GET') {
           const keys = [...url.searchParams.keys()];
           if (keys.some(key => !['from', 'to', 'assigneeId'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
           const from = url.searchParams.get('from'), to = url.searchParams.get('to');
@@ -164,8 +163,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           const items = await calendarEventRepository.list(principal, { from, to, assigneeId: assigneeId || null });
           return json(200, { items });
         }
-        if (!calendarListPath && !calendarCreatePath && !UUID.test(calendarItemMatch?.[1] || '')) return fail(400, 'invalid_resource_id');
-        const expectedMethod = calendarListPath ? 'GET' : calendarCreatePath ? 'POST'
+        if (!calendarCollectionPath && !UUID.test(calendarItemMatch?.[1] || '')) return fail(400, 'invalid_resource_id');
+        const expectedMethod = calendarCollectionPath ? (method === 'GET' ? 'GET' : 'POST')
           : calendarItemMatch[2] ? 'POST' : 'PATCH';
         if (method !== expectedMethod) return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
@@ -174,7 +173,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch (error) { if (error?.status === 503) throw error; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        const action = calendarCreatePath ? 'calendar.event.create'
+        const action = calendarCollectionPath && method === 'GET' ? 'calendar.read'
+          : calendarCollectionPath ? 'calendar.event.create'
           : calendarItemMatch[2] === 'attendance' ? 'calendar.event.attendance.record'
           : calendarItemMatch[2] === 'response' ? 'calendar.event.respond'
           : 'calendar.event.update';
@@ -183,11 +183,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           resourceType: 'calendar_event', ...(calendarItemMatch ? { resourceId: calendarItemMatch[1] } : {})
         }) === true; } catch { actionAllowed = false; }
         if (!actionAllowed) return fail(403, 'forbidden');
+        if (calendarCollectionPath && method === 'GET') return fail(405, 'method_not_allowed');
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.requestId !== 'string' || !validCommandRequestId(body.requestId)) {
           return fail(400, 'invalid_calendar_event_payload');
         }
-        if (calendarCreatePath) {
+        if (calendarCollectionPath && method === 'POST') {
           const item = await calendarEventRepository.create(principal, body);
           return json(201, { item });
         }
@@ -199,6 +200,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           const item = await calendarEventRepository.respond(principal, calendarItemMatch[1], body);
           return json(200, { item });
         }
+        if (Object.hasOwn(body, 'responsibleAgentId') && !(await authorizeAction(principal, 'calendar.event.assign') === true)) return fail(403, 'forbidden');
+        if (body.status === 'completed' && !(await authorizeAction(principal, 'calendar.event.complete') === true)) return fail(403, 'forbidden');
+        if (body.status === 'cancelled' && !(await authorizeAction(principal, 'calendar.event.cancel') === true)) return fail(403, 'forbidden');
         const item = await calendarEventRepository.update(principal, calendarItemMatch[1], body);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
