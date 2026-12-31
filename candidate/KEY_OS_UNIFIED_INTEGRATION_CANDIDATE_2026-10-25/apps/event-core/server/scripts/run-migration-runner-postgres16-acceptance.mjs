@@ -113,8 +113,8 @@ try {
   // The active sequence now includes calendar foundations 036–038. The upgrade fixture
   // verifies the final property-link migration on top of the complete 001–038 schema;
   // historical A-08 and round-robin evidence for 033–035 remains independently checked.
-  if (finalVersion !== 40 || finalMigration !== '040_canonical_booking_property_link.sql' || priorMigrationCount !== 39) {
-    throw new Error('Canonical booking property-link fixture must start from the current 001–039 schema and upgrade only migration 040.');
+  if (finalVersion !== 41 || finalMigration !== '041_deal_lifecycle_runtime.sql' || priorMigrationCount !== 40) {
+    throw new Error('Deal lifecycle fixture must start from the current 001–040 schema and upgrade only migration 041.');
   }
 
   // Prove PostgreSQL transaction rollback on the current final migration, including DDL changes.
@@ -183,7 +183,7 @@ try {
   }
 
   // Preserve synthetic contact and employee-attributed assignment history from
-  // the supported 001–039 schema while migration 040 is pending. No real data is used.
+  // the supported 001–040 schema while migration 041 is pending. No real data is used.
   const upgradeFixtureBefore = await migrationClient.query(
     `INSERT INTO public.key_contacts (name, phone, email)
      VALUES ('A-08 synthetic upgrade fixture', '+7 999 000-00-08', 'a08-upgrade-fixture@example.test')
