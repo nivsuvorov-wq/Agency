@@ -484,3 +484,23 @@ test('admin employee directory GET is an authenticated read-only BFF allowlist r
   })).status, 400);
   assert.equal(calls.length, 1, 'unapproved query parameters never reach Event Core');
 });
+
+test('calendar and showing commands are narrowly allowlisted with CSRF on mutations', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [] }), { status: options.method === 'POST' ? 201 : 200 });
+  } });
+  const calendar = '/api/crm/calendar-events';
+  const query = '?from=2026-12-01T00%3A00%3A00.000Z&to=2026-12-08T00%3A00%3A00.000Z';
+  assert.equal((await proxy({ method: 'GET', url: calendar + query, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal((await proxy({ method: 'GET', url: calendar + '?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  const payload = { requestId: 'showing-1', leadId, startsAt: '2026-12-01T10:00:00.000Z', endsAt: '2026-12-01T11:00:00.000Z', title: 'Показ' };
+  assert.equal((await proxy({ method: 'POST', url: calendar, headers: { cookie: sessionCookie }, body: payload })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: calendar, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: payload })).status, 201);
+  const attendance = calendar + '/' + leadId + '/attendance';
+  assert.equal((await proxy({ method: 'POST', url: attendance, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { requestId: 'attendance-1' } })).status, 201);
+  assert.equal((await proxy({ method: 'DELETE', url: calendar, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal((await proxy({ method: 'GET', url: calendar, headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal(calls.length, 3);
+});
