@@ -221,6 +221,7 @@ export function summarizeWorkflowRun(event, jobsPayload, testReports = [], testI
     eventName: run.event ?? null,
     headSha,
     runUrl: run.html_url ?? null,
+    eventPullRequestNumbers: [...new Set(eventPullRequestNumbers)].sort((a, b) => a - b),
     pullRequestNumbers,
     pullRequestAssociationStatus,
     conclusion: run.conclusion,
