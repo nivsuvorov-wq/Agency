@@ -125,7 +125,7 @@ try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
     const finalMigrationPath = path.join(rollbackFixtureDir, finalMigration);
     const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
-    const rollbackFailureSql = finalMigrationSql + '\\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\\n';
+    const rollbackFailureSql = finalMigrationSql + '\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n';
     if (rollbackFailureSql === finalMigrationSql) throw new Error('Could not append the intentional rollback failure to the final migration fixture.');
     await writeFile(finalMigrationPath, rollbackFailureSql, 'utf8');
     try {
