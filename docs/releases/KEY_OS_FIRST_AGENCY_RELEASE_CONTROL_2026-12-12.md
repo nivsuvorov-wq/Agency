@@ -4816,3 +4816,10 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **No test-selection activation:** dynamic selection remains shadow-only. Required thresholds remain 100% recall for mandatory jobs, zero missed L3, unknown-path full fallback, representative replay across change classes, and measurable wall-clock plus runner-minute reduction. No test is skipped, quarantined, weakened or relabeled.
 - **Next implementation boundary:** build a machine-readable mapping from each workflow trigger/path filter to job, exact command/test inventory, runtime, DB/browser fixture, report artifact and required-check role. Then consolidate only proven duplicate executions, preserving stable aggregate check semantics. Branch cleanup remains a separate evidence task; no branch deletion is authorized or claimed.
 - **Product/release status unchanged:** MVP Acceptance Gate PASS on its exact accepted SHA; Full Gate A A-03/A-04 remain FAIL; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; OPS-03/04/05/06 and staging/live pilot blockers remain unchanged.
+
+### Engineering Efficiency v2 — machine-readable workflow/job inventory — 2026-12-31
+
+- Inventory manifest: `scripts/ci/workflow-topology-manifest.json`, generated from the 14 workflow files at source commit `fc37b0b017256f10f241d35a3d537124668de655`. It records workflow event types, job IDs, extracted commands, purpose classifications and candidate overlaps.
+- The manifest is descriptive evidence only. Package-script commands such as `npm test` remain verbatim and are not expanded into test-file lists unless the workflow names those files. Path filters remain authoritative in each workflow YAML; the manifest is pinned to its source commit.
+- Candidate overlap is recorded explicitly; `proven_duplicate_executions` is empty and `consolidation_authorized` is false. No workflow, trigger, test, matrix, required check or release gate changed in this slice.
+- Before any consolidation, resolve package scripts, compare exact-run artifacts and prove equivalent runtime/database-role/browser/fixture/report/failure semantics. Regenerate the manifest after workflow changes.
