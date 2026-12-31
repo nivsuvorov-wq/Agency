@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `e3dc3cbb5776f9fc0f97b15261f08d7cef49873f` after PR #556 merge. Open-PR state is checked live before selecting the next task.
+- **Repository main:** `52f79f894a3ba5abba4e7dda329e621d75acac46` after PR #557 merge (current snapshot reconciled 2026-12-31). Open-PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -5029,3 +5029,68 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Implementation:** exact-inventory duplicate-execution metrics now emit deterministic, bounded samples with source SHA, event, PR scope, suite/runtime/file inventory and distinct workflow/run/job identities. Existing grouping key, counts and recommendation thresholds are unchanged; EOE remains shadow-only.
 - **Validation:** exact-head Engineering Contract Gate and CI tooling checks PASS; post-merge CI tooling run `52944690548` PASS. Its structured report confirms 109/109 CI tooling tests passed, zero failures.
 - **Product/release status:** unchanged — `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; MVP-06 acceptance PASS; Full Gate A A-03/A-04 FAIL; OPS-03/04/05/06 and staging/live pilot remain blocked.
+
+
+---
+
+## Active execution plan — Server-Test Ready (2026-12-31)
+
+**Goal:** deliver the accepted first-agency, 10-agent MVP to a controlled, synthetic-data server-test environment in which the remaining user activity is product-functionality verification. This is a pre-production test-readiness gate, not production approval.
+
+**Status:** `PLANNED / NOT YET SERVER-TEST READY`.
+**Product boundary:** retain `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until every gate below has evidence. MVP Acceptance Gate and Full Gate A remain independent. Do not change Full Gate A, erase or weaken its 115 baseline failures, skip tests, or infer a pass from source wiring.
+**Source baseline:** `main` at `52f79f894a3ba5abba4e7dda329e621d75acac46`; rebase/reconcile this plan against current `main` before implementation if it moves.
+**Scope:** first-agency MVP only. Finance, voice, external provider integrations, broad analytics, production data and unrelated Full Gate A scope are excluded unless already explicitly included in the accepted MVP contract.
+
+### Definition of Server-Test Ready
+
+The handoff is allowed only when all of the following are true and evidenced on one exact candidate SHA:
+
+1. The canonical Event Core runtime starts reproducibly from documented configuration and serves the expected CRM/auth routes.
+2. A dedicated PostgreSQL 16+ non-production database has the exact active migration ledger (currently 001–035), with reviewed migration/runtime roles and grants. Migration application is explicit, never part of ordinary startup.
+3. Authentication, first-login credential lifecycle, session restore/logout, CSRF/Origin, authorization and rate-limit behavior pass focused HTTP + PostgreSQL + browser acceptance.
+4. Local Admin uses only the canonical Event Core API in server-test mode; demo/local JSON business persistence is disabled and failure is closed.
+5. The reverse-proxy/TLS/network boundary is reviewed and tested; no unsupported remote-proxy trust or public exposure is inferred from source configuration.
+6. Health/readiness, redacted logs, actionable monitoring/alert delivery, backup/restore and rollback procedures are configured and rehearsed to the level required for a disposable synthetic-data test environment.
+7. The synthetic 10-agent acceptance dataset and repeatable test script are prepared. No real client data, production database or production credentials are used.
+8. The handoff contains exact SHA, config inventory (secret values excluded), migration ledger evidence, test results, known limitations, rollback instructions and an explicit staging authorization.
+
+### Ordered implementation work
+
+| ID | Priority | Work and required evidence | Exit condition |
+|---|---|---|---|
+| STR-00 | P0 | Reconcile this plan, current Release Control, Source Manifest, active migration manifest and current open issues against exact `main`. Mark stale historical claims; do not repeat already verified CI runs. | One authoritative baseline and no contradictory current-state statements. |
+| STR-01 | P0 | Close the remaining MVP product/runtime gates before staging: MVP-06 lifecycle semantics and action policy; manager reassignment/task handoff; eligible task recipient rule; employee provisioning/temporary-password/first-login lifecycle; identity/session and route-exposure acceptance. Preserve explicit owner decisions; unresolved business rules remain blockers, not guessed defaults. | Each applicable MVP requirement has implemented behavior plus exact-SHA unit, HTTP, PostgreSQL and Chromium evidence. |
+| STR-02 | P0 | Build the deployment configuration contract from actual current entrypoints: required env names, HTTPS origin allowlist, Argon2 parameters, login rate-limit HMAC secret/policy, session TTLs, BFF identity secret, credential mail relay, database TLS, host/port, webhook secrets and optional voice secrets. Add a secret-free validation/preflight report and fail startup on missing/invalid required values. | Documented staging env template validates against current code; no placeholder or committed secret; all secret values stay out of logs/artifacts. |
+| STR-03 | P0 | Verify PostgreSQL 16+ setup: fresh install and upgrade path through active migrations 001–035; read-only preflight; explicit migration role distinct from runtime role; exact manifest/checksum ledger; effective runtime grants; connection/TLS behavior; safe failure and recovery on disposable DB. | Fresh/upgrade PostgreSQL acceptance passes on exact candidate SHA; no shared or production DB touched; runtime role has only reviewed privileges. |
+| STR-04 | P0 | Verify canonical server composition and Local Admin proxy mode with a real local HTTP process: startup, login, first-login password change, session restore, logout, `/api/crm/*`, employee provisioning/deactivation and readiness. Verify demo routes and LocalJsonRepository are not the business source in proxy mode. | Actual-server HTTP smoke suite passes against disposable PostgreSQL; route matrix matches the approved contract; no source-only claims. |
+| STR-05 | P0 | Approve and test network boundary: private bind, TLS termination, exact HTTPS Origin, Secure/HttpOnly host cookies, CSRF, trusted proxy source, signed BFF client-address assertion and shared rate-limit strategy. Current socket-peer trust and loopback-only BFF constraints must not be bypassed by forwarding headers. | Security review and negative HTTP tests prove untrusted peers/headers/origins fail closed. No public exposure until explicit owner approval. |
+| STR-06 | P0 | Implement employee onboarding delivery for staging: manager-created employee, one-time/temporary credential delivery through configured relay, first login and employee-owned permanent password; test invalid/expired/replayed token and relay failure behavior. Keep the manager unable to learn the permanent password. | End-to-end synthetic employee onboarding passes; relay is configured and delivery is evidenced without exposing tokens/passwords in logs. |
+| STR-07 | P1 | Add operational observability for the server-test contour: liveness vs dependency readiness, structured redacted logs, process restart/supervision, resource/DB-pool signals, actionable alert routing and a tested alert. No PII, tokens, credentials, request bodies or transcripts in telemetry. | A controlled failure is detected and produces a usable alert; readiness never applies migrations or leaks internals. |
+| STR-08 | P0 | Establish non-production recovery: encrypted independent backup target, retention/access controls, restore into a clean disposable database, migration-ledger verification, application rollback/redeploy procedure and recovery evidence. Keep current DR runbook draft status honest until exercised. | A restore rehearsal succeeds from the independent backup; rollback and data-integrity checks are recorded. If no independent target/budget exists, staging handoff remains BLOCKED. |
+| STR-09 | P0 | Prepare and run the server-test rehearsal on synthetic data: manager + at least two agents initially, then the agreed 10-agent contour; lead intake/assignment/reassignment, tasks, interactions, permissions, cross-agent denial, session expiry/revocation, concurrency, idempotency, audit and browser reload. | All MVP acceptance scenarios pass on one exact SHA and actual server/DB/browser. Existing 115 Full Gate A baseline failures remain unchanged and separately reported. |
+| STR-10 | P0 | Produce the handoff bundle: exact SHA/tag, reproducible launch and stop commands, secret-name checklist, migration evidence, smoke/acceptance report, known limitations, backup/restore and rollback instructions, contacts/escalation, staging authorization and explicit prohibition on real data. | Independent operator can deploy/restart/verify/rollback the synthetic staging environment from the bundle without developer intervention. |
+
+### Current verified gaps / blockers to carry forward
+
+- **Runtime source is mounted, runtime acceptance is not established.** Current Event Core `server.mjs` composes employee login, credential provisioning/deactivation, CRM runtime and migration readiness; it still needs exact-main live HTTP + PostgreSQL + browser execution.
+- **Migration state is source-defined, not applied.** The active manifest contains migrations `001–035`; registration/checksum code is not proof of a target database ledger. Keep migration execution explicit and only against a disposable non-production database.
+- **Employee delivery is incomplete operationally.** Auth configuration supports an optional credential mail relay; actual relay endpoint/token/public origin and end-to-end delivery behavior need staging configuration and acceptance.
+- **Reverse-proxy trust is constrained.** Runtime client identity uses the socket peer and the BFF resolver currently expects a loopback peer for signed forwarded client identity. Do not deploy behind a remote/container proxy until its trust model is explicitly implemented and tested.
+- **Readiness is not a full operations system.** Migration readiness checks the ledger; independent liveness, monitoring, alert delivery, supervision and recovery still require verification.
+- **Recovery is not operationally proven.** Existing disaster-recovery material remains draft/not approved/not exercised; an independent backup target and restore rehearsal are missing.
+- **Staging authority and resources remain external blockers.** OPS-01 budget, OPS-03 accountable operator, OPS-04 independent backup/recovery, OPS-05 monitoring/alerting and OPS-06 staging authorization must be resolved for the intended environment. These are not code-complete claims.
+- **Product/security decisions remain open where tracked:** task transition policy, task-recipient eligibility, manager reassignment/atomic handoff acceptance, identity/session and route exposure. Preserve their current issue owners and decision records; do not close by documentation-only status changes.
+
+### Execution rules
+
+- One independently checkable implementation task per PR; include the corresponding test that fails before and passes after.
+- Prefer one integrated product/runtime change with the necessary Release Control update over standalone documentation PRs.
+- Do not create additional telemetry/CI optimization work unless a concrete defect blocks this gate. Do not rerun known CI runs or repeat equivalent checks without a new SHA, new evidence requirement or diagnosed failure.
+- Preserve all existing tests, required checks and the 115 Full Gate A baseline identities. No skip, deletion, weakening, or false green.
+- No migration on shared/production data; no real client PII; no provider provisioning, spending or public exposure without explicit authorization.
+- Update this section only when a gate changes state with exact SHA, run/evidence identifier, result and remaining limitation.
+
+### Immediate next action
+
+Start with STR-00/STR-01: reconcile the active MVP-06, identity/session, reassignment and runtime issues against current `main`; select the smallest unresolved product/runtime acceptance gap with a clear contract; implement it with focused regression coverage. Do not start infrastructure provisioning or claim Server-Test Ready until the owner-controlled staging prerequisites are approved.
