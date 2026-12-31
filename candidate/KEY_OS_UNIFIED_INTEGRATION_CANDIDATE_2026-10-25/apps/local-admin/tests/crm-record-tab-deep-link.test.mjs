@@ -25,6 +25,16 @@ test('deal record tab is deep-linkable and visible to both manager and agent rol
   assert.match(app, /data-crm-record-tab="deals"/);
 });
 
+test('booking inbox exposes the server-scoped deal list for manager and original booking agent', () => {
+  const reader = sourceBetween('function readCrmUrlState()', 'function readCrmCalendarUrlState()');
+  const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
+  assert.match(reader, /requestedView === 'calendar' \|\| requestedView === 'deals'/);
+  assert.match(restore, /parsed\.view === 'deals'/);
+  assert.match(app, /function renderCrmDealInbox\(\)/);
+  assert.match(app, /crmRequest\('\/api\/crm\/deals\?limit=100'\)/);
+  assert.match(app, /Бронирования по вашим текущим лидам и записи, которые вы оформили ранее/);
+});
+
 test('lead record URL writes the selected tab only for a selected record', () => {
   const writer = sourceBetween('function writeCrmUrlState(', 'function readCrmUrlState()');
   assert.match(writer, /recordTab='details'/);

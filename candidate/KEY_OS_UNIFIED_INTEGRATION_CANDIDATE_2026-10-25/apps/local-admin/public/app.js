@@ -201,7 +201,7 @@ function crmClearCommandRequestId(element) {
   crmCommandRetryKeys.delete(element);
 }
 
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, deals: { items: [], loading: false, error: '', properties: [], propertiesLoading: false, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, editingItem: null, editTrigger: null, propertyPicker: { sequence: 0, loading: false, items: [], query: '', selectedIds: [], error: '' }, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, deals: { items: [], loading: false, error: '', properties: [], propertiesLoading: false, requestSequence: 0, inboxItems: [], inboxLoading: false, inboxError: '', inboxRequestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, editingItem: null, editTrigger: null, propertyPicker: { sequence: 0, loading: false, items: [], query: '', selectedIds: [], error: '' }, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function readCrmCatalogUrlState() {
   const params = new URLSearchParams(window.location.search);
   const kind = params.get('crmCatalogKind');
@@ -260,7 +260,8 @@ function readCrmUrlState() {
   const params = new URLSearchParams(window.location.search);
   const recordId = params.get('crmRecord');
   const tab = params.get('crmRecordTab');
-  const view = params.get('crmView') === 'calendar' ? 'calendar' : 'leads';
+  const requestedView = params.get('crmView');
+  const view = requestedView === 'calendar' || requestedView === 'deals' ? requestedView : 'leads';
   if (!['details','actions','timeline','matching','relations','deals'].includes(tab)) return { view, recordId, recordTab:null };
   return { view, recordId, recordTab: tab };
 }
@@ -283,6 +284,7 @@ function writeCrmCalendarUrlState() {
 function restoreCrmWorkspaceUrlState() {
   const parsed = readCrmUrlState();
   if (parsed.view === 'calendar') { crmState.view = 'calendar'; Object.assign(crmState.calendar, readCrmCalendarUrlState()); return; }
+  if (parsed.view === 'deals') { crmState.view = 'deals'; return; }
   crmState.view = 'leads';
   const allowedTabs = crmState.user?.role==='agent' ? ['details','actions','matching','relations','deals'] : ['details','actions','timeline','matching','relations','deals'];
   if (crmState.user?.role==='agent' && parsed.recordTab === 'timeline') parsed.recordTab = null;
@@ -703,7 +705,7 @@ function renderContactIdentityReviewWorkspace() {
   ).join('');
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Конфликты контактов</h1><p class="crm-muted">Менеджер · защищённый разбор идентичности и история объединений</p></div>' +
     '<button class="outline-button" type="button" data-identity-refresh ' + (state.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="calendar">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="contactReviews" class="active">Конфликты контактов</button></nav>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="calendar">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="deals">Бронирования</button><button type="button" data-crm-view="contactReviews" class="active">Конфликты контактов</button></nav>' +
     (state.error ? '<div class="crm-error" role="alert">' + esc(state.error) + '</div>' : '') +
     (state.loading && !state.cases.length && !state.merges.length ? '<section class="crm-panel"><p>Загружаем review cases…</p></section>' : '') +
     '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">ТРЕБУЮТ РЕШЕНИЯ</p><h2>Открытые конфликты</h2></div><span class="crm-muted">' + state.cases.length + '</span></div>' +
@@ -865,7 +867,7 @@ function renderCrmCalendarWorkspace() {
   const agentFilter = manager ? '<label class="crm-calendar-filter">Ответственный агент<select data-calendar-assignee><option value="">Все агенты</option>' + crmState.agents.map(item => '<option value="' + esc(item.id) + '" ' + (state.assigneeId === item.id ? 'selected' : '') + '>' + esc(item.display_name || item.email) + '</option>').join('') + '</select></label>' : '';
   const error = state.error ? '<p class="crm-error" role="alert">' + esc(state.error) + '</p>' : '', eventList = state.loading ? '<p class="crm-empty">Загружаем календарь…</p>' : (days || '<p class="crm-empty">На эту неделю событий нет.</p>');
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Календарь показов</h1><p class="crm-muted">' + (manager ? 'Менеджер · календарь агентства' : 'Агент · ваши показы') + '</p></div><button class="primary-button" type="button" data-calendar-create-toggle>+ Назначить показ</button><button class="outline-button" type="button" data-calendar-refresh ' + (state.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="calendar" class="active">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button>' + (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' + error + createForm +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="calendar" class="active">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="deals">Бронирования</button>' + (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' + error + createForm +
     '<section class="crm-panel crm-calendar"><div class="crm-panel-heading"><div><p class="eyebrow">НЕДЕЛЬНЫЙ ОБЗОР</p><h2>' + esc(weekLabel) + '</h2></div><div class="crm-calendar-controls"><button type="button" class="outline-button" data-calendar-week="prev">←</button><button type="button" class="outline-button" data-calendar-week="today">Сегодня</button><button type="button" class="outline-button" data-calendar-week="next">→</button></div></div>' + agentFilter + eventList + '</section><footer class="crm-footer">Календарь Event Core · права и состояние проверяются сервером · внешняя доступность объекта не является бронью</footer></div>';
 }
 
@@ -876,6 +878,7 @@ function renderCrmWorkspace() {
   if (crmState.view === 'calendar') { root.innerHTML = renderCrmCalendarWorkspace(); return; }
   if (crmState.view === 'catalog') { root.innerHTML = renderRealEstateCatalogWorkspace(); return; }
   if (crmState.view === 'contactReviews') { root.innerHTML = renderContactIdentityReviewWorkspace(); return; }
+  if (crmState.view === 'deals') { root.innerHTML = renderCrmDealInbox(); return; }
   const agent = crmState.user?.role === 'agent';
   const manager = crmState.user?.role === 'manager';
   const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
@@ -989,7 +992,7 @@ function renderCrmWorkspace() {
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
     '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="calendar">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button>' + (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="calendar">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="deals">Бронирования</button>' + (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
@@ -1064,6 +1067,41 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
+function renderCrmDealInbox() {
+  const state = crmState.deals, manager = crmState.user?.role === 'manager';
+  const rows = state.inboxItems.length ? state.inboxItems.map(item =>
+    '<article class="crm-task"><div><strong>' + esc(item.project_name || 'Жилой комплекс') + ' · ' +
+    esc([item.property_building,item.property_section,item.property_unit_number].filter(Boolean).join(' / ') || item.property_id || 'Объект') +
+    '</strong><small>Подтверждено · ' + esc(fmtDate(item.booked_at, true)) +
+    '</small><small>Лид · ' + esc(String(item.lead_id || '').slice(-8)) +
+    ' · Ответственный · ' + esc(item.booking_agent_name || item.booking_agent_id) + '</small></div></article>'
+  ).join('') : '<p class="crm-empty">Бронирований в доступной области пока нет.</p>';
+  return '<main class="crm-workspace"><header class="crm-page-heading"><div><p class="eyebrow">CRM · DEALS</p><h1>Бронирования</h1><p>' +
+    (manager ? 'Все подтверждённые бронирования агентства.' : 'Бронирования по вашим текущим лидам и записи, которые вы оформили ранее.') +
+    '</p></div></header>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="calendar">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="deals" class="active">Бронирования</button>' +
+    (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' +
+    '<section class="crm-panel"><div class="crm-panel-heading"><h2>' + (manager ? 'Бронирования агентства' : 'Доступные вам бронирования') + '</h2></div>' +
+    (state.inboxLoading ? '<p class="crm-empty">Загрузка бронирований…</p>' : '') +
+    (state.inboxError ? '<p class="crm-error" role="alert">' + esc(state.inboxError) + '</p>' : '') + rows + '</section></main>';
+}
+async function loadCrmDealInbox() {
+  const state = crmState.deals, sequence = ++state.inboxRequestSequence;
+  state.inboxLoading = true; state.inboxError = '';
+  renderCrmWorkspace();
+  try {
+    const response = await crmRequest('/api/crm/deals?limit=100');
+    if (state.inboxRequestSequence === sequence && crmState.view === 'deals') {
+      state.inboxItems = Array.isArray(response.items) ? response.items : [];
+    }
+  } catch (error) {
+    if (state.inboxRequestSequence === sequence && crmState.view === 'deals') state.inboxError = error.message;
+  } finally {
+    if (state.inboxRequestSequence === sequence && crmState.view === 'deals') {
+      state.inboxLoading = false; renderCrmWorkspace();
+    }
+  }
+}
 async function loadCrmDeals(leadId = crmState.selectedLeadId) {
   const state = crmState.deals;
   if (!leadId) { state.items = []; state.error = ''; renderCrmWorkspace(); return; }
@@ -1277,6 +1315,7 @@ async function loadCrmWorkspace() {
     if (crmState.selectedLeadId && crmState.recordTab === 'deals') loadCrmDeals(crmState.selectedLeadId);
     if (crmState.view === 'contactReviews' && crmState.user?.role === 'manager') loadContactIdentityReviews();
     if (crmState.view === 'calendar') loadCrmCalendar();
+    if (crmState.view === 'deals') loadCrmDealInbox();
   }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
@@ -1300,7 +1339,8 @@ window.addEventListener('popstate', () => {
   }
   const requestedView = history.state?.crmView || new URLSearchParams(location.search).get('crmView');
   if (requestedView === 'calendar') { crmState.view = 'calendar'; Object.assign(crmState.calendar, readCrmCalendarUrlState()); renderCrmWorkspace(); loadCrmCalendar(); return; }
-  crmState.view = requestedView === 'catalog' || (requestedView === 'contactReviews' && crmState.user?.role === 'manager') ? requestedView : 'leads';
+  if (requestedView === 'deals') { crmState.view = 'deals'; renderCrmWorkspace(); loadCrmDealInbox(); return; }
+  crmState.view = requestedView === 'catalog' || requestedView === 'deals' || (requestedView === 'contactReviews' && crmState.user?.role === 'manager') ? requestedView : 'leads';
   if (crmState.view === 'catalog') { renderCrmWorkspace(); loadRealEstateCatalog(); return; }
   if (crmState.view === 'contactReviews') { renderCrmWorkspace(); loadContactIdentityReviews(); return; }
   restoreCrmWorkspaceUrlState();
@@ -1313,12 +1353,12 @@ document.addEventListener('click', event => {
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
     const requestedView=viewButton.dataset.crmView;
-    const nextView=['catalog','contactReviews','calendar'].includes(requestedView)?requestedView:'leads';
+    const nextView=['catalog','contactReviews','calendar','deals'].includes(requestedView)?requestedView:'leads';
     if (nextView === 'contactReviews' && crmState.user?.role !== 'manager') return;
     invalidateCrmWorkspaceReadRequests(nextView);
     if(nextView==='catalog'){writeCrmCatalogUrlState();loadRealEstateCatalog();}
     else if(nextView==='calendar'){writeCrmCalendarUrlState();loadCrmCalendar();}
-    else {writeCrmWorkspaceUrlState();if(nextView==='contactReviews')loadContactIdentityReviews();else renderCrmWorkspace();}
+    else {writeCrmWorkspaceUrlState();if(nextView==='contactReviews')loadContactIdentityReviews();else {renderCrmWorkspace();if(nextView==='deals')loadCrmDealInbox();}}
     return;
   }
   const kindButton=event.target.closest('[data-catalog-kind]');
