@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `fb1d02e55352bd7f0f02d18df2074e18eadedb67` after PR #544 merge. Open-PR state is checked live before selecting the next task.
+- **Repository main:** `478b469f9c60390ca4dfadf81ea70e73e9e3f86f` after PR #545 merge. Open-PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -4895,4 +4895,20 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Candidate:** PR #545, branch `fix/eoe-job-precision-evidence-completeness-20261231`, based on main `fb1d02e55352bd7f0f02d18df2074e18eadedb67`; work start `2026-12-31T08:53:00Z`.
 - **Change:** require finite precision for every job-level comparison and for the job-level arithmetic mean before planner evaluation is eligible. Missing precision remains `insufficient_evidence`; it cannot be interpreted as good precision or as permission to alter checks.
 - **Regression:** 30 workflow samples with complete precision/recall but 30 job samples missing precision must remain insufficient.
+- **Safety:** recommendation eligibility and tests only. EOE remains shadow-only; no workflow, test selection, required check, runtime or release gate changes.
+
+
+### EOE planner job-level precision completeness — PR #545 MERGED — 2026-12-31
+
+- **Disposition:** PR #545 MERGED as `478b469f9c60390ca4dfadf81ea70e73e9e3f86f` from final reviewed head `b83f21f156f938ad1ec23ac6824356377665b288`.
+- **Change:** planner eligibility now requires finite precision in every job-level comparison and a finite job-level arithmetic-mean precision. Missing precision remains `insufficient_evidence`.
+- **Verification:** exact-head CI tooling syntax/contract suite run `52935272338` PASS; Engineering Contract Gate run `52935272388` PASS.
+- **Safety:** evaluator remains shadow-only. No workflow, test selection, required check, runtime or release gate changed.
+
+### EOE planner miss-inventory completeness — 2026-12-31
+
+- **Finding:** planner eligibility validates finite precision/recall, but its recall-gap evaluator also relies on per-sample `missedRecommendedWorkflows` and `missedRecommendedChecks` arrays. If either inventory is absent while aggregate means remain finite, the evaluator could undercount missed samples and treat incomplete miss evidence as complete.
+- **Candidate:** PR for branch `fix/eoe-planner-miss-inventory-completeness-20261231`, based on main `478b469f9c60390ca4dfadf81ea70e73e9e3f86f`.
+- **Change:** require both per-sample miss inventories to be arrays before workflow/job evidence is eligible. Missing inventories remain `insufficient_evidence`.
+- **Regression:** finite aggregate means and per-sample precision/recall with missing miss-inventory arrays must not produce an eligible planner evaluation.
 - **Safety:** recommendation eligibility and tests only. EOE remains shadow-only; no workflow, test selection, required check, runtime or release gate changes.
