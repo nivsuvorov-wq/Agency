@@ -78,8 +78,18 @@ export async function assertCanonicalDealEntity(client, pool) {
   assert.equal(audit.rows[0].entity_type, 'deal');
   assert.equal(audit.rows[0].request_id, firstKey);
   assert.equal(audit.rows[0].after_state.bookingAgentId, bookingAgentId);
-  assert.equal(audit.rows[0].after_state.projectId, project.rows[0].id);
   assert.equal(audit.rows[0].after_state.propertyId, property.rows[0].id);
+  const availabilityAfterBooking = await client.query('SELECT external_availability FROM key_properties WHERE id=$1',[property.rows[0].id]);
+  assert.equal(availabilityAfterBooking.rows[0].external_availability, 'unknown', 'booking record must not mutate external inventory availability');
+  const alternateProject = await client.query(
+    "INSERT INTO key_projects(developer_id,name,created_by,updated_by) VALUES ($1,'Deal Acceptance Alternate Project',$2,$2) RETURNING id",
+    [developer.rows[0].id, actorId]
+  );
+  await assert.rejects(
+    client.query("INSERT INTO key_deals (lead_id,contact_id,booking_agent_id,booked_at,project_id,property_id,created_by,idempotency_key) VALUES ($1,$2,$3,now(),$4,$5,$6,'deal-wrong-property-project')",
+      [leadId,contact.rows[0].id,bookingAgentId,alternateProject.rows[0].id,property.rows[0].id,actorId]),
+    error => error?.code === '23503'
+  );
   assert.equal(audit.rows[0].after_state.contactId, contact.rows[0].id);
   assert.equal(JSON.stringify(audit.rows[0].after_state).includes('Deal Acceptance Contact'), false,
     'deal audit must not copy client PII');
