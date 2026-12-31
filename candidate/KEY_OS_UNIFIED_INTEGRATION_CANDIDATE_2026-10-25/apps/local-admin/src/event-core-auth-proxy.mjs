@@ -16,6 +16,7 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/workload$/, methods: new Set(['GET']), query: new Set() },
   { pattern: /^\/api\/crm\/leads$/, methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/deals$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment$'), methods: new Set(['GET', 'POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions' + String.fromCharCode(36)), methods: new Set(['GET', 'POST']), query: new Set(['limit']) },

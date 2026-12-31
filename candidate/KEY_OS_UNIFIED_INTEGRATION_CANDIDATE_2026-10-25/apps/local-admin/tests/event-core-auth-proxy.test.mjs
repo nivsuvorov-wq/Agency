@@ -504,3 +504,21 @@ test('calendar and showing commands are narrowly allowlisted with CSRF on mutati
   assert.equal((await proxy({ method: 'DELETE', url: create, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal(calls.length, 3);
 });
+
+
+test('manager deal creation route is allowlisted and mutation requires CSRF', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ item: { dealId: leadId } }), { status: 201 });
+  } });
+  const path = '/api/crm/leads/' + leadId + '/deals';
+  const body = { idempotencyKey: 'deal-create-1', propertyId: leadId };
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie }, body })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 201);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
+  assert.deepEqual(JSON.parse(calls[0].options.body), body);
+  assert.equal((await proxy({ method: 'GET', url: path, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal(calls.length, 1);
+});

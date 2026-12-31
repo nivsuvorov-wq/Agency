@@ -25,3 +25,11 @@ test('status changes use the Event Core PATCH route and refresh canonical CRM st
   assert.match(source, /method: 'PATCH'/);
   assert.match(source, /await loadCrmWorkspace\(\)/);
 });
+
+
+test('manager lead workspace exposes deal creation without implying inventory reservation', () => {
+  assert.match(source, /crmCreateDealForm/);
+  assert.match(source, /Создать сделку/);
+  assert.match(source, /\/api\/crm\/leads\/.*\/deals/);
+  assert.match(source, /доступность объекта не меняется/);
+});
