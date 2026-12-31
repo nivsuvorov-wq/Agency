@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `3a969937ffc614054248333fed0eb6095a6076c1` after PR #540 merge. Open-PR state is checked live before selecting the next task.
+- **Repository main:** `a79035363c65b303bdf165e7499a1f374bdc69b8` after PR #541 merge. Open-PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -4863,3 +4863,11 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Change:** compute arithmetic means for workflow- and job-level precision/recall. EOE requires at least 30 complete workflow and job comparisons, requires every sample to contain automatic recommendations and finite recall, and treats any missed workflow/job or unmapped job as a recall gap. Missing job-level evidence remains `insufficient_evidence`.
 - **Safety:** recommendations remain shadow-only. No workflow, test selection, required check, runtime matrix or release gate changes. No tests are skipped, weakened, quarantined or relabeled.
 - **Verification:** the first CI attempt exposed one incomplete synthetic aggregate fixture (`recommendedTestSuites` missing); the fixture was completed. The completed candidate `508e681510eb29cd5e52db94ed1f842512e04be6` was superseded by final reviewed head `fe33f04ae6aeadb319ba8f4dc21531b208cb51d4` after Release Control reconciliation. Exact-head CI tooling syntax/contract suite passed (run `52932937693`) and Engineering Contract Gate passed (run `52932937685`). The first CI failure was a missing `recommendedTestSuites` field in the synthetic test fixture; it was added, and the full focused suite passed on the corrected final head. Do not merge until both pass on the exact final head.
+
+### EOE planner PR identity isolation — 2026-12-31
+
+- **Finding:** event-scoped grouping still keyed plans by source SHA and event only. Two pull requests can share a head SHA while having different base SHAs and recommendation plans; their observed workflow/job evidence could be merged or their plans treated as conflicting.
+- **Candidate:** PR #542, branch `fix/eoe-pr-scoped-impact-identity-20261231`, based on main `a79035363c65b303bdf165e7499a1f374bdc69b8`.
+- **Change:** preserve event-payload PR numbers separately from broader commit associations. Scope workflow, test-target and job comparisons by source SHA, event and PR identity; compare full plan objects within one identity. Legacy artifacts without event PR attribution use their available association list, or remain unattributed.
+- **Safety:** telemetry and tests only. Planner remains shadow-only; no test selection, workflow trigger, required check or release gate changes. Unknown or incomplete attribution cannot authorize skipping checks.
+- **Verification:** exact final-head Engineering Contract Gate and complete CI tooling syntax/contract suite are pending. Do not merge until both pass.
