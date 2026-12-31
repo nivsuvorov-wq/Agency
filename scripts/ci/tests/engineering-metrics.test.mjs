@@ -155,3 +155,75 @@ test('metrics workflow expands shell variables in GitHub API request', () => {
   assert.match(workflow, /workflow-run .*test-reports/);
   assert.match(workflow, /process\.stdout\.write\(a\.id \+ " " \+ a\.name \+ "\\n"\)/);
 });
+
+test('test-impact comparisons keep pull_request and push runs for the same SHA separate', () => {
+  const headSha = 'b'.repeat(40);
+  const baseSha = 'a'.repeat(40);
+  const plan = {
+    baseSha,
+    changedPathCount: 1,
+    recommendedAutomaticWorkflows: [
+      '.github/workflows/engineering-contract-gate.yml',
+      '.github/workflows/key-os-source-tree-ci.yml'
+    ],
+    recommendedTestSuites: [],
+    recommendedTestTargets: [{
+      execution: 'report_only',
+      suite: 'node-unit',
+      runtimeLabel: 'Node 22.23.4',
+      testFiles: ['scripts/ci/tests/engineering-metrics.test.mjs']
+    }],
+    recommendedChecks: [{
+      automatic: true,
+      workflow: '.github/workflows/key-os-source-tree-ci.yml',
+      job: 'baseline'
+    }]
+  };
+  const workflow = (runId, eventName, workflowPath, testImpactPlan = null, testSuites = [], jobs = []) => ({
+    schemaVersion: 1,
+    kind: 'workflow_run_metrics',
+    runId,
+    runAttempt: 1,
+    workflowPath,
+    eventName,
+    headSha,
+    createdAt: '2026-12-31T08:00:00Z',
+    workflowDurationMs: 1000,
+    wallClockMs: 900,
+    totalJobRuntimeMs: 900,
+    workflowQueueWaitMs: 100,
+    conclusion: 'success',
+    testSuites,
+    jobs,
+    testImpactPlan
+  });
+  const result = aggregateEngineeringMetrics([
+    workflow(1, 'pull_request', '.github/workflows/engineering-contract-gate.yml', plan),
+    workflow(2, 'push', '.github/workflows/key-os-source-tree-ci.yml', null, [{
+      suite: 'node-unit',
+      runtimeLabel: 'Node 22.23.4',
+      fileInventoryComplete: true,
+      testFiles: ['scripts/ci/tests/engineering-metrics.test.mjs']
+    }], [{
+      name: 'Source integrity, unit tests and build',
+      startedAt: '2026-12-31T08:00:00Z',
+      conclusion: 'success'
+    }])
+  ]);
+  const comparison = result.testImpactPlanComparisons.samples[0];
+  assert.equal(comparison.eventName, 'pull_request');
+  assert.deepEqual(comparison.missedRecommendedWorkflows, [
+    '.github/workflows/key-os-source-tree-ci.yml'
+  ]);
+  assert.equal(comparison.matchedWorkflowCount, 1);
+  assert.equal(comparison.recall, 0.5);
+  const targetComparison = result.testTargetInventoryComparisons.samples[0];
+  assert.equal(targetComparison.eventName, 'pull_request');
+  assert.equal(targetComparison.status, 'inventory_incomplete');
+  assert.deepEqual(targetComparison.missingTargetSuiteInventories, ['node-unit|Node 22.23.4']);
+  const jobComparison = result.testImpactPlanComparisons.jobLevelSamples[0];
+  assert.equal(jobComparison.eventName, 'pull_request');
+  assert.deepEqual(jobComparison.missedRecommendedChecks, [
+    '.github/workflows/key-os-source-tree-ci.yml:baseline'
+  ]);
+});

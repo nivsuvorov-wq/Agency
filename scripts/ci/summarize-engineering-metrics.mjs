@@ -465,7 +465,10 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   const impactGroups = new Map();
   for (const workflow of workflows) {
     if (!workflow.headSha) continue;
-    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), actualTestSuiteInventories: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
+    // A test-impact plan is generated for a pull_request event. Runs for the same
+    // source SHA under push or another event are not evidence that the PR checks ran.
+    const impactKey = [workflow.headSha, workflow.eventName ?? 'unknown'].join('|');
+    const group = impactGroups.get(impactKey) ?? { headSha: workflow.headSha, eventName: workflow.eventName ?? 'unknown', plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), actualTestSuiteInventories: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
     group.runCount += 1;
     if (workflow.workflowPath) group.actual.add(workflow.workflowPath);
     if (workflow.testReportCoverage?.complete === false) {
@@ -488,9 +491,10 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       }
       group.plan = workflow.testImpactPlan;
     }
-    impactGroups.set(workflow.headSha, group);
+    impactGroups.set(impactKey, group);
   }
-  const impactComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+  const impactComparisons = [...impactGroups.values()].filter(group => group.plan).map(group => {
+    const { headSha, eventName } = group;
     const recommended = new Set(group.plan.recommendedAutomaticWorkflows);
     const actual = group.actual;
     const matched = [...recommended].filter(item => actual.has(item));
@@ -498,6 +502,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     const overcoverage = [...actual].filter(item => !recommended.has(item)).sort();
     return {
       headSha,
+      eventName,
       changedPathCount: group.plan.changedPathCount,
       observedWorkflowRunCount: group.runCount,
       recommendedWorkflowCount: recommended.size,
@@ -541,10 +546,11 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     };
   }).sort((a, b) => a.headSha.localeCompare(b.headSha));
 
-  const testTargetInventoryComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+  const testTargetInventoryComparisons = [...impactGroups.values()].filter(group => group.plan).map(group => {
+    const { headSha, eventName } = group;
     const targets = group.plan.recommendedTestTargets;
     if (targets === null || targets === undefined) return {
-      headSha, status: 'not_available', inventoryComplete: false,
+      headSha, eventName, status: 'not_available', inventoryComplete: false,
       recommendedTestFileCount: null, observedFullSuiteTestFileCount: group.actualTestFiles.size,
       matchedTestFileCount: null, missingRecommendedTestFiles: [], candidateSubsetRatio: null
     };
@@ -553,7 +559,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     const targetInventories = new Set(targets.filter(item => item.execution === 'report_only')
       .map(item => item.suite + '|' + item.runtimeLabel));
     if (recommended.size === 0) return {
-      headSha, status: 'no_targets', inventoryComplete: true,
+      headSha, eventName, status: 'no_targets', inventoryComplete: true,
       recommendedTestFileCount: 0, observedFullSuiteTestFileCount: 0,
       matchedTestFileCount: 0, missingRecommendedTestFiles: [], candidateSubsetRatio: null
     };
@@ -567,6 +573,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     const inventoryComplete = group.incompleteFileInventories === 0 && missingInventories.length === 0;
     return {
       headSha,
+      eventName,
       status: !inventoryComplete ? 'inventory_incomplete' : missing.length ? 'target_file_missing_from_suite' : 'all_recommended_test_files_present',
       inventoryComplete,
       incompleteFileInventories: group.incompleteFileInventories,
@@ -581,13 +588,14 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     };
   }).sort((a, b) => a.headSha.localeCompare(b.headSha));
 
-  const impactJobComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+  const impactJobComparisons = [...impactGroups.values()].filter(group => group.plan).map(group => {
+    const { headSha, eventName } = group;
     const recommended = new Set(group.plan.recommendedChecks
       .filter(item => item.automatic)
       .map(item => item.workflow + ':' + item.job));
     const actual = new Set();
     const unmapped = [];
-    for (const workflow of workflows.filter(item => item.headSha === headSha)) {
+    for (const workflow of workflows.filter(item => item.headSha === headSha && (item.eventName ?? 'unknown') === eventName)) {
       for (const job of workflow.jobs ?? []) {
         if (!job.startedAt || job.conclusion === 'skipped') continue;
         const identity = observedCheckIdentity(workflow.workflowPath, job.name);
@@ -600,6 +608,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     const overcoverage = [...actual].filter(item => !recommended.has(item)).sort();
     return {
       headSha,
+      eventName,
       recommendedCheckCount: recommended.size,
       actualStartedCheckCount: actual.size,
       matchedCheckCount: matched.length,
