@@ -121,12 +121,12 @@ async function fixture(t, { failAt = null } = {}) {
   return { args, state, sqlDir };
 }
 
-test('fresh install applies all 39 migrations and records each checksum', async t => {
+test('fresh install applies all 40 migrations and records each checksum', async t => {
   const f = await fixture(t);
   const result = await runMigrations(f.args);
-  assert.equal(result.applied.length, 39);
-  assert.equal(f.state.ledger.length, 39);
-  assert.equal(f.state.commits, 39);
+  assert.equal(result.applied.length, 40);
+  assert.equal(f.state.ledger.length, 40);
+  assert.equal(f.state.commits, 40);
   assert.equal(f.state.rollbacks, 0);
 });
 
@@ -136,7 +136,7 @@ test('second invocation is idempotent and applies nothing', async t => {
   const firstCommitCount = f.state.commits;
   const second = await runMigrations(f.args);
   assert.equal(second.applied.length, 0);
-  assert.equal(second.alreadyApplied, 39);
+  assert.equal(second.alreadyApplied, 40);
   assert.equal(f.state.commits, firstCommitCount);
 });
 
@@ -145,8 +145,8 @@ test('checksum drift is rejected before any new migration executes', async t => 
   await runMigrations(f.args);
   await writeFile(path.join(f.sqlDir, MIGRATIONS[0]), 'CREATE TABLE changed(id integer);\n');
   await assert.rejects(runMigrations(f.args), /Checksum mismatch/);
-  assert.equal(f.state.commits, 39);
-  assert.equal(f.state.migrationSql.length, 39);
+  assert.equal(f.state.commits, 40);
+  assert.equal(f.state.migrationSql.length, 40);
 });
 
 test('unknown migration history is rejected', async t => {

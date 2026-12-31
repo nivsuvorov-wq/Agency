@@ -60,6 +60,7 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
       const bookingAgentId = requiredUuid(command.bookingAgentId, 'booking_agent_id');
       const idempotencyKey = requiredText(command.idempotencyKey, 'idempotency_key', 200);
       const bookedAt = validDate(command.bookedAt);
+      const propertyId = requiredUuid(command.propertyId, 'property_id');
       const projectRef = optionalText(command.projectRef, 'project_ref', 200);
       const propertyRef = optionalText(command.propertyRef, 'property_ref', 200);
 
@@ -80,9 +81,16 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
         const actor = actorResult.rows[0];
         if (!actor || actor.active !== true) throw forbidden('deal_actor_not_active');
 
+        const propertyResult = await client.query(
+          'SELECT id, project_id FROM key_properties WHERE id=$1 FOR SHARE',
+          [propertyId]
+        );
+        const property = propertyResult.rows[0];
+        if (!property) throw badInput('property_not_found');
+
         const priorResult = await client.query(
           `SELECT d.id, d.lead_id, d.contact_id, d.booking_agent_id, d.booked_at,
-                  d.project_ref, d.property_ref,
+                  d.project_id, d.property_id, d.project_ref, d.property_ref,
                   (SELECT count(*)::int
                    FROM key_audit_event_runtime_projection a
                    WHERE a.actor_id=d.created_by
@@ -98,6 +106,8 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
           const prior = priorResult.rows[0];
           const samePayload =
             prior.lead_id === leadId &&
+            prior.project_id === property.project_id &&
+            prior.property_id === propertyId &&
             prior.booking_agent_id === bookingAgentId &&
             sameDate(prior.booked_at, bookedAt) &&
             (prior.project_ref ?? null) === projectRef &&
@@ -111,7 +121,9 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
             leadId: prior.lead_id,
             contactId: prior.contact_id,
             bookingAgentId: prior.booking_agent_id,
-            bookedAt: new Date(prior.booked_at).toISOString()
+            bookedAt: new Date(prior.booked_at).toISOString(),
+            projectId: prior.project_id,
+            propertyId: prior.property_id
           });
         }
 
@@ -155,11 +167,11 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
         const inserted = await client.query(
           `INSERT INTO key_deals
              (lead_id, contact_id, booking_agent_id, booked_at, project_ref, property_ref,
-              created_by, idempotency_key)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-           RETURNING id, lead_id, contact_id, booking_agent_id, booked_at`,
+              project_id, property_id, created_by, idempotency_key)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+           RETURNING id, lead_id, contact_id, booking_agent_id, booked_at, project_id, property_id`,
           [lead.lead_id, lead.contact_id, bookingAgent.id, bookedAt,
-            projectRef, propertyRef, actor.id, idempotencyKey]
+            projectRef, propertyRef, property.project_id, property.id, actor.id, idempotencyKey]
         );
         const deal = inserted.rows[0];
         await client.query('COMMIT');
@@ -169,7 +181,9 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
           leadId: deal.lead_id,
           contactId: deal.contact_id,
           bookingAgentId: deal.booking_agent_id,
-          bookedAt: new Date(deal.booked_at).toISOString()
+          bookedAt: new Date(deal.booked_at).toISOString(),
+          projectId: deal.project_id,
+          propertyId: deal.property_id
         });
       } catch (error) {
         await client.query('ROLLBACK').catch(() => {});

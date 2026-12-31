@@ -96,7 +96,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, dealRepository = null, dealScopeRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -109,7 +109,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/workload' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path.startsWith('/api/crm/contact-identity/') || path === '/api/crm/calendar' || path === '/api/crm/calendar/events' || path.startsWith('/api/crm/calendar/events/');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path.startsWith('/api/crm/contact-identity/') || path === '/api/crm/deals' || path.startsWith('/api/crm/deals/') || path === '/api/crm/calendar' || path === '/api/crm/calendar/events' || path.startsWith('/api/crm/calendar/events/');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -145,6 +145,59 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           email: agent.email
         })) : [];
         return json(200, { items });
+      }
+
+      const dealCollectionPath = path === '/api/crm/deals';
+      const dealItemMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})$/i);
+      const leadDealMatch = path.match(/^\/api\/crm\/leads\/([0-9a-f-]{36})\/deals$/i);
+      if (dealCollectionPath || dealItemMatch || leadDealMatch) {
+        if (!dealScopeRepository) return fail(404, 'not_found');
+        if (url.search && (!dealCollectionPath || [...url.searchParams.keys()].some(key => key !== 'limit') || new Set(url.searchParams.keys()).size !== [...url.searchParams.keys()].length)) return fail(400, 'invalid_query');
+        if (dealCollectionPath || dealItemMatch || (leadDealMatch && method === 'GET')) {
+          if (method !== 'GET') return fail(405, 'method_not_allowed');
+          let allowed = false;
+          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'deal.read') === true; } catch { allowed = false; }
+          if (!allowed) return fail(403, 'forbidden');
+          if (dealCollectionPath) {
+            const rawLimit = url.searchParams.get('limit');
+            const limit = rawLimit == null ? 50 : (/^\d{1,3}$/.test(rawLimit) ? Number(rawLimit) : NaN);
+            if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
+            return json(200, { items: await dealScopeRepository.listDeals(principal, { limit }) });
+          }
+          if (dealItemMatch) {
+            if (!UUID.test(dealItemMatch[1])) return fail(400, 'invalid_resource_id');
+            const item = await dealScopeRepository.getDealById(principal, dealItemMatch[1]);
+            return item ? json(200, { item }) : fail(404, 'not_found');
+          }
+          if (!UUID.test(leadDealMatch[1])) return fail(400, 'invalid_resource_id');
+          return json(200, { items: await dealScopeRepository.listDealsForLead(principal, leadDealMatch[1]) });
+        }
+        if (!leadDealMatch || method !== 'POST') return fail(405, 'method_not_allowed');
+        if (!dealRepository) return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'deal.booking.confirm', { resourceType: 'lead', resourceId: leadDealMatch[1] }) === true; } catch { actionAllowed = false; }
+        if (principal.role !== 'manager' || !actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowedFields = ['bookingAgentId', 'propertyId', 'bookedAt', 'idempotencyKey', 'developerConfirmed'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowedFields.includes(key)) ||
+            body.developerConfirmed !== true || !UUID.test(body.bookingAgentId || '') ||
+            !UUID.test(body.propertyId || '') || typeof body.bookedAt !== 'string' ||
+            !Number.isFinite(Date.parse(body.bookedAt)) || !validCommandRequestId(body.idempotencyKey)) {
+          return fail(400, 'invalid_confirmed_booking_payload');
+        }
+        const result = await dealRepository.createDeal({
+          actorId: principal.userId, leadId: leadDealMatch[1],
+          bookingAgentId: body.bookingAgentId, propertyId: body.propertyId,
+          bookedAt: body.bookedAt, idempotencyKey: body.idempotencyKey
+        });
+        return json(result.duplicate ? 200 : 201, { duplicate: result.duplicate === true, item: result });
       }
 
       const calendarCollectionPath = path === '/api/crm/calendar/events';

@@ -10,6 +10,8 @@ import { createRealEstateCatalogRepository } from './real-estate-catalog-reposit
 import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
 import { createContactIdentityReviewRepository } from './contact-identity-review-repository.mjs';
 import { createCrmCalendarEventRepository } from './crm-calendar-event-repository.mjs';
+import { createDealRepository } from './deal-repository.mjs';
+import { createDealScopeRepository } from './deal-scope-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -52,6 +54,12 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const buyerMatchingRepository = createBuyerMatchingRepository(pool);
   const contactIdentityReviewRepository = createContactIdentityReviewRepository(pool);
   const calendarEventRepository = createCrmCalendarEventRepository(pool);
+  const dealRepository = createDealRepository(pool, {
+    authorizeCreateDeal: async ({ actor, lead, bookingAgent }) =>
+      actor.role === 'manager' && lead.responsibleUserId === bookingAgent.id &&
+      await authRuntime.authorizeAction({ userId: actor.id, role: actor.role, active: true }, 'deal.booking.confirm') === true
+  });
+  const dealScopeRepository = createDealScopeRepository(pool);
 
   const handler = createCrmHttpHandler({
     resolvePrincipal: authRuntime.resolvePrincipal,
@@ -67,7 +75,9 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     realEstateCatalogRepository,
     buyerMatchingRepository,
     contactIdentityReviewRepository,
-    calendarEventRepository
+    calendarEventRepository,
+    dealRepository,
+    dealScopeRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
