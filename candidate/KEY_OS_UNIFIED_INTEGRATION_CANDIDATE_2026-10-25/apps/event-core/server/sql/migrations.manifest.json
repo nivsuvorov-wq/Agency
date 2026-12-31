@@ -38,6 +38,7 @@
     "035_manual_lead_round_robin.sql",
     "036_crm_calendar_events.sql",
     "037_crm_showing_integrity.sql",
-    "038_calendar_event_properties.sql"
+    "038_calendar_event_properties.sql",
+    "039_calendar_event_command_idempotency.sql"
   ]
 }

@@ -111,10 +111,10 @@ try {
   const priorMigrationCount = finalVersion - 1;
 
   // The active sequence now includes calendar foundations 036–038. The upgrade fixture
-  // verifies the final property-link migration on top of the complete 001–037 schema;
+  // verifies the final property-link migration on top of the complete 001–038 schema;
   // historical A-08 and round-robin evidence for 033–035 remains independently checked.
-  if (finalVersion !== 38 || finalMigration !== '038_calendar_event_properties.sql' || priorMigrationCount !== 37) {
-    throw new Error('Calendar property upgrade fixture must start from the current 001–037 schema and upgrade only migration 038.');
+  if (finalVersion !== 39 || finalMigration !== '039_calendar_event_command_idempotency.sql' || priorMigrationCount !== 38) {
+    throw new Error('Calendar property upgrade fixture must start from the current 001–037 schema and upgrade only migration 039.');
   }
 
   // Prove PostgreSQL transaction rollback on the current final migration, including DDL changes.
@@ -230,7 +230,7 @@ try {
     runtimeDatabaseUrl: runtimeUrl
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
-    throw new Error(`Migration 038 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+    throw new Error(`Migration 039 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
   const calendarSchema = await migrationClient.query(`
@@ -238,6 +238,8 @@ try {
       to_regclass('public.key_calendar_events') IS NOT NULL AS events_table,
       to_regclass('public.key_calendar_event_attendees') IS NOT NULL AS attendees_table,
       to_regclass('public.key_calendar_event_properties') IS NOT NULL AS properties_table,
+      to_regclass('public.key_calendar_event_command_idempotency') IS NOT NULL AS command_table,
+      to_regprocedure('public.key_calendar_event_command_idempotency_immutable()') IS NOT NULL AS command_immutable_function,
       to_regclass('public.key_calendar_events_responsible_start_idx') IS NOT NULL AS showing_index,
       to_regclass('public.key_calendar_event_properties_property_idx') IS NOT NULL AS property_index,
       to_regprocedure('public.key_calendar_event_property_requires_showing()') IS NOT NULL AS property_guard,
