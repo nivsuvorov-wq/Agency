@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `ae13a27f5068400f350440ca8389d2227e318474` after PR #542 merge. Open-PR state is checked live before selecting the next task.
+- **Repository main:** `fb1d02e55352bd7f0f02d18df2074e18eadedb67` after PR #544 merge. Open-PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -4880,3 +4880,19 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Change:** include event name and the resolved single-PR scope (or explicit `unattributed`) in both comparison keys. Missing/ambiguous attribution remains isolated as unattributed and cannot be merged into a known PR's evidence.
 - **Regression:** same-SHA observations spanning `pull_request`, `push` and a second pull request must not form a flaky pair or duplicate-inventory group.
 - **Safety:** telemetry aggregation and tests only. No planner execution policy, workflow, trigger, test selection, required check, runtime or release gate changes. EOE remains shadow-only; no tests are skipped, weakened, quarantined or relabeled.
+
+
+### EOE telemetry comparability identity — PR #544 MERGED — 2026-12-31
+
+- **Disposition:** PR #544 MERGED as `fb1d02e55352bd7f0f02d18df2074e18eadedb67` from final reviewed head `3ddb2e238ba65ac16385ce69bf0071e151688256`.
+- **Change:** flaky-test and duplicate-suite comparison keys now include GitHub event name and resolved single-PR identity in addition to the existing SHA/workflow/job/suite/runtime or suite/runtime/file-inventory dimensions. Missing or ambiguous PR attribution is isolated as `unattributed`.
+- **Verification:** exact-head Engineering Contract Gate run `52934695848` and full CI tooling syntax/contract suite run `52934695949` passed. Regression evidence covers same-SHA observations across `pull_request`, `push` and a second PR.
+- **Safety:** telemetry/tests only. EOE remains shadow-only; no workflow, test selection, required check or release gate changed.
+
+### EOE planner job-level precision completeness — 2026-12-31
+
+- **Finding:** the shadow evaluator required finite workflow-level precision/recall and job-level recall, but did not require finite job-level precision in every job sample or in the aggregate. Missing job precision could therefore be treated as complete planner evidence and suppress the overcoverage review signal.
+- **Candidate:** PR #545, branch `fix/eoe-job-precision-evidence-completeness-20261231`, based on main `fb1d02e55352bd7f0f02d18df2074e18eadedb67`; work start `2026-12-31T08:53:00Z`.
+- **Change:** require finite precision for every job-level comparison and for the job-level arithmetic mean before planner evaluation is eligible. Missing precision remains `insufficient_evidence`; it cannot be interpreted as good precision or as permission to alter checks.
+- **Regression:** 30 workflow samples with complete precision/recall but 30 job samples missing precision must remain insufficient.
+- **Safety:** recommendation eligibility and tests only. EOE remains shadow-only; no workflow, test selection, required check, runtime or release gate changes.

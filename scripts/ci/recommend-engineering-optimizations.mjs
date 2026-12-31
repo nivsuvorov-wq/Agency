@@ -161,9 +161,9 @@ export function recommendEngineeringOptimizations(aggregate) {
     workflowSamples.every(item => item.eventName === 'pull_request' && Array.isArray(item.pullRequestNumbers) && item.pullRequestNumbers.length === 1 && item.recommendedWorkflowCount > 0 && finite(item.recall) && finite(item.precision));
   const jobEvidenceComplete = planner.jobLevelSampleCount >= THRESHOLDS.impactPlanSamples &&
     jobSamples.length === planner.jobLevelSampleCount &&
-    jobSamples.every(item => item.eventName === 'pull_request' && Array.isArray(item.pullRequestNumbers) && item.pullRequestNumbers.length === 1 && item.recommendedCheckCount > 0 && finite(item.recall));
+    jobSamples.every(item => item.eventName === 'pull_request' && Array.isArray(item.pullRequestNumbers) && item.pullRequestNumbers.length === 1 && item.recommendedCheckCount > 0 && finite(item.recall) && finite(item.precision));
   const plannerEligible = workflowEvidenceComplete && jobEvidenceComplete &&
-    finite(planner.meanRecall) && finite(planner.meanPrecision) && finite(planner.jobLevelMeanRecall);
+    finite(planner.meanRecall) && finite(planner.meanPrecision) && finite(planner.jobLevelMeanRecall) && finite(planner.jobLevelMeanPrecision);
   const missedWorkflowSampleCount = workflowSamples.filter(item =>
     Array.isArray(item.missedRecommendedWorkflows) && item.missedRecommendedWorkflows.length > 0).length;
   const missedJobSampleCount = jobSamples.filter(item =>
