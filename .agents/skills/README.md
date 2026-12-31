@@ -6,6 +6,8 @@ These are first-party, repository-owned skill instructions in the Agent Skills d
 
 | Active task | Skill | Required application evidence |
 |---|---|---|
+| Any feature, bug fix or behavior-changing refactor | test-first-development | Behavior-level test, exact command, expected and observed RED before production code, then GREEN on candidate SHA |
+| Before a PR is considered ready or after a substantial change | change-review | Separate spec-compliance and engineering-standards findings, severity and exact diff evidence |
 | A task may reuse an existing module/component/pattern or donor repository | donor-reuse | Gap statement, KOS-first search, pinned donor source/license, decision, smallest reusable unit or NO_ADOPTION |
 | Reproducible defect, failing test or regression | systematic-debugging | Reproduction, falsifiable hypothesis, root cause, regression test, exact-SHA verification |
 | PostgreSQL schema/migration/grant/upgrade/rollback | postgresql-migration-review | Pinned baseline, migration/ACL review, preservation oracle, disposable PostgreSQL evidence |
@@ -22,6 +24,8 @@ These are first-party, repository-owned skill instructions in the Agent Skills d
 
 ## Skills
 
+- test-first-development/SKILL.md
+- change-review/SKILL.md
 - donor-reuse/SKILL.md
 - systematic-debugging/SKILL.md
 - postgresql-migration-review/SKILL.md
