@@ -4940,3 +4940,10 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Evidence limitation:** the focused workflows do not upload structured per-test outcome artifacts. The Source Tree run has structured Local Admin/Event Core reports, but those cannot establish the focused run's exact per-test outcomes or runtime parity. Job-level success is recorded; no claim of identical environment or redundant check semantics is made.
 - **Check-consumer limitation:** required branch-protection/ruleset consumers remain unverified; the available GitHub integration exposes no read operation for branch protection/rulesets. Do not remove, rename or consolidate any focused workflow or check context until those consumers are independently established.
 - **Disposition:** `SUBSET_OVERLAP_CONFIRMED / CHECK_EQUIVALENCE_UNPROVEN / CONSOLIDATION_NOT_AUTHORIZED`. No workflow, trigger, test, required check or runtime changed. All 14 workflow files remain.
+
+
+### Paired integration-spike overlap evidence — PR #55 exact-head replay — 2026-12-31
+
+- **Source commit:** PR #55 head `6c06cdaff24bdd866d49a9fb3341e8c61db454a2`; both `key-os-first-crm-cycle-integration.yml` run `41306629543` and `key-os-lead-assignment-spike.yml` run `41306629527` completed PASS on the same SHA.
+- **Observed overlap:** the integration workflow's `Test assignment proof` step installs and runs `spikes/lead-assignment` `npm test`; the standalone workflow independently runs the same package's `npm test` before its PostgreSQL acceptance. Thus the unit-test command is repeated on this PR. The integration workflow does not invoke the standalone package's `npm run test:postgres`; it runs contact-identity PostgreSQL and first-cycle integration PostgreSQL acceptance instead.
+- **Disposition:** `UNIT_SUBSET_DUPLICATION_CONFIRMED / POSTGRES_ACCEPTANCE_NOT_DUPLICATED`. This is a genuine repeated unit-test command but not duplicate end-to-end acceptance. Retain both workflows until required-check consumers and the value of the standalone failure signal are established. No workflow or test changed.
