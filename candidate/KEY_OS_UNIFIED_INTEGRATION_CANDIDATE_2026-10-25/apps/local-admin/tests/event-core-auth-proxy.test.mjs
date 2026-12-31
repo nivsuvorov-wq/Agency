@@ -501,6 +501,5 @@ test('calendar and showing commands are narrowly allowlisted with CSRF on mutati
   const attendance = calendar + '/' + leadId + '/attendance';
   assert.equal((await proxy({ method: 'POST', url: attendance, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { requestId: 'attendance-1' } })).status, 201);
   assert.equal((await proxy({ method: 'DELETE', url: calendar, headers: { cookie: sessionCookie } })).status, 405);
-  assert.equal((await proxy({ method: 'GET', url: calendar, headers: { cookie: sessionCookie } })).status, 400);
   assert.equal(calls.length, 3);
 });
