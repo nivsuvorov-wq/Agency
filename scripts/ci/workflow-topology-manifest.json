@@ -1,281 +1,1339 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "repository": "nivsuvorov-wq/Agency",
-  "source_commit": "fc37b0b017256f10f241d35a3d537124668de655",
+  "source_commit": "b2dc9ab31614a5b218a81bf793affa9dc717e570",
   "generated_on": "2026-12-31",
   "policy": "OBSERVATION_ONLY; no test selection or workflow mutation",
   "workflows": [
     {
       "file": "argon2id-reference-benchmark.yml",
+      "blob_sha": "f2efc9b04079c1aa1999466bcecd6d7f34357505",
       "events": [
         "pull_request"
       ],
-      "job": "benchmark",
-      "commands": [
-        "npm ci --no-audit --no-fund",
-        "node ../../../../../spikes/argon2id-benchmark/benchmark.mjs"
-      ],
-      "runtime": "Node matrix; Event Core server working directory",
-      "purpose": "benchmark_only"
+      "path_filters": {
+        "pull_request": [
+          "spikes/argon2id-benchmark/**",
+          ".github/workflows/argon2id-reference-benchmark.yml"
+        ]
+      },
+      "jobs": [
+        {
+          "id": "benchmark",
+          "steps": [
+            {
+              "name": "Install pinned Event Core dependencies",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm ci --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Measure explicit Argon2id candidate",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node ../../../../../spikes/argon2id-benchmark/benchmark.mjs",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-22.04",
+          "timeout_minutes": "15",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "${{ matrix.node-version }}"
+            }
+          ],
+          "services": [],
+          "name": "Argon2id reference benchmark (Node ${{ matrix.node-version }})"
+        }
+      ]
     },
     {
       "file": "cfo-cockpit-finance-kernel.yml",
+      "blob_sha": "ca0598ffba2ad13a9eb47c088c612c83763351ba",
       "events": [
         "pull_request",
         "push"
       ],
-      "job": "finance-kernel",
-      "commands": [
-        "node --test tests/finance/cfoCockpitKernel.test.mjs tests/finance/cfoCockpitAdapters.test.mjs tests/finance/cfoCockpitViewModel.test.mjs tests/finance/cfoCockpitSnapshot.test.mjs tests/finance/rubMoney.test.mjs",
-        "npx --yes esbuild@0.24.2 apps/cfo-cockpit/src/CFOCockpit.jsx --bundle --external:react --external:lucide-react --outfile=/tmp/cfo-cockpit.js"
-      ],
-      "purpose": "specialized_finance_acceptance"
+      "path_filters": {
+        "pull_request": [
+          "src/finance/cfoCockpitKernel.mjs",
+          "src/finance/rubMoney.mjs",
+          "src/finance/cfoCockpitAdapters.mjs",
+          "src/finance/cfoCockpitSnapshot.mjs",
+          "tests/finance/cfoCockpitSnapshot.test.mjs",
+          "tests/finance/rubMoney.test.mjs",
+          "tests/finance/cfoCockpitKernel.test.mjs",
+          "tests/finance/cfoCockpitAdapters.test.mjs",
+          "apps/cfo-cockpit/src/financeViewModel.mjs",
+          "tests/finance/cfoCockpitViewModel.test.mjs",
+          "apps/cfo-cockpit/src/CFOCockpit.jsx",
+          "apps/cfo-cockpit/src/CFORegisterStatusPanel.jsx",
+          ".github/workflows/cfo-cockpit-finance-kernel.yml"
+        ],
+        "push": [
+          "src/finance/cfoCockpitKernel.mjs",
+          "src/finance/cfoCockpitAdapters.mjs",
+          "src/finance/rubMoney.mjs",
+          "tests/finance/rubMoney.test.mjs",
+          "tests/finance/cfoCockpitKernel.test.mjs",
+          "tests/finance/cfoCockpitAdapters.test.mjs",
+          "apps/cfo-cockpit/src/financeViewModel.mjs",
+          "tests/finance/cfoCockpitViewModel.test.mjs",
+          "apps/cfo-cockpit/src/CFOCockpit.jsx",
+          "apps/cfo-cockpit/src/CFORegisterStatusPanel.jsx",
+          ".github/workflows/cfo-cockpit-finance-kernel.yml"
+        ]
+      },
+      "jobs": [
+        {
+          "id": "finance-kernel",
+          "steps": [
+            {
+              "name": "Run CFO Cockpit tests",
+              "working_directory": null,
+              "run": "node --test tests/finance/cfoCockpitKernel.test.mjs tests/finance/cfoCockpitAdapters.test.mjs tests/finance/cfoCockpitViewModel.test.mjs tests/finance/cfoCockpitSnapshot.test.mjs tests/finance/rubMoney.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Validate CFO Cockpit JSX bundle",
+              "working_directory": null,
+              "run": "npx --yes esbuild@0.24.2 apps/cfo-cockpit/src/CFOCockpit.jsx --bundle --external:react --external:lucide-react --outfile=/tmp/cfo-cockpit.js",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "5",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "CFO Cockpit calculation tests"
+        }
+      ]
     },
     {
       "file": "engineering-contract-gate.yml",
+      "blob_sha": "fe01361dc6d728e2d80dc4b49832a495c6e5f993",
       "events": [
         "pull_request"
       ],
-      "job": "engineering-contract",
-      "commands": [
-        "git fetch --no-tags --depth=1 origin \"$BASE_SHA\"",
-        "node scripts/ci/test-impact-plan.mjs --base \"$BASE_SHA\" > \"$RUNNER_TEMP/test-impact-plan.json\"",
-        "node scripts/ci/engineering-contract-gate.mjs",
-        "node --test scripts/ci/tests/*.test.mjs"
-      ],
-      "purpose": "pr_governance"
+      "path_filters": {
+        "pull_request": []
+      },
+      "jobs": [
+        {
+          "id": "engineering-contract",
+          "steps": [
+            {
+              "name": "Fetch only the exact pull request base commit",
+              "working_directory": null,
+              "run": "git fetch --no-tags --depth=1 origin \"$BASE_SHA\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Generate observation-only test impact plan",
+              "working_directory": null,
+              "run": "set -euo pipefail\nnode scripts/ci/test-impact-plan.mjs --base \"$BASE_SHA\" > \"$RUNNER_TEMP/test-impact-plan.json\"\ncat \"$RUNNER_TEMP/test-impact-plan.json\" >> \"$GITHUB_STEP_SUMMARY\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Validate task scope, changed-path impact, checks and provenance declarations",
+              "working_directory": null,
+              "run": "node scripts/ci/engineering-contract-gate.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Test engineering contract gate",
+              "working_directory": null,
+              "run": "node --test scripts/ci/tests/engineering-contract-gate.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload observation-only test impact plan",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "5",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "Engineering contract metadata"
+        }
+      ]
     },
     {
       "file": "event-core-unit-tests.yml",
+      "blob_sha": "b2e8c26abfe764d3489156ebcfc53b4b1aad5b13",
       "events": [
         "push",
         "workflow_dispatch"
       ],
-      "job": "unit",
-      "commands": [
-        "npm install --no-audit --no-fund",
-        "npm test"
-      ],
-      "purpose": "legacy_or_specialized_event_core_unit"
+      "path_filters": {
+        "push": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/**",
+          ".github/workflows/event-core-unit-tests.yml"
+        ],
+        "workflow_dispatch": []
+      },
+      "jobs": [
+        {
+          "id": "unit",
+          "steps": [
+            {
+              "name": "Checkout",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Set up Node.js",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Install dependencies",
+              "working_directory": null,
+              "run": "npm install --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Run unit tests",
+              "working_directory": null,
+              "run": "npm test",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "25",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "22"
+            }
+          ],
+          "services": [],
+          "name": "Node 22 unit suite"
+        }
+      ]
     },
     {
       "file": "finance-repository-contract.yml",
+      "blob_sha": "8ab5d49c5cca5187c2560b71796fef1264936216",
       "events": [
         "pull_request"
       ],
-      "job": "finance-repository",
-      "commands": [
-        "node --test tests/finance-repository.test.mjs tests/finance-read-model.test.mjs tests/finance-schema.test.mjs"
-      ],
-      "purpose": "specialized_finance_acceptance"
+      "path_filters": {
+        "pull_request": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/finance-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/finance-read-model.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/finance-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/finance-read-model.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/finance-schema.test.mjs",
+          "docs/finance/CFO_COCKPIT_DATA_CONTRACT.md",
+          ".github/workflows/finance-repository-contract.yml"
+        ]
+      },
+      "jobs": [
+        {
+          "id": "finance-repository",
+          "steps": [
+            {
+              "name": "Run finance repository contract tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --test tests/finance-repository.test.mjs tests/finance-read-model.test.mjs tests/finance-schema.test.mjs",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "5",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "Finance repository and read-model tests"
+        }
+      ]
     },
     {
       "file": "key-os-ci-tools.yml",
+      "blob_sha": "36fe7456497c59eac74b55fda6d88072808d3f58",
       "events": [
         "pull_request",
         "push"
       ],
-      "job": "ci-tooling",
-      "commands": [
-        "for file in scripts/ci/*.mjs; do node --check \"$file\"; done",
-        "node --test --test-concurrency=1 --test-reporter=spec --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" --test-reporter-destination=stdout --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/ci-tooling.jsonl\" scripts/ci/tests/*.test.mjs"
-      ],
-      "purpose": "ci_tooling_acceptance"
+      "path_filters": {
+        "pull_request": [
+          "scripts/ci/**",
+          ".github/workflows/key-os-ci-tools.yml",
+          ".github/workflows/key-os-source-tree-ci.yml"
+        ],
+        "push": [
+          "scripts/ci/**",
+          ".github/workflows/key-os-ci-tools.yml",
+          ".github/workflows/key-os-source-tree-ci.yml"
+        ]
+      },
+      "jobs": [
+        {
+          "id": "ci-tooling",
+          "steps": [
+            {
+              "name": "Check CI tooling module syntax",
+              "working_directory": null,
+              "run": "set -euo pipefail\nfor file in scripts/ci/*.mjs; do\n  node --check \"$file\"\ndone",
+              "artifact_name": null
+            },
+            {
+              "name": "Run CI tooling unit and contract tests",
+              "working_directory": null,
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-reports\"\nnode --test --test-concurrency=1 \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/ci-tooling.jsonl\" \\\n  scripts/ci/tests/*.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload structured CI tooling test report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "10",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "CI tooling syntax and contract tests"
+        }
+      ]
     },
     {
       "file": "key-os-engineering-metrics-aggregation.yml",
+      "blob_sha": "3bbe3481a6dd75117756ec1348ea17170fde3d0b",
       "events": [
         "schedule",
         "workflow_dispatch"
       ],
-      "job": "aggregate",
-      "commands": [
-        "node scripts/ci/summarize-engineering-metrics.mjs aggregate \"$RUNNER_TEMP/engineering-metrics\"",
-        "node scripts/ci/recommend-engineering-optimizations.mjs \"$RUNNER_TEMP/engineering-metrics-aggregate.json\""
-      ],
-      "purpose": "telemetry_aggregation_shadow_optimizer"
+      "path_filters": {
+        "schedule": [],
+        "workflow_dispatch": []
+      },
+      "jobs": [
+        {
+          "id": "aggregate",
+          "steps": [
+            {
+              "name": "Checkout aggregation tooling",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Download retained engineering metrics artifacts",
+              "working_directory": null,
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/engineering-metrics\"\nwhile IFS=$'\\t' read -r artifact_id artifact_name; do\n  [ -n \"$artifact_id\" ] || continue\n  archive=\"$RUNNER_TEMP/engineering-metrics/$artifact_id.zip\"\n  destination=\"$RUNNER_TEMP/engineering-metrics/$artifact_id\"\n  mkdir -p \"$destination\"\n  gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip\" > \"$archive\"\n  unzip -q \"$archive\" -d \"$destination\"\n  rm \"$archive\"\ndone < <(\n  gh api --paginate \"repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100\" \\\n    --jq '.artifacts[] | select(.expired == false and (.name | test(\"^engineering-metrics-(workflow|pr)-\"))) | [.id, .name] | @tsv'\n)",
+              "artifact_name": null
+            },
+            {
+              "name": "Aggregate comparable workflow and PR samples",
+              "working_directory": null,
+              "run": "set -euo pipefail\nnode scripts/ci/summarize-engineering-metrics.mjs aggregate \"$RUNNER_TEMP/engineering-metrics\" > \"$RUNNER_TEMP/engineering-metrics-aggregate.json\"\ncat \"$RUNNER_TEMP/engineering-metrics-aggregate.json\" >> \"$GITHUB_STEP_SUMMARY\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Generate shadow-only engineering optimization recommendations",
+              "working_directory": null,
+              "run": "set -euo pipefail\nnode scripts/ci/recommend-engineering-optimizations.mjs \"$RUNNER_TEMP/engineering-metrics-aggregate.json\" > \"$RUNNER_TEMP/engineering-optimization-recommendations.json\"\ncat \"$RUNNER_TEMP/engineering-optimization-recommendations.json\" >> \"$GITHUB_STEP_SUMMARY\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload shadow-only optimization recommendations",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Upload engineering metrics trend report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": null,
+          "needs": null,
+          "condition": null,
+          "matrix": [],
+          "services": []
+        }
+      ]
     },
     {
       "file": "key-os-engineering-process-metrics.yml",
+      "blob_sha": "fdc399c2f381b4cd9d4796ed0be548661fd61afe",
       "events": [
         "workflow_run",
         "pull_request"
       ],
+      "path_filters": {
+        "workflow_run": [],
+        "pull_request": []
+      },
       "jobs": [
         {
           "id": "workflow-run-metrics",
-          "commands": [
-            "gh api repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100",
-            "node scripts/ci/summarize-engineering-metrics.mjs workflow-run ..."
-          ]
+          "steps": [
+            {
+              "name": "Checkout default branch tooling",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Fetch workflow job metadata",
+              "working_directory": null,
+              "run": "gh api \"repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100\" > \"$RUNNER_TEMP/jobs.json\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Fetch pull requests associated with workflow commit",
+              "working_directory": null,
+              "run": "set -euo pipefail\nif gh api \"repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls?per_page=100\" > \"$RUNNER_TEMP/commit-pull-requests.raw.json\"; then\n  node -e 'const items=require(process.argv[1]); const pullRequests=(items ?? []).map(item=>({number:item.number})).filter(item=>Number.isInteger(item.number)); const status=pullRequests.length ? \"commit_api\" : \"commit_api_empty\"; process.stdout.write(JSON.stringify({status,pullRequests})+\"\\n\");' \"$RUNNER_TEMP/commit-pull-requests.raw.json\" > \"$RUNNER_TEMP/commit-pull-requests.json\"\nelse\n  printf '{\"status\":\"unavailable\",\"pullRequests\":[]}\\n' > \"$RUNNER_TEMP/commit-pull-requests.json\"\nfi",
+              "artifact_name": null
+            },
+            {
+              "name": "Fetch structured test report artifacts",
+              "working_directory": null,
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/test-reports\"\ngh api \"repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?per_page=100\" > \"$RUNNER_TEMP/artifacts.json\"\n  node -e 'const data=require(process.argv[1]); for (const a of data.artifacts ?? []) if (!a.expired && /^(?:ci-test-report-(?:local-admin|event-core|ci-tooling)-|test-impact-plan-)/.test(a.name)) process.stdout.write(a.id + \" \" + a.name + \"\\n\")' \"$RUNNER_TEMP/artifacts.json\" | while read -r artifact_id artifact_name; do\n  [ -n \"$artifact_id\" ] || continue\n  archive=\"$RUNNER_TEMP/test-reports/$artifact_id.zip\"\n  destination=\"$RUNNER_TEMP/test-reports/$artifact_id\"\n  mkdir -p \"$destination\"\n  gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip\" > \"$archive\"\n  unzip -q \"$archive\" -d \"$destination\"\n  rm \"$archive\"\ndone",
+              "artifact_name": null
+            },
+            {
+              "name": "Summarize completed workflow and jobs",
+              "working_directory": null,
+              "run": "node scripts/ci/summarize-engineering-metrics.mjs workflow-run \"$GITHUB_EVENT_PATH\" \"$RUNNER_TEMP/jobs.json\" \"$RUNNER_TEMP/test-reports\" \"$RUNNER_TEMP/test-reports\" \"$RUNNER_TEMP/commit-pull-requests.json\" > \"$RUNNER_TEMP/workflow-run-metrics.json\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload workflow metrics artifact",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": null,
+          "needs": null,
+          "condition": "github.event_name == 'workflow_run'",
+          "matrix": [],
+          "services": []
         },
         {
           "id": "pull-request-metrics",
-          "commands": [
-            "node scripts/ci/summarize-engineering-metrics.mjs pull-request \"$GITHUB_EVENT_PATH\""
-          ]
+          "steps": [
+            {
+              "name": "Checkout default branch tooling",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Summarize pull request lifecycle",
+              "working_directory": null,
+              "run": "node scripts/ci/summarize-engineering-metrics.mjs pull-request \"$GITHUB_EVENT_PATH\" > \"$RUNNER_TEMP/pull-request-metrics.json\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload pull request metrics artifact",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": null,
+          "needs": null,
+          "condition": "github.event_name == 'pull_request' && github.event.action == 'closed'",
+          "matrix": [],
+          "services": []
         }
-      ],
-      "purpose": "telemetry_producer"
+      ]
     },
     {
       "file": "key-os-first-crm-cycle-integration.yml",
+      "blob_sha": "188886b3626701a804cfbd71df2c3549d9226e0b",
       "events": [
         "pull_request",
         "push",
         "workflow_dispatch"
       ],
-      "job": "postgres16-integration-audit",
-      "commands": [
-        "npm ci --ignore-scripts --no-audit --no-fund && npm test (spikes/lead-assignment)",
-        "npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run test:postgres (spikes/contact-identity-review)",
-        "npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run test:postgres (spikes/first-crm-cycle-integration)"
-      ],
-      "purpose": "crm_spike_integration_acceptance"
+      "path_filters": {
+        "pull_request": [
+          "spikes/first-crm-cycle-integration/**",
+          "spikes/lead-assignment/**",
+          "spikes/contact-identity-review/**",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/**",
+          ".github/workflows/key-os-first-crm-cycle-integration.yml"
+        ],
+        "push": [
+          "spikes/first-crm-cycle-integration/**",
+          "spikes/lead-assignment/**",
+          "spikes/contact-identity-review/**",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/**",
+          ".github/workflows/key-os-first-crm-cycle-integration.yml"
+        ],
+        "workflow_dispatch": []
+      },
+      "jobs": [
+        {
+          "id": "postgres16-integration-audit",
+          "steps": [
+            {
+              "name": "Test assignment proof",
+              "working_directory": "spikes/lead-assignment",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund\nnpm test",
+              "artifact_name": null
+            },
+            {
+              "name": "Test contact identity proof",
+              "working_directory": "spikes/contact-identity-review",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund\nnpm test",
+              "artifact_name": null
+            },
+            {
+              "name": "Test contact identity PostgreSQL acceptance",
+              "working_directory": "spikes/contact-identity-review",
+              "run": "npm run test:postgres",
+              "artifact_name": null
+            },
+            {
+              "name": "Test integration audit",
+              "working_directory": "spikes/first-crm-cycle-integration",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund\nnpm test\nnpm run test:postgres",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "25",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [
+            "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
+          ],
+          "name": "Canonical Event Core plus contact and assignment proofs"
+        }
+      ]
     },
     {
       "file": "key-os-lead-assignment-spike.yml",
+      "blob_sha": "7b529ed65a65b2e62de897a2ddddb502adb544ad",
       "events": [
         "pull_request",
         "push"
       ],
-      "job": "lead-assignment-postgres16",
-      "commands": [
-        "npm ci --ignore-scripts --no-audit --no-fund",
-        "npm test",
-        "npm run test:postgres"
-      ],
-      "purpose": "lead_assignment_spike_acceptance"
+      "path_filters": {
+        "pull_request": [
+          "spikes/lead-assignment/**",
+          ".github/workflows/key-os-lead-assignment-spike.yml"
+        ],
+        "push": [
+          "spikes/lead-assignment/**",
+          ".github/workflows/key-os-lead-assignment-spike.yml"
+        ]
+      },
+      "jobs": [
+        {
+          "id": "lead-assignment-postgres16",
+          "steps": [
+            {
+              "name": "Install exact locked dependencies",
+              "working_directory": "spikes/lead-assignment",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Run unit tests",
+              "working_directory": "spikes/lead-assignment",
+              "run": "npm test",
+              "artifact_name": null
+            },
+            {
+              "name": "Run disposable PostgreSQL 16 acceptance",
+              "working_directory": "spikes/lead-assignment",
+              "run": "npm run test:postgres",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "20",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [
+            "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
+          ],
+          "name": "Lead assignment unit and PostgreSQL 16 acceptance"
+        }
+      ]
     },
     {
       "file": "key-os-lead-record-workspace.yml",
+      "blob_sha": "fd5d02dec8df36712957672b0adb65705e2d7169",
       "events": [
         "pull_request",
         "workflow_dispatch"
       ],
+      "path_filters": {
+        "pull_request": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/authz.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-repository.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/styles.css",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-record-tab-deep-link.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-list-request-sequence.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/lead-reassignment-ui-contract.test.mjs",
+          ".github/workflows/key-os-lead-record-workspace.yml"
+        ],
+        "workflow_dispatch": []
+      },
       "jobs": [
         {
           "id": "event-core",
-          "commands": [
-            "node --check tests/postgres-acceptance.mjs && node --test tests/crm-repository.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs"
-          ]
+          "steps": [
+            {
+              "name": "Run repository, HTTP and authorization contracts",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --check tests/postgres-acceptance.mjs && node --test tests/crm-repository.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "10",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "Scoped Event Core read route contracts"
         },
         {
           "id": "local-admin",
-          "commands": [
-            "node --check public/app.js && node --check src/event-core-auth-proxy.mjs",
-            "node --test tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs tests/lead-list-request-sequence.test.mjs tests/lead-reassignment-ui-contract.test.mjs"
-          ]
+          "steps": [
+            {
+              "name": "Check Local Admin JavaScript syntax",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "node --check public/app.js && node --check src/event-core-auth-proxy.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Run BFF and record tab contracts",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "node --test tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs tests/lead-list-request-sequence.test.mjs tests/lead-reassignment-ui-contract.test.mjs",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "10",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "Lead record URL, BFF and UI contracts"
         }
-      ],
-      "purpose": "focused_crm_acceptance"
+      ]
     },
     {
       "file": "key-os-source-tree-ci.yml",
+      "blob_sha": "535bbc2236ce810ef2681db3edc2fa432c0700b8",
       "events": [
         "pull_request",
         "push",
         "workflow_dispatch"
       ],
+      "path_filters": {
+        "pull_request": [
+          "candidate/**",
+          "releases/internal/**",
+          "docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md",
+          "docs/architecture/KEY_OS_RELATIONAL_INTEGRITY_CANDIDATE_IMPORT_2026-10-31.md",
+          "docs/audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md",
+          "docs/architecture/KEY_OS_TASK_VISIBILITY_CANDIDATE_IMPORT_2026-10-31.md",
+          "docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md",
+          "docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md",
+          "spikes/postgres-session-resolver/**",
+          "scripts/ci/node-test-reporter.mjs",
+          "scripts/ci/compare-test-reports.mjs",
+          ".github/workflows/**"
+        ],
+        "push": [
+          "candidate/**",
+          "releases/internal/**",
+          "docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md",
+          "docs/architecture/KEY_OS_RELATIONAL_INTEGRITY_CANDIDATE_IMPORT_2026-10-31.md",
+          "docs/audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md",
+          "docs/architecture/KEY_OS_TASK_VISIBILITY_CANDIDATE_IMPORT_2026-10-31.md",
+          "docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md",
+          "docs/architecture/KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md",
+          "spikes/postgres-session-resolver/**",
+          "scripts/ci/node-test-reporter.mjs",
+          "scripts/ci/compare-test-reports.mjs",
+          ".github/workflows/**"
+        ],
+        "workflow_dispatch": []
+      },
       "jobs": [
         {
           "id": "baseline",
-          "commands": [
-            "npm ci && node --test tests/*.test.mjs (Local Admin; reporter output)",
-            "npm ci && npm test && npm run build (Event Core)",
-            "node --check and node --test first-admin bootstrap tests",
-            "node --check and node --test migration runner/readiness/schema tests",
-            "node --test tests/*.test.mjs (Event Core; reporter output)",
-            "CI failure report/comparator tests",
-            "reproducible source archive checks"
-          ]
+          "steps": [
+            {
+              "name": "Validate protected staging Caddyfile",
+              "working_directory": null,
+              "run": "docker run --rm \\\n  --volume \"$GITHUB_WORKSPACE/$CANDIDATE_ROOT/apps/local-admin/deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro\" \\\n  caddy:2.11.8-alpine@sha256:f6228111e5fafa1a5238258d0858e103f10599b8d1659a146e7726681a002bb9 \\\n  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile",
+              "artifact_name": null
+            },
+            {
+              "name": "Build protected synthetic staging container",
+              "working_directory": null,
+              "run": "set -euo pipefail\ntest \"$(grep -Ec '@sha256:[a-f0-9]{64}' \"$CANDIDATE_ROOT/Dockerfile.staging\")\" -eq 4\n! grep -Eq '^FROM[[:space:]]+[^[:space:]@]+([[:space:]]|$)' \"$CANDIDATE_ROOT/Dockerfile.staging\"\ndocker build --pull --file \"$CANDIDATE_ROOT/Dockerfile.staging\" --tag key-os-protected-staging:ci \"$CANDIDATE_ROOT\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Verify protected staging image runs non-root and excludes development assets",
+              "working_directory": null,
+              "run": "set -euo pipefail\ndocker run --rm --entrypoint node key-os-protected-staging:ci -e '\n  const fs = require(\"node:fs\");\n  if (process.getuid() === 0) throw new Error(\"staging image must not run as root\");\n  const required = [\n    \"/app/apps/local-admin/src/server.mjs\",\n    \"/app/apps/local-admin/public/index.html\",\n    \"/app/apps/local-admin/deploy/staging/entrypoint.mjs\",\n    \"/app/apps/local-admin/deploy/staging/Caddyfile\",\n    \"/app/apps/event-core/server/src/server.mjs\",\n    \"/app/apps/event-core/server/sql/migrations.manifest.json\"\n  ];\n  const forbidden = [\n    \"/app/apps/local-admin/tests\",\n    \"/app/apps/local-admin/scripts\",\n    \"/app/apps/local-admin/docs\",\n    \"/app/apps/local-admin/evidence\",\n    \"/app/apps/local-admin/data\",\n    \"/app/apps/event-core/server/tests\",\n    \"/app/apps/event-core/server/scripts\",\n    \"/app/apps/event-core/server/docs\"\n  ];\n  for (const path of required) if (!fs.existsSync(path)) throw new Error(\"missing runtime asset: \" + path);\n  for (const path of forbidden) if (fs.existsSync(path)) throw new Error(\"development asset leaked into image: \" + path);\n'",
+              "artifact_name": null
+            },
+            {
+              "name": "Verify pinned cloudflared email allowlist flag",
+              "working_directory": null,
+              "run": "docker run --rm --entrypoint cloudflared key-os-protected-staging:ci tunnel --help | grep -q -- '--allowed-mail'",
+              "artifact_name": null
+            },
+            {
+              "name": "Exercise protected staging Caddy header normalization",
+              "working_directory": null,
+              "run": "set -euo pipefail\ndocker run --detach --name key-os-caddy-header-test --network host \\\n  --volume \"$GITHUB_WORKSPACE/$CANDIDATE_ROOT/apps/local-admin/deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro\" \\\n  caddy:2.11.8-alpine@sha256:f6228111e5fafa1a5238258d0858e103f10599b8d1659a146e7726681a002bb9 caddy run --config /etc/caddy/Caddyfile --adapter caddyfile\ntrap 'docker rm --force key-os-caddy-header-test >/dev/null 2>&1 || true' EXIT\nnode \"$CANDIDATE_ROOT/apps/local-admin/tests/staging-caddy.integration.mjs\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Verify normalized release archive and source tree",
+              "working_directory": null,
+              "run": "set -euo pipefail\ncd releases/internal\nsha256sum --check KEY_OS_CANDIDATE_RELATIONAL_INTEGRITY_2026-10-31.sha256\nunzip -tq KEY_OS_CANDIDATE_RELATIONAL_INTEGRITY_2026-10-31.zip\nsha256sum --check KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.sha256\nunzip -tq KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip\nsha256sum --check KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.sha256\nunzip -tq KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.zip\nsha256sum --check KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.sha256\nunzip -tq KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.zip\ncd \"$GITHUB_WORKSPACE\"\ntest -f \"releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256\"\n(cd \"$CANDIDATE_ROOT\" && sha256sum --check \"$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256\")\ntest \"$(wc -l < releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256)\" -eq 3\ntest -f \"$CANDIDATE_ROOT/apps/event-core/build/build.py\"\ntest -f \"$CANDIDATE_ROOT/apps/event-core/package-lock.json\"\ntest -f \"$CANDIDATE_ROOT/apps/event-core/server/package-lock.json\"\ntest -f \"$CANDIDATE_ROOT/apps/local-admin/package-lock.json\"\ngrep -q '\"typescript\": \"5.6.3\"' \"$CANDIDATE_ROOT/apps/event-core/package.json\"\ngrep -q '\"pg\": \"8.16.3\"' \"$CANDIDATE_ROOT/apps/event-core/server/package.json\"\ngrep -q '\"pg\": \"8.16.3\"' \"$CANDIDATE_ROOT/apps/local-admin/package.json\"\n# Versioned archives above are immutable historical snapshots; current source is packaged below.\ngrep -q \"host(inet_server_addr()) AS server_address\" \"$CANDIDATE_ROOT/apps/event-core/server/src/postgres-test-safety.mjs\"\ngrep -q \"async query(text, values)\" \"$CANDIDATE_ROOT/apps/event-core/server/tests/postgres-acceptance.mjs\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Local Admin unit and contract tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "mkdir -p \"$RUNNER_TEMP/ci-reports\"\nnpm ci --ignore-scripts --no-audit --no-fund\nnode --test \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/local-admin-${{ matrix.node-version }}.jsonl\" \\\n  tests/*.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload Local Admin failed-test report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Event Core regression tests and build",
+              "working_directory": null,
+              "run": "set -euo pipefail\ncd \"$CANDIDATE_ROOT/apps/event-core\"\nnpm ci --ignore-scripts --no-audit --no-fund\nnpm test\nnpm run build",
+              "artifact_name": null
+            },
+            {
+              "name": "First-admin bootstrap and local-target guard tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --check scripts/bootstrap-first-admin.mjs\nnode --check src/first-admin-bootstrap.mjs\nnode --check src/first-admin-bootstrap-policy.mjs\nnode --test tests/first-admin-bootstrap-policy.test.mjs tests/first-admin-bootstrap.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Install exact locked Event Core server dependencies",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Migration runner sequence tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --check src/migration-runner.mjs\nnode --test tests/migration-runner.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Migration readiness checksum tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --test tests/migration-readiness.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Schema migration contract tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --test tests/schema.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Event Core server unit and contract tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "mkdir -p \"$RUNNER_TEMP/ci-reports\"\nif [[ \"${{ steps.install-event-core-server-deps.outcome }}\" != \"success\" ]]; then\n  echo \"Initial Event Core server dependency install failed; retrying once before the full suite.\"\n  npm ci --ignore-scripts --no-audit --no-fund\nfi\nnode --test --test-concurrency=1 \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/event-core-${{ matrix.node-version }}.jsonl\" \\\n  tests/*.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload Event Core failed-test report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "CI failure report and comparator contract tests",
+              "working_directory": null,
+              "run": "set -o pipefail\nnode --test --test-concurrency=1 scripts/ci/tests/ci-test-tools.test.mjs 2>&1 | tee \"$RUNNER_TEMP/ci-tool-tests.txt\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload CI tooling contract test output",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Verify byte-reproducible archive from committed source",
+              "working_directory": null,
+              "run": "set -euo pipefail\nROOT=\"$GITHUB_WORKSPACE/$CANDIDATE_ROOT\"\nfind \"$ROOT\" -type d -name node_modules -prune -exec rm -rf {} +\nfind \"$ROOT\" -exec touch -t 198001010000 {} +\ncd \"$GITHUB_WORKSPACE/candidate\"\nfind \"KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25\" -type f -print | LC_ALL=C sort | zip -D -X -q \"$RUNNER_TEMP/rebuilt-normalized.zip\" -@\nunzip -tq \"$RUNNER_TEMP/rebuilt-normalized.zip\"\nsha256sum \"$RUNNER_TEMP/rebuilt-normalized.zip\" | tee \"$RUNNER_TEMP/rebuilt-normalized.zip.sha256\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload exact source snapshot",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "25",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "${{ matrix.node-version }}"
+            }
+          ],
+          "services": [],
+          "name": "Source integrity, unit tests and build"
         },
         {
           "id": "local-admin-postgres16",
-          "commands": [
-            "npm ci --ignore-scripts --no-audit --no-fund",
-            "./scripts/run-postgres-acceptance.sh"
-          ]
+          "steps": [
+            {
+              "name": "Install exact locked Local Admin dependencies",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Run fail-closed PostgreSQL 16 acceptance",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "./scripts/run-postgres-acceptance.sh",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "25",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "${{ matrix.node-version }}"
+            }
+          ],
+          "services": [
+            "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
+          ],
+          "name": "Local Admin PostgreSQL 16 acceptance from committed source"
         },
         {
           "id": "event-core-postgres16",
-          "commands": [
-            "npm ci --ignore-scripts --no-audit --no-fund",
-            "npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.66.1",
-            "npx playwright install --with-deps chromium",
-            "npm run test:postgres:safe"
-          ]
+          "steps": [
+            {
+              "name": "Start isolated PostgreSQL 16 on runner loopback",
+              "working_directory": null,
+              "run": "set -euo pipefail\ndocker run --detach --name keyos-eventcore-postgres --network host \\\n  -e POSTGRES_DB=keyos_test \\\n  -e POSTGRES_USER=keyos_test \\\n  -e POSTGRES_PASSWORD=keyos_test_only \\\n  postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab\nfor attempt in $(seq 1 30); do\n  if docker exec keyos-eventcore-postgres pg_isready -U keyos_test -d keyos_test; then\n    exit 0\n  fi\n  sleep 2\ndone\ndocker logs keyos-eventcore-postgres\nexit 1",
+              "artifact_name": null
+            },
+            {
+              "name": "Provision isolated owner bootstrap login",
+              "working_directory": null,
+              "run": "set -euo pipefail\ndocker exec keyos-eventcore-postgres psql -v ON_ERROR_STOP=1 -U keyos_test -d keyos_test -c \"\n  CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only';\n\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Install exact locked Event Core server dependencies",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Install pinned Playwright for Chromium acceptance",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.66.1",
+              "artifact_name": null
+            },
+            {
+              "name": "Install Chromium browser",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npx playwright install --with-deps chromium",
+              "artifact_name": null
+            },
+            {
+              "name": "Run guarded PostgreSQL 16 acceptance",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm run test:postgres:safe",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload structured PostgreSQL acceptance failure summary",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Stop isolated PostgreSQL container",
+              "working_directory": null,
+              "run": "docker rm --force keyos-eventcore-postgres || true",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "25",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "${{ matrix.node-version }}"
+            }
+          ],
+          "services": [],
+          "name": "Event Core PostgreSQL 16 acceptance from committed source"
         },
         {
           "id": "event-core-runtime-role-postgres16",
-          "commands": [
-            "npm ci --ignore-scripts --no-audit --no-fund",
-            "node --test tests/migration-runner.test.mjs",
-            "npm run test:migrations:postgres"
-          ]
+          "steps": [
+            {
+              "name": "Start isolated PostgreSQL 16",
+              "working_directory": null,
+              "run": "set -euo pipefail\ndocker run --detach --name keyos-eventcore-runtime-role-postgres --network host \\\n  -e POSTGRES_DB=keyos_test \\\n  -e POSTGRES_USER=keyos_test \\\n  -e POSTGRES_PASSWORD=keyos_test_only \\\n  postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab\nfor attempt in $(seq 1 30); do\n  if docker exec keyos-eventcore-runtime-role-postgres pg_isready -U keyos_test -d keyos_test; then\n    exit 0\n  fi\n  sleep 2\ndone\ndocker logs keyos-eventcore-runtime-role-postgres\nexit 1",
+              "artifact_name": null
+            },
+            {
+              "name": "Provision isolated migration and runtime login roles",
+              "working_directory": null,
+              "run": "set -euo pipefail\ndocker exec keyos-eventcore-runtime-role-postgres psql -v ON_ERROR_STOP=1 -U keyos_test -d keyos_test -c \"\n  CREATE ROLE keyos_migrator_acceptance LOGIN PASSWORD 'keyos_migrator_test_only';\n  CREATE ROLE keyos_runtime_acceptance LOGIN PASSWORD 'keyos_runtime_test_only';\n  CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only';\n  GRANT CREATE ON DATABASE keyos_test TO keyos_migrator_acceptance;\n  GRANT CREATE ON SCHEMA public TO keyos_migrator_acceptance;\n\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Install exact locked Event Core server dependencies",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Run isolated migration-runner unit tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --test tests/migration-runner.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Run guarded migration and runtime-role privilege acceptance",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm run test:migrations:postgres",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload structured migration-runner failure summary",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Stop isolated PostgreSQL container",
+              "working_directory": null,
+              "run": "docker rm --force keyos-eventcore-runtime-role-postgres || true",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "20",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "Event Core runtime-role least-privilege acceptance (PostgreSQL 16)"
         },
         {
           "id": "event-core-full-runtime-role-postgres16",
-          "commands": [
-            "npm ci --ignore-scripts --no-audit --no-fund",
-            "npm run test:runtime-role:postgres"
-          ]
+          "steps": [
+            {
+              "name": "Start isolated PostgreSQL 16",
+              "working_directory": null,
+              "run": "set -euo pipefail\ndocker run --detach --name keyos-eventcore-full-runtime-postgres --network host \\\n  -e POSTGRES_DB=keyos_test \\\n  -e POSTGRES_USER=keyos_test \\\n  -e POSTGRES_PASSWORD=keyos_test_only \\\n  postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab\nfor attempt in $(seq 1 30); do\n  if docker exec keyos-eventcore-full-runtime-postgres pg_isready -U keyos_test -d keyos_test; then\n    exit 0\n  fi\n  sleep 2\ndone\ndocker logs keyos-eventcore-full-runtime-postgres\nexit 1",
+              "artifact_name": null
+            },
+            {
+              "name": "Provision isolated migration and runtime login roles",
+              "working_directory": null,
+              "run": "set -euo pipefail\ndocker exec keyos-eventcore-full-runtime-postgres psql -v ON_ERROR_STOP=1 -U keyos_test -d keyos_test -c \"\n  CREATE ROLE keyos_migrator_acceptance LOGIN PASSWORD 'keyos_migrator_test_only';\n  CREATE ROLE keyos_runtime_acceptance LOGIN PASSWORD 'keyos_runtime_test_only';\n  CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only';\n  GRANT CREATE ON DATABASE keyos_test TO keyos_migrator_acceptance;\n  GRANT CREATE ON SCHEMA public TO keyos_migrator_acceptance;\n\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Install exact locked Event Core server dependencies",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Run full runtime-role privilege and route acceptance",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm run test:runtime-role:postgres",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload structured full runtime-role failure summary",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Stop isolated PostgreSQL container",
+              "working_directory": null,
+              "run": "docker rm --force keyos-eventcore-full-runtime-postgres || true",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "30",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "Event Core full runtime-role PostgreSQL 16 acceptance"
         },
         {
           "id": "session-resolver-spike",
-          "commands": [
-            "npm ci --ignore-scripts --no-audit --no-fund",
-            "npm test",
-            "npm run test:postgres"
-          ]
+          "steps": [
+            {
+              "name": "Install spike dependency",
+              "working_directory": "spikes/postgres-session-resolver",
+              "run": "npm ci --ignore-scripts --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Run unit tests",
+              "working_directory": "spikes/postgres-session-resolver",
+              "run": "npm test",
+              "artifact_name": null
+            },
+            {
+              "name": "Run guarded PostgreSQL 16 acceptance",
+              "working_directory": "spikes/postgres-session-resolver",
+              "run": "npm run test:postgres",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "15",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "${{ matrix.node-version }}"
+            }
+          ],
+          "services": [
+            "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
+          ],
+          "name": "Opaque session resolver unit and PostgreSQL 16 tests"
         },
         {
           "id": "argon2id-native-runtime",
-          "commands": [
-            "npm ci --no-audit --no-fund",
-            "npm run test:argon2"
-          ]
+          "steps": [
+            {
+              "name": "Install locked dependencies and execute native addon install script",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm ci --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Verify native Argon2id hash and PHC verification",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm run test:argon2",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-22.04",
+          "timeout_minutes": "15",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "${{ matrix.node-version }}"
+            }
+          ],
+          "services": [],
+          "name": "Native Argon2id runtime (Ubuntu 22.04 / Node ${{ matrix.node-version }})"
         },
         {
           "id": "failure-report-validation",
-          "commands": [
-            "node scripts/ci/compare-test-reports.mjs validate \"$RUNNER_TEMP/ci-test-reports\"",
-            "node scripts/ci/compare-test-reports.mjs \"$RUNNER_TEMP/ci-test-reports\" \"$RUNNER_TEMP/ci-baseline-reports\""
-          ]
+          "steps": [
+            {
+              "name": "Download exact-run failure report artifacts",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Validate completeness and cross-runtime identity overlap",
+              "working_directory": null,
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-test-reports\"\nnode scripts/ci/compare-test-reports.mjs validate \"$RUNNER_TEMP/ci-test-reports\" | tee \"$RUNNER_TEMP/ci-test-reports/validation.json\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Download pinned baseline failure report artifacts",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            },
+            {
+              "name": "Compare exact-run failure identities with pinned baseline",
+              "working_directory": null,
+              "run": "set -euo pipefail\nnode scripts/ci/compare-test-reports.mjs \\\n  \"$RUNNER_TEMP/ci-test-reports\" \\\n  \"$RUNNER_TEMP/ci-baseline-reports\" | tee \"$RUNNER_TEMP/ci-test-reports/comparison.json\"",
+              "artifact_name": null
+            },
+            {
+              "name": "Upload report-set validation and baseline comparison",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "10",
+          "needs": "baseline",
+          "condition": "always() && !cancelled()",
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "Validate structured CI failure reports"
         }
-      ],
-      "purpose": "broad_source_regression"
+      ]
     },
     {
       "file": "lead-operational-status.yml",
+      "blob_sha": "f163776da50605ee9721bbc5f67e6f3638480a64",
       "events": [
         "pull_request"
       ],
-      "job": "focused-acceptance",
-      "commands": [
-        "npm ci --no-audit --no-fund",
-        "npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.66.1",
-        "npx playwright install --with-deps chromium",
-        "node --test --test-concurrency=1 tests/lead-status-transition.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs tests/migration-runner.test.mjs",
-        "npm run test:postgres:safe",
-        "node --check public/app.js && node --check src/event-core-auth-proxy.mjs",
-        "node --test tests/event-core-auth-proxy.test.mjs tests/crm-lead-status-ui-contract.test.mjs"
-      ],
-      "purpose": "focused_crm_acceptance"
+      "path_filters": {
+        "pull_request": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/lead-scope-repository.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/migration-runner.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/**",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/authz.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/crm-http.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/event-core-http-postgres-acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/lead-status-transition.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/migration-runner.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/postgres-acceptance.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-lead-status-ui-contract.test.mjs",
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs",
+          ".github/workflows/lead-operational-status.yml"
+        ]
+      },
+      "jobs": [
+        {
+          "id": "focused-acceptance",
+          "steps": [
+            {
+              "name": "Install Event Core dependencies",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm ci --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Install pinned Playwright for Chromium acceptance",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.66.1",
+              "artifact_name": null
+            },
+            {
+              "name": "Install Chromium browser",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npx playwright install --with-deps chromium",
+              "artifact_name": null
+            },
+            {
+              "name": "Run focused Event Core unit and contract tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --test --test-concurrency=1\ntests/lead-status-transition.test.mjs\ntests/crm-http.test.mjs\ntests/authz.test.mjs\ntests/migration-runner.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Provision dedicated bootstrap-only PostgreSQL login",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "node --input-type=module <<'NODE'\nimport pg from 'pg';\nconst client = new pg.Client({ connectionString: process.env.KEY_OS_TEST_DATABASE_URL });\nawait client.connect();\nawait client.query(\"CREATE ROLE keyos_bootstrap_owner LOGIN NOINHERIT PASSWORD 'keyos_bootstrap_test_only'\");\nawait client.end();\nNODE",
+              "artifact_name": null
+            },
+            {
+              "name": "Run guarded PostgreSQL 16 acceptance",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
+              "run": "npm run test:postgres:safe",
+              "artifact_name": null
+            },
+            {
+              "name": "Install Local Admin dependencies",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "npm ci --no-audit --no-fund",
+              "artifact_name": null
+            },
+            {
+              "name": "Check Local Admin JavaScript syntax",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "node --check public/app.js && node --check src/event-core-auth-proxy.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Run focused Local Admin BFF and UI contract tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "node --test tests/event-core-auth-proxy.test.mjs tests/crm-lead-status-ui-contract.test.mjs",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-24.04",
+          "timeout_minutes": "30",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [
+            "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
+          ],
+          "name": "Focused Event Core, PostgreSQL 16 and Local Admin acceptance"
+        }
+      ]
     },
     {
       "file": "local-admin-auth-ui.yml",
+      "blob_sha": "d3551feeeea9e6a53223ce9c7886edb86711306d",
       "events": [
         "pull_request",
         "workflow_dispatch"
       ],
-      "job": "local-admin-tests",
-      "commands": [
-        "node --check public/app.js && node --check public/auth-ui.js && node --check src/event-core-auth-proxy.mjs && node --check src/server.mjs",
-        "node --test --test-name-pattern=\"lead interaction retries preserve the original occurredAt with the idempotency key\" tests/crm-ui-request-sequence.test.mjs",
-        "node --test tests/auth-ui-contract.test.mjs tests/event-core-auth-proxy.test.mjs tests/auth-proxy-mode.integration.test.mjs tests/bff-http-integration.test.mjs tests/event-core-bff-http-contract.test.mjs tests/catalogue-bff-http-integration.test.mjs"
-      ],
-      "purpose": "focused_local_admin_auth_acceptance"
+      "path_filters": {
+        "pull_request": [
+          "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/**",
+          ".github/workflows/local-admin-auth-ui.yml"
+        ],
+        "workflow_dispatch": []
+      },
+      "jobs": [
+        {
+          "id": "local-admin-tests",
+          "steps": [
+            {
+              "name": "Check browser and proxy JavaScript syntax",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "node --check public/app.js && node --check public/auth-ui.js && node --check src/event-core-auth-proxy.mjs && node --check src/server.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Run focused lead interaction idempotency retry contract",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "node --test --test-name-pattern=\"lead interaction retries preserve the original occurredAt with the idempotency key\" tests/crm-ui-request-sequence.test.mjs",
+              "artifact_name": null
+            },
+            {
+              "name": "Run focused authentication and BFF integration tests",
+              "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
+              "run": "node --test\ntests/auth-ui-contract.test.mjs\ntests/event-core-auth-proxy.test.mjs\ntests/auth-proxy-mode.integration.test.mjs\ntests/bff-http-integration.test.mjs\ntests/event-core-bff-http-contract.test.mjs\ntests/catalogue-bff-http-integration.test.mjs",
+              "artifact_name": null
+            }
+          ],
+          "runs_on": "ubuntu-latest",
+          "timeout_minutes": "10",
+          "needs": null,
+          "condition": null,
+          "matrix": [
+            {
+              "node_version": "'22.23.4'"
+            }
+          ],
+          "services": [],
+          "name": "Local Admin auth proxy and UI tests"
+        }
+      ]
     }
   ],
   "finding": {
@@ -344,7 +1402,7 @@
     ]
   },
   "package_scripts_resolved": {
-    "candidate/.../apps/event-core/server/package.json": {
+    "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package.json": {
       "test": "node --test --test-concurrency=1 tests/*.test.mjs",
       "test_postgres": "node scripts/run-postgres16-acceptance.mjs",
       "test_postgres_safe": "node scripts/run-postgres16-acceptance.mjs",
@@ -352,11 +1410,11 @@
       "test_migrations_postgres": "node scripts/run-migration-runner-postgres16-acceptance.mjs",
       "test_runtime_role_postgres": "node scripts/run-runtime-role-postgres16-acceptance.mjs"
     },
-    "candidate/.../apps/local-admin/package.json": {
+    "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/package.json": {
       "test": "node --test tests/*.test.mjs",
       "test_postgres": "node --test tests/postgres.integration.test.mjs"
     },
-    "candidate/.../apps/event-core/package.json": {
+    "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/package.json": {
       "test": "python3 tests/test_cleanup_integrity.py && node tests/test_static_analysis.cjs && node tests/test_runtime_smoke.cjs && node tests/test_lead_first_task_regression.cjs && node tests/test_agent_command_regression.cjs && node tests/test_voice_controller.cjs && node tests/test_event_result_sheet.cjs && node tests/test_voice_intelligence.cjs && node tests/test_voice_cloud_client.cjs",
       "build": "python3 build/build.py"
     },
@@ -390,5 +1448,27 @@
       "CI tooling syntax and contract tests"
     ],
     "product_runtime_tests_changed": false
+  },
+  "inventory_quality": {
+    "path_filters_captured": true,
+    "job_metadata_captured": [
+      "job ids/names",
+      "runner",
+      "timeout",
+      "needs",
+      "condition",
+      "node version entries",
+      "service image",
+      "named steps",
+      "working directories",
+      "run commands",
+      "artifact names"
+    ],
+    "limitations": [
+      "GitHub expression expansion, shell execution and composite action internals are not evaluated.",
+      "Referenced scripts require separate source inspection.",
+      "Service topology, env and health checks require source review for proposed equivalence.",
+      "Package test globs resolve against files at the pinned source commit; future file changes require regeneration."
+    ]
   }
 }
