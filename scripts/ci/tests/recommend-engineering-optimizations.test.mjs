@@ -130,7 +130,7 @@ test('planner evidence remains insufficient when job-level observations are miss
       sampleCount: 30,
       meanPrecision: 1,
       meanRecall: 1,
-      samples: Array.from({ length: 30 }, () => ({
+      samples: Array.from({ length: 30 }, (_, index) => ({
         eventName: 'pull_request',
         pullRequestNumbers: [index + 1],
         recommendedWorkflowCount: 2,
