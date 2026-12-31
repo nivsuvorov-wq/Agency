@@ -21,34 +21,31 @@
 
 **Status:** IMPLEMENTED / EXACT-HEAD VALIDATED / READY FOR REVIEW; PR #568 is open and ready for review.
 
-**User journey:** after a developer-confirmed booking has a manager-authored contract_signed event, a manager opens the deal, reads the deal-scoped finance projection and records one provisional expected-commission estimate.
+**User journey:** after a developer-confirmed booking has a manager-authored `contract_signed` event, a manager opens the deal, reads the deal-scoped finance projection and records one provisional expected-commission estimate.
 
 **Acceptance boundary:**
 - Event Core is the sole finance API/domain/persistence owner; Local Admin remains the UI and allowlisted BFF.
 - Only an active manager can read deal finance or create the estimate. Agents and admins are denied before finance repository access; the agent UI receives no finance panel.
-- The write requires an existing deal, a manager-authored contract_signed lifecycle event with a signed date, and a non-cancelled current lifecycle state.
-- The initial UI/API supports standard deals only. own_client remains unavailable until its CRM provenance criteria are enforced.
-- The estimate is explicitly provisional: expected_commission_confirmed=false and evidence_refs=[]. It is not a confirmed commission basis, cash receipt, earned revenue, agent accrual or payout instruction.
+- The write requires an existing deal, a manager-authored `contract_signed` lifecycle event with a signed date, and a non-cancelled current lifecycle state.
+- The initial UI/API supports `standard` deals only. `own_client` remains unavailable until its CRM provenance criteria are enforced.
+- The estimate is explicitly provisional: `expected_commission_confirmed=false` and `evidence_refs=[]`. It is not a confirmed commission basis, cash receipt, earned revenue, agent accrual or payout instruction.
 - Amounts cross the API boundary as decimal strings; the first-agency UI uses RUB. Command idempotency uses the stable client payload key, not the per-request trace ID.
 - The finance panel is manager-only; it can show a placeholder earlier, but the capture form is enabled only after the signed-contract milestone. It explicitly distinguishes an expected amount from an actual cash receipt.
-- Reuse migration 012_finance_core.sql already in the manifest; no new migration is introduced. Preserve the one-basis-per-deal constraint, repository authorization and audit trigger.
-- Acceptance verifies Event Core route/repository behavior, Local Admin BFF/UI, disposable PostgreSQL 16 persistence/audit, and the Chromium manager/agent journey. The agent receives HTTP 403, no finance panel, and no commission_receipt movement is created.
+- Reuse migration `012_finance_core.sql` already in the manifest; no new migration is introduced. Preserve the one-basis-per-deal constraint, repository authorization and audit trigger.
+- Acceptance verifies Event Core route/repository behavior, Local Admin BFF/UI, disposable PostgreSQL 16 persistence/audit, and the Chromium manager/agent journey. The agent receives HTTP 403, no finance panel, and no `commission_receipt` movement is created.
 - Explicit exclusions: own-client classification, evidence upload/confirmation, actual cash receipt/refund, reconciliation, expenses, agent accrual/payout, bank import, payment execution, tax/accounting, P&L, contribution margin and ROMI.
 
-**Exact**Exact-head evidence (PR head `02f64353509478c0c995d67fedb0c4c91eb0a0b6`; base `b411769e798a815d31b3ea7f36ba74561799719`; Source Tree run `53035180729`; operational run `53035180730`):**
-- Engineering Contract Gate `53035200829`: PASS.
-- Finance repository contract tests `53035180786`: PASS.
-- Local Admin authentication UI and BFF tests `53035180704`: PASS.
-- Lead record workspace focused contracts `53035180598`: PASS.
-- Lead operational status slice `53035180730`: PASS; guarded disposable PostgreSQL 16 acceptance and Chromium manager commission capture, persisted provisional basis, agent HTTP 403/no finance panel, zero commission-receipt movements.
-- Source Tree `53035180729`: overall raw FAIL because inherited broad unit/contract suite failures persist. Structured failure report validation job `164221775124`: PASS. Exact comparison against pinned baseline `52942019116` covers all six Local Admin/Event Core × Node 22/24/26 suite/runtime pairs. Local Admin: 44 current failures versus 46 baseline; Event Core: 59 current versus 69 baseline. Zero new failure identities in all six comparisons; two Local Admin and ten Event Core identities cleared and verified on all three runtimes. No test was removed, weakened or newly skipped; the two existing Local Admin skips remain unchanged.
-- All six committed-source PostgreSQL 16 acceptance jobs passed on Node 22/24/26. Full runtime-role and least-privilege acceptance, opaque-session PostgreSQL/unit tests, and native Argon2id runtime checks passed. The Node 22 Event Core PostgreSQL 16 acceptance initially timed out waiting for a pre-existing calendar response; exact-job retry `164221707806` passed. The separate lead operational Chromium/PG16 journey also passed.
+**Exact-head evidence (PR head `482601d7c60e1f7bed74f690f5fbf1e855357c80`; base `b411769e798a815d31b3ea7f36ba74561799719d`; Source Tree run `53035700117`; operational run `53035700183`):**
+- Engineering Contract Gate `53035725116`: PASS.
+- Finance repository contract tests `53035700184`: PASS.
+- Local Admin authentication UI and BFF tests `53035700119`: PASS.
+- Lead record workspace focused contracts `53035700120`: PASS.
+- Lead operational status slice `53035700183`: PASS; guarded disposable PostgreSQL 16 acceptance and Chromium manager commission capture, persisted provisional basis, agent HTTP 403/no finance panel, zero commission-receipt movements.
+- Source Tree `53035700117`: overall raw FAIL because inherited broad unit/contract suite failures persist. Structured failure report validation job `164223162591`: PASS. Exact comparison against pinned baseline `52942019116` covers all six Local Admin/Event Core × Node 22/24/26 suite/runtime pairs. Local Admin: 44 current failures versus 46 baseline; Event Core: 59 current versus 69 baseline. Zero new failure identities in all six comparisons; two Local Admin and ten Event Core identities cleared and verified on all three runtimes. No test was removed, weakened or newly skipped; the two existing Local Admin skips remain unchanged.
+- All six committed-source PostgreSQL 16 acceptance jobs passed on Node 22/24/26. Full runtime-role and least-privilege acceptance, opaque-session PostgreSQL/unit tests, and native Argon2id runtime checks passed. The separate lead operational Chromium/PG16 journey also passed.
 - Raw Source Tree failures remain visible and are not represented as green CI. Baseline comparison is evidence of no new failure identities, not a waiver of Full Gate A.
 
-
-
-**Release boundary:** this post-merge acceptance does not authorize staging or production deployment, production grants, real client data or paid infrastructure. Staging remains BLOCKED; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. Resume the remaining MVP-06 operational/recovery and broad L3 gates under this Release Control; preserve the no-resource/no-billable boundary.
-
+**Release boundary:** this acceptance does not authorize staging or production deployment, production grants, real client data or paid infrastructure. Staging remains BLOCKED; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. MVP Acceptance Gate and Full Gate A remain independent; A-03/A-04 remain FAIL until their original criteria are met. Preserve the no-resource/no-billable boundary.
 
 ### MVP-06 staging startup interruption and graceful shutdown — PR #394 post-merge closure (2026-12-28)
 
