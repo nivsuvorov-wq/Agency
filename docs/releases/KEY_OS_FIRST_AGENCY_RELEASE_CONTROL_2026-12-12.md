@@ -4834,3 +4834,10 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - The inventory remains observation-only. It does not evaluate GitHub expression expansion, shell behavior, reusable/composite action internals or future test-glob membership. Workflow YAML remains the source of truth.
 - No workflow/test/trigger/matrix/check/release-gate change is included; no duplicate is declared proven and no consolidation is authorized.
 - **Manifest v3 detail:** each job now records both `strategy.matrix.node-version` values and explicit setup-node version inputs; upload-artifact names are copied from each upload step's `with.name` field without filtering by naming convention.
+
+### Engineering Efficiency v2 — focused contract-gate impact measurement — 2026-12-31
+
+- **Pre-change ordinary-PR reference:** PR #533 documentation-only head `53c2d8bfc535671126b80ce5f1c8c885aa319271`; Engineering Contract Gate run `52927884585` completed successfully. Its job runtime was 11,000 ms and workflow duration 22,000 ms. At that source snapshot the gate invoked the full `scripts/ci/tests/*.test.mjs` suite.
+- **Suite-size evidence:** the dedicated CI tooling run `52928791999` reported 94 passing tests in the same full suite (458 ms measured test-suite duration). The focused `engineering-contract-gate.test.mjs` file contains 11 top-level tests. The change therefore removes 83 test cases (88.3%) from the universal gate on ordinary PRs; the full 94-test suite remains required on `scripts/ci/**` changes through `key-os-ci-tools.yml`.
+- **Interpretation:** this is a test-execution reduction, not yet a demonstrated wall-clock speedup. The PR #534 focused-gate run was not a comparable ordinary-PR sample because it changed CI tooling and still triggered the dedicated full CI tooling workflow. Compare this post-change docs-only PR's exact gate job duration with PR #533 before claiming elapsed-time savings.
+- **Guardrails:** no test was removed from its relevant change path; no dynamic test selection was activated; no release or product acceptance gate changed.
