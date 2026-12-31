@@ -121,12 +121,12 @@ async function fixture(t, { failAt = null } = {}) {
   return { args, state, sqlDir };
 }
 
-test('fresh install applies all 40 migrations and records each checksum', async t => {
+test('fresh install applies all 41 migrations and records each checksum', async t => {
   const f = await fixture(t);
   const result = await runMigrations(f.args);
-  assert.equal(result.applied.length, 40);
-  assert.equal(f.state.ledger.length, 40);
-  assert.equal(f.state.commits, 40);
+  assert.equal(result.applied.length, 41);
+  assert.equal(f.state.ledger.length, 41);
+  assert.equal(f.state.commits, 41);
   assert.equal(f.state.rollbacks, 0);
 });
 
@@ -136,7 +136,7 @@ test('second invocation is idempotent and applies nothing', async t => {
   const firstCommitCount = f.state.commits;
   const second = await runMigrations(f.args);
   assert.equal(second.applied.length, 0);
-  assert.equal(second.alreadyApplied, 40);
+  assert.equal(second.alreadyApplied, 41);
   assert.equal(f.state.commits, firstCommitCount);
 });
 
