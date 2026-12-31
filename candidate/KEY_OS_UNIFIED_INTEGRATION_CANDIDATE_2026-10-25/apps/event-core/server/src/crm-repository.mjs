@@ -305,9 +305,13 @@ export function createCrmRepository(pool) {
           }
         }
 
+        // The legacy first-cycle integration schema predates calendar migration 037.
+        // A non-calendar interaction must remain valid there; linked showing commands
+        // still require the migrated column and take the guarded branch above.
+        const calendarEventIdProjection = calendarEventId ? 'i.calendar_event_id' : 'NULL::uuid';
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
-                  i.contact_id, i.lead_id, i.calendar_event_id, i.channel, i.direction, i.outcome, i.notes,
+                  i.contact_id, i.lead_id, ${calendarEventIdProjection} AS calendar_event_id, i.channel, i.direction, i.outcome, i.notes,
                   i.occurred_at, t.contact_id AS task_contact_id, t.lead_id AS task_lead_id,
                   t.created_by AS task_created_by, t.title AS task_title, t.description AS task_description,
                   t.assigned_to, t.due_at, t.priority,
