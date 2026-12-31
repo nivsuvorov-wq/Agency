@@ -355,12 +355,14 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(signedResponse.status(), 201, 'manager signed-contract confirmation must be accepted');
   const signedBody = await signedResponse.json();
   assert.equal(signedBody.item?.to_status, 'contract_signed');
+  await advanceLifecycle(managerPage, 'registration', 'Регистрация');
+  await advanceLifecycle(managerPage, 'completed', 'Завершено');
   const lifecycleRows = await client.query(
     'SELECT sequence_no,to_status,actor_id,signed_at FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no',
     [dealId]
   );
   assert.deepEqual(lifecycleRows.rows.map(row => row.to_status), [
-    'booking_confirmed','documents_requested','documents_received','documents_handed_to_developer','contract_preparation','contract_signed'
+    'booking_confirmed','documents_requested','documents_received','documents_handed_to_developer','contract_preparation','contract_signed','registration','completed'
   ]);
   assert.equal(lifecycleRows.rows.at(-1).actor_id, managerId);
   assert.ok(lifecycleRows.rows.at(-1).signed_at, 'signed-contract event must persist the manager-confirmed date');
