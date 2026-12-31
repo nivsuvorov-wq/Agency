@@ -5038,6 +5038,8 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 **Goal:** deliver the accepted first-agency, 10-agent MVP to a controlled, synthetic-data server-test environment in which the remaining user activity is product-functionality verification. This is a pre-production test-readiness gate, not production approval.
 
 **Status:** `IN PROGRESS — STR-01 task-transition policy wiring hardening; NOT YET SERVER-TEST READY`.
+
+**STR-01 implementation checkpoint:** first wrote the regression assertion in commit `95bcbff6faaa41fe76d6c223917d4c6e9d4396eb`, corrected its regex in `9906cdd8776dda193be4a4511d7d26437b9c212a`, then replaced the permissive runtime callback with `isFirstSliceTaskStatusTransitionAllowed` in `1c559d7e9618bce494c09cace97a58bc11a666a2`. Exact-head CI is pending; this is not yet accepted.
 **Product boundary:** retain `INTERNAL_PRODUCT / NOT_PRODUCTION_READY` until every gate below has evidence. MVP Acceptance Gate and Full Gate A remain independent. Do not change Full Gate A, erase or weaken its 115 baseline failures, skip tests, or infer a pass from source wiring.
 **Source baseline:** `main` at `52f79f894a3ba5abba4e7dda329e621d75acac46`; rebase/reconcile this plan against current `main` before implementation if it moves.
 **Scope:** first-agency MVP only. Finance, voice, external provider integrations, broad analytics, production data and unrelated Full Gate A scope are excluded unless already explicitly included in the accepted MVP contract.
