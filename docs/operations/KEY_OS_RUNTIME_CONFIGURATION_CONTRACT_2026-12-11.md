@@ -270,3 +270,16 @@ A no-cost, private server-test access pattern is now represented by a **test-onl
 - Caddy's internal CA root must be transferred to the tester through a separate trusted channel and explicitly trusted by the browser/OS. Never copy a private CA key or server secret into Git or chat.
 
 The Caddy fixture and its integration test are being validated in PR work for STR-05. This source pattern is not host authorization, deployment approval, or evidence that a real server has been configured. The owner must still select and authorize the exact host, database and SSH access method before any live server test.
+
+
+## Windows 11 direct-loopback browser Origin — 2026-12-31
+
+The Windows 11 disposable local-test launcher uses one additional Local Admin variable:
+
+| Variable | Requirement / behavior |
+|---|---|
+| `KEY_LOCAL_ADMIN_ALLOW_LOOPBACK_HTTP_ORIGIN` | Defaults to disabled. The literal `true` is permitted only when Event Core BFF mode is enabled and no trusted-edge/public-origin configuration is present. It accepts only the exact `http://localhost:<Local Admin port>` Origin when the request Host is also `localhost:<same port>` and the TCP peer is loopback. It does not accept IP-literal, alternate-host, external, missing or mismatched Origins. The BFF rewrites the accepted browser Origin to the exact HTTPS `KEY_EVENT_CORE_ORIGIN` before calling Event Core. The launcher sets this only in its ignored Windows-local test environment file. |
+
+This exception exists only because the direct Windows test browser opens the loopback Local Admin HTTP listener without a separate TLS edge. It does not relax Event Core's HTTPS Origin policy, Local Admin's loopback peer check, or the edge-mode trust contract. The flag is not enabled by default and startup rejects it in trusted-edge mode. Do not use it for remote access, shared networks, production or any non-loopback deployment.
+
+The browser treats localhost as a potentially trustworthy context in modern Chromium, but this source/CI test does not prove Secure `__Host-` cookie persistence or session restoration on the owner's Windows browser. That remains an explicit host acceptance item: confirm login, first-login password change, reload/session restore and logout in Chromium on the actual Windows 11 computer before declaring the server-test instance ready.
