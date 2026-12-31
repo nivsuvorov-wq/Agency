@@ -67,7 +67,7 @@ jobs:
             tests/bff-http-integration.test.mjs \
             tests/event-core-bff-http-contract.test.mjs \
             tests/catalogue-bff-http-integration.test.mjs \
-            tests/local-loopback-origin.integration.test.mjs
+            tests/local-loopback-origin.integration.test.mjs \
             tests/windows-local-server-test.test.mjs
       - name: Upload Local Admin authentication outcome reports
         if: always()
