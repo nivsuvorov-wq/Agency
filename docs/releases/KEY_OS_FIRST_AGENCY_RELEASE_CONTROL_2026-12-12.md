@@ -19,33 +19,33 @@
 - **Active workstream:** `KEY OS Full Product Development` — GATE-FULL-PRODUCT-01 (calendar/showings), GATE-FULL-PRODUCT-02 (developer-confirmed booking) and GATE-FULL-PRODUCT-03 (deal lifecycle/developer handoff) are merged. GATE-FULL-PRODUCT-04 (manager-only provisional expected commission after signed contract) is implemented and exact-head validated in PR #568; the draft is being promoted for review. No broad feature batch or speculative subsystem is authorized.
 ### GATE-FULL-PRODUCT-04 checkpoint — PR #568 active
 
-**Status:** IMPLEMENTED / EXACT-HEAD VALIDATED / READY FOR REVIEW; PR #568 remains open pending merge.
+**Status:** IMPLEMENTED / EXACT-HEAD VALIDATED / READY FOR REVIEW; PR #568 is open and ready for review.
 
-**User journey:** after a developer-confirmed booking has a manager-authored contract_signed event, a manager opens the deal, reads the deal-scoped finance projection and records one provisional expected-commission estimate.
+**User journey:** after a developer-confirmed booking has a manager-authored `contract_signed` event, a manager opens the deal, reads the deal-scoped finance projection and records one provisional expected-commission estimate.
 
 **Acceptance boundary:**
 - Event Core is the sole finance API/domain/persistence owner; Local Admin remains the UI and allowlisted BFF.
 - Only an active manager can read deal finance or create the estimate. Agents and admins are denied before finance repository access; the agent UI receives no finance panel.
-- The write requires an existing deal, a manager-authored contract_signed lifecycle event with a signed date, and a non-cancelled current lifecycle state.
-- The initial UI/API supports standard deals only. own_client remains unavailable until its CRM provenance criteria are enforced.
-- The estimate is explicitly provisional: expected_commission_confirmed=false and evidence_refs=[]. It is not a confirmed commission basis, cash receipt, earned revenue, agent accrual or payout instruction.
+- The write requires an existing deal, a manager-authored `contract_signed` lifecycle event with a signed date, and a non-cancelled current lifecycle state.
+- The initial UI/API supports `standard` deals only. `own_client` remains unavailable until its CRM provenance criteria are enforced.
+- The estimate is explicitly provisional: `expected_commission_confirmed=false` and `evidence_refs=[]`. It is not a confirmed commission basis, cash receipt, earned revenue, agent accrual or payout instruction.
 - Amounts cross the API boundary as decimal strings; the first-agency UI uses RUB. Command idempotency uses the stable client payload key, not the per-request trace ID.
 - The finance panel is manager-only; it can show a placeholder earlier, but the capture form is enabled only after the signed-contract milestone. It explicitly distinguishes an expected amount from an actual cash receipt.
-- Reuse migration 012_finance_core.sql already in the manifest; no new migration is introduced. Preserve the one-basis-per-deal constraint, repository authorization and audit trigger.
-- Acceptance verifies Event Core route/repository behavior, Local Admin BFF/UI, disposable PostgreSQL 16 persistence/audit, and the Chromium manager/agent journey. The agent receives HTTP 403, no finance panel, and no commission_receipt movement is created.
+- Reuse migration `012_finance_core.sql` already in the manifest; no new migration is introduced. Preserve the one-basis-per-deal constraint, repository authorization and audit trigger.
+- Acceptance verifies Event Core route/repository behavior, Local Admin BFF/UI, disposable PostgreSQL 16 persistence/audit, and the Chromium manager/agent journey. The agent receives HTTP 403, no finance panel, and no `commission_receipt` movement is created.
 - Explicit exclusions: own-client classification, evidence upload/confirmation, actual cash receipt/refund, reconciliation, expenses, agent accrual/payout, bank import, payment execution, tax/accounting, P&L, contribution margin and ROMI.
 
-**Exact-h**Exact-head evidence (PR head `1e2ca428700659696b20d79a55b43bbe6fc4ff91`; base `b411769e798a815d31b3ea7f36ba74561799719`; Source Tree run `53034746857`; operational run `53034746867`):**
-- Engineering Contract Gate `53034746856`: PASS.
-- Finance repository contract tests `53034746929`: PASS.
-- Local Admin authentication UI and BFF tests `53034747554`: PASS.
-- Lead record workspace focused contracts `53034746873`: PASS.
-- Lead operational status slice `53034746867`: PASS; guarded disposable PostgreSQL 16 acceptance and Chromium manager commission capture, persisted provisional basis, agent HTTP 403/no finance panel, zero commission-receipt movements.
-- Source Tree `53034746857`: overall raw FAIL because the broad unit/contract suites retain inherited failures. Structured failure report validation job `164220021579`: PASS. Exact comparison against the pinned baseline `52942019116` covers all six Local Admin/Event Core × Node 22/24/26 suite/runtime pairs. Local Admin: 44 current failures versus 46 baseline; Event Core: 59 current versus 69 baseline. No new failure identities in any of the six comparisons. Two Local Admin and ten Event Core identities are cleared and verified on Node 22/24; Node 26 has runtime patch drift, so cleared identities there are conservatively unverified. Do not claim those Node 26 failures cleared. No tests were removed, weakened or newly skipped; the two existing Local Admin skips remain unchanged.
-- All six committed-source PostgreSQL 16 acceptance jobs passed on Node 22/24/26. Full runtime-role and least-privilege acceptance, opaque-session PostgreSQL/unit tests, and native Argon2id runtime checks passed. The dedicated operational Chromium/PG16 commission journey passed.
-- Raw Source Tree failures remain visible and are not waived or represented as green. The baseline comparison is evidence of no new failure identities, not a substitute for green CI or a waiver of Full Gate A.
+**Exact-head evidence (PR head `3e859b9de6c8e92891ce7a4d4135a4a13b6c9023`; base `b411769e798a815d31b3ea7f36ba74561799719d`; Source Tree run `53036778003`; operational run `53036778055`):**
+- Engineering Contract Gate `53036778005`: PASS.
+- Finance repository contract tests `53036778021`: PASS.
+- Local Admin authentication UI and BFF tests `53036778006`: PASS.
+- Lead record workspace focused contracts `53036777935`: PASS.
+- Lead operational status slice `53036778055`: PASS; guarded disposable PostgreSQL 16 acceptance and Chromium manager commission capture, persisted provisional estimate, agent HTTP 403/no finance panel, zero commission-receipt movements.
+- Source Tree `53036778003`: overall raw FAIL because inherited broad unit/contract suite failures persist. Structured failure report validation job `164226728077`: PASS. Exact comparison against pinned baseline `52942019116` covers all six Local Admin/Event Core × Node 22/24/26 suite/runtime pairs. Local Admin: 44 current failures versus 46 baseline; Event Core: 59 current versus 69 baseline. Zero new failure identities in all six comparisons; two Local Admin and ten Event Core identities cleared and verified on all three runtimes. No test was removed, weakened or newly skipped; the two existing Local Admin skips remain unchanged.
+- All six committed-source PostgreSQL 16 acceptance jobs passed on Node 22/24/26. The Node 22 Event Core acceptance initially encountered a PostgreSQL container shutdown while provisioning its isolated bootstrap role; the workflow's targeted retry job `164226918544` passed. Full runtime-role and least-privilege acceptance, opaque-session PostgreSQL/unit tests, and native Argon2id runtime checks passed.
+- Raw Source Tree failures remain visible and are not represented as green CI. Baseline comparison is evidence of no new failure identities, not a waiver of Full Gate A.
 
- boundary:** this product slice does not change MVP Acceptance Gate or Full Gate A. A-03/A-04 remain FAIL until their original criteria are met. Product remains \`INTERNAL_PRODUCT / NOT_PRODUCTION_READY\`.
+**Release boundary:** this acceptance does not authorize staging or production deployment, production grants, real client data or paid infrastructure. Staging remains BLOCKED; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. MVP Acceptance Gate and Full Gate A remain independent; A-03/A-04 remain FAIL until their original criteria are met. Preserve the no-resource/no-billable boundary.
 
 - **GATE-FULL-PRODUCT-01 checkpoint — PR #563 MERGED:** manager-created showing → canonical property link → redacted manager projection → assigned-agent visibility → completion → `held` outcome → minimal audit; safe rescheduling with optimistic version/idempotency and outcome-driven next-task follow-up are implemented and covered by focused Chromium + PostgreSQL 16 acceptance. Merge commit `09b8330bf1ea1fdc6134c63e7f3df0c0114e5076`. This slice is closed; do not reopen it absent a new regression.
 - **GATE-FULL-PRODUCT-02 checkpoint — PR #564 MERGED:** developer-confirmed booking record. Reviewed head `1618f90c012661140bf681eda063a4ae51e04cec`; merge commit `da72878cf60e8e548bae0dd0eba4e4a7eb1dbad4`. Exact-head focused checks and disposable PostgreSQL 16 acceptance passed: lead operational slice `53021253440`, Local Admin auth UI `53021253270`, first CRM cycle integration `53021253282`, lead record workspace contracts `53021253274`, engineering contract gate `53021253268`. Source Tree run `53021253309` remains baseline-red, but its structured Node 22/24/26 comparison reported zero new failure identities. Booking remains historical external confirmation only: no inventory reservation/availability mutation, lead-won transition or finance posting.
