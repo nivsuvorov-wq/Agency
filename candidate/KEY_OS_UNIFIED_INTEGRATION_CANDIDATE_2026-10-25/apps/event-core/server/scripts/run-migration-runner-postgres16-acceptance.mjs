@@ -125,7 +125,7 @@ try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
     const finalMigrationPath = path.join(rollbackFixtureDir, finalMigration);
     const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
-    const rollbackFailureSql = finalMigrationSql + '\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n';
+    const rollbackFailureSql = finalMigrationSql + '\\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\\n';
     if (rollbackFailureSql === finalMigrationSql) throw new Error('Could not append the intentional rollback failure to the final migration fixture.');
     await writeFile(finalMigrationPath, rollbackFailureSql, 'utf8');
     try {
@@ -412,3 +412,117 @@ try {
   if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready || !readiness.first_login_ready || !readiness.first_login_challenge_ready || !readiness.bootstrap_audit_actor_ready) {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
+
+  acceptanceStage = 'runtime_least_privilege_snapshot';
+  const runtimePrivileges = await runtimeClient.query(`
+    SELECT current_user AS role_name,
+           NOT r.rolsuper AS not_superuser,
+           NOT r.rolcreatedb AS no_createdb,
+           NOT r.rolcreaterole AS no_createrole,
+           NOT has_database_privilege(current_user, current_database(), 'CREATE') AS no_database_create,
+           has_schema_privilege(current_user, 'public', 'USAGE') AS public_usage,
+           NOT has_schema_privilege(current_user, 'public', 'CREATE') AS no_public_create,
+           NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = (current_user::regrole)::oid) AS no_role_memberships,
+           NOT EXISTS (
+             SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+             WHERE n.nspname='public' AND c.relowner=(current_user::regrole)::oid
+           ) AS owns_no_public_relations,
+           (SELECT n.nspowner <> (current_user::regrole)::oid FROM pg_namespace n WHERE n.nspname='public') AS does_not_own_public_schema,
+           (SELECT d.datdba <> (current_user::regrole)::oid FROM pg_database d WHERE d.datname=current_database()) AS does_not_own_database,
+           has_column_privilege('public.key_schema_migrations', 'version', 'SELECT') AS ledger_version_select,
+           has_column_privilege('public.key_schema_migrations', 'filename', 'SELECT') AS ledger_filename_select,
+           has_column_privilege('public.key_schema_migrations', 'checksum_sha256', 'SELECT') AS ledger_checksum_select,
+           NOT has_column_privilege('public.key_schema_migrations', 'applied_at', 'SELECT') AS no_ledger_applied_at_select,
+           NOT has_table_privilege('public.key_users', 'SELECT') AS no_user_table_select,
+           NOT has_table_privilege('public.key_audit_events', 'UPDATE') AS no_audit_update,
+           NOT has_table_privilege('public.key_audit_events', 'TRUNCATE') AS no_audit_truncate,
+           NOT has_table_privilege('public.key_lead_assignment_rotation_state', 'SELECT') AS no_allocator_select,
+           NOT has_table_privilege('public.key_lead_assignment_rotation_state', 'UPDATE') AS no_allocator_update,
+           NOT has_column_privilege('public.key_lead_assignments', 'actor_type', 'INSERT') AS no_history_actor_type_insert,
+           NOT has_column_privilege('public.key_audit_events', 'actor_type', 'INSERT') AS no_audit_actor_type_insert,
+           NOT has_sequence_privilege('public.key_audit_events_id_seq', 'USAGE') AS no_audit_sequence_usage,
+           NOT has_sequence_privilege('public.key_audit_events_id_seq', 'UPDATE') AS no_audit_sequence_update
+    FROM pg_roles r WHERE r.rolname = current_user
+  `);
+  const privilegeSnapshot = runtimePrivileges.rows[0];
+  if (!privilegeSnapshot || Object.entries(privilegeSnapshot).some(([key, value]) => key !== 'role_name' && value !== true)) {
+    throw new Error(`Runtime role least-privilege snapshot failed: ${JSON.stringify(privilegeSnapshot)}`);
+  }
+  const runtimeLedger = await runtimeClient.query(
+    'SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations ORDER BY version'
+  );
+  if (runtimeLedger.rows.length !== finalVersion) throw new Error('Runtime role could not read the complete readiness migration ledger.');
+
+  await expectPermissionDenied(runtimeClient, 'read ungranted ledger metadata',
+    'SELECT applied_at FROM public.key_schema_migrations LIMIT 1');
+  await expectPermissionDenied(runtimeClient, 'read employee table',
+    'SELECT * FROM public.key_users LIMIT 0');
+  await expectPermissionDenied(runtimeClient, 'create public table',
+    'CREATE TABLE public.keyos_runtime_privilege_probe (id integer)');
+  await expectPermissionDenied(runtimeClient, 'update append-only audit',
+    'UPDATE public.key_audit_events SET event_type = event_type WHERE false');
+  await expectPermissionDenied(runtimeClient, 'delete property history',
+    'DELETE FROM public.key_property_history WHERE false');
+  await expectPermissionDenied(runtimeClient, 'truncate audit',
+    'TRUNCATE TABLE public.key_audit_events');
+  await expectPermissionDenied(runtimeClient, 'mutate audit sequence',
+    "SELECT setval('public.key_audit_events_id_seq', 1, false)");
+  await expectPermissionDenied(runtimeClient, 'read round-robin allocator',
+    'SELECT * FROM public.key_lead_assignment_rotation_state LIMIT 0');
+  await expectPermissionDenied(runtimeClient, 'write round-robin allocator',
+    'UPDATE public.key_lead_assignment_rotation_state SET updated_at=updated_at WHERE false');
+  await expectPermissionDenied(runtimeClient, 'forge automation history actor',
+    "INSERT INTO public.key_lead_assignments (lead_id,previous_assignee_id,new_assignee_id,actor_id,actor_type,request_id,reason) VALUES ('00000000-0000-4000-8000-000000000001',NULL,'00000000-0000-4000-8000-000000000002',NULL,'system.automation','inbound:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',NULL)");
+  await expectPermissionDenied(runtimeClient, 'forge automation audit actor',
+    "INSERT INTO public.key_audit_events (actor_id,actor_type,event_type,entity_type,entity_id,before_state,after_state,request_id) VALUES (NULL,'system.automation','lead.assigned','lead','00000000-0000-4000-8000-000000000001','{}'::jsonb,'{\"responsibleUserId\":\"00000000-0000-4000-8000-000000000002\",\"assignmentVersion\":2}'::jsonb,'inbound:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')");
+  await expectPermissionDenied(runtimeClient, 'assume migration role',
+    'SET ROLE keyos_migrator_acceptance');
+
+
+  console.log(JSON.stringify({
+    status: 'PASS',
+    database: 'keyos_test',
+    migrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+    rollbackFailureObserved: rollbackRefused,
+    rollbackRetainedLedgerRows: priorMigrationCount,
+    upgradeBaseline: '001–034 (main at PR base 6823ccbc)',
+    upgradeApplied: '035_manual_lead_round_robin.sql',
+    upgradeDataPreserved: true,
+    recoveryApplied: first.applied.length,
+    secondRunApplied: second.applied.length,
+    ledgerRows: ledger.rows.length,
+    readiness,
+    runtimeRole: process.env.KEY_OS_RUNTIME_ROLE,
+    runtimeLedgerRows: runtimeLedger.rows.length,
+    runtimePrivileges: privilegeSnapshot,
+    negativePrivilegeProbes: 12
+  }, null, 2));
+} catch (error) {
+  console.error(`FAIL: ${error.stack || error.message}`);
+  const reportPath = process.env.KEY_OS_MIGRATION_ACCEPTANCE_REPORT_PATH;
+  if (reportPath) {
+    try {
+      await writeFile(reportPath, JSON.stringify({
+        status: 'failed',
+        stage: acceptanceStage,
+        error: {
+          name: error?.name || 'Error',
+          code: error?.code || null,
+          message: String(error?.message || error),
+          constraint: error?.constraint || null,
+          detail: error?.detail || null,
+          schema: error?.schema || null,
+          table: error?.table || null,
+          routine: error?.routine || null
+        }
+      }, null, 2));
+    } catch (reportError) {
+      console.error('Could not write structured migration acceptance report:', reportError?.message || reportError);
+    }
+  }
+  process.exitCode = 2;
+} finally {
+  await runtimeClient.end().catch(() => {});
+  await migrationClient.end().catch(() => {});
+  await guardClient.end().catch(() => {});
+}
