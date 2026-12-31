@@ -13,7 +13,9 @@ function fixture({ propertyExists = true, stopAfterInventoryResolution = false }
     async query(sql, params = []) {
       const query = String(sql);
       calls.push({ sql: query, params });
-      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT' || query.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 0 };
+      if (query.includes('FROM key_calendar_event_command_idempotency')) return { rows: [], rowCount: 0 };
+      if (query.includes('INSERT INTO key_calendar_event_command_idempotency')) return { rows: [], rowCount: 1 };
       if (query.includes('SELECT lead_id,contact_id,responsible_user_id FROM key_leads')) {
         return { rows: [{ lead_id: leadId, contact_id: null, responsible_user_id: agentId }], rowCount: 1 };
       }
@@ -107,7 +109,9 @@ test('showing PATCH rejects explicitly clearing its final property', async () =>
     async query(sql) {
       const query = String(sql);
       calls.push(query);
-      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT' || query.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 0 };
+      if (query.includes('FROM key_calendar_event_command_idempotency')) return { rows: [], rowCount: 0 };
+      if (query.includes('INSERT INTO key_calendar_event_command_idempotency')) return { rows: [], rowCount: 1 };
       if (query.includes('SELECT e.*,l.responsible_user_id AS lead_responsible_user_id FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
       if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-19T10:00:00.000Z') }], rowCount: 1 };
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
@@ -118,7 +122,7 @@ test('showing PATCH rejects explicitly clearing its final property', async () =>
   };
   const repository = createCrmCalendarEventRepository({ async connect() { return client; } });
   await assert.rejects(
-    repository.update(principal, old.id, { expectedVersion: 1, propertyIds: [] }),
+    repository.update(principal, old.id, { expectedVersion: 1, propertyIds: [], requestId: 'showing-clear-final-property' }),
     error => error.status === 400 && error.message === 'showing_requires_property'
   );
   assert.equal(calls.includes('COMMIT'), false);
@@ -142,7 +146,9 @@ test('showing PATCH replaces concrete lot links and audits before and after targ
     async query(sql, params = []) {
       const query = String(sql);
       calls.push({ query, params });
-      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT' || query.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 0 };
+      if (query.includes('FROM key_calendar_event_command_idempotency')) return { rows: [], rowCount: 0 };
+      if (query.includes('INSERT INTO key_calendar_event_command_idempotency')) return { rows: [], rowCount: 1 };
       if (query.includes('SELECT e.*,l.responsible_user_id AS lead_responsible_user_id FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
       if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-19T10:00:00.000Z') }], rowCount: 1 };
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
@@ -195,7 +201,9 @@ test('scheduled showing can be completed after its end with a status-only PATCH'
     async query(sql, params = []) {
       const query = String(sql);
       calls.push({ query, params });
-      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT' || query.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 0 };
+      if (query.includes('FROM key_calendar_event_command_idempotency')) return { rows: [], rowCount: 0 };
+      if (query.includes('INSERT INTO key_calendar_event_command_idempotency')) return { rows: [], rowCount: 1 };
       if (query.includes('SELECT e.*,l.responsible_user_id AS lead_responsible_user_id FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
       if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-10T12:00:00.000Z') }], rowCount: 1 };
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
