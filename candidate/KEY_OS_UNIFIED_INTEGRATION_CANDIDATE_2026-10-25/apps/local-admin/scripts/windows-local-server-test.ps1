@@ -62,6 +62,13 @@ function Clear-ApplicationEnvironment {
     foreach ($name in $names) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 }
 
+function Protect-LocalState {
+    New-Item -ItemType Directory -Force -Path $stateRoot | Out-Null
+    $icacls = (Get-Command icacls.exe -ErrorAction Stop).Source
+    $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    Invoke-Checked -Executable $icacls -Arguments @($stateRoot, '/inheritance:r', '/grant:r', "*$($currentSid):(OI)(CI)F", '/T')
+}
+
 function Stop-LocalApps {
     if (-not (Test-Path $pidFile)) {
         Write-Host 'No KEY OS process record found.'
@@ -123,6 +130,7 @@ function Start-LocalApps {
     }
     Stop-LocalApps
     Clear-ApplicationEnvironment
+    Protect-LocalState
     foreach ($port in @(8787, 4173)) {
         $listener = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
         if ($listener) { throw "Port $port is already occupied. Stop the owning process before starting KEY OS." }
@@ -176,7 +184,6 @@ $node = (Get-Command node.exe -ErrorAction Stop).Source
 $npm = (Get-Command npm.cmd -ErrorAction Stop).Source
 $nodeMajor = [int](& $node -p "process.versions.node.split('.')[0]")
 if ($nodeMajor -lt 22) { throw 'Node.js 22 or newer is required. Install Node.js 22 LTS, reopen PowerShell and retry.' }
-Invoke-Checked -Executable $docker -Arguments @('info')
 Invoke-Checked -Executable $docker -Arguments @('compose', 'version')
 $dockerOs = & $docker info --format '{{.OSType}}'
 if ($LASTEXITCODE -ne 0 -or $dockerOs -ne 'linux') { throw 'Docker Desktop must be running in Linux containers mode.' }
@@ -184,6 +191,7 @@ if (-not (Test-Path $composeFile)) { throw "Missing PostgreSQL test compose file
 
 Stop-LocalApps
 Clear-ApplicationEnvironment
+Protect-LocalState
 if ($ResetDatabase) {
     Invoke-Checked -Executable $docker -Arguments @('compose', '-f', $composeFile, 'down')
 }
@@ -222,7 +230,23 @@ $env:KEY_OS_MIGRATION_ENV = 'test'
 $env:KEY_OS_MIGRATION_CONFIRM_DATABASE = 'keyos_test'
 $env:KEY_OS_MIGRATION_ROLE = 'keyos_migrator_acceptance'
 $env:KEY_OS_RUNTIME_ROLE = 'keyos_runtime_acceptance'
-Invoke-Checked -Executable $node -Arguments @('scripts/run-runtime-role-postgres16-acceptance.mjs') -WorkingDirectory $eventCoreRoot
+$acceptanceLog = Join-Path $stateRoot 'postgres-acceptance.log'
+$previous = Get-Location
+try {
+    Set-Location $eventCoreRoot
+    & $node 'scripts/run-runtime-role-postgres16-acceptance.mjs' *> $acceptanceLog
+    $acceptanceExitCode = $LASTEXITCODE
+}
+finally {
+    Set-Location $previous
+}
+if ($acceptanceExitCode -ne 0) {
+    Write-Host 'PostgreSQL acceptance failed. Showing only the last 60 log lines; full log is in the ignored local state folder.'
+    Get-Content -Path $acceptanceLog -Tail 60
+    throw "PostgreSQL runtime-role acceptance failed ($acceptanceExitCode)."
+}
+Write-Host 'PostgreSQL 16 runtime-role acceptance passed. Final log excerpt:'
+Get-Content -Path $acceptanceLog -Tail 12
 
 $cleanupSql = @'
 DO $$
@@ -315,9 +339,7 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($eventCoreEnv, $eventConfig.Trim() + [Environment]::NewLine, $utf8)
 [System.IO.File]::WriteAllText($localAdminEnv, $adminConfig.Trim() + [Environment]::NewLine, $utf8)
 [System.IO.File]::WriteAllText($bootstrapEnv, $bootstrapConfig.Trim() + [Environment]::NewLine, $utf8)
-$icacls = (Get-Command icacls.exe -ErrorAction Stop).Source
-$currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-Invoke-Checked -Executable $icacls -Arguments @($stateRoot, '/inheritance:r', '/grant:r', "*$($currentSid):(OI)(CI)F", '/T')
+Protect-LocalState
 
 Write-Host 'Create the first local administrator. The password is entered hidden and is not written to a file.'
 Invoke-Checked -Executable $node -Arguments @("--env-file=$bootstrapEnv", 'scripts/bootstrap-first-admin.mjs') -WorkingDirectory $eventCoreRoot
