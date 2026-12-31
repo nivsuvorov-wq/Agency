@@ -31,7 +31,7 @@ Not required for prose-only documentation, formatting-only changes or generated 
 
 ## GREEN — implement the minimum
 
-1. Change only the owning layer(s) needed to satisfy the failing test.
+1. Make the minimal implementation that satisfies the failing test, changing only the owning layer(s) needed.
 2. Preserve existing API, permission, privacy, audit, transaction and migration contracts unless the approved task explicitly changes them.
 3. Run the focused test and confirm it passes.
 4. Run directly affected L0/L1 and impact-required L2 checks. Pending, skipped or unavailable checks are not passes.
