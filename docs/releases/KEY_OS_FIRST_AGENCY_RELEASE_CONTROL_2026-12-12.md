@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `099d0d4a9149e828e1bb55e93fcd557cb81119f3` after PR #546 merge. Open-PR state is checked live before selecting the next task.
+- **Repository main:** `75087dfa4881a399326d09ed3c5d63c006dd06e3` after PR #547 merge. Open-PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -4927,3 +4927,23 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Package-script identity:** all seven package.json files represented in `package_scripts_resolved` were compared against current main using the exact script names; every recorded command matches.
 - **Disposition:** manifest remains accurate for the workflow and package-script surfaces it records. Candidate overlaps remain candidates only; `proven_duplicate_executions` is empty and `consolidation_authorized` remains false. No workflow or test execution was changed.
 - **Limit:** branch-protection/ruleset state and required-check consumers were not verified; no read operation is available through the connected GitHub integration. Exact-run structured-artifact comparison remains the next evidence step before any consolidation.
+
+
+### Paired workflow overlap evidence — PR #481 exact-head replay — 2026-12-31
+
+- **Source commit:** PR #481 head `00ef14970b63ef6832210d008a483d2d0851163e`; the same exact SHA triggered all of:
+  - `key-os-lead-record-workspace.yml`, run `52791809283`: both Event Core and Local Admin jobs PASS.
+  - `lead-operational-status.yml`, run `52791809284`: focused Event Core unit/contract tests, PostgreSQL 16 acceptance and Local Admin BFF/UI tests PASS.
+  - `local-admin-auth-ui.yml`, run `52791809262`: PASS.
+  - `key-os-source-tree-ci.yml`, run `52791809444`: broad matrix run completed with inherited Local Admin/Event Core unit failures; PostgreSQL 16, runtime-role, Argon2id, session resolver and failure-report validation jobs passed.
+- **Observed overlap:** all focused test files named by the three focused workflows are also members of the Source Tree `tests/*.test.mjs` globs for their respective packages. The focused workflows therefore repeat a subset on Node 22.23.4 while Source Tree covers Node 22.23.4/24/26. The operational-status workflow also invokes the same `npm run test:postgres:safe` command as the Source Tree Event Core PostgreSQL job, but uses a service-container topology versus Source Tree's Docker host-network topology; treat these as high-overlap, not yet proven equivalent executions.
+- **Evidence limitation:** the focused workflows do not upload structured per-test outcome artifacts. The Source Tree run has structured Local Admin/Event Core reports, but those cannot establish the focused run's exact per-test outcomes or runtime parity. Job-level success is recorded; no claim of identical environment or redundant check semantics is made.
+- **Check-consumer limitation:** required branch-protection/ruleset consumers remain unverified; the available GitHub integration exposes no read operation for branch protection/rulesets. Do not remove, rename or consolidate any focused workflow or check context until those consumers are independently established.
+- **Disposition:** `SUBSET_OVERLAP_CONFIRMED / CHECK_EQUIVALENCE_UNPROVEN / CONSOLIDATION_NOT_AUTHORIZED`. No workflow, trigger, test, required check or runtime changed. All 14 workflow files remain.
+
+
+### Paired integration-spike overlap evidence — PR #55 exact-head replay — 2026-12-31
+
+- **Source commit:** PR #55 head `6c06cdaff24bdd866d49a9fb3341e8c61db454a2`; both `key-os-first-crm-cycle-integration.yml` run `41306629543` and `key-os-lead-assignment-spike.yml` run `41306629527` completed PASS on the same SHA.
+- **Observed overlap:** the integration workflow's `Test assignment proof` step installs and runs `spikes/lead-assignment` `npm test`; the standalone workflow independently runs the same package's `npm test` before its PostgreSQL acceptance. Thus the unit-test command is repeated on this PR. The integration workflow does not invoke the standalone package's `npm run test:postgres`; it runs contact-identity PostgreSQL and first-cycle integration PostgreSQL acceptance instead.
+- **Disposition:** `UNIT_SUBSET_DUPLICATION_CONFIRMED / POSTGRES_ACCEPTANCE_NOT_DUPLICATED`. This is a genuine repeated unit-test command but not duplicate end-to-end acceptance. Retain both workflows until required-check consumers and the value of the standalone failure signal are established. No workflow or test changed.
