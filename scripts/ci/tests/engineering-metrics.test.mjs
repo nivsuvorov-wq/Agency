@@ -167,10 +167,19 @@ test('test-impact comparisons keep pull_request and push runs for the same SHA s
       '.github/workflows/key-os-source-tree-ci.yml'
     ],
     recommendedTestSuites: [],
-    recommendedTestTargets: [],
-    recommendedChecks: []
+    recommendedTestTargets: [{
+      execution: 'report_only',
+      suite: 'node-unit',
+      runtimeLabel: 'Node 22.23.4',
+      testFiles: ['scripts/ci/tests/engineering-metrics.test.mjs']
+    }],
+    recommendedChecks: [{
+      automatic: true,
+      workflow: '.github/workflows/key-os-source-tree-ci.yml',
+      job: 'baseline'
+    }]
   };
-  const workflow = (runId, eventName, workflowPath, testImpactPlan = null) => ({
+  const workflow = (runId, eventName, workflowPath, testImpactPlan = null, testSuites = [], jobs = []) => ({
     schemaVersion: 1,
     kind: 'workflow_run_metrics',
     runId,
@@ -184,12 +193,22 @@ test('test-impact comparisons keep pull_request and push runs for the same SHA s
     totalJobRuntimeMs: 900,
     workflowQueueWaitMs: 100,
     conclusion: 'success',
-    testSuites: [],
+    testSuites,
+    jobs,
     testImpactPlan
   });
   const result = aggregateEngineeringMetrics([
     workflow(1, 'pull_request', '.github/workflows/engineering-contract-gate.yml', plan),
-    workflow(2, 'push', '.github/workflows/key-os-source-tree-ci.yml')
+    workflow(2, 'push', '.github/workflows/key-os-source-tree-ci.yml', null, [{
+      suite: 'node-unit',
+      runtimeLabel: 'Node 22.23.4',
+      fileInventoryComplete: true,
+      testFiles: ['scripts/ci/tests/engineering-metrics.test.mjs']
+    }], [{
+      name: 'Source integrity, unit tests and build',
+      startedAt: '2026-12-31T08:00:00Z',
+      conclusion: 'success'
+    }])
   ]);
   const comparison = result.testImpactPlanComparisons.samples[0];
   assert.equal(comparison.eventName, 'pull_request');
@@ -198,6 +217,13 @@ test('test-impact comparisons keep pull_request and push runs for the same SHA s
   ]);
   assert.equal(comparison.matchedWorkflowCount, 1);
   assert.equal(comparison.recall, 0.5);
-  assert.equal(result.testTargetInventoryComparisons.samples[0].eventName, 'pull_request');
-  assert.equal(result.testImpactPlanComparisons.jobLevelSamples[0].eventName, 'pull_request');
+  const targetComparison = result.testTargetInventoryComparisons.samples[0];
+  assert.equal(targetComparison.eventName, 'pull_request');
+  assert.equal(targetComparison.status, 'inventory_incomplete');
+  assert.deepEqual(targetComparison.missingTargetSuiteInventories, ['node-unit|Node 22.23.4']);
+  const jobComparison = result.testImpactPlanComparisons.jobLevelSamples[0];
+  assert.equal(jobComparison.eventName, 'pull_request');
+  assert.deepEqual(jobComparison.missedRecommendedChecks, [
+    '.github/workflows/key-os-source-tree-ci.yml:baseline'
+  ]);
 });
