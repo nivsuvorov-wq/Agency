@@ -248,6 +248,8 @@ export function createCrmRepository(pool) {
       const notes = optionalText(command.notes, 'notes', 5000);
       const taskDescription = optionalText(command.nextTask?.description, 'task_description', 2000);
       const leadId = requiredUuid(command.leadId, 'lead_id');
+      const calendarEventId = command.calendarEventId == null ? null : requiredUuid(command.calendarEventId, 'calendar_event_id');
+      if (calendarEventId && channel !== 'meeting') throw badInput('calendar_event_requires_meeting_channel');
 
       const client = await pool.connect();
       try {
@@ -282,9 +284,30 @@ export function createCrmRepository(pool) {
           throw forbidden('lead_not_assigned_to_actor');
         }
 
+        if (calendarEventId) {
+          const showing = await client.query(
+            `SELECT id, lead_id, contact_id, event_purpose, status, attendance_result,
+                    responsible_agent_id, (ends_at <= clock_timestamp()) AS window_ended
+             FROM key_calendar_events
+             WHERE id=$1::uuid
+             FOR UPDATE`,
+            [calendarEventId]
+          );
+          if (!showing.rowCount) throw badInput('calendar_event_not_found');
+          const event = showing.rows[0];
+          if (event.lead_id !== leadId || event.contact_id !== contactId) {
+            throw badInput('calendar_event_lead_contact_mismatch');
+          }
+          if (event.responsible_agent_id !== actorId) throw forbidden('calendar_event_not_assigned_to_actor');
+          if (event.event_purpose !== 'showing' || event.status !== 'completed' ||
+              event.attendance_result !== 'held' || event.window_ended !== true) {
+            throw badInput('calendar_event_not_held');
+          }
+        }
+
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
-                  i.contact_id, i.lead_id, i.channel, i.direction, i.outcome, i.notes,
+                  i.contact_id, i.lead_id, i.calendar_event_id, i.channel, i.direction, i.outcome, i.notes,
                   i.occurred_at, t.contact_id AS task_contact_id, t.lead_id AS task_lead_id,
                   t.created_by AS task_created_by, t.title AS task_title, t.description AS task_description,
                   t.assigned_to, t.due_at, t.priority,
@@ -308,6 +331,7 @@ export function createCrmRepository(pool) {
           const samePayload =
             existing.contact_id === contactId &&
             (existing.lead_id ?? null) === leadId &&
+            (existing.calendar_event_id ?? null) === calendarEventId &&
             existing.channel === channel &&
             existing.direction === direction &&
             existing.outcome === outcome &&
@@ -335,6 +359,19 @@ export function createCrmRepository(pool) {
           };
         }
 
+        if (calendarEventId) {
+          const existingEventInteraction = await client.query(
+            'SELECT id, actor_id, idempotency_key FROM key_interactions WHERE calendar_event_id=$1::uuid FOR UPDATE',
+            [calendarEventId]
+          );
+          if (existingEventInteraction.rowCount) {
+            const conflict = new Error('calendar_event_followup_already_recorded');
+            conflict.code = 'KEY_CRM_SHOWING_FOLLOWUP_ALREADY_RECORDED';
+            conflict.status = 409;
+            throw conflict;
+          }
+        }
+
         // Lock contact row so deletion/identity mutation cannot race this command.
         const contact = await client.query(
           'SELECT id FROM key_contacts WHERE id=$1 FOR UPDATE',
@@ -344,11 +381,11 @@ export function createCrmRepository(pool) {
 
         const interaction = await client.query(
           `INSERT INTO key_interactions
-             (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
+             (contact_id, lead_id, calendar_event_id, actor_id, idempotency_key, channel, direction,
               outcome, notes, occurred_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
            RETURNING id`,
-          [contactId, leadId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
+          [contactId, leadId, calendarEventId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
         );
         const task = await client.query(
           `INSERT INTO key_tasks
@@ -369,7 +406,7 @@ export function createCrmRepository(pool) {
            VALUES ($1::uuid, 'interaction.recorded', 'interaction', $2::uuid,
                    '{}'::jsonb, $3::jsonb, $4)`,
           [actorId, interaction.rows[0].id, JSON.stringify({
-            contactId, leadId, channel, direction, taskId: task.rows[0].id
+            contactId, leadId, calendarEventId, channel, direction, taskId: task.rows[0].id
           }), idempotencyKey]
         );
         await client.query(
@@ -378,7 +415,7 @@ export function createCrmRepository(pool) {
            VALUES ($1::uuid, 'task.created', 'task', $2::uuid,
                    '{}'::jsonb, $3::jsonb, $4)`,
           [actorId, task.rows[0].id, JSON.stringify({
-            contactId, leadId, interactionId: interaction.rows[0].id,
+            contactId, leadId, calendarEventId, interactionId: interaction.rows[0].id,
             assignedTo, dueAt, priority, status: 'open'
           }), idempotencyKey]
         );
