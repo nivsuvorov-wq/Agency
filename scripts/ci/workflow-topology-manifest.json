@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "repository": "nivsuvorov-wq/Agency",
-  "source_commit": "b2dc9ab31614a5b218a81bf793affa9dc717e570",
+  "source_commit": "aa4c2f438670152fa28af1706079155deeef1844",
   "generated_on": "2026-12-31",
   "policy": "OBSERVATION_ONLY; no test selection or workflow mutation",
   "workflows": [
@@ -423,7 +423,7 @@
     },
     {
       "file": "key-os-engineering-process-metrics.yml",
-      "blob_sha": "fdc399c2f381b4cd9d4796ed0be548661fd61afe",
+      "blob_sha": "cfee99e3dcc3b85f4ba63fbd5fd46dabe169c9ff",
       "events": [
         "workflow_run",
         "pull_request"
@@ -457,7 +457,7 @@
             {
               "name": "Fetch structured test report artifacts",
               "working_directory": null,
-              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/test-reports\"\ngh api \"repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?per_page=100\" > \"$RUNNER_TEMP/artifacts.json\"\n  node -e 'const data=require(process.argv[1]); for (const a of data.artifacts ?? []) if (!a.expired && /^(?:ci-test-report-(?:local-admin|event-core|ci-tooling)-|test-impact-plan-)/.test(a.name)) process.stdout.write(a.id + \" \" + a.name + \"\\n\")' \"$RUNNER_TEMP/artifacts.json\" | while read -r artifact_id artifact_name; do\n  [ -n \"$artifact_id\" ] || continue\n  archive=\"$RUNNER_TEMP/test-reports/$artifact_id.zip\"\n  destination=\"$RUNNER_TEMP/test-reports/$artifact_id\"\n  mkdir -p \"$destination\"\n  gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip\" > \"$archive\"\n  unzip -q \"$archive\" -d \"$destination\"\n  rm \"$archive\"\ndone",
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/test-reports\"\ngh api \"repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?per_page=100\" > \"$RUNNER_TEMP/artifacts.json\"\n  node -e 'const data=require(process.argv[1]); for (const a of data.artifacts ?? []) if (!a.expired && /^(?:ci-test-report-(?:local-admin|event-core|ci-tooling|lead-assignment)-|test-impact-plan-)/.test(a.name)) process.stdout.write(a.id + \" \" + a.name + \"\\n\")' \"$RUNNER_TEMP/artifacts.json\" | while read -r artifact_id artifact_name; do\n  [ -n \"$artifact_id\" ] || continue\n  archive=\"$RUNNER_TEMP/test-reports/$artifact_id.zip\"\n  destination=\"$RUNNER_TEMP/test-reports/$artifact_id\"\n  mkdir -p \"$destination\"\n  gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip\" > \"$archive\"\n  unzip -q \"$archive\" -d \"$destination\"\n  rm \"$archive\"\ndone",
               "artifact_name": null
             },
             {
@@ -517,7 +517,7 @@
     },
     {
       "file": "key-os-first-crm-cycle-integration.yml",
-      "blob_sha": "188886b3626701a804cfbd71df2c3549d9226e0b",
+      "blob_sha": "75da48e4a1d7fdc9c097ec5d71298df9572d7439",
       "events": [
         "pull_request",
         "push",
@@ -551,8 +551,14 @@
             {
               "name": "Test assignment proof",
               "working_directory": "spikes/lead-assignment",
-              "run": "npm ci --ignore-scripts --no-audit --no-fund\nnpm test",
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-reports\"\nnpm ci --ignore-scripts --no-audit --no-fund\nnpm test -- \\\n  --test-concurrency=1 \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/lead-assignment.jsonl\"",
               "artifact_name": null
+            },
+            {
+              "name": "Upload lead-assignment unit outcome report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": "ci-test-report-lead-assignment-${{ github.run_id }}-${{ github.run_attempt }}"
             },
             {
               "name": "Test contact identity proof",
@@ -595,7 +601,7 @@
     },
     {
       "file": "key-os-lead-assignment-spike.yml",
-      "blob_sha": "7b529ed65a65b2e62de897a2ddddb502adb544ad",
+      "blob_sha": "b1e045c2b7d32e533ce6341e49eb4bd150567e9f",
       "events": [
         "pull_request",
         "push"
@@ -623,8 +629,14 @@
             {
               "name": "Run unit tests",
               "working_directory": "spikes/lead-assignment",
-              "run": "npm test",
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-reports\"\nnpm test -- \\\n  --test-concurrency=1 \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/lead-assignment.jsonl\"",
               "artifact_name": null
+            },
+            {
+              "name": "Upload lead-assignment unit outcome report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": "ci-test-report-lead-assignment-${{ github.run_id }}-${{ github.run_attempt }}"
             },
             {
               "name": "Run disposable PostgreSQL 16 acceptance",
@@ -743,7 +755,7 @@
     },
     {
       "file": "key-os-source-tree-ci.yml",
-      "blob_sha": "535bbc2236ce810ef2681db3edc2fa432c0700b8",
+      "blob_sha": "e878f3cc63accc9ee976034c4f5b4d527098ce0d",
       "events": [
         "pull_request",
         "push",
@@ -1465,7 +1477,8 @@
     "limitations": [
       "Path filters remain authoritative in each workflow YAML; manifest is pinned to source_commit.",
       "No exact-run artifact replay or branch-protection check was used to claim equivalence.",
-      "Package scripts are expanded in package_scripts_resolved, but npm test suite membership still depends on the checked-out test files at source_commit."
+      "Package scripts are expanded in package_scripts_resolved, but npm test suite membership still depends on the checked-out test files at source_commit.",
+      "Focused lead-assignment unit reports are now emitted by both overlapping workflows and collected by workflow-run metrics; report coverage and repeated-inventory evidence remain pending naturally triggered post-merge runs."
     ],
     "execution_comparisons": [
       {
@@ -1513,7 +1526,7 @@
         "differences": [
           "The first CRM cycle workflow adds contact-identity and integration suites plus PostgreSQL acceptance; the standalone lead-assignment workflow runs its own PostgreSQL acceptance."
         ],
-        "disposition": "PARTIAL_TEST_OVERLAP; not a duplicate."
+        "disposition": "PARTIAL_TEST_OVERLAP; PR #55 exact-head replay confirmed the same lead-assignment npm test command in both workflows; PostgreSQL acceptance scopes differ. Comparable report inventories are being instrumented; do not consolidate before check-consumer review."
       }
     ]
   },

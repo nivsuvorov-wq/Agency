@@ -376,3 +376,68 @@ test('flaky and duplicate-execution telemetry isolate event and pull-request ide
   assert.equal(result.duplicateTestExecution.repeatedInventoryGroupCount, 0);
   assert.equal(result.duplicateTestExecution.candidateDuplicateExecutionCount, 0);
 });
+
+
+test('lead-assignment workflow reports are mandatory for complete focused-run telemetry', () => {
+  const paths = [
+    '.github/workflows/key-os-first-crm-cycle-integration.yml',
+    '.github/workflows/key-os-lead-assignment-spike.yml'
+  ];
+  const jobs = {
+    total_count: 1,
+    jobs: [{
+      id: 1,
+      name: 'lead-assignment',
+      status: 'completed',
+      conclusion: 'success',
+      created_at: '2026-12-31T08:00:00Z',
+      started_at: '2026-12-31T08:00:01Z',
+      completed_at: '2026-12-31T08:00:02Z'
+    }]
+  };
+  const report = {
+    suite: 'lead-assignment-unit-contract',
+    runtimeLabel: '22.23.4',
+    jobKey: 'lead-assignment',
+    jobName: 'Lead assignment unit tests',
+    nodeVersion: 'v22.23.4',
+    durationMs: 100,
+    testCount: 2,
+    passedCount: 2,
+    failedCount: 0,
+    failureIdentityDigests: [],
+    testOutcomeInventoryComplete: true,
+    testOutcomes: [
+      { identity: 'test-one', outcome: 'passed' },
+      { identity: 'test-two', outcome: 'passed' }
+    ],
+    testFiles: ['tests/repository.test.mjs'],
+    fileInventoryComplete: true
+  };
+  for (const [index, path] of paths.entries()) {
+    const event = {
+      workflow_run: {
+        id: 700 + index,
+        run_attempt: 1,
+        name: 'Lead assignment test workflow',
+        path,
+        workflow_id: 700 + index,
+        event: 'pull_request',
+        head_sha: sha,
+        status: 'completed',
+        conclusion: 'success',
+        created_at: '2026-12-31T08:00:00Z',
+        run_started_at: '2026-12-31T08:00:01Z',
+        updated_at: '2026-12-31T08:00:02Z',
+        pull_requests: [{ number: 55 }]
+      }
+    };
+    const missing = summarizeWorkflowRun(event, jobs);
+    assert.equal(missing.testReportCoverage.status, 'incomplete');
+    assert.deepEqual(missing.testReportCoverage.missing, ['lead-assignment-unit-contract|22.23.4']);
+    const complete = summarizeWorkflowRun(event, jobs, [report]);
+    assert.equal(complete.testReportCoverage.status, 'complete');
+    assert.deepEqual(complete.testReportCoverage.missing, []);
+    assert.deepEqual(complete.testReportCoverage.unexpected, []);
+  }
+});
