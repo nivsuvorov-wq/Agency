@@ -142,6 +142,7 @@ async function grantRuntime(client) {
 
   await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) TO ' + ident(runtimeRole));
+  await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_deal_replay_audit_count(uuid,text,uuid) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_lead_activity_events(uuid,uuid,integer) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_audit_append_security_event(text,text,text) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_catalog_command_prune() TO ' + ident(runtimeRole));
@@ -239,7 +240,7 @@ async function assertAcl(client) {
     'has_table_privilege(current_user,\'public.key_property_history\',\'SELECT\') history_table_select,' +
     'has_table_privilege(current_user,\'public.key_audit_event_runtime_projection\',\'SELECT\') audit_projection_select,' +
     'has_function_privilege(current_user,\'public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)\',\'EXECUTE\') audit_replay_function_execute,' +
-     'has_function_privilege(current_user,\\'public.key_crm_deal_replay_audit_count(uuid,text,uuid)\\',\\'EXECUTE\\') deal_audit_count_function_execute,' +
+     'has_function_privilege(current_user,\'public.key_crm_deal_replay_audit_count(uuid,text,uuid)\',\'EXECUTE\') deal_audit_count_function_execute,' +
     'has_function_privilege(current_user,\'public.key_crm_lead_activity_events(uuid,uuid,integer)\',\'EXECUTE\') audit_activity_function_execute,' +
     'has_function_privilege(current_user,\'public.key_audit_append_security_event(text,text,text)\',\'EXECUTE\') security_audit_function_execute,' +
     'has_function_privilege(current_user,\'public.key_buyer_command_prune()\',\'EXECUTE\') buyer_command_prune_execute,' +

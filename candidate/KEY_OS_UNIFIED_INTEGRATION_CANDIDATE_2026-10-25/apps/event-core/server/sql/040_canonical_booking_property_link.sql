@@ -37,8 +37,7 @@ CREATE OR REPLACE FUNCTION key_crm_deal_replay_audit_count(
   p_actor_id uuid, p_request_id text, p_deal_id uuid
 )
 RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
-AS $$
+AS $
   SELECT count(*)::integer
   FROM key_audit_event_runtime_projection AS a
   WHERE a.actor_id = p_actor_id
