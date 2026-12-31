@@ -139,5 +139,5 @@ test('rejects invalid timestamp, balance diagnostics and invalid candidate list'
   assert.throws(() => build(prepared({ balanceCheck: { ...prepared().balanceCheck, openingBalance: 'NaN' } })), /registry_opening_balance_invalid/);
   const value = prepared();
   value.lines[0].candidateMovementIds = [null];
-  assert.throws(() => build(value), /invalid_registry_candidate_movement_ids/);
+  assert.throws(() => build(value), /registry_candidate_movement_ids_invalid/);
 });
