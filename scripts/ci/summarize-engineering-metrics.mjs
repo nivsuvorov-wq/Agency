@@ -438,7 +438,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     }
     for (const suite of suites) {
       const workflowIdentity = report.workflowPath ?? report.workflowName;
-      const familyParts = [workflow.eventName ?? 'unknown', pullRequestScopeNumbers(workflow).join(',') || 'unattributed', workflowIdentity, suite.jobKey, suite.jobName, suite.suite, suite.runtimeLabel, report.headSha];
+      const familyParts = [report.eventName ?? 'unknown', pullRequestScopeNumbers(report).join(',') || 'unattributed', workflowIdentity, suite.jobKey, suite.jobName, suite.suite, suite.runtimeLabel, report.headSha];
       if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes) ||
           familyParts.some(value => typeof value !== 'string' || value.length === 0) ||
           !/^[0-9a-f]{40}$/i.test(report.headSha ?? '')) {
