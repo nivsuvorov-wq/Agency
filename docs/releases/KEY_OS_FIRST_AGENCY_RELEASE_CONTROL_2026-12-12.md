@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `5caafd2e1786da1be9a4c137e001c03a3f3f9940` after PR #566 merge. Open PR state is checked live before selecting the next task.
+- **Latest product merge on main:** PR #566 merge commit `5caafd2e1786da1be9a4c137e001c03a3f3f9940`; this Release Control synchronization is committed on top of that merge. Open PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
