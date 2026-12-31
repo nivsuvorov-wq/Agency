@@ -5286,7 +5286,7 @@ Independent verification remains open: the owner may run the Windows launcher an
 
 ### GATE-FULL-PRODUCT-05 — deal-scoped actual commission receipts and evidence reconciliation — MERGED — 2027-01-01
 
-**Status:** MERGED / EXACT-HEAD FOCUSED ACCEPTANCE PASS. PR #569 merged on 2026-12-31 at main commit `3de23c9f213b3049caf7007e1bc1ed9436e9e852` from reviewed head `0999f20f41dd81b662a4fe62768368aa4feec15f`.
+**Status:** MERGED / EXACT-HEAD FOCUSED ACCEPTANCE PASS. PR #569 merged at `2026-12-31T23:53:13Z` as main commit `3de23c9f213b3049caf7007e1bc1ed9436e9e852` from reviewed head `0999f20f41dd81b662a4fe62768368aa4feec15f`.
 
 **User journey:** after a manager has recorded the provisional expected-commission basis for a signed deal, the manager records each actual or partial commission receipt as a separate immutable inflow and reconciles that movement once against a documentary evidence reference.
 
