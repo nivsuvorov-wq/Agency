@@ -38,6 +38,7 @@ const config = { eventCoreUrl: 'http://127.0.0.1:8787', eventCoreOrigin: 'https:
 const sessionCookie = '__Host-key_os_session=' + 'S'.repeat(43);
 const csrfToken = 'C'.repeat(43);
 const leadId = '123e4567-e89b-42d3-a456-426614174000';
+const dealId = '11111111-1111-4111-8111-111111111111';
 
 test('proxy requires a loopback upstream and an explicit HTTPS origin', () => {
   assert.throws(() => createEventCoreAuthProxy({ ...config, eventCoreUrl: 'https://example.com' }), /must_be_loopback/);
@@ -534,4 +535,22 @@ test('calendar and showing commands are narrowly allowlisted with CSRF on mutati
   assert.equal((await proxy({ method: 'POST', url: attendance, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { requestId: 'attendance-1' } })).status, 201);
   assert.equal((await proxy({ method: 'DELETE', url: create, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal(calls.length, 3);
+});
+
+test('deal lifecycle is an exact authenticated BFF route with CSRF on transitions', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [] }), { status: options.method === 'POST' ? 201 : 200 });
+  } });
+  const path = '/api/crm/deals/' + dealId + '/lifecycle';
+  assert.equal((await proxy({ method: 'GET', url: path })).status, 401);
+  assert.equal((await proxy({ method: 'GET', url: path, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie }, body: { toStatus: 'documents_requested' } })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { toStatus: 'documents_requested' } })).status, 201);
+  assert.equal((await proxy({ method: 'PUT', url: path, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal((await proxy({ method: 'GET', url: path + '?unexpected=1', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
+  assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
 });

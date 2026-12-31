@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+
+test('booking workspace exposes the canonical lifecycle and manager-only signed-contract milestone', () => {
+  assert.match(source, /crmDealLifecycleLabels/);
+  assert.match(source, /documents_handed_to_developer/);
+  assert.match(source, /data-crm-deal-lifecycle-form/);
+  assert.match(source, /\/api\/crm\/deals\/.*\/lifecycle/);
+  assert.match(source, /toStatus === 'contract_signed' && crmState\.user\?\.role !== 'manager'/);
+  assert.match(source, /crmCommandRequestId\(form, command, 'deal-lifecycle:'/);
+  assert.match(source, /loadCrmDealLifecycle\(dealId\)/);
+});
