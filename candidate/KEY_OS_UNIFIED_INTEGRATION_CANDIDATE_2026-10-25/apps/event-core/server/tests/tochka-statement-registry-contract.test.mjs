@@ -62,6 +62,7 @@ function build(value = prepared(), overrides = {}) {
     adapterVersion: 'tochka-adapter-v1',
     actorRef: 'system:bank-import',
     fingerprintIdentity,
+    fingerprintKeyVersion: 'hmac-v1',
     ...overrides
   });
 }

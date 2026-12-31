@@ -82,7 +82,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    if(principal.role==='agent'&&assigneeId)throw denied();
    if(assigneeId&&!UUID.test(assigneeId))throw invalid('invalid_assignee');
    const scope=principal.role==='manager'
-    ? '($4::uuid IS NULL OR (e.event_purpose=\'showing\' AND e.responsible_agent_id=$4::uuid) OR (e.event_purpose=\'meeting\' AND (e.created_by=$4::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$4::uuid AND x.removed_at IS NULL))))'
+    ? '($3::uuid IS NOT NULL AND ($4::uuid IS NULL OR (e.event_purpose=\'showing\' AND e.responsible_agent_id=$4::uuid) OR (e.event_purpose=\'meeting\' AND (e.created_by=$4::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$4::uuid AND x.removed_at IS NULL)))))'
     : '($4::uuid IS NULL AND (l.responsible_user_id=$3::uuid OR e.responsible_agent_id=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid AND x.removed_at IS NULL)))';
    const r=await pool.query(`SELECT 'calendar_event'::text AS event_type,e.id,e.lead_id,
       CASE WHEN $5::text='agent' THEN e.contact_id ELSE NULL::uuid END AS contact_id,

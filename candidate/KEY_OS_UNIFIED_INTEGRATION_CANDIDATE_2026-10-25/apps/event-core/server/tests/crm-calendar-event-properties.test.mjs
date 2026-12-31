@@ -96,3 +96,10 @@ test('manager calendar projection withholds contact identity and event free text
   assert.match(repository, /CASE WHEN \$5::text='agent' THEN e\.location ELSE '' END AS location/);
   assert.match(repository, /\[a,b,principal\.userId,assigneeId,principal\.role\]/);
 });
+
+
+test('manager list scope binds the manager principal while agent scope remains owner-scoped', () => {
+  assert.match(repository, /\$3::uuid IS NOT NULL AND \(\$4::uuid IS NULL/);
+  assert.match(repository, /l\.responsible_user_id=\$3::uuid OR e\.responsible_agent_id=\$3::uuid/);
+  assert.match(repository, /\[a,b,principal\.userId,assigneeId,principal\.role\]/);
+});
