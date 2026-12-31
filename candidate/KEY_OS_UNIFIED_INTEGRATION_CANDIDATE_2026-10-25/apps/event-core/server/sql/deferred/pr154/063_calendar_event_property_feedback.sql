@@ -34,21 +34,13 @@ CREATE OR REPLACE FUNCTION key_calendar_event_property_feedback_requires_held_sh
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM key_calendar_events event_row
-    WHERE event_row.id = NEW.event_id
-      AND event_row.event_purpose = 'showing'
-      AND event_row.status = 'completed'
-      AND event_row.attendance_result = 'held'
+    SELECT 1 FROM key_calendar_events
+    WHERE id = NEW.event_id
+      AND event_purpose = 'showing'
+      AND status = 'completed'
+      AND attendance_result = 'held'
   ) THEN
     RAISE EXCEPTION 'property_feedback_requires_held_showing'
-      USING ERRCODE = '23514';
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM key_calendar_events event_row
-    WHERE event_row.id = NEW.event_id
-      AND event_row.responsible_agent_id IS DISTINCT FROM NEW.actor_id
-  ) THEN
-    RAISE EXCEPTION 'property_feedback_requires_responsible_agent'
       USING ERRCODE = '23514';
   END IF;
   RETURN NEW;
@@ -104,11 +96,6 @@ DROP TRIGGER IF EXISTS key_calendar_event_property_feedback_append_only_guard
 CREATE TRIGGER key_calendar_event_property_feedback_append_only_guard
   BEFORE UPDATE OR DELETE ON key_calendar_event_property_feedback
   FOR EACH ROW EXECUTE FUNCTION key_calendar_event_property_feedback_append_only();
-DROP TRIGGER IF EXISTS key_calendar_event_property_feedback_no_truncate
-  ON key_calendar_event_property_feedback;
-CREATE TRIGGER key_calendar_event_property_feedback_no_truncate
-  BEFORE TRUNCATE ON key_calendar_event_property_feedback
-  FOR EACH STATEMENT EXECUTE FUNCTION key_calendar_event_property_feedback_append_only();
 
 COMMENT ON TABLE key_calendar_event_property_feedback IS
   'Append-only version history of buyer reaction to each exact property attached to a held showing; distinct from the event-level CRM interaction.';
