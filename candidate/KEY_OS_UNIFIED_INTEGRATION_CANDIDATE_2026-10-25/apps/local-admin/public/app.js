@@ -1175,13 +1175,34 @@ function renderDealFinance(item, currentStatus) {
     '<label>Версия условий застройщика<input name="partnerTermsVersionRef" maxlength="200" placeholder="Необязательно"></label></div>' +
     '<p class="crm-hint">Предварительная оценка без подтверждающих документов; не является фактическим поступлением.</p>' +
     '<p class="crm-form-error" data-crm-deal-finance-error role="alert"></p><button class="primary-button" type="submit">Сохранить оценку</button></form>' : '';
+  const movements = (finance?.movements || []).filter(movement => movement.movement_type === 'commission_receipt');
+  const receiptRows = movements.map(movement => {
+    const reconciled = movement.reconciliation_status === 'reconciled';
+    const dateLabel = String(movement.movement_date || '').slice(0, 10);
+    const reconciliation = reconciled
+      ? '<p class="crm-hint">Сверено · подтверждение: ' + esc(movement.evidence_ref || '') + '</p>'
+      : '<form class="crm-interaction-form" data-crm-deal-finance-reconcile-form data-deal-id="' + esc(item.id) + '" data-movement-id="' + esc(movement.id) + '">' +
+        '<label>Ссылка на подтверждение *<input name="evidenceRef" maxlength="300" required placeholder="Идентификатор строки выписки или документа"></label>' +
+        '<p class="crm-form-error" data-crm-deal-finance-reconcile-error role="alert"></p>' +
+        '<button class="outline-button" type="submit">Подтвердить сверку</button></form>';
+    return '<li><strong>' + esc(dateLabel) + ' · ' + esc(String(movement.amount)) + ' ' + esc(movement.currency || 'RUB') + '</strong>' +
+      '<small>' + (reconciled ? 'Сверено' : 'Ожидает сверки') + '</small>' + reconciliation + '</li>';
+  }).join('');
+  const receiptForm = basis ? '<form class="crm-interaction-form" data-crm-deal-finance-receipt-form data-deal-id="' + esc(item.id) + '">' +
+    '<h4>Фактическое поступление комиссии</h4><div class="crm-form-grid">' +
+    '<label>Дата поступления *<input name="movementDate" type="date" required></label>' +
+    '<label>Сумма, RUB *<input name="amount" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" required maxlength="25" placeholder="100000.00"></label></div>' +
+    '<p class="crm-hint">Каждое частичное поступление записывается отдельной операцией. Это не является подтверждением полной комиссии и не формирует выплату агенту.</p>' +
+    '<p class="crm-form-error" data-crm-deal-finance-receipt-error role="alert"></p><button class="primary-button" type="submit">Записать поступление</button></form>' : '';
   return '<section class="crm-deal-lifecycle crm-deal-finance" data-crm-deal-finance-panel>' +
     '<div class="crm-panel-heading"><h4>Финансы сделки</h4><span class="crm-status-pill">' + (basis?.expected_commission_confirmed ? 'Подтверждена' : 'Предварительная') + '</span></div>' +
     (state.financeLoading[item.id] ? '<p class="crm-empty">Загрузка финансов сделки…</p>' : '') +
     (state.financeError[item.id] ? '<p class="crm-error" role="alert">' + esc(state.financeError[item.id]) + '</p>' : '') +
     '<p class="crm-hint">Ожидаемая комиссия: <strong>' + amount + '</strong>. Не является фактическим поступлением и не формирует выплату агенту.</p>' +
     (basis?.partner_terms_version_ref ? '<p class="crm-hint">Версия условий: ' + esc(basis.partner_terms_version_ref) + '</p>' : '') +
-    form + '</section>';
+    form + (receiptForm ? receiptForm : '') +
+    '<h4>Фактические поступления</h4>' + (receiptRows ? '<ol class="crm-deal-lifecycle-history">' + receiptRows + '</ol>' : '<p class="crm-empty">Поступления ещё не зарегистрированы.</p>') +
+    '</section>';
 }
 function renderDealLifecycle(item) {
   const state = crmState.deals;
@@ -1954,6 +1975,68 @@ document.addEventListener('submit', async event => {
     });
     crmClearCommandRequestId(form);
     toast(result.item?.duplicate ? 'Оценка комиссии уже была сохранена.' : 'Предварительная оценка комиссии сохранена.');
+    await loadCrmDealFinance(dealId);
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-crm-deal-finance-receipt-form]')) return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const dealId = form.dataset.dealId;
+  const data = new FormData(form);
+  const movementDate = String(data.get('movementDate') || '').trim();
+  const amount = String(data.get('amount') || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(movementDate) ||
+      !/^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/.test(amount) || /^0(?:\.0{1,6})?$/.test(amount)) {
+    form.querySelector('[data-crm-deal-finance-receipt-error]').textContent = 'Укажите дату и положительную сумму в формате 100000.00.';
+    return;
+  }
+  const command = { movementDate, amount, currency: 'RUB' };
+  const idempotencyKey = await crmCommandRequestId(form, command, 'deal-commission-receipt:' + dealId);
+  const button = form.querySelector('button[type="submit"]');
+  const errorNode = form.querySelector('[data-crm-deal-finance-receipt-error]');
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    const result = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/finance/commission-receipts', {
+      method: 'POST', body: { ...command, idempotencyKey }
+    });
+    crmClearCommandRequestId(form);
+    toast(result.item?.duplicate ? 'Это поступление уже было зарегистрировано.' : 'Фактическое поступление комиссии записано.');
+    await loadCrmDealFinance(dealId);
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-crm-deal-finance-reconcile-form]')) return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const dealId = form.dataset.dealId;
+  const movementId = form.dataset.movementId;
+  const data = new FormData(form);
+  const evidenceRef = String(data.get('evidenceRef') || '').trim();
+  if (!evidenceRef || evidenceRef.length > 300) {
+    form.querySelector('[data-crm-deal-finance-reconcile-error]').textContent = 'Укажите идентификатор подтверждающего документа.';
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  const errorNode = form.querySelector('[data-crm-deal-finance-reconcile-error]');
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/finance/commission-receipts/' + encodeURIComponent(movementId) + '/reconcile', {
+      method: 'POST', body: { evidenceRef }
+    });
+    toast('Поступление сверено с указанным подтверждением.');
     await loadCrmDealFinance(dealId);
   } catch (error) {
     errorNode.textContent = error.message;

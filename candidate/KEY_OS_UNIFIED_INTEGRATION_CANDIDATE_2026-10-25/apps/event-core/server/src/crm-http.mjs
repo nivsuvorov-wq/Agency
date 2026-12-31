@@ -147,6 +147,58 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, { items });
       }
 
+      const dealCommissionReceiptMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/finance\/commission-receipts(?:\/([0-9a-f-]{36})\/reconcile)?$/i);
+      if (dealCommissionReceiptMatch) {
+        const dealId = dealCommissionReceiptMatch[1];
+        const movementId = dealCommissionReceiptMatch[2] || null;
+        if (!UUID.test(dealId) || (movementId && !UUID.test(movementId))) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal, request?.requestId)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+
+        if (movementId) {
+          if (!financeRepository || typeof financeRepository.reconcileMovement !== 'function') return fail(404, 'not_found');
+          let actionAllowed = false;
+          try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.reconcile', { resourceType: 'deal', resourceId: dealId }) === true; } catch { actionAllowed = false; }
+          if (!actionAllowed) return fail(403, 'forbidden');
+          const body = request?.body;
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => key !== 'evidenceRef') ||
+              typeof body.evidenceRef !== 'string' || !body.evidenceRef.trim() || body.evidenceRef.trim().length > 300 ||
+              !validCommandRequestId(request?.requestId)) return fail(400, 'invalid_commission_receipt_reconciliation_payload');
+          const result = await financeRepository.reconcileMovement({
+            actorId: principal.userId, movementId, dealId,
+            evidenceRef: body.evidenceRef, requestId: request.requestId
+          });
+          return json(200, { item: { movementId: result.movementId, dealId, duplicate: result.duplicate === true } });
+        }
+
+        if (!financeRepository || typeof financeRepository.recordMovement !== 'function') return fail(404, 'not_found');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.record', { resourceType: 'deal', resourceId: dealId }) === true; } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowedFields = ['movementDate', 'amount', 'currency', 'counterpartyRef', 'accountRef', 'idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowedFields.includes(key)) ||
+            typeof body.movementDate !== 'string' || typeof body.amount !== 'string' ||
+            typeof body.currency !== 'string' || !validCommandRequestId(body.idempotencyKey) ||
+            (body.counterpartyRef != null && typeof body.counterpartyRef !== 'string') ||
+            (body.accountRef != null && typeof body.accountRef !== 'string')) return fail(400, 'invalid_commission_receipt_payload');
+        const result = await financeRepository.recordMovement({
+          actorId: principal.userId, dealId, idempotencyKey: body.idempotencyKey,
+          movementDate: body.movementDate, movementType: 'commission_receipt', direction: 'inflow',
+          amount: body.amount, currency: body.currency,
+          counterpartyRef: body.counterpartyRef ?? null, accountRef: body.accountRef ?? null
+        });
+        return json(result.duplicate ? 200 : 201, { item: { movementId: result.movementId, dealId, duplicate: result.duplicate === true } });
+      }
+
       const dealFinanceMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/finance(?:\/commission-basis)?$/i);
       if (dealFinanceMatch) {
         const dealId = dealFinanceMatch[1];
