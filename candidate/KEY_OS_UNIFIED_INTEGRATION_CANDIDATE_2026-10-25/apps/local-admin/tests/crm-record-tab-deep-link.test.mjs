@@ -1,14 +1,4 @@
 import test from 'node:test';
-test('deal record tab is deep-linkable and visible to both manager and agent roles', () => {
-  const writer = sourceBetween('function writeCrmUrlState(', 'function readCrmUrlState()');
-  const reader = sourceBetween('function readCrmUrlState()', 'function writeCrmWorkspaceUrlState');
-  const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
-  assert.match(writer, /'deals'/);
-  assert.match(reader, /'deals'/);
-  assert.match(restore, /'deals'/);
-  assert.match(app, /deals: \\{/);
-  assert.match(app, /data-crm-record-tab="deals"/);
-});
 
 
 import assert from 'node:assert/strict';
@@ -23,6 +13,17 @@ function sourceBetween(start, end) {
   assert.notEqual(to, -1, `missing end marker: ${end}`);
   return app.slice(from, to);
 }
+test('deal record tab is deep-linkable and visible to both manager and agent roles', () => {
+  const writer = sourceBetween('function writeCrmUrlState(', 'function readCrmUrlState()');
+  const reader = sourceBetween('function readCrmUrlState()', 'function writeCrmWorkspaceUrlState');
+  const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
+  assert.match(writer, /'deals'/);
+  assert.match(reader, /'deals'/);
+  assert.match(restore, /'deals'/);
+  assert.match(app, /deals: \{/);
+  assert.match(app, /data-crm-record-tab="deals"/);
+});
+
 
 test('lead record URL writes the selected tab only for a selected record', () => {
   const writer = sourceBetween('function writeCrmUrlState(', 'function readCrmUrlState()');

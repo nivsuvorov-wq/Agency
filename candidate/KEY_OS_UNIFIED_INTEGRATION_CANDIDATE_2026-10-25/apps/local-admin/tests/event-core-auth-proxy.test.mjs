@@ -1,11 +1,11 @@
 import test from 'node:test';
-test('deal routes are explicit BFF allowlist entries with manager-only create method and bounded query keys', async () => {
+test('deal routes are explicit BFF allowlist entries with CSRF-protected create and bounded query keys', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({
     ...config,
     fetchImpl: async (url, options) => {
       calls.push({ url: String(url), options });
-      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+      return new Response(JSON.stringify(options.method === 'POST' ? { item: { id: leadId } } : { items: [] }), { status: options.method === 'POST' ? 201 : 200 });
     }
   });
   const list = await proxy({ method: 'GET', url: '/api/crm/deals?limit=25', headers: { cookie: sessionCookie } });
