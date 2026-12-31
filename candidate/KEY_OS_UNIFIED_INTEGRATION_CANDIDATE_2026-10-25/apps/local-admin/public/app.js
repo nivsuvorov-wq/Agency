@@ -1196,7 +1196,7 @@ function renderLeadDealsPanel(lead) {
   const state = crmState.deals, manager = crmState.user?.role === 'manager';
   const items = state.items.filter(item => item.lead_id === lead.lead_id);
   const rows = items.length ? items.map(item =>
-    '<article class="crm-task" data-deal-id="' + esc(item.id) + '"><div><strong>' + esc(item.project_name || 'Жилой комплекс') + ' · ' +
+    '<article class="crm-task" data-deal-card-id="' + esc(item.id) + '"><div><strong>' + esc(item.project_name || 'Жилой комплекс') + ' · ' +
     esc([item.property_building,item.property_section,item.property_unit_number].filter(Boolean).join(' / ') || item.property_id || 'Объект') +
     '</strong><small>Бронирование · ' + esc(fmtDate(item.booked_at, true)) +
     '</small><small>Ответственный: ' + esc(item.booking_agent_name || item.booking_agent_id) + '</small>' +

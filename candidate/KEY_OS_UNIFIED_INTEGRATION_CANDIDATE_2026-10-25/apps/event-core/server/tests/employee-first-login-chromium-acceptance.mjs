@@ -314,11 +314,11 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal((await otherAgentPage.locator('.crm-workspace').innerText()).includes(projectName), false,
     'an unrelated agent must not see the booking before becoming the lead owner');
   await agentPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
-  const lifecycleCard = agentPage.locator('[data-deal-id="' + dealId + '"]');
+  const lifecycleCard = agentPage.locator('[data-deal-card-id="' + dealId + '"]');
   await lifecycleCard.waitFor({ state: 'visible', timeout: 20000 });
   assert.equal(await lifecycleCard.count(), 1, 'lead workspace must render exactly one card for the confirmed deal');
   const advanceLifecycle = async (page, toStatus, expectedLabel) => {
-    const card = page.locator('[data-deal-id="' + dealId + '"]');
+    const card = page.locator('[data-deal-card-id="' + dealId + '"]');
     const form = card.locator('[data-crm-deal-lifecycle-form]');
     await form.waitFor({ state: 'visible', timeout: 20000 });
     await form.locator('select[name="toStatus"]').selectOption(toStatus);
@@ -339,7 +339,7 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(await lifecycleCard.locator('option[value="contract_signed"]').count(), 0,
     'agent must not receive the manager-only signed-contract action');
   await managerPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
-  const managerDealCard = managerPage.locator('[data-deal-id="' + dealId + '"]');
+  const managerDealCard = managerPage.locator('[data-deal-card-id="' + dealId + '"]');
   await managerDealCard.waitFor({ state: 'visible', timeout: 20000 });
   const managerLifecycleForm = managerDealCard.locator('[data-crm-deal-lifecycle-form]');
   await managerLifecycleForm.waitFor({ state: 'visible', timeout: 20000 });
