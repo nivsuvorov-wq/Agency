@@ -1070,7 +1070,7 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
 function renderCrmDealInbox() {
   const state = crmState.deals, manager = crmState.user?.role === 'manager';
   const rows = state.inboxItems.length ? state.inboxItems.map(item =>
-    '<article class="crm-task"><div><strong>' + esc(item.project_name || 'Жилой комплекс') + ' · ' +
+    '<article class="crm-task" data-deal-id="' + esc(item.id) + '"><div><strong>' + esc(item.project_name || 'Жилой комплекс') + ' · ' +
     esc([item.property_building,item.property_section,item.property_unit_number].filter(Boolean).join(' / ') || item.property_id || 'Объект') +
     '</strong><small>Подтверждено · ' + esc(fmtDate(item.booked_at, true)) +
     '</small><small>Лид · ' + esc(String(item.lead_id || '').slice(-8)) +
