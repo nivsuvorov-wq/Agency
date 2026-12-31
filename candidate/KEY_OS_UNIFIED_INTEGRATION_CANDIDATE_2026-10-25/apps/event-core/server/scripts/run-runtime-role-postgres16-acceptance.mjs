@@ -62,6 +62,7 @@ const SELECT = {
   key_calendar_events: ['id','lead_id','contact_id','title','description','starts_at','ends_at','status','location','event_purpose','responsible_agent_id','attendance_result','created_by','updated_by','version','created_at','updated_at'],
   key_calendar_event_attendees: ['event_id','user_id','response','removed_at','added_at'],
   key_calendar_event_properties: ['event_id','property_id','linked_by','removed_at','created_at'],
+  key_calendar_event_command_idempotency: ['actor_id','request_id','command_type','event_id','payload_hash','result','created_at'],
   key_buyer_requirements: ['id','lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','created_by','updated_by','created_at','updated_at','property_type_explicit','criterion_importance'],
   key_buyer_shortlist_items: ['id','requirement_id','property_id','status','position','note','created_by','updated_by','created_at','updated_at'],
   key_schema_migrations: ['version','filename','checksum_sha256']
@@ -92,6 +93,7 @@ const INSERT = {
   key_calendar_events: ['lead_id','contact_id','title','description','starts_at','ends_at','location','created_by','updated_by','event_purpose','responsible_agent_id'],
   key_calendar_event_attendees: ['event_id','user_id'],
   key_calendar_event_properties: ['event_id','property_id','linked_by'],
+  key_calendar_event_command_idempotency: ['actor_id','request_id','command_type','event_id','payload_hash','result'],
   key_property_history: ['property_id','actor_id','event_type','before_state','after_state'],
   key_buyer_requirements: ['lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','created_by','updated_by'],
   key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by']

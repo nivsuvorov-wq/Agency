@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const migration = await readFile(new URL('sql/039_calendar_event_command_idempotency.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
+const runtimeRole = await readFile(new URL('scripts/run-runtime-role-postgres16-acceptance.mjs', root), 'utf8');
 
 test('calendar command ledger is actor-scoped, immutable and stores the original result', () => {
   assert.match(migration, /PRIMARY KEY\s*\(actor_id, request_id\)/);
@@ -15,6 +16,8 @@ test('calendar command ledger is actor-scoped, immutable and stores the original
   assert.match(migration, /result jsonb NOT NULL CHECK \(jsonb_typeof\(result\) = 'object'\)/);
   assert.match(migration, /BEFORE UPDATE OR DELETE ON key_calendar_event_command_idempotency/);
   assert.match(migration, /BEFORE TRUNCATE ON key_calendar_event_command_idempotency/);
+  assert.match(runtimeRole, /key_calendar_event_command_idempotency: \['actor_id','request_id','command_type','event_id','payload_hash','result'\]/);
+  assert.doesNotMatch(runtimeRole, /GRANT UPDATE ON TABLE public\.key_calendar_event_command_idempotency/);
 });
 
 test('same actor/request key is serialized and changed payload reuse conflicts', () => {
