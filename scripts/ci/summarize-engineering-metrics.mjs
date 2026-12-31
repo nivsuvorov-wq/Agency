@@ -465,7 +465,10 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   const impactGroups = new Map();
   for (const workflow of workflows) {
     if (!workflow.headSha) continue;
-    const group = impactGroups.get(workflow.headSha) ?? { plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), actualTestSuiteInventories: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
+    // A test-impact plan is generated for a pull_request event. Runs for the same
+    // source SHA under push or another event are not evidence that the PR checks ran.
+    const impactKey = [workflow.headSha, workflow.eventName ?? 'unknown'].join('|');
+    const group = impactGroups.get(impactKey) ?? { headSha: workflow.headSha, eventName: workflow.eventName ?? 'unknown', plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), actualTestSuiteInventories: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
     group.runCount += 1;
     if (workflow.workflowPath) group.actual.add(workflow.workflowPath);
     if (workflow.testReportCoverage?.complete === false) {
@@ -488,9 +491,10 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       }
       group.plan = workflow.testImpactPlan;
     }
-    impactGroups.set(workflow.headSha, group);
+    impactGroups.set(impactKey, group);
   }
-  const impactComparisons = [...impactGroups.entries()].filter(([, group]) => group.plan).map(([headSha, group]) => {
+  const impactComparisons = [...impactGroups.values()].filter(group => group.plan).map(group => {
+    const { headSha, eventName } = group;
     const recommended = new Set(group.plan.recommendedAutomaticWorkflows);
     const actual = group.actual;
     const matched = [...recommended].filter(item => actual.has(item));
