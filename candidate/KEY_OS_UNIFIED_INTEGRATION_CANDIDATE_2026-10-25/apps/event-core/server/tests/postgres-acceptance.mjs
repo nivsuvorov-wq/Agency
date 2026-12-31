@@ -2923,6 +2923,15 @@ try {
   console.log('PASS: minimized security audit append function');
   await client.query(await sql('../sql/034_inbound_lead_round_robin.sql'));
   await client.query(await sql('../sql/035_manual_lead_round_robin.sql'));
+  acceptanceStage = 'calendar_migrations';
+  await client.query(await sql('../sql/036_crm_calendar_events.sql'));
+  await client.query(await sql('../sql/037_crm_showing_integrity.sql'));
+  await client.query(await sql('../sql/038_calendar_event_properties.sql'));
+  await client.query(await sql('../sql/039_calendar_event_command_idempotency.sql'));
+  const calendarTables = await client.query("SELECT to_regclass('key_calendar_events') AS events,to_regclass('key_calendar_event_properties') AS properties,to_regclass('key_calendar_event_command_idempotency') AS commands");
+  assert.ok(calendarTables.rows[0].events && calendarTables.rows[0].properties && calendarTables.rows[0].commands,
+    'calendar event, property-link and idempotency tables must exist before browser acceptance');
+  console.log('PASS: calendar event, showing integrity, property link and command idempotency migrations');
   console.log('PASS: shared provider/manual round-robin allocator and system audit actor');
   const backfilledIdentity = await client.query(
     `SELECT kind,normalized_value,normalization_version
