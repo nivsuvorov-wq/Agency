@@ -264,6 +264,7 @@ try {
      VALUES ($1,'SYNTH-038','available',clock_timestamp(),$2,$2) RETURNING id`,
     [showingProject.rows[0].id, upgradeManager.rows[0].id]
   );
+  await migrationClient.query('BEGIN');
   const showingEvent = await migrationClient.query(
     `INSERT INTO public.key_calendar_events
        (lead_id,contact_id,title,starts_at,ends_at,created_by,updated_by,event_purpose,responsible_agent_id)
@@ -275,6 +276,7 @@ try {
     'INSERT INTO public.key_calendar_event_properties(event_id,property_id,linked_by) VALUES ($1,$2,$3)',
     [showingEvent.rows[0].id, showingProperty.rows[0].id, upgradeManager.rows[0].id]
   );
+  await migrationClient.query('COMMIT');
   let emptyShowingRefused = false;
   await migrationClient.query('BEGIN');
   try {
