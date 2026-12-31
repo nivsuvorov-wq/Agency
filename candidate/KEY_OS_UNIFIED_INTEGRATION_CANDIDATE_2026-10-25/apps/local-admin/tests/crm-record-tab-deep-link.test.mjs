@@ -68,3 +68,30 @@ test('interaction retries preserve the original idempotency key and occurredAt u
   assert.match(submit, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
   assert.match(submit, /body: \{ idempotencyKey,[\s\S]*?occurredAt,/);
 });
+
+
+const calendarApp = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+function calendarSourceBetween(start, end) {
+  const from = calendarApp.indexOf(start); assert.notEqual(from, -1, 'missing calendar source: ' + start);
+  const to = calendarApp.indexOf(end, from); assert.notEqual(to, -1, 'missing calendar end: ' + end);
+  return calendarApp.slice(from, to);
+}
+test('calendar view restores week and manager assignee filters from the URL', () => {
+  assert.match(calendarApp, /function readCrmCalendarUrlState\(/);
+  assert.match(calendarApp, /function writeCrmCalendarUrlState\(/);
+  assert.match(calendarApp, /crmCalendarAssignee/);
+  assert.match(calendarApp, /crmCalendarFrom/);
+});
+test('calendar create form posts an idempotent showing command for a scoped lead and available property', () => {
+  const submit = calendarSourceBetween("if (form.id !== 'crmCalendarCreateShowingForm') return;", "\\ndocument.addEventListener('submit', async event => {");
+  assert.match(submit, /eventPurpose: 'showing'/);
+  assert.match(submit, /responsibleAgentId/);
+  assert.match(submit, /propertyIds/);
+  assert.match(submit, /requestId/);
+});
+test('calendar completion and attendance commands carry optimistic versions and stable request IDs', () => {
+  const handlers = calendarSourceBetween("const cancelButton = event.target.closest('[data-calendar-cancel]');", "document.addEventListener('input', event => {");
+  assert.match(handlers, /expectedVersion/);
+  assert.match(handlers, /pendingCommands/);
+  assert.match(handlers, /attendanceResult/);
+});

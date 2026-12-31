@@ -163,7 +163,11 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+function crmCalendarDateOnly(date) { const value = new Date(date); return [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-'); }
+function crmCalendarWeekStart(value = new Date()) { const date = new Date(value); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() - ((date.getDay() + 6) % 7)); return crmCalendarDateOnly(date); }
+function crmCalendarAddDays(value, days) { const date = new Date(value + 'T12:00:00'); date.setDate(date.getDate() + days); return crmCalendarDateOnly(date); }
+function crmCalendarDateTimeInput(value) { const date = new Date(value); if (Number.isNaN(date.getTime())) return ''; return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function readCrmCatalogUrlState() {
   const params = new URLSearchParams(window.location.search);
   const kind = params.get('crmCatalogKind');
@@ -188,6 +192,8 @@ function readCrmCatalogUrlState() {
 function writeCrmCatalogUrlState(method = 'push') {
   const url = new URL(window.location.href);
   const params = url.searchParams;
+  params.set('crmView', 'catalog');
+  ['crmCalendarFrom','crmCalendarAssignee'].forEach(key => params.delete(key));
   if (crmState.view === 'catalog') {
     params.set('crmCatalogKind', crmState.catalog.kind);
     if (crmState.catalog.query) params.set('crmCatalogQuery', crmState.catalog.query); else params.delete('crmCatalogQuery');
@@ -205,6 +211,8 @@ function writeCrmCatalogUrlState(method = 'push') {
 }
 function writeCrmUrlState() {
   const url = new URL(window.location.href), params = url.searchParams;
+  params.set('crmView', 'leads');
+  ['crmCalendarFrom','crmCalendarAssignee'].forEach(key => params.delete(key));
   const recordId = crmState.selectedLeadId;
   let recordTab='details';
   recordTab=crmState.recordTab||recordTab;
@@ -218,11 +226,30 @@ function readCrmUrlState() {
   const params = new URLSearchParams(window.location.search);
   const recordId = params.get('crmRecord');
   const tab = params.get('crmRecordTab');
-  if (!['details','actions','timeline','matching','relations'].includes(tab)) return { recordId, recordTab:null };
-  return { recordId, recordTab: tab };
+  const view = params.get('crmView') === 'calendar' ? 'calendar' : 'leads';
+  if (!['details','actions','timeline','matching','relations'].includes(tab)) return { view, recordId, recordTab:null };
+  return { view, recordId, recordTab: tab };
+}
+function readCrmCalendarUrlState() {
+  const params = new URLSearchParams(window.location.search);
+  const rawDate = params.get('crmCalendarFrom') || crmCalendarWeekStart();
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(rawDate + 'T12:00:00') : new Date(NaN);
+  const fromDate = Number.isNaN(date.getTime()) || crmCalendarDateOnly(date) !== rawDate ? crmCalendarWeekStart() : rawDate;
+  const requestedAssignee = params.get('crmCalendarAssignee') || '';
+  const assigneeId = crmState.user?.role === 'manager' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedAssignee) ? requestedAssignee : '';
+  return { fromDate, assigneeId };
+}
+function writeCrmCalendarUrlState() {
+  const url = new URL(window.location.href), params = url.searchParams;
+  params.set('crmView', 'calendar'); params.set('crmCalendarFrom', crmState.calendar.fromDate);
+  if (crmState.user?.role === 'manager' && crmState.calendar.assigneeId) params.set('crmCalendarAssignee', crmState.calendar.assigneeId); else params.delete('crmCalendarAssignee');
+  ['crmRecord','crmRecordTab','crmCatalogKind','crmCatalogQuery','crmCatalogRecord','crmCatalogOffset','crmCatalogStatus','crmCatalogAvailability','crmCatalogProject'].forEach(key => params.delete(key));
+  history.pushState({ crmView: 'calendar' }, '', url);
 }
 function restoreCrmWorkspaceUrlState() {
   const parsed = readCrmUrlState();
+  if (parsed.view === 'calendar') { crmState.view = 'calendar'; Object.assign(crmState.calendar, readCrmCalendarUrlState()); return; }
+  crmState.view = 'leads';
   const allowedTabs = crmState.user?.role==='agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
   if (crmState.user?.role==='agent' && parsed.recordTab === 'timeline') parsed.recordTab = null;
   
@@ -231,8 +258,10 @@ function restoreCrmWorkspaceUrlState() {
 }
 function writeCrmWorkspaceUrlState() {
   const url = new URL(window.location.href);
+  url.searchParams.set('crmView', crmState.view);
   if (crmState.view !== 'leads') ['crmRecord','crmRecordTab'].forEach(key=>url.searchParams.delete(key));
   if (crmState.view !== 'catalog') ['crmCatalogKind','crmCatalogQuery','crmCatalogRecord','crmCatalogOffset','crmCatalogStatus','crmCatalogAvailability','crmCatalogProject'].forEach(key=>url.searchParams.delete(key));
+  if (crmState.view !== 'calendar') ['crmCalendarFrom','crmCalendarAssignee'].forEach(key=>url.searchParams.delete(key));
   history.pushState({ crmView: crmState.view }, '', url);
 }
 async function crmRequest(path, options = {}) {
@@ -640,7 +669,7 @@ function renderContactIdentityReviewWorkspace() {
   ).join('');
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Конфликты контактов</h1><p class="crm-muted">Менеджер · защищённый разбор идентичности и история объединений</p></div>' +
     '<button class="outline-button" type="button" data-identity-refresh ' + (state.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="contactReviews" class="active">Конфликты контактов</button></nav>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="calendar">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button><button type="button" data-crm-view="contactReviews" class="active">Конфликты контактов</button></nav>' +
     (state.error ? '<div class="crm-error" role="alert">' + esc(state.error) + '</div>' : '') +
     (state.loading && !state.cases.length && !state.merges.length ? '<section class="crm-panel"><p>Загружаем review cases…</p></section>' : '') +
     '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">ТРЕБУЮТ РЕШЕНИЯ</p><h2>Открытые конфликты</h2></div><span class="crm-muted">' + state.cases.length + '</span></div>' +
@@ -650,10 +679,83 @@ function renderContactIdentityReviewWorkspace() {
     '<footer class="crm-footer">Контактные данные показываются только менеджеру внутри конкретного review case. Аудит и история не содержат PII.</footer></div>';
 }
 
+async function loadCrmCalendar() {
+  if (crmState.view !== 'calendar') return;
+  const state = crmState.calendar, requestSequence = ++state.requestSequence;
+  state.loading = true; state.error = ''; renderCrmWorkspace();
+  const from = new Date(state.fromDate + 'T00:00:00'), to = new Date(crmCalendarAddDays(state.fromDate, 7) + 'T00:00:00');
+  const params = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+  if (crmState.user?.role === 'manager' && state.assigneeId) params.set('assigneeId', state.assigneeId);
+  try {
+    const result = await crmRequest('/api/crm/calendar/events?' + params.toString());
+    if (requestSequence !== state.requestSequence || crmState.view !== 'calendar') return;
+    state.events = Array.isArray(result.items) ? result.items : [];
+  } catch (error) { if (requestSequence === state.requestSequence && crmState.view === 'calendar') state.error = error.message; }
+  finally { if (requestSequence === state.requestSequence && crmState.view === 'calendar') { state.loading = false; renderCrmWorkspace(); } }
+}
+async function loadCrmCalendarProperties() {
+  const state = crmState.calendar, requestSequence = ++state.propertiesRequestSequence;
+  state.propertiesLoading = true; state.propertiesError = ''; renderCrmWorkspace();
+  try {
+    const result = await crmRequest('/api/crm/catalog/properties?limit=100&offset=0&externalAvailability=available');
+    if (requestSequence !== state.propertiesRequestSequence || crmState.view !== 'calendar') return;
+    state.properties = Array.isArray(result.items) ? result.items : [];
+  } catch (error) { if (requestSequence === state.propertiesRequestSequence && crmState.view === 'calendar') state.propertiesError = error.message; }
+  finally { if (requestSequence === state.propertiesRequestSequence && crmState.view === 'calendar') { state.propertiesLoading = false; renderCrmWorkspace(); } }
+}
+function renderCrmCalendarWorkspace() {
+  const state = crmState.calendar, manager = crmState.user?.role === 'manager', agent = crmState.user?.role === 'agent';
+  const endDate = crmCalendarAddDays(state.fromDate, 6), weekStart = new Date(state.fromDate + 'T12:00:00'), weekEnd = new Date(endDate + 'T12:00:00');
+  const weekLabel = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(weekStart) + ' — ' + new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(weekEnd);
+  const leads = crmState.leads.filter(lead => agent || Boolean(lead.responsible_user_id));
+  const selectedLeadId = leads.some(lead => lead.lead_id === crmState.selectedLeadId) ? crmState.selectedLeadId : (leads[0]?.lead_id || '');
+  const leadOptions = leads.map(lead => '<option value="' + esc(lead.lead_id) + '" ' + (lead.lead_id === selectedLeadId ? 'selected' : '') + '>' + esc((lead.interest || 'Запрос покупателя') + (manager ? '' : ' · ' + (lead.contact_name || 'Клиент'))) + '</option>').join('');
+  const propertyOptions = state.properties.map(property => '<option value="' + esc(property.id) + '">' + esc((property.project_name || 'ЖК') + ' · ' + (property.unit_number || 'Объект') + (property.building ? ' · корпус ' + property.building : '')) + '</option>').join('');
+  const createForm = state.showCreate ? '<form id="crmCalendarCreateShowingForm" class="crm-calendar-create" novalidate>' +
+    '<div class="crm-panel-heading"><div><p class="eyebrow">НОВОЕ СОБЫТИЕ</p><h2>Назначить показ</h2></div><button type="button" class="text-button" data-calendar-create-close>Закрыть</button></div>' +
+    (state.propertiesLoading ? '<p class="crm-empty">Загружаем доступные объекты…</p>' : state.propertiesError ? '<p class="crm-error" role="alert">' + esc(state.propertiesError) + '</p><button type="button" class="outline-button" data-calendar-properties-retry>Повторить загрузку объектов</button>' :
+    '<div class="crm-form-grid"><label class="crm-wide">Лид *<select name="leadId" required><option value="">Выберите лид…</option>' + leadOptions + '</select></label>' +
+    '<label class="crm-wide">Объект недвижимости *<select name="propertyId" required><option value="">Выберите доступный объект…</option>' + propertyOptions + '</select></label>' +
+    '<label>Начало показа *<input name="startsAt" type="datetime-local" required value="' + esc(crmCalendarDateTimeInput(new Date(Date.now() + 3600000))) + '"></label>' +
+    '<label>Окончание показа *<input name="endsAt" type="datetime-local" required value="' + esc(crmCalendarDateTimeInput(new Date(Date.now() + 7200000))) + '"></label>' +
+    '<label class="crm-wide">Место встречи<input name="location" maxlength="500" placeholder="Адрес или точка встречи"></label>' +
+    '<label class="crm-wide">Комментарий<textarea name="description" rows="2" maxlength="4000" placeholder="Организационные детали показа"></textarea></label></div>' +
+    '<p class="crm-hint">Выбираются только объекты, отмеченные доступными по последнему внешнему источнику. Это наблюдение не является бронированием.</p>' +
+    (!leads.length ? '<p class="crm-form-error" role="alert">Нет доступных лидов с ответственным агентом. Назначьте лид агенту перед созданием показа.</p>' : '') +
+    (!state.properties.length ? '<p class="crm-form-error" role="alert">Нет объектов с подтверждённой внешней доступностью. Обновите каталог объектов.</p>' : '') +
+    '<p class="crm-form-error" id="crmCalendarCreateError" role="alert">' + esc(state.formError) + '</p><div class="crm-create-actions"><button class="primary-button" type="submit" ' + (!leads.length || !state.properties.length ? 'disabled' : '') + '>Сохранить показ</button></div>') + '</form>' : '';
+  const attendanceLabels = { held: 'Состоялся', buyer_no_show: 'Клиент не пришёл', other_not_held: 'Не состоялся по другой причине' }, statusLabels = { scheduled: 'Запланирован', completed: 'Завершён', cancelled: 'Отменён' };
+  const grouped = new Map();
+  for (const item of state.events) { const key = crmCalendarDateOnly(item.starts_at); if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(item); }
+  const days = [...grouped.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([dateKey,items]) => {
+    const date = new Date(dateKey + 'T12:00:00'), label = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+    const cards = items.map(item => {
+      const showing = item.event_purpose === 'showing', title = manager ? (showing ? 'Показ недвижимости' : 'Встреча') : (item.title || (showing ? 'Показ недвижимости' : 'Встреча'));
+      const properties = Array.isArray(item.properties) ? item.properties : [], propertyText = properties.map(property => (property.project_name || 'ЖК') + ' · ' + (property.unit_number || 'Объект')).join(', ');
+      const canComplete = showing && item.status === 'scheduled' && Date.parse(item.ends_at) <= Date.now(), canCancel = item.status === 'scheduled' && (manager || Date.parse(item.starts_at) > Date.now());
+      const outcome = item.attendance_result ? '<p class="crm-calendar-outcome">Результат: ' + esc(attendanceLabels[item.attendance_result] || item.attendance_result) + '</p>' : '';
+      const attendance = showing && item.status === 'completed' && !item.attendance_result ? '<div class="crm-calendar-attendance"><label>Результат показа<select data-calendar-attendance-result="' + esc(item.id) + '"><option value="held">Состоялся</option><option value="buyer_no_show">Клиент не пришёл</option><option value="other_not_held">Не состоялся по другой причине</option></select></label><button type="button" class="primary-button" data-calendar-record-attendance="' + esc(item.id) + '" data-version="' + esc(item.version) + '">Сохранить результат</button></div>' : '';
+      const actions = (canComplete ? '<button type="button" class="primary-button" data-calendar-complete="' + esc(item.id) + '" data-version="' + esc(item.version) + '">Завершить показ</button>' : '') + (canCancel ? '<button type="button" class="text-button" data-calendar-cancel="' + esc(item.id) + '" data-version="' + esc(item.version) + '">Отменить</button>' : '') + attendance;
+      const agentName = manager && item.responsible_agent_name ? '<small>Ответственный: ' + esc(item.responsible_agent_name) + '</small>' : '';
+      const contact = agent && item.contact_name ? '<small>Клиент: ' + esc(item.contact_name) + '</small>' : '';
+      const location = !manager && item.location ? '<small>Место: ' + esc(item.location) + '</small>' : '';
+      const description = !manager && item.description ? '<p>' + esc(item.description) + '</p>' : '';
+      return '<article class="crm-calendar-event" data-calendar-event="' + esc(item.id) + '"><div class="crm-calendar-event-main"><div class="crm-calendar-event-time"><strong>' + esc(fmtDate(item.starts_at, true)) + '</strong><span>до ' + esc(new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(item.ends_at))) + '</span></div><div class="crm-calendar-event-detail"><div class="crm-calendar-event-heading"><h3>' + esc(title) + '</h3><span class="crm-calendar-status status-' + esc(item.status) + '">' + esc(statusLabels[item.status] || item.status) + '</span></div>' + (propertyText ? '<p class="crm-calendar-property">' + esc(propertyText) + '</p>' : '') + agentName + contact + location + description + outcome + '</div></div>' + (actions ? '<div class="crm-calendar-event-actions">' + actions + '</div>' : '') + '</article>';
+    }).join('');
+    return '<section class="crm-calendar-day"><h3>' + esc(label) + '</h3>' + cards + '</section>';
+  }).join('');
+  const agentFilter = manager ? '<label class="crm-calendar-filter">Ответственный агент<select data-calendar-assignee><option value="">Все агенты</option>' + crmState.agents.map(item => '<option value="' + esc(item.id) + '" ' + (state.assigneeId === item.id ? 'selected' : '') + '>' + esc(item.display_name || item.email) + '</option>').join('') + '</select></label>' : '';
+  const error = state.error ? '<p class="crm-error" role="alert">' + esc(state.error) + '</p>' : '', eventList = state.loading ? '<p class="crm-empty">Загружаем календарь…</p>' : (days || '<p class="crm-empty">На эту неделю событий нет.</p>');
+  return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Календарь показов</h1><p class="crm-muted">' + (manager ? 'Менеджер · календарь агентства' : 'Агент · ваши показы') + '</p></div><button class="primary-button" type="button" data-calendar-create-toggle>+ Назначить показ</button><button class="outline-button" type="button" data-calendar-refresh ' + (state.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="calendar" class="active">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button>' + (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' + error + createForm +
+    '<section class="crm-panel crm-calendar"><div class="crm-panel-heading"><div><p class="eyebrow">НЕДЕЛЬНЫЙ ОБЗОР</p><h2>' + esc(weekLabel) + '</h2></div><div class="crm-calendar-controls"><button type="button" class="outline-button" data-calendar-week="prev">←</button><button type="button" class="outline-button" data-calendar-week="today">Сегодня</button><button type="button" class="outline-button" data-calendar-week="next">→</button></div></div>' + agentFilter + eventList + '</section><footer class="crm-footer">Календарь Event Core · права и состояние проверяются сервером · внешняя доступность объекта не является бронью</footer></div>';
+}
+
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
   if (!root) return;
+  if (crmState.view === 'calendar') { root.innerHTML = renderCrmCalendarWorkspace(); return; }
   if (crmState.view === 'catalog') { root.innerHTML = renderRealEstateCatalogWorkspace(); return; }
   if (crmState.view === 'contactReviews') { root.innerHTML = renderContactIdentityReviewWorkspace(); return; }
   const agent = crmState.user?.role === 'agent';
@@ -766,7 +868,7 @@ function renderCrmWorkspace() {
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
     '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>' +
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button>' + (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' +
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads" class="active">Лиды</button><button type="button" data-crm-view="calendar">Показы</button><button type="button" data-crm-view="catalog">Каталог недвижимости</button>' + (manager ? '<button type="button" data-crm-view="contactReviews">Конфликты контактов</button>' : '') + '</nav>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
@@ -837,6 +939,7 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
   crmState.buyerMatching.loading = false;
   crmState.contactIdentityReview.requestSequence += 1;
   crmState.contactIdentityReview.loading = false;
+  if (nextSection !== 'calendar') { crmState.calendar.requestSequence += 1; crmState.calendar.propertiesRequestSequence += 1; crmState.calendar.loading = false; crmState.calendar.propertiesLoading = false; }
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
@@ -910,7 +1013,7 @@ function renderRealEstateCatalogWorkspace(){
   const createForm=manager?'<form class="crm-catalog-form" data-catalog-create="'+kind+'"><h3>Добавить запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,{})+'</div><button class="primary-button" type="submit">Создать</button></form>':'';
   const editForm=manager&&selected?'<form class="crm-catalog-form" data-catalog-update="'+kind+'" data-record-id="'+esc(selected.id)+'" data-version="'+esc(selected.version)+'"><h3>Изменить выбранную запись</h3><div class="crm-catalog-fields">'+catalogFields(kind,selected)+'</div><button class="primary-button" type="submit">Сохранить</button></form>':'';
   return '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Каталог недвижимости</h1><p class="crm-muted">Единый внутренний каталог. Внешняя доступность — только наблюдение из указанного источника.</p></div><button class="outline-button" type="button" data-catalog-refresh>Обновить ↻</button><button class="outline-button" type="button" data-auth-logout>Выйти</button></header>'+
-    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button></nav>'+
+    '<nav class="crm-view-switch"><button type="button" data-crm-view="leads">Лиды</button><button type="button" data-crm-view="calendar">Показы</button><button type="button" data-crm-view="catalog" class="active">Каталог недвижимости</button></nav>'+
     '<div class="crm-catalog-tabs">'+tabs+'</div>'+
     (state.error?'<div class="crm-error" role="alert">'+esc(state.error)+'</div>':'')+
     '<div class="crm-catalog-layout"><section class="crm-panel"><div class="crm-panel-heading"><h2>'+esc(CRM_CATALOG_LABELS[kind])+'</h2><span class="crm-muted">Всего: '+state.total+'</span></div>'+
@@ -994,6 +1097,7 @@ async function loadCrmWorkspace() {
     if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
     if (crmState.view === 'contactReviews' && crmState.user?.role === 'manager') loadContactIdentityReviews();
+    if (crmState.view === 'calendar') loadCrmCalendar();
   }
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
@@ -1015,7 +1119,8 @@ window.addEventListener('popstate', () => {
     loadRealEstateCatalog(crmState.catalog.kind,{selectedId:crmState.catalog.selectedId});
     return;
   }
-  const requestedView = history.state?.crmView;
+  const requestedView = history.state?.crmView || new URLSearchParams(location.search).get('crmView');
+  if (requestedView === 'calendar') { crmState.view = 'calendar'; Object.assign(crmState.calendar, readCrmCalendarUrlState()); renderCrmWorkspace(); loadCrmCalendar(); return; }
   crmState.view = requestedView === 'catalog' || (requestedView === 'contactReviews' && crmState.user?.role === 'manager') ? requestedView : 'leads';
   if (crmState.view === 'catalog') { renderCrmWorkspace(); loadRealEstateCatalog(); return; }
   if (crmState.view === 'contactReviews') { renderCrmWorkspace(); loadContactIdentityReviews(); return; }
@@ -1029,10 +1134,11 @@ document.addEventListener('click', event => {
   const viewButton=event.target.closest('[data-crm-view]');
   if(viewButton){
     const requestedView=viewButton.dataset.crmView;
-    const nextView=['catalog','contactReviews'].includes(requestedView)?requestedView:'leads';
+    const nextView=['catalog','contactReviews','calendar'].includes(requestedView)?requestedView:'leads';
     if (nextView === 'contactReviews' && crmState.user?.role !== 'manager') return;
     invalidateCrmWorkspaceReadRequests(nextView);
     if(nextView==='catalog'){writeCrmCatalogUrlState();loadRealEstateCatalog();}
+    else if(nextView==='calendar'){writeCrmCalendarUrlState();loadCrmCalendar();}
     else {writeCrmWorkspaceUrlState();if(nextView==='contactReviews')loadContactIdentityReviews();else renderCrmWorkspace();}
     return;
   }
@@ -1056,6 +1162,49 @@ document.addEventListener('click', event => {
     return;
   }
 });
+document.addEventListener('click', async event => {
+  if (event.target.closest('[data-calendar-create-toggle]')) { crmState.calendar.showCreate = true; crmState.calendar.formError = ''; renderCrmWorkspace(); if (!crmState.calendar.properties.length && !crmState.calendar.propertiesLoading) loadCrmCalendarProperties(); return; }
+  if (event.target.closest('[data-calendar-create-close]')) { crmState.calendar.showCreate = false; crmState.calendar.formError = ''; renderCrmWorkspace(); return; }
+  if (event.target.closest('[data-calendar-properties-retry]')) { loadCrmCalendarProperties(); return; }
+  if (event.target.closest('[data-calendar-refresh]')) { loadCrmCalendar(); return; }
+  const weekButton = event.target.closest('[data-calendar-week]');
+  if (weekButton) { crmState.calendar.fromDate = weekButton.dataset.calendarWeek === 'today' ? crmCalendarWeekStart() : crmCalendarAddDays(crmState.calendar.fromDate, weekButton.dataset.calendarWeek === 'next' ? 7 : -7); writeCrmCalendarUrlState(); loadCrmCalendar(); return; }
+  const cancelButton = event.target.closest('[data-calendar-cancel]');
+  if (cancelButton) {
+    if (!window.confirm('Отменить событие?')) return;
+    cancelButton.disabled = true; const commandKey = 'cancel:' + cancelButton.dataset.calendarCancel;
+    const requestId = crmState.calendar.pendingCommands[commandKey] || (crmState.calendar.pendingCommands[commandKey] = crypto.randomUUID());
+    try {
+      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(cancelButton.dataset.calendarCancel), { method: 'PATCH', body: { expectedVersion: Number(cancelButton.dataset.version), status: 'cancelled', requestId } });
+      delete crmState.calendar.pendingCommands[commandKey]; toast('Событие отменено.'); await loadCrmCalendar();
+    } catch (error) { crmState.calendar.error = error.message; renderCrmWorkspace(); }
+    finally { if (cancelButton.isConnected) cancelButton.disabled = false; }
+    return;
+  }
+  const completeButton = event.target.closest('[data-calendar-complete]');
+  if (completeButton) {
+    completeButton.disabled = true; const commandKey = 'complete:' + completeButton.dataset.calendarComplete;
+    const requestId = crmState.calendar.pendingCommands[commandKey] || (crmState.calendar.pendingCommands[commandKey] = crypto.randomUUID());
+    try {
+      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(completeButton.dataset.calendarComplete), { method: 'PATCH', body: { expectedVersion: Number(completeButton.dataset.version), status: 'completed', requestId } });
+      delete crmState.calendar.pendingCommands[commandKey]; toast('Показ завершён. Зафиксируйте результат.'); await loadCrmCalendar();
+    } catch (error) { crmState.calendar.error = error.message; renderCrmWorkspace(); }
+    finally { if (completeButton.isConnected) completeButton.disabled = false; }
+    return;
+  }
+  const attendanceButton = event.target.closest('[data-calendar-record-attendance]');
+  if (attendanceButton) {
+    const eventId = attendanceButton.dataset.calendarRecordAttendance, select = document.querySelector('[data-calendar-attendance-result="' + CSS.escape(eventId) + '"]');
+    if (!select) return;
+    attendanceButton.disabled = true; const commandKey = 'attendance:' + eventId;
+    const requestId = crmState.calendar.pendingCommands[commandKey] || (crmState.calendar.pendingCommands[commandKey] = crypto.randomUUID());
+    try {
+      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(eventId) + '/attendance', { method: 'POST', body: { expectedVersion: Number(attendanceButton.dataset.version), attendanceResult: select.value, requestId } });
+      delete crmState.calendar.pendingCommands[commandKey]; toast('Результат показа сохранён.'); await loadCrmCalendar();
+    } catch (error) { crmState.calendar.error = error.message; renderCrmWorkspace(); }
+    finally { if (attendanceButton.isConnected) attendanceButton.disabled = false; }
+  }
+});
 document.addEventListener('input', event => {
   if(event.target.matches('[data-catalog-search]')){
     crmState.catalog.query=event.target.value;
@@ -1069,6 +1218,35 @@ document.addEventListener('change', event => {
   if(event.target.matches('[data-catalog-availability]')){crmState.catalog.externalAvailability=event.target.value;crmState.catalog.offset=0;crmState.catalog.selectedId=null;writeCrmCatalogUrlState();loadRealEstateCatalog(crmState.catalog.kind,{selectedId:null});}
   if(event.target.matches('[data-catalog-project]')){crmState.catalog.projectId=event.target.value;crmState.catalog.offset=0;crmState.catalog.selectedId=null;writeCrmCatalogUrlState();loadRealEstateCatalog(crmState.catalog.kind,{selectedId:null});}
 });
+document.addEventListener('input', event => { if (event.target.form?.id === 'crmCalendarCreateShowingForm') delete event.target.form.dataset.requestId; });
+document.addEventListener('change', event => {
+  if (event.target.form?.id === 'crmCalendarCreateShowingForm') delete event.target.form.dataset.requestId;
+  if (event.target.matches('[data-calendar-assignee]')) { crmState.calendar.assigneeId = event.target.value; writeCrmCalendarUrlState(); loadCrmCalendar(); }
+  if (event.target.matches('[data-calendar-attendance-result]')) delete crmState.calendar.pendingCommands['attendance:' + event.target.dataset.calendarAttendanceResult];
+});
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'crmCalendarCreateShowingForm') return;
+  event.preventDefault();
+  const data = new FormData(form), lead = crmState.leads.find(item => item.lead_id === data.get('leadId'));
+  const startsAt = new Date(data.get('startsAt')), endsAt = new Date(data.get('endsAt'));
+  const propertyId = String(data.get('propertyId') || ''), button = form.querySelector('button[type="submit"]');
+  const errorNode = document.getElementById('crmCalendarCreateError');
+  const error = !lead ? 'Выберите доступный лид.' : crmState.user?.role === 'manager' && !lead.responsible_user_id ? 'Сначала назначьте ответственного агента.'
+    : !crmState.calendar.properties.some(item => item.id === propertyId) ? 'Выберите объект с актуальным статусом доступности «Доступен».'
+    : Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt ? 'Укажите корректные время начала и окончания показа.' : '';
+  if (error) { errorNode.textContent = error; return; }
+  button.disabled = true; errorNode.textContent = '';
+  const requestId = form.dataset.requestId || (form.dataset.requestId = crypto.randomUUID());
+  const body = { requestId, leadId: lead.lead_id, eventPurpose: 'showing', title: 'Показ недвижимости', description: String(data.get('description') || ''), location: String(data.get('location') || ''), startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), propertyIds: [propertyId], ...(crmState.user?.role === 'manager' ? { responsibleAgentId: lead.responsible_user_id } : {}) };
+  try {
+    const result = await crmRequest('/api/crm/calendar/events', { method: 'POST', body });
+    delete form.dataset.requestId; crmState.calendar.showCreate = false; crmState.calendar.formError = '';
+    toast(result.item?.duplicate ? 'Показ уже был создан.' : 'Показ назначен.'); await loadCrmCalendar();
+  } catch (error) { crmState.calendar.formError = error.message; errorNode.textContent = error.message; }
+  finally { if (button.isConnected) button.disabled = false; }
+});
+
 document.addEventListener('submit', async event => {
   const requirementForm = event.target.closest('#buyerRequirementForm');
   if (requirementForm) {

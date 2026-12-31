@@ -189,13 +189,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.requestId !== 'string' || !validCommandRequestId(body.requestId)) {
           return fail(400, 'invalid_calendar_event_payload');
         }
+        const projectCalendarItem = item => principal.role !== 'manager' || !item ? item : ({ ...item, contact_id: null, contact_name: '', title: item.event_purpose === 'showing' ? 'Показ недвижимости' : 'Встреча', description: '', location: '' });
         if (calendarCollectionPath && method === 'POST') {
           const item = await calendarEventRepository.create(principal, body);
-          return json(201, { item });
+          return json(201, { item: projectCalendarItem(item) });
         }
         if (calendarItemMatch[2] === 'attendance') {
           const item = await calendarEventRepository.recordAttendance(principal, calendarItemMatch[1], body);
-          return json(200, { item });
+          return json(200, { item: projectCalendarItem(item) });
         }
         if (calendarItemMatch[2] === 'response') {
           const item = await calendarEventRepository.respond(principal, calendarItemMatch[1], body);
@@ -209,7 +210,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if (!allowed) return fail(403, 'forbidden');
         }
         const item = await calendarEventRepository.update(principal, calendarItemMatch[1], body);
-        return item ? json(200, { item }) : fail(404, 'not_found');
+        return item ? json(200, { item: projectCalendarItem(item) }) : fail(404, 'not_found');
       }
 
       const catalogItemMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)\/([0-9a-f-]{36})$/i);

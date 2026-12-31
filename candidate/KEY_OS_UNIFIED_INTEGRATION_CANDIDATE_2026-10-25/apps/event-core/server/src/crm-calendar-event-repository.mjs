@@ -84,9 +84,14 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    const scope=principal.role==='manager'
     ? '($4::uuid IS NULL OR (e.event_purpose=\'showing\' AND e.responsible_agent_id=$4::uuid) OR (e.event_purpose=\'meeting\' AND (e.created_by=$4::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$4::uuid AND x.removed_at IS NULL))))'
     : '(l.responsible_user_id=$3::uuid OR e.responsible_agent_id=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid AND x.removed_at IS NULL))';
-   const r=await pool.query(`SELECT 'calendar_event'::text AS event_type,e.id,e.lead_id,e.contact_id,e.title,e.description,e.starts_at,e.ends_at,e.status,e.location,
+   const r=await pool.query(`SELECT 'calendar_event'::text AS event_type,e.id,e.lead_id,
+      CASE WHEN $5::text='agent' THEN e.contact_id ELSE NULL::uuid END AS contact_id,
+      CASE WHEN $5::text='agent' THEN e.title WHEN e.event_purpose='showing' THEN 'Показ недвижимости' ELSE 'Встреча' END AS title,
+      CASE WHEN $5::text='agent' THEN e.description ELSE '' END AS description,
+      e.starts_at,e.ends_at,e.status,
+      CASE WHEN $5::text='agent' THEN e.location ELSE '' END AS location,
       e.event_purpose,e.responsible_agent_id,e.attendance_result,e.created_by,e.version,
-      COALESCE(c.name,'') AS contact_name,COALESCE(u.display_name,'') AS creator_name,
+      CASE WHEN $5::text='agent' THEN COALESCE(c.name,'') ELSE '' END AS contact_name,COALESCE(u.display_name,'') AS creator_name,
       COALESCE(ru.display_name,'') AS responsible_agent_name,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('user_id',au.id,'name',au.display_name,'response',x.response) ORDER BY au.display_name)
         FROM key_calendar_event_attendees x JOIN key_users au ON au.id=x.user_id WHERE x.event_id=e.id AND x.removed_at IS NULL),'[]'::jsonb) AS attendees,
@@ -97,7 +102,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      LEFT JOIN key_contacts c ON c.id=identity_roots.root_id LEFT JOIN key_users u ON u.id=e.created_by
      LEFT JOIN key_users ru ON ru.id=e.responsible_agent_id
      WHERE e.starts_at >= $1::timestamptz AND e.starts_at < $2::timestamptz AND ${scope}
-     ORDER BY e.starts_at,e.id LIMIT 500`,[a,b,principal.userId,assigneeId]);
+     ORDER BY e.starts_at,e.id LIMIT 500`,[a,b,principal.userId,assigneeId,principal.role]);
    return r.rows;
   },
   async create(principal,input){
