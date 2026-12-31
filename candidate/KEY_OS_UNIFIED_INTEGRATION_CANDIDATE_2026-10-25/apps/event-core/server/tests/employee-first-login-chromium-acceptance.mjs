@@ -51,7 +51,7 @@ async function stopChild(child) {
 }
 
 
-async function assertManagerCalendarShowingBrowser(client, managerPage, agentPage, otherAgentPage, managerId, agentId, initialAssignment, catalogRecords) {
+async function assertManagerCalendarShowingBrowser(client, managerPage, agentPage, otherAgentPage, managerId, agentId, otherAgentId, initialAssignment, catalogRecords) {
   const { leadId, contactId } = initialAssignment, { propertyId, projectName } = catalogRecords;
   const contact = await client.query('SELECT name FROM key_contacts WHERE id=$1::uuid', [contactId]); assert.equal(contact.rowCount, 1);
   const contactName = contact.rows[0].name, suffix = randomUUID().replaceAll('-', '').slice(0, 10);
@@ -249,7 +249,103 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(taskCompletionResponse.status(), 200);
   const completedFollowup = await client.query('SELECT status FROM key_tasks WHERE id=$1::uuid', [interactionBody.item.taskId]);
   assert.equal(completedFollowup.rows[0].status, 'completed');
-  console.log('PASS: Chromium showing lifecycle → held outcome → scoped agent follow-up form → event-linked interaction → atomic next task → task completion → PostgreSQL audit');
+  const bookingLeadOwner = await client.query('SELECT responsible_user_id FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(bookingLeadOwner.rows[0].responsible_user_id, agentId);
+  assert.notEqual(agentId, otherAgentId, 'the second agent must be unrelated before reassignment');
+  const availabilityBeforeBooking = await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId]);
+  assert.equal(availabilityBeforeBooking.rowCount, 1);
+  await managerPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
+  const bookingForm = managerPage.locator('#crmDealCreateForm');
+  await bookingForm.waitFor({ state: 'visible', timeout: 20000 });
+  await bookingForm.locator('select[name="propertyId"] option[value="' + propertyId + '"]').waitFor({ state: 'attached', timeout: 20000 });
+  await bookingForm.locator('select[name="propertyId"]').selectOption(propertyId);
+  await bookingForm.locator('input[name="bookedAt"]').fill(localDateTime(new Date()));
+  await bookingForm.locator('input[name="developerConfirmed"]').check();
+  const bookingResponsePromise = managerPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/leads/' + leadId + '/deals' && response.request().method() === 'POST'
+  );
+  await bookingForm.locator('button[type="submit"]').click();
+  const bookingResponse = await bookingResponsePromise, bookingBody = await bookingResponse.json();
+  assert.equal(bookingResponse.status(), 201);
+  assert.equal(bookingBody.duplicate, false);
+  assert.equal(bookingBody.item?.leadId, leadId);
+  assert.equal(bookingBody.item?.bookingAgentId, agentId);
+  assert.equal(bookingBody.item?.propertyId, propertyId);
+  const dealId = bookingBody.item?.dealId; assert.match(dealId || '', /^[0-9a-f-]{36}$/i);
+  const replayBody = bookingResponse.request().postDataJSON();
+  assert.equal(replayBody.developerConfirmed, true);
+  assert.equal(replayBody.propertyId, propertyId);
+  const csrfToken = bookingResponse.request().headers()['x-csrf-token'];
+  assert.ok(csrfToken, 'booking command must carry the BFF CSRF token');
+  const replay = await managerPage.evaluate(async ({ leadId, payload, csrfToken }) => {
+    const response = await fetch('/api/crm/leads/' + leadId + '/deals', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': csrfToken },
+      body: JSON.stringify(payload)
+    });
+    return { status: response.status, body: await response.json() };
+  }, { leadId, payload: replayBody, csrfToken });
+  assert.equal(replay.status, 200);
+  assert.equal(replay.body.duplicate, true);
+  assert.equal(replay.body.item?.dealId, dealId);
+  const persistedDeal = await client.query(
+    'SELECT lead_id,contact_id,booking_agent_id,project_id,property_id,created_by,idempotency_key FROM key_deals WHERE id=$1::uuid',
+    [dealId]
+  );
+  assert.equal(persistedDeal.rowCount, 1);
+  assert.equal(persistedDeal.rows[0].lead_id, leadId);
+  assert.equal(persistedDeal.rows[0].contact_id, contactId);
+  assert.equal(persistedDeal.rows[0].booking_agent_id, agentId);
+  assert.equal(persistedDeal.rows[0].property_id, propertyId);
+  assert.equal(persistedDeal.rows[0].created_by, managerId);
+  assert.equal(persistedDeal.rows[0].idempotency_key, replayBody.idempotencyKey);
+  const dealAudit = await client.query(
+    "SELECT after_state FROM key_audit_events WHERE event_type='deal.booked' AND entity_type='deal' AND entity_id=$1::uuid",
+    [dealId]
+  );
+  assert.equal(dealAudit.rowCount, 1, 'one immutable deal-booked audit event is committed');
+  assert.equal(dealAudit.rows[0].after_state.propertyId, propertyId);
+  const availability = await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId]);
+  assert.equal(availability.rowCount, 1);
+  const dealCount = await client.query('SELECT count(*)::int AS count FROM key_deals WHERE created_by=$1::uuid AND idempotency_key=$2', [managerId, replayBody.idempotencyKey]);
+  assert.equal(dealCount.rows[0].count, 1, 'same idempotency key must not create a second deal');
+  await otherAgentPage.goto(origin + '/?crmView=deals', { waitUntil: 'domcontentloaded' });
+  await otherAgentPage.locator('.crm-workspace').waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal((await otherAgentPage.locator('.crm-workspace').innerText()).includes(projectName), false,
+    'an unrelated agent must not see the booking before becoming the lead owner');
+  await agentPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
+  await agentPage.getByText(projectName, { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal((await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId])).rows[0].external_availability,
+    availabilityBeforeBooking.rows[0].external_availability, 'confirmed booking must not mutate external property availability');
+  console.log('PASS: Chromium showing lifecycle + manager-confirmed booking, idempotent replay, scoped agent visibility and unchanged external inventory');
+  return { dealId, propertyId, projectName, idempotencyKey: replayBody.idempotencyKey };
+}
+
+
+async function assertBookingInboxAfterReassignment(client, managerPage, agentPage, handoffAgentPage, handoffAgentId, initialAssignment, booking) {
+  const { leadId } = initialAssignment, origin = new URL(managerPage.url()).origin;
+  const assignment = await client.query('SELECT responsible_user_id FROM key_leads WHERE lead_id=$1::uuid', [leadId]);
+  assert.equal(assignment.rows[0].responsible_user_id, handoffAgentId, 'lead reassignment must complete before deal scope is rechecked');
+  const formerOwnerLeadDeals = await agentPage.evaluate(async leadId => {
+    const response = await fetch('/api/crm/leads/' + leadId + '/deals');
+    return { status: response.status, body: await response.json() };
+  }, leadId);
+  assert.equal(formerOwnerLeadDeals.status, 200);
+  assert.equal(formerOwnerLeadDeals.body.items.length, 0, 'former lead owner no longer receives the lead-scoped deal projection');
+  await agentPage.goto(origin + '/?crmView=deals', { waitUntil: 'domcontentloaded' });
+  await agentPage.getByText(booking.projectName, { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  await handoffAgentPage.goto(origin + '/?crmView=deals', { waitUntil: 'domcontentloaded' });
+  await handoffAgentPage.getByText(booking.projectName, { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  await managerPage.goto(origin + '/?crmView=deals', { waitUntil: 'domcontentloaded' });
+  await managerPage.getByText(booking.projectName, { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  const ownerLeadDeals = await handoffAgentPage.evaluate(async leadId => {
+    const response = await fetch('/api/crm/leads/' + leadId + '/deals');
+    return { status: response.status, body: await response.json() };
+  }, leadId);
+  assert.equal(ownerLeadDeals.status, 200);
+  assert.equal(ownerLeadDeals.body.items.length, 1);
+  assert.equal(ownerLeadDeals.body.items[0].id, booking.dealId);
+  console.log('PASS: post-reassignment deal scope — original booking agent retains read-only inbox access, new lead owner and manager see the deal, former owner loses lead-scoped projection');
 }
 
 async function assertContactIdentityReviewBrowser(client, page, managerId) {
@@ -1694,12 +1790,13 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     );
     const catalogRecords = await assertManagerCatalogCreateBrowser(client, managerPage, managerId);
     await assertBuyerMatchingBrowser(client, employeePage, employeeId, { ...initialAssignment, ...catalogRecords });
-    await assertManagerCalendarShowingBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, initialAssignment, catalogRecords);
+    const booking = await assertManagerCalendarShowingBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId, initialAssignment, catalogRecords);
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
     await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
+    await assertBookingInboxAfterReassignment(client, managerPage, employeePage, handoffAgentPage, handoffAgentId, initialAssignment, booking);
     // Keep additive ten-agent fixtures after single-agent workflow assertions so they cannot perturb those checks.
     await assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, managerId, [
       { id: employeeId, displayName: 'Chromium E2E Agent', page: employeePage },
