@@ -330,7 +330,7 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
     assert.equal(response.status(), 201, 'deal lifecycle transition must be accepted');
     const body = await response.json();
     assert.equal(body.item?.to_status, toStatus);
-    await card.getByText(expectedLabel, { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
+    await card.locator('.crm-status-pill').getByText(expectedLabel, { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
   };
   await advanceLifecycle(agentPage, 'documents_requested', 'Документы запрошены');
   await advanceLifecycle(agentPage, 'documents_received', 'Документы получены');
