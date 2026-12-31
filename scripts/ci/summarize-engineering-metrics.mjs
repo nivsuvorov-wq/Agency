@@ -340,6 +340,12 @@ function percentile(values, fraction) {
   return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)];
 }
 
+function mean(values) {
+  const finiteValues = values.filter(Number.isFinite);
+  if (!finiteValues.length) return null;
+  return Number((finiteValues.reduce((sum, value) => sum + value, 0) / finiteValues.length).toFixed(3));
+}
+
 function metricWindow(records) {
   return {
     sampleCount: records.length,
@@ -796,12 +802,12 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     testTargetInventoryComparisons: { sampleCount: testTargetInventoryComparisons.length, samples: testTargetInventoryComparisons },
     testImpactPlanComparisons: {
       sampleCount: impactComparisons.length,
-      meanPrecision: median(impactComparisons.map(item => item.precision)),
-      meanRecall: median(impactComparisons.map(item => item.recall)),
+      meanPrecision: mean(impactComparisons.map(item => item.precision)),
+      meanRecall: mean(impactComparisons.map(item => item.recall)),
       samples: impactComparisons,
       jobLevelSampleCount: impactJobComparisons.length,
-      jobLevelMeanPrecision: median(impactJobComparisons.map(item => item.precision)),
-      jobLevelMeanRecall: median(impactJobComparisons.map(item => item.recall)),
+      jobLevelMeanPrecision: mean(impactJobComparisons.map(item => item.precision)),
+      jobLevelMeanRecall: mean(impactJobComparisons.map(item => item.recall)),
       jobLevelSamples: impactJobComparisons
     },
     workflowReruns: {
