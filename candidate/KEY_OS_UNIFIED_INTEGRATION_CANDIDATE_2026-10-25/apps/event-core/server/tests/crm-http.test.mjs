@@ -1616,3 +1616,34 @@ test('deal commission basis route maps exact idempotent replay to an accepted du
     item: { commissionBasisId: taskId, dealId: leadId, duplicate: true }
   });
 });
+
+
+test('deal commission basis endpoint accepts only an unconfirmed standard estimate without evidence claims', async () => {
+  let writes = 0;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: { async recordCommissionBasis() { writes += 1; return { duplicate: false, commissionBasisId: taskId, dealId: leadId }; } }
+  });
+  const base = { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00' };
+  for (const patch of [
+    { expectedCommissionConfirmed: true, evidenceRefs: ['unverified-document-ref'] },
+    { evidenceRefs: ['unverified-document-ref'] },
+    { dealType: 'own_client' },
+    { expectedCommission: 250000 },
+    { unexpectedField: 'not-allowed' }
+  ]) {
+    const response = await handler({
+      method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+      requestId: 'finance-basis-boundary-' + writes, body: { ...base, ...patch }
+    });
+    assert.equal(response.status, 400);
+    assert.equal(writes, 0);
+  }
+  const accepted = await handler({
+    method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+    requestId: 'finance-basis-provisional', body: { ...base, expectedCommissionConfirmed: false, evidenceRefs: [] }
+  });
+  assert.equal(accepted.status, 201);
+  assert.equal(writes, 1);
+});

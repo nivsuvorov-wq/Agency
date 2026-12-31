@@ -19,6 +19,7 @@ on:
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-lead-status-ui-contract.test.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/crm-deal-lifecycle-ui-contract.test.mjs'
       - '.github/workflows/lead-operational-status.yml'
 
 permissions:
@@ -141,7 +142,7 @@ jobs:
             --test-reporter="$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs" \
             --test-reporter-destination=stdout \
             --test-reporter-destination="$RUNNER_TEMP/ci-reports/lead-operational-local-admin.jsonl" \
-            tests/event-core-auth-proxy.test.mjs tests/crm-lead-status-ui-contract.test.mjs
+            tests/event-core-auth-proxy.test.mjs tests/crm-lead-status-ui-contract.test.mjs tests/crm-deal-lifecycle-ui-contract.test.mjs
       - name: Upload Local Admin lead-operational outcome report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

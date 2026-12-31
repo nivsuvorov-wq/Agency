@@ -96,7 +96,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, dealRepository = null, dealScopeRepository = null, dealLifecycleRepository = null, financeRepository = null, financeReadModel = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, dealRepository = null, dealScopeRepository = null, dealLifecycleRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -145,53 +145,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           email: agent.email
         })) : [];
         return json(200, { items });
-      }
-
-      const dealFinanceMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/finance(?:\/commission-basis)?$/i);
-      if (dealFinanceMatch) {
-        const dealId = dealFinanceMatch[1];
-        if (!UUID.test(dealId)) return fail(400, 'invalid_resource_id');
-        if (url.search) return fail(400, 'invalid_query');
-        if (principal.role !== 'manager') return fail(403, 'forbidden');
-        const commissionBasisPath = path.endsWith('/commission-basis');
-        if (method === 'GET' && !commissionBasisPath) {
-          if (!financeReadModel || typeof financeReadModel.getDealFinance !== 'function') return fail(404, 'not_found');
-          let allowed = false;
-          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.deal.read', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
-          if (!allowed) return fail(403, 'forbidden');
-          const item = await financeReadModel.getDealFinance({ actorId: principal.userId, dealId });
-          return item ? json(200, { item }) : fail(404, 'not_found');
-        }
-        if (!commissionBasisPath || method !== 'POST') return fail(405, 'method_not_allowed');
-        if (!financeRepository || typeof financeRepository.recordCommissionBasis !== 'function') return fail(404, 'not_found');
-        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
-        let mutationAllowed = false;
-        try { mutationAllowed = (await verifyMutationRequest(request, principal, request?.requestId)) === true; }
-        catch (error) { if (error?.status === 503) throw error; }
-        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        let actionAllowed = false;
-        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record', { resourceType: 'deal', resourceId: dealId }) === true; } catch { actionAllowed = false; }
-        if (!actionAllowed) return fail(403, 'forbidden');
-        const body = request?.body;
-        const allowedFields = ['dealType', 'currency', 'expectedCommission', 'expectedCommissionConfirmed', 'evidenceRefs', 'partnerRef', 'partnerTermsVersionRef', 'dduDate', 'actDate'];
-        if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            Object.keys(body).some(key => !allowedFields.includes(key)) ||
-            !['standard', 'own_client'].includes(body.dealType) ||
-            typeof body.currency !== 'string' ||
-            (body.expectedCommission != null && typeof body.expectedCommission !== 'string') ||
-            (body.expectedCommissionConfirmed != null && typeof body.expectedCommissionConfirmed !== 'boolean') ||
-            (body.evidenceRefs != null && !Array.isArray(body.evidenceRefs)) ||
-            !validCommandRequestId(request?.requestId)) return fail(400, 'invalid_commission_basis_payload');
-        const result = await financeRepository.recordCommissionBasis({
-          actorId: principal.userId, dealId, idempotencyKey: request.requestId,
-          dealType: body.dealType, currency: body.currency,
-          expectedCommission: body.expectedCommission ?? null,
-          expectedCommissionConfirmed: body.expectedCommissionConfirmed === true,
-          evidenceRefs: body.evidenceRefs ?? [],
-          partnerRef: body.partnerRef, partnerTermsVersionRef: body.partnerTermsVersionRef,
-          dduDate: body.dduDate, actDate: body.actDate
-        });
-        return json(result.duplicate ? 200 : 201, { item: { commissionBasisId: result.commissionBasisId, dealId: result.dealId, duplicate: result.duplicate === true } });
       }
 
       const dealLifecycleMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/lifecycle$/i);
@@ -936,10 +889,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return fail(400, 'invalid_interaction_payload');
       }
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') return fail(409, 'contact_identity_conflict');
-      if (error?.code === 'KEY_FINANCE_VALIDATION_ERROR') return fail(400, 'invalid_finance_payload');
-      if (error?.code === 'KEY_FINANCE_PERMISSION_DENIED') return fail(403, 'forbidden');
-      if (error?.code === 'KEY_FINANCE_DEAL_NOT_SIGNED') return fail(409, 'signed_contract_required');
-      if (error?.code === 'KEY_FINANCE_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT') return fail(409, error.message || 'idempotency_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
@@ -953,7 +902,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, dealLifecycleRepository = null, financeRepository = null, financeReadModel = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, dealLifecycleRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, dealLifecycleRepository, financeRepository, financeReadModel, authorizeAction, verifyMutationRequest, logger });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, dealLifecycleRepository, authorizeAction, verifyMutationRequest, logger });
 }

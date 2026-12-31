@@ -13,8 +13,6 @@ import { createCrmCalendarEventRepository } from './crm-calendar-event-repositor
 import { createDealRepository } from './deal-repository.mjs';
 import { createDealScopeRepository } from './deal-scope-repository.mjs';
 import { createDealLifecycleRepository } from './deal-lifecycle-repository.mjs';
-import { createFinanceRepository } from './finance-repository.mjs';
-import { createFinanceReadModel } from './finance-read-model.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -67,27 +65,6 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     authorizeConfirmSigned: ({ principal, dealId }) => authRuntime.authorizeAction(principal, 'deal.contract.confirm_signed', { resourceType: 'deal', resourceId: dealId })
   });
 
-  const financeRepository = createFinanceRepository(pool, {
-    authorizeRecordCommissionBasis: ({ actor, deal }) =>
-      actor.role === 'manager' && authRuntime.authorizeAction(
-        { userId: actor.id, role: actor.role, active: true },
-        'finance.commission_basis.record',
-        { resourceType: 'deal', resourceId: deal.id }
-      ),
-    authorizeRecordExpense: async () => false,
-    authorizeRecordMovement: async () => false,
-    authorizeReconcileMovement: async () => false
-  });
-  const financeReadModel = createFinanceReadModel(pool, {
-    authorizeReadFinance: async () => false,
-    authorizeReadDealFinance: ({ actor, deal }) =>
-      actor.role === 'manager' && authRuntime.authorizeAction(
-        { userId: actor.id, role: actor.role, active: true },
-        'finance.deal.read',
-        { resourceType: 'deal', resourceId: deal.id }
-      )
-  });
-
   const handler = createCrmHttpHandler({
     resolvePrincipal: authRuntime.resolvePrincipal,
     authorizeAction: authRuntime.authorizeAction,
@@ -105,9 +82,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     calendarEventRepository,
     dealRepository,
     dealScopeRepository,
-    dealLifecycleRepository,
-    financeRepository,
-    financeReadModel
+    dealLifecycleRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });

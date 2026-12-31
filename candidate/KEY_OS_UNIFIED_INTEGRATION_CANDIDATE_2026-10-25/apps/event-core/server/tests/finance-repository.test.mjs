@@ -232,3 +232,33 @@ test('commission basis idempotent replay compares documentary reference arrays b
   assert.ok(calls.includes('COMMIT'));
   assert.equal(calls.some(sql => sql.includes('INSERT INTO key_finance_commission_bases')), false);
 });
+
+
+test('commission basis rejects a deal whose latest lifecycle state is cancelled after contract signing', async () => {
+  let inserted = false;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2026-12-31T12:00:00.000Z'), current_status: 'cancelled' }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
+          if (sql.includes('INSERT INTO key_finance_commission_bases')) { inserted = true; return { rows: [{ id: '00000000-0000-4000-8000-000000000099', deal_id: dealId }], rowCount: 1 }; }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  await assert.rejects(
+    repository(pool).recordCommissionBasis({
+      actorId, dealId, idempotencyKey: 'commission-after-cancel',
+      dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00'
+    }),
+    error => error?.code === 'KEY_FINANCE_DEAL_NOT_SIGNED' && error?.status === 409
+  );
+  assert.equal(inserted, false);
+});
