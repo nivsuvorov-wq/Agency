@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'scripts/ci/**'
+      - '.agents/skills/**'
       - '.github/workflows/key-os-ci-tools.yml'
       - '.github/workflows/key-os-source-tree-ci.yml'
   push:
@@ -11,6 +12,7 @@ on:
       - main
     paths:
       - 'scripts/ci/**'
+      - '.agents/skills/**'
       - '.github/workflows/key-os-ci-tools.yml'
       - '.github/workflows/key-os-source-tree-ci.yml'
 

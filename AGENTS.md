@@ -37,7 +37,7 @@ If sources conflict, prefer the higher-authority/current source, record the exac
 ## Skills and external material
 
 - First-party task skills live in .agents/skills/README.md. When a task matches a trigger, read and apply the relevant SKILL.md; do not load the entire pack indiscriminately.
-- Required trigger mapping: donor/reuse opportunity → donor-reuse; reproducible defect/CI regression → systematic-debugging; PostgreSQL schema/migration/grants → postgresql-migration-review; mounted UI/browser/auth journey → browser-journey-acceptance.
+- Required trigger mapping: new feature, bug fix, refactor or behavior change → test-driven-development before implementation; donor/reuse opportunity → donor-reuse; reproducible defect/CI regression → systematic-debugging; PostgreSQL schema/migration/grants → postgresql-migration-review; mounted UI/browser/auth journey → browser-journey-acceptance.
 - Skills are operational checklists, not independent agents, tools or sources of authority. Record the skill applied and the resulting evidence in the PR/Release Control, or explain why it was not applicable.
 - For every substantial implementation, apply donor-reuse to the concrete gap: inspect current KOS first, then one suitable pinned donor if it may reduce effort/risk. Record ADAPT/PORT/REFERENCE/REJECT/NO_ADOPTION. Do not manufacture donor work for trivial changes.
 - Do not install or execute external scripts by default. Review exact source/revision, license, dependencies, permissions, network/data access and rollback before any authorized use.

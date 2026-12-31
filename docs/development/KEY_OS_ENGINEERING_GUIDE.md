@@ -8,11 +8,27 @@
 1. Read the current Release Control snapshot and one active item; refresh live main/PR/CI state.
 2. Inspect only relevant source, contracts, tests and exact-SHA evidence. Reuse valid evidence; do not repeat broad audits without a specific gap.
 3. Define the real contract: actors, permissions, scope, API, validation, state transitions, errors, persistence, audit/idempotency and negative cases.
-4. Implement the smallest complete vertical slice through the mounted UI → BFF → Event Core → repository/database path.
-5. Reuse a suitable active branch/PR. Create one only after checking current main, overlapping PRs and recent merges.
-6. Verify by change impact; diagnose failures against exact-SHA baselines; wait for relevant checks.
-7. Review the complete diff and security/privacy/data-integrity impact. Obtain independent review for high-risk changes when a real reviewer is available. Merge only under Release Control criteria.
-8. Update the existing Release Control with exact evidence and continue to its next action.
+4. For behavior-changing work, apply the repository TDD skill: write and run the focused failing test before production implementation; confirm the expected failure, then implement the minimum behavior and refactor only after green.
+5. Implement the smallest complete vertical slice through the mounted UI → BFF → Event Core → repository/database path.
+6. Reuse a suitable active branch/PR. Create one only after checking current main, overlapping PRs and recent merges.
+7. Verify by change impact; diagnose failures against exact-SHA baselines; wait for relevant checks.
+8. Review the complete diff and security/privacy/data-integrity impact. Obtain independent review for high-risk changes when a real reviewer is available. Merge only under Release Control criteria.
+9. Update the existing Release Control with exact evidence and continue to its next action.
+
+## Test-first implementation (required)
+
+Use the repository-owned `.agents/skills/test-driven-development/SKILL.md` for every new feature, bug fix, refactor or other change to observable behavior or persisted invariants.
+
+The required cycle is **RED → GREEN → REFACTOR**:
+
+1. **RED:** express one expected behavior in the narrowest useful test, using the real owning boundary where practical. Run it before changing production behavior.
+2. Confirm that it fails for the expected assertion because the behavior is absent or incorrect. A syntax error, import/setup failure, timeout or unrelated failure is not valid RED evidence. If it passes immediately, inspect the test oracle and existing behavior; do not manufacture a failure.
+3. **GREEN:** make the smallest production change that satisfies the test. Run the focused test and confirm it passes.
+4. **REFACTOR:** improve structure only after green; do not add unrequested behavior. Keep the focused and impact-required tests green.
+5. Repeat for the next independently observable behavior. Add negative, permission, boundary and failure-path cases where the contract requires them.
+6. Record the exact test command, RED candidate SHA/result and GREEN candidate SHA/result in the PR evidence. If a runtime cannot execute a step, label it `AUTHORED_NOT_RUN` or `NOT_RUN`; never claim observed RED/GREEN without output.
+
+Do not force this cycle onto prose-only documentation, formatting-only edits or generated artifacts with no behavior change. For test infrastructure/process-contract work, first add a test that exposes the missing guard, then implement the guard. Never delete, skip, weaken, quarantine or relabel existing tests to obtain a pass. The test-impact planner remains advisory and cannot suppress checks.
 
 ## PR-time Engineering Contract Gate
 

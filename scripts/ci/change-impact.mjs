@@ -27,6 +27,9 @@ export function classifyChangedPaths(paths) {
     } else if (file === 'AGENTS.md' || file === '.github/pull_request_template.md') {
       tiers = ['L0'];
       reason = 'process_documentation';
+    } else if (file.startsWith('.agents/skills/')) {
+      tiers = ['L0', 'L1'];
+      reason = 'agent_skill_contract';
     } else if (file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')) {
       tiers = ['L0', 'L1', 'L2'];
       reason = 'ci_or_test_infrastructure';
