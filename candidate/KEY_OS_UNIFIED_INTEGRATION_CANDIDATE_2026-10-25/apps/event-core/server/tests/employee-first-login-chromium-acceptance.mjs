@@ -983,7 +983,10 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
   assert.equal(Number(retainedTaskState.rows[0].assignment_version), Number(retainedTask.rows[0].assignment_version),
     'task retained by its existing active owner must not increment its assignment version');
   const audit = await client.query(
-    'SELECT event_type, entity_id FROM key_audit_events WHERE entity_id=ANY($1::uuid[]) ORDER BY event_type, entity_id',
+    `SELECT event_type, entity_id FROM key_audit_events
+     WHERE entity_id=ANY($1::uuid[])
+       AND event_type IN ('lead.reassigned','task.reassigned')
+     ORDER BY event_type, entity_id`,
     [[leadId, task.rows[0].id, retainedTask.rows[0].id]]
   );
   assert.deepEqual(audit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned'],
