@@ -141,3 +141,9 @@ test('rejects invalid timestamp, balance diagnostics and invalid candidate list'
   value.lines[0].candidateMovementIds = [null];
   assert.throws(() => build(value), /registry_candidate_movement_ids_invalid/);
 });
+
+
+test('rejects statement line counts above the import pipeline safety bound', () => {
+  const value = prepared({ lines: Array.from({ length: 50001 }, () => null) });
+  assert.throws(() => build(value), /registry_line_count_out_of_range/);
+});
