@@ -95,3 +95,12 @@ test('calendar completion and attendance commands carry optimistic versions and 
   assert.match(handlers, /pendingCommands/);
   assert.match(handlers, /attendanceResult/);
 });
+
+
+test('showing create retries retain the original command request ID until success', () => {
+  const submit = calendarSourceBetween("if (form.id !== 'crmCalendarCreateShowingForm') return;", "\\ndocument.addEventListener('submit', async event => {");
+  assert.match(submit, /form\.dataset\.requestId \|\| \(form\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
+  assert.match(submit, /catch \(error\) \{[\s\S]*?formError = error\.message/);
+  assert.match(submit, /delete form\.dataset\.requestId; crmState\.calendar\.showCreate = false/);
+  assert.doesNotMatch(submit, /catch \(error\) \{[\s\S]*?delete form\.dataset\.requestId/);
+});
