@@ -478,16 +478,33 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   };
 
   const testIdentityOverlapGroups = new Map();
+  let completeTestIdentityReportCount = 0;
+  let incompleteTestIdentityReportCount = 0;
   for (const report of workflows) {
-    if (report.testReportCoverage?.complete === false) continue;
+    const suites = report.testSuites ?? [];
+    if (report.testReportCoverage?.complete === false) {
+      incompleteTestIdentityReportCount += Math.max(1, suites.length);
+      continue;
+    }
+    if (report.testReportCoverage?.complete === true && suites.length === 0) {
+      incompleteTestIdentityReportCount += 1;
+      continue;
+    }
     const headSha = report.headSha;
     const eventName = report.eventName ?? 'unknown';
     const pullRequestNumbers = pullRequestScopeNumbers(report);
-    if (!/^[0-9a-f]{40}$/i.test(headSha ?? '')) continue;
-    for (const suite of report.testSuites ?? []) {
+    if (!/^[0-9a-f]{40}$/i.test(headSha ?? '')) {
+      if (suites.length) incompleteTestIdentityReportCount += suites.length;
+      continue;
+    }
+    for (const suite of suites) {
       if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes) ||
           typeof suite.runtimeLabel !== 'string' || suite.runtimeLabel.length === 0 ||
-          typeof suite.suite !== 'string' || suite.suite.length === 0) continue;
+          typeof suite.suite !== 'string' || suite.suite.length === 0) {
+        incompleteTestIdentityReportCount += 1;
+        continue;
+      }
+      completeTestIdentityReportCount += 1;
       for (const outcome of suite.testOutcomes) {
         if (!outcome || typeof outcome.identity !== 'string' || outcome.identity.length === 0 ||
             !['passed', 'failed'].includes(outcome.outcome)) fail('test identity overlap telemetry contains an invalid identity or outcome');
@@ -552,7 +569,11 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       };
     });
   const testIdentityOverlapMetrics = {
-    status: completeTestIdentityExecutionCount ? 'measured' : 'insufficient_evidence',
+    status: completeTestIdentityReportCount
+      ? (incompleteTestIdentityReportCount ? 'partial' : 'measured')
+      : 'insufficient_evidence',
+    completeTestIdentityReportCount,
+    incompleteTestIdentityReportCount,
     completeTestIdentityExecutionCount,
     repeatedTestIdentityCount: repeatedTestIdentityGroups.length,
     candidateRepeatedTestExecutionCount: repeatedTestIdentityExecutionCount,
@@ -562,7 +583,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     sampleCount: repeatedTestIdentityGroups.length,
     sampleLimit: 25,
     samples: testIdentityOverlapSamples,
-    basis: 'same head SHA, event, pull-request scope, runtime and hashed test identity across distinct workflow/job/suite executions; only complete outcome inventories are eligible, and overlap is a candidate rather than proof that an execution is unnecessary'
+    basis: 'same head SHA, event, pull-request scope, runtime and hashed test identity across distinct workflow/job/suite executions; only complete outcome inventories are eligible, incomplete reports make the metric partial, and overlap is a candidate rather than proof that an execution is unnecessary'
   };
 
   const latestPullRequestClose = new Map();
