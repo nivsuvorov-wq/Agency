@@ -201,7 +201,7 @@ function crmClearCommandRequestId(element) {
   crmCommandRetryKeys.delete(element);
 }
 
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, editingItem: null, editTrigger: null, propertyPicker: { sequence: 0, loading: false, items: [], query: '', selectedIds: [], error: '' }, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, deals: { items: [], loading: false, error: '', properties: [], propertiesLoading: false, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, editingItem: null, editTrigger: null, propertyPicker: { sequence: 0, loading: false, items: [], query: '', selectedIds: [], error: '' }, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function readCrmCatalogUrlState() {
   const params = new URLSearchParams(window.location.search);
   const kind = params.get('crmCatalogKind');
@@ -252,7 +252,7 @@ function writeCrmUrlState() {
   recordTab=crmState.recordTab||recordTab;
   
   if (recordId) params.set('crmRecord', recordId); else params.delete('crmRecord');
-  if(recordId&&['details','actions','timeline','matching','relations'].includes(recordTab))params.set('crmRecordTab',recordTab);
+  if(recordId&&['details','actions','timeline','matching','relations','deals'].includes(recordTab))params.set('crmRecordTab',recordTab);
   else params.delete('crmRecordTab');
   history.pushState({ crmRecord: recordId, crmRecordTab: recordTab }, '', url);
 }
@@ -261,7 +261,7 @@ function readCrmUrlState() {
   const recordId = params.get('crmRecord');
   const tab = params.get('crmRecordTab');
   const view = params.get('crmView') === 'calendar' ? 'calendar' : 'leads';
-  if (!['details','actions','timeline','matching','relations'].includes(tab)) return { view, recordId, recordTab:null };
+  if (!['details','actions','timeline','matching','relations','deals'].includes(tab)) return { view, recordId, recordTab:null };
   return { view, recordId, recordTab: tab };
 }
 function readCrmCalendarUrlState() {
@@ -284,7 +284,7 @@ function restoreCrmWorkspaceUrlState() {
   const parsed = readCrmUrlState();
   if (parsed.view === 'calendar') { crmState.view = 'calendar'; Object.assign(crmState.calendar, readCrmCalendarUrlState()); return; }
   crmState.view = 'leads';
-  const allowedTabs = crmState.user?.role==='agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
+  const allowedTabs = crmState.user?.role==='agent' ? ['details','actions','matching','relations','deals'] : ['details','actions','timeline','matching','relations','deals'];
   if (crmState.user?.role==='agent' && parsed.recordTab === 'timeline') parsed.recordTab = null;
   
   crmState.selectedLeadId = parsed.recordId && crmState.leads.some(item => item.lead_id === parsed.recordId) ? parsed.recordId : (crmState.leads[0]?.lead_id || null);
@@ -936,10 +936,10 @@ function renderCrmWorkspace() {
       esc(selected.interest || 'Не указана') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></section>';
-    const allowedTabs = manager ? ['details','actions','timeline','matching','relations'] : ['details','actions','matching','relations'];
+    const allowedTabs = manager ? ['details','actions','timeline','matching','relations','deals'] : ['details','actions','matching','relations','deals'];
     if (!allowedTabs.includes(crmState.recordTab)) crmState.recordTab = 'details';
     const activeTab = crmState.recordTab;
-    const tabLabels = { details: 'Данные', actions: 'Действия', timeline: 'История', matching: 'Подбор', relations: 'Связи' };
+    const tabLabels = { details: 'Данные', actions: 'Действия', timeline: 'История', matching: 'Подбор', relations: 'Связи', deals: 'Бронирования' };
     const tabs = '<nav class="crm-record-tabs" aria-label="Разделы карточки">' + allowedTabs.map(tab =>
       (tab === 'deals' ? '<button type="button" data-crm-record-tab="deals" aria-selected="' + (activeTab === tab ? 'true' : 'false') + '" class="' + (activeTab === tab ? 'active' : '') + '">' + tabLabels[tab] + '</button>' : '<button type="button" data-crm-record-tab="' + tab + '" aria-selected="' + (activeTab === tab ? 'true' : 'false') + '" class="' + (activeTab === tab ? 'active' : '') + '">' + tabLabels[tab] + '</button>')
     ).join('') + '</nav>';
@@ -953,7 +953,7 @@ function renderCrmWorkspace() {
       panel('actions', actionsPanel) +
       (manager ? panel('timeline', renderLeadTimelinePanel(selected)) : '') +
       panel('matching', matchingPanel) +
-      panel('relations', renderLeadRelationsPanel(selected));
+      panel('relations', renderLeadRelationsPanel(selected)) + panel('deals', renderLeadDealsPanel(selected));
   }
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
@@ -1064,6 +1064,63 @@ function invalidateCrmWorkspaceReadRequests(nextSection) {
   if (typeof nextSection === 'string') crmState.view = nextSection;
 }
 
+async function loadCrmDeals(leadId = crmState.selectedLeadId) {
+  const state = crmState.deals;
+  if (!leadId) { state.items = []; state.error = ''; renderCrmWorkspace(); return; }
+  const sequence = ++state.requestSequence;
+  state.loading = true; state.error = '';
+  try {
+    const response = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/deals');
+    if (state.requestSequence !== sequence || crmState.selectedLeadId !== leadId) return;
+    state.items = Array.isArray(response.items) ? response.items : [];
+    if (crmState.user?.role === 'manager' && !state.properties.length && !state.propertiesLoading) {
+      state.propertiesLoading = true;
+      try {
+        const catalog = await crmRequest('/api/crm/catalog/properties?limit=100');
+        if (state.requestSequence === sequence) state.properties = Array.isArray(catalog.items) ? catalog.items : [];
+      } finally {
+        if (state.requestSequence === sequence) state.propertiesLoading = false;
+      }
+    }
+  } catch (error) {
+    if (state.requestSequence === sequence) state.error = error.message;
+  } finally {
+    if (state.requestSequence === sequence) { state.loading = false; renderCrmWorkspace(); }
+  }
+}
+function renderLeadDealsPanel(lead) {
+  const state = crmState.deals, manager = crmState.user?.role === 'manager';
+  const items = state.items.filter(item => item.lead_id === lead.lead_id);
+  const rows = items.length ? items.map(item =>
+    '<article class="crm-task"><div><strong>' + esc(item.project_name || 'Жилой комплекс') + ' · ' +
+    esc([item.property_building,item.property_section,item.property_unit_number].filter(Boolean).join(' / ') || item.property_id || 'Объект') +
+    '</strong><small>Бронирование · ' + esc(fmtDate(item.booked_at, true)) +
+    '</small><small>Ответственный: ' + esc(item.booking_agent_name || item.booking_agent_id) + '</small></div></article>'
+  ).join('') : '<p class="crm-empty">Подтверждённых бронирований пока нет.</p>';
+  const ownerId = lead.responsible_user_id || '';
+  const propertyOptions = state.properties.map(item => {
+    const label = [item.project_name || item.project_id, item.building, item.section, item.unit_number].filter(Boolean).join(' · ');
+    return '<option value="' + esc(item.id) + '">' + esc(label || item.id) + '</option>';
+  }).join('');
+  const createForm = manager ? (ownerId
+    ? '<form id="crmDealCreateForm" class="crm-interaction-form" data-lead-id="' + esc(lead.lead_id) + '">' +
+      '<h3>Зафиксировать подтверждённое бронирование</h3>' +
+      '<input type="hidden" name="bookingAgentId" value="' + esc(ownerId) + '">' +
+      '<div class="crm-form-grid"><label>Объект недвижимости *<select name="propertyId" required><option value="">Выберите объект…</option>' + propertyOptions + '</select></label>' +
+      '<label>Дата подтверждения *<input name="bookedAt" type="datetime-local" required value="' + esc(crmCalendarDateTimeInput(new Date())) + '"></label></div>' +
+      '<label><input name="developerConfirmed" type="checkbox" required> Застройщик подтвердил бронирование</label>' +
+      '<p class="crm-form-error" id="crmDealCreateError" role="alert"></p><button class="primary-button" type="submit"' +
+      (!state.properties.length || state.propertiesLoading ? ' disabled' : '') + '>Сохранить бронирование</button>' +
+      '<p class="crm-hint">Запись фиксирует внешнее подтверждение. Она не резервирует остатки и не изменяет внешнюю доступность объекта.</p></form>'
+    : '<p class="crm-hint">Сначала назначьте ответственным активного агента.</p>')
+    : '<p class="crm-hint">Бронирования доступны только для просмотра. Подтверждение фиксирует менеджер.</p>';
+  return '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">ПОДТВЕРЖДЕНИЕ ЗАСТРОЙЩИКА</p><h3>Бронирования по лиду</h3></div></div>' +
+    (state.loading ? '<p class="crm-empty">Загрузка бронирований…</p>' : '') +
+    (state.error ? '<p class="crm-error" role="alert">' + esc(state.error) + '</p>' : '') + rows +
+    (manager && state.propertiesLoading ? '<p class="crm-hint">Загружаем каталог объектов…</p>' : '') +
+    (manager && !state.properties.length && !state.propertiesLoading ? '<p class="crm-hint">Каталог объектов недоступен или пуст.</p>' : '') +
+    createForm + '</section>';
+}
 async function loadRealEstateCatalog(kind=crmState.catalog.kind, {selectedId=crmState.catalog.selectedId}={}){
   if(!CRM_CATALOG_LABELS[kind] || crmState.view !== 'catalog')return;
   const state=crmState.catalog;
@@ -1217,6 +1274,7 @@ async function loadCrmWorkspace() {
     if (crmState.selectedLeadId && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'timeline' && crmState.user?.role === 'manager') loadCrmLeadTimeline(crmState.selectedLeadId);
     if (crmState.selectedLeadId && crmState.recordTab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+    if (crmState.selectedLeadId && crmState.recordTab === 'deals') loadCrmDeals(crmState.selectedLeadId);
     if (crmState.view === 'contactReviews' && crmState.user?.role === 'manager') loadContactIdentityReviews();
     if (crmState.view === 'calendar') loadCrmCalendar();
   }
@@ -1551,6 +1609,7 @@ document.addEventListener('click', async event => {
     renderCrmWorkspace();
     if (tab === 'timeline') loadCrmLeadTimeline(crmState.selectedLeadId);
     if (tab === 'relations') loadCrmLeadRelations(crmState.selectedLeadId);
+    if (tab === 'deals') loadCrmDeals(crmState.selectedLeadId);
     return;
   }
   const reassignButton = event.target.closest('[data-crm-reassign]');
@@ -1719,6 +1778,37 @@ document.addEventListener('submit', async event => {
     if (button?.isConnected) button.disabled = false;
   }
 });
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'crmDealCreateForm') return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const data = new FormData(form), leadId = form.dataset.leadId;
+  const propertyId = String(data.get('propertyId') || ''), bookingAgentId = String(data.get('bookingAgentId') || '');
+  const bookedAt = new Date(data.get('bookedAt'));
+  const button = form.querySelector('button[type="submit"]'), errorNode = document.getElementById('crmDealCreateError');
+  if (data.get('developerConfirmed') !== 'on' || !propertyId ||
+      !crmState.deals.properties.some(item => item.id === propertyId) || !bookingAgentId || !Number.isFinite(bookedAt.getTime())) {
+    errorNode.textContent = 'Подтвердите бронирование застройщиком, выберите объект и укажите дату.';
+    return;
+  }
+  const command = { bookingAgentId, propertyId, bookedAt: bookedAt.toISOString(), developerConfirmed: true };
+  const idempotencyKey = await crmCommandRequestId(form, command, 'deal-create:' + leadId);
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/deals', {
+      method: 'POST', body: { ...command, idempotencyKey }
+    });
+    crmClearCommandRequestId(form);
+    toast(result.duplicate ? 'Бронирование уже было зафиксировано.' : 'Подтверждённое бронирование сохранено.');
+    await loadCrmDeals(leadId);
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
 document.addEventListener('submit', async event => {
   const createForm = event.target;
   if (createForm.id !== 'crmCreateLeadForm') return;
