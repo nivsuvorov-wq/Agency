@@ -57,12 +57,12 @@ test('attendee response replay is checked before current attendee membership', (
 });
 
 test('all state-changing calendar commands require a bounded request ID', () => {
-  assert.match(repository, /function validRequestId\\(value,code='invalid_request_id'\\)/);
-  assert.match(repository, /value\\.trim\\(\\)\\.length>200/);
+  assert.ok(repository.includes("function validRequestId(value,code='invalid_request_id')"));
+  assert.ok(repository.includes('value.trim().length>200'));
   for (const command of ['create','update','recordAttendance','respond']) {
     const start = repository.indexOf(`async ${command}(`);
     assert.notEqual(start, -1, `missing repository command: ${command}`);
     const body = repository.slice(start, start + 1800);
-    assert.match(body, /validRequestId\\(input\\.requestId/);
+    assert.ok(body.includes('validRequestId(input.requestId'), `${command} must validate a bounded request ID`);
   }
 });
