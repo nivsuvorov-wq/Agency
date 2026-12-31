@@ -44,7 +44,7 @@ const FIRST_CRM_EXTRA_PATHS = new Set([
 const TEST_TARGET_RULES = [
   {
     id: 'ci-tooling-contract', suite: 'ci-tooling-contract',
-    matches: file => isWithin(file, 'scripts/ci'),
+    matches: file => isWithin(file, 'scripts/ci') || isWithin(file, '.agents/skills'),
     testFiles: ['scripts/ci/tests/ci-test-tools.test.mjs','scripts/ci/tests/engineering-contract-gate.test.mjs','scripts/ci/tests/engineering-metrics.test.mjs','scripts/ci/tests/engineering-skills-contract.test.mjs','scripts/ci/tests/summarize-engineering-metrics.test.mjs','scripts/ci/tests/test-impact-plan.test.mjs'],
     reason: 'CI tooling source changes map to the complete focused CI-tooling contract suite.'
   },
@@ -144,7 +144,7 @@ export function buildTestImpactPlan(paths, baseSha = null) {
   const allDocs = impact.decisions.every(item =>
     ['documentation_only', 'process_documentation'].includes(item.reason)
   );
-  const ciToolingChanged = normalizedPaths.some(file => isWithin(file, 'scripts/ci'));
+  const ciToolingChanged = normalizedPaths.some(file => isWithin(file, 'scripts/ci') || isWithin(file, '.agents/skills'));
   const localAdminChanged = normalizedPaths.some(file => isWithin(file, LOCAL_ADMIN));
   const eventCoreChanged = normalizedPaths.some(file => isWithin(file, EVENT_CORE));
   const sqlOrMigrationChanged = normalizedPaths.some(file =>
