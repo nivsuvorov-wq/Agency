@@ -302,7 +302,7 @@ test('CI tooling target maps to the complete focused tooling contract suite', ()
   assert.ok(target);
   assert.equal(target.suite, 'ci-tooling-contract');
   assert.equal(target.runtimeLabel, '22.23.4');
-  assert.equal(target.testFiles.length, 5);
+  assert.equal(target.testFiles.length, 6);
   assert.equal(target.execution, 'report_only');
   assert.equal(target.automatic, false);
 });

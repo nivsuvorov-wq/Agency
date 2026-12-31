@@ -25,7 +25,7 @@ Not required for prose-only documentation, formatting-only changes or generated 
 1. Identify one observable behavior and its owning boundary. State the expected outcome, actor, permissions, relevant state and negative cases.
 2. Write the smallest test that would fail if the required behavior were absent or incorrect. Prefer the real mounted path; use mocks only at unavoidable external boundaries.
 3. Run the focused test before production implementation.
-4. Confirm the failure is the expected assertion. A syntax/import error, broken fixture, setup failure, timeout or unrelated assertion is not valid RED evidence.
+4. Confirm that it fails for the expected reason: the failure must be the expected assertion. A syntax/import error, broken fixture, setup failure, timeout or unrelated assertion is not valid RED evidence.
 5. If the test passes immediately, inspect whether the behavior already exists or the test oracle is weak. Do not introduce artificial failures.
 6. Record the exact command, runtime and candidate SHA with the observed failure.
 
