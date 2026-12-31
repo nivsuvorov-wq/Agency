@@ -167,7 +167,7 @@ function crmCalendarDateOnly(date) { const value = new Date(date); return [value
 function crmCalendarWeekStart(value = new Date()) { const date = new Date(value); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() - ((date.getDay() + 6) % 7)); return crmCalendarDateOnly(date); }
 function crmCalendarAddDays(value, days) { const date = new Date(value + 'T12:00:00'); date.setDate(date.getDate() + days); return crmCalendarDateOnly(date); }
 function crmCalendarDateTimeInput(value) { const date = new Date(value); if (Number.isNaN(date.getTime())) return ''; return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function readCrmCatalogUrlState() {
   const params = new URLSearchParams(window.location.search);
   const kind = params.get('crmCatalogKind');
@@ -738,8 +738,9 @@ function renderCrmCalendarWorkspace() {
       const canReschedule = showing && item.status === 'scheduled' && Date.parse(item.starts_at) > Date.now() && (manager || item.responsible_agent_id === crmState.user?.id);
       const actions = (canComplete ? '<button type="button" class="primary-button" data-calendar-complete="' + esc(item.id) + '" data-version="' + esc(item.version) + '">Завершить показ</button>' : '') + (canReschedule ? '<button type="button" class="text-button" data-calendar-reschedule="' + esc(item.id) + '" data-version="' + esc(item.version) + '">Перенести показ</button>' : '') + (canCancel ? '<button type="button" class="text-button" data-calendar-cancel="' + esc(item.id) + '" data-version="' + esc(item.version) + '">Отменить</button>' : '') + attendance;
       const rescheduleForm = crmState.calendar.editingEventId === item.id ? '<form id="crmCalendarRescheduleForm" class="crm-calendar-create" data-version="' + esc(item.version) + '" data-event-id="' + esc(item.id) + '" novalidate><div class="crm-form-grid"><label>Новое начало *<input name="startsAt" type="datetime-local" required value="' + esc(crmCalendarDateTimeInput(item.starts_at)) + '"></label><label>Новое окончание *<input name="endsAt" type="datetime-local" required value="' + esc(crmCalendarDateTimeInput(item.ends_at)) + '"></label></div><p class="crm-form-error" id="crmCalendarRescheduleError" role="alert"></p><div class="crm-create-actions"><button class="primary-button" type="submit">Сохранить время</button><button type="button" class="text-button" data-calendar-reschedule-close>Отмена</button></div></form>' : '';
-      const followUpLabel = item.attendance_result === 'buyer_no_show' ? 'Запланировать повторный контакт' : 'Добавить следующий шаг по клиенту';
-      const followUp = showing && item.status === 'completed' && Boolean(item.attendance_result) ? '<button type="button" class="text-button" data-calendar-open-lead="' + esc(item.lead_id) + '">' + followUpLabel + '</button>' : '';
+      const heldShowing = item.attendance_result === 'held';
+      const followUpLabel = heldShowing ? 'Зафиксировать впечатление и следующее действие' : item.attendance_result === 'buyer_no_show' ? 'Запланировать повторный контакт' : 'Добавить следующий шаг по клиенту';
+      const followUp = showing && item.status === 'completed' && Boolean(item.attendance_result) ? '<button type="button" class="text-button" data-calendar-open-lead="' + esc(item.lead_id) + '"' + (heldShowing ? ' data-calendar-showing-feedback="' + esc(item.id) + '"' : '') + '>' + followUpLabel + '</button>' : '';
       const agentName = manager && item.responsible_agent_name ? '<small>Ответственный: ' + esc(item.responsible_agent_name) + '</small>' : '';
       const contact = agent && item.contact_name ? '<small>Клиент: ' + esc(item.contact_name) + '</small>' : '';
       const location = !manager && item.location ? '<small>Место: ' + esc(item.location) + '</small>' : '';
@@ -799,17 +800,20 @@ function renderCrmWorkspace() {
   let detail = '<section class="crm-panel crm-empty-detail"><strong>Выберите лид</strong><p>Откройте запись слева.</p></section>';
   if (selected) {
     let interaction = '';
-    if (agent) interaction = '<form id="crmInteractionForm" class="crm-interaction-form" data-lead-id="' + esc(selected.lead_id) + '">' +
-      '<div class="crm-panel-heading"><div><p class="eyebrow">РАБОТА С КЛИЕНТОМ</p><h3>Зафиксировать взаимодействие</h3></div></div>' +
-      '<div class="crm-form-grid"><label>Канал<select name="channel" required><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="meeting">Встреча</option><option value="other">Другое</option></select></label>' +
+    if (agent) {
+      const showingFeedbackEventId = crmState.calendar.followUpEventId;
+      const showingFeedback = Boolean(showingFeedbackEventId);
+      interaction = '<form id="crmInteractionForm" class="crm-interaction-form" data-lead-id="' + esc(selected.lead_id) + '"' + (showingFeedback ? ' data-calendar-event-id="' + esc(showingFeedbackEventId) + '"' : '') + '>' +
+      '<div class="crm-panel-heading"><div><p class="eyebrow">РАБОТА С КЛИЕНТОМ</p><h3>' + (showingFeedback ? 'Впечатление от показа и следующее действие' : 'Зафиксировать взаимодействие') + '</h3></div></div>' +
+      '<div class="crm-form-grid"><label>Канал<select name="channel" required><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="meeting"' + (showingFeedback ? ' selected' : '') + '>Встреча / показ</option><option value="other">Другое</option></select></label>' +
       '<label>Направление<select name="direction" required><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label>' +
       '<label>Результат<input name="outcome" maxlength="200" placeholder="Например, договорились о звонке"></label>' +
       '<label>Следующий контакт<input name="dueAt" type="datetime-local" required></label>' +
       '<label class="crm-wide">Заметка<textarea name="notes" rows="3" maxlength="5000"></textarea></label>' +
       '<label class="crm-wide">Следующая задача<input name="taskTitle" required maxlength="200" value="Связаться с клиентом"></label></div>' +
-      '<p class="crm-form-error" id="crmInteractionError" role="alert"></p><button class="primary-button" type="submit">Сохранить взаимодействие и задачу</button>' +
+      '<p class="crm-form-error" id="crmInteractionError" role="alert"></p><button class="primary-button" type="submit">' + (showingFeedback ? 'Сохранить впечатление и следующую задачу' : 'Сохранить взаимодействие и задачу') + '</button>' +
       '<p class="crm-hint">Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core.</p></form>';
-    else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
+    } else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
     const detailsPanel = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
       esc((selected.request_type === 'purchase' ? 'Покупка · ' : 'Требует уточнения · ') + (selected.interest || 'Исторический запрос')) + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
       '</span></div><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
@@ -1177,7 +1181,7 @@ document.addEventListener('click', async event => {
   const rescheduleButton = event.target.closest('[data-calendar-reschedule]');
   if (rescheduleButton) { crmState.calendar.editingEventId = rescheduleButton.dataset.calendarReschedule; renderCrmWorkspace(); return; }
   const openLeadButton = event.target.closest('[data-calendar-open-lead]');
-  if (openLeadButton) { crmState.selectedLeadId = openLeadButton.dataset.calendarOpenLead; crmState.recordTab = 'actions'; crmState.view = 'leads'; writeCrmUrlState(); renderCrmWorkspace(); return; }
+  if (openLeadButton) { crmState.selectedLeadId = openLeadButton.dataset.calendarOpenLead; crmState.calendar.followUpEventId = openLeadButton.dataset.calendarShowingFeedback || null; crmState.recordTab = 'actions'; crmState.view = 'leads'; writeCrmUrlState(); renderCrmWorkspace(); return; }
   const cancelButton = event.target.closest('[data-calendar-cancel]');
   if (cancelButton) {
     if (!window.confirm('Отменить событие?')) return;
@@ -1626,12 +1630,13 @@ document.addEventListener('submit', async event => {
   try {
     await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions', {
       method: 'POST',
-      body: { idempotencyKey, channel: data.get('channel'), direction: data.get('direction'),
+      body: { idempotencyKey, ...(form.dataset.calendarEventId ? { calendarEventId: form.dataset.calendarEventId } : {}), channel: data.get('channel'), direction: data.get('direction'),
         occurredAt, outcome: data.get('outcome'), notes: data.get('notes'),
         nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' } }
     });
     delete form.dataset.idempotencyKey;
     delete form.dataset.occurredAt;
+    crmState.calendar.followUpEventId = null;
     toast('Взаимодействие и следующая задача сохранены атомарно.');
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
