@@ -14,11 +14,38 @@ async function listen(server) {
   return server.address().port;
 }
 
-async function waitForRuntime(url, headers) {
+function requestAsLocalhost(port, pathname, { method = 'GET', origin, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const headers = { host: 'localhost:' + port };
+    if (origin) headers.origin = origin;
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port,
+      path: pathname,
+      method,
+      headers
+    }, res => {
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        resolve({
+          status: res.statusCode,
+          json: () => JSON.parse(raw)
+        });
+      });
+    });
+    req.on('error', reject);
+    req.end(body === undefined ? undefined : JSON.stringify(body));
+  });
+}
+
+async function waitForRuntime(port) {
   for (let attempt = 0; attempt < 100; attempt++) {
     try {
-      const response = await fetch(url + '/api/runtime', { headers });
-      if (response.ok) return response.json();
+      const response = await requestAsLocalhost(port, '/api/runtime');
+      if (response.status === 200) return response.json();
     } catch {}
     await new Promise(resolve => setTimeout(resolve, 50));
   }
@@ -28,8 +55,7 @@ async function waitForRuntime(url, headers) {
 test('explicit local-only mode accepts localhost HTTP Origin and rewrites it to the canonical HTTPS Event Core Origin', async () => {
   const upstreamRequests = [];
   const upstream = http.createServer(async (req, res) => {
-    const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
+    for await (const _chunk of req) {}
     upstreamRequests.push({ method: req.method, url: req.url, origin: req.headers.origin });
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ ok: true }));
@@ -53,41 +79,37 @@ test('explicit local-only mode accepts localhost HTTP Origin and rewrites it to 
   });
   let stderr = '';
   app.stderr.on('data', chunk => { stderr += chunk.toString(); });
-  const url = 'http://127.0.0.1:' + appPort;
-  const hostHeader = 'localhost:' + appPort;
   try {
-    assert.deepEqual(await waitForRuntime(url, { host: hostHeader }), {
+    assert.deepEqual(await waitForRuntime(appPort), {
       authProxyEnabled: true,
       mode: 'EVENT_CORE_AUTH'
     });
 
-    const noOrigin = await fetch(url + '/api/auth/login', {
-      headers: { host: hostHeader, 'content-type': 'application/json' },
+    const noOrigin = await requestAsLocalhost(appPort, '/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username: 'owner.manager', password: 'synthetic-password' })
+      body: { username: 'owner.manager', password: 'synthetic-password' }
     });
     assert.equal(noOrigin.status, 403);
 
-    const mismatchedLoopbackHost = await fetch(url + '/api/auth/login', {
-      headers: { host: hostHeader, origin: 'http://127.0.0.1:' + appPort, 'content-type': 'application/json' },
+    const mismatchedLoopbackHost = await requestAsLocalhost(appPort, '/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username: 'owner.manager', password: 'synthetic-password' })
+      origin: 'http://127.0.0.1:' + appPort,
+      body: { username: 'owner.manager', password: 'synthetic-password' }
     });
     assert.equal(mismatchedLoopbackHost.status, 403);
 
-    const untrusted = await fetch(url + '/api/auth/login', {
-      headers: { host: hostHeader, origin: 'http://attacker.example:' + appPort, 'content-type': 'application/json' },
+    const untrusted = await requestAsLocalhost(appPort, '/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username: 'owner.manager', password: 'synthetic-password' })
+      origin: 'http://attacker.example:' + appPort,
+      body: { username: 'owner.manager', password: 'synthetic-password' }
     });
     assert.equal(untrusted.status, 403);
-
     assert.deepEqual(upstreamRequests, [], 'invalid browser origins must not reach Event Core');
 
-    const login = await fetch(url + '/api/auth/login', {
-      headers: { host: hostHeader, origin: 'http://localhost:' + appPort, 'content-type': 'application/json' },
+    const login = await requestAsLocalhost(appPort, '/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username: 'owner.manager', password: 'synthetic-password' })
+      origin: 'http://localhost:' + appPort,
+      body: { username: 'owner.manager', password: 'synthetic-password' }
     });
     assert.equal(login.status, 200);
     assert.deepEqual(upstreamRequests, [{
