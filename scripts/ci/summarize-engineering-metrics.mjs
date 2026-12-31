@@ -502,6 +502,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     const overcoverage = [...actual].filter(item => !recommended.has(item)).sort();
     return {
       headSha,
+      eventName,
       changedPathCount: group.plan.changedPathCount,
       observedWorkflowRunCount: group.runCount,
       recommendedWorkflowCount: recommended.size,
