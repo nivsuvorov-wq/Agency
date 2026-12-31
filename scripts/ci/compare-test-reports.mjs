@@ -120,9 +120,9 @@ export function parseReportContent(content, source = '<memory>') {
     fail('report_file_inventory_incomplete', `${source}: summary claims a file inventory that is absent`);
   }
   const versionParts = nodeVersionParts(metadata.nodeVersion);
-  const runtimeMajor = /^\\d+/.exec(metadata.runtimeLabel)?.[0];
+  const runtimeMajor = /^\d+/.exec(metadata.runtimeLabel)?.[0];
   if (!runtimeMajor || versionParts.major !== Number(runtimeMajor)) fail('report_runtime_mismatch', `${source}: runtime label does not match process.version`);
-  if (/^\\d+\\.\\d+\\.\\d+$/.test(metadata.runtimeLabel) &&
+  if (/^\d+\.\d+\.\d+$/.test(metadata.runtimeLabel) &&
       String(metadata.nodeVersion).replace(/^v/, '') !== metadata.runtimeLabel) {
     fail('report_runtime_mismatch', `${source}: exact runtime label does not match process.version`);
   }
@@ -142,7 +142,7 @@ function metadataKey(report) {
 }
 
 function nodeVersionParts(value) {
-  const match = /^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:[-+].*)?$/.exec(String(value ?? ''));
+  const match = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(String(value ?? ''));
   if (!match) fail('report_runtime_mismatch', 'Node process.version must be a semantic major.minor.patch version');
   return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]) };
 }
@@ -155,7 +155,7 @@ function assertRuntimePair(candidate, baseline) {
   if (candidateVersion.major !== baselineVersion.major || candidateVersion.minor !== baselineVersion.minor) {
     fail('job_identity_mismatch', 'candidate and baseline Node major/minor versions do not match');
   }
-  if (/^\\d+\\.\\d+\\.\\d+$/.test(c.runtimeLabel) &&
+  if (/^\d+\.\d+\.\d+$/.test(c.runtimeLabel) &&
       (String(c.nodeVersion).replace(/^v/, '') !== c.runtimeLabel ||
        String(b.nodeVersion).replace(/^v/, '') !== c.runtimeLabel)) {
     fail('job_identity_mismatch', 'an exact-version runtime label requires an exact process.version match');
