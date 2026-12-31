@@ -233,6 +233,21 @@ try {
     throw new Error(`Migration 038 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
+  const calendarSchema = await migrationClient.query(`
+    SELECT
+      to_regclass('public.key_calendar_events') IS NOT NULL AS events_table,
+      to_regclass('public.key_calendar_event_attendees') IS NOT NULL AS attendees_table,
+      to_regclass('public.key_calendar_event_properties') IS NOT NULL AS properties_table,
+      to_regclass('public.key_calendar_events_responsible_start_idx') IS NOT NULL AS showing_index,
+      to_regclass('public.key_calendar_event_properties_property_idx') IS NOT NULL AS property_index,
+      to_regprocedure('public.key_calendar_event_property_requires_showing()') IS NOT NULL AS property_guard,
+      to_regprocedure('public.key_calendar_event_purpose_property_guard()') IS NOT NULL AS purpose_guard,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_interactions' AND column_name='calendar_event_id') AS interaction_link
+  `);
+  if (Object.values(calendarSchema.rows[0]).some(value => value !== true)) {
+    throw new Error('Calendar migrations 036–038 did not install the complete event, showing and property-link schema.');
+  }
+
   const upgradeFixtureAfter = await migrationClient.query(
     `SELECT id, name, phone, email, created_at
      FROM public.key_contacts
