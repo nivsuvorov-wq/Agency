@@ -83,7 +83,7 @@ test('calendar view restores week and manager assignee filters from the URL', ()
   assert.match(calendarApp, /crmCalendarFrom/);
 });
 test('calendar create form posts an idempotent showing command for a scoped lead and available property', () => {
-  const submit = calendarSourceBetween("if (form.id !== 'crmCalendarCreateShowingForm') return;", "\\ndocument.addEventListener('submit', async event => {");
+  const submit = calendarSourceBetween("if (form.id !== 'crmCalendarCreateShowingForm') return;", "\ndocument.addEventListener('submit', async event => {");
   assert.match(submit, /eventPurpose: 'showing'/);
   assert.match(submit, /responsibleAgentId/);
   assert.match(submit, /propertyIds/);

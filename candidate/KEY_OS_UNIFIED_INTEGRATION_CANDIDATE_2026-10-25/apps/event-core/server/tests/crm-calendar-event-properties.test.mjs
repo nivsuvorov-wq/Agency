@@ -90,9 +90,9 @@ test('attendance correction checks follow-up through the existing interaction li
 });
 
 test('manager calendar projection withholds contact identity and event free text', () => {
-  assert.match(repository, /CASE WHEN \\$5::text='agent' THEN COALESCE\\(c\\.name,''\\) ELSE '' END AS contact_name/);
-  assert.match(repository, /CASE WHEN \\$5::text='agent' THEN e\\.title WHEN e\\.event_purpose='showing' THEN 'Показ недвижимости' ELSE 'Встреча' END AS title/);
-  assert.match(repository, /CASE WHEN \\$5::text='agent' THEN e\\.description ELSE '' END AS description/);
-  assert.match(repository, /CASE WHEN \\$5::text='agent' THEN e\\.location ELSE '' END AS location/);
-  assert.match(repository, /\\[a,b,principal\\.userId,assigneeId,principal\\.role\\]/);
+  assert.match(repository, /CASE WHEN \$5::text='agent' THEN COALESCE\(c\.name,''\) ELSE '' END AS contact_name/);
+  assert.match(repository, /CASE WHEN \$5::text='agent' THEN e\.title WHEN e\.event_purpose='showing' THEN 'Показ недвижимости' ELSE 'Встреча' END AS title/);
+  assert.match(repository, /CASE WHEN \$5::text='agent' THEN e\.description ELSE '' END AS description/);
+  assert.match(repository, /CASE WHEN \$5::text='agent' THEN e\.location ELSE '' END AS location/);
+  assert.match(repository, /\[a,b,principal\.userId,assigneeId,principal\.role\]/);
 });
