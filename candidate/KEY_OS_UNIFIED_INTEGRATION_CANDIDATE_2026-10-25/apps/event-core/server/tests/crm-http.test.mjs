@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, dealRepository: overrides.dealRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -1492,4 +1492,46 @@ test('interaction route accepts and forwards calendarEventId for a meeting follo
   });
   assert.equal(invalid.status, 400);
   assert.equal(crmCalls.length, 1);
+});
+
+
+test('manager can create a canonical deal for the lead owner and selected property', async () => {
+  const managerUserId = 'a8b0d1e2-2234-4234-9234-123456789abc';
+  const propertyId = 'c8b0d1e2-2234-4234-9234-123456789abc';
+  const dealId = 'd8b0d1e2-2234-4234-9234-123456789abc';
+  const manager = { userId: managerUserId, role: 'manager', active: true };
+  const dealCommands = [];
+  const { handler } = harness({
+    resolvePrincipal: async () => manager,
+    leadRepository: {
+      async getLeadForManager(_principal, id) {
+        return { lead_id: id, contact_id: contactId, responsible_user_id: agentId };
+      }
+    },
+    dealRepository: {
+      async createDeal(command) {
+        dealCommands.push(command);
+        return {
+          duplicate: false, dealId, leadId: command.leadId, contactId,
+          bookingAgentId: command.bookingAgentId, bookedAt: command.bookedAt
+        };
+      }
+    },
+    authorizeAction: async (_principal, action) => action === 'deal.create'
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/leads/' + leadId + '/deals',
+    body: { idempotencyKey: 'deal-create-1', propertyId }
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(response.body.item.dealId, dealId);
+  assert.equal(dealCommands.length, 1);
+  assert.equal(dealCommands[0].actorId, managerUserId);
+  assert.equal(dealCommands[0].leadId, leadId);
+  assert.equal(dealCommands[0].bookingAgentId, agentId);
+  assert.equal(dealCommands[0].propertyId, propertyId);
+  assert.equal(dealCommands[0].idempotencyKey, 'deal-create-1');
+  assert.equal(typeof dealCommands[0].bookedAt, 'string');
 });
