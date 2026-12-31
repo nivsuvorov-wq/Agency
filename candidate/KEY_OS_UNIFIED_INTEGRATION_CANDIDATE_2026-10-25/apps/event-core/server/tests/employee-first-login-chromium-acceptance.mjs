@@ -332,8 +332,25 @@ async function assertBookingInboxAfterReassignment(client, managerPage, agentPag
   }, leadId);
   assert.equal(formerOwnerLeadDeals.status, 200);
   assert.equal(formerOwnerLeadDeals.body.items.length, 0, 'former lead owner no longer receives the lead-scoped deal projection');
+  const formerOwnerInbox = await agentPage.evaluate(async () => {
+    const response = await fetch('/api/crm/deals?limit=100', { credentials: 'same-origin' });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(formerOwnerInbox.status, 200, 'former booking agent must retain access to the deal inbox');
+  const retainedBooking = formerOwnerInbox.body.items?.find(item => item.id === booking.dealId);
+  assert.ok(retainedBooking, 'former booking agent must retain the immutable booking in the global inbox');
+  assert.equal(retainedBooking.project_name, booking.projectName,
+    'deal inbox projection must resolve the canonical project name');
   await agentPage.goto(origin + '/?crmView=deals', { waitUntil: 'domcontentloaded' });
-  await agentPage.getByText(booking.projectName, { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  await agentPage.locator('.crm-workspace').waitFor({ state: 'visible', timeout: 20000 });
+  await agentPage.waitForFunction(
+    projectName => document.querySelector('.crm-workspace')?.innerText.includes(projectName) === true,
+    booking.projectName,
+    { timeout: 20000 }
+  ).catch(async error => {
+    const rendered = await agentPage.locator('.crm-workspace').innerText().catch(() => '(workspace unavailable)');
+    throw new Error('Former booking agent inbox did not render the retained deal: ' + rendered.slice(0, 1200), { cause: error });
+  });
   await handoffAgentPage.goto(origin + '/?crmView=deals', { waitUntil: 'domcontentloaded' });
   await handoffAgentPage.getByText(booking.projectName, { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
   await managerPage.goto(origin + '/?crmView=deals', { waitUntil: 'domcontentloaded' });
@@ -883,18 +900,18 @@ async function assertManagerInitialAssignmentBrowser(client, managerPage, agentP
   return { leadId, contactId };
 }
 
-async function assertManagerLeadReassignmentBrowser(client, managerPage, formerOwnerPage, newOwnerPage, managerId, formerAgentId, newAgentId) {
+async function assertManagerLeadReassignmentBrowser(client, managerPage, formerOwnerPage, newOwnerPage, existingLeadId, managerId, formerAgentId, newAgentId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
-  const contactId = randomUUID(), leadId = randomUUID();
+  const leadId = existingLeadId;
   const taskTitle = 'CHROMIUM_HANDOFF_TASK_SECRET_' + suffix;
-  await client.query(
-    'INSERT INTO key_contacts (id,name,phone,email) VALUES ($1,$2,\'\',\'\')',
-    [contactId, 'Chromium lead handoff contact ' + suffix]
+  const existingLead = await client.query(
+    'SELECT contact_id,responsible_user_id FROM key_leads WHERE lead_id=$1::uuid',
+    [leadId]
   );
-  await client.query(`INSERT INTO key_leads
-    (lead_id,contact_id,provider,submission_id,received_at,source,interest,request_type,responsible_id,responsible_user_id)
-    VALUES ($1,$2,'chromium-lead-handoff',$3,now(),'Chromium handoff','Handoff buyer lead','purchase',$4::text,$4::uuid)`,
-    [leadId, contactId, 'chromium-handoff-' + suffix, formerAgentId]);
+  assert.equal(existingLead.rowCount, 1, 'reassignment fixture must use the existing booked lead');
+  assert.equal(existingLead.rows[0].responsible_user_id, formerAgentId,
+    'the booking agent must own the lead before reassignment');
+  const contactId = existingLead.rows[0].contact_id;
   const interaction = await client.query(`INSERT INTO key_interactions
     (contact_id,lead_id,actor_id,idempotency_key,channel,direction,occurred_at)
     VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
@@ -1796,7 +1813,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
-    const reassignment = await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
+    const reassignment = await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, initialAssignment.leadId, managerId, employeeId, handoffAgentId);
     await assertBookingInboxAfterReassignment(client, managerPage, employeePage, handoffAgentPage, handoffAgentId, { ...initialAssignment, ...reassignment }, booking);
     // Keep additive ten-agent fixtures after single-agent workflow assertions so they cannot perturb those checks.
     await assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, managerId, [
