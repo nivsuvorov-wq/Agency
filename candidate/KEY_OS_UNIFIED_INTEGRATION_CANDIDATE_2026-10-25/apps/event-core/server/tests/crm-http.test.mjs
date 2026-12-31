@@ -1531,8 +1531,8 @@ test('manager deal-finance route reads and records a commission basis through tr
 
   const payload = {
     dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00',
-    expectedCommissionConfirmed: true, evidenceRefs: ['developer-terms:version-3'],
-    partnerRef: 'developer-1', partnerTermsVersionRef: 'terms-v3'
+    expectedCommissionConfirmed: false, evidenceRefs: [],
+    partnerTermsVersionRef: 'terms-v3', idempotencyKey: 'finance-basis-1'
   };
   const write = await handler({ method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis', body: payload, requestId: 'finance-basis-1' });
   assert.equal(write.status, 201);
@@ -1569,7 +1569,7 @@ test('deal commission basis route requires CSRF before authorization or reposito
     method: 'POST',
     url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
     requestId: 'finance-csrf-denied',
-    body: { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00' }
+    body: { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00', idempotencyKey: 'finance-csrf-denied' }
   });
   assert.equal(response.status, 403);
   assert.deepEqual(calls, ['csrf']);
@@ -1588,7 +1588,7 @@ test('deal commission basis route rejects client-supplied actor and deal identit
     requestId: 'finance-unknown-fields',
     body: {
       dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00',
-      actorId: agentId, dealId: unassignedLeadId
+      actorId: agentId, dealId: unassignedLeadId, idempotencyKey: 'finance-unknown-fields'
     }
   });
   assert.equal(response.status, 400);
@@ -1609,7 +1609,7 @@ test('deal commission basis route maps exact idempotent replay to an accepted du
     method: 'POST',
     url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
     requestId: 'finance-basis-replay',
-    body: { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00' }
+    body: { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00', idempotencyKey: 'finance-basis-replay' }
   });
   assert.equal(response.status, 200);
   assert.deepEqual(response.body, {
@@ -1635,14 +1635,14 @@ test('deal commission basis endpoint accepts only an unconfirmed standard estima
   ]) {
     const response = await handler({
       method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
-      requestId: 'finance-basis-boundary-' + writes, body: { ...base, ...patch }
+      requestId: 'finance-basis-boundary-' + writes, body: { ...base, idempotencyKey: 'finance-basis-boundary-' + writes, ...patch }
     });
     assert.equal(response.status, 400);
     assert.equal(writes, 0);
   }
   const accepted = await handler({
     method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
-    requestId: 'finance-basis-provisional', body: { ...base, expectedCommissionConfirmed: false, evidenceRefs: [] }
+    requestId: 'finance-basis-provisional', body: { ...base, expectedCommissionConfirmed: false, evidenceRefs: [], idempotencyKey: 'finance-basis-provisional' }
   });
   assert.equal(accepted.status, 201);
   assert.equal(writes, 1);

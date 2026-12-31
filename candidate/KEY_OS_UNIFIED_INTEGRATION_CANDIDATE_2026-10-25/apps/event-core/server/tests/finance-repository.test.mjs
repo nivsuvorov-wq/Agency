@@ -134,8 +134,8 @@ test('commission basis requires a manager-confirmed signed-contract event before
             if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
             if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
             if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+            if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: signedEvents.map(event => ({ ...event, current_status: 'contract_signed' })), rowCount: signedEvents.length };
             if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
-            if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: signedEvents, rowCount: signedEvents.length };
             if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
             if (sql.includes('INSERT INTO key_finance_commission_bases')) {
               inserted = true;
@@ -170,8 +170,8 @@ test('policy callback failures fail closed without leaking policy exceptions', a
           if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [], rowCount: 0 };
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2026-12-31T12:00:00.000Z'), current_status: 'contract_signed' }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
-          if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2026-12-31T12:00:00.000Z') }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
           throw new Error('unexpected_query');
         },
@@ -243,8 +243,8 @@ test('commission basis rejects a deal whose latest lifecycle state is cancelled 
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
-          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
           if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2026-12-31T12:00:00.000Z'), current_status: 'cancelled' }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
           if (sql.includes('INSERT INTO key_finance_commission_bases')) { inserted = true; return { rows: [{ id: '00000000-0000-4000-8000-000000000099', deal_id: dealId }], rowCount: 1 }; }
           throw new Error('unexpected_query');
