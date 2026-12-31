@@ -8,10 +8,10 @@
 1. Read the current Release Control snapshot and one active item; refresh live main/PR/CI state.
 2. Inspect only relevant source, contracts, tests and exact-SHA evidence. Reuse valid evidence; do not repeat broad audits without a specific gap.
 3. Define the real contract: actors, permissions, scope, API, validation, state transitions, errors, persistence, audit/idempotency and negative cases.
-4. Implement the smallest complete vertical slice through the mounted UI → BFF → Event Core → repository/database path.
+4. For behavior changes, write a behavior-level test first and observe the expected failure (RED); only then implement the smallest complete vertical slice through the mounted UI → BFF → Event Core → repository/database path.
 5. Reuse a suitable active branch/PR. Create one only after checking current main, overlapping PRs and recent merges.
 6. Verify by change impact; diagnose failures against exact-SHA baselines; wait for relevant checks.
-7. Review the complete diff and security/privacy/data-integrity impact. Obtain independent review for high-risk changes when a real reviewer is available. Merge only under Release Control criteria.
+7. Review the complete diff on two axes: (a) spec compliance — required behavior, omissions and scope creep; (b) engineering standards — architecture, authorization, privacy, transactions, audit, failure handling, tests and maintainability. Use an independent reviewer for high-risk changes when a real reviewer is available; otherwise perform a separate evidence-based integrator pass and do not label it independent. Merge only under Release Control criteria.
 8. Update the existing Release Control with exact evidence and continue to its next action.
 
 ## PR-time Engineering Contract Gate
@@ -86,6 +86,8 @@ Minimum comparator contract tests before automating this procedure: identical se
 ### Task-triggered first-party skills
 
 The repository-owned skill pack is in .agents/skills/README.md. Read only the matching skill when its trigger applies:
+- test-first-development for every feature, bug fix or behavior-changing refactor; record the test command and observed RED before production changes, then GREEN on the candidate SHA;
+- change-review before PR readiness; assess spec compliance and engineering standards separately, using a genuinely independent reviewer only when one is available;
 - donor-reuse for a substantive gap where existing KOS code or a pinned donor may save work or reduce risk;
 - systematic-debugging for reproducible defects, failed tests and regressions;
 - postgresql-migration-review for schema, migration, grants, upgrade and rollback work;
