@@ -39,7 +39,30 @@ jobs:
           node-version: '22.23.4'
       - name: Run repository, HTTP and authorization contracts
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: node --check tests/postgres-acceptance.mjs && node --test tests/crm-repository.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs
+        env:
+          CI_REPORT_SUITE: lead-record-event-core-contract
+          CI_RUNTIME_LABEL: '22.23.4'
+          CI_JOB_NAME: Scoped Event Core read route contracts
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CI_TESTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ci-reports"
+          node --check tests/postgres-acceptance.mjs
+          node --test \
+            --test-reporter=spec \
+            --test-reporter="$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs" \
+            --test-reporter-destination=stdout \
+            --test-reporter-destination="$RUNNER_TEMP/ci-reports/lead-record-event-core.jsonl" \
+            tests/crm-repository.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs
+      - name: Upload Event Core lead-record outcome report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-test-report-event-core-${{ github.run_id }}-${{ github.run_attempt }}-lead-record
+          path: ${{ runner.temp }}/ci-reports/lead-record-event-core.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
 
   local-admin:
     name: Lead record URL, BFF and UI contracts
@@ -55,4 +78,26 @@ jobs:
         run: node --check public/app.js && node --check src/event-core-auth-proxy.mjs
       - name: Run BFF and record tab contracts
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: node --test tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs tests/lead-list-request-sequence.test.mjs tests/lead-reassignment-ui-contract.test.mjs
+        env:
+          CI_REPORT_SUITE: lead-record-local-admin-contract
+          CI_RUNTIME_LABEL: '22.23.4'
+          CI_JOB_NAME: Lead record URL, BFF and UI contracts
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CI_TESTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ci-reports"
+          node --test \
+            --test-reporter=spec \
+            --test-reporter="$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs" \
+            --test-reporter-destination=stdout \
+            --test-reporter-destination="$RUNNER_TEMP/ci-reports/lead-record-local-admin.jsonl" \
+            tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs tests/lead-list-request-sequence.test.mjs tests/lead-reassignment-ui-contract.test.mjs
+      - name: Upload Local Admin lead-record outcome report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-test-report-local-admin-${{ github.run_id }}-${{ github.run_attempt }}-lead-record
+          path: ${{ runner.temp }}/ci-reports/lead-record-local-admin.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
