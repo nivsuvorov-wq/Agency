@@ -4892,7 +4892,7 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 ### EOE planner job-level precision completeness — 2026-12-31
 
 - **Finding:** the shadow evaluator required finite workflow-level precision/recall and job-level recall, but did not require finite job-level precision in every job sample or in the aggregate. Missing job precision could therefore be treated as complete planner evidence and suppress the overcoverage review signal.
-- **Candidate:** PR for branch `fix/eoe-job-precision-evidence-completeness-20261231`, based on main `fb1d02e55352bd7f0f02d18df2074e18eadedb67`.
+- **Candidate:** PR #545, branch `fix/eoe-job-precision-evidence-completeness-20261231`, based on main `fb1d02e55352bd7f0f02d18df2074e18eadedb67`; work start `2026-12-31T08:53:00Z`.
 - **Change:** require finite precision for every job-level comparison and for the job-level arithmetic mean before planner evaluation is eligible. Missing precision remains `insufficient_evidence`; it cannot be interpreted as good precision or as permission to alter checks.
 - **Regression:** 30 workflow samples with complete precision/recall but 30 job samples missing precision must remain insufficient.
 - **Safety:** recommendation eligibility and tests only. EOE remains shadow-only; no workflow, test selection, required check, runtime or release gate changes.
