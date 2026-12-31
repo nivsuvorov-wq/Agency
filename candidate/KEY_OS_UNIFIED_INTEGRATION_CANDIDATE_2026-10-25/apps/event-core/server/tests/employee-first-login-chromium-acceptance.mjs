@@ -365,6 +365,53 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(signedBody.item?.to_status, 'contract_signed');
   await advanceLifecycle(managerPage, 'registration', 'Регистрация');
   await advanceLifecycle(managerPage, 'completed', 'Завершено');
+  const commissionForm = managerDealCard.locator('[data-crm-deal-finance-form]');
+  await commissionForm.waitFor({ state: 'visible', timeout: 20000 });
+  await commissionForm.locator('input[name="expectedCommission"]').fill('250000.00');
+  await commissionForm.locator('input[name="partnerTermsVersionRef"]').fill('developer-terms-v3');
+  const commissionResponsePromise = managerPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/deals/' + dealId + '/finance/commission-basis' &&
+    response.request().method() === 'POST'
+  );
+  await commissionForm.locator('button[type="submit"]').click();
+  const commissionResponse = await commissionResponsePromise;
+  assert.equal(commissionResponse.status(), 201, 'manager can record an expected commission after a signed contract');
+  const commissionRequest = commissionResponse.request().postDataJSON();
+  assert.equal(commissionRequest.expectedCommissionConfirmed, false);
+  assert.deepEqual(commissionRequest.evidenceRefs, []);
+  const financePanel = managerDealCard.locator('[data-crm-deal-finance-panel]');
+  await financePanel.getByText('250000.000000', { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  assert.match(await financePanel.innerText(), /не является фактическим поступлением/i);
+  assert.equal(await commissionForm.count(), 0, 'saved provisional commission form must disappear');
+
+  await agentPage.reload({ waitUntil: 'domcontentloaded' });
+  const agentDealCard = agentPage.locator('[data-deal-card-id="' + dealId + '"]');
+  await agentDealCard.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await agentDealCard.locator('[data-crm-deal-finance-panel]').count(), 0,
+    'agents must not receive the manager-only deal finance panel');
+  const agentFinanceRead = await agentPage.evaluate(async id => {
+    const response = await fetch('/api/crm/deals/' + id + '/finance', { credentials: 'same-origin' });
+    return response.status;
+  }, dealId);
+  assert.equal(agentFinanceRead, 403, 'agents must be denied deal finance reads by Event Core');
+
+  const persistedCommission = await client.query(
+    'SELECT deal_type,currency,expected_commission::text,expected_commission_confirmed,evidence_refs,partner_terms_version_ref,created_by FROM key_finance_commission_bases WHERE deal_id=$1::uuid',
+    [dealId]
+  );
+  assert.equal(persistedCommission.rowCount, 1);
+  assert.equal(persistedCommission.rows[0].deal_type, 'standard');
+  assert.equal(persistedCommission.rows[0].currency, 'RUB');
+  assert.equal(persistedCommission.rows[0].expected_commission, '250000.000000');
+  assert.equal(persistedCommission.rows[0].expected_commission_confirmed, false);
+  assert.deepEqual(persistedCommission.rows[0].evidence_refs, []);
+  assert.equal(persistedCommission.rows[0].partner_terms_version_ref, 'developer-terms-v3');
+  assert.equal(persistedCommission.rows[0].created_by, managerId);
+  const receipts = await client.query(
+    "SELECT count(*)::int AS count FROM key_finance_movements WHERE deal_id=$1::uuid AND movement_type='commission_receipt'",
+    [dealId]
+  );
+  assert.equal(receipts.rows[0].count, 0, 'an expected commission must not create a cash receipt');
   const lifecycleRows = await client.query(
     'SELECT sequence_no,to_status,actor_id,signed_at FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no',
     [dealId]
