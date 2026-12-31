@@ -177,7 +177,7 @@ const server = http.createServer(async (req, res) => {
         /^\/api\/auth\/employees\/[A-Za-z0-9][A-Za-z0-9._-]{2,63}\/temporary-password$/.test(url.pathname) ||
         /^\/api\/auth\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/deactivate$/i.test(url.pathname);
       const crmRoute = url.pathname === '/api/crm/me' || url.pathname === '/api/crm/agents' || url.pathname === '/api/crm/workload' || url.pathname === '/api/crm/leads' || url.pathname.startsWith('/api/crm/leads/') ||
-        url.pathname === '/api/crm/tasks' || url.pathname.startsWith('/api/crm/tasks/') || url.pathname.startsWith('/api/crm/catalog/') || url.pathname.startsWith('/api/crm/contact-identity/') || url.pathname === '/api/crm/calendar-events' || url.pathname.startsWith('/api/crm/calendar-events/');
+        url.pathname === '/api/crm/tasks' || url.pathname.startsWith('/api/crm/tasks/') || url.pathname.startsWith('/api/crm/catalog/') || url.pathname.startsWith('/api/crm/contact-identity/') || url.pathname === '/api/crm/calendar' || url.pathname === '/api/crm/calendar/events' || url.pathname.startsWith('/api/crm/calendar/events/');
       if (eventCoreAuthProxy && (authRoute || crmRoute)) {
         const method = String(req.method || 'GET').toUpperCase();
         if (method !== 'GET' && typeof req.headers.origin !== 'string') {
