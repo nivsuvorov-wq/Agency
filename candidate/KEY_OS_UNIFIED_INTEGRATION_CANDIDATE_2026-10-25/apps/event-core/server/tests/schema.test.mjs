@@ -209,7 +209,7 @@ test('migration 034 assigns only signed inbound leads through a database-owned d
 test('migration 035 routes manager-created manual leads through the shared allocator unless an explicit recipient is selected', async () => {
   const migration = await readSql('../sql/035_manual_lead_round_robin.sql');
   const manifest = JSON.parse(await readFile(new URL('../sql/migrations.manifest.json', import.meta.url), 'utf8'));
-  assert.equal(manifest.migrations.at(-1), '035_manual_lead_round_robin.sql');
+  assert.equal(manifest.migrations[34], '035_manual_lead_round_robin.sql');
   assert.match(migration, /CREATE TRIGGER key_os_manual_lead_round_robin\s+AFTER INSERT ON key_leads/i);
   assert.match(migration, /manual_manager_ui/i);
   assert.match(migration, /initialAssigneeId/i);
