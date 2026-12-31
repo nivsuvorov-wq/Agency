@@ -48,7 +48,8 @@ const MIGRATIONS = [
   "018_employee_mfa_state.sql","019_employee_auth_challenges.sql",
   "020_crm_history_integrity.sql","021_background_job_queue.sql",
   "022_lead_request_type_purchase.sql","023_real_estate_catalog.sql",
-  "024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql","026_lead_lifecycle_version.sql","027_employee_temporary_password_first_login.sql","028_contact_identity_review.sql","029_system_bootstrap_audit_actor.sql","030_stage4_audit_history_replay_retention.sql","031_crm_audit_scoped_read_functions.sql","032_buyer_matching_command_idempotency.sql","033_minimized_security_audit_events.sql","034_inbound_lead_round_robin.sql","035_manual_lead_round_robin.sql"
+  "024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql","026_lead_lifecycle_version.sql","027_employee_temporary_password_first_login.sql","028_contact_identity_review.sql","029_system_bootstrap_audit_actor.sql","030_stage4_audit_history_replay_retention.sql","031_crm_audit_scoped_read_functions.sql","032_buyer_matching_command_idempotency.sql","033_minimized_security_audit_events.sql","034_inbound_lead_round_robin.sql","035_manual_lead_round_robin.sql",
+  "036_crm_calendar_events.sql","037_crm_showing_integrity.sql","038_calendar_event_properties.sql"
 ];
 
 async function fixture(t, { failAt = null } = {}) {
@@ -122,8 +123,8 @@ async function fixture(t, { failAt = null } = {}) {
 test('fresh install applies all 38 migrations and records each checksum', async t => {
   const f = await fixture(t);
   const result = await runMigrations(f.args);
-  assert.equal(result.applied.length, 35);
-  assert.equal(f.state.ledger.length, 35);
+  assert.equal(result.applied.length, 38);
+  assert.equal(f.state.ledger.length, 38);
   assert.equal(f.state.commits, 38);
   assert.equal(f.state.rollbacks, 0);
 });
@@ -143,7 +144,7 @@ test('checksum drift is rejected before any new migration executes', async t => 
   await runMigrations(f.args);
   await writeFile(path.join(f.sqlDir, MIGRATIONS[0]), 'CREATE TABLE changed(id integer);\n');
   await assert.rejects(runMigrations(f.args), /Checksum mismatch/);
-  assert.equal(f.state.commits, 35);
+  assert.equal(f.state.commits, 38);
   assert.equal(f.state.migrationSql.length, 38);
 });
 
