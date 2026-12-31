@@ -172,7 +172,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             typeof body.toStatus !== 'string' ||
             (body.note != null && (typeof body.note !== 'string' || body.note.length > 2000)) ||
             !validCommandRequestId(body.idempotencyKey) ||
-            (body.evidenceAttachmentId != null && !UUID.test(body.evidenceAttachmentId)) ||
+            body.evidenceAttachmentId != null ||
             (body.signedAt != null && typeof body.signedAt !== 'string')) {
           return fail(400, 'invalid_deal_lifecycle_payload');
         }
@@ -184,8 +184,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           toStatus: body.toStatus,
           note: body.note,
           idempotencyKey: body.idempotencyKey,
-          evidenceAttachmentId: body.evidenceAttachmentId,
-          signedAt: body.signedAt
+          ...(body.evidenceAttachmentId != null ? { evidenceAttachmentId: body.evidenceAttachmentId } : {}),
+          ...(body.signedAt != null ? { signedAt: body.signedAt } : {})
         });
         return json(result.duplicate ? 200 : 201, { duplicate: result.duplicate === true, item: result.event });
       }
