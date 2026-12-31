@@ -1234,19 +1234,21 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('submit', async event => {
   const form = event.target;
-  if (form.id !== 'crmCalendarRescheduleForm') return;
-  event.preventDefault();
-  const data = new FormData(form), startsAt = new Date(data.get('startsAt')), endsAt = new Date(data.get('endsAt'));
-  const errorNode = document.getElementById('crmCalendarRescheduleError'), button = form.querySelector('button[type="submit"]');
-  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt || endsAt - startsAt > 86400000) { errorNode.textContent = 'Укажите корректное время показа продолжительностью не более 24 часов.'; return; }
-  button.disabled = true; errorNode.textContent = '';
-  const requestId = form.dataset.requestId || (form.dataset.requestId = crypto.randomUUID());
-  try {
-    await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(form.dataset.eventId), { method: 'PATCH', body: { expectedVersion: Number(form.dataset.version), startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), requestId } });
-    delete form.dataset.requestId; delete crmState.calendar.pendingCommands.reschedule; crmState.calendar.editingEventId = null;
-    toast('Время показа перенесено.'); await loadCrmCalendar();
-  } catch (error) { errorNode.textContent = error.message; crmState.calendar.error = error.message; }
-  finally { if (button.isConnected) button.disabled = false; }
+  if (form.id === 'crmCalendarRescheduleForm') {
+    event.preventDefault();
+    const data = new FormData(form), startsAt = new Date(data.get('startsAt')), endsAt = new Date(data.get('endsAt'));
+    const errorNode = document.getElementById('crmCalendarRescheduleError'), button = form.querySelector('button[type="submit"]');
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt || endsAt - startsAt > 86400000) { errorNode.textContent = 'Укажите корректное время показа продолжительностью не более 24 часов.'; return; }
+    button.disabled = true; errorNode.textContent = '';
+    const requestId = form.dataset.requestId || (form.dataset.requestId = crypto.randomUUID());
+    try {
+      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(form.dataset.eventId), { method: 'PATCH', body: { expectedVersion: Number(form.dataset.version), startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), requestId } });
+      delete form.dataset.requestId; delete crmState.calendar.pendingCommands.reschedule; crmState.calendar.editingEventId = null;
+      toast('Время показа перенесено.'); await loadCrmCalendar();
+    } catch (error) { errorNode.textContent = error.message; crmState.calendar.error = error.message; }
+    finally { if (button.isConnected) button.disabled = false; }
+    return;
+  }
 });
 
 document.addEventListener('submit', async event => {
