@@ -375,6 +375,130 @@ test('flaky and duplicate-execution telemetry isolate event and pull-request ide
   assert.equal(result.telemetryAvailability.flakyTestRate.flakyTestIdentityCount, 0);
   assert.equal(result.duplicateTestExecution.repeatedInventoryGroupCount, 0);
   assert.equal(result.duplicateTestExecution.candidateDuplicateExecutionCount, 0);
+  assert.equal(result.testIdentityOverlap.repeatedTestIdentityCount, 0);
+});
+
+
+test('test identity overlap is partial when an expected report is incomplete', () => {
+  const headSha = 'c'.repeat(40);
+  const complete = {
+    schemaVersion: 1,
+    kind: 'workflow_run_metrics',
+    runId: 811,
+    runAttempt: 1,
+    workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+    workflowName: 'KEY OS source tree CI',
+    eventName: 'pull_request',
+    eventPullRequestNumbers: [549],
+    pullRequestNumbers: [549],
+    headSha,
+    createdAt: '2026-12-31T08:00:00Z',
+    conclusion: 'success',
+    testReportCoverage: { complete: true },
+    testSuites: [{
+      suite: 'event-core-unit-contract',
+      runtimeLabel: '22.23.4',
+      jobKey: 'event-core',
+      jobName: 'Event Core unit tests',
+      testOutcomeInventoryComplete: true,
+      testOutcomes: [{ identity: 'tests/shared.test.mjs::0::' + 'd'.repeat(64), outcome: 'passed' }]
+    }]
+  };
+  const incomplete = {
+    ...complete,
+    runId: 812,
+    workflowPath: '.github/workflows/key-os-lead-record-workspace.yml',
+    testReportCoverage: { complete: false },
+    testSuites: []
+  };
+  const result = aggregateEngineeringMetrics([complete, incomplete]);
+  assert.equal(result.testIdentityOverlap.status, 'partial');
+  assert.equal(result.testIdentityOverlap.completeTestIdentityReportCount, 1);
+  assert.equal(result.testIdentityOverlap.incompleteTestIdentityReportCount, 1);
+  assert.equal(result.testIdentityOverlap.completeTestIdentityExecutionCount, 1);
+  assert.equal(result.testIdentityOverlap.repeatedTestIdentityCount, 0);
+});
+
+
+test('cross-workflow test identity overlap exposes PR-scoped subset evidence', () => {
+  const headSha = 'a'.repeat(40);
+  const sharedIdentity = 'tests/shared.test.mjs::0::' + 'b'.repeat(64);
+  const workflow = (runId, workflowPath, eventName, prNumber, runtimeLabel, testFiles) => ({
+    schemaVersion: 1,
+    kind: 'workflow_run_metrics',
+    runId,
+    runAttempt: 1,
+    workflowPath,
+    workflowName: workflowPath,
+    workflowId: runId,
+    eventName,
+    eventPullRequestNumbers: eventName === 'pull_request' ? [prNumber] : [],
+    pullRequestNumbers: eventName === 'pull_request' ? [prNumber] : [],
+    headSha,
+    createdAt: new Date(Date.UTC(2026, 11, 31, 8, runId % 60)).toISOString(),
+    workflowDurationMs: 1000,
+    wallClockMs: 900,
+    totalJobRuntimeMs: 900,
+    workflowQueueWaitMs: 100,
+    conclusion: 'success',
+    testReportCoverage: { complete: true },
+    testSuites: [{
+      suite: 'focused-suite-' + runId,
+      runtimeLabel,
+      jobKey: 'job-' + runId,
+      jobName: 'Focused test job',
+      testOutcomeInventoryComplete: true,
+      testOutcomes: [{ identity: sharedIdentity, outcome: 'passed' }],
+      fileInventoryComplete: true,
+      testFiles
+    }]
+  });
+  const result = aggregateEngineeringMetrics([
+    workflow(801, '.github/workflows/key-os-source-tree-ci.yml', 'pull_request', 549, '22.23.4',
+      ['tests/shared.test.mjs', 'tests/other.test.mjs']),
+    workflow(802, '.github/workflows/key-os-lead-record-workspace.yml', 'pull_request', 549, '22.23.4',
+      ['tests/shared.test.mjs']),
+    workflow(803, '.github/workflows/key-os-lead-operational-status.yml', 'pull_request', 550, '22.23.4',
+      ['tests/shared.test.mjs']),
+    workflow(804, '.github/workflows/key-os-local-admin-auth-ui.yml', 'push', 549, '22.23.4',
+      ['tests/shared.test.mjs']),
+    workflow(805, '.github/workflows/key-os-local-admin-auth-ui.yml', 'pull_request', 549, '24',
+      ['tests/shared.test.mjs'])
+  ]);
+  const overlap = result.testIdentityOverlap;
+  assert.equal(overlap.status, 'measured');
+  assert.equal(overlap.completeTestIdentityExecutionCount, 5);
+  assert.equal(overlap.repeatedTestIdentityCount, 1);
+  assert.equal(overlap.candidateRepeatedTestExecutionCount, 1);
+  assert.equal(overlap.candidateRepeatedTestExecutionRatio, 0.2);
+  assert.equal(overlap.sampleCount, 1);
+  assert.deepEqual(overlap.samples, [{
+    headSha,
+    eventName: 'pull_request',
+    pullRequestNumbers: [549],
+    runtimeLabel: '22.23.4',
+    testIdentity: sharedIdentity,
+    file: 'tests/shared.test.mjs',
+    executionCount: 2,
+    duplicateExecutionCount: 1,
+    outcomeCounts: { passed: 2, failed: 0 },
+    executions: [
+      {
+        runId: 802,
+        jobKey: 'job-802',
+        workflowPath: '.github/workflows/key-os-lead-record-workspace.yml',
+        suite: 'focused-suite-802',
+        outcome: 'passed'
+      },
+      {
+        runId: 801,
+        jobKey: 'job-801',
+        workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+        suite: 'focused-suite-801',
+        outcome: 'passed'
+      }
+    ]
+  }]);
 });
 
 

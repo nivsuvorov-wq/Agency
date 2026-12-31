@@ -9,6 +9,8 @@ on:
       - KEY OS Local Admin authentication UI
       - KEY OS first CRM cycle integration compatibility audit
       - KEY OS lead assignment spike CI
+      - KEY OS lead record workspace focused contracts
+      - KEY OS lead operational status slice
     types: [completed]
   pull_request:
     types: [closed]
