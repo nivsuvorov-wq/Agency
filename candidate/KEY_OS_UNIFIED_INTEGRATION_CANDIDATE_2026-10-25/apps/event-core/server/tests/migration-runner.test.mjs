@@ -50,7 +50,7 @@ const MIGRATIONS = [
   "022_lead_request_type_purchase.sql","023_real_estate_catalog.sql",
   "024_buyer_matching.sql","025_buyer_matching_v2_requirement_metadata.sql","026_lead_lifecycle_version.sql","027_employee_temporary_password_first_login.sql","028_contact_identity_review.sql","029_system_bootstrap_audit_actor.sql","030_stage4_audit_history_replay_retention.sql","031_crm_audit_scoped_read_functions.sql","032_buyer_matching_command_idempotency.sql","033_minimized_security_audit_events.sql","034_inbound_lead_round_robin.sql","035_manual_lead_round_robin.sql",
   "036_crm_calendar_events.sql","037_crm_showing_integrity.sql","038_calendar_event_properties.sql",
-  "039_calendar_event_command_idempotency.sql"
+  "039_calendar_event_command_idempotency.sql","040_canonical_booking_property_link.sql"
 ];
 
 async function fixture(t, { failAt = null } = {}) {

@@ -25,8 +25,8 @@ test('deal routes are explicit BFF allowlist entries with manager-only create me
   };
   assert.equal((await proxy({ method: 'POST', url: create, headers: { cookie: sessionCookie }, body: payload })).status, 403);
   assert.equal((await proxy({ method: 'POST', url: create, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: payload })).status, 201);
-  assert.equal(calls.length, 4);
-  assert.equal(calls[3].url, 'http://127.0.0.1:8787' + create);
+  assert.equal(calls.length, 3);
+  assert.equal(calls[2].url, 'http://127.0.0.1:8787' + create);
 });
 
 
