@@ -18,7 +18,7 @@ function aggregate(overrides = {}) {
     telemetryAvailability: {
       flakyTestRate: { status: 'insufficient_evidence', comparableTestIdentityCount: 0, flakyTestIdentityCount: 0, flakyRate: null }
     },
-    testImpactPlanComparisons: { sampleCount: 0, meanPrecision: null, meanRecall: null },
+    testImpactPlanComparisons: { sampleCount: 0, meanPrecision: null, meanRecall: null, jobLevelSampleCount: 0, jobLevelMeanPrecision: null, jobLevelMeanRecall: null, samples: [], jobLevelSamples: [] },
     runnerMinutesPerMergedPullRequest: { status: 'insufficient_evidence', sampleCount: 0, p90RunnerMinutes: null },
     ...overrides
   };
@@ -52,7 +52,27 @@ test('measured threshold crossings produce bounded human-review recommendations'
     telemetryAvailability: {
       flakyTestRate: { status: 'measured', comparableTestIdentityCount: 20, flakyTestIdentityCount: 1, flakyRate: 0.02 }
     },
-    testImpactPlanComparisons: { sampleCount: 30, meanPrecision: 0.8, meanRecall: 0.99 },
+    testImpactPlanComparisons: {
+      sampleCount: 30,
+      meanPrecision: 0.8,
+      meanRecall: 0.99,
+      samples: Array.from({ length: 30 }, (_, index) => ({
+        recommendedWorkflowCount: 2,
+        precision: 0.8,
+        recall: index === 0 ? 0.7 : 1,
+        missedRecommendedWorkflows: index === 0 ? ['.github/workflows/key-os-source-tree-ci.yml'] : []
+      })),
+      jobLevelSampleCount: 30,
+      jobLevelMeanPrecision: 0.8,
+      jobLevelMeanRecall: 0.99,
+      jobLevelSamples: Array.from({ length: 30 }, (_, index) => ({
+        recommendedCheckCount: 1,
+        precision: 0.8,
+        recall: index === 0 ? 0.7 : 1,
+        mappingComplete: true,
+        missedRecommendedChecks: index === 0 ? ['.github/workflows/key-os-source-tree-ci.yml:baseline'] : []
+      }))
+    },
     runnerMinutesPerMergedPullRequest: { status: 'measured_proxy', sampleCount: 10, p90RunnerMinutes: 60, basis: 'runner-minute proxy' }
   }));
   assert.equal(result.status, 'review_recommended');
@@ -98,4 +118,27 @@ test('invalid aggregate schemas fail closed', () => {
   assert.throws(() => recommendEngineeringOptimizations({ kind: 'wrong', schemaVersion: 1 }), {
     code: 'engineering_optimization_input_invalid'
   });
+});
+
+test('planner evidence remains insufficient when job-level observations are missing', () => {
+  const result = recommendEngineeringOptimizations(aggregate({
+    testImpactPlanComparisons: {
+      sampleCount: 30,
+      meanPrecision: 1,
+      meanRecall: 1,
+      samples: Array.from({ length: 30 }, () => ({
+        recommendedWorkflowCount: 2,
+        precision: 1,
+        recall: 1,
+        missedRecommendedWorkflows: []
+      })),
+      jobLevelSampleCount: 0,
+      jobLevelMeanPrecision: null,
+      jobLevelMeanRecall: null,
+      jobLevelSamples: []
+    }
+  }));
+  const evaluation = result.evaluations.find(item => item.id === 'test_impact_planner');
+  assert.equal(evaluation.status, 'insufficient_evidence');
+  assert.equal(result.recommendations.some(item => item.id === 'test_impact_planner'), false);
 });
