@@ -75,8 +75,18 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
         { resourceType: 'deal', resourceId: deal.id }
       ),
     authorizeRecordExpense: async () => false,
-    authorizeRecordMovement: async () => false,
-    authorizeReconcileMovement: async () => false
+    authorizeRecordMovement: ({ actor, deal, movementType, direction }) =>
+      actor.role === 'manager' && movementType === 'commission_receipt' && direction === 'inflow' && authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.movement.record',
+        { resourceType: 'deal', resourceId: deal.id }
+      ),
+    authorizeReconcileMovement: ({ actor, movement }) =>
+      actor.role === 'manager' && movement.movementType === 'commission_receipt' && Boolean(movement.dealId) && authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.movement.reconcile',
+        { resourceType: 'deal', resourceId: movement.dealId }
+      )
   });
   const financeReadModel = createFinanceReadModel(pool, {
     authorizeReadFinance: async () => false,

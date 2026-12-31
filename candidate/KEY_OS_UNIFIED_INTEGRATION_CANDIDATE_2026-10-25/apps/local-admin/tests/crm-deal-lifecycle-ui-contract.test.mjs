@@ -25,3 +25,12 @@ test('signed deal finance panel is manager-only and records only provisional exp
   assert.match(source, /crmState\.user\?\.role !== 'manager'/);
   assert.match(source, /\/finance\/commission-basis/);
 });
+
+test('deal finance panel records immutable commission receipts and exposes one-way evidence reconciliation', () => {
+  assert.match(source, /data-crm-deal-finance-receipt-form/);
+  assert.match(source, /data-crm-deal-finance-reconcile-form/);
+  assert.match(source, /commission-receipts/);
+  assert.match(source, /reconciliation_status/);
+  assert.match(source, /Каждое частичное поступление/);
+  assert.match(source, /не является подтверждением полной комиссии/);
+});

@@ -583,3 +583,30 @@ test('deal finance BFF routes are explicit, session-bound and CSRF-protected', a
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/deals/' + dealId + '/finance/other', headers: { cookie: sessionCookie } })).status, 404);
   assert.equal(calls.length, 2);
 });
+
+test('deal commission receipt and reconciliation BFF routes are exact, authenticated and CSRF-protected', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ item: { movementId: dealId } }), { status: options.method === 'POST' ? 201 : 200 });
+  } });
+  const receiptPath = '/api/crm/deals/' + dealId + '/finance/commission-receipts';
+  const receiptBody = { movementDate: '2027-01-01', amount: '100000.00', currency: 'RUB', idempotencyKey: 'receipt-bff-1' };
+  assert.equal((await proxy({ method: 'POST', url: receiptPath, headers: { cookie: sessionCookie }, body: receiptBody })).status, 403);
+  const created = await proxy({ method: 'POST', url: receiptPath, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: receiptBody });
+  assert.equal(created.status, 201);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + receiptPath);
+  assert.deepEqual(JSON.parse(calls[0].options.body), receiptBody);
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
+  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
+
+  const reconcilePath = receiptPath + '/' + leadId + '/reconcile';
+  assert.equal((await proxy({ method: 'POST', url: reconcilePath, headers: { cookie: sessionCookie }, body: { evidenceRef: 'synthetic-row-1' } })).status, 403);
+  const reconciled = await proxy({ method: 'POST', url: reconcilePath, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { evidenceRef: 'synthetic-row-1' } });
+  assert.equal(reconciled.status, 201);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787' + reconcilePath);
+  assert.equal((await proxy({ method: 'GET', url: receiptPath, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal((await proxy({ method: 'POST', url: receiptPath + '?force=true', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: receiptBody })).status, 400);
+  assert.equal((await proxy({ method: 'POST', url: receiptPath + '/not-a-uuid/reconcile', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { evidenceRef: 'synthetic-row-1' } })).status, 404);
+  assert.equal(calls.length, 2);
+});

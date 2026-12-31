@@ -379,6 +379,7 @@ export function createFinanceRepository(pool, {
     async reconcileMovement(command = {}) {
       const actorId = uuid(command.actorId, 'actor_id');
       const movementId = uuid(command.movementId, 'movement_id');
+      const expectedDealId = command.dealId == null ? null : uuid(command.dealId, 'deal_id');
       const evidenceRef = text(command.evidenceRef, 'evidence_ref', 300);
       const requestId = text(command.requestId, 'request_id', 200);
 
@@ -390,7 +391,7 @@ export function createFinanceRepository(pool, {
           [movementId]
         );
         const movement = result.rows[0];
-        if (!movement) throw invalid('movement_id');
+        if (!movement || (expectedDealId && movement.deal_id !== expectedDealId)) throw invalid('movement_id');
         await authorize(authorizeReconcileMovement, {
           actor: { id: actor.id, role: actor.role },
           movement: { id: movement.id, movementType: movement.movement_type, direction: movement.direction, amount: String(movement.amount), currency: movement.currency, dealId: movement.deal_id, expenseId: movement.expense_id, agentId: movement.agent_id, reconciliationStatus: movement.reconciliation_status }
