@@ -4,7 +4,7 @@ import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
 function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
-  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true, actorActive = true } = {}) {
+  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true, actorActive = true, showingEvent = null, linkedEventInteraction = null } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -14,6 +14,12 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
       calls.push({ sql: String(sql), values });
       if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rowCount: null, rows: [] };
       if (String(sql).includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
+      if (String(sql).includes('FROM key_calendar_events') && String(sql).includes('FOR UPDATE')) {
+        return { rowCount: showingEvent ? 1 : 0, rows: showingEvent ? [showingEvent] : [] };
+      }
+      if (String(sql).includes('FROM key_interactions WHERE calendar_event_id=$1::uuid FOR UPDATE')) {
+        return { rowCount: linkedEventInteraction ? 1 : 0, rows: linkedEventInteraction ? [linkedEventInteraction] : [] };
+      }
       if (String(sql).includes('FROM key_interactions i')) {
         return {
           rowCount: priorInteraction ? 1 : 0,
@@ -543,4 +549,79 @@ test('manager activity uses a fixed-purpose lead-scoped audit function', async (
     /manager_activity_read_required/
   );
   assert.equal(calls.length, 1, 'unauthorized principal must not reach the database function');
+});
+
+
+const showingEventId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+const showingEvent = {
+  id: showingEventId,
+  lead_id: command.leadId,
+  contact_id: command.contactId,
+  event_purpose: 'showing',
+  status: 'completed',
+  attendance_result: 'held',
+  responsible_agent_id: command.actorId,
+  window_ended: true
+};
+
+test('held showing follow-up links the interaction to its event and creates the next task atomically', async () => {
+  const pool = mockPool({ showingEvent });
+  const repo = createCrmRepository(pool);
+  const result = await repo.recordInteractionAndCreateTask({
+    ...command, calendarEventId: showingEventId, channel: 'meeting', direction: 'outbound',
+    outcome: 'Client wants to compare two apartments'
+  });
+  assert.equal(result.duplicate, false);
+  const sql = pool.calls.map(call => call.sql);
+  const leadLock = sql.findIndex(entry => entry.includes('FROM key_leads') && entry.includes('FOR UPDATE'));
+  const eventLock = sql.findIndex(entry => entry.includes('FROM key_calendar_events') && entry.includes('FOR UPDATE'));
+  const priorLookup = sql.findIndex(entry => entry.includes('FROM key_interactions i'));
+  const contactLock = sql.findIndex(entry => entry.includes('FROM key_contacts WHERE id=$1 FOR UPDATE'));
+  assert.ok(leadLock > 0 && eventLock > leadLock && priorLookup > eventLock && contactLock > priorLookup,
+    'lock order must be lead → showing → replay receipt → contact');
+  const insert = pool.calls.find(call => call.sql.includes('INSERT INTO key_interactions'));
+  assert.ok(insert.sql.includes('calendar_event_id'));
+  assert.equal(insert.values.includes(showingEventId), true);
+  const audit = pool.calls.filter(call => call.sql.includes('INSERT INTO key_audit_events'));
+  assert.equal(audit.length, 2);
+  assert.ok(audit[0].values[2].includes(showingEventId));
+  assert.ok(audit[0].values[2].includes('calendarEventId'));
+  assert.equal(pool.calls.at(-1).sql, 'COMMIT');
+});
+
+test('held showing follow-up rejects a non-held, mismatched or unended event before writes', async () => {
+  const base = { ...showingEvent };
+  for (const invalidEvent of [
+    { ...base, attendance_result: 'buyer_no_show' },
+    { ...base, status: 'scheduled' },
+    { ...base, lead_id: 'e8b0d1e2-1234-4234-9234-123456789abc' },
+    { ...base, contact_id: 'e8b0d1e2-1234-4234-9234-123456789abc' },
+    { ...base, responsible_agent_id: 'e8b0d1e2-1234-4234-9234-123456789abc' },
+    { ...base, window_ended: false }
+  ]) {
+    const pool = mockPool({ showingEvent: invalidEvent });
+    const repo = createCrmRepository(pool);
+    await assert.rejects(repo.recordInteractionAndCreateTask({
+      ...command, calendarEventId: showingEventId, channel: 'meeting', outcome: 'Held showing follow-up'
+    }));
+    const sql = pool.calls.map(call => call.sql);
+    assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+    assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+    assert.ok(sql.includes('ROLLBACK'));
+  }
+});
+
+test('a showing cannot receive a second interaction and follow-up under a different idempotency key', async () => {
+  const pool = mockPool({
+    showingEvent,
+    linkedEventInteraction: { id: 'interaction-existing', actor_id: command.actorId, idempotency_key: 'another-key' }
+  });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(repo.recordInteractionAndCreateTask({
+    ...command, calendarEventId: showingEventId, channel: 'meeting', outcome: 'Another follow-up'
+  }), error => error?.status === 409 && /calendar_event_followup_already_recorded/.test(error.message));
+  const sql = pool.calls.map(call => call.sql);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+  assert.ok(sql.includes('ROLLBACK'));
 });

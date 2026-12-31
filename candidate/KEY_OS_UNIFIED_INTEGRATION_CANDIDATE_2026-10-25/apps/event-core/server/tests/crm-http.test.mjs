@@ -1461,3 +1461,35 @@ test('unexpected CRM dependency failures return a generic 503 and emit bounded d
   });
   assert.doesNotMatch(JSON.stringify(events), /password|secret|SELECT|key_contacts/);
 });
+
+
+test('interaction route accepts and forwards calendarEventId for a meeting follow-up', async () => {
+  const calendarEventId = 'e8b0d1e2-1234-4234-9234-123456789abc';
+  const { handler, crmCalls } = harness({
+    leadRepository: { async getAssignedLead(_principal, id) { return { lead_id: id, contact_id: contactId }; } },
+    authorizeAction: async () => true
+  });
+  const response = await handler({
+    method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions',
+    body: {
+      idempotencyKey: 'showing-followup-command', calendarEventId, channel: 'meeting', direction: 'outbound',
+      occurredAt: '2026-12-09T12:00:00.000Z', outcome: 'Interested in the property',
+      nextTask: { title: 'Send property comparison', dueAt: '2026-12-10T12:00:00.000Z', priority: 'normal' }
+    }
+  });
+  assert.equal(response.status, 201);
+  assert.equal(crmCalls[0].calendarEventId, calendarEventId);
+  assert.equal(crmCalls[0].channel, 'meeting');
+  assert.equal(crmCalls[0].direction, 'outbound');
+
+  const invalid = await handler({
+    method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions',
+    body: {
+      idempotencyKey: 'showing-followup-invalid', calendarEventId, channel: 'phone', direction: 'outbound',
+      occurredAt: '2026-12-09T12:00:00.000Z', outcome: 'Interested in the property',
+      nextTask: { title: 'Follow up', dueAt: '2026-12-10T12:00:00.000Z' }
+    }
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(crmCalls.length, 1);
+});
