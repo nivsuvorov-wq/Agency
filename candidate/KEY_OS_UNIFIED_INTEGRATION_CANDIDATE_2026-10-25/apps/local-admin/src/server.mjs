@@ -23,6 +23,14 @@ if (Boolean(process.env.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN) !== Boolean(process.env.K
   throw new Error('Set both KEY_LOCAL_ADMIN_PUBLIC_ORIGIN and KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS for edge mode.');
 }
 const publicOrigin = process.env.KEY_LOCAL_ADMIN_PUBLIC_ORIGIN || null;
+const loopbackHttpOriginEnabled = process.env.KEY_LOCAL_ADMIN_ALLOW_LOOPBACK_HTTP_ORIGIN === 'true';
+if (process.env.KEY_LOCAL_ADMIN_ALLOW_LOOPBACK_HTTP_ORIGIN &&
+    !['true', 'false'].includes(process.env.KEY_LOCAL_ADMIN_ALLOW_LOOPBACK_HTTP_ORIGIN)) {
+  throw new Error('KEY_LOCAL_ADMIN_ALLOW_LOOPBACK_HTTP_ORIGIN must be true or false.');
+}
+if (loopbackHttpOriginEnabled && (!hasEventCoreUrl || edgeConfigPresent)) {
+  throw new Error('Loopback HTTP Origin exception is allowed only for the direct local Event Core BFF, never edge mode.');
+}
 if (edgeConfigPresent && process.env.KEY_EVENT_CORE_ORIGIN !== publicOrigin) {
   throw new Error('Edge mode requires KEY_EVENT_CORE_ORIGIN to equal KEY_LOCAL_ADMIN_PUBLIC_ORIGIN.');
 }
@@ -147,11 +155,20 @@ const server = http.createServer(async (req, res) => {
         origin.origin === (publicOrigin || process.env.KEY_EVENT_CORE_ORIGIN) &&
         origin.pathname === '/' && !origin.search && !origin.hash &&
         !origin.username && !origin.password;
+      const trustedLoopbackHttpOrigin = loopbackHttpOriginEnabled &&
+        eventCoreAuthProxy &&
+        !edgeConfigPresent &&
+        origin.protocol === 'http:' &&
+        origin.hostname.toLowerCase() === 'localhost' &&
+        url.hostname.toLowerCase() === 'localhost' &&
+        origin.port === String(port) &&
+        origin.pathname === '/' && !origin.search && !origin.hash &&
+        !origin.username && !origin.password;
       const localSameOrigin = !eventCoreAuthProxy &&
         ['http:', 'https:'].includes(origin.protocol) &&
         allowedHosts.has(origin.hostname.toLowerCase()) &&
         origin.port === String(port);
-      if (!trustedProxyOrigin && !localSameOrigin) {
+      if (!trustedProxyOrigin && !trustedLoopbackHttpOrigin && !localSameOrigin) {
         return send(res, 403, { error: 'origin_not_allowed' });
       }
     }

@@ -57,7 +57,7 @@ function Clear-ApplicationEnvironment {
         'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS', 'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS',
         'KEY_OS_LOGIN_MAX_BODY_BYTES', 'KEY_OS_BFF_CLIENT_IDENTITY_SECRET',
         'KEY_EVENT_CORE_URL', 'KEY_EVENT_CORE_ORIGIN', 'KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET',
-        'KEY_LOCAL_ADMIN_PUBLIC_ORIGIN', 'KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS'
+        'KEY_LOCAL_ADMIN_PUBLIC_ORIGIN', 'KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS', 'KEY_LOCAL_ADMIN_ALLOW_LOOPBACK_HTTP_ORIGIN'
     )
     foreach ($name in $names) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 }
@@ -205,6 +205,7 @@ else {
         if ($running -eq 'true') {
             throw 'The disposable KEY OS database is already running. Use -StartOnly to restart apps, or -ResetDatabase to explicitly erase and rebuild the test database.'
         }
+        throw 'A stopped KEY OS database container already exists. Use -ResetDatabase to explicitly erase and rebuild the disposable database before continuing.'
     }
 }
 
@@ -322,6 +323,7 @@ HOST=127.0.0.1
 PORT=4173
 KEY_EVENT_CORE_URL=http://127.0.0.1:8787
 KEY_EVENT_CORE_ORIGIN=https://localhost:4173
+KEY_LOCAL_ADMIN_ALLOW_LOOPBACK_HTTP_ORIGIN=true
 '@
 $bootstrapConfig = @'
 NODE_ENV=development
