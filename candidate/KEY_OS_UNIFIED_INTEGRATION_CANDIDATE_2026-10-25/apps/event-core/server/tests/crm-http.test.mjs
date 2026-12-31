@@ -1493,3 +1493,53 @@ test('interaction route accepts and forwards calendarEventId for a meeting follo
   assert.equal(invalid.status, 400);
   assert.equal(crmCalls.length, 1);
 });
+
+
+test('manager deal-finance route reads and records a commission basis through trusted server state', async () => {
+  const managerId = otherId;
+  const sequence = [];
+  const dealFinance = { deal: { id: leadId }, commissionBasis: null, expenses: [], movements: [] };
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action, resource) => {
+      sequence.push(['authorize', action, resource?.resourceId ?? null]);
+      return action === 'finance.deal.read' || action === 'finance.commission_basis.record';
+    },
+    verifyMutationRequest: async (_request, principal, requestId) => {
+      sequence.push(['csrf', principal.userId, requestId]);
+      return true;
+    },
+    financeReadModel: {
+      async getDealFinance(query) {
+        sequence.push(['read', query.actorId, query.dealId]);
+        return dealFinance;
+      }
+    },
+    financeRepository: {
+      async recordCommissionBasis(command) {
+        sequence.push(['write', command.actorId, command.dealId, command.idempotencyKey]);
+        return { duplicate: false, commissionBasisId: taskId, dealId: leadId };
+      }
+    }
+  });
+  const read = await handler({ method: 'GET', url: '/api/crm/deals/' + leadId + '/finance' });
+  assert.equal(read.status, 200);
+  assert.deepEqual(read.body, { item: dealFinance });
+  assert.deepEqual(sequence.slice(0, 2), [
+    ['authorize', 'finance.deal.read', leadId], ['read', managerId, leadId]
+  ]);
+
+  const payload = {
+    dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00',
+    expectedCommissionConfirmed: true, evidenceRefs: ['developer-terms:version-3'],
+    partnerRef: 'developer-1', partnerTermsVersionRef: 'terms-v3'
+  };
+  const write = await handler({ method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis', body: payload, requestId: 'finance-basis-1' });
+  assert.equal(write.status, 201);
+  assert.deepEqual(write.body, { item: { commissionBasisId: taskId, dealId: leadId, duplicate: false } });
+  assert.deepEqual(sequence.slice(2), [
+    ['csrf', managerId, 'finance-basis-1'],
+    ['authorize', 'finance.commission_basis.record', leadId],
+    ['write', managerId, leadId, 'finance-basis-1']
+  ]);
+});
