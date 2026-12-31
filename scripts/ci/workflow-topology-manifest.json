@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "repository": "nivsuvorov-wq/Agency",
-  "source_commit": "af8610f630a7f18d9a013d3391cf785ed49d92c9",
+  "source_commit": "b98b121391b097d0b460ebc38fe99308f0492a62",
   "generated_on": "2026-12-31",
   "policy": "OBSERVATION_ONLY; no test selection or workflow mutation",
   "workflows": [
@@ -677,7 +677,7 @@
     },
     {
       "file": "key-os-lead-record-workspace.yml",
-      "blob_sha": "fd5d02dec8df36712957672b0adb65705e2d7169",
+      "blob_sha": "e90c5dc82061cff9ec8be68f08ea12fd0e70f55c",
       "events": [
         "pull_request",
         "workflow_dispatch"
@@ -709,8 +709,14 @@
             {
               "name": "Run repository, HTTP and authorization contracts",
               "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
-              "run": "node --check tests/postgres-acceptance.mjs && node --test tests/crm-repository.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs",
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-reports\"\nnode --check tests/postgres-acceptance.mjs\nnode --test \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/lead-record-event-core.jsonl\" \\\n  tests/crm-repository.test.mjs tests/crm-http.test.mjs tests/authz.test.mjs",
               "artifact_name": null
+            },
+            {
+              "name": "Upload Event Core lead-record outcome report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": "ci-test-report-event-core-${{ github.run_id }}-${{ github.run_attempt }}-lead-record"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -741,8 +747,14 @@
             {
               "name": "Run BFF and record tab contracts",
               "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
-              "run": "node --test tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs tests/lead-list-request-sequence.test.mjs tests/lead-reassignment-ui-contract.test.mjs",
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-reports\"\nnode --test \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/lead-record-local-admin.jsonl\" \\\n  tests/event-core-auth-proxy.test.mjs tests/crm-record-tab-deep-link.test.mjs tests/lead-list-request-sequence.test.mjs tests/lead-reassignment-ui-contract.test.mjs",
               "artifact_name": null
+            },
+            {
+              "name": "Upload Local Admin lead-record outcome report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": "ci-test-report-local-admin-${{ github.run_id }}-${{ github.run_attempt }}-lead-record"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -1314,7 +1326,7 @@
     },
     {
       "file": "lead-operational-status.yml",
-      "blob_sha": "f163776da50605ee9721bbc5f67e6f3638480a64",
+      "blob_sha": "4734206246ca98a99323bb88542dbd579cd2edff",
       "events": [
         "pull_request"
       ],
@@ -1364,8 +1376,14 @@
             {
               "name": "Run focused Event Core unit and contract tests",
               "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server",
-              "run": "node --test --test-concurrency=1\ntests/lead-status-transition.test.mjs\ntests/crm-http.test.mjs\ntests/authz.test.mjs\ntests/migration-runner.test.mjs",
+              "run": "node --test --test-concurrency=1 \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/lead-operational-event-core.jsonl\" \\\n  tests/lead-status-transition.test.mjs \\\n  tests/crm-http.test.mjs \\\n  tests/authz.test.mjs \\\n  tests/migration-runner.test.mjs",
               "artifact_name": null
+            },
+            {
+              "name": "Upload Event Core lead-operational outcome report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": "ci-test-report-event-core-${{ github.run_id }}-${{ github.run_attempt }}-lead-operational"
             },
             {
               "name": "Provision dedicated bootstrap-only PostgreSQL login",
@@ -1394,8 +1412,14 @@
             {
               "name": "Run focused Local Admin BFF and UI contract tests",
               "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
-              "run": "node --test tests/event-core-auth-proxy.test.mjs tests/crm-lead-status-ui-contract.test.mjs",
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-reports\"\nnode --test \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/lead-operational-local-admin.jsonl\" \\\n  tests/event-core-auth-proxy.test.mjs tests/crm-lead-status-ui-contract.test.mjs",
               "artifact_name": null
+            },
+            {
+              "name": "Upload Local Admin lead-operational outcome report",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": "ci-test-report-local-admin-${{ github.run_id }}-${{ github.run_attempt }}-lead-operational"
             }
           ],
           "runs_on": "ubuntu-24.04",
@@ -1420,7 +1444,7 @@
     },
     {
       "file": "local-admin-auth-ui.yml",
-      "blob_sha": "d3551feeeea9e6a53223ce9c7886edb86711306d",
+      "blob_sha": "7e3024f0f0ace310baac566e2b7e0a730d4439f7",
       "events": [
         "pull_request",
         "workflow_dispatch"
@@ -1445,14 +1469,20 @@
             {
               "name": "Run focused lead interaction idempotency retry contract",
               "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
-              "run": "node --test --test-name-pattern=\"lead interaction retries preserve the original occurredAt with the idempotency key\" tests/crm-ui-request-sequence.test.mjs",
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-reports\"\nnode --test --test-name-pattern=\"lead interaction retries preserve the original occurredAt with the idempotency key\" \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/auth-idempotency.jsonl\" \\\n  tests/crm-ui-request-sequence.test.mjs",
               "artifact_name": null
             },
             {
               "name": "Run focused authentication and BFF integration tests",
               "working_directory": "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin",
-              "run": "node --test\ntests/auth-ui-contract.test.mjs\ntests/event-core-auth-proxy.test.mjs\ntests/auth-proxy-mode.integration.test.mjs\ntests/bff-http-integration.test.mjs\ntests/event-core-bff-http-contract.test.mjs\ntests/catalogue-bff-http-integration.test.mjs",
+              "run": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/ci-reports\"\nnode --test \\\n  --test-reporter=spec \\\n  --test-reporter=\"$GITHUB_WORKSPACE/scripts/ci/node-test-reporter.mjs\" \\\n  --test-reporter-destination=stdout \\\n  --test-reporter-destination=\"$RUNNER_TEMP/ci-reports/auth-contract.jsonl\" \\\n  tests/auth-ui-contract.test.mjs \\\n  tests/event-core-auth-proxy.test.mjs \\\n  tests/auth-proxy-mode.integration.test.mjs \\\n  tests/bff-http-integration.test.mjs \\\n  tests/event-core-bff-http-contract.test.mjs \\\n  tests/catalogue-bff-http-integration.test.mjs",
               "artifact_name": null
+            },
+            {
+              "name": "Upload Local Admin authentication outcome reports",
+              "working_directory": null,
+              "run": null,
+              "artifact_name": "ci-test-report-local-admin-${{ github.run_id }}-${{ github.run_attempt }}-auth-ui"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -1526,8 +1556,9 @@
       "Path filters remain authoritative in each workflow YAML; manifest is pinned to source_commit.",
       "Package scripts are expanded in package_scripts_resolved, but npm test suite membership still depends on the checked-out test files at source_commit.",
       "PR #549 exact-head artifacts prove one repeated lead-assignment unit-suite inventory across the first-CRM-cycle integration and standalone workflow; this is unit-suite duplication only, not whole-workflow equivalence. Required-check consumers remain unverified, so consolidation_authorized remains false.",
-      "Exact-run artifact replay currently proves only the lead-assignment unit-suite duplicate; other candidate workflow overlaps remain unverified at test-identity level until focused workflows emit complete hashed outcome inventories.",
-      "Branch-protection/ruleset required-check consumers remain unverified; no workflow/check consolidation is authorized."
+      "Branch-protection/ruleset required-check consumers remain unverified; no workflow/check consolidation is authorized.",
+      "Focused Local Admin auth UI, lead-record workspace and lead-operational-status unit suites now emit hashed outcome reports; no natural post-merge run has yet validated their report ingestion or produced cross-workflow overlap evidence.",
+      "The lead-operational-status PostgreSQL 16 acceptance remains a separate integration boundary and is not included in the unit-suite test-identity inventory."
     ],
     "execution_comparisons": [
       {
@@ -1580,7 +1611,7 @@
       }
     ],
     "test_identity_overlap": {
-      "status": "IMPLEMENTED / REPORT_INSTRUMENTATION_PENDING",
+      "status": "REPORT_INSTRUMENTATION_IMPLEMENTED / NATURAL_RUN_VALIDATION_PENDING",
       "grouping_key": [
         "headSha",
         "eventName",
@@ -1592,7 +1623,12 @@
       "incomplete_evidence": "partial; incomplete expected reports are not treated as absence of overlap",
       "sample_limit": 25,
       "purpose": "Detect same-test execution across distinct workflows/jobs even when one workflow runs only a subset of another workflow's test files.",
-      "policy": "OBSERVATION_ONLY; no test selection, check mutation, consolidation or release effect."
+      "policy": "OBSERVATION_ONLY; no test selection, check mutation, consolidation or release effect.",
+      "reported_workflows": [
+        ".github/workflows/local-admin-auth-ui.yml",
+        ".github/workflows/key-os-lead-record-workspace.yml",
+        ".github/workflows/lead-operational-status.yml"
+      ]
     }
   },
   "package_scripts_resolved": {
