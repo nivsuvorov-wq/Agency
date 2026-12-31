@@ -4958,3 +4958,15 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Manifest:** workflow topology manifest v3 is updated with the three changed workflow blob SHAs and pinned to the first implementation commit `d7744f145b8ec4a961f31712b6a28461a1f4c33b`.
 - **Safety:** unit test suite semantics and PostgreSQL acceptance are unchanged. No workflow/check is removed, renamed or made optional. No test is skipped or weakened. The duplicate execution remains a measurement candidate; no consolidation or selective execution is authorized.
 - **Verification:** exact-head L0/L1/L2 and Source Tree checks pending; merge only after required checks pass and inherited Source Tree failures are compared with the pinned baseline.
+
+
+### PR #549 — lead-assignment overlap telemetry — exact-head verification update — 2026-12-31
+
+- **Candidate:** PR #549, head `f9fce2a0ccacab6af920c52af43ba5196b8cb557`; tested merge SHA recorded by reports: `6d30fa614295f982a48009c8adc0307f936a4dd2`.
+- **Passing exact-head checks:** Engineering Contract Gate run `52937930722`; CI tooling checks run `52937930582`; lead-assignment spike run `52937930693`; first CRM-cycle integration run `52937930611`.
+- **Structured report validation:** Source Tree run `52937930683` produced six complete suite/runtime reports. Report-set validation status is `validated`; all 6 runtime reports have complete test outcome inventories and cross-runtime identity sets.
+- **Source Tree test outcomes:** candidate has 46 Local Admin + 69 Event Core failures (115 total). Pinned baseline run `52527629421` has 48 Local Admin + 79 Event Core failures (127 total). Direct exact failure-identity comparison across all six suite/runtime report pairs found **0 new identities** and **12 cleared identities** (2 Local Admin, 10 Event Core).
+- **Comparator limitation:** the strict comparator correctly refuses to declare the Node 26 pair comparable because baseline is Node `v26.15.0` and candidate is `v26.15.1`; Node 22.23.4 and Node 24.24.0 match exactly. The baseline-comparison artifact is empty because that step failed closed on the runtime-version mismatch. Do not mark the baseline comparison PASS or change the exact-runtime comparison contract to force a pass.
+- **Persistent-failure detail:** two Event Core failure identities have changed assertion error text between the pinned baseline and candidate because the inspected source text evolved; both identities remain failures, are not new identities, and are not cleared. Retain them in baseline and triage them separately; do not relabel or suppress.
+- **Disposition:** `REPORT_SET_VALIDATED / ZERO_NEW_FAILURE_IDENTITIES_BY_DIRECT_DIFF / 12_CLEARED / NODE26_RUNTIME_PATCH_MISMATCH / BASELINE_COMPARISON_INCOMPLETE / MERGE_HOLD`. No workflow, test, trigger, required check, runtime pin or release gate changed.
+- **Next required evidence:** obtain a fresh push-event Source Tree baseline with Node `v26.15.1` (and the current test source) through the normal PR/merge flow; then rerun the exact-run comparison on a subsequent candidate. Until then, PR #549 remains unmerged.
