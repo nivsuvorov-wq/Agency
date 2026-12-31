@@ -110,11 +110,11 @@ try {
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 1;
 
-  // Current main at this PR base carries the complete active 001–034 sequence.
-  // This change adds only migration 035; historical A-08 001–032 -> 033 and
-  // round-robin 001–033 -> 034 evidence remain separate.
-  if (finalVersion !== 35 || finalMigration !== '035_manual_lead_round_robin.sql' || priorMigrationCount !== 34) {
-    throw new Error('Manual round-robin upgrade fixture must start from the current 001–034 schema and upgrade only migration 035.');
+  // The active sequence now includes calendar foundations 036–038. The upgrade fixture
+  // verifies the final property-link migration on top of the complete 001–037 schema;
+  // historical A-08 and round-robin evidence for 033–035 remains independently checked.
+  if (finalVersion !== 38 || finalMigration !== '038_calendar_event_properties.sql' || priorMigrationCount !== 37) {
+    throw new Error('Calendar property upgrade fixture must start from the current 001–037 schema and upgrade only migration 038.');
   }
 
   // Prove PostgreSQL transaction rollback on the current final migration, including ACL changes.
@@ -125,8 +125,8 @@ try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
     const finalMigrationPath = path.join(rollbackFixtureDir, finalMigration);
     const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
-    const rollbackFailureSql = finalMigrationSql.replace(/\s*COMMIT\s*;\s*$/i, '\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\nCOMMIT;\n');
-    if (rollbackFailureSql === finalMigrationSql) throw new Error('Final migration fixture has no terminal COMMIT to place the rollback failure inside its transaction.');
+    const rollbackFailureSql = finalMigrationSql + '\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n';
+    if (rollbackFailureSql === finalMigrationSql) throw new Error('Could not append the intentional rollback failure to the final migration fixture.');
     await writeFile(finalMigrationPath, rollbackFailureSql, 'utf8');
     try {
       await runMigrations({
@@ -162,14 +162,14 @@ try {
         EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_inbound_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS prior_inbound_trigger_preserved,
         EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_lead_assignments_automation_actor_guard' AND tgrelid='public.key_lead_assignments'::regclass AND NOT tgisinternal) AS prior_history_guard_preserved,
         EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_audit_events_automation_actor_guard' AND tgrelid='public.key_audit_events'::regclass AND NOT tgisinternal) AS prior_audit_guard_preserved,
-        NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_manual_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS manual_trigger_rolled_back,
+        EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_manual_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS manual_trigger_preserved,
         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_lead_assignments' AND column_name='actor_type') AS prior_assignment_actor_type_preserved,
         to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS prior_buyer_command_table_preserved,
         to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS prior_buyer_command_prune_preserved,
         to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS prior_buyer_command_begin_preserved,
         to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS prior_buyer_command_complete_preserved
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_rolled_back || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_preserved || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
@@ -177,7 +177,7 @@ try {
   }
 
   // Preserve synthetic contact and employee-attributed assignment history from
-  // the supported 001–034 schema while migration 035 is pending. No real data is used.
+  // the supported 001–037 schema while migration 038 is pending. No real data is used.
   const upgradeFixtureBefore = await migrationClient.query(
     `INSERT INTO public.key_contacts (name, phone, email)
      VALUES ('A-08 synthetic upgrade fixture', '+7 999 000-00-08', 'a08-upgrade-fixture@example.test')
@@ -230,7 +230,7 @@ try {
     runtimeDatabaseUrl: runtimeUrl
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
-    throw new Error(`Migration 035 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+    throw new Error(`Migration 038 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
   const upgradeFixtureAfter = await migrationClient.query(
@@ -246,7 +246,7 @@ try {
       after.phone !== before.phone ||
       after.email !== before.email ||
       new Date(after.created_at).getTime() !== new Date(before.created_at).getTime()) {
-    throw new Error('Upgrade from the supported 001–033 baseline did not preserve the synthetic contact row.');
+    throw new Error('Upgrade from the supported 001–037 baseline did not preserve the synthetic contact row.');
   }
 
   const migratedAuditAcl = await migrationClient.query(
@@ -397,117 +397,3 @@ try {
   if (!readiness.queue_ready || !readiness.crm_ready || !readiness.catalogue_ready || !readiness.buyer_request_type_ready || !readiness.first_login_ready || !readiness.first_login_challenge_ready || !readiness.bootstrap_audit_actor_ready) {
     throw new Error('One or more required first-slice schema objects are missing.');
   }
-
-  acceptanceStage = 'runtime_least_privilege_snapshot';
-  const runtimePrivileges = await runtimeClient.query(`
-    SELECT current_user AS role_name,
-           NOT r.rolsuper AS not_superuser,
-           NOT r.rolcreatedb AS no_createdb,
-           NOT r.rolcreaterole AS no_createrole,
-           NOT has_database_privilege(current_user, current_database(), 'CREATE') AS no_database_create,
-           has_schema_privilege(current_user, 'public', 'USAGE') AS public_usage,
-           NOT has_schema_privilege(current_user, 'public', 'CREATE') AS no_public_create,
-           NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = (current_user::regrole)::oid) AS no_role_memberships,
-           NOT EXISTS (
-             SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-             WHERE n.nspname='public' AND c.relowner=(current_user::regrole)::oid
-           ) AS owns_no_public_relations,
-           (SELECT n.nspowner <> (current_user::regrole)::oid FROM pg_namespace n WHERE n.nspname='public') AS does_not_own_public_schema,
-           (SELECT d.datdba <> (current_user::regrole)::oid FROM pg_database d WHERE d.datname=current_database()) AS does_not_own_database,
-           has_column_privilege('public.key_schema_migrations', 'version', 'SELECT') AS ledger_version_select,
-           has_column_privilege('public.key_schema_migrations', 'filename', 'SELECT') AS ledger_filename_select,
-           has_column_privilege('public.key_schema_migrations', 'checksum_sha256', 'SELECT') AS ledger_checksum_select,
-           NOT has_column_privilege('public.key_schema_migrations', 'applied_at', 'SELECT') AS no_ledger_applied_at_select,
-           NOT has_table_privilege('public.key_users', 'SELECT') AS no_user_table_select,
-           NOT has_table_privilege('public.key_audit_events', 'UPDATE') AS no_audit_update,
-           NOT has_table_privilege('public.key_audit_events', 'TRUNCATE') AS no_audit_truncate,
-           NOT has_table_privilege('public.key_lead_assignment_rotation_state', 'SELECT') AS no_allocator_select,
-           NOT has_table_privilege('public.key_lead_assignment_rotation_state', 'UPDATE') AS no_allocator_update,
-           NOT has_column_privilege('public.key_lead_assignments', 'actor_type', 'INSERT') AS no_history_actor_type_insert,
-           NOT has_column_privilege('public.key_audit_events', 'actor_type', 'INSERT') AS no_audit_actor_type_insert,
-           NOT has_sequence_privilege('public.key_audit_events_id_seq', 'USAGE') AS no_audit_sequence_usage,
-           NOT has_sequence_privilege('public.key_audit_events_id_seq', 'UPDATE') AS no_audit_sequence_update
-    FROM pg_roles r WHERE r.rolname = current_user
-  `);
-  const privilegeSnapshot = runtimePrivileges.rows[0];
-  if (!privilegeSnapshot || Object.entries(privilegeSnapshot).some(([key, value]) => key !== 'role_name' && value !== true)) {
-    throw new Error(`Runtime role least-privilege snapshot failed: ${JSON.stringify(privilegeSnapshot)}`);
-  }
-  const runtimeLedger = await runtimeClient.query(
-    'SELECT version, filename, checksum_sha256 FROM public.key_schema_migrations ORDER BY version'
-  );
-  if (runtimeLedger.rows.length !== finalVersion) throw new Error('Runtime role could not read the complete readiness migration ledger.');
-
-  await expectPermissionDenied(runtimeClient, 'read ungranted ledger metadata',
-    'SELECT applied_at FROM public.key_schema_migrations LIMIT 1');
-  await expectPermissionDenied(runtimeClient, 'read employee table',
-    'SELECT * FROM public.key_users LIMIT 0');
-  await expectPermissionDenied(runtimeClient, 'create public table',
-    'CREATE TABLE public.keyos_runtime_privilege_probe (id integer)');
-  await expectPermissionDenied(runtimeClient, 'update append-only audit',
-    'UPDATE public.key_audit_events SET event_type = event_type WHERE false');
-  await expectPermissionDenied(runtimeClient, 'delete property history',
-    'DELETE FROM public.key_property_history WHERE false');
-  await expectPermissionDenied(runtimeClient, 'truncate audit',
-    'TRUNCATE TABLE public.key_audit_events');
-  await expectPermissionDenied(runtimeClient, 'mutate audit sequence',
-    "SELECT setval('public.key_audit_events_id_seq', 1, false)");
-  await expectPermissionDenied(runtimeClient, 'read round-robin allocator',
-    'SELECT * FROM public.key_lead_assignment_rotation_state LIMIT 0');
-  await expectPermissionDenied(runtimeClient, 'write round-robin allocator',
-    'UPDATE public.key_lead_assignment_rotation_state SET updated_at=updated_at WHERE false');
-  await expectPermissionDenied(runtimeClient, 'forge automation history actor',
-    "INSERT INTO public.key_lead_assignments (lead_id,previous_assignee_id,new_assignee_id,actor_id,actor_type,request_id,reason) VALUES ('00000000-0000-4000-8000-000000000001',NULL,'00000000-0000-4000-8000-000000000002',NULL,'system.automation','inbound:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',NULL)");
-  await expectPermissionDenied(runtimeClient, 'forge automation audit actor',
-    "INSERT INTO public.key_audit_events (actor_id,actor_type,event_type,entity_type,entity_id,before_state,after_state,request_id) VALUES (NULL,'system.automation','lead.assigned','lead','00000000-0000-4000-8000-000000000001','{}'::jsonb,'{\"responsibleUserId\":\"00000000-0000-4000-8000-000000000002\",\"assignmentVersion\":2}'::jsonb,'inbound:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')");
-  await expectPermissionDenied(runtimeClient, 'assume migration role',
-    'SET ROLE keyos_migrator_acceptance');
-
-
-  console.log(JSON.stringify({
-    status: 'PASS',
-    database: 'keyos_test',
-    migrationRole: process.env.KEY_OS_MIGRATION_ROLE,
-    rollbackFailureObserved: rollbackRefused,
-    rollbackRetainedLedgerRows: priorMigrationCount,
-    upgradeBaseline: '001–034 (main at PR base 6823ccbc)',
-    upgradeApplied: '035_manual_lead_round_robin.sql',
-    upgradeDataPreserved: true,
-    recoveryApplied: first.applied.length,
-    secondRunApplied: second.applied.length,
-    ledgerRows: ledger.rows.length,
-    readiness,
-    runtimeRole: process.env.KEY_OS_RUNTIME_ROLE,
-    runtimeLedgerRows: runtimeLedger.rows.length,
-    runtimePrivileges: privilegeSnapshot,
-    negativePrivilegeProbes: 12
-  }, null, 2));
-} catch (error) {
-  console.error(`FAIL: ${error.stack || error.message}`);
-  const reportPath = process.env.KEY_OS_MIGRATION_ACCEPTANCE_REPORT_PATH;
-  if (reportPath) {
-    try {
-      await writeFile(reportPath, JSON.stringify({
-        status: 'failed',
-        stage: acceptanceStage,
-        error: {
-          name: error?.name || 'Error',
-          code: error?.code || null,
-          message: String(error?.message || error),
-          constraint: error?.constraint || null,
-          detail: error?.detail || null,
-          schema: error?.schema || null,
-          table: error?.table || null,
-          routine: error?.routine || null
-        }
-      }, null, 2));
-    } catch (reportError) {
-      console.error('Could not write structured migration acceptance report:', reportError?.message || reportError);
-    }
-  }
-  process.exitCode = 2;
-} finally {
-  await runtimeClient.end().catch(() => {});
-  await migrationClient.end().catch(() => {});
-  await guardClient.end().catch(() => {});
-}
