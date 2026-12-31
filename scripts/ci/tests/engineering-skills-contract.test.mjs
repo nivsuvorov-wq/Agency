@@ -33,9 +33,12 @@ test('agent skill definitions are classified as bounded process-contract changes
   assert.equal(result.failClosed, false);
 });
 
-test('CI impact plan includes the TDD skill contract test in its tooling test inventory', () => {
-  const plan = buildTestImpactPlan(['scripts/ci/tests/engineering-skills-contract.test.mjs']);
+test('CI impact plan includes the TDD skill contract test and automatically checks skill changes', () => {
+  const plan = buildTestImpactPlan(['.agents/skills/test-driven-development/SKILL.md']);
+  assert.ok(plan.recommendedChecks.some(check => check.key.endsWith(':ci-tooling') && check.automatic));
   assert.ok(plan.recommendedTestTargets.some(target =>
     target.testFiles.includes('scripts/ci/tests/engineering-skills-contract.test.mjs')
   ));
+  const workflow = readRoot('.github/workflows/key-os-ci-tools.yml');
+  assert.match(workflow, /\.agents\/skills\/\*\*/);
 });

@@ -45,7 +45,7 @@ const TEST_TARGET_RULES = [
   {
     id: 'ci-tooling-contract', suite: 'ci-tooling-contract',
     matches: file => isWithin(file, 'scripts/ci'),
-    testFiles: ['scripts/ci/tests/ci-test-tools.test.mjs','scripts/ci/tests/engineering-contract-gate.test.mjs','scripts/ci/tests/engineering-metrics.test.mjs','scripts/ci/tests/summarize-engineering-metrics.test.mjs','scripts/ci/tests/test-impact-plan.test.mjs'],
+    testFiles: ['scripts/ci/tests/ci-test-tools.test.mjs','scripts/ci/tests/engineering-contract-gate.test.mjs','scripts/ci/tests/engineering-metrics.test.mjs','scripts/ci/tests/engineering-skills-contract.test.mjs','scripts/ci/tests/summarize-engineering-metrics.test.mjs','scripts/ci/tests/test-impact-plan.test.mjs'],
     reason: 'CI tooling source changes map to the complete focused CI-tooling contract suite.'
   },
   {
