@@ -141,6 +141,8 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   assert.equal(hasPermission(agent, 'catalog.read', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'catalog.read', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'catalog.manage', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'deal.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'deal.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(agent, 'catalog.manage', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(manager, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(admin, 'lead.read.agency', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);

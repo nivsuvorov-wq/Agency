@@ -96,7 +96,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, dealRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -213,6 +213,40 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return item ? json(200, { item: projectCalendarItem(item) }) : fail(404, 'not_found');
       }
 
+
+      const dealCreateMatch = path.match(/^\/api\/crm\/leads\/([0-9a-f-]{36})\/deals$/i);
+      if (dealCreateMatch) {
+        const dealLeadId = dealCreateMatch[1];
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!UUID.test(dealLeadId)) return fail(400, 'invalid_resource_id');
+        if (!dealRepository || typeof dealRepository.createDeal !== 'function') return fail(404, 'not_found');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['idempotencyKey', 'propertyId'].includes(key)) ||
+            typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() || body.idempotencyKey.length > 200 ||
+            typeof body.propertyId !== 'string' || !UUID.test(body.propertyId)) return fail(400, 'invalid_deal_payload');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try {
+          actionAllowed = typeof authorizeAction === 'function' &&
+            await authorizeAction(principal, 'deal.create', { resourceType: 'lead', resourceId: dealLeadId }) === true;
+        } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const lead = await leadRepository.getLeadForManager(principal, dealLeadId);
+        if (!lead) return fail(404, 'not_found');
+        if (!UUID.test(lead.responsible_user_id || '')) return fail(409, 'lead_agent_required');
+        const result = await dealRepository.createDeal({
+          actorId: principal.userId, leadId: dealLeadId, bookingAgentId: lead.responsible_user_id,
+          propertyId: body.propertyId, idempotencyKey: body.idempotencyKey
+        });
+        return json(result.duplicate ? 200 : 201, { item: result });
+      }
       const catalogItemMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)\/([0-9a-f-]{36})$/i);
       if (catalogItemMatch) {
         if (!realEstateCatalogRepository) return fail(404, 'not_found');
@@ -787,6 +821,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 404) return fail(404, 'not_found');
       if (error?.status === 400 && error?.code?.startsWith?.('contact_identity_')) return fail(400, error.code);
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
+      if (error?.code === 'KEY_CRM_DEAL_VALIDATION_ERROR') return fail(400, 'invalid_deal_payload');
       if (error?.code === 'KEY_CRM_VALIDATION_ERROR') {
         if (/status_|expected_lifecycle_version|operational_lead_status/.test(String(error?.message || ''))) return fail(400, error.message);
         return fail(400, 'invalid_interaction_payload');
@@ -805,7 +840,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, dealRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, authorizeAction, verifyMutationRequest, logger });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, dealRepository, authorizeAction, verifyMutationRequest, logger });
 }
