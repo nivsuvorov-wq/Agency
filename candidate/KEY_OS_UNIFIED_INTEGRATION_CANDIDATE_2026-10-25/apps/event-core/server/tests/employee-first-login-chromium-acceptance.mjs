@@ -256,7 +256,12 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(availabilityBeforeBooking.rowCount, 1);
   await managerPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
   const bookingForm = managerPage.locator('#crmDealCreateForm');
-  await bookingForm.waitFor({ state: 'visible', timeout: 20000 });
+  await bookingForm.waitFor({ state: 'visible', timeout: 20000 }).catch(async error => {
+    const workspace = await managerPage.locator('.crm-workspace').innerText().catch(() => '(workspace unavailable)');
+    const pageText = await managerPage.locator('body').innerText().catch(() => '(body unavailable)');
+    throw new Error('Manager booking form missing after lead navigation. Workspace: ' + workspace.slice(0, 1800) +
+      ' | Body: ' + pageText.slice(0, 2400), { cause: error });
+  });
   await bookingForm.locator('select[name="propertyId"] option[value="' + propertyId + '"]').waitFor({ state: 'attached', timeout: 20000 });
   await bookingForm.locator('select[name="propertyId"]').selectOption(propertyId);
   await bookingForm.locator('input[name="bookedAt"]').fill(localDateTime(new Date()));
