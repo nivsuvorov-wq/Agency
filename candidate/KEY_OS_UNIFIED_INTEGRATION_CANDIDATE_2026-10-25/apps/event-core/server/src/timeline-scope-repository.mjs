@@ -126,11 +126,11 @@ export function createTimelineScopeRepository(pool) {
              e.event_purpose,
              e.location,
              COALESCE((
-               SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.status) ORDER BY pr.name,p.unit_number,p.id)
+               SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.external_availability) ORDER BY pr.name,p.unit_number,p.id)
                FROM key_calendar_event_properties ep
                JOIN key_properties p ON p.id=ep.property_id
                JOIN key_projects pr ON pr.id=p.project_id
-               WHERE ep.event_id=e.id
+               WHERE ep.event_id=e.id AND ep.removed_at IS NULL
              ),'[]'::jsonb) AS properties
            FROM key_calendar_events e
            JOIN key_leads l ON l.lead_id=e.lead_id

@@ -236,7 +236,7 @@ test('finance pagination suppresses stale errors after leaving the finance works
 
 test('closing the showing edit modal invalidates its pending property-picker response', () => {
   const closeStart = appSource.indexOf('function closeShowingEditModal()');
-  const closeEnd = appSource.indexOf('\\n}', closeStart) + 2;
+  const closeEnd = appSource.indexOf('\n}', closeStart) + 2;
   assert.ok(closeStart >= 0 && closeEnd > closeStart);
   const close = appSource.slice(closeStart, closeEnd);
   assert.match(close, /picker\\.sequence\\+=1/);
@@ -248,9 +248,11 @@ test('closing the showing edit modal invalidates its pending property-picker res
 });
 
 test('leaving calendar view invalidates its pending collection read', () => {
-  const handler = appSource.slice(appSource.indexOf("const viewButton = event.target.closest('[data-crm-view]')"), appSource.indexOf("if (event.target.closest('[data-crm-save-view]')", appSource.indexOf("const viewButton = event.target.closest('[data-crm-view]')")));
-  assert.match(handler, /crmState\.leadView !== 'calendar'[\s\S]*?crmState\.calendar\.requestSequence \+= 1; crmState\.calendar\.loading = false/);
-  assert.match(handler, /crmState\.leadView === 'calendar'\) loadCrmCalendar\(\)/);
+  const invalidation = sourceFunction('function invalidateCrmWorkspaceReadRequests', 'async function loadRealEstateCatalog');
+  const loader = sourceFunction('async function loadCrmCalendar', 'async function loadCrmCalendarProperties');
+  assert.match(invalidation, /if \(nextSection !== 'calendar'\)[\s\S]*?crmState\.calendar\.requestSequence \+= 1;[\s\S]*?crmState\.calendar\.loading = false/);
+  assert.match(loader, /const state = crmState\.calendar, requestSequence = \+\+state\.requestSequence/);
+  assert.match(loader, /requestSequence !== state\.requestSequence \|\| crmState\.view !== 'calendar'/);
 });
 
 
@@ -525,28 +527,27 @@ test('deal document status transition retains its idempotency key across retries
 
 test('calendar create and update commands retain keys across identical retries', () => {
   assert.match(appSource, /const crmCommandRetryKeys = new WeakMap\(\)/);
-  assert.match(appSource, /async function crmCommandRequestId\(element, payload, scope\)/);
-  assert.match(appSource, /previous\?\.fingerprint === fingerprint/);
-  assert.match(appSource, /window\.crypto\?\.subtle/);
+  assert.match(appSource, /if \(previous\?\.fingerprint === fingerprint\) return previous\.requestId/);
   assert.match(appSource, /window\.sessionStorage\.getItem\(storageKey\)/);
   assert.match(appSource, /window\.sessionStorage\.setItem\(storageKey, requestId\)/);
-  assert.match(appSource, /await crmCommandRequestId\(calendarForm,command,'calendar-create'\)/);
-  assert.match(appSource, /await crmCommandRequestId\(form,command,'calendar-update:'\+item\.id\)/);
-  assert.match(appSource, /await crmCommandRequestId\(completeShowingButton,command,'calendar-update:'\+eventId\)/);
-  assert.match(appSource, /await crmCommandRequestId\(responseButton,command,'calendar-response:'\+eventId\)/);
-  assert.match(appSource, /await crmCommandRequestId\(attendanceButton,command,'calendar-attendance:'\+eventId\)/);
-  assert.match(appSource, /crmClearCommandRequestId\(responseButton\)/);
-  assert.match(appSource, /crmClearCommandRequestId\(attendanceButton\)/);
-  assert.match(appSource, /await crmCommandRequestId\(editCalendarEvent,command,'calendar-update:'\+item\.id\)/);
-  assert.match(appSource, /crmClearCommandRequestId\(calendarForm\)/);
-  assert.match(appSource, /crmClearCommandRequestId\(form\)/);
-  const createStart = appSource.indexOf("const calendarForm=event.target.closest('form[data-crm-calendar-create]')");
-  const createEnd = appSource.indexOf("const engineForm=event.target.closest('form[data-workflow-engine-create]')", createStart);
-  const createHandler = appSource.slice(createStart, createEnd);
+  assert.match(appSource, /function crmClearCommandRequestId/);
+  for (const expression of [
+    "await crmCommandRequestId(calendarForm,command,'calendar-create')",
+    "await crmCommandRequestId(form,command,'calendar-update:'+item.id)",
+    "await crmCommandRequestId(completeShowingButton,command,'calendar-update:'+eventId)",
+    "await crmCommandRequestId(responseButton,command,'calendar-response:'+eventId)",
+    "await crmCommandRequestId(attendanceButton,command,'calendar-attendance:'+eventId)",
+    "await crmCommandRequestId(editCalendarEvent,command,'calendar-update:'+item.id)",
+    "crmClearCommandRequestId(calendarForm)",
+    "crmClearCommandRequestId(form)",
+    "crmClearCommandRequestId(responseButton)",
+    "crmClearCommandRequestId(attendanceButton)"
+  ]) assert.ok(appSource.includes(expression), 'missing idempotent command contract: ' + expression);
+  const createStart = appSource.indexOf('const calendarForm=form;');
+  const createEnd = appSource.indexOf('crmClearCommandRequestId(calendarForm)', createStart);
   assert.ok(createStart >= 0 && createEnd > createStart);
-  assert.ok(createHandler.indexOf('crmClearCommandRequestId(calendarForm)') > createHandler.indexOf("await crmRequest('/api/crm/calendar/events'"));
+  assert.ok(createEnd > appSource.indexOf("await crmRequest('/api/crm/calendar/events'", createStart));
 });
-
 
 test('saved object-view completion cannot overwrite a newer object route or view selection', () => {
   const saver = sourceFunction('saveCrmObjectView', 'function snapshotCrmObjectWorkspaceState');

@@ -68,3 +68,71 @@ test('interaction retries preserve the original idempotency key and occurredAt u
   assert.match(submit, /form\.dataset\.occurredAt \|\| \(form\.dataset\.occurredAt = new Date\(\)\.toISOString\(\)\)/);
   assert.match(submit, /body: \{ idempotencyKey,[\s\S]*?occurredAt,/);
 });
+
+
+const calendarApp = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+function calendarSourceBetween(start, end) {
+  const from = calendarApp.indexOf(start); assert.notEqual(from, -1, 'missing calendar source: ' + start);
+  const to = calendarApp.indexOf(end, from); assert.notEqual(to, -1, 'missing calendar end: ' + end);
+  return calendarApp.slice(from, to);
+}
+test('calendar view restores week and manager assignee filters from the URL', () => {
+  assert.match(calendarApp, /function readCrmCalendarUrlState\(/);
+  assert.match(calendarApp, /function writeCrmCalendarUrlState\(/);
+  assert.match(calendarApp, /crmCalendarAssignee/);
+  assert.match(calendarApp, /crmCalendarFrom/);
+});
+test('calendar create form posts an idempotent showing command for a scoped lead and available property', () => {
+  const submit = calendarSourceBetween("if (form.id !== 'crmCalendarCreateShowingForm') return;", "\ndocument.addEventListener('submit', async event => {");
+  assert.match(submit, /eventPurpose: 'showing'/);
+  assert.match(submit, /responsibleAgentId/);
+  assert.match(submit, /propertyIds/);
+  assert.match(submit, /requestId/);
+});
+test('calendar completion and attendance commands carry optimistic versions and stable request IDs', () => {
+  const handlers = calendarSourceBetween("const cancelButton = event.target.closest('[data-calendar-cancel]');", "document.addEventListener('input', event => {");
+  assert.match(handlers, /expectedVersion:Number\(/);
+  for (const control of ['cancelButton', 'completeShowingButton', 'attendanceButton']) {
+    assert.match(handlers, new RegExp('crmCommandRequestId\\(' + control + ',command,'));
+    assert.match(handlers, new RegExp('crmClearCommandRequestId\\(' + control + '\\)'));
+  }
+  assert.match(handlers, /attendanceResult/);
+});
+
+
+test('showing create retries retain the original command request ID until success', () => {
+  const submit = calendarSourceBetween("if (form.id !== 'crmCalendarCreateShowingForm') return;", "\ndocument.addEventListener('submit', async event => {");
+  assert.match(submit, /crmCommandRequestId\(calendarForm,command,'calendar-create'\)/);
+  assert.match(submit, /crmClearCommandRequestId\(calendarForm\)/);
+  assert.match(submit, /catch \(error\) \{[\s\S]*?formError = error\.message/);
+  assert.doesNotMatch(submit, /catch \(error\) \{[\s\S]*?crmClearCommandRequestId\(calendarForm\)/);
+  assert.match(calendarApp, /previous\?\.fingerprint === fingerprint\) return previous\.requestId/);
+  assert.match(calendarApp, /window\.sessionStorage\.getItem\(storageKey\)/);
+  assert.match(calendarApp, /window\.sessionStorage\.setItem\(storageKey, requestId\)/);
+});
+
+
+test('calendar event retries preserve command keys until the server confirms the mutation', () => {
+  const handlers = calendarSourceBetween("const cancelButton = event.target.closest('[data-calendar-cancel]');", "document.addEventListener('input', event => {");
+  for (const control of ['cancelButton', 'completeShowingButton', 'responseButton', 'attendanceButton']) {
+    assert.match(handlers, new RegExp('crmCommandRequestId\\(' + control + ',command,'));
+    assert.match(handlers, new RegExp('crmClearCommandRequestId\\(' + control + '\\)'));
+  }
+  assert.match(handlers, /catch\(error\)\{crmState\.calendar\.error=error\.message/);
+  assert.match(handlers, /catch \(error\) \{ crmState\.calendar\.error = error\.message/);
+});
+
+
+test('calendar can reschedule a future showing with optimistic versioning and stable idempotency', () => {
+  assert.match(calendarApp, /data-calendar-reschedule=/);
+  assert.match(calendarApp, /id="crmCalendarRescheduleForm"/);
+  assert.match(calendarApp, /if \(form\.id === 'crmCalendarRescheduleForm'\)/);
+  assert.match(calendarApp, /expectedVersion:Number\(form\.dataset\.version\)/);
+  assert.match(calendarApp, /startsAt:startsAt\.toISOString\(\),endsAt:endsAt\.toISOString\(\)/);
+  assert.match(calendarApp, /crmCommandRequestId\(form,command,'calendar-update:'\+item\.id\)/);
+});
+test('calendar event provides a scoped path from showing outcome to the existing lead follow-up workspace', () => {
+  assert.match(calendarApp, /data-calendar-open-lead=/);
+  assert.match(calendarApp, /crmState\.recordTab = 'actions'/);
+  assert.match(calendarApp, /writeCrmUrlState\(\)/);
+});

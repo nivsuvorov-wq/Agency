@@ -49,7 +49,7 @@ const SELECT = {
   key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
   key_tasks: ['id','contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority','status','assignment_version','created_at','updated_at'],
-  key_interactions: ['id','contact_id','lead_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
+  key_interactions: ['id','contact_id','lead_id','calendar_event_id','actor_id','idempotency_key','channel','direction','outcome','notes','occurred_at'],
   key_audit_events: ['id','actor_id','actor_type','event_type','entity_type','entity_id','request_id','occurred_at'],
   key_contacts: ['id','name','merged_into_contact_id','active_merge_event_id'],
   key_contact_points: ['id','contact_id','kind','display_value','normalized_value','normalization_version','is_primary','created_at'],
@@ -59,6 +59,10 @@ const SELECT = {
   key_developers: ['id','name','legal_name','website','phone','email','description','status','created_by','updated_by','created_at','updated_at','version'],
   key_projects: ['id','developer_id','name','city','address','description','website','status','created_by','updated_by','created_at','updated_at','version'],
   key_properties: ['id','project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','created_by','updated_by','created_at','updated_at','version'],
+  key_calendar_events: ['id','lead_id','contact_id','title','description','starts_at','ends_at','status','location','event_purpose','responsible_agent_id','attendance_result','created_by','updated_by','version','created_at','updated_at'],
+  key_calendar_event_attendees: ['event_id','user_id','response','removed_at','added_at'],
+  key_calendar_event_properties: ['event_id','property_id','linked_by','removed_at','created_at'],
+  key_calendar_event_command_idempotency: ['actor_id','request_id','command_type','event_id','payload_hash','result','created_at'],
   key_buyer_requirements: ['id','lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','created_by','updated_by','created_at','updated_at','property_type_explicit','criterion_importance'],
   key_buyer_shortlist_items: ['id','requirement_id','property_id','status','position','note','created_by','updated_by','created_at','updated_at'],
   key_schema_migrations: ['version','filename','checksum_sha256']
@@ -86,6 +90,10 @@ const INSERT = {
   key_developers: ['name','legal_name','website','phone','email','description','status','created_by','updated_by'],
   key_projects: ['developer_id','name','city','address','description','website','status','created_by','updated_by'],
   key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','created_by','updated_by'],
+  key_calendar_events: ['lead_id','contact_id','title','description','starts_at','ends_at','location','created_by','updated_by','event_purpose','responsible_agent_id'],
+  key_calendar_event_attendees: ['event_id','user_id'],
+  key_calendar_event_properties: ['event_id','property_id','linked_by'],
+  key_calendar_event_command_idempotency: ['actor_id','request_id','command_type','event_id','payload_hash','result'],
   key_property_history: ['property_id','actor_id','event_type','before_state','after_state'],
   key_buyer_requirements: ['lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','created_by','updated_by'],
   key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by']
@@ -103,6 +111,10 @@ const UPDATE = {
   key_contact_identity_review_cases: ['status','resolved_by','resolved_at','resolution_request_id','survivor_contact_id','merge_event_id'],
   key_developers: ['name','legal_name','website','phone','email','description','status','updated_by','updated_at','version'],
   key_projects: ['developer_id','name','city','address','description','website','status','updated_by','updated_at','version'],
+  key_calendar_events: ['title','description','starts_at','ends_at','location','status','responsible_agent_id','attendance_result','updated_by','updated_at','version'],
+  key_calendar_event_attendees: ['response','removed_at'],
+  key_calendar_event_properties: ['linked_by','removed_at'],
+  key_calendar_event_command_idempotency: ['result'],
   key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','updated_by','updated_at','version'],
   key_buyer_requirements: ['property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','updated_by','updated_at'],
   key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at']
@@ -127,6 +139,7 @@ async function grantRuntime(client) {
   await grantMap(client, INSERT, 'INSERT');
   await grantMap(client, UPDATE, 'UPDATE');
   await client.query('GRANT DELETE ON TABLE public.key_login_rate_limit_buckets TO ' + ident(runtimeRole));
+
   await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_lead_activity_events(uuid,uuid,integer) TO ' + ident(runtimeRole));

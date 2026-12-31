@@ -50,6 +50,208 @@ async function stopChild(child) {
   if (child.exitCode === null) child.kill('SIGKILL');
 }
 
+
+async function assertManagerCalendarShowingBrowser(client, managerPage, agentPage, otherAgentPage, managerId, agentId, initialAssignment, catalogRecords) {
+  const { leadId, contactId } = initialAssignment, { propertyId, projectName } = catalogRecords;
+  const contact = await client.query('SELECT name FROM key_contacts WHERE id=$1::uuid', [contactId]); assert.equal(contact.rowCount, 1);
+  const contactName = contact.rows[0].name, suffix = randomUUID().replaceAll('-', '').slice(0, 10);
+  const privateDescription = 'CALENDAR_PRIVATE_DESCRIPTION_' + suffix, privateLocation = 'CALENDAR_PRIVATE_LOCATION_' + suffix;
+  const startsAt = new Date(Date.now() - 2 * 60 * 60 * 1000), endsAt = new Date(Date.now() - 60 * 60 * 1000);
+  const localDateTime = value => new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const origin = new URL(managerPage.url()).origin;
+  await managerPage.goto(origin + '/?crmView=calendar', { waitUntil: 'domcontentloaded' });
+  await managerPage.locator('.crm-calendar').waitFor({ state: 'visible', timeout: 20000 });
+  await managerPage.locator('[data-calendar-create-toggle]').click();
+  const form = managerPage.locator('#crmCalendarCreateShowingForm');
+  await form.waitFor({ state: 'visible', timeout: 20000 });
+  await form.locator('select[name="leadId"] option[value="' + leadId + '"]').waitFor({ state: 'attached', timeout: 20000 });
+  await form.locator('select[name="propertyId"] option[value="' + propertyId + '"]').waitFor({ state: 'attached', timeout: 20000 });
+  await form.locator('select[name="leadId"]').selectOption(leadId);
+  await form.locator('select[name="propertyId"]').selectOption(propertyId);
+  await form.locator('input[name="startsAt"]').fill(localDateTime(startsAt));
+  await form.locator('input[name="endsAt"]').fill(localDateTime(endsAt));
+  await form.locator('input[name="location"]').fill(privateLocation);
+  await form.locator('textarea[name="description"]').fill(privateDescription);
+  const createResponsePromise = managerPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events' && response.request().method() === 'POST');
+  await form.locator('button[type="submit"]').click();
+  const createResponse = await createResponsePromise, createBody = await createResponse.json();
+  assert.equal(createResponse.status(), 201);
+  assert.equal(createBody.item?.event_purpose, 'showing');
+  assert.equal(createBody.item?.status, 'scheduled');
+  assert.equal(createBody.item?.contact_id, null);
+  assert.equal(createBody.item?.contact_name, '');
+  assert.equal(createBody.item?.title, 'Показ недвижимости');
+  assert.equal(createBody.item?.description, '');
+  assert.equal(createBody.item?.location, '');
+  const eventId = createBody.item?.id; assert.match(eventId || '', /^[0-9a-f-]{36}$/i);
+  const persisted = await client.query('SELECT id,lead_id,contact_id,event_purpose,status,responsible_agent_id,created_by,version FROM key_calendar_events WHERE id=$1::uuid', [eventId]);
+  assert.equal(persisted.rowCount, 1);
+  assert.equal(persisted.rows[0].lead_id, leadId);
+  assert.equal(persisted.rows[0].contact_id, contactId);
+  assert.equal(persisted.rows[0].event_purpose, 'showing');
+  assert.equal(persisted.rows[0].status, 'scheduled');
+  assert.equal(persisted.rows[0].responsible_agent_id, agentId);
+  assert.equal(persisted.rows[0].created_by, managerId);
+  assert.equal(Number(persisted.rows[0].version), 1);
+  const propertyLink = await client.query('SELECT ep.property_id,p.external_availability,pr.name AS project_name FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=$1::uuid AND ep.removed_at IS NULL', [eventId]);
+  assert.equal(propertyLink.rowCount, 1);
+  assert.equal(propertyLink.rows[0].property_id, propertyId);
+  assert.equal(propertyLink.rows[0].external_availability, 'available');
+  assert.equal(propertyLink.rows[0].project_name, projectName);
+  const fetchCalendarItem = async page => page.evaluate(async id => {
+    const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+    const to = new Date(from); to.setDate(to.getDate() + 7);
+    const query = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+    const response = await fetch('/api/crm/calendar/events?' + query.toString(), { credentials: 'same-origin', cache: 'no-store' });
+    const body = await response.json(); return { status: response.status, item: body.items?.find(item => item.id === id) || null };
+  }, eventId);
+  const managerProjection = await fetchCalendarItem(managerPage);
+  assert.equal(managerProjection.status, 200); assert.ok(managerProjection.item);
+  assert.equal(managerProjection.item.contact_id, null); assert.equal(managerProjection.item.contact_name, '');
+  assert.equal(managerProjection.item.title, 'Показ недвижимости'); assert.equal(managerProjection.item.description, ''); assert.equal(managerProjection.item.location, '');
+  const managerCard = managerPage.locator('[data-calendar-event="' + eventId + '"]');
+  await managerCard.waitFor({ state: 'visible', timeout: 20000 });
+  const managerText = await managerCard.innerText();
+  assert.ok(managerText.includes(projectName)); assert.equal(managerText.includes(contactName), false); assert.equal(managerText.includes(privateDescription), false);
+  const managerWeek = new URL(managerPage.url()).searchParams.get('crmCalendarFrom');
+  await managerPage.locator('[data-calendar-assignee]').selectOption(agentId);
+  await managerPage.waitForFunction(id => new URL(location.href).searchParams.get('crmCalendarAssignee') === id, agentId);
+  await managerPage.locator('[data-calendar-event="' + eventId + '"]').waitFor({ state: 'visible', timeout: 20000 });
+  await managerPage.locator('[data-calendar-week="next"]').click();
+  await managerPage.waitForFunction(previous => new URL(location.href).searchParams.get('crmCalendarFrom') !== previous, managerWeek);
+  assert.equal(await managerPage.locator('[data-calendar-event="' + eventId + '"]').count(), 0);
+  await managerPage.goBack({ waitUntil: 'domcontentloaded' });
+  await managerPage.locator('[data-calendar-event="' + eventId + '"]').waitFor({ state: 'visible', timeout: 20000 });
+  await managerPage.reload({ waitUntil: 'domcontentloaded' });
+  await managerPage.locator('[data-calendar-event="' + eventId + '"]').waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(new URL(managerPage.url()).searchParams.get('crmCalendarAssignee'), agentId);
+  await agentPage.goto(origin + '/?crmView=calendar', { waitUntil: 'domcontentloaded' });
+  const agentCard = agentPage.locator('[data-calendar-event="' + eventId + '"]');
+  await agentCard.waitFor({ state: 'visible', timeout: 20000 });
+  const agentProjection = await fetchCalendarItem(agentPage);
+  assert.equal(agentProjection.status, 200); assert.equal(agentProjection.item.contact_id, contactId);
+  assert.equal(agentProjection.item.contact_name, contactName); assert.equal(agentProjection.item.description, privateDescription); assert.equal(agentProjection.item.location, privateLocation);
+  const agentText = await agentCard.innerText(); assert.ok(agentText.includes(contactName)); assert.ok(agentText.includes(privateDescription));
+  const otherAgentProjection = await fetchCalendarItem(otherAgentPage);
+  assert.equal(otherAgentProjection.status, 200); assert.equal(otherAgentProjection.item, null);
+  const completeResponsePromise = agentPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events/' + eventId && response.request().method() === 'PATCH');
+  await agentCard.locator('[data-calendar-complete]').click();
+  const completeResponse = await completeResponsePromise; assert.equal(completeResponse.status(), 200);
+  const completedState = await client.query('SELECT status,attendance_result,version FROM key_calendar_events WHERE id=$1::uuid', [eventId]);
+  assert.equal(completedState.rows[0].status, 'completed'); assert.equal(completedState.rows[0].attendance_result, null); assert.equal(Number(completedState.rows[0].version), 2);
+  const attendanceSelect = agentPage.locator('[data-calendar-attendance-result="' + eventId + '"]');
+  await attendanceSelect.waitFor({ state: 'visible', timeout: 20000 }); await attendanceSelect.selectOption('held');
+  const attendanceResponsePromise = agentPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events/' + eventId + '/attendance' && response.request().method() === 'POST');
+  await agentPage.locator('[data-calendar-record-attendance="' + eventId + '"]').click();
+  const attendanceResponse = await attendanceResponsePromise; assert.equal(attendanceResponse.status(), 200);
+  const finalState = await client.query('SELECT status,attendance_result,version FROM key_calendar_events WHERE id=$1::uuid', [eventId]);
+  assert.equal(finalState.rows[0].status, 'completed'); assert.equal(finalState.rows[0].attendance_result, 'held'); assert.equal(Number(finalState.rows[0].version), 3);
+  const audit = await client.query('SELECT event_type,before_state::text AS before_state,after_state::text AS after_state FROM key_audit_events WHERE entity_type=\'calendar_event\' AND entity_id=$1::uuid ORDER BY occurred_at,id', [eventId]);
+  assert.deepEqual(audit.rows.map(row => row.event_type), ['calendar_event.created','calendar_event.updated','calendar_event.attendance_recorded']);
+  const auditText = audit.rows.map(row => row.before_state + row.after_state).join(' ');
+  assert.equal(auditText.includes(contactName), false); assert.equal(auditText.includes(privateDescription), false); assert.equal(auditText.includes(privateLocation), false);
+
+  // The assigned agent also schedules a future showing; the manager later verifies visibility and cancels it.
+  await agentPage.locator('[data-calendar-create-toggle]').click();
+  const secondForm = agentPage.locator('#crmCalendarCreateShowingForm');
+  await secondForm.waitFor({ state: 'visible', timeout: 20000 });
+  const futureStart = new Date(Date.now() + 3 * 60 * 60 * 1000), futureEnd = new Date(Date.now() + 4 * 60 * 60 * 1000);
+  await secondForm.locator('select[name="leadId"]').selectOption(leadId);
+  await secondForm.locator('select[name="propertyId"]').selectOption(propertyId);
+  await secondForm.locator('input[name="startsAt"]').fill(localDateTime(futureStart));
+  await secondForm.locator('input[name="endsAt"]').fill(localDateTime(futureEnd));
+  const secondCreatePromise = agentPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events' && response.request().method() === 'POST');
+  await secondForm.locator('button[type="submit"]').click();
+  const secondCreate = await secondCreatePromise, secondBody = await secondCreate.json();
+  assert.equal(secondCreate.status(), 201);
+  const secondEventId = secondBody.item?.id; assert.match(secondEventId || '', /^[0-9a-f-]{36}$/i);
+  await agentPage.reload({ waitUntil: 'domcontentloaded' });
+  await agentPage.locator('.crm-calendar').waitFor({ state: 'visible', timeout: 20000 });
+  const agentSecondCard = agentPage.locator('[data-calendar-event="' + secondEventId + '"]');
+  await agentSecondCard.waitFor({ state: 'visible', timeout: 20000 });
+  await agentSecondCard.locator('[data-calendar-reschedule]').click();
+  const rescheduleForm = agentPage.locator('#crmCalendarRescheduleForm');
+  await rescheduleForm.waitFor({ state: 'visible', timeout: 20000 });
+  const movedStart = new Date(Math.ceil((Date.now() + 5 * 60 * 60 * 1000) / 60000) * 60000), movedEnd = new Date(Math.ceil((Date.now() + 6 * 60 * 60 * 1000) / 60000) * 60000);
+  await rescheduleForm.locator('input[name="startsAt"]').fill(localDateTime(movedStart));
+  await rescheduleForm.locator('input[name="endsAt"]').fill(localDateTime(movedEnd));
+  const reschedulePromise = agentPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events/' + secondEventId && response.request().method() === 'PATCH');
+  await rescheduleForm.locator('button[type="submit"]').click();
+  const rescheduleResponse = await reschedulePromise;
+  assert.equal(rescheduleResponse.status(), 200);
+  const rescheduled = await client.query('SELECT starts_at,ends_at,status,version FROM key_calendar_events WHERE id=$1::uuid', [secondEventId]);
+  assert.equal(rescheduled.rows[0].status, 'scheduled'); assert.equal(Number(rescheduled.rows[0].version), 2);
+  assert.ok(Math.abs(new Date(rescheduled.rows[0].starts_at).getTime() - movedStart.getTime()) < 1000);
+  assert.ok(Math.abs(new Date(rescheduled.rows[0].ends_at).getTime() - movedEnd.getTime()) < 1000);
+  await managerPage.reload({ waitUntil: 'domcontentloaded' });
+  await managerPage.locator('.crm-calendar').waitFor({ state: 'visible', timeout: 20000 });
+  await managerPage.locator('[data-calendar-event="' + secondEventId + '"]').waitFor({ state: 'visible', timeout: 20000 });
+  await managerPage.once('dialog', dialog => dialog.accept());
+  const cancelPromise = managerPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events/' + secondEventId && response.request().method() === 'PATCH');
+  await managerPage.locator('[data-calendar-event="' + secondEventId + '"] [data-calendar-cancel]').click();
+  const cancelResponse = await cancelPromise; assert.equal(cancelResponse.status(), 200);
+  const cancelled = await client.query('SELECT status,version FROM key_calendar_events WHERE id=$1::uuid', [secondEventId]);
+  assert.equal(cancelled.rows[0].status, 'cancelled'); assert.equal(Number(cancelled.rows[0].version), 3);
+  const followupLink = agentPage.locator('[data-calendar-event="' + eventId + '"] [data-calendar-open-lead]');
+  await followupLink.waitFor({ state: 'visible', timeout: 20000 });
+  await followupLink.click();
+  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(new URL(agentPage.url()).searchParams.get('crmRecord'), leadId);
+  assert.equal(new URL(agentPage.url()).searchParams.get('crmRecordTab'), 'actions');
+  const interactionForm = agentPage.locator('#crmInteractionForm');
+  await interactionForm.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await interactionForm.getAttribute('data-calendar-event-id'), eventId);
+  assert.equal(await interactionForm.locator('select[name="channel"]').inputValue(), 'meeting');
+  await interactionForm.locator('select[name="direction"]').selectOption('outbound');
+  await interactionForm.locator('input[name="outcome"]').fill('Клиент заинтересован, согласовали следующий контакт');
+  const followupDueAt = new Date(Date.now() + 24 * 60 * 60 * 1000); followupDueAt.setSeconds(0, 0);
+  await interactionForm.locator('input[name="dueAt"]').fill(localDateTime(followupDueAt));
+  await interactionForm.locator('textarea[name="notes"]').fill('Повторно связаться и отправить сравнение вариантов.');
+  await interactionForm.locator('input[name="taskTitle"]').fill('Отправить сравнение объектов после показа');
+  const interactionPromise = agentPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/leads/' + leadId + '/interactions' &&
+    response.request().method() === 'POST'
+  );
+  await interactionForm.locator('button[type="submit"]').click();
+  const interactionResponse = await interactionPromise, interactionBody = await interactionResponse.json();
+  assert.equal(interactionResponse.status(), 201);
+  assert.match(interactionBody.item?.interactionId || '', /^[0-9a-f-]{36}$/i);
+  assert.match(interactionBody.item?.taskId || '', /^[0-9a-f-]{36}$/i);
+  const linkedInteraction = await client.query(
+    'SELECT calendar_event_id,lead_id,contact_id,channel,direction,outcome FROM key_interactions WHERE id=$1::uuid',
+    [interactionBody.item.interactionId]
+  );
+  assert.equal(linkedInteraction.rowCount, 1);
+  assert.equal(linkedInteraction.rows[0].calendar_event_id, eventId);
+  assert.equal(linkedInteraction.rows[0].lead_id, leadId);
+  assert.equal(linkedInteraction.rows[0].contact_id, contactId);
+  assert.equal(linkedInteraction.rows[0].channel, 'meeting');
+  assert.equal(linkedInteraction.rows[0].direction, 'outbound');
+  assert.equal(linkedInteraction.rows[0].outcome, 'Клиент заинтересован, согласовали следующий контакт');
+  const linkedTask = await client.query(
+    'SELECT lead_id,interaction_id,assigned_to,title,status FROM key_tasks WHERE id=$1::uuid',
+    [interactionBody.item.taskId]
+  );
+  assert.equal(linkedTask.rowCount, 1);
+  assert.equal(linkedTask.rows[0].lead_id, leadId);
+  assert.equal(linkedTask.rows[0].interaction_id, interactionBody.item.interactionId);
+  assert.equal(linkedTask.rows[0].assigned_to, agentId);
+  assert.equal(linkedTask.rows[0].title, 'Отправить сравнение объектов после показа');
+  assert.equal(linkedTask.rows[0].status, 'open');
+  const completeFollowupButton = agentPage.locator('[data-crm-task-status="completed"][data-task-id="' + interactionBody.item.taskId + '"]');
+  await completeFollowupButton.waitFor({ state: 'visible', timeout: 20000 });
+  const taskCompletionPromise = agentPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/tasks/' + interactionBody.item.taskId + '/status' &&
+    response.request().method() === 'PATCH'
+  );
+  await completeFollowupButton.click();
+  const taskCompletionResponse = await taskCompletionPromise;
+  assert.equal(taskCompletionResponse.status(), 200);
+  const completedFollowup = await client.query('SELECT status FROM key_tasks WHERE id=$1::uuid', [interactionBody.item.taskId]);
+  assert.equal(completedFollowup.rows[0].status, 'completed');
+  console.log('PASS: Chromium showing lifecycle → held outcome → scoped agent follow-up form → event-linked interaction → atomic next task → task completion → PostgreSQL audit');
+}
+
 async function assertContactIdentityReviewBrowser(client, page, managerId) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const existingContactId = randomUUID();
@@ -1492,6 +1694,7 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     );
     const catalogRecords = await assertManagerCatalogCreateBrowser(client, managerPage, managerId);
     await assertBuyerMatchingBrowser(client, employeePage, employeeId, { ...initialAssignment, ...catalogRecords });
+    await assertManagerCalendarShowingBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, initialAssignment, catalogRecords);
     await assertContactIdentityReviewBrowser(client, managerPage, managerId);
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
