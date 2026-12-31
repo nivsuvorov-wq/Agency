@@ -2928,6 +2928,7 @@ try {
   await client.query(await sql('../sql/037_crm_showing_integrity.sql'));
   await client.query(await sql('../sql/038_calendar_event_properties.sql'));
   await client.query(await sql('../sql/039_calendar_event_command_idempotency.sql'));
+  await client.query(await sql('../sql/040_crm_deal_property_link.sql'));
   const calendarTables = await client.query("SELECT to_regclass('key_calendar_events') AS events,to_regclass('key_calendar_event_properties') AS properties,to_regclass('key_calendar_event_command_idempotency') AS commands");
   assert.ok(calendarTables.rows[0].events && calendarTables.rows[0].properties && calendarTables.rows[0].commands,
     'calendar event, property-link and idempotency tables must exist before browser acceptance');

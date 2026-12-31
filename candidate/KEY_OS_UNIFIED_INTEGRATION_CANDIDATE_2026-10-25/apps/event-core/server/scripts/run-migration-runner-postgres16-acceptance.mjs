@@ -110,11 +110,9 @@ try {
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 1;
 
-  // The active sequence now includes calendar foundations 036–038. The upgrade fixture
-  // verifies the final property-link migration on top of the complete 001–038 schema;
-  // historical A-08 and round-robin evidence for 033–035 remains independently checked.
-  if (finalVersion !== 39 || finalMigration !== '039_calendar_event_command_idempotency.sql' || priorMigrationCount !== 38) {
-    throw new Error('Calendar property upgrade fixture must start from the current 001–037 schema and upgrade only migration 039.');
+  // The upgrade fixture starts from the complete supported 001–039 schema and applies only additive migration 040.
+  if (finalVersion !== 40 || finalMigration !== '040_crm_deal_property_link.sql' || priorMigrationCount !== 39) {
+    throw new Error('Deal/property upgrade fixture must start from the current 001–039 schema and upgrade only migration 040.');
   }
 
   // Prove PostgreSQL transaction rollback on the current final migration, including DDL changes.
@@ -163,14 +161,15 @@ try {
         EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_lead_assignments_automation_actor_guard' AND tgrelid='public.key_lead_assignments'::regclass AND NOT tgisinternal) AS prior_history_guard_preserved,
         EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_audit_events_automation_actor_guard' AND tgrelid='public.key_audit_events'::regclass AND NOT tgisinternal) AS prior_audit_guard_preserved,
         EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_manual_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS manual_trigger_preserved,
-        to_regclass('public.key_calendar_event_command_idempotency') IS NULL AS command_table_rolled_back,
+        to_regclass('public.key_deals_property_id_idx') IS NULL AS deal_property_index_rolled_back,
+         NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_deals' AND column_name='property_id') AS deal_property_column_rolled_back,
         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_lead_assignments' AND column_name='actor_type') AS prior_assignment_actor_type_preserved,
         to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS prior_buyer_command_table_preserved,
         to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS prior_buyer_command_prune_preserved,
         to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS prior_buyer_command_begin_preserved,
         to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS prior_buyer_command_complete_preserved
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_preserved || !rollbackState.rows[0].command_table_rolled_back || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_preserved || !rollbackState.rows[0].deal_property_index_rolled_back || !rollbackState.rows[0].deal_property_column_rolled_back || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
@@ -178,7 +177,7 @@ try {
   }
 
   // Preserve synthetic contact and employee-attributed assignment history from
-  // the supported 001–038 schema while migration 039 is pending. No real data is used.
+  // the supported 001–039 schema while migration 040 is pending. No real data is used.
   const upgradeFixtureBefore = await migrationClient.query(
     `INSERT INTO public.key_contacts (name, phone, email)
      VALUES ('A-08 synthetic upgrade fixture', '+7 999 000-00-08', 'a08-upgrade-fixture@example.test')
@@ -231,7 +230,7 @@ try {
     runtimeDatabaseUrl: runtimeUrl
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
-    throw new Error(`Migration 039 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+    throw new Error(`Migration 040 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
 
   const calendarSchema = await migrationClient.query(`
@@ -240,6 +239,9 @@ try {
       to_regclass('public.key_calendar_event_attendees') IS NOT NULL AS attendees_table,
       to_regclass('public.key_calendar_event_properties') IS NOT NULL AS properties_table,
       to_regclass('public.key_calendar_event_command_idempotency') IS NOT NULL AS command_table,
+       to_regclass('public.key_deals_property_id_idx') IS NOT NULL AS deal_property_index,
+       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_deals' AND column_name='property_id') AS deal_property_column,
+       EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_deals_property_fk') AS deal_property_fk,
       to_regprocedure('public.key_calendar_event_command_idempotency_immutable()') IS NOT NULL AS command_immutable_function,
       to_regclass('public.key_calendar_events_responsible_start_idx') IS NOT NULL AS showing_index,
       to_regclass('public.key_calendar_event_properties_property_idx') IS NOT NULL AS property_index,
