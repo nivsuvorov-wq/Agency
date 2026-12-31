@@ -154,24 +154,56 @@ export function recommendEngineeringOptimizations(aggregate) {
     });
 
   const planner = aggregate.testImpactPlanComparisons;
-  const plannerEligible = planner.sampleCount >= THRESHOLDS.impactPlanSamples && finite(planner.meanRecall) && finite(planner.meanPrecision);
-  const plannerRecallGap = plannerEligible && planner.meanRecall < THRESHOLDS.plannerMinimumRecall;
-  const plannerLowPrecision = plannerEligible && planner.meanPrecision < THRESHOLDS.plannerLowPrecision;
+  const workflowSamples = Array.isArray(planner.samples) ? planner.samples : [];
+  const jobSamples = Array.isArray(planner.jobLevelSamples) ? planner.jobLevelSamples : [];
+  const workflowEvidenceComplete = planner.sampleCount >= THRESHOLDS.impactPlanSamples &&
+    workflowSamples.length === planner.sampleCount &&
+    workflowSamples.every(item => item.recommendedWorkflowCount > 0 && finite(item.recall) && finite(item.precision));
+  const jobEvidenceComplete = planner.jobLevelSampleCount >= THRESHOLDS.impactPlanSamples &&
+    jobSamples.length === planner.jobLevelSampleCount &&
+    jobSamples.every(item => item.recommendedCheckCount > 0 && finite(item.recall));
+  const plannerEligible = workflowEvidenceComplete && jobEvidenceComplete &&
+    finite(planner.meanRecall) && finite(planner.meanPrecision) && finite(planner.jobLevelMeanRecall);
+  const missedWorkflowSampleCount = workflowSamples.filter(item =>
+    Array.isArray(item.missedRecommendedWorkflows) && item.missedRecommendedWorkflows.length > 0).length;
+  const missedJobSampleCount = jobSamples.filter(item =>
+    Array.isArray(item.missedRecommendedChecks) && item.missedRecommendedChecks.length > 0).length;
+  const unmappedJobSampleCount = jobSamples.filter(item => item.mappingComplete !== true).length;
+  const plannerRecallGap = plannerEligible && (
+    planner.meanRecall < THRESHOLDS.plannerMinimumRecall ||
+    planner.jobLevelMeanRecall < THRESHOLDS.plannerMinimumRecall ||
+    missedWorkflowSampleCount > 0 || missedJobSampleCount > 0 || unmappedJobSampleCount > 0
+  );
+  const plannerLowPrecision = plannerEligible && (
+    planner.meanPrecision < THRESHOLDS.plannerLowPrecision ||
+    (finite(planner.jobLevelMeanPrecision) && planner.jobLevelMeanPrecision < THRESHOLDS.plannerLowPrecision)
+  );
+  const plannerEvidence = {
+    workflowSampleCount: planner.sampleCount,
+    meanRecall: planner.meanRecall,
+    meanPrecision: planner.meanPrecision,
+    jobLevelSampleCount: planner.jobLevelSampleCount ?? 0,
+    jobLevelMeanRecall: planner.jobLevelMeanRecall ?? null,
+    jobLevelMeanPrecision: planner.jobLevelMeanPrecision ?? null,
+    missedWorkflowSampleCount,
+    missedJobSampleCount,
+    unmappedJobSampleCount
+  };
   evaluate(evaluations, recommendations, 'test_impact_planner',
     plannerEligible, plannerRecallGap || plannerLowPrecision,
-    plannerEligible ? 'planner recall and precision meet the initial review thresholds' : 'fewer than thirty representative plan/actual comparisons or precision/recall unavailable',
-    { sampleCount: planner.sampleCount, meanRecall: planner.meanRecall, meanPrecision: planner.meanPrecision },
+    plannerEligible ? 'workflow-level and job-level planner evidence is complete; review thresholds are evaluated against arithmetic means and every observed miss' : 'fewer than thirty complete workflow and job plan/actual comparisons, a sample has no automatic recommendation, or precision/recall evidence is unavailable',
+    plannerEvidence,
     {
       id: 'test_impact_planner',
       priority: 'P1',
       signal: plannerRecallGap ? 'mandatory_check_recall_gap' : 'planner_overcoverage',
       observation: plannerRecallGap
-        ? 'The observed planner recall is below 100%; recommendations must not be used to omit checks.'
+        ? 'At least one workflow/job recommendation was missed, job mapping is incomplete, or arithmetic-mean recall is below 100%; recommendations must not be used to omit checks.'
         : 'The planner has high overcoverage; this is a review candidate, not permission to skip checks.',
-      evidence: { sampleCount: planner.sampleCount, meanRecall: planner.meanRecall, meanPrecision: planner.meanPrecision },
+      evidence: plannerEvidence,
       recommendedReview: plannerRecallGap
-        ? 'Inspect every missed check and strengthen path/dependency mappings and negative tests. Keep the full applicable test fallback.'
-        : 'Review component-to-test mappings and historical replay coverage. Keep the planner in shadow mode until mandatory-check recall is 100%, all adversarial gates pass and wall-clock savings are proven.',
+        ? 'Inspect every missed workflow and job identity and every unmapped check; strengthen path/dependency mappings and negative tests. Keep the full applicable test fallback.'
+        : 'Review component-to-test mappings and historical replay coverage. Keep the planner in shadow mode until mandatory workflow and job recall are 100%, all adversarial gates pass and wall-clock savings are proven.',
       automation: 'none',
       releaseEffect: 'none'
     });
