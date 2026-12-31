@@ -21,8 +21,7 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions' + String.fromCharCode(36)), methods: new Set(['GET', 'POST']), query: new Set(['limit']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/relations' + String.fromCharCode(36)), methods: new Set(['GET']), query: new Set() },
   { pattern: /^\/api\/crm\/deals$/, methods: new Set(['GET']), query: new Set(['limit']) },
-  { pattern: new RegExp('^/api/crm/deals/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/deals/(' + CRM_UUID + ')/lifecycle$'), methods: new Set(['GET', 'POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/deals/(' + CRM_UUID + ')
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/deals$'), methods: new Set(['GET', 'POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
@@ -539,7 +538,7 @@ export function createEventCoreAuthProxy({
       return { status: 503, body: { error: 'authentication_temporarily_unavailable' }, headers: {} };
     }
   };
-}), methods: new Set(['GET','POST']), query: new Set() },
+}), methods: new Set(['GET', 'POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/deals$'), methods: new Set(['GET', 'POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
