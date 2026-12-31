@@ -704,7 +704,6 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
   });
 
   const duplicateInventoryGroups = new Map();
-  let completeTestSuiteExecutionCount = 0;
   for (const workflow of workflows) {
     if (!workflow.headSha) continue;
     for (const suite of workflow.testSuites ?? []) {
@@ -712,18 +711,51 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       const files = [...new Set(suite.testFiles)].sort();
       if (files.length === 0) continue;
       // Different GitHub events or PR identities are not comparable executions, even on the same SHA.
-      const inventoryKey = [workflow.headSha, workflow.eventName ?? 'unknown', pullRequestScopeNumbers(workflow).join(',') || 'unattributed', suite.suite, suite.runtimeLabel, JSON.stringify(files)].join('|');
-      const executions = duplicateInventoryGroups.get(inventoryKey) ?? new Map();
+      const pullRequestNumbers = pullRequestScopeNumbers(workflow);
+      const eventName = workflow.eventName ?? 'unknown';
+      const inventoryKey = [workflow.headSha, eventName, pullRequestNumbers.join(',') || 'unattributed', suite.suite, suite.runtimeLabel, JSON.stringify(files)].join('|');
+      const group = duplicateInventoryGroups.get(inventoryKey) ?? {
+        headSha: workflow.headSha,
+        eventName,
+        pullRequestNumbers,
+        suite: suite.suite,
+        runtimeLabel: suite.runtimeLabel,
+        testFiles: files,
+        executions: new Map()
+      };
       const executionIdentity = [workflow.runId, suite.jobKey ?? workflow.workflowPath ?? 'unknown'].join('|');
-      if (!executions.has(executionIdentity)) {
-        executions.set(executionIdentity, { runId: workflow.runId, jobKey: suite.jobKey ?? null, workflowPath: workflow.workflowPath ?? 'unknown' });
-        completeTestSuiteExecutionCount += 1;
+      if (!group.executions.has(executionIdentity)) {
+        group.executions.set(executionIdentity, {
+          runId: workflow.runId,
+          jobKey: suite.jobKey ?? null,
+          workflowPath: workflow.workflowPath ?? 'unknown'
+        });
       }
-      duplicateInventoryGroups.set(inventoryKey, executions);
+      duplicateInventoryGroups.set(inventoryKey, group);
     }
   }
-  const repeatedInventoryGroups = [...duplicateInventoryGroups.values()].filter(items => items.size > 1);
-  const duplicateExecutionCount = repeatedInventoryGroups.reduce((sum, items) => sum + items.size - 1, 0);
+  const allInventoryGroups = [...duplicateInventoryGroups.values()];
+  const completeTestSuiteExecutionCount = allInventoryGroups.reduce((sum, group) => sum + group.executions.size, 0);
+  const repeatedInventoryGroups = allInventoryGroups.filter(group => group.executions.size > 1);
+  const duplicateExecutionCount = repeatedInventoryGroups.reduce((sum, group) => sum + group.executions.size - 1, 0);
+  const duplicateInventorySamples = [...repeatedInventoryGroups]
+    .sort((a, b) => JSON.stringify([a.headSha, a.eventName, a.pullRequestNumbers, a.suite, a.runtimeLabel, a.testFiles])
+      .localeCompare(JSON.stringify([b.headSha, b.eventName, b.pullRequestNumbers, b.suite, b.runtimeLabel, b.testFiles])))
+    .slice(0, 25)
+    .map(group => ({
+      headSha: group.headSha,
+      eventName: group.eventName,
+      pullRequestNumbers: group.pullRequestNumbers,
+      suite: group.suite,
+      runtimeLabel: group.runtimeLabel,
+      testFiles: group.testFiles,
+      executionCount: group.executions.size,
+      duplicateExecutionCount: group.executions.size - 1,
+      executions: [...group.executions.values()].sort((a, b) =>
+        String(a.workflowPath).localeCompare(String(b.workflowPath)) ||
+        Number(a.runId) - Number(b.runId) ||
+        String(a.jobKey).localeCompare(String(b.jobKey)))
+    }));
   const duplicateTestExecutionMetrics = {
     status: completeTestSuiteExecutionCount ? 'measured' : 'insufficient_evidence',
     completeSuiteExecutionCount: completeTestSuiteExecutionCount,
@@ -732,7 +764,10 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     candidateDuplicateExecutionRatio: completeTestSuiteExecutionCount
       ? Number((duplicateExecutionCount / completeTestSuiteExecutionCount).toFixed(3))
       : null,
-    basis: 'same head SHA, suite, runtime and complete identical test-file inventory across distinct job executions; duplicate reports from the same run/job are deduplicated, and overlap is a candidate rather than proof that executions are unnecessary'
+    sampleCount: repeatedInventoryGroups.length,
+    sampleLimit: 25,
+    samples: duplicateInventorySamples,
+    basis: 'same head SHA, event, pull-request scope, suite, runtime and complete identical test-file inventory across distinct job executions; duplicate reports from the same run/job are deduplicated, samples are capped at 25, and overlap is a candidate rather than proof that executions are unnecessary'
   };
 
   const groups = new Map();
