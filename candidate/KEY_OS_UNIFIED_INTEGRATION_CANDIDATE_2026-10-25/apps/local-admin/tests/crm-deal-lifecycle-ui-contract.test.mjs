@@ -13,3 +13,15 @@ test('booking workspace exposes the canonical lifecycle and manager-only signed-
   assert.match(source, /crmCommandRequestId\(form, command, 'deal-lifecycle:'/);
   assert.match(source, /loadCrmDealLifecycle\(dealId\)/);
 });
+
+
+test('signed deal finance panel is manager-only and records only provisional expected commission', () => {
+  assert.match(source, /function loadCrmDealFinance\(/);
+  assert.match(source, /function renderDealFinance\(/);
+  assert.match(source, /data-crm-deal-finance-form/);
+  assert.match(source, /expectedCommissionConfirmed:\s*false/);
+  assert.match(source, /evidenceRefs:\s*\[\]/);
+  assert.match(source, /не является фактическим поступлением/);
+  assert.match(source, /crmState\.user\?\.role !== 'manager'/);
+  assert.match(source, /\/finance\/commission-basis/);
+});
