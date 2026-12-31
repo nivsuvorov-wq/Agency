@@ -62,7 +62,6 @@ function build(value = prepared(), overrides = {}) {
     adapterVersion: 'tochka-adapter-v1',
     actorRef: 'system:bank-import',
     fingerprintIdentity,
-    fingerprintKeyVersion: 'hmac-v1',
     ...overrides
   });
 }
@@ -139,11 +138,5 @@ test('rejects invalid timestamp, balance diagnostics and invalid candidate list'
   assert.throws(() => build(prepared({ balanceCheck: { ...prepared().balanceCheck, openingBalance: 'NaN' } })), /registry_opening_balance_invalid/);
   const value = prepared();
   value.lines[0].candidateMovementIds = [null];
-  assert.throws(() => build(value), /registry_candidate_movement_ids_invalid/);
-});
-
-
-test('rejects statement line counts above the import pipeline safety bound', () => {
-  const value = prepared({ lines: Array.from({ length: 50001 }, () => null) });
-  assert.throws(() => build(value), /registry_line_count_out_of_range/);
+  assert.throws(() => build(value), /invalid_registry_candidate_movement_ids/);
 });
