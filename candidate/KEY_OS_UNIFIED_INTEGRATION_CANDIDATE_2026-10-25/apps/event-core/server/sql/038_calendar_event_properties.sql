@@ -23,7 +23,7 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER key_calendar_event_property_showing_guard
-  BEFORE INSERT OR UPDATE OF event_id, property_id
+  BEFORE INSERT OR UPDATE OF event_id, property_id, removed_at
   ON key_calendar_event_properties
   FOR EACH ROW EXECUTE FUNCTION key_calendar_event_property_requires_showing();
 CREATE OR REPLACE FUNCTION key_calendar_event_purpose_property_guard()

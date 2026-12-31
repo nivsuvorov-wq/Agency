@@ -28,6 +28,7 @@ test('showing properties are canonical catalogue links and cannot attach to meet
   assert.match(migration, /REFERENCES key_calendar_events\(id\)/);
   assert.match(migration, /REFERENCES key_properties\(id\)/);
   assert.match(migration, /calendar_event_properties_require_showing/);
+  assert.match(migration, /UPDATE OF event_id, property_id, removed_at/);
   assert.match(migration, /removed_at timestamptz/);
   assert.match(migration, /removed_at IS NULL/);
   assert.match(migration, /key_calendar_event_purpose_property_guard/);
