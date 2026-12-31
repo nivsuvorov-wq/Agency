@@ -56,6 +56,15 @@ test('deal lifecycle repository requires a signed date but allows no attachment'
     }),
     error => error?.status === 422 && error.message === 'unexpected_contract_evidence'
   );
+  await assert.rejects(
+    repository.transition(manager, dealId, {
+      idempotencyKey: 'signed-contract-evidence-not-yet-supported',
+      toStatus: 'contract_signed',
+      evidenceAttachmentId: attachmentId,
+      signedAt: '2026-12-11T12:00:00.000Z'
+    }),
+    error => error?.status === 422 && error.message === 'contract_evidence_not_supported'
+  );
   assert.equal(connectCalls, 0);
 });
 
