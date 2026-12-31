@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const serverSource = await readFile(new URL('../src/server.mjs', import.meta.url), 'utf8');
 const httpServerSource = await readFile(new URL('../src/http-server.mjs', import.meta.url), 'utf8');
 const runtimeConfigSource = await readFile(new URL('../src/first-slice-runtime-config.mjs', import.meta.url), 'utf8');
+const crmRuntimeSource = await readFile(new URL('../src/first-slice-crm-runtime.mjs', import.meta.url), 'utf8');
 
 test('live ingress server retains the hardened canonical repository', () => {
   assert.match(serverSource, /import\s*\{\s*createLeadRepository\s*\}\s*from\s*['"]\.\/repository\.mjs['"]/);
@@ -52,4 +53,11 @@ test('active Event Core mounts the admin-only employee directory using the canon
   assert.match(serverSource, /employeeDirectoryHandler/);
   assert.match(httpServerSource, /employeeDirectoryHandler/);
   assert.match(httpServerSource, /isEmployeeDirectoryRoute/);
+});
+
+
+test('first-slice runtime injects the owner-approved task transition policy explicitly', () => {
+  assert.match(crmRuntimeSource, /import\s*\{\s*createTaskScopeRepository\s*,\s*isFirstSliceTaskStatusTransitionAllowed\s*\}/);
+  assert.match(crmRuntimeSource, /statusTransitionPolicy:\s*isFirstSliceTaskStatusTransitionAllowed/);
+  assert.doesNotMatch(crmRuntimeSource, /statusTransitionPolicy:\s*async\s*\(\s*\)\s*=>\s*true/);
 });
