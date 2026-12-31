@@ -13,7 +13,7 @@ CREATE TABLE key_deal_lifecycle_events (
   )),
   note text,
   idempotency_key text NOT NULL CHECK (length(trim(idempotency_key)) BETWEEN 1 AND 200),
-  evidence_attachment_id uuid REFERENCES key_crm_attachments(id) ON DELETE RESTRICT,
+  evidence_attachment_id uuid,
   signed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT key_deal_lifecycle_actor_key_uq UNIQUE(actor_id,idempotency_key),

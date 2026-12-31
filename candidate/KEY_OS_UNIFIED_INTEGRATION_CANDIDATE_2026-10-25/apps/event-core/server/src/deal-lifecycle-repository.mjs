@@ -70,7 +70,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
    const note=text(input.note,'note',2000);
    const idempotencyKey=text(input.idempotencyKey,'idempotency_key',200,{required:true});
    const evidenceAttachmentId=input.evidenceAttachmentId==null?null:input.evidenceAttachmentId;
-   if(evidenceAttachmentId!==null&&!UUID.test(evidenceAttachmentId))throw invalid('invalid_evidence_attachment_id');
+   if(evidenceAttachmentId!==null)throw invalid('signed_contract_attachment_not_supported');
    const signedAt=input.signedAt==null?null:signedTimestamp(input.signedAt);
    if(toStatus==='contract_signed'&&!signedAt)throw invalid('contract_signed_signed_at_required');
    if(toStatus!=='contract_signed'&&(evidenceAttachmentId||signedAt))throw invalid('unexpected_contract_evidence');
