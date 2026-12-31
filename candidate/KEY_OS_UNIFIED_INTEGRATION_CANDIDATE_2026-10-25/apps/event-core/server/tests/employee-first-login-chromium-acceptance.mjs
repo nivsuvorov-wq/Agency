@@ -999,6 +999,7 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
   assert.equal(newOwnerTasks.transferredVisible, true, 'new owner must gain transferred task visibility');
   assert.equal(newOwnerTasks.retainedVisible, true, 'new owner must retain visibility of its pre-existing task');
   console.log('PASS: Chromium manager lead reassignment UI → two-task preview → mixed recipient handoff/no-op → versions, audit and former/new owner visibility');
+  return { leadId };
 }
 
 async function assertAgentInteractionFollowupBrowser(client, managerPage, agentPage, managerId, agentId, { leadId, contactId }) {
@@ -1795,8 +1796,8 @@ export async function assertEmployeeFirstLoginChromiumAcceptance(client, pool, s
     await assertManagerTaskWorkloadBrowser(client, managerPage, employeePage, managerId, employeeId);
     const followup = await assertAgentInteractionFollowupBrowser(client, managerPage, employeePage, managerId, employeeId, initialAssignment);
     await assertLeadStatusLifecycleBrowser(client, managerPage, employeePage, employeeId, initialAssignment, followup);
-    await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
-    await assertBookingInboxAfterReassignment(client, managerPage, employeePage, handoffAgentPage, handoffAgentId, initialAssignment, booking);
+    const reassignment = await assertManagerLeadReassignmentBrowser(client, managerPage, employeePage, handoffAgentPage, managerId, employeeId, handoffAgentId);
+    await assertBookingInboxAfterReassignment(client, managerPage, employeePage, handoffAgentPage, handoffAgentId, { ...initialAssignment, ...reassignment }, booking);
     // Keep additive ten-agent fixtures after single-agent workflow assertions so they cannot perturb those checks.
     await assertTenAgentPilotBrowser(client, browser, baseUrl, managerPage, sessionStore, managerId, [
       { id: employeeId, displayName: 'Chromium E2E Agent', page: employeePage },
