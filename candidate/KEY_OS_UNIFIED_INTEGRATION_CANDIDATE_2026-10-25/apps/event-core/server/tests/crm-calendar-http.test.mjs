@@ -79,3 +79,41 @@ test('calendar mutations fail closed when CSRF or named-action authorization fai
   });
   assert.equal(denied.status, 403);
 });
+
+test('agent cannot request another calendar and manager filter is passed through', async () => {
+  const agent = harness();
+  const denied = await agent.handler({
+    method: 'GET',
+    url: '/api/crm/calendar/events?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&assigneeId=' + managerId
+  });
+  assert.equal(denied.status, 403);
+  assert.equal(agent.calls.length, 0);
+
+  const manager = harness({ role: 'manager' });
+  const allowed = await manager.handler({
+    method: 'GET',
+    url: '/api/crm/calendar/events?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&assigneeId=' + agentId
+  });
+  assert.equal(allowed.status, 200);
+  assert.equal(manager.calls[0][2].assigneeId, agentId);
+});
+
+test('calendar update requires explicit capabilities for assignment and terminal status', async () => {
+  const allowed = new Set(['calendar.event.update']);
+  const { handler, calls } = harness({ authorizeAction: async (_principal, action) => allowed.has(action) });
+  const base = { expectedVersion: 1, requestId: 'update-1', title: 'Изменённый показ' };
+  const ordinary = await handler({ method: 'PATCH', url: '/api/crm/calendar/events/' + eventId, body: base });
+  assert.equal(ordinary.status, 200);
+  assert.equal(calls.length, 1);
+
+  const assignment = await handler({
+    method: 'PATCH', url: '/api/crm/calendar/events/' + eventId,
+    body: { ...base, requestId: 'update-2', responsibleAgentId: agentId }
+  });
+  assert.equal(assignment.status, 403);
+  const completion = await handler({
+    method: 'PATCH', url: '/api/crm/calendar/events/' + eventId,
+    body: { ...base, requestId: 'update-3', status: 'completed' }
+  });
+  assert.equal(completion.status, 403);
+});
