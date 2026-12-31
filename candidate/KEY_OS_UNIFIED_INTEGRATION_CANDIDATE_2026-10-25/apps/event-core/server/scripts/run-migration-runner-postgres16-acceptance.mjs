@@ -117,7 +117,7 @@ try {
     throw new Error('Calendar property upgrade fixture must start from the current 001–037 schema and upgrade only migration 038.');
   }
 
-  // Prove PostgreSQL transaction rollback on the current final migration, including ACL changes.
+  // Prove PostgreSQL transaction rollback on the current final migration, including DDL changes.
   acceptanceStage = 'rollback_final_migration';
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
   let rollbackRefused = false;
@@ -242,10 +242,58 @@ try {
       to_regclass('public.key_calendar_event_properties_property_idx') IS NOT NULL AS property_index,
       to_regprocedure('public.key_calendar_event_property_requires_showing()') IS NOT NULL AS property_guard,
       to_regprocedure('public.key_calendar_event_purpose_property_guard()') IS NOT NULL AS purpose_guard,
+      to_regprocedure('public.key_calendar_event_showing_requires_property()') IS NOT NULL AS property_set_guard,
       EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_interactions' AND column_name='calendar_event_id') AS interaction_link
   `);
   if (Object.values(calendarSchema.rows[0]).some(value => value !== true)) {
     throw new Error('Calendar migrations 036–038 did not install the complete event, showing and property-link schema.');
+  }
+
+  const showingDeveloper = await migrationClient.query(
+    `INSERT INTO public.key_developers(name,created_by,updated_by)
+     VALUES ('Synthetic calendar developer',$1,$1) RETURNING id`,
+    [upgradeManager.rows[0].id]
+  );
+  const showingProject = await migrationClient.query(
+    `INSERT INTO public.key_projects(developer_id,name,created_by,updated_by)
+     VALUES ($1,'Synthetic calendar project',$2,$2) RETURNING id`,
+    [showingDeveloper.rows[0].id, upgradeManager.rows[0].id]
+  );
+  const showingProperty = await migrationClient.query(
+    `INSERT INTO public.key_properties(project_id,unit_number,external_availability,availability_checked_at,created_by,updated_by)
+     VALUES ($1,'SYNTH-038','available',clock_timestamp(),$2,$2) RETURNING id`,
+    [showingProject.rows[0].id, upgradeManager.rows[0].id]
+  );
+  const showingEvent = await migrationClient.query(
+    `INSERT INTO public.key_calendar_events
+       (lead_id,contact_id,title,starts_at,ends_at,created_by,updated_by,event_purpose,responsible_agent_id)
+     VALUES ($1,$2,'Synthetic property showing',clock_timestamp()+interval '2 hours',
+       clock_timestamp()+interval '3 hours',$3,$3,'showing',$4) RETURNING id`,
+    [upgradeLeadId, upgradeFixtureBefore.rows[0].id, upgradeManager.rows[0].id, upgradeAgent.rows[0].id]
+  );
+  await migrationClient.query(
+    'INSERT INTO public.key_calendar_event_properties(event_id,property_id,linked_by) VALUES ($1,$2,$3)',
+    [showingEvent.rows[0].id, showingProperty.rows[0].id, upgradeManager.rows[0].id]
+  );
+  let emptyShowingRefused = false;
+  await migrationClient.query('BEGIN');
+  try {
+    await migrationClient.query(
+      'DELETE FROM public.key_calendar_event_properties WHERE event_id=$1 AND property_id=$2',
+      [showingEvent.rows[0].id, showingProperty.rows[0].id]
+    );
+    await migrationClient.query('COMMIT');
+  } catch (error) {
+    emptyShowingRefused = error.code === '23514';
+    await migrationClient.query('ROLLBACK').catch(() => {});
+  }
+  if (!emptyShowingRefused) throw new Error('PostgreSQL allowed a committed showing with no linked property.');
+  const preservedShowingProperty = await migrationClient.query(
+    'SELECT 1 FROM public.key_calendar_event_properties WHERE event_id=$1 AND property_id=$2',
+    [showingEvent.rows[0].id, showingProperty.rows[0].id]
+  );
+  if (preservedShowingProperty.rowCount !== 1) {
+    throw new Error('Rejected property removal did not preserve the showing-property link.');
   }
 
   const upgradeFixtureAfter = await migrationClient.query(
