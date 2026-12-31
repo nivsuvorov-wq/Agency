@@ -104,3 +104,11 @@ test('showing create retries retain the original command request ID until succes
   assert.match(submit, /delete form\.dataset\.requestId; crmState\.calendar\.showCreate = false/);
   assert.doesNotMatch(submit, /catch \(error\) \{[\s\S]*?delete form\.dataset\.requestId/);
 });
+
+
+test('calendar event retries preserve command keys until the server confirms the mutation', () => {
+  const handlers = calendarSourceBetween("const cancelButton = event.target.closest('[data-calendar-cancel]');", "document.addEventListener('input', event => {");
+  assert.match(handlers, /pendingCommands\[commandKey\] \|\| \(crmState\.calendar\.pendingCommands\[commandKey\] = crypto\.randomUUID\(\)\)/);
+  assert.match(handlers, /try \{[\s\S]*?delete crmState\.calendar\.pendingCommands\[commandKey\]/);
+  assert.match(handlers, /catch \(error\) \{[\s\S]*?crmState\.calendar\.error = error\.message/);
+});
