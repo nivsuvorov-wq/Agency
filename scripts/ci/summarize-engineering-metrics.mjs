@@ -340,6 +340,17 @@ function percentile(values, fraction) {
   return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)];
 }
 
+function pullRequestScopeNumbers(workflow) {
+  const source = Array.isArray(workflow.eventPullRequestNumbers)
+    ? workflow.eventPullRequestNumbers
+    : (Array.isArray(workflow.pullRequestNumbers) ? workflow.pullRequestNumbers : []);
+  return [...new Set(source.filter(number => Number.isInteger(number) && number > 0))].sort((a, b) => a - b);
+}
+
+function samePullRequestScope(left, right) {
+  return pullRequestScopeNumbers(left).join(',') === right.join(',');
+}
+
 function mean(values) {
   const finiteValues = values.filter(Number.isFinite);
   if (!finiteValues.length) return null;
@@ -473,8 +484,9 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     if (!workflow.headSha) continue;
     // A test-impact plan is generated for a pull_request event. Runs for the same
     // source SHA under push or another event are not evidence that the PR checks ran.
-    const impactKey = [workflow.headSha, workflow.eventName ?? 'unknown'].join('|');
-    const group = impactGroups.get(impactKey) ?? { headSha: workflow.headSha, eventName: workflow.eventName ?? 'unknown', plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), actualTestSuiteInventories: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
+    const eventPullRequestNumbers = pullRequestScopeNumbers(workflow);
+    const impactKey = [workflow.headSha, workflow.eventName ?? 'unknown', eventPullRequestNumbers.join(',') || 'unattributed'].join('|');
+    const group = impactGroups.get(impactKey) ?? { headSha: workflow.headSha, eventName: workflow.eventName ?? 'unknown', pullRequestNumbers: eventPullRequestNumbers, plan: null, actual: new Set(), actualTestSuites: new Set(), actualTestFiles: new Set(), actualTestSuiteInventories: new Set(), incompleteTestReportRuns: 0, incompleteFileInventories: 0, runCount: 0 };
     group.runCount += 1;
     if (workflow.workflowPath) group.actual.add(workflow.workflowPath);
     if (workflow.testReportCoverage?.complete === false) {
@@ -492,8 +504,8 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       }
     }
     if (workflow.testImpactPlan) {
-      if (group.plan && (JSON.stringify(group.plan.recommendedAutomaticWorkflows) !== JSON.stringify(workflow.testImpactPlan.recommendedAutomaticWorkflows) || JSON.stringify(group.plan.recommendedTestTargets) !== JSON.stringify(workflow.testImpactPlan.recommendedTestTargets))) {
-        fail('conflicting test-impact plans were recorded for the same source SHA');
+      if (group.plan && JSON.stringify(group.plan) !== JSON.stringify(workflow.testImpactPlan)) {
+        fail('conflicting test-impact plans were recorded for the same source SHA, event and pull request scope');
       }
       group.plan = workflow.testImpactPlan;
     }
@@ -509,6 +521,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     return {
       headSha,
       eventName,
+      pullRequestNumbers: group.pullRequestNumbers,
       changedPathCount: group.plan.changedPathCount,
       observedWorkflowRunCount: group.runCount,
       recommendedWorkflowCount: recommended.size,
@@ -550,13 +563,13 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
         };
       })()
     };
-  }).sort((a, b) => a.headSha.localeCompare(b.headSha));
+  }).sort((a, b) => a.headSha.localeCompare(b.headSha) || a.eventName.localeCompare(b.eventName) || a.pullRequestNumbers.join(',').localeCompare(b.pullRequestNumbers.join(',')));
 
   const testTargetInventoryComparisons = [...impactGroups.values()].filter(group => group.plan).map(group => {
     const { headSha, eventName } = group;
     const targets = group.plan.recommendedTestTargets;
     if (targets === null || targets === undefined) return {
-      headSha, eventName, status: 'not_available', inventoryComplete: false,
+      headSha, eventName, pullRequestNumbers: group.pullRequestNumbers, status: 'not_available', inventoryComplete: false,
       recommendedTestFileCount: null, observedFullSuiteTestFileCount: group.actualTestFiles.size,
       matchedTestFileCount: null, missingRecommendedTestFiles: [], candidateSubsetRatio: null
     };
@@ -565,7 +578,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     const targetInventories = new Set(targets.filter(item => item.execution === 'report_only')
       .map(item => item.suite + '|' + item.runtimeLabel));
     if (recommended.size === 0) return {
-      headSha, eventName, status: 'no_targets', inventoryComplete: true,
+      headSha, eventName, pullRequestNumbers: group.pullRequestNumbers, status: 'no_targets', inventoryComplete: true,
       recommendedTestFileCount: 0, observedFullSuiteTestFileCount: 0,
       matchedTestFileCount: 0, missingRecommendedTestFiles: [], candidateSubsetRatio: null
     };
@@ -580,6 +593,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     return {
       headSha,
       eventName,
+      pullRequestNumbers: group.pullRequestNumbers,
       status: !inventoryComplete ? 'inventory_incomplete' : missing.length ? 'target_file_missing_from_suite' : 'all_recommended_test_files_present',
       inventoryComplete,
       incompleteFileInventories: group.incompleteFileInventories,
@@ -592,7 +606,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       candidateSubsetRatio: actual.size ? Number((recommended.size / actual.size).toFixed(3)) : null,
       potentialFileCountReduction: Math.max(0, actual.size - recommended.size)
     };
-  }).sort((a, b) => a.headSha.localeCompare(b.headSha));
+  }).sort((a, b) => a.headSha.localeCompare(b.headSha) || a.eventName.localeCompare(b.eventName) || a.pullRequestNumbers.join(',').localeCompare(b.pullRequestNumbers.join(',')));
 
   const impactJobComparisons = [...impactGroups.values()].filter(group => group.plan).map(group => {
     const { headSha, eventName } = group;
@@ -601,7 +615,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       .map(item => item.workflow + ':' + item.job));
     const actual = new Set();
     const unmapped = [];
-    for (const workflow of workflows.filter(item => item.headSha === headSha && (item.eventName ?? 'unknown') === eventName)) {
+    for (const workflow of workflows.filter(item => item.headSha === headSha && (item.eventName ?? 'unknown') === eventName && samePullRequestScope(item, group.pullRequestNumbers))) {
       for (const job of workflow.jobs ?? []) {
         if (!job.startedAt || job.conclusion === 'skipped') continue;
         const identity = observedCheckIdentity(workflow.workflowPath, job.name);
@@ -615,6 +629,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     return {
       headSha,
       eventName,
+      pullRequestNumbers: group.pullRequestNumbers,
       recommendedCheckCount: recommended.size,
       actualStartedCheckCount: actual.size,
       matchedCheckCount: matched.length,
@@ -626,7 +641,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       mappingComplete: unmapped.length === 0,
       status: missed.length === 0 && unmapped.length === 0 ? 'all_recommended_checks_observed' : 'review_required'
     };
-  }).sort((a, b) => a.headSha.localeCompare(b.headSha));
+  }).sort((a, b) => a.headSha.localeCompare(b.headSha) || a.eventName.localeCompare(b.eventName) || a.pullRequestNumbers.join(',').localeCompare(b.pullRequestNumbers.join(',')));
 
   const testSuiteGroups = new Map();
   for (const workflow of workflows) {
