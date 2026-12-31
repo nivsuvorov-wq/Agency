@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "repository": "nivsuvorov-wq/Agency",
   "source_commit": "b2dc9ab31614a5b218a81bf793affa9dc717e570",
   "generated_on": "2026-12-31",
@@ -44,7 +44,16 @@
             }
           ],
           "services": [],
-          "name": "Argon2id reference benchmark (Node ${{ matrix.node-version }})"
+          "name": "Argon2id reference benchmark (Node ${{ matrix.node-version }})",
+          "node_matrix": [
+            "22.23.4",
+            "24",
+            "26"
+          ],
+          "node_setup_versions": [
+            "['22.23.4', '24', '26']",
+            "${{ matrix.node-version }}"
+          ]
         }
       ]
     },
@@ -112,7 +121,11 @@
             }
           ],
           "services": [],
-          "name": "CFO Cockpit calculation tests"
+          "name": "CFO Cockpit calculation tests",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -157,7 +170,7 @@
               "name": "Upload observation-only test impact plan",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "test-impact-plan-${{ github.event.pull_request.number }}-${{ github.run_id }}"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -170,7 +183,11 @@
             }
           ],
           "services": [],
-          "name": "Engineering contract metadata"
+          "name": "Engineering contract metadata",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -227,7 +244,11 @@
             }
           ],
           "services": [],
-          "name": "Node 22 unit suite"
+          "name": "Node 22 unit suite",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22"
+          ]
         }
       ]
     },
@@ -269,7 +290,11 @@
             }
           ],
           "services": [],
-          "name": "Finance repository and read-model tests"
+          "name": "Finance repository and read-model tests",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -312,7 +337,7 @@
               "name": "Upload structured CI tooling test report",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "ci-test-report-ci-tooling-${{ github.run_id }}"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -325,7 +350,11 @@
             }
           ],
           "services": [],
-          "name": "CI tooling syntax and contract tests"
+          "name": "CI tooling syntax and contract tests",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -372,13 +401,13 @@
               "name": "Upload shadow-only optimization recommendations",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "engineering-optimization-recommendations-${{ github.run_id }}"
             },
             {
               "name": "Upload engineering metrics trend report",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "engineering-metrics-aggregate-${{ github.run_id }}"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -386,7 +415,9 @@
           "needs": null,
           "condition": null,
           "matrix": [],
-          "services": []
+          "services": [],
+          "node_matrix": [],
+          "node_setup_versions": []
         }
       ]
     },
@@ -439,7 +470,7 @@
               "name": "Upload workflow metrics artifact",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "engineering-metrics-workflow-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -447,7 +478,9 @@
           "needs": null,
           "condition": "github.event_name == 'workflow_run'",
           "matrix": [],
-          "services": []
+          "services": [],
+          "node_matrix": [],
+          "node_setup_versions": []
         },
         {
           "id": "pull-request-metrics",
@@ -468,7 +501,7 @@
               "name": "Upload pull request metrics artifact",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "engineering-metrics-pr-${{ github.event.pull_request.number }}"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -476,7 +509,9 @@
           "needs": null,
           "condition": "github.event_name == 'pull_request' && github.event.action == 'closed'",
           "matrix": [],
-          "services": []
+          "services": [],
+          "node_matrix": [],
+          "node_setup_versions": []
         }
       ]
     },
@@ -550,7 +585,11 @@
           "services": [
             "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
           ],
-          "name": "Canonical Event Core plus contact and assignment proofs"
+          "name": "Canonical Event Core plus contact and assignment proofs",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -606,7 +645,11 @@
           "services": [
             "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
           ],
-          "name": "Lead assignment unit and PostgreSQL 16 acceptance"
+          "name": "Lead assignment unit and PostgreSQL 16 acceptance",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -658,7 +701,11 @@
             }
           ],
           "services": [],
-          "name": "Scoped Event Core read route contracts"
+          "name": "Scoped Event Core read route contracts",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         },
         {
           "id": "local-admin",
@@ -686,7 +733,11 @@
             }
           ],
           "services": [],
-          "name": "Lead record URL, BFF and UI contracts"
+          "name": "Lead record URL, BFF and UI contracts",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -779,7 +830,7 @@
               "name": "Upload Local Admin failed-test report",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "ci-test-report-local-admin-${{ matrix.node-version }}"
             },
             {
               "name": "Event Core regression tests and build",
@@ -827,7 +878,7 @@
               "name": "Upload Event Core failed-test report",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "ci-test-report-event-core-${{ matrix.node-version }}"
             },
             {
               "name": "CI failure report and comparator contract tests",
@@ -839,7 +890,7 @@
               "name": "Upload CI tooling contract test output",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "ci-tool-test-output"
             },
             {
               "name": "Verify byte-reproducible archive from committed source",
@@ -851,7 +902,7 @@
               "name": "Upload exact source snapshot",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "key-os-candidate-source-${{ github.sha }}-node-${{ matrix.node-version }}"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -864,7 +915,16 @@
             }
           ],
           "services": [],
-          "name": "Source integrity, unit tests and build"
+          "name": "Source integrity, unit tests and build",
+          "node_matrix": [
+            "22.23.4",
+            "24",
+            "26"
+          ],
+          "node_setup_versions": [
+            "['22.23.4', '24', '26']",
+            "${{ matrix.node-version }}"
+          ]
         },
         {
           "id": "local-admin-postgres16",
@@ -894,7 +954,16 @@
           "services": [
             "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
           ],
-          "name": "Local Admin PostgreSQL 16 acceptance from committed source"
+          "name": "Local Admin PostgreSQL 16 acceptance from committed source",
+          "node_matrix": [
+            "22.23.4",
+            "24",
+            "26"
+          ],
+          "node_setup_versions": [
+            "['22.23.4', '24', '26']",
+            "${{ matrix.node-version }}"
+          ]
         },
         {
           "id": "event-core-postgres16",
@@ -939,7 +1008,7 @@
               "name": "Upload structured PostgreSQL acceptance failure summary",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "event-core-postgres-acceptance-${{ matrix.node-version }}"
             },
             {
               "name": "Stop isolated PostgreSQL container",
@@ -958,7 +1027,16 @@
             }
           ],
           "services": [],
-          "name": "Event Core PostgreSQL 16 acceptance from committed source"
+          "name": "Event Core PostgreSQL 16 acceptance from committed source",
+          "node_matrix": [
+            "22.23.4",
+            "24",
+            "26"
+          ],
+          "node_setup_versions": [
+            "['22.23.4', '24', '26']",
+            "${{ matrix.node-version }}"
+          ]
         },
         {
           "id": "event-core-runtime-role-postgres16",
@@ -997,7 +1075,7 @@
               "name": "Upload structured migration-runner failure summary",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "event-core-migration-runner-acceptance"
             },
             {
               "name": "Stop isolated PostgreSQL container",
@@ -1016,7 +1094,11 @@
             }
           ],
           "services": [],
-          "name": "Event Core runtime-role least-privilege acceptance (PostgreSQL 16)"
+          "name": "Event Core runtime-role least-privilege acceptance (PostgreSQL 16)",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         },
         {
           "id": "event-core-full-runtime-role-postgres16",
@@ -1049,7 +1131,7 @@
               "name": "Upload structured full runtime-role failure summary",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "event-core-full-runtime-role-acceptance"
             },
             {
               "name": "Stop isolated PostgreSQL container",
@@ -1068,7 +1150,11 @@
             }
           ],
           "services": [],
-          "name": "Event Core full runtime-role PostgreSQL 16 acceptance"
+          "name": "Event Core full runtime-role PostgreSQL 16 acceptance",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         },
         {
           "id": "session-resolver-spike",
@@ -1104,7 +1190,16 @@
           "services": [
             "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
           ],
-          "name": "Opaque session resolver unit and PostgreSQL 16 tests"
+          "name": "Opaque session resolver unit and PostgreSQL 16 tests",
+          "node_matrix": [
+            "22.23.4",
+            "24",
+            "26"
+          ],
+          "node_setup_versions": [
+            "['22.23.4', '24', '26']",
+            "${{ matrix.node-version }}"
+          ]
         },
         {
           "id": "argon2id-native-runtime",
@@ -1132,7 +1227,16 @@
             }
           ],
           "services": [],
-          "name": "Native Argon2id runtime (Ubuntu 22.04 / Node ${{ matrix.node-version }})"
+          "name": "Native Argon2id runtime (Ubuntu 22.04 / Node ${{ matrix.node-version }})",
+          "node_matrix": [
+            "22.23.4",
+            "24",
+            "26"
+          ],
+          "node_setup_versions": [
+            "['22.23.4', '24', '26']",
+            "${{ matrix.node-version }}"
+          ]
         },
         {
           "id": "failure-report-validation",
@@ -1165,7 +1269,7 @@
               "name": "Upload report-set validation and baseline comparison",
               "working_directory": null,
               "run": null,
-              "artifact_name": null
+              "artifact_name": "ci-test-report-set-analysis"
             }
           ],
           "runs_on": "ubuntu-latest",
@@ -1178,7 +1282,11 @@
             }
           ],
           "services": [],
-          "name": "Validate structured CI failure reports"
+          "name": "Validate structured CI failure reports",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -1280,7 +1388,11 @@
           "services": [
             "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab"
           ],
-          "name": "Focused Event Core, PostgreSQL 16 and Local Admin acceptance"
+          "name": "Focused Event Core, PostgreSQL 16 and Local Admin acceptance",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     },
@@ -1331,7 +1443,11 @@
             }
           ],
           "services": [],
-          "name": "Local Admin auth proxy and UI tests"
+          "name": "Local Admin auth proxy and UI tests",
+          "node_matrix": [],
+          "node_setup_versions": [
+            "22.23.4"
+          ]
         }
       ]
     }
@@ -1469,6 +1585,8 @@
       "Referenced scripts require separate source inspection.",
       "Service topology, env and health checks require source review for proposed equivalence.",
       "Package test globs resolve against files at the pinned source commit; future file changes require regeneration."
-    ]
+    ],
+    "node_matrix_and_setup_versions_captured": true,
+    "artifact_names_captured": true
   }
 }

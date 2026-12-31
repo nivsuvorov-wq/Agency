@@ -4833,3 +4833,4 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - Captures per-event path filters, job IDs/names, runner, timeout, dependencies/conditions, Node versions, PostgreSQL service images, named steps, working directories, run commands and artifact names for all 14 workflow files. Package-script keys now use full repository paths.
 - The inventory remains observation-only. It does not evaluate GitHub expression expansion, shell behavior, reusable/composite action internals or future test-glob membership. Workflow YAML remains the source of truth.
 - No workflow/test/trigger/matrix/check/release-gate change is included; no duplicate is declared proven and no consolidation is authorized.
+- **Manifest v3 detail:** each job now records both `strategy.matrix.node-version` values and explicit setup-node version inputs; upload-artifact names are copied from each upload step's `with.name` field without filtering by naming convention.
