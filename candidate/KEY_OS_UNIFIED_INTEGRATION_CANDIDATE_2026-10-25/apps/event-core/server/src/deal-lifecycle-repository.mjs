@@ -48,7 +48,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
   const result=await client.query(
    `SELECT d.id,d.lead_id,d.property_id,l.responsible_user_id
     FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id
-    WHERE d.id=$1::uuid ${lock?'FOR UPDATE OF d,l':''}`,[dealId]);
+    WHERE d.id=$1::uuid ${lock?'FOR SHARE OF l':''}`,[dealId]);
   const deal=result.rows[0];
   if(!deal||(principal.role==='agent'&&deal.responsible_user_id!==principal.userId))throw denied();
   return deal;
@@ -78,6 +78,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
    try{
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-lifecycle:'+principal.userId+':'+idempotencyKey]);
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-lifecycle-deal:'+dealId]);
     const prior=await client.query(SELECT+` WHERE e.actor_id=$1::uuid AND e.idempotency_key=$2`,[principal.userId,idempotencyKey]);
     if(prior.rowCount){
      const event=prior.rows[0];
@@ -93,7 +94,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      await client.query('COMMIT');return {duplicate:true,event};
     }
     const deal=await assertDealScope(client,principal,dealId,{lock:true});
-    const latest=await client.query(`SELECT to_status,sequence_no FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no DESC LIMIT 1 FOR UPDATE`,[dealId]);
+    const latest=await client.query(`SELECT to_status,sequence_no FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no DESC LIMIT 1`,[dealId]);
     const fromStatus=latest.rows[0]?.to_status;
     const sequenceNo=Number(latest.rows[0]?.sequence_no||0)+1;
     if(!fromStatus)throw invalid('deal_lifecycle_not_initialized');

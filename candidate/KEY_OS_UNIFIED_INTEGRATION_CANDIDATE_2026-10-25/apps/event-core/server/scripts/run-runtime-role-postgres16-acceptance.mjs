@@ -46,6 +46,7 @@ const SELECT = {
   key_sessions: ['id','user_id','token_hash','csrf_token_hash','expires_at','idle_expires_at','revoked_at','last_seen_at'],
   key_login_rate_limit_buckets: ['bucket_hash','window_started_at','attempts','blocked_until','updated_at'],
   key_leads: ['lead_id','contact_id','provider','submission_id','raw_metadata','received_at','request_type','source','channel','property','interest_type','interest','status','lifecycle_version','qualification_status','disqualification_reason','responsible_user_id','next_action','next_action_at','assignment_version'],
+  key_deals: ['id','lead_id','property_id'],
   key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
   key_tasks: ['id','contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority','status','assignment_version','created_at','updated_at'],
@@ -117,7 +118,7 @@ const UPDATE = {
   key_calendar_event_attendees: ['response','removed_at'],
   key_calendar_event_properties: ['linked_by','removed_at'],
   key_calendar_event_command_idempotency: ['result'],
-  key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','updated_by','updated_at','version'],
+  key_properties: ['status','project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','updated_by','updated_at','version'],
   key_buyer_requirements: ['property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','updated_by','updated_at'],
   key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at']
 };
