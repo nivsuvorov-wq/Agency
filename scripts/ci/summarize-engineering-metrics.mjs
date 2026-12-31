@@ -342,10 +342,14 @@ function percentile(values, fraction) {
 }
 
 function pullRequestScopeNumbers(workflow) {
-  const source = Array.isArray(workflow.eventPullRequestNumbers)
-    ? workflow.eventPullRequestNumbers
-    : (Array.isArray(workflow.pullRequestNumbers) ? workflow.pullRequestNumbers : []);
-  return [...new Set(source.filter(number => Number.isInteger(number) && number > 0))].sort((a, b) => a - b);
+  const eventNumbers = Array.isArray(workflow.eventPullRequestNumbers)
+    ? workflow.eventPullRequestNumbers.filter(number => Number.isInteger(number) && number > 0)
+    : [];
+  const associatedNumbers = Array.isArray(workflow.pullRequestNumbers)
+    ? workflow.pullRequestNumbers.filter(number => Number.isInteger(number) && number > 0)
+    : [];
+  const source = eventNumbers.length ? eventNumbers : (associatedNumbers.length === 1 ? associatedNumbers : []);
+  return [...new Set(source)].sort((a, b) => a - b);
 }
 
 function samePullRequestScope(left, right) {
