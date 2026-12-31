@@ -254,3 +254,19 @@ The source implements a trusted-proxy boundary (CIDR allowlist, one canonical fo
 - The historical `Dockerfile.staging` / Quick Tunnel / Railway design is not an authorized launch path. Do not use Railway or create a tunnel. A chosen self-hosted topology requires separate host/network approval and a final-host Argon2 benchmark/policy approval.
 
 **Remaining values that cannot be chosen from source alone:** exact HTTPS Origin for the selected test host, trusted proxy CIDR(s) if remote ingress is used, final host-benchmarked Argon2 parameters, login rate thresholds/session lifetimes if owner review changes them, database endpoint/credentials and the explicit target database name. Keep all secret values outside Git and chat.
+
+
+## Loopback SSH server-test edge — 2026-12-31
+
+A no-cost, private server-test access pattern is now represented by a **test-only** Caddy fixture:
+
+- Fixture: `apps/local-admin/tests/fixtures/Caddyfile.loopback-ssh`; it is not part of the staging image/runtime.
+- Caddy listens only on `127.0.0.1:8443`, uses `tls internal`, and proxies only to Local Admin at `127.0.0.1:4173`.
+- Exact browser/BFF/Event Core Origin for this topology: `https://localhost:8443`.
+- Local Admin edge settings: `KEY_LOCAL_ADMIN_PUBLIC_ORIGIN=https://localhost:8443`, `KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS=127.0.0.1/32`, and a matching `KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET` / `KEY_OS_BFF_CLIENT_IDENTITY_SECRET` pair (at least 32 bytes).
+- Event Core remains loopback-only at `127.0.0.1:8787`; `KEY_OS_ALLOWED_ORIGINS` must exactly equal the same HTTPS Origin.
+- The tester maps `localhost` to its own loopback by default and uses an SSH local port-forward to the remote host's loopback port 8443. No public host port, cloud tunnel, Railway resource or paid provider is involved.
+- The edge overwrites inbound `X-Forwarded-For` with its immediate peer address and strips alternate client-IP assertion headers. Because an SSH tunnel presents the remote loopback peer, this topology intentionally identifies the test client as `127.0.0.1`; it is for controlled testing, not a multi-client production rate-limit topology.
+- Caddy's internal CA root must be transferred to the tester through a separate trusted channel and explicitly trusted by the browser/OS. Never copy a private CA key or server secret into Git or chat.
+
+The Caddy fixture and its integration test are being validated in PR work for STR-05. This source pattern is not host authorization, deployment approval, or evidence that a real server has been configured. The owner must still select and authorize the exact host, database and SSH access method before any live server test.

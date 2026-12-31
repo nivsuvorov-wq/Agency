@@ -1,0 +1,21 @@
+{
+	admin off
+}
+
+https://localhost:8443 {
+	bind 127.0.0.1
+	tls internal
+
+	reverse_proxy 127.0.0.1:4173 {
+		# SSH forwarding intentionally collapses the tester to the remote loopback peer.
+		# Replace, do not append to, every client-supplied X-Forwarded-For value.
+		header_up X-Forwarded-For {http.request.remote.host}
+
+		# Do not pass alternative client-IP assertions to Local Admin.
+		header_up -CF-Connecting-IP
+		header_up -X-Real-IP
+		header_up -Forwarded
+		header_up -True-Client-IP
+		header_up -X-Client-IP
+	}
+}
