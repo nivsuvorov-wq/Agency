@@ -1472,13 +1472,51 @@
       "key-os-first-crm-cycle-integration.yml ↔ key-os-lead-assignment-spike.yml",
       "key-os-source-tree-ci.yml ↔ lead-operational-status.yml: both invoke Event Core test:postgres:safe; source-tree adds Node 22/24/26 matrix and backup/restore acceptance on Node 22, while focused workflow runs Node 22.23.4 with Chromium."
     ],
-    "proven_duplicate_executions": [],
+    "proven_duplicate_executions": [
+      {
+        "suite": "lead-assignment-unit-contract",
+        "head_sha": "21dad4c1308629be9c663c96275111d0b3f3f696",
+        "tested_sha": "7db0964c6f92717cbc548351fd690016224ddd67",
+        "event": "pull_request",
+        "runtime": "22.23.4",
+        "file_inventory": [
+          "tests/repository.test.mjs"
+        ],
+        "file_inventory_complete": true,
+        "test_outcome_count": 12,
+        "test_outcomes": {
+          "passed": 12,
+          "failed": 0
+        },
+        "test_outcome_inventory_complete": true,
+        "exact_test_identity_hash_outcome_sets_equal": true,
+        "executions": [
+          {
+            "workflow": "key-os-first-crm-cycle-integration.yml",
+            "run_id": 52941486528,
+            "artifact_id": 18320121525,
+            "job": "Canonical Event Core plus contact and assignment proofs",
+            "report_payload_sha256": "c8c002e4d4094b0589d98c5e1bb741011a991305c8ea5c180d94641c0db804f5"
+          },
+          {
+            "workflow": "key-os-lead-assignment-spike.yml",
+            "run_id": 52941486522,
+            "artifact_id": 18319477726,
+            "job": "Lead assignment unit and PostgreSQL 16 acceptance",
+            "report_payload_sha256": "5c3157107ad9deecfd4d2f61c0ea79cdf114e9bc612f0ce267774272087ebeec"
+          }
+        ],
+        "scope": "Exact repeated unit suite only; complete workflow and PostgreSQL acceptance equivalence is not established.",
+        "disposition": "EXACT_UNIT_SUITE_DUPLICATE_OBSERVED / WHOLE_WORKFLOW_EQUIVALENCE_UNPROVEN / CONSOLIDATION_NOT_AUTHORIZED",
+        "evidence_capture": "Downloaded exact GitHub artifacts; SHA-256 values cover the uncompressed lead-assignment.jsonl payload."
+      }
+    ],
     "consolidation_authorized": false,
     "limitations": [
       "Path filters remain authoritative in each workflow YAML; manifest is pinned to source_commit.",
       "No exact-run artifact replay or branch-protection check was used to claim equivalence.",
       "Package scripts are expanded in package_scripts_resolved, but npm test suite membership still depends on the checked-out test files at source_commit.",
-      "Focused lead-assignment unit reports are now emitted by both overlapping workflows and collected by workflow-run metrics; report coverage and repeated-inventory evidence remain pending naturally triggered post-merge runs."
+      "PR #549 exact-head artifacts prove one repeated lead-assignment unit-suite inventory across the first-CRM-cycle integration and standalone workflow; this is unit-suite duplication only, not whole-workflow equivalence. Required-check consumers remain unverified, so consolidation_authorized remains false."
     ],
     "execution_comparisons": [
       {
@@ -1524,9 +1562,10 @@
           "Both run lead-assignment spike npm test."
         ],
         "differences": [
-          "The first CRM cycle workflow adds contact-identity and integration suites plus PostgreSQL acceptance; the standalone lead-assignment workflow runs its own PostgreSQL acceptance."
+          "The first CRM cycle workflow adds contact-identity and integration suites plus PostgreSQL acceptance; the standalone lead-assignment workflow runs its own PostgreSQL acceptance.",
+          "PR #549 exact-head report artifacts prove the same complete one-file/12-test hashed outcome inventory ran in both workflows on the same PR head, tested SHA, pull_request event and Node 22.23.4 runtime; this confirms the unit-suite execution is repeated, not that the workflows or PostgreSQL acceptance paths are equivalent."
         ],
-        "disposition": "PARTIAL_TEST_OVERLAP; PR #55 exact-head replay confirmed the same lead-assignment npm test command in both workflows; PostgreSQL acceptance scopes differ. Comparable report inventories are being instrumented; do not consolidate before check-consumer review."
+        "disposition": "EXACT_UNIT_SUITE_DUPLICATE_OBSERVED / WHOLE_WORKFLOW_EQUIVALENCE_UNPROVEN / CONSOLIDATION_NOT_AUTHORIZED; retain both workflows and check contexts pending required-check consumer verification and explicit risk review."
       }
     ]
   },
