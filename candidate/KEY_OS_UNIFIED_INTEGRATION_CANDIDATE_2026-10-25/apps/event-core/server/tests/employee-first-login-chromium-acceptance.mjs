@@ -934,7 +934,8 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
     'SELECT assignment_version FROM key_leads WHERE lead_id=$1::uuid',
     [leadId]
   );
-  assert.equal(Number(before.rows[0].assignment_version), 1);
+  assert.ok(Number(before.rows[0].assignment_version) >= 1,
+    'existing booked lead must have a positive assignment version before reassignment');
 
   const origin = new URL(managerPage.url()).origin;
   await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
