@@ -515,12 +515,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!actionAllowed) return fail(403, 'forbidden');
 
         const body = request?.body;
-        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask'];
+        const allowedBodyKeys = ['idempotencyKey', 'calendarEventId', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowedBodyKeys.includes(key)) ||
             typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() ||
             body.idempotencyKey.length > 200 ||
             typeof body.channel !== 'string' || typeof body.direction !== 'string' ||
+            (body.calendarEventId != null && (typeof body.calendarEventId !== 'string' || !UUID.test(body.calendarEventId))) ||
+            (body.calendarEventId != null && body.channel !== 'meeting') ||
             typeof body.occurredAt !== 'string' ||
             (body.outcome != null && typeof body.outcome !== 'string') ||
             (body.notes != null && typeof body.notes !== 'string')) {
@@ -549,6 +551,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           leadId: interactionMatch[1],
           actorId: principal.userId,
           idempotencyKey: body.idempotencyKey,
+          ...(body.calendarEventId ? { calendarEventId: body.calendarEventId } : {}),
           channel: body.channel,
           direction: body.direction,
           occurredAt: body.occurredAt,
