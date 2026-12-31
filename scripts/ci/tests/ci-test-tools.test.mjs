@@ -145,6 +145,36 @@ test('pair comparator rejects self-comparison and runtime/suite/job mismatches',
   assert.doesNotThrow(() => compareReports(parse(report({ runId: '101', sha: 'b'.repeat(40), eventName: 'pull_request', ref: 'refs/pull/455/merge' })), base));
 });
 
+test('pair comparator conservatively handles Node patch drift without claiming cleared failures', () => {
+  const baseline = parse(report({
+    runId: '100', sha: 'a'.repeat(40), runtime: '26', nodeVersion: 'v26.15.0',
+    failures: ['old::0::old failure', 'shared::0::persistent failure']
+  }));
+  const candidate = parse(report({
+    runId: '101', sha: 'b'.repeat(40), runtime: '26', nodeVersion: 'v26.15.1',
+    failures: ['shared::0::persistent failure', 'new::0::new failure']
+  }));
+  const result = compareReports(candidate, baseline);
+  const id = (file, nesting, name) => `${file}::${nesting}::${createHash('sha256').update(name).digest('hex')}`;
+  assert.equal(result.status, 'compared_with_patch_drift');
+  assert.equal(result.runtimeVersionMatch, false);
+  assert.deepEqual(result.new.map(item => item.identity), [id('new', 0, 'new failure')]);
+  assert.deepEqual(result.persistent, [id('shared', 0, 'persistent failure')]);
+  assert.deepEqual(result.cleared, []);
+  assert.deepEqual(result.unverifiedCleared, [id('old', 0, 'old failure')]);
+});
+
+test('pair comparator rejects Node minor drift and exact-label patch drift', () => {
+  const baseline = parse(report({ runId: '100', sha: 'a'.repeat(40), runtime: '26', nodeVersion: 'v26.15.0' }));
+  assert.throws(() => compareReports(
+    parse(report({ runId: '101', sha: 'b'.repeat(40), runtime: '26', nodeVersion: 'v26.16.0' })),
+    baseline
+  ), { code: 'job_identity_mismatch' });
+  assert.throws(() => parse(report({
+    runId: '101', sha: 'b'.repeat(40), runtime: '22.23.4', nodeVersion: 'v22.23.5'
+  })), { code: 'report_runtime_mismatch' });
+});
+
 test('report parser validates a complete test-file inventory while accepting legacy reports', () => {
   const withInventory = parse(report({
     testFiles: ['tests/auth.test.mjs', 'tests/crm.test.mjs'],

@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "repository": "nivsuvorov-wq/Agency",
-  "source_commit": "d7744f145b8ec4a961f31712b6a28461a1f4c33b",
+  "source_commit": "d827c25cbbce44102ae73235b6722ac91b0b3031",
   "generated_on": "2026-12-31",
   "policy": "OBSERVATION_ONLY; no test selection or workflow mutation",
   "workflows": [
@@ -755,7 +755,7 @@
     },
     {
       "file": "key-os-source-tree-ci.yml",
-      "blob_sha": "535bbc2236ce810ef2681db3edc2fa432c0700b8",
+      "blob_sha": "e878f3cc63accc9ee976034c4f5b4d527098ce0d",
       "events": [
         "pull_request",
         "push",

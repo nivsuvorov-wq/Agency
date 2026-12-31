@@ -119,9 +119,13 @@ export function parseReportContent(content, source = '<memory>') {
   } else if (summary.fileInventoryComplete === true || (summary.fileCount !== undefined && summary.fileCount !== 0)) {
     fail('report_file_inventory_incomplete', `${source}: summary claims a file inventory that is absent`);
   }
-  const major = /^v?(\d+)\./.exec(metadata.nodeVersion)?.[1];
-  const runtimeMajor = /^\d+/.exec(metadata.runtimeLabel)?.[0];
-  if (!major || !runtimeMajor || major !== runtimeMajor) fail('report_runtime_mismatch', `${source}: runtime label does not match process.version`);
+  const versionParts = nodeVersionParts(metadata.nodeVersion);
+  const runtimeMajor = /^\\d+/.exec(metadata.runtimeLabel)?.[0];
+  if (!runtimeMajor || versionParts.major !== Number(runtimeMajor)) fail('report_runtime_mismatch', `${source}: runtime label does not match process.version`);
+  if (/^\\d+\\.\\d+\\.\\d+$/.test(metadata.runtimeLabel) &&
+      String(metadata.nodeVersion).replace(/^v/, '') !== metadata.runtimeLabel) {
+    fail('report_runtime_mismatch', `${source}: exact runtime label does not match process.version`);
+  }
   if (!/^[0-9a-f]{40}$/i.test(metadata.headSha) || !/^[0-9a-f]{40}$/i.test(metadata.testedSha)) fail('report_sha_invalid', `${source}: source head/tested SHA is not a full 40-character SHA`);
   if (!/^\d+$/.test(String(metadata.runId))) fail('report_run_id_invalid', `${source}: run ID is invalid`);
   return { metadata, summary, failures, testOutcomes: testOutcomeInventoryComplete ? testOutcomes : null, testOutcomeInventoryComplete, testFiles: [...uniqueTestFiles].sort(), fileInventoryComplete: fileRecords.length > 0, failureSet: new Set(failures.map(item => item.identity)) };
@@ -133,33 +137,58 @@ export function parseReportFile(filePath) {
 
 function metadataKey(report) {
   const m = report.metadata;
-  // Pull-request and main-push reports are comparable when the executed workflow/job/runtime contract is identical.
-  return [m.workflowName, m.workflowFile, m.jobKey, m.jobName, m.suite, m.runtimeLabel, m.nodeVersion].join('\u0000');
+  // Patch versions are handled separately: identity comparisons remain conservative when only a patch changes.
+  return [m.workflowName, m.workflowFile, m.jobKey, m.jobName, m.suite, m.runtimeLabel].join('\u0000');
+}
+
+function nodeVersionParts(value) {
+  const match = /^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:[-+].*)?$/.exec(String(value ?? ''));
+  if (!match) fail('report_runtime_mismatch', 'Node process.version must be a semantic major.minor.patch version');
+  return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]) };
+}
+
+function assertRuntimePair(candidate, baseline) {
+  const c = candidate.metadata;
+  const b = baseline.metadata;
+  const candidateVersion = nodeVersionParts(c.nodeVersion);
+  const baselineVersion = nodeVersionParts(b.nodeVersion);
+  if (candidateVersion.major !== baselineVersion.major || candidateVersion.minor !== baselineVersion.minor) {
+    fail('job_identity_mismatch', 'candidate and baseline Node major/minor versions do not match');
+  }
+  if (/^\\d+\\.\\d+\\.\\d+$/.test(c.runtimeLabel) &&
+      (String(c.nodeVersion).replace(/^v/, '') !== c.runtimeLabel ||
+       String(b.nodeVersion).replace(/^v/, '') !== c.runtimeLabel)) {
+    fail('job_identity_mismatch', 'an exact-version runtime label requires an exact process.version match');
+  }
 }
 
 function assertPair(candidate, baseline) {
   const c = candidate.metadata;
   const b = baseline.metadata;
-  if (metadataKey(candidate) !== metadataKey(baseline)) fail('job_identity_mismatch', 'candidate and baseline workflow/job/suite/runtime identities do not match exactly');
+  if (metadataKey(candidate) !== metadataKey(baseline)) fail('job_identity_mismatch', 'candidate and baseline workflow/job/suite/runtime labels do not match');
+  assertRuntimePair(candidate, baseline);
   if (c.runId === b.runId || c.testedSha === b.testedSha) fail('self_comparison', 'candidate and baseline must have different run IDs and tested SHAs');
   if (Number(c.runId) <= Number(b.runId)) fail('run_order_invalid', 'candidate run ID must be later than baseline run ID');
 }
 
 export function compareReports(candidate, baseline) {
   assertPair(candidate, baseline);
+  const runtimeVersionMatch = candidate.metadata.nodeVersion === baseline.metadata.nodeVersion;
   const newFailures = [];
   const persistentFailures = [];
-  const clearedFailures = [];
+  const absentFromCandidate = [];
   for (const identity of candidate.failureSet) {
     if (baseline.failureSet.has(identity)) persistentFailures.push(identity);
     else newFailures.push(identity);
   }
   for (const identity of baseline.failureSet) {
-    if (!candidate.failureSet.has(identity)) clearedFailures.push(identity);
+    if (!candidate.failureSet.has(identity)) absentFromCandidate.push(identity);
   }
   const candidateFailures = new Map(candidate.failures.map(item => [item.identity, item]));
   return {
-    status: 'compared',
+    status: runtimeVersionMatch ? 'compared' : 'compared_with_patch_drift',
+    runtimeVersionMatch,
+    runtimeVersionDrift: runtimeVersionMatch ? null : { baseline: baseline.metadata.nodeVersion, candidate: candidate.metadata.nodeVersion },
     identity: {
       workflowName: candidate.metadata.workflowName,
       workflowFile: candidate.metadata.workflowFile,
@@ -169,13 +198,16 @@ export function compareReports(candidate, baseline) {
       jobName: candidate.metadata.jobName,
       suite: candidate.metadata.suite,
       runtimeLabel: candidate.metadata.runtimeLabel,
-      nodeVersion: candidate.metadata.nodeVersion
+      nodeVersion: candidate.metadata.nodeVersion,
+      baselineNodeVersion: baseline.metadata.nodeVersion,
+      candidateNodeVersion: candidate.metadata.nodeVersion
     },
     baseline: { runId: baseline.metadata.runId, headSha: baseline.metadata.headSha, testedSha: baseline.metadata.testedSha, counts: baseline.summary.counts },
     candidate: { runId: candidate.metadata.runId, headSha: candidate.metadata.headSha, testedSha: candidate.metadata.testedSha, counts: candidate.summary.counts },
     new: newFailures.sort().map(identity => candidateFailures.get(identity)),
     persistent: persistentFailures.sort(),
-    cleared: clearedFailures.sort()
+    cleared: runtimeVersionMatch ? absentFromCandidate.sort() : [],
+    unverifiedCleared: runtimeVersionMatch ? [] : absentFromCandidate.sort()
   };
 }
 
@@ -315,7 +347,8 @@ export function compareReportDirectories(candidateDirectory, baselineDirectory, 
   const pairs = expectedKeys.map(key => compareReports(candidates.get(key), baselines.get(key)));
   const overlaps = expectedSuites.map(suite => compareRuntimeOverlap(expectedRuntimes.map(runtime => candidates.get(`${suite}\u0000${runtime}`)), expectedRuntimes));
   const baselineOverlaps = expectedSuites.map(suite => compareRuntimeOverlap(expectedRuntimes.map(runtime => baselines.get(`${suite}\u0000${runtime}`)), expectedRuntimes));
-  return { status: 'compared', pairs, crossRuntimeCandidate: overlaps, crossRuntimeBaseline: baselineOverlaps };
+  const runtimePatchDrift = pairs.some(pair => pair.status === 'compared_with_patch_drift');
+  return { status: runtimePatchDrift ? 'compared_with_runtime_patch_drift' : 'compared', pairs, crossRuntimeCandidate: overlaps, crossRuntimeBaseline: baselineOverlaps };
 }
 
 function usage() {
