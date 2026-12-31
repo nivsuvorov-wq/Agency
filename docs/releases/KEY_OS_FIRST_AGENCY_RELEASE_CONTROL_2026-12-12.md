@@ -4844,7 +4844,7 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 
 ### Engineering Efficiency v2 — non-destructive branch cleanup inventory — 2026-12-31
 
-- Snapshot pinned to main `af4104c146ae7b74e5affcc30facedb8030ddab1`: 597 branches and 526 repository PR records.
-- Classification: 363 branches have a merged PR whose recorded head SHA exactly matches the current branch head; 8 merged-PR branches have a head mismatch; 142 branches are associated only with closed-unmerged PRs; 59 have no PR association; 2 have mixed merged/unmerged PR history; 22 are `backup/*`; and `main` is preserved. No open PR head remained at snapshot time.
+- Snapshot pinned to main `af4104c146ae7b74e5affcc30facedb8030ddab1`: 598 branches and 526 repository PR records.
+- Classification: 363 branches have a merged PR whose recorded head SHA exactly matches the current branch head; 8 merged-PR branches have a head mismatch; 142 branches are associated only with closed-unmerged PRs; 60 have no PR association; 2 have mixed merged/unmerged PR history; 22 are `backup/*`; and `main` is preserved. No open PR head remained at snapshot time.
 - The 363 exact merged-head matches are **candidates for further review**, not authorized deletions. Unique commits, other refs, automation/deployment consumers and external references have not been verified. Closed-unmerged, unassociated, mixed-history, mismatch and backup branches remain preserved.
 - Machine-readable snapshot: `docs/repository/KEY_OS_BRANCH_CLEANUP_INVENTORY_2026-12-31.json`. No branch was deleted. The available GitHub integration exposes branch creation and ref updates but no branch-delete operation; any cleanup requires the missing delete capability plus the full unique-commit/ref/consumer review.
