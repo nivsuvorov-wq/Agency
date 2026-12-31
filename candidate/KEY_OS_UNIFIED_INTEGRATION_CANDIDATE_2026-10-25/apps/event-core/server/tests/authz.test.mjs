@@ -1,4 +1,18 @@
 import test from 'node:test';
+test('confirmed booking actions are manager-write and agent/manager-read only', () => {
+  const policy = KEY_OS_FIRST_SLICE_ACTION_POLICY;
+  assert.deepEqual(policy['deal.read'], ['agent', 'manager']);
+  assert.deepEqual(policy['deal.booking.confirm'], ['manager']);
+  for (const role of ['agent', 'manager', 'admin', 'operations']) {
+    assert.equal(
+      hasPermission({ userId, role, active: true }, 'deal.booking.confirm', policy),
+      role === 'manager',
+      role
+    );
+  }
+});
+
+
 import assert from 'node:assert/strict';
 import { createPrincipalResolver, hasPermission, requirePermission, getTrustedActorId, requireResourceAccess, KEY_OS_FIRST_SLICE_ACTION_POLICY, createFirstSliceActionAuthorizer } from '../src/authz.mjs';
 

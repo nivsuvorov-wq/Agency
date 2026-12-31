@@ -1,4 +1,24 @@
 import test from 'node:test';
+test('agent deal inbox includes current leads and immutable bookings but never unrelated agents', async () => {
+  const calls = [];
+  const pool = {
+    async query(sql, values = []) {
+      calls.push({ sql, values });
+      return { rows: [{ id: dealId, booking_agent_id: previousAgent }] };
+    }
+  };
+  const repository = createDealScopeRepository(pool);
+  const items = await repository.listDeals(
+    { userId: previousAgent, role: 'agent', active: true },
+    { limit: 25 }
+  );
+  assert.equal(items.length, 1);
+  assert.deepEqual(calls[0].values, [previousAgent, 25]);
+  assert.match(calls[0].sql, /l\.responsible_user_id = \$1::uuid OR d\.booking_agent_id = \$1::uuid/);
+  assert.match(calls[0].sql, /LIMIT \$2/);
+});
+
+
 import assert from 'node:assert/strict';
 import { createDealScopeRepository } from '../src/deal-scope-repository.mjs';
 

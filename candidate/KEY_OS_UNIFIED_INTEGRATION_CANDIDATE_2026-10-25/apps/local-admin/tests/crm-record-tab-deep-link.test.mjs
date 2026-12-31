@@ -12,10 +12,33 @@ function sourceBetween(start, end) {
   return app.slice(from, to);
 }
 
+test('deal record tab is deep-linkable and visible to both manager and agent roles', () => {
+  const writer = sourceBetween('function writeCrmUrlState(', 'function readCrmUrlState()');
+  const reader = sourceBetween('function readCrmUrlState()', 'function writeCrmWorkspaceUrlState');
+  const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
+  assert.match(writer, /'deals'/);
+  assert.match(reader, /'deals'/);
+  assert.match(restore, /'deals'/);
+  assert.match(restore, /\['details','actions','matching','relations','deals'\]/);
+  assert.match(restore, /\['details','actions','timeline','matching','relations','deals'\]/);
+  assert.match(app, /deals: \{/);
+  assert.match(app, /data-crm-record-tab="deals"/);
+});
+
+test('booking inbox exposes the server-scoped deal list for manager and original booking agent', () => {
+  const reader = sourceBetween('function readCrmUrlState()', 'function readCrmCalendarUrlState()');
+  const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
+  assert.match(reader, /requestedView === 'calendar' \|\| requestedView === 'deals'/);
+  assert.match(restore, /parsed\.view === 'deals'/);
+  assert.match(app, /function renderCrmDealInbox\(\)/);
+  assert.match(app, /crmRequest\('\/api\/crm\/deals\?limit=100'\)/);
+  assert.match(app, /Бронирования по вашим текущим лидам и записи, которые вы оформили ранее/);
+});
+
 test('lead record URL writes the selected tab only for a selected record', () => {
   const writer = sourceBetween('function writeCrmUrlState(', 'function readCrmUrlState()');
   assert.match(writer, /recordTab='details'/);
-  assert.match(writer, /if\(recordId&&\['details','actions','timeline','matching','relations'\]\.includes\(recordTab\)\)params\.set\('crmRecordTab',recordTab\)/);
+  assert.match(writer, /if\(recordId&&\['details','actions','timeline','matching','relations','deals'\]\.includes\(recordTab\)\)params\.set\('crmRecordTab',recordTab\)/);
   assert.match(writer, /'crmRecordTab'/);
   assert.match(writer, /history\.pushState/);
 });
@@ -23,15 +46,15 @@ test('lead record URL writes the selected tab only for a selected record', () =>
 test('lead record URL restores only recognized tab identifiers', () => {
   const reader = sourceBetween('function readCrmUrlState()', 'function writeCrmWorkspaceUrlState');
   assert.match(reader, /params\.get\('crmRecordTab'\)/);
-  assert.match(reader, /\['details','actions','timeline','matching','relations'\]\.includes/);
+  assert.match(reader, /\['details','actions','timeline','matching','relations','deals'\]\.includes/);
   assert.match(reader, /recordTab:null/);
 });
 
 test('record-tab restoration preserves manager-only timeline visibility', () => {
   const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
   assert.match(restore, /crmState\.user\?\.role==='agent'/);
-  assert.match(restore, /\['details','actions','timeline','matching','relations'\]/);
-  assert.match(restore, /\['details','actions','matching','relations'\]/);
+  assert.match(restore, /\['details','actions','timeline','matching','relations','deals'\]/);
+  assert.match(restore, /\['details','actions','matching','relations','deals'\]/);
 });
 
 test('tab navigation creates a browser-history entry and section navigation clears lead tab state', () => {
