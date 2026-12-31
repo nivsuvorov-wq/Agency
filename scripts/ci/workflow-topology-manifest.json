@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "repository": "nivsuvorov-wq/Agency",
-  "source_commit": "d827c25cbbce44102ae73235b6722ac91b0b3031",
+  "source_commit": "aa4c2f438670152fa28af1706079155deeef1844",
   "generated_on": "2026-12-31",
   "policy": "OBSERVATION_ONLY; no test selection or workflow mutation",
   "workflows": [

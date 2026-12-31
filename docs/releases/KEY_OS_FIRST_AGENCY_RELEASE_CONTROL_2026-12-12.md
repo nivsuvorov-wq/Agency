@@ -4978,6 +4978,16 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Reason:** the older baseline predates the current 115-failure state and the Node 26 patch version resolved by setup-node has varied between `v26.15.0` and `v26.15.1`, causing strict comparison to fail intermittently despite complete reports.
 - **Comparator contract:** retain strict matching for workflow/job/suite/runtime label and exact-version labels. For major-only labels (`24`, `26`), permit only same-major/same-minor Node patch drift. Candidate-only failure identities still count as NEW and fail the command. Baseline-only identities under patch drift are reported as `unverifiedCleared`, never as cleared. Major/minor drift remains rejected. EOE performance/flaky comparability continues to require exact Node version.
 - **Regression tests:** patch drift with a new candidate failure must report it as new; baseline-only identities must not be reported cleared; Node minor drift and exact-label patch mismatch remain rejected.
-- **Manifest:** topology manifest v3 updated with the new Source Tree workflow blob SHA; snapshot source commit is `d827c25cbbce44102ae73235b6722ac91b0b3031`.
+- **Manifest:** topology manifest v3 updated with the new Source Tree workflow blob SHA; snapshot source commit is `aa4c2f438670152fa28af1706079155deeef1844` (the commit containing that workflow blob).
 - **Safety:** no test was skipped, weakened, quarantined or relabelled; no workflow job, trigger, runtime matrix, required check or release gate was removed. The baseline pointer is refreshed to a verified main push artifact. Patch-drift comparisons cannot claim cleared failures or performance improvements.
 - **Verification:** candidate CI pending; the prior run `52939615641` validated all six report sets but strict comparison failed on Node 26 patch drift. This change addresses that comparison boundary without changing the product test suite.
+
+
+### PR #549 — exact-head regression evidence after baseline refresh — 2026-12-31
+
+- **Candidate head:** `aa4c2f438670152fa28af1706079155deeef1844`; Source Tree tested merge SHA `40fdce6857462aee8074d3e9faeaefd713119909`.
+- **Pinned main baseline:** push run `52929226345`, source commit `b2dc9ab31614a5b218a81bf793affa9dc717e570`; six complete reports, 115 failures total (46 Local Admin, 69 Event Core).
+- **Exact-run comparison:** Source Tree run `52941093008`; report-set validation and baseline comparison both PASS. Six exact suite/runtime pairs used Node `v22.23.4`, `v24.24.0`, `v26.15.0`. All six pairs have 0 new and 0 cleared identities; 115 remain persistent. No patch drift occurred in this run.
+- **Comparator patch-drift regression:** CI tooling run `52941093092` PASS, including synthetic tests proving that same-major/minor patch drift still detects every candidate-only identity, does not claim baseline-only identities as cleared, and rejects minor-version and exact-label mismatches.
+- **Other exact-head checks:** Engineering Contract Gate `52941093025` PASS; lead-assignment spike `52941093069` PASS; first CRM-cycle integration `52941093077` PASS.
+- **Source Tree disposition:** workflow overall remains baseline-red solely because the unchanged Local Admin/Event Core unit suites still produce the known 115 failures. The report validation/comparison job and all PostgreSQL 16, runtime-role, Argon2id and session-resolver jobs passed. This is not recorded as a green full regression run.
