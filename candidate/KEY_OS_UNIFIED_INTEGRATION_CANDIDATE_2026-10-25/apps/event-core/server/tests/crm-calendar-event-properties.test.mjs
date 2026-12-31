@@ -12,6 +12,7 @@ const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs
 test('calendar event identity is bound to the canonical lead/contact pair', () => {
   assert.match(baseMigration, /FOREIGN KEY \(lead_id, contact_id\)[\s\S]*REFERENCES key_leads\(lead_id, contact_id\)/);
   assert.match(baseMigration, /REFERENCES key_users\(id\)/);
+  assert.match(baseMigration, /removed_at timestamptz/);
 });
 
 test('showing integrity records purpose, responsible agent and explicit attendance', () => {
@@ -26,6 +27,8 @@ test('showing properties are canonical catalogue links and cannot attach to meet
   assert.match(migration, /REFERENCES key_calendar_events\(id\)/);
   assert.match(migration, /REFERENCES key_properties\(id\)/);
   assert.match(migration, /calendar_event_properties_require_showing/);
+  assert.match(migration, /removed_at timestamptz/);
+  assert.match(migration, /removed_at IS NULL/);
   assert.match(migration, /key_calendar_event_purpose_property_guard/);
   assert.match(migration, /calendar_showing_requires_property/);
   assert.match(migration, /CREATE CONSTRAINT TRIGGER key_calendar_event_showing_property_required[\s\S]*DEFERRABLE INITIALLY DEFERRED/);
@@ -38,6 +41,8 @@ test('repository reads canonical availability and exposes transactional property
   assert.match(repository, /syncEventProperties\(/);
   assert.match(repository, /removed_at IS NULL/);
   assert.doesNotMatch(repository, /DELETE FROM key_calendar_event_properties/);
+  assert.match(repository, /UPDATE key_calendar_event_attendees SET removed_at=now\(\)/);
+  assert.doesNotMatch(repository, /DELETE FROM key_calendar_event_attendees/);
   assert.match(repository, /readEventProperties\(/);
   assert.match(repository, /p\.external_availability='available'/);
   assert.match(repository, /pr\.status IN \('active','completed'\) AND d\.status='active'/);
