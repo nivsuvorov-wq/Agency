@@ -239,6 +239,7 @@ async function assertAcl(client) {
     'has_table_privilege(current_user,\'public.key_property_history\',\'SELECT\') history_table_select,' +
     'has_table_privilege(current_user,\'public.key_audit_event_runtime_projection\',\'SELECT\') audit_projection_select,' +
     'has_function_privilege(current_user,\'public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)\',\'EXECUTE\') audit_replay_function_execute,' +
+     'has_function_privilege(current_user,\\'public.key_crm_deal_replay_audit_count(uuid,text,uuid)\\',\\'EXECUTE\\') deal_audit_count_function_execute,' +
     'has_function_privilege(current_user,\'public.key_crm_lead_activity_events(uuid,uuid,integer)\',\'EXECUTE\') audit_activity_function_execute,' +
     'has_function_privilege(current_user,\'public.key_audit_append_security_event(text,text,text)\',\'EXECUTE\') security_audit_function_execute,' +
     'has_function_privilege(current_user,\'public.key_buyer_command_prune()\',\'EXECUTE\') buyer_command_prune_execute,' +
@@ -255,7 +256,7 @@ async function assertAcl(client) {
   );
   const sensitive = sensitiveAcl.rows[0];
   if (sensitive.audit_before || sensitive.audit_after || sensitive.history_table_select || sensitive.audit_projection_select ||
-      !sensitive.audit_replay_function_execute || !sensitive.audit_activity_function_execute || !sensitive.security_audit_function_execute ||
+      !sensitive.audit_replay_function_execute || !sensitive.deal_audit_count_function_execute || !sensitive.audit_activity_function_execute || !sensitive.security_audit_function_execute ||
       !sensitive.buyer_command_prune_execute || !sensitive.buyer_command_begin_execute || !sensitive.buyer_command_complete_execute ||
       sensitive.command_direct_access || sensitive.buyer_command_direct_access) {
     throw new Error('Sensitive payload/direct command ACL must remain unavailable: ' + JSON.stringify(sensitive));
@@ -275,6 +276,7 @@ async function assertAcl(client) {
     'key_buyer_command_begin(uuid,uuid,text,text,text)',
     'key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)',
     'key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid)',
+    'key_crm_deal_replay_audit_count(uuid,text,uuid)',
     'key_crm_lead_activity_events(uuid,uuid,integer)',
     'key_audit_append_security_event(text,text,text)'
   ]);
@@ -288,7 +290,7 @@ async function assertAcl(client) {
     'FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace ' +
     'WHERE n.nspname=\'public\' AND p.prosecdef=true ORDER BY p.proname'
   );
-  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_buyer_command_prune','key_buyer_command_begin','key_buyer_command_complete','key_crm_interaction_replay_audit_counts','key_crm_lead_activity_events','key_audit_append_security_event','key_os_assign_inbound_lead_round_robin']);
+  const expectedDefiners = new Set(['key_user_credentials_audit','key_catalog_command_prune','key_catalog_command_begin','key_catalog_command_complete','key_buyer_command_prune','key_buyer_command_begin','key_buyer_command_complete','key_crm_interaction_replay_audit_counts','key_crm_deal_replay_audit_count','key_crm_lead_activity_events','key_audit_append_security_event','key_os_assign_inbound_lead_round_robin']);
   if (definer.rowCount !== expectedDefiners.size ||
       definer.rows.some(row => {
         const expectedSearchPath = row.proname === 'key_user_credentials_audit'

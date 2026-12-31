@@ -264,7 +264,8 @@ try {
        EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_deals_property_project_fk') AS property_project_fk,
        EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_deals_canonical_property_pair_check') AS property_pair_check,
        to_regclass('public.key_deals_project_booked_at_idx') IS NOT NULL AS project_index,
-       to_regclass('public.key_deals_property_booked_at_idx') IS NOT NULL AS property_index`
+       to_regclass('public.key_deals_property_booked_at_idx') IS NOT NULL AS property_index,
+       to_regprocedure('public.key_crm_deal_replay_audit_count(uuid,text,uuid)') IS NOT NULL AS audit_count_function`
    );
    if (Object.values(dealSchema.rows[0]).some(value => value !== true)) {
      throw new Error('Migration 040 did not install the canonical project/property foreign-key contract.');

@@ -30,3 +30,29 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+-- Replay verification is exposed as a narrow SECURITY DEFINER count, not direct
+-- access to the minimized audit projection.
+CREATE OR REPLACE FUNCTION key_crm_deal_replay_audit_count(
+  p_actor_id uuid, p_request_id text, p_deal_id uuid
+)
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT count(*)::integer
+  FROM key_audit_event_runtime_projection AS a
+  WHERE a.actor_id = p_actor_id
+    AND a.request_id = p_request_id
+    AND a.event_type = 'deal.booked'
+    AND a.entity_type = 'deal'
+    AND a.entity_id = p_deal_id;
+$$;
+
+DO $deal_audit_scope$
+DECLARE schema_name text;
+BEGIN
+  schema_name := current_schema();
+  EXECUTE format('ALTER FUNCTION %I.key_crm_deal_replay_audit_count(uuid,text,uuid) SET search_path=pg_catalog, %I, pg_temp', schema_name, schema_name);
+  EXECUTE format('REVOKE ALL ON FUNCTION %I.key_crm_deal_replay_audit_count(uuid,text,uuid) FROM PUBLIC', schema_name);
+END;
+$deal_audit_scope$;

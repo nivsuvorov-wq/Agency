@@ -91,13 +91,7 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
         const priorResult = await client.query(
           `SELECT d.id, d.lead_id, d.contact_id, d.booking_agent_id, d.booked_at,
                   d.project_id, d.property_id, d.project_ref, d.property_ref,
-                  (SELECT count(*)::int
-                   FROM key_audit_event_runtime_projection a
-                   WHERE a.actor_id=d.created_by
-                     AND a.request_id=d.idempotency_key
-                     AND a.event_type='deal.booked'
-                     AND a.entity_type='deal'
-                     AND a.entity_id=d.id) AS audit_count
+                  key_crm_deal_replay_audit_count(d.created_by,d.idempotency_key,d.id) AS audit_count
            FROM key_deals d
            WHERE d.created_by=$1 AND d.idempotency_key=$2`,
           [actorId, idempotencyKey]
