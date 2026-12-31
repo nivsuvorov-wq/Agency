@@ -143,7 +143,7 @@ test('showing PATCH replaces concrete lot links and audits before and after targ
       const query = String(sql);
       calls.push({ query, params });
       if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
-      if (query.includes('SELECT e.* FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
+      if (query.includes('SELECT e.*,l.responsible_user_id AS lead_responsible_user_id FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
       if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-19T10:00:00.000Z') }], rowCount: 1 };
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
       if (query.includes('FROM key_calendar_event_properties ep')) {
@@ -185,7 +185,7 @@ test('scheduled showing can be completed after its end with a status-only PATCH'
   const property = { id: propertyId, project_id: '88888888-8888-4888-8888-888888888888', project_name: 'ЖК Тест', unit_number: '42', building: '1', section: 'А', status: 'available' };
   const old = {
     id: eventId, lead_id: leadId, version: 5, event_purpose: 'showing', status: 'scheduled',
-    responsible_agent_id: agentId, created_by: managerId,
+    responsible_agent_id: agentId, lead_responsible_user_id: agentId, created_by: managerId,
     starts_at: new Date('2026-12-10T10:00:00.000Z'),
     ends_at: new Date('2026-12-10T11:00:00.000Z'),
     title: 'Показ квартиры', description: '', location: '', attendance_result: null
@@ -196,7 +196,7 @@ test('scheduled showing can be completed after its end with a status-only PATCH'
       const query = String(sql);
       calls.push({ query, params });
       if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
-      if (query.includes('SELECT e.* FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
+      if (query.includes('SELECT e.*,l.responsible_user_id AS lead_responsible_user_id FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
       if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-10T12:00:00.000Z') }], rowCount: 1 };
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
       if (query.includes('FROM key_calendar_event_properties ep')) return { rows: [property], rowCount: 1 };
