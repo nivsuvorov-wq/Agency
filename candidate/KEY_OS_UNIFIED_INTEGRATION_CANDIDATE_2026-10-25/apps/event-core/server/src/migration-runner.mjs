@@ -66,7 +66,8 @@ export function validateManifest(manifest) {
     "036_crm_calendar_events.sql",
     "037_crm_showing_integrity.sql",
     "038_calendar_event_properties.sql",
-    "039_calendar_event_command_idempotency.sql",\n    "040_crm_deal_property_link.sql"
+    "039_calendar_event_command_idempotency.sql",
+    "040_crm_deal_property_link.sql"
   ];
   if (manifest.migrations.length !== expected.length ||
       manifest.migrations.some((name, index) => name !== expected[index])) {
