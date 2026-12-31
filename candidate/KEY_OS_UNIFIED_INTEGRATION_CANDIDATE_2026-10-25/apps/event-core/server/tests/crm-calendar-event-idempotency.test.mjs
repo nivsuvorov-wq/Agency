@@ -18,6 +18,7 @@ test('calendar command ledger is actor-scoped, immutable and stores the original
   assert.match(migration, /BEFORE TRUNCATE ON key_calendar_event_command_idempotency/);
   assert.match(runtimeRole, /key_calendar_event_command_idempotency: \['actor_id','request_id','command_type','event_id','payload_hash','result'\]/);
   assert.doesNotMatch(runtimeRole, /GRANT UPDATE ON TABLE public\.key_calendar_event_command_idempotency/);
+  assert.match(runtimeRole, /key_calendar_event_command_idempotency: \['result'\]/);
 });
 
 test('same actor/request key is serialized and changed payload reuse conflicts', () => {

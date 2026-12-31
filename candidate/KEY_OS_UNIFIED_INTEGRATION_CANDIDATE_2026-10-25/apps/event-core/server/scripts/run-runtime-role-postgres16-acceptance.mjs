@@ -114,6 +114,7 @@ const UPDATE = {
   key_calendar_events: ['title','description','starts_at','ends_at','location','status','responsible_agent_id','attendance_result','updated_by','updated_at','version'],
   key_calendar_event_attendees: ['response','removed_at'],
   key_calendar_event_properties: ['linked_by','removed_at'],
+  key_calendar_event_command_idempotency: ['result'],
   key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','updated_by','updated_at','version'],
   key_buyer_requirements: ['property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','updated_by','updated_at'],
   key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at']
