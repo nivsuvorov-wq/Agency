@@ -147,7 +147,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, { items });
       }
 
-      const dealLifecycleMatch = path.match(/^\\/api\\/crm\\/deals\\/([0-9a-f-]{36})\\/lifecycle$/i);
+      const dealLifecycleMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/lifecycle$/i);
       if (dealLifecycleMatch) {
         const dealId = dealLifecycleMatch[1];
         if (!UUID.test(dealId)) return fail(400, 'invalid_resource_id');
