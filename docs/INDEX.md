@@ -37,7 +37,7 @@
 ## Optional research and historical evidence
 
 - [Skills Governance](development/KEY_OS_SKILLS_GOVERNANCE.md) and [Donor Evaluation Register](development/KEY_OS_DONOR_EVALUATION_REGISTER.md) — consult only when an active task has a demonstrated external-method/tool gap. No skill is a required workflow stage.
-- Donor/skills execution plans, Twenty transfer roadmaps, recursive playbooks, transformation plans, dated audits, PR/branch inventories and research packs are historical/reference material. Load only when a specific active task requires provenance; do not treat them as current work instructions. Redundant pointer stubs are removed; the original historical records remain under their archive directories.
+- Donor/skills execution plans, Twenty transfer roadmaps, recursive playbooks, transformation plans, dated audits, PR/branch inventories and research packs are historical/reference material. Load only when a specific active task requires provenance; do not treat them as current work instructions. Only minimal pointer stubs needed to preserve inbound links from historical records remain; each is explicitly marked HISTORICAL and points to an archived original. They are compatibility references, not active instructions or authority. Remove one only after all inbound links are reconciled.
 - [Archive README](../archive/README.md) — archive provenance and handling rules.
 
 **Conflict rule:** Release Control governs task order and release status. Owner-approved decisions govern business/privacy constraints. Live source and exact-SHA tests establish implementation evidence. A filename, old roadmap, catalog snapshot, PR description or green unrelated workflow cannot override these authorities.
