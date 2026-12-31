@@ -57,7 +57,7 @@ test('active Event Core mounts the admin-only employee directory using the canon
 
 
 test('first-slice runtime injects the owner-approved task transition policy explicitly', () => {
-  assert.match(crmRuntimeSource, /import\\s*\\{\\s*createTaskScopeRepository\\s*,\\s*isFirstSliceTaskStatusTransitionAllowed\\s*\\}/);
-  assert.match(crmRuntimeSource, /statusTransitionPolicy:\\s*isFirstSliceTaskStatusTransitionAllowed/);
-  assert.doesNotMatch(crmRuntimeSource, /statusTransitionPolicy:\\s*async\\s*\\(\\s*\\)\\s*=>\\s*true/);
+  assert.match(crmRuntimeSource, /import\s*\{\s*createTaskScopeRepository\s*,\s*isFirstSliceTaskStatusTransitionAllowed\s*\}/);
+  assert.match(crmRuntimeSource, /statusTransitionPolicy:\s*isFirstSliceTaskStatusTransitionAllowed/);
+  assert.doesNotMatch(crmRuntimeSource, /statusTransitionPolicy:\s*async\s*\(\s*\)\s*=>\s*true/);
 });
