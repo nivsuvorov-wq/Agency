@@ -48,6 +48,7 @@ test('runtime processes are loopback-only and Local Admin must use Event Core au
   assert.match(script, /authProxyEnabled -ne \$true/);
   assert.match(script, /function Clear-ApplicationEnvironment/);
   assert.match(script, /Remove-Item "Env:\$name/);
+  assert.match(script, /KEY_OS_BOOTSTRAP_ENV/);
 });
 
 test('local-only security profile requires explicit approval and generated secrets stay ignored', () => {

@@ -5037,7 +5037,7 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 
 **Goal:** deliver the accepted first-agency, 10-agent MVP to a controlled, synthetic-data server-test environment in which the remaining user activity is product-functionality verification. This is a pre-production test-readiness gate, not production approval.
 
-**Status:** `STR-01 CODE ACCEPTANCE PASS; STR-02 CONFIG INVENTORY PASS; NOT YET SERVER-TEST READY — HOST-SPECIFIC INPUTS NOT APPROVED`.
+**Status:** `STR-01 CODE ACCEPTANCE PASS; STR-02 CONFIG INVENTORY PASS; WINDOWS 11 LOCAL HOST SELECTED; LOCAL SETUP NOT YET EXECUTED — NOT SERVER-TEST READY`.
 
 **PR #558 merge evidence:** merged to `main` as `a3b331c42aa7bd9b8a6cb8a6862b0acdabb182ac`. Engineering Contract Gate PASS on final PR head `d596f0a122a4cba113b092c154d22657f3bbac08` (run `52956208056`). Eight PostgreSQL 16 acceptance jobs PASS in Source Tree run `52956113415`, including Local Admin, Event Core runtime-role/least-privilege, opaque-session and Chromium first-agency acceptance. The new task-transition wiring regression test PASS. Broad unit suites remain red with 69 Event Core and 46 Local Admin failures; structured comparison reports no new failure identities. Node 22/24 comparisons are exact; Node 26 baseline was `26.15.0` and candidate `26.15.1`, so those two comparisons are explicitly `compared_with_patch_drift` with empty `new` arrays, not exact runtime matches. No tests were skipped or weakened.
 
@@ -5097,7 +5097,7 @@ The handoff is allowed only when all of the following are true and evidenced on 
 
 ### Immediate next action
 
-STR-00 baseline reconciliation is complete. STR-01 code acceptance is PASS on the current application/test tree: owner-approved task-transition policy is wired; PostgreSQL 16, runtime-role and Chromium first-agency acceptance jobs pass; manager handoff, identity/session and ten-agent scenarios are already covered by the accepted MVP test tree. STR-02 is PASS: the source-derived environment inventory is reconciled to 3 Event Core base + 15 auth-policy variables, Local Admin loopback BFF/trusted-edge modes, optional mail relay, deferred MFA and explicit migration roles. The only remaining blockers before a live server-test instance are owner-controlled host-specific inputs: select an authorized private host/access topology, exact HTTPS Origin and trusted proxy CIDR if remote access is needed, approve final-host Argon2id parameters and rate/session policy values, and provide isolated PostgreSQL 16 endpoint/database plus distinct migration/runtime role credentials. No Railway, Quick Tunnel, paid resource, public ingress or provider action is authorized. Next: prepare the handoff for that chosen host; do not claim Server-Test Ready or run migrations until those values and the host are explicitly approved.
+STR-00 baseline reconciliation is complete. STR-01 code acceptance is PASS on the current application/test tree; STR-02 configuration inventory is PASS. On 2026-12-31 the owner selected their Windows 11 computer (Docker available) as the test host. The selected topology is direct loopback-only Local Admin BFF → Event Core → disposable PostgreSQL 16; no Caddy, SSH, public ingress, cloud tunnel or paid provider is required for this local contour. The Windows runner in apps/local-admin/scripts/windows-local-server-test.ps1 reuses the existing PostgreSQL test compose and canonical runtime-role acceptance harness, applies the active migration manifest explicitly, clears only synthetic acceptance fixtures while preserving the migration ledger, benchmarks the repository's local Argon2id example profile and requires explicit owner acceptance before writing local configuration, then bootstraps the first administrator and starts both loopback processes. Local setup has not yet been executed: the owner must run the script on the Windows host, which this assistant cannot access directly. Until exact local /health, /ready, /api/runtime and browser journey evidence is returned, do not claim Server-Test Ready. No Railway, Quick Tunnel, paid resource, public ingress or provider action is authorized.
 
 
 ### Recommended low-cost topology for the first remote server test (proposal; host approval still required)
@@ -5115,3 +5115,30 @@ Do not use the historical Railway/Quick Tunnel launcher. For a one-off synthetic
 This topology is a proposed execution pattern, not an instruction to connect to or provision any host. Before STR-04/05 execution, the owner must identify and authorize the exact test host and provide an access method outside chat. If an already-approved reverse proxy is selected instead, record its exact immediate-peer CIDR and header-stripping behavior; do not broaden trust to arbitrary networks.
 
 **STR-05 source implementation in progress:** a test-only Caddy fixture at `apps/local-admin/tests/fixtures/Caddyfile.loopback-ssh` and an HTTPS header-normalization integration test are being added. The fixture binds only `127.0.0.1:8443`, uses `tls internal`, proxies only to `127.0.0.1:4173`, and overwrites inbound XFF with the immediate loopback peer. It does not expose a port, start a tunnel, create a provider resource or authorize any host. CI will validate the Caddyfile and exercise spoofed/duplicate forwarding headers.
+
+
+### Owner-selected Windows 11 local server-test host — 2026-12-31
+
+Host decision: owner selected their own Windows 11 computer and confirmed Docker is installed. This authorizes only a disposable, synthetic-data, loopback-only local test on that computer. It does not authorize remote access, public ingress, provider provisioning, spending, production credentials or real client data.
+
+Current source baseline: main at bcc676647617d9801c3725f3bfb1b4b934866109 (PR #559 merged). PR #559 already added and tested the separate Caddy loopback/SSH edge. The selected Windows topology does not need that edge: Local Admin and Event Core communicate over loopback, and the browser opens Local Admin on http://localhost:4173.
+
+Windows launcher: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/scripts/windows-local-server-test.ps1.
+
+- Requires Windows 11 PowerShell, Node.js 22+, Docker Desktop in Linux-containers mode and network access for the two locked npm ci installs.
+- Uses the existing apps/event-core/server/docker-compose.postgres-test.yml: PostgreSQL 16, keyos_test, host bind 127.0.0.1:55432, disposable tmpfs data directory, and the existing local-only bootstrap role.
+- Creates only the two separate acceptance roles required by the existing harness, then runs run-runtime-role-postgres16-acceptance.mjs. This performs the explicit active-manifest migration and checks the full least-privilege/runtime-role acceptance; normal Event Core startup does not apply migrations.
+- Clears synthetic acceptance fixture rows and temporary keyos_it_* schemas after acceptance while preserving key_schema_migrations, then runs the interactive first-admin bootstrap. No real employee/client records are imported.
+- Benchmarks the repository's documented local-test Argon2id profile on the actual Windows host. It then requires the exact phrase ACCEPT LOCAL TEST PROFILE before using the example Argon2/rate-limit/session values. This is a local-test-only choice, not approval of production policy.
+- Generates fresh HMAC/webhook/internal secrets locally. Environment files and process logs live under apps/local-admin/.local-test/, are excluded by .gitignore, and the directory ACL is restricted to the current Windows user. Event Core database credentials are cleared from the parent process before either app is launched, so Local Admin does not inherit them.
+- Starts Event Core at 127.0.0.1:8787 and Local Admin at 127.0.0.1:4173; verifies /health, /ready and /api/runtime with authProxyEnabled=true; opens http://localhost:4173.
+
+Operator commands (from the repository root):
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/scripts/windows-local-server-test.ps1"
+
+-Stop stops only the two recorded Node processes and leaves the disposable database running. -StartOnly restarts the applications using the existing local configuration and already-running database; it does not rerun migrations. -ResetDatabase explicitly destroys and recreates the disposable PostgreSQL container, reruns the acceptance/migration setup and re-bootstraps the first administrator. A running database is never reset implicitly.
+
+Evidence boundary: the launcher and its Node contract tests are source preparation only until executed on the owner's Windows machine. Current CI evidence does not prove that Docker Desktop, Node native Argon2, PowerShell process management, the local PostgreSQL port or browser cookies work on that particular computer. Exact host execution and the final browser acceptance remain NOT RUN. The product remains INTERNAL_PRODUCT / NOT_PRODUCTION_READY; MVP Acceptance Gate and Full Gate A remain independent, and the 115 Full Gate A baseline failures remain protected and unchanged.
+
+Next action: owner runs the Windows launcher and returns its terminal result plus any redacted failure excerpt; then verify the actual local browser journey on the resulting exact source SHA. Do not request or transmit .local-test env files, secrets, passwords or database dumps.
