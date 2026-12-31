@@ -20,7 +20,7 @@ function fakePool(rows) {
 
 test('loads the complete active migration manifest and hashes the committed SQL files', async () => {
   const migrations = await loadExpectedMigrationChecksums();
-  assert.equal(migrations.length, 40);
+  assert.equal(migrations.length, 41);
   assert.equal(migrations[0].version, 1);
   assert.equal(migrations[0].filename, '001_init.sql');
   assert.equal(migrations.at(-1).version, 40);

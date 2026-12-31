@@ -96,7 +96,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, dealRepository = null, dealScopeRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, dealRepository = null, dealScopeRepository = null, dealLifecycleRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -145,6 +145,49 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           email: agent.email
         })) : [];
         return json(200, { items });
+      }
+
+      const dealLifecycleMatch = path.match(/^\\/api\\/crm\\/deals\\/([0-9a-f-]{36})\\/lifecycle$/i);
+      if (dealLifecycleMatch) {
+        const dealId = dealLifecycleMatch[1];
+        if (!UUID.test(dealId)) return fail(400, 'invalid_resource_id');
+        if (!dealLifecycleRepository) return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (method === 'GET') {
+          let allowed = false;
+          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'deal.read', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
+          if (!allowed) return fail(403, 'forbidden');
+          return json(200, { items: await dealLifecycleRepository.list(principal, dealId, { limit: 200 }) });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowedFields = ['toStatus', 'note', 'idempotencyKey', 'evidenceAttachmentId', 'signedAt'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowedFields.includes(key)) ||
+            typeof body.toStatus !== 'string' ||
+            (body.note != null && (typeof body.note !== 'string' || body.note.length > 2000)) ||
+            !validCommandRequestId(body.idempotencyKey) ||
+            (body.evidenceAttachmentId != null && !UUID.test(body.evidenceAttachmentId)) ||
+            (body.signedAt != null && typeof body.signedAt !== 'string')) {
+          return fail(400, 'invalid_deal_lifecycle_payload');
+        }
+        const action = body.toStatus === 'contract_signed' ? 'deal.contract.confirm_signed' : 'deal.lifecycle.update';
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, action, { resourceType: 'deal', resourceId: dealId }) === true; } catch { actionAllowed = false; }
+        if (!actionAllowed || (body.toStatus === 'contract_signed' && principal.role !== 'manager')) return fail(403, 'forbidden');
+        const result = await dealLifecycleRepository.transition(principal, dealId, {
+          toStatus: body.toStatus,
+          note: body.note,
+          idempotencyKey: body.idempotencyKey,
+          evidenceAttachmentId: body.evidenceAttachmentId,
+          signedAt: body.signedAt
+        });
+        return json(result.duplicate ? 200 : 201, { duplicate: result.duplicate === true, item: result.event });
       }
 
       const dealCollectionPath = path === '/api/crm/deals';
@@ -834,6 +877,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       return fail(404, 'not_found');
     } catch (error) {
       if (error?.status === 400 || error?.status === 422) return fail(400, error.message || 'invalid_catalog_payload');
+      if (error?.status === 409 && /lifecycle|idempotency_key|signed_contract|booked_property/.test(String(error?.message || ''))) return fail(409, error.message);
       if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
@@ -858,7 +902,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, dealLifecycleRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, authorizeAction, verifyMutationRequest, logger });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, dealLifecycleRepository, authorizeAction, verifyMutationRequest, logger });
 }
