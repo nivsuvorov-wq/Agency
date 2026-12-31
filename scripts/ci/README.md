@@ -28,3 +28,8 @@ The reports are scoped to the two unit/contract suites named above. PostgreSQL a
 
 
 The Node test reporter also emits a privacy-minimized inventory of test file paths observed in each full-suite run. This inventory is carried into workflow telemetry to support report-only test-target coverage analysis. Older reports without file inventory remain readable for baseline failure comparisons; they are marked as legacy/inventory-unavailable rather than treated as complete file-level evidence.
+
+
+## Focused lead-assignment overlap telemetry
+
+The lead-assignment unit suite is invoked by both the first-CRM-cycle integration workflow and the standalone lead-assignment workflow. Both invocations emit the same privacy-minimized JSONL report contract under `ci-test-report-lead-assignment-*`: source/tested SHA, event/run/job/runtime metadata, hashed test identities and a complete test-file inventory. Passing test names and runner logs are not uploaded. The workflow-run metrics collector consumes these reports and marks either workflow's report coverage incomplete when its expected report is absent. This instrumentation measures repeated suite inventories; it does not authorize removal of either workflow or its PostgreSQL acceptance boundary.

@@ -119,6 +119,9 @@ function summarizeTestReportCoverage(run, testReports) {
       .flatMap(suite => ['22.23.4', '24', '26'].map(runtimeLabel => suite + '|' + runtimeLabel));
   } else if (workflowPath.endsWith('/key-os-ci-tools.yml')) {
     expected = ['ci-tooling-contract|22.23.4'];
+  } else if (workflowPath.endsWith('/key-os-first-crm-cycle-integration.yml') ||
+             workflowPath.endsWith('/key-os-lead-assignment-spike.yml')) {
+    expected = ['lead-assignment-unit-contract|22.23.4'];
   }
   const counts = new Map();
   for (const report of testReports) {
