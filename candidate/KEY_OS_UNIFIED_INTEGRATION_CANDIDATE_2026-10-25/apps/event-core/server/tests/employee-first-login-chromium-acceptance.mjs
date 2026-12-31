@@ -150,6 +150,49 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.deepEqual(audit.rows.map(row => row.event_type), ['calendar_event.created','calendar_event.updated','calendar_event.attendance_recorded']);
   const auditText = audit.rows.map(row => row.before_state + row.after_state).join(' ');
   assert.equal(auditText.includes(contactName), false); assert.equal(auditText.includes(privateDescription), false); assert.equal(auditText.includes(privateLocation), false);
+
+  // A second future showing exercises manager rescheduling and cancellation before its start.
+  await managerPage.locator('[data-calendar-create-toggle]').click();
+  const secondForm = managerPage.locator('#crmCalendarCreateShowingForm');
+  await secondForm.waitFor({ state: 'visible', timeout: 20000 });
+  const futureStart = new Date(Date.now() + 3 * 60 * 60 * 1000), futureEnd = new Date(Date.now() + 4 * 60 * 60 * 1000);
+  await secondForm.locator('select[name="leadId"]').selectOption(leadId);
+  await secondForm.locator('select[name="propertyId"]').selectOption(propertyId);
+  await secondForm.locator('input[name="startsAt"]').fill(localDateTime(futureStart));
+  await secondForm.locator('input[name="endsAt"]').fill(localDateTime(futureEnd));
+  const secondCreatePromise = managerPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events' && response.request().method() === 'POST');
+  await secondForm.locator('button[type="submit"]').click();
+  const secondCreate = await secondCreatePromise, secondBody = await secondCreate.json();
+  assert.equal(secondCreate.status(), 201);
+  const secondEventId = secondBody.item?.id; assert.match(secondEventId || '', /^[0-9a-f-]{36}$/i);
+  const secondCard = managerPage.locator('[data-calendar-event="' + secondEventId + '"]');
+  await secondCard.waitFor({ state: 'visible', timeout: 20000 });
+  await secondCard.locator('[data-calendar-reschedule]').click();
+  const rescheduleForm = managerPage.locator('#crmCalendarRescheduleForm');
+  await rescheduleForm.waitFor({ state: 'visible', timeout: 20000 });
+  const movedStart = new Date(Date.now() + 5 * 60 * 60 * 1000), movedEnd = new Date(Date.now() + 6 * 60 * 60 * 1000);
+  await rescheduleForm.locator('input[name="startsAt"]').fill(localDateTime(movedStart));
+  await rescheduleForm.locator('input[name="endsAt"]').fill(localDateTime(movedEnd));
+  const reschedulePromise = managerPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events/' + secondEventId && response.request().method() === 'PATCH');
+  await rescheduleForm.locator('button[type="submit"]').click();
+  const rescheduleResponse = await reschedulePromise;
+  assert.equal(rescheduleResponse.status(), 200);
+  const rescheduled = await client.query('SELECT starts_at,ends_at,status,version FROM key_calendar_events WHERE id=$1::uuid', [secondEventId]);
+  assert.equal(rescheduled.rows[0].status, 'scheduled'); assert.equal(Number(rescheduled.rows[0].version), 2);
+  assert.ok(Math.abs(new Date(rescheduled.rows[0].starts_at).getTime() - movedStart.getTime()) < 1000);
+  assert.ok(Math.abs(new Date(rescheduled.rows[0].ends_at).getTime() - movedEnd.getTime()) < 1000);
+  await managerPage.once('dialog', dialog => dialog.accept());
+  const cancelPromise = managerPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events/' + secondEventId && response.request().method() === 'PATCH');
+  await managerPage.locator('[data-calendar-event="' + secondEventId + '"] [data-calendar-cancel]').click();
+  const cancelResponse = await cancelPromise; assert.equal(cancelResponse.status(), 200);
+  const cancelled = await client.query('SELECT status,version FROM key_calendar_events WHERE id=$1::uuid', [secondEventId]);
+  assert.equal(cancelled.rows[0].status, 'cancelled'); assert.equal(Number(cancelled.rows[0].version), 3);
+  const followupLink = agentPage.locator('[data-calendar-event="' + eventId + '"] [data-calendar-open-lead]');
+  await followupLink.waitFor({ state: 'visible', timeout: 20000 });
+  await followupLink.click();
+  await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(new URL(agentPage.url()).searchParams.get('crmRecord'), leadId);
+  assert.equal(new URL(agentPage.url()).searchParams.get('crmRecordTab'), 'actions');
   console.log('PASS: Chromium manager creates showing → redacted manager projection → assigned-agent visibility → completion → held outcome → PostgreSQL audit');
 }
 

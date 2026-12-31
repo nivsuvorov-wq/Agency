@@ -112,3 +112,17 @@ test('calendar event retries preserve command keys until the server confirms the
   assert.match(handlers, /try \{[\s\S]*?delete crmState\.calendar\.pendingCommands\[commandKey\]/);
   assert.match(handlers, /catch \(error\) \{[\s\S]*?crmState\.calendar\.error = error\.message/);
 });
+
+test('calendar can reschedule a future showing with optimistic versioning and stable idempotency', () => {
+  assert.match(calendarApp, /data-calendar-reschedule=/);
+  assert.match(calendarApp, /id="crmCalendarRescheduleForm"/);
+  assert.match(calendarApp, /if \(form\.id === 'crmCalendarRescheduleForm'\)/);
+  assert.match(calendarApp, /expectedVersion: Number\(form\.dataset\.version\)/);
+  assert.match(calendarApp, /startsAt: startsAt\.toISOString\(\), endsAt: endsAt\.toISOString\(\)/);
+  assert.match(calendarApp, /form\.dataset\.requestId \|\| \(form\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
+});
+test('calendar event provides a scoped path from showing outcome to the existing lead follow-up workspace', () => {
+  assert.match(calendarApp, /data-calendar-open-lead=/);
+  assert.match(calendarApp, /crmState\.recordTab = 'actions'/);
+  assert.match(calendarApp, /writeCrmUrlState\(\)/);
+});
