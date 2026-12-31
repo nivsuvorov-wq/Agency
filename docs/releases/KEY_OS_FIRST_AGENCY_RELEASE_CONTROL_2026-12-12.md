@@ -5098,3 +5098,18 @@ The handoff is allowed only when all of the following are true and evidenced on 
 ### Immediate next action
 
 STR-00 baseline reconciliation is complete for the active migration manifest (001–035), Event Core composition, and the open identity/reassignment gates. STR-02 source configuration has been reconciled in `docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md`: current Event Core requires 3 base + 15 auth-policy variables; Local Admin supports loopback BFF and an explicit trusted-edge mode; the historical Quick Tunnel/Railway launcher is not authorized. Host-specific Origin, proxy CIDR, Argon2 benchmark, DB endpoint/roles and database name remain unselected. STR-01 is in progress with explicit task-transition policy injection plus a regression test. Next: preserve the passing focused PostgreSQL evidence and isolate the remaining exact-SHA auth/session and reassignment acceptance from the inherited 69+46 broad-suite failures; do not reopen MVP-06 catalogue scope, which is already accepted. Do not provision infrastructure or claim Server-Test Ready until the owner-controlled staging prerequisites are approved.
+
+
+### Recommended low-cost topology for the first remote server test (proposal; host approval still required)
+
+Do not use the historical Railway/Quick Tunnel launcher. For a one-off synthetic test, the simplest controlled topology is one self-managed Linux host with PostgreSQL 16, Event Core and Local Admin bound to loopback, plus a loopback-only Caddy TLS reverse proxy. Testers reach Caddy only through an SSH local port-forward; no public ingress, cloud tunnel or paid provider is required.
+
+- PostgreSQL: dedicated disposable database on the host/private socket; runtime role and migration role remain distinct.
+- Event Core: `127.0.0.1:8787`; `DATABASE_URL` points to the dedicated test database; exact browser Origin is `https://keyos-test.local`.
+- Local Admin: `127.0.0.1:4173`; BFF upstream is `http://127.0.0.1:8787`; `KEY_EVENT_CORE_ORIGIN` and `KEY_LOCAL_ADMIN_PUBLIC_ORIGIN` both equal `https://keyos-test.local`.
+- Caddy: binds only `127.0.0.1:443`, uses an internal/test TLS certificate for `keyos-test.local`, reverse-proxies to Local Admin, removes all inbound forwarding identity headers and writes exactly one canonical `X-Forwarded-For` value from its immediate peer. Local Admin trusts only `127.0.0.1/32` and checks exact Host/Origin; Event Core accepts only the matching signed BFF client-address assertion from loopback.
+- Access: tester maps `keyos-test.local` to `127.0.0.1`, establishes SSH port-forward `local:443 → remote:127.0.0.1:443`, and trusts the test CA through a controlled channel. No host port is opened publicly.
+- Secrets: generate matching BFF identity secrets and rate-limit HMAC secret in the host secret manager; never put values in Git or chat. Argon2 parameters must be benchmarked on this host before employee passwords are created.
+- Data: synthetic users/leads only; no external webhook or voice credentials unless the relevant test is explicitly in scope. Use deterministic DB reset/reseed.
+
+This topology is a proposed execution pattern, not an instruction to connect to or provision any host. Before STR-04/05 execution, the owner must identify and authorize the exact test host and provide an access method outside chat. If an already-approved reverse proxy is selected instead, record its exact immediate-peer CIDR and header-stripping behavior; do not broaden trust to arbitrary networks.
