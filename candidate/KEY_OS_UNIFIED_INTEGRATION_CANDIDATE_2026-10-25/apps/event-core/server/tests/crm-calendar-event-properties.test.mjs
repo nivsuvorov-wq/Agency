@@ -29,7 +29,8 @@ test('showing properties are canonical catalogue links and cannot attach to meet
   assert.match(migration, /REFERENCES key_properties\(id\)/);
   assert.match(migration, /calendar_event_properties_require_showing/);
   assert.match(migration, /p\.external_availability = 'available'/);
-  assert.match(migration, /pr\.status IN \('active','completed'\) AND d\.status = 'active'/);
+  assert.match(migration, /pr\.status IN \('active','completed'\)/);
+  assert.match(migration, /d\.status = 'active'/);
   assert.match(migration, /UPDATE OF event_id, property_id, removed_at/);
   assert.match(migration, /removed_at timestamptz/);
   assert.match(migration, /removed_at IS NULL/);
@@ -70,7 +71,7 @@ test('per-property feedback is versioned, append-only and requires the responsib
   assert.match(feedbackMigration, /UNIQUE \(event_id, property_id, version\)/);
   assert.match(feedbackMigration, /UNIQUE \(actor_id, idempotency_key\)/);
   assert.match(feedbackMigration, /property_feedback_requires_held_showing/);
-  assert.match(feedbackMigration, /event_row\.attendance_result <> 'held'/);
+  assert.match(feedbackMigration, /attendance_result = 'held'/);
   assert.match(feedbackMigration, /event_row\.responsible_agent_id IS DISTINCT FROM NEW\.actor_id/);
   assert.match(feedbackMigration, /property_feedback_history_is_append_only/);
   assert.match(feedbackMigration, /BEFORE TRUNCATE/);

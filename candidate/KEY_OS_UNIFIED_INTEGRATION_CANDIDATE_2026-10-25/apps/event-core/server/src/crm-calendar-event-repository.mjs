@@ -8,8 +8,12 @@ function iso(v,key){const d=new Date(v);if(!v||Number.isNaN(d.getTime()))throw i
 function text(v,key,max,required=false){if(typeof v!=='string'||v.trim().length>max||(required&&!v.trim()))throw invalid('invalid_'+key);return v.trim();}
 function attendees(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_attendees');return v;}
 function propertyIds(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_property_ids');return v;}
+async function validateEventProperties(client,ids){
+ if(!ids.length)return;
+ const valid=await client.query(`SELECT p.id FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id WHERE p.id=ANY($1::uuid[]) AND p.external_availability='available' AND pr.status IN ('active','completed') AND d.status='active' FOR SHARE OF p,pr,d`,[ids]);
+ if(valid.rowCount!==ids.length)throw invalid('unknown_or_unavailable_property');
+}
 async function syncEventProperties(client,eventId,ids,actorId){
- if(ids.length){const valid=await client.query(`SELECT p.id FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id WHERE p.id=ANY($1::uuid[]) AND p.external_availability='available' AND pr.status IN ('active','completed') AND d.status='active' FOR SHARE OF p,pr,d`,[ids]);if(valid.rowCount!==ids.length)throw invalid('unknown_or_unavailable_property');}
  await client.query(`UPDATE key_calendar_event_properties SET removed_at=now() WHERE event_id=$1::uuid AND removed_at IS NULL AND NOT (property_id=ANY($2::uuid[]))`,[eventId,ids]);
  for(const id of ids)await client.query(`INSERT INTO key_calendar_event_properties(event_id,property_id,linked_by) VALUES($1::uuid,$2::uuid,$3::uuid) ON CONFLICT(event_id,property_id) DO UPDATE SET removed_at=NULL,linked_by=EXCLUDED.linked_by`,[eventId,id,actorId]);
 }
@@ -93,6 +97,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
     const ids=[...new Set([...users,principal.userId,...(responsibleAgentId?[responsibleAgentId]:[])])];
     const validAttendees=await client.query(`SELECT id FROM key_users WHERE id=ANY($1::uuid[]) AND active=true`,[ids]);
     if(validAttendees.rowCount!==ids.length)throw invalid('inactive_or_unknown_attendee');
+    if(selectedPropertyIds.length)await validateEventProperties(client,selectedPropertyIds);
     const created=await client.query(`INSERT INTO key_calendar_events(lead_id,contact_id,title,description,starts_at,ends_at,location,created_by,updated_by,event_purpose,responsible_agent_id)
       VALUES($1::uuid,$2::uuid,$3,$4,$5::timestamptz,$6::timestamptz,$7,$8::uuid,$8::uuid,$9,$10::uuid)
       RETURNING id,lead_id,contact_id,title,description,starts_at,ends_at,status,location,event_purpose,responsible_agent_id,attendance_result,created_by,version`,
@@ -145,6 +150,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      if(!valid.rowCount)throw invalid('responsible_agent_not_active_agent');
     }
     if(showing&&responsibleAgentId!==old.lead_responsible_user_id)throw invalid('showing_agent_must_own_lead');
+    if(selectedPropertyIds?.length)await validateEventProperties(client,selectedPropertyIds);
     const previousAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND removed_at IS NULL ORDER BY user_id FOR UPDATE',[eventId]);
     const previousProperties=await readEventProperties(client,eventId);
     const upd=await client.query(`UPDATE key_calendar_events SET title=$2,description=$3,starts_at=$4::timestamptz,ends_at=$5::timestamptz,location=$6,status=$7,

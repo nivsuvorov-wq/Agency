@@ -21,10 +21,10 @@ function fixture({ propertyExists = true, stopAfterInventoryResolution = false }
         return { rows: [{ id: agentId }], rowCount: 1 };
       }
       if (query.includes('SELECT p.id') && query.includes('FROM key_properties p')) {
+        if (stopAfterInventoryResolution) throw new Error('test_stop_after_inventory_resolution');
         return { rows: propertyExists ? [{ id: propertyId }] : [], rowCount: propertyExists ? 1 : 0 };
       }
       if (query.includes('SELECT id FROM key_users WHERE id=ANY($1::uuid[])')) {
-        if (stopAfterInventoryResolution) throw new Error('test_stop_after_inventory_resolution');
         return { rows: [{ id: managerId }, { id: agentId }], rowCount: 2 };
       }
       throw new Error('unexpected_query: ' + query);
@@ -95,6 +95,7 @@ test('showing PATCH rejects explicitly clearing its final property', async () =>
     event_purpose: 'showing',
     status: 'scheduled',
     responsible_agent_id: agentId,
+    lead_responsible_user_id: agentId,
     created_by: managerId,
     starts_at: new Date('2026-12-20T10:00:00.000Z'),
     ends_at: new Date('2026-12-20T11:00:00.000Z'),
@@ -107,7 +108,7 @@ test('showing PATCH rejects explicitly clearing its final property', async () =>
       const query = String(sql);
       calls.push(query);
       if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
-      if (query.includes('SELECT e.* FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
+      if (query.includes('SELECT e.*,l.responsible_user_id AS lead_responsible_user_id FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
       if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-19T10:00:00.000Z') }], rowCount: 1 };
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
       if (query.includes('FROM key_calendar_event_properties ep')) return { rows: [], rowCount: 0 };
@@ -129,7 +130,7 @@ test('showing PATCH replaces concrete lot links and audits before and after targ
   const eventId = '66666666-6666-4666-8666-666666666666';
   const old = {
     id: eventId, lead_id: leadId, version: 3, event_purpose: 'showing', status: 'scheduled',
-    responsible_agent_id: agentId, created_by: managerId,
+    responsible_agent_id: agentId, lead_responsible_user_id: agentId, created_by: managerId,
     starts_at: new Date('2026-12-20T10:00:00.000Z'),
     ends_at: new Date('2026-12-20T11:00:00.000Z'),
     title: 'Показ квартир', description: '', location: ''
