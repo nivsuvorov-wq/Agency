@@ -23,7 +23,7 @@ test('loads the complete active migration manifest and hashes the committed SQL 
   assert.equal(migrations.length, 41);
   assert.equal(migrations[0].version, 1);
   assert.equal(migrations[0].filename, '001_init.sql');
-  assert.equal(migrations.at(-1).version, 40);
+  assert.equal(migrations.at(-1).version, 41);
   assert.equal(migrations.at(-1).filename, '040_canonical_booking_property_link.sql');
   assert.ok(migrations.every(item => /^[a-f0-9]{64}$/.test(item.checksum)));
 });
