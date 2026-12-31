@@ -164,6 +164,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return json(200, { items });
         }
         if (!calendarListPath && !UUID.test(calendarItemMatch?.[1] || '')) return fail(400, 'invalid_resource_id');
+        if ((calendarListPath && method !== 'POST') || (calendarItemMatch?.[2] && method !== 'POST') || (calendarItemMatch && !calendarItemMatch[2] && method !== 'PATCH')) return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
         if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
         let mutationAllowed = false;
