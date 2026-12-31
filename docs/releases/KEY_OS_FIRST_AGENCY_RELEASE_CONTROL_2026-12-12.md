@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `a79035363c65b303bdf165e7499a1f374bdc69b8` after PR #541 merge. Open-PR state is checked live before selecting the next task.
+- **Repository main:** `ae13a27f5068400f350440ca8389d2227e318474` after PR #542 merge. Open-PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -4859,15 +4859,16 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 ### EOE planner metric correctness — 2026-12-31
 
 - **Finding:** the aggregate exposed fields named `meanPrecision`/`meanRecall` but calculated medians. The shadow optimizer then assessed planner quality using workflow-level recall only, without requiring complete job-level plan/actual evidence. A median of 1.0 could conceal missed samples, and workflow execution alone does not prove mandatory jobs ran.
-- **Candidate:** PR #541, branch `fix/eoe-planner-recall-mean-job-coverage-20261231`, based on main `3a969937ffc614054248333fed0eb6095a6076c1`.
+- **Disposition:** PR #541 MERGED as `a79035363c65b303bdf165e7499a1f374bdc69b8` from final reviewed head `fe33f04ae6aeadb319ba8f4dc21531b208cb51d4`.
 - **Change:** compute arithmetic means for workflow- and job-level precision/recall. EOE requires at least 30 complete workflow and job comparisons, requires every sample to contain automatic recommendations and finite recall, and treats any missed workflow/job or unmapped job as a recall gap. Missing job-level evidence remains `insufficient_evidence`.
-- **Safety:** recommendations remain shadow-only. No workflow, test selection, required check, runtime matrix or release gate changes. No tests are skipped, weakened, quarantined or relabeled.
-- **Verification:** the first CI attempt exposed one incomplete synthetic aggregate fixture (`recommendedTestSuites` missing); the fixture was completed. The completed candidate `508e681510eb29cd5e52db94ed1f842512e04be6` was superseded by final reviewed head `fe33f04ae6aeadb319ba8f4dc21531b208cb51d4` after Release Control reconciliation. Exact-head CI tooling syntax/contract suite passed (run `52932937693`) and Engineering Contract Gate passed (run `52932937685`). The first CI failure was a missing `recommendedTestSuites` field in the synthetic test fixture; it was added, and the full focused suite passed on the corrected final head. Do not merge until both pass on the exact final head.
+- **Verification:** exact-head CI tooling syntax/contract suite passed (run `52932937693`); Engineering Contract Gate passed (run `52932937685`). The initial fixture omission was corrected before merge.
+- **Safety:** recommendations remain shadow-only. No workflow, test selection, required check, runtime matrix or release gate changed. No tests were skipped, weakened, quarantined or relabeled.
 
 ### EOE planner PR identity isolation — 2026-12-31
 
 - **Finding:** event-scoped grouping still keyed plans by source SHA and event only. Two pull requests can share a head SHA while having different base SHAs and recommendation plans; their observed workflow/job evidence could be merged or their plans treated as conflicting.
-- **Candidate:** PR #542, branch `fix/eoe-pr-scoped-impact-identity-20261231`, based on main `a79035363c65b303bdf165e7499a1f374bdc69b8`.
+- **Disposition:** PR #542 MERGED as `ae13a27f5068400f350440ca8389d2227e318474` from final reviewed head `aab410bbaaca40773efbb319223cd7060be0c6bc`.
+- **Reconciliation scope:** this record closes the stale pending entry only; it does not change the shadow planner's execution policy or any product/release acceptance gate.
 - **Change:** preserve event-payload PR numbers separately from broader commit associations. Scope workflow, test-target and job comparisons by source SHA, event and PR identity; compare full plan objects within one identity. If event attribution is absent, use a single unambiguous associated PR number; ambiguous or missing attribution remains unattributed.
-- **Safety:** telemetry and tests only. Planner remains shadow-only; each eligible sample must have exactly one PR identity. Unknown or incomplete attribution cannot authorize skipping checks; no test selection, workflow trigger, required check or release gate changes.
-- **Verification:** merge prerequisites are the Engineering Contract Gate and complete CI tooling syntax/contract suite on the exact final PR head. Do not merge unless both pass.
+- **Verification:** exact-head Engineering Contract Gate run `52933573857` and full CI tooling syntax/contract suite run `52933573938` both passed. The PR-identity regression test keeps two same-SHA PRs with different base SHAs and workflow/job recommendations separate.
+- **Safety:** telemetry and tests only. Planner remains shadow-only; each eligible sample must have exactly one PR identity. Unknown or incomplete attribution cannot authorize selective execution; no test selection, workflow trigger, required check or release gate changes. No tests were skipped, weakened, quarantined or relabeled.
