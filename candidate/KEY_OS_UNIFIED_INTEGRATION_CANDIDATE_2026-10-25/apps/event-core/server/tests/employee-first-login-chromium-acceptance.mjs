@@ -364,8 +364,9 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.deepEqual(lifecycleRows.rows.map(row => row.to_status), [
     'booking_confirmed','documents_requested','documents_received','documents_handed_to_developer','contract_preparation','contract_signed','registration','completed'
   ]);
-  assert.equal(lifecycleRows.rows.at(-1).actor_id, managerId);
-  assert.ok(lifecycleRows.rows.at(-1).signed_at, 'signed-contract event must persist the manager-confirmed date');
+  const signedContractEvent = lifecycleRows.rows.find(row => row.to_status === 'contract_signed');
+  assert.equal(signedContractEvent?.actor_id, managerId);
+  assert.ok(signedContractEvent?.signed_at, 'signed-contract event must persist the manager-confirmed date');
   
   assert.equal((await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId])).rows[0].external_availability,
     availabilityBeforeBooking.rows[0].external_availability, 'confirmed booking must not mutate external property availability');
