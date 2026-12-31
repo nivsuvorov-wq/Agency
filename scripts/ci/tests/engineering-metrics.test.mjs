@@ -40,6 +40,7 @@ test('workflow metrics distinguish queue wait, wall clock and summed job runtime
   assert.equal(result.parallelismFactor, 1.556);
   assert.equal(result.successfulJobs, 1);
   assert.equal(result.failedJobs, 1);
+  assert.deepEqual(result.eventPullRequestNumbers, [12]);
   assert.deepEqual(result.pullRequestNumbers, [12]);
 });
 
@@ -272,4 +273,61 @@ test('planner precision and recall aggregates are arithmetic means, not medians'
   assert.equal(result.testImpactPlanComparisons.sampleCount, 3);
   assert.equal(result.testImpactPlanComparisons.meanRecall, 0.833);
   assert.equal(result.testImpactPlanComparisons.meanPrecision, 1);
+});
+
+test('test-impact comparisons keep same-SHA pull requests separate', () => {
+  const headSha = 'd'.repeat(40);
+  const contractWorkflow = '.github/workflows/engineering-contract-gate.yml';
+  const sourceWorkflow = '.github/workflows/key-os-source-tree-ci.yml';
+  const localAdminWorkflow = '.github/workflows/local-admin-auth-ui.yml';
+  const makePlan = (baseSha, workflow, job) => ({
+    baseSha,
+    changedPathCount: 1,
+    recommendedAutomaticWorkflows: [contractWorkflow, workflow],
+    recommendedTestSuites: [],
+    recommendedTestTargets: [],
+    recommendedChecks: [{ automatic: true, workflow, job }]
+  });
+  const workflow = (runId, prNumber, workflowPath, testImpactPlan = null, jobs = []) => ({
+    schemaVersion: 1,
+    kind: 'workflow_run_metrics',
+    runId,
+    runAttempt: 1,
+    workflowPath,
+    eventName: 'pull_request',
+    eventPullRequestNumbers: [prNumber],
+    pullRequestNumbers: [prNumber],
+    headSha,
+    createdAt: '2026-12-31T08:00:00Z',
+    workflowDurationMs: 1000,
+    wallClockMs: 900,
+    totalJobRuntimeMs: 900,
+    workflowQueueWaitMs: 100,
+    conclusion: 'success',
+    testSuites: [],
+    jobs,
+    testImpactPlan
+  });
+  const result = aggregateEngineeringMetrics([
+    workflow(1, 101, contractWorkflow, makePlan('a'.repeat(40), sourceWorkflow, 'baseline')),
+    workflow(2, 101, sourceWorkflow, null, [{
+      name: 'Source integrity, unit tests and build',
+      startedAt: '2026-12-31T08:00:00Z',
+      conclusion: 'success'
+    }]),
+    workflow(3, 202, contractWorkflow, makePlan('b'.repeat(40), localAdminWorkflow, 'local-admin-tests')),
+    workflow(4, 202, localAdminWorkflow, null, [{
+      name: 'Local Admin auth proxy and UI tests',
+      startedAt: '2026-12-31T08:00:00Z',
+      conclusion: 'success'
+    }])
+  ]);
+  const workflowComparisons = result.testImpactPlanComparisons.samples;
+  assert.equal(workflowComparisons.length, 2);
+  assert.deepEqual(workflowComparisons.map(item => item.pullRequestNumbers), [[101], [202]]);
+  assert.deepEqual(workflowComparisons.map(item => item.recall), [1, 1]);
+  const jobComparisons = result.testImpactPlanComparisons.jobLevelSamples;
+  assert.equal(jobComparisons.length, 2);
+  assert.deepEqual(jobComparisons.map(item => item.pullRequestNumbers), [[101], [202]]);
+  assert.deepEqual(jobComparisons.map(item => item.missedRecommendedChecks), [[], []]);
 });
