@@ -119,6 +119,47 @@ test('reconciliation command validates identity and documentary reference before
   );
 });
 
+test('commission basis requires a manager-confirmed signed-contract event before database writes', async () => {
+  for (const [label, signedEvents] of [
+    ['missing', []],
+    ['agent-confirmed', [{ actor_role: 'agent', signed_at: new Date('2026-12-31T12:00:00.000Z') }]]
+  ]) {
+    const calls = [];
+    let inserted = false;
+    const pool = {
+      async connect() {
+        return {
+          async query(sql) {
+            calls.push(sql);
+            if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+            if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+            if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+            if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+            if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: signedEvents, rowCount: signedEvents.length };
+            if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
+            if (sql.includes('INSERT INTO key_finance_commission_bases')) {
+              inserted = true;
+              return { rows: [{ id: '00000000-0000-4000-8000-000000000099', deal_id: dealId }], rowCount: 1 };
+            }
+            throw new Error('unexpected_query');
+          },
+          release() {}
+        };
+      }
+    };
+    const repo = repository(pool);
+    await assert.rejects(
+      repo.recordCommissionBasis({
+        actorId, dealId, idempotencyKey: 'commission-before-signed-' + label,
+        dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00'
+      }),
+      error => error?.code === 'KEY_FINANCE_DEAL_NOT_SIGNED' && error?.status === 409
+    );
+    assert.ok(calls.some(sql => sql.includes('FROM key_deal_lifecycle_events')));
+    assert.equal(inserted, false);
+  }
+});
+
 test('policy callback failures fail closed without leaking policy exceptions', async () => {
   const calls = [];
   const pool = {
@@ -163,6 +204,7 @@ test('commission basis idempotent replay compares documentary reference arrays b
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2026-12-31T12:00:00.000Z') }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return {
             rowCount: 1,
             rows: [{

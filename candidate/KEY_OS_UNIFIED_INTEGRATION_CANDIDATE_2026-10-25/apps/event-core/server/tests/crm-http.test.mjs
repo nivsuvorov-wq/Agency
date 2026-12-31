@@ -1543,3 +1543,76 @@ test('manager deal-finance route reads and records a commission basis through tr
     ['write', managerId, leadId, 'finance-basis-1']
   ]);
 });
+
+
+test('deal finance read route denies an agent before accessing finance data', async () => {
+  let reads = 0;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'agent', active: true }),
+    authorizeAction: async () => false,
+    financeReadModel: { async getDealFinance() { reads += 1; return {}; } }
+  });
+  const response = await handler({ method: 'GET', url: '/api/crm/deals/' + leadId + '/finance' });
+  assert.equal(response.status, 403);
+  assert.equal(reads, 0);
+});
+
+test('deal commission basis route requires CSRF before authorization or repository access', async () => {
+  const calls = [];
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    verifyMutationRequest: async () => { calls.push('csrf'); return false; },
+    authorizeAction: async () => { calls.push('authorize'); return true; },
+    financeRepository: { async recordCommissionBasis() { calls.push('write'); return {}; } }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+    requestId: 'finance-csrf-denied',
+    body: { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00' }
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(calls, ['csrf']);
+});
+
+test('deal commission basis route rejects client-supplied actor and deal identity fields', async () => {
+  let writes = 0;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: { async recordCommissionBasis() { writes += 1; return {}; } }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+    requestId: 'finance-unknown-fields',
+    body: {
+      dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00',
+      actorId: agentId, dealId: unassignedLeadId
+    }
+  });
+  assert.equal(response.status, 400);
+  assert.equal(writes, 0);
+});
+
+test('deal commission basis route maps exact idempotent replay to an accepted duplicate response', async () => {
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: {
+      async recordCommissionBasis() {
+        return { duplicate: true, commissionBasisId: taskId, dealId: leadId };
+      }
+    }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+    requestId: 'finance-basis-replay',
+    body: { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00' }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, {
+    item: { commissionBasisId: taskId, dealId: leadId, duplicate: true }
+  });
+});
