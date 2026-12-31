@@ -151,16 +151,16 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   const auditText = audit.rows.map(row => row.before_state + row.after_state).join(' ');
   assert.equal(auditText.includes(contactName), false); assert.equal(auditText.includes(privateDescription), false); assert.equal(auditText.includes(privateLocation), false);
 
-  // A second future showing exercises manager rescheduling and cancellation before its start.
-  await managerPage.locator('[data-calendar-create-toggle]').click();
-  const secondForm = managerPage.locator('#crmCalendarCreateShowingForm');
+  // The assigned agent also schedules a future showing; the manager later verifies visibility and cancels it.
+  await agentPage.locator('[data-calendar-create-toggle]').click();
+  const secondForm = agentPage.locator('#crmCalendarCreateShowingForm');
   await secondForm.waitFor({ state: 'visible', timeout: 20000 });
   const futureStart = new Date(Date.now() + 3 * 60 * 60 * 1000), futureEnd = new Date(Date.now() + 4 * 60 * 60 * 1000);
   await secondForm.locator('select[name="leadId"]').selectOption(leadId);
   await secondForm.locator('select[name="propertyId"]').selectOption(propertyId);
   await secondForm.locator('input[name="startsAt"]').fill(localDateTime(futureStart));
   await secondForm.locator('input[name="endsAt"]').fill(localDateTime(futureEnd));
-  const secondCreatePromise = managerPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events' && response.request().method() === 'POST');
+  const secondCreatePromise = agentPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events' && response.request().method() === 'POST');
   await secondForm.locator('button[type="submit"]').click();
   const secondCreate = await secondCreatePromise, secondBody = await secondCreate.json();
   assert.equal(secondCreate.status(), 201);
