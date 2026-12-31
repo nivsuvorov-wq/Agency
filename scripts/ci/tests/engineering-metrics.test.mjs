@@ -167,7 +167,8 @@ test('test-impact comparisons keep pull_request and push runs for the same SHA s
       '.github/workflows/key-os-source-tree-ci.yml'
     ],
     recommendedTestSuites: [],
-    recommendedTestTargets: []
+    recommendedTestTargets: [],
+    recommendedChecks: []
   };
   const workflow = (runId, eventName, workflowPath, testImpactPlan = null) => ({
     schemaVersion: 1,
@@ -197,4 +198,6 @@ test('test-impact comparisons keep pull_request and push runs for the same SHA s
   ]);
   assert.equal(comparison.matchedWorkflowCount, 1);
   assert.equal(comparison.recall, 0.5);
+  assert.equal(result.testTargetInventoryComparisons.samples[0].eventName, 'pull_request');
+  assert.equal(result.testImpactPlanComparisons.jobLevelSamples[0].eventName, 'pull_request');
 });
