@@ -160,6 +160,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           const assigneeId = url.searchParams.get('assigneeId');
           if (assigneeId && !UUID.test(assigneeId)) return fail(400, 'invalid_query');
           if (principal.role === 'agent' && assigneeId) return fail(403, 'forbidden');
+          let readAllowed = false;
+          try { readAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'calendar.read') === true; } catch { readAllowed = false; }
+          if (!readAllowed) return fail(403, 'forbidden');
           const items = await calendarEventRepository.list(principal, { from, to, assigneeId: assigneeId || null });
           return json(200, { items });
         }
@@ -173,8 +176,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch (error) { if (error?.status === 503) throw error; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        const action = calendarCollectionPath && method === 'GET' ? 'calendar.read'
-          : calendarCollectionPath ? 'calendar.event.create'
+        const action = calendarCollectionPath ? 'calendar.event.create'
           : calendarItemMatch[2] === 'attendance' ? 'calendar.event.attendance.record'
           : calendarItemMatch[2] === 'response' ? 'calendar.event.respond'
           : 'calendar.event.update';
@@ -183,7 +185,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           resourceType: 'calendar_event', ...(calendarItemMatch ? { resourceId: calendarItemMatch[1] } : {})
         }) === true; } catch { actionAllowed = false; }
         if (!actionAllowed) return fail(403, 'forbidden');
-        if (calendarCollectionPath && method === 'GET') return fail(405, 'method_not_allowed');
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.requestId !== 'string' || !validCommandRequestId(body.requestId)) {
           return fail(400, 'invalid_calendar_event_payload');
@@ -200,9 +201,13 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           const item = await calendarEventRepository.respond(principal, calendarItemMatch[1], body);
           return json(200, { item });
         }
-        if (Object.hasOwn(body, 'responsibleAgentId') && !(await authorizeAction(principal, 'calendar.event.assign') === true)) return fail(403, 'forbidden');
-        if (body.status === 'completed' && !(await authorizeAction(principal, 'calendar.event.complete') === true)) return fail(403, 'forbidden');
-        if (body.status === 'cancelled' && !(await authorizeAction(principal, 'calendar.event.cancel') === true)) return fail(403, 'forbidden');
+        for (const [field, action] of [['responsibleAgentId', 'calendar.event.assign'], ['status:completed', 'calendar.event.complete'], ['status:cancelled', 'calendar.event.cancel']]) {
+          const required = field === 'status:completed' ? body.status === 'completed' : field === 'status:cancelled' ? body.status === 'cancelled' : Object.hasOwn(body, field);
+          if (!required) continue;
+          let allowed = false;
+          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, action) === true; } catch { allowed = false; }
+          if (!allowed) return fail(403, 'forbidden');
+        }
         const item = await calendarEventRepository.update(principal, calendarItemMatch[1], body);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }

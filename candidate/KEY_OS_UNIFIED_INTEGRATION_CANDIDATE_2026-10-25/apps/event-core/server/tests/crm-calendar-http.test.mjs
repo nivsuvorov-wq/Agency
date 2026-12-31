@@ -24,7 +24,7 @@ function harness({ role = 'agent', calendarRepository = {}, authorizeAction } = 
       ...calendarRepository
     },
     authorizeAction: authorizeAction || (async (_principal, action) => [
-      'calendar.event.create', 'calendar.event.update', 'calendar.event.attendance.record',
+      'calendar.read', 'calendar.event.create', 'calendar.event.update', 'calendar.event.attendance.record',
       'calendar.event.respond'
     ].includes(action)),
     verifyMutationRequest: async () => true
