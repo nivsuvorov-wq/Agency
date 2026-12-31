@@ -90,7 +90,7 @@ test('rejects empty or invalid changed-path evidence', () => {
 test('contract gate runs its focused tests while the CI tooling workflow owns the full suite', () => {
   const gateWorkflow = readFileSync(new URL('../../../.github/workflows/engineering-contract-gate.yml', import.meta.url), 'utf8');
   const toolingWorkflow = readFileSync(new URL('../../../.github/workflows/key-os-ci-tools.yml', import.meta.url), 'utf8');
-  assert.match(gateWorkflow, /node --test scripts\\/ci\\/tests\\/engineering-contract-gate\\.test\\.mjs/);
-  assert.doesNotMatch(gateWorkflow, /node --test scripts\\/ci\\/tests\\/\\*\\.test\\.mjs/);
-  assert.match(toolingWorkflow, /scripts\\/ci\\/tests\\/\\*\\.test\\.mjs/);
+  assert.ok(gateWorkflow.includes('node --test scripts/ci/tests/engineering-contract-gate.test.mjs'));
+  assert.ok(!gateWorkflow.includes('node --test scripts/ci/tests/*.test.mjs'));
+  assert.ok(toolingWorkflow.includes('scripts/ci/tests/*.test.mjs'));
 });
