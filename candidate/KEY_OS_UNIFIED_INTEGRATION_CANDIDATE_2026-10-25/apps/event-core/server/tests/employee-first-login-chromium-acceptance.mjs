@@ -170,7 +170,7 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   await secondCard.locator('[data-calendar-reschedule]').click();
   const rescheduleForm = managerPage.locator('#crmCalendarRescheduleForm');
   await rescheduleForm.waitFor({ state: 'visible', timeout: 20000 });
-  const movedStart = new Date(Date.now() + 5 * 60 * 60 * 1000), movedEnd = new Date(Date.now() + 6 * 60 * 60 * 1000);
+  const movedStart = new Date(Math.ceil((Date.now() + 5 * 60 * 60 * 1000) / 60000) * 60000), movedEnd = new Date(Math.ceil((Date.now() + 6 * 60 * 60 * 1000) / 60000) * 60000);
   await rescheduleForm.locator('input[name="startsAt"]').fill(localDateTime(movedStart));
   await rescheduleForm.locator('input[name="endsAt"]').fill(localDateTime(movedEnd));
   const reschedulePromise = managerPage.waitForResponse(response => new URL(response.url()).pathname === '/api/crm/calendar/events/' + secondEventId && response.request().method() === 'PATCH');
