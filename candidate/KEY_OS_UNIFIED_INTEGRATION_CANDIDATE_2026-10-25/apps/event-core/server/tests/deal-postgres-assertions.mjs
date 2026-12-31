@@ -21,6 +21,19 @@ export async function assertCanonicalDealEntity(client, pool) {
     [bookingAgentId, actorId]
   );
 
+  const developer = await client.query(
+    "INSERT INTO key_developers(name,created_by,updated_by) VALUES ('Deal Acceptance Developer',$1,$1) RETURNING id",
+    [actorId]
+  );
+  const project = await client.query(
+    "INSERT INTO key_projects(developer_id,name,created_by,updated_by) VALUES ($1,'Deal Acceptance Project',$2,$2) RETURNING id",
+    [developer.rows[0].id, actorId]
+  );
+  const property = await client.query(
+    "INSERT INTO key_properties(project_id,unit_number,created_by,updated_by) VALUES ($1,'DEAL-UNIT-1',$2,$2) RETURNING id",
+    [project.rows[0].id, actorId]
+  );
+
   const leadId = randomUUID();
   await client.query(
     "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id) VALUES ($1, $2, 'deal-acceptance', 'deal-acceptance-lead', now(), $3::text, $3::uuid)",
@@ -41,6 +54,7 @@ export async function assertCanonicalDealEntity(client, pool) {
     actorId,
     leadId,
     bookingAgentId,
+    propertyId: property.rows[0].id,
     idempotencyKey: firstKey,
     bookedAt: new Date().toISOString(),
     projectRef: 'project-ref-1',
@@ -51,6 +65,8 @@ export async function assertCanonicalDealEntity(client, pool) {
   assert.equal(first.leadId, leadId);
   assert.equal(first.contactId, contact.rows[0].id);
   assert.equal(first.bookingAgentId, bookingAgentId);
+  assert.equal(first.projectId, project.rows[0].id);
+  assert.equal(first.propertyId, property.rows[0].id);
 
   const audit = await client.query(
     "SELECT actor_id, event_type, entity_type, entity_id, after_state, request_id FROM key_audit_events WHERE entity_type='deal' AND entity_id=$1",
@@ -62,6 +78,8 @@ export async function assertCanonicalDealEntity(client, pool) {
   assert.equal(audit.rows[0].entity_type, 'deal');
   assert.equal(audit.rows[0].request_id, firstKey);
   assert.equal(audit.rows[0].after_state.bookingAgentId, bookingAgentId);
+  assert.equal(audit.rows[0].after_state.projectId, project.rows[0].id);
+  assert.equal(audit.rows[0].after_state.propertyId, property.rows[0].id);
   assert.equal(audit.rows[0].after_state.contactId, contact.rows[0].id);
   assert.equal(JSON.stringify(audit.rows[0].after_state).includes('Deal Acceptance Contact'), false,
     'deal audit must not copy client PII');

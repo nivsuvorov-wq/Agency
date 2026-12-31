@@ -941,7 +941,7 @@ function renderCrmWorkspace() {
     const activeTab = crmState.recordTab;
     const tabLabels = { details: 'Данные', actions: 'Действия', timeline: 'История', matching: 'Подбор', relations: 'Связи' };
     const tabs = '<nav class="crm-record-tabs" aria-label="Разделы карточки">' + allowedTabs.map(tab =>
-      '<button type="button" data-crm-record-tab="' + tab + '" aria-selected="' + (activeTab === tab ? 'true' : 'false') + '" class="' + (activeTab === tab ? 'active' : '') + '">' + tabLabels[tab] + '</button>'
+      (tab === 'deals' ? '<button type="button" data-crm-record-tab="deals" aria-selected="' + (activeTab === tab ? 'true' : 'false') + '" class="' + (activeTab === tab ? 'active' : '') + '">' + tabLabels[tab] + '</button>' : '<button type="button" data-crm-record-tab="' + tab + '" aria-selected="' + (activeTab === tab ? 'true' : 'false') + '" class="' + (activeTab === tab ? 'active' : '') + '">' + tabLabels[tab] + '</button>')
     ).join('') + '</nav>';
     const panel = (name, html) => '<div data-crm-record-panel="' + name + '"' + (activeTab === name ? '' : ' hidden') + '>' + html + '</div>';
     const actionsPanel = '<section class="crm-panel crm-actions"><h3>Действия по лиду</h3>' + interaction + renderLeadStatusPanel(selected) + (manager ? renderLeadReassignmentPanel(selected) : '') + '</section>';
