@@ -255,6 +255,9 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   const availabilityBeforeBooking = await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId]);
   assert.equal(availabilityBeforeBooking.rowCount, 1);
   await managerPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
+  const dealTab = managerPage.locator('[data-crm-record-tab="deals"]');
+  await dealTab.waitFor({ state: 'visible', timeout: 20000 });
+  await dealTab.click();
   const bookingForm = managerPage.locator('#crmDealCreateForm');
   await bookingForm.waitFor({ state: 'visible', timeout: 20000 }).catch(async error => {
     const workspace = await managerPage.locator('.crm-workspace').innerText().catch(() => '(workspace unavailable)');
