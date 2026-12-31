@@ -378,6 +378,74 @@ test('flaky and duplicate-execution telemetry isolate event and pull-request ide
 });
 
 
+test('duplicate-execution telemetry exposes bounded exact-inventory samples', () => {
+  const headSha = 'f'.repeat(40);
+  const workflow = (runId, workflowPath) => ({
+    schemaVersion: 1,
+    kind: 'workflow_run_metrics',
+    runId,
+    runAttempt: 1,
+    workflowPath,
+    workflowName: 'Lead assignment workflow',
+    workflowId: runId,
+    eventName: 'pull_request',
+    eventPullRequestNumbers: [549],
+    pullRequestNumbers: [549],
+    headSha,
+    createdAt: new Date(Date.UTC(2026, 11, 31, 8, runId)).toISOString(),
+    workflowDurationMs: 1000,
+    wallClockMs: 900,
+    totalJobRuntimeMs: 900,
+    workflowQueueWaitMs: 100,
+    conclusion: 'success',
+    testReportCoverage: { complete: true },
+    testSuites: [{
+      suite: 'lead-assignment-unit-contract',
+      runtimeLabel: '22.23.4',
+      jobKey: 'lead-assignment',
+      jobName: 'Lead assignment unit tests',
+      testOutcomeInventoryComplete: true,
+      testOutcomes: [{ identity: 'test-identity-digest', outcome: 'passed' }],
+      fileInventoryComplete: true,
+      testFiles: ['tests/repository.test.mjs']
+    }]
+  });
+  const result = aggregateEngineeringMetrics([
+    workflow(701, '.github/workflows/key-os-first-crm-cycle-integration.yml'),
+    workflow(702, '.github/workflows/key-os-lead-assignment-spike.yml')
+  ]);
+  const duplicate = result.duplicateTestExecution;
+  assert.equal(duplicate.status, 'measured');
+  assert.equal(duplicate.completeSuiteExecutionCount, 2);
+  assert.equal(duplicate.repeatedInventoryGroupCount, 1);
+  assert.equal(duplicate.candidateDuplicateExecutionCount, 1);
+  assert.equal(duplicate.sampleCount, 1);
+  assert.equal(duplicate.sampleLimit, 25);
+  assert.deepEqual(duplicate.samples, [{
+    headSha,
+    eventName: 'pull_request',
+    pullRequestNumbers: [549],
+    suite: 'lead-assignment-unit-contract',
+    runtimeLabel: '22.23.4',
+    testFiles: ['tests/repository.test.mjs'],
+    executionCount: 2,
+    duplicateExecutionCount: 1,
+    executions: [
+      {
+        runId: 701,
+        jobKey: 'lead-assignment',
+        workflowPath: '.github/workflows/key-os-first-crm-cycle-integration.yml'
+      },
+      {
+        runId: 702,
+        jobKey: 'lead-assignment',
+        workflowPath: '.github/workflows/key-os-lead-assignment-spike.yml'
+      }
+    ]
+  }]);
+});
+
+
 test('lead-assignment workflow reports are mandatory for complete focused-run telemetry', () => {
   const paths = [
     '.github/workflows/key-os-first-crm-cycle-integration.yml',
