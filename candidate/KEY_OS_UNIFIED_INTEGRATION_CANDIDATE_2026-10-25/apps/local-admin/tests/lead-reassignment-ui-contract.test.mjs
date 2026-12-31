@@ -142,7 +142,9 @@ test('agent task status action posts the selected terminal state and reloads the
 
 test('agent lead actions include the required interaction and next-task form', () => {
   const renderer = sourceBetween('function renderCrmWorkspace() {', 'const CRM_CATALOG_LABELS');
-  assert.ok(renderer.includes('if (agent) interaction = \'<form id="crmInteractionForm"'));
+  assert.ok(renderer.includes('if (agent) {'), 'agent-only interaction form must remain inside the agent branch');
+  assert.ok(renderer.includes('interaction = \'<form id="crmInteractionForm"'), 'agent branch must render the interaction form');
+  assert.ok(renderer.includes("else interaction = '<p class=\\\"crm-hint\\\">Менеджерский режим"), 'manager branch must remain read-only');
   assert.ok(renderer.includes('name="channel"'));
   assert.ok(renderer.includes('name="direction"'));
   assert.ok(renderer.includes('name="dueAt" type="datetime-local" required'));
