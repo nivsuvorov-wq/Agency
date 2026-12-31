@@ -9,12 +9,12 @@ function text(v,key,max,required=false){if(typeof v!=='string'||v.trim().length>
 function attendees(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_attendees');return v;}
 function propertyIds(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_property_ids');return v;}
 async function syncEventProperties(client,eventId,ids,actorId){
- if(ids.length){const valid=await client.query('SELECT id FROM key_properties WHERE id=ANY($1::uuid[])',[ids]);if(valid.rowCount!==ids.length)throw invalid('unknown_property');}
+ if(ids.length){const valid=await client.query(`SELECT p.id FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id WHERE p.id=ANY($1::uuid[]) AND p.external_availability='available' AND pr.status IN ('active','completed') AND d.status='active' FOR SHARE OF p,pr,d`,[ids]);if(valid.rowCount!==ids.length)throw invalid('unknown_or_unavailable_property');}
  await client.query('DELETE FROM key_calendar_event_properties WHERE event_id=$1::uuid',[eventId]);
  for(const id of ids)await client.query('INSERT INTO key_calendar_event_properties(event_id,property_id,linked_by) VALUES($1::uuid,$2::uuid,$3::uuid)',[eventId,id,actorId]);
 }
 async function readEventProperties(db,eventId){
- const r=await db.query(`SELECT p.id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.status
+ const r=await db.query(`SELECT p.id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.external_availability AS status
   FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id
   JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=$1::uuid ORDER BY pr.name,p.unit_number,p.id`,[eventId]);
  return r.rows;
@@ -22,7 +22,7 @@ async function readEventProperties(db,eventId){
 export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}={}){
  const backgroundJobs=createBackgroundJobRepository(pool);
  async function enqueueMeetingReminders(client,event,recipientIds){
-  if(event.status!=='scheduled')return 0;
+  if(!scheduleReminders||event.status!=='scheduled')return 0;
   let count=0;
   for(const recipientId of recipientIds){
    for(const reminderOffsetHours of [24,1]){
@@ -55,7 +55,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
       COALESCE(ru.display_name,'') AS responsible_agent_name,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('user_id',au.id,'name',au.display_name,'response',x.response) ORDER BY au.display_name)
         FROM key_calendar_event_attendees x JOIN key_users au ON au.id=x.user_id WHERE x.event_id=e.id),'[]'::jsonb) AS attendees,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.status) ORDER BY pr.name,p.unit_number,p.id)
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.external_availability) ORDER BY pr.name,p.unit_number,p.id)
         FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=e.id),'[]'::jsonb) AS properties
      FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
      LEFT JOIN key_contact_identity_roots identity_roots ON identity_roots.id=e.contact_id
@@ -78,6 +78,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    if(principal.role==='agent'&&input.responsibleAgentId!=null&&input.responsibleAgentId!==principal.userId)throw denied();
    const title=text(input.title,'title',200,true),description=text(input.description??'','description',4000),location=text(input.location??'','location',500),users=attendees(input.attendeeIds),selectedPropertyIds=propertyIds(input.propertyIds);
    if(purpose!=='showing'&&selectedPropertyIds.length)throw invalid('properties_only_for_showings');
+   if(purpose==='showing'&&!selectedPropertyIds.length)throw invalid('showing_requires_property');
    const client=await pool.connect();try{await client.query('BEGIN');
     const lead=await client.query(`SELECT lead_id,contact_id,responsible_user_id FROM key_leads WHERE lead_id=$1::uuid FOR UPDATE`,[leadId]);
     if(!lead.rowCount||(principal.role==='agent'&&lead.rows[0].responsible_user_id!==principal.userId))throw notFound();
@@ -118,6 +119,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
     const showing=old.event_purpose==='showing';
     const selectedPropertyIds='propertyIds'in input?propertyIds(input.propertyIds):null;
     if(selectedPropertyIds?.length&&!showing)throw invalid('properties_only_for_showings');
+    if(showing&&selectedPropertyIds!==null&&!selectedPropertyIds.length)throw invalid('showing_requires_property');
     const now=await client.query('SELECT clock_timestamp() AS now');const dbNow=now.rows[0].now;
     if(showing&&principal.role==='agent'&&(old.responsible_agent_id!==principal.userId||old.status!=='scheduled'))throw denied();
     if(showing&&old.status!=='scheduled'&&('title'in input||'description'in input||'startsAt'in input||'endsAt'in input||'location'in input||'attendeeIds'in input||'responsibleAgentId'in input))throw Object.assign(new Error('showing_event_is_terminal'),{status:409});
