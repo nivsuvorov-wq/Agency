@@ -36,6 +36,8 @@ test('showing properties are canonical catalogue links and cannot attach to meet
 test('repository reads canonical availability and exposes transactional property link operations', () => {
   assert.match(repository, /function propertyIds\(/);
   assert.match(repository, /syncEventProperties\(/);
+  assert.match(repository, /removed_at IS NULL/);
+  assert.doesNotMatch(repository, /DELETE FROM key_calendar_event_properties/);
   assert.match(repository, /readEventProperties\(/);
   assert.match(repository, /p\.external_availability='available'/);
   assert.match(repository, /pr\.status IN \('active','completed'\) AND d\.status='active'/);

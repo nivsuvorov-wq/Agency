@@ -30,8 +30,9 @@ CREATE TABLE key_calendar_event_attendees (
   event_id uuid NOT NULL REFERENCES key_calendar_events(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   response text NOT NULL DEFAULT 'pending' CHECK (response IN ('pending','accepted','declined')),
+  removed_at timestamptz,
   added_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY(event_id,user_id)
 );
 CREATE INDEX key_calendar_event_attendees_user_idx
-  ON key_calendar_event_attendees(user_id,event_id);
+  ON key_calendar_event_attendees(user_id,event_id) WHERE removed_at IS NULL;

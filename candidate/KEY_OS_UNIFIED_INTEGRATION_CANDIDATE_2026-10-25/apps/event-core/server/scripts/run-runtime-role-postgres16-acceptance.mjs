@@ -60,8 +60,8 @@ const SELECT = {
   key_projects: ['id','developer_id','name','city','address','description','website','status','created_by','updated_by','created_at','updated_at','version'],
   key_properties: ['id','project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','created_by','updated_by','created_at','updated_at','version'],
   key_calendar_events: ['id','lead_id','contact_id','title','description','starts_at','ends_at','status','location','event_purpose','responsible_agent_id','attendance_result','created_by','updated_by','version','created_at','updated_at'],
-  key_calendar_event_attendees: ['event_id','user_id','response','added_at'],
-  key_calendar_event_properties: ['event_id','property_id','linked_by','created_at'],
+  key_calendar_event_attendees: ['event_id','user_id','response','removed_at','added_at'],
+  key_calendar_event_properties: ['event_id','property_id','linked_by','removed_at','created_at'],
   key_buyer_requirements: ['id','lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','created_by','updated_by','created_at','updated_at','property_type_explicit','criterion_importance'],
   key_buyer_shortlist_items: ['id','requirement_id','property_id','status','position','note','created_by','updated_by','created_at','updated_at'],
   key_schema_migrations: ['version','filename','checksum_sha256']
@@ -110,7 +110,8 @@ const UPDATE = {
   key_developers: ['name','legal_name','website','phone','email','description','status','updated_by','updated_at','version'],
   key_projects: ['developer_id','name','city','address','description','website','status','updated_by','updated_at','version'],
   key_calendar_events: ['title','description','starts_at','ends_at','location','status','responsible_agent_id','attendance_result','updated_by','updated_at','version'],
-  key_calendar_event_attendees: ['response'],
+  key_calendar_event_attendees: ['response','removed_at'],
+  key_calendar_event_properties: ['linked_by','removed_at'],
   key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','updated_by','updated_at','version'],
   key_buyer_requirements: ['property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','updated_by','updated_at'],
   key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at']
@@ -135,7 +136,7 @@ async function grantRuntime(client) {
   await grantMap(client, INSERT, 'INSERT');
   await grantMap(client, UPDATE, 'UPDATE');
   await client.query('GRANT DELETE ON TABLE public.key_login_rate_limit_buckets TO ' + ident(runtimeRole));
-  await client.query('GRANT DELETE ON TABLE public.key_calendar_event_attendees, public.key_calendar_event_properties TO ' + ident(runtimeRole));
+
   await client.query('GRANT SELECT ON TABLE public.key_contact_identity_roots, public.key_contact_identity_point_values TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_interaction_replay_audit_counts(uuid,text,uuid,uuid) TO ' + ident(runtimeRole));
   await client.query('GRANT EXECUTE ON FUNCTION public.key_crm_lead_activity_events(uuid,uuid,integer) TO ' + ident(runtimeRole));

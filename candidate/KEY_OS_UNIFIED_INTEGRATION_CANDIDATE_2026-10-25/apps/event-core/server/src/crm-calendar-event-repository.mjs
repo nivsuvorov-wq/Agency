@@ -10,13 +10,13 @@ function attendees(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.
 function propertyIds(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_property_ids');return v;}
 async function syncEventProperties(client,eventId,ids,actorId){
  if(ids.length){const valid=await client.query(`SELECT p.id FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id WHERE p.id=ANY($1::uuid[]) AND p.external_availability='available' AND pr.status IN ('active','completed') AND d.status='active' FOR SHARE OF p,pr,d`,[ids]);if(valid.rowCount!==ids.length)throw invalid('unknown_or_unavailable_property');}
- await client.query('DELETE FROM key_calendar_event_properties WHERE event_id=$1::uuid',[eventId]);
- for(const id of ids)await client.query('INSERT INTO key_calendar_event_properties(event_id,property_id,linked_by) VALUES($1::uuid,$2::uuid,$3::uuid)',[eventId,id,actorId]);
+ await client.query(`UPDATE key_calendar_event_properties SET removed_at=now() WHERE event_id=$1::uuid AND removed_at IS NULL AND NOT (property_id=ANY($2::uuid[]))`,[eventId,ids]);
+ for(const id of ids)await client.query(`INSERT INTO key_calendar_event_properties(event_id,property_id,linked_by) VALUES($1::uuid,$2::uuid,$3::uuid) ON CONFLICT(event_id,property_id) DO UPDATE SET removed_at=NULL,linked_by=EXCLUDED.linked_by`,[eventId,id,actorId]);
 }
 async function readEventProperties(db,eventId){
  const r=await db.query(`SELECT p.id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.external_availability AS status
   FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id
-  JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=$1::uuid ORDER BY pr.name,p.unit_number,p.id`,[eventId]);
+  JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=$1::uuid AND ep.removed_at IS NULL ORDER BY pr.name,p.unit_number,p.id`,[eventId]);
  return r.rows;
 }
 export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}={}){
@@ -54,9 +54,9 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
       COALESCE(c.name,'') AS contact_name,COALESCE(u.display_name,'') AS creator_name,
       COALESCE(ru.display_name,'') AS responsible_agent_name,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('user_id',au.id,'name',au.display_name,'response',x.response) ORDER BY au.display_name)
-        FROM key_calendar_event_attendees x JOIN key_users au ON au.id=x.user_id WHERE x.event_id=e.id),'[]'::jsonb) AS attendees,
+        FROM key_calendar_event_attendees x JOIN key_users au ON au.id=x.user_id WHERE x.event_id=e.id AND x.removed_at IS NULL),'[]'::jsonb) AS attendees,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'project_id',p.project_id,'project_name',pr.name,'unit_number',p.unit_number,'building',p.building,'section',p.section,'status',p.external_availability) ORDER BY pr.name,p.unit_number,p.id)
-        FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=e.id),'[]'::jsonb) AS properties
+        FROM key_calendar_event_properties ep JOIN key_properties p ON p.id=ep.property_id JOIN key_projects pr ON pr.id=p.project_id WHERE ep.event_id=e.id AND ep.removed_at IS NULL),'[]'::jsonb) AS properties
      FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
      LEFT JOIN key_contact_identity_roots identity_roots ON identity_roots.id=e.contact_id
      LEFT JOIN key_contacts c ON c.id=identity_roots.root_id LEFT JOIN key_users u ON u.id=e.created_by
@@ -114,7 +114,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    const client=await pool.connect();try{await client.query('BEGIN');
     const q=await client.query(`SELECT e.*,l.responsible_user_id AS lead_responsible_user_id FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
       WHERE e.id=$1::uuid AND ($2::text='manager' OR l.responsible_user_id=$3::uuid OR e.responsible_agent_id=$3::uuid OR
-       (e.event_purpose='meeting' AND (e.created_by=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid))))
+       (e.event_purpose='meeting' AND (e.created_by=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid AND x.removed_at IS NULL))))
       FOR UPDATE OF e`,[eventId,principal.role,principal.userId]);
     if(!q.rowCount)throw notFound();const old=q.rows[0];if(old.version!==input.expectedVersion)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
     const showing=old.event_purpose==='showing';
@@ -145,7 +145,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      if(!valid.rowCount)throw invalid('responsible_agent_not_active_agent');
     }
     if(showing&&responsibleAgentId!==old.lead_responsible_user_id)throw invalid('showing_agent_must_own_lead');
-    const previousAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id FOR UPDATE',[eventId]);
+    const previousAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND removed_at IS NULL ORDER BY user_id FOR UPDATE',[eventId]);
     const previousProperties=await readEventProperties(client,eventId);
     const upd=await client.query(`UPDATE key_calendar_events SET title=$2,description=$3,starts_at=$4::timestamptz,ends_at=$5::timestamptz,location=$6,status=$7,
       responsible_agent_id=$8::uuid,updated_by=$9::uuid,version=version+1,updated_at=now() WHERE id=$1::uuid AND version=$10 RETURNING *`,
@@ -155,10 +155,10 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
       const baseAttendees='attendeeIds'in input?attendees(input.attendeeIds):previousAttendees.rows.map(row=>row.user_id);
       const ids=[...new Set([...baseAttendees,old.created_by,...(responsibleAgentId?[responsibleAgentId]:[])])];
       const valid=await client.query('SELECT id FROM key_users WHERE id=ANY($1::uuid[]) AND active=true',[ids]);if(valid.rowCount!==ids.length)throw invalid('inactive_or_unknown_attendee');
-      await client.query('DELETE FROM key_calendar_event_attendees WHERE event_id=$1::uuid',[eventId]);
-      for(const id of ids)await client.query('INSERT INTO key_calendar_event_attendees(event_id,user_id) VALUES($1::uuid,$2::uuid)',[eventId,id]);
+      await client.query(`UPDATE key_calendar_event_attendees SET removed_at=now() WHERE event_id=$1::uuid AND removed_at IS NULL AND NOT (user_id=ANY($2::uuid[]))`,[eventId,ids]);
+      for(const id of ids)await client.query(`INSERT INTO key_calendar_event_attendees(event_id,user_id) VALUES($1::uuid,$2::uuid) ON CONFLICT(event_id,user_id) DO UPDATE SET removed_at=NULL,response=CASE WHEN key_calendar_event_attendees.removed_at IS NOT NULL THEN 'pending' ELSE key_calendar_event_attendees.response END`,[eventId,id]);
     }
-    const currentAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id',[eventId]);
+    const currentAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND removed_at IS NULL ORDER BY user_id',[eventId]);
     if(selectedPropertyIds)await syncEventProperties(client,eventId,selectedPropertyIds,principal.userId);
     const currentProperties=selectedPropertyIds?await readEventProperties(client,eventId):previousProperties;
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
@@ -220,7 +220,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
     const event=await client.query(`SELECT id,status FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE`,[eventId]);
     if(!event.rowCount)throw notFound();
     if(event.rows[0].status!=='scheduled')throw Object.assign(new Error('calendar_event_not_respondable'),{status:409});
-    const attendee=await client.query(`SELECT response FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND user_id=$2::uuid FOR UPDATE`,[eventId,principal.userId]);
+    const attendee=await client.query(`SELECT response FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND user_id=$2::uuid AND removed_at IS NULL FOR UPDATE`,[eventId,principal.userId]);
     if(!attendee.rowCount)throw denied();
     const previous=attendee.rows[0].response;
     if(previous!==input.response){

@@ -3,11 +3,12 @@ CREATE TABLE key_calendar_event_properties (
   event_id uuid NOT NULL REFERENCES key_calendar_events(id) ON DELETE CASCADE,
   property_id uuid NOT NULL REFERENCES key_properties(id) ON DELETE RESTRICT,
   linked_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
+  removed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (event_id, property_id)
 );
 CREATE INDEX key_calendar_event_properties_property_idx
-  ON key_calendar_event_properties(property_id, event_id);
+  ON key_calendar_event_properties(property_id, event_id) WHERE removed_at IS NULL;
 CREATE OR REPLACE FUNCTION key_calendar_event_property_requires_showing()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -29,7 +30,7 @@ CREATE OR REPLACE FUNCTION key_calendar_event_purpose_property_guard()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.event_purpose <> 'showing' AND EXISTS (
-    SELECT 1 FROM key_calendar_event_properties WHERE event_id = NEW.id
+    SELECT 1 FROM key_calendar_event_properties WHERE event_id = NEW.id AND removed_at IS NULL
   ) THEN
     RAISE EXCEPTION 'calendar_event_purpose_has_properties'
       USING ERRCODE = '23514';
@@ -69,7 +70,7 @@ BEGIN
         AND e.event_purpose = 'showing'
         AND NOT EXISTS (
           SELECT 1 FROM key_calendar_event_properties ep
-          WHERE ep.event_id = e.id
+          WHERE ep.event_id = e.id AND ep.removed_at IS NULL
         )
     ) THEN
       RAISE EXCEPTION 'calendar_showing_requires_property'
