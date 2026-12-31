@@ -37,7 +37,7 @@ jobs:
           GITHUB_EVENT_PATH: ${{ github.event_path }}
         run: node scripts/ci/engineering-contract-gate.mjs
       - name: Test engineering contract gate
-        run: node --test scripts/ci/tests/*.test.mjs
+        run: node --test scripts/ci/tests/engineering-contract-gate.test.mjs
       - name: Upload observation-only test impact plan
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { validatePullRequest, readChangedPaths } from '../engineering-contract-gate.mjs';
 
 const complete = {
@@ -83,4 +84,13 @@ test('unclassified paths require every tier and fail closed', () => {
 
 test('rejects empty or invalid changed-path evidence', () => {
   assert.throws(() => readChangedPaths('bad-sha'));
+});
+
+
+test('contract gate runs its focused tests while the CI tooling workflow owns the full suite', () => {
+  const gateWorkflow = readFileSync(new URL('../../../.github/workflows/engineering-contract-gate.yml', import.meta.url), 'utf8');
+  const toolingWorkflow = readFileSync(new URL('../../../.github/workflows/key-os-ci-tools.yml', import.meta.url), 'utf8');
+  assert.ok(gateWorkflow.includes('node --test scripts/ci/tests/engineering-contract-gate.test.mjs'));
+  assert.ok(!gateWorkflow.includes('node --test scripts/ci/tests/*.test.mjs'));
+  assert.ok(toolingWorkflow.includes('scripts/ci/tests/*.test.mjs'));
 });
