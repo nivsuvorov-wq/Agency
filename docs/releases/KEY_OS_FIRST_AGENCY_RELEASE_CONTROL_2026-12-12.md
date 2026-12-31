@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `32fc181c87658cc89a0103f77dde88f5a55afec5` after PR #539 merge. Open-PR state is checked live before selecting the next task.
+- **Repository main:** `3a969937ffc614054248333fed0eb6095a6076c1` after PR #540 merge. Open-PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -4855,3 +4855,11 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Disposition:** PR #539 MERGED by squash as `32fc181c87658cc89a0103f77dde88f5a55afec5` from final reviewed head `d68f465e8f35e710ef9d224e7a3a727c4f9771db`.
 - **Implementation:** all three plan-versus-actual comparison layers now partition by source SHA and GitHub event name: workflow identity, test-target inventory and job identity. A push run for the same SHA cannot satisfy pull_request recommendations.
 - **Regression evidence:** the fixture deliberately supplies a push-only matching workflow, suite inventory and baseline job, then asserts that all three remain missing in the pull_request comparison. The full CI tooling syntax/contract suite passed on final head (run `52932035002`); Engineering Contract Gate passed on final head (run `52932035124`). No workflow definitions, triggers, test selection, required checks, runtime or release gates changed. No tests were skipped, weakened, quarantined or relabeled.
+
+### EOE planner metric correctness — 2026-12-31
+
+- **Finding:** the aggregate exposed fields named `meanPrecision`/`meanRecall` but calculated medians. The shadow optimizer then assessed planner quality using workflow-level recall only, without requiring complete job-level plan/actual evidence. A median of 1.0 could conceal missed samples, and workflow execution alone does not prove mandatory jobs ran.
+- **Candidate:** PR #541, branch `fix/eoe-planner-recall-mean-job-coverage-20261231`, based on main `3a969937ffc614054248333fed0eb6095a6076c1`.
+- **Change:** compute arithmetic means for workflow- and job-level precision/recall. EOE requires at least 30 complete workflow and job comparisons, requires every sample to contain automatic recommendations and finite recall, and treats any missed workflow/job or unmapped job as a recall gap. Missing job-level evidence remains `insufficient_evidence`.
+- **Safety:** recommendations remain shadow-only. No workflow, test selection, required check, runtime matrix or release gate changes. No tests are skipped, weakened, quarantined or relabeled.
+- **Verification:** exact candidate head and applicable CI evidence are pending; do not merge before the Engineering Contract Gate and complete CI tooling suite pass on the exact final head.
