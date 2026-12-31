@@ -27,6 +27,9 @@ test('showing properties are canonical catalogue links and cannot attach to meet
   assert.match(migration, /REFERENCES key_properties\(id\)/);
   assert.match(migration, /calendar_event_properties_require_showing/);
   assert.match(migration, /key_calendar_event_purpose_property_guard/);
+  assert.match(migration, /calendar_showing_requires_property/);
+  assert.match(migration, /CREATE CONSTRAINT TRIGGER key_calendar_event_showing_property_required[\s\S]*DEFERRABLE INITIALLY DEFERRED/);
+  assert.match(migration, /CREATE CONSTRAINT TRIGGER key_calendar_event_property_set_requires_showing_property[\s\S]*DEFERRABLE INITIALLY DEFERRED/);
   assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS key_showings/);
 });
 
