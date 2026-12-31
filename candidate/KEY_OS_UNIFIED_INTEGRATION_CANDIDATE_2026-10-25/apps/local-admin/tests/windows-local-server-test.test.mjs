@@ -30,6 +30,9 @@ test('canonical PostgreSQL 16 runtime-role acceptance and manifest migration are
   assert.match(script, /keyos_runtime_acceptance/);
   assert.match(script, /keyos_bootstrap_owner/);
   assert.match(script, /key_schema_migrations/);
+  assert.match(script, /Protect-LocalState/);
+  assert.match(script, /postgres-acceptance\.log/);
+  assert.match(script, /Get-Content -Path \$acceptanceLog -Tail 60/);
 });
 
 test('synthetic acceptance fixtures are cleared while the migration ledger is preserved', () => {
