@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "repository": "nivsuvorov-wq/Agency",
-  "source_commit": "18fd934c1662c507d8dbeb8ad5d505566d40f07d",
+  "source_commit": "af8610f630a7f18d9a013d3391cf785ed49d92c9",
   "generated_on": "2026-12-31",
   "policy": "OBSERVATION_ONLY; no test selection or workflow mutation",
   "workflows": [
@@ -423,7 +423,7 @@
     },
     {
       "file": "key-os-engineering-process-metrics.yml",
-      "blob_sha": "cfee99e3dcc3b85f4ba63fbd5fd46dabe169c9ff",
+      "blob_sha": "16d7b6d6048f47479d2092cf5a0fac564fe90919",
       "events": [
         "workflow_run",
         "pull_request"
@@ -513,6 +513,16 @@
           "node_matrix": [],
           "node_setup_versions": []
         }
+      ],
+      "workflow_run_workflows": [
+        "KEY OS CI tooling checks",
+        "KEY OS engineering contract gate",
+        "KEY OS committed source tree CI",
+        "KEY OS Local Admin authentication UI",
+        "KEY OS first CRM cycle integration compatibility audit",
+        "KEY OS lead assignment spike CI",
+        "KEY OS lead record workspace focused contracts",
+        "KEY OS lead operational status slice"
       ]
     },
     {
@@ -1514,9 +1524,10 @@
     "consolidation_authorized": false,
     "limitations": [
       "Path filters remain authoritative in each workflow YAML; manifest is pinned to source_commit.",
-      "No exact-run artifact replay or branch-protection check was used to claim equivalence.",
       "Package scripts are expanded in package_scripts_resolved, but npm test suite membership still depends on the checked-out test files at source_commit.",
-      "PR #549 exact-head artifacts prove one repeated lead-assignment unit-suite inventory across the first-CRM-cycle integration and standalone workflow; this is unit-suite duplication only, not whole-workflow equivalence. Required-check consumers remain unverified, so consolidation_authorized remains false."
+      "PR #549 exact-head artifacts prove one repeated lead-assignment unit-suite inventory across the first-CRM-cycle integration and standalone workflow; this is unit-suite duplication only, not whole-workflow equivalence. Required-check consumers remain unverified, so consolidation_authorized remains false.",
+      "Exact-run artifact replay currently proves only the lead-assignment unit-suite duplicate; other candidate workflow overlaps remain unverified at test-identity level until focused workflows emit complete hashed outcome inventories.",
+      "Branch-protection/ruleset required-check consumers remain unverified; no workflow/check consolidation is authorized."
     ],
     "execution_comparisons": [
       {
@@ -1567,7 +1578,22 @@
         ],
         "disposition": "EXACT_UNIT_SUITE_DUPLICATE_OBSERVED / WHOLE_WORKFLOW_EQUIVALENCE_UNPROVEN / CONSOLIDATION_NOT_AUTHORIZED; retain both workflows and check contexts pending required-check consumer verification and explicit risk review."
       }
-    ]
+    ],
+    "test_identity_overlap": {
+      "status": "IMPLEMENTED / REPORT_INSTRUMENTATION_PENDING",
+      "grouping_key": [
+        "headSha",
+        "eventName",
+        "pullRequestScope",
+        "runtimeLabel",
+        "hashedTestIdentity"
+      ],
+      "requires": "complete hashed test outcome inventories",
+      "incomplete_evidence": "partial; incomplete expected reports are not treated as absence of overlap",
+      "sample_limit": 25,
+      "purpose": "Detect same-test execution across distinct workflows/jobs even when one workflow runs only a subset of another workflow's test files.",
+      "policy": "OBSERVATION_ONLY; no test selection, check mutation, consolidation or release effect."
+    }
   },
   "package_scripts_resolved": {
     "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package.json": {
@@ -1630,7 +1656,8 @@
       "named steps",
       "working directories",
       "run commands",
-      "artifact names"
+      "artifact names",
+      "workflow_run workflow-name filters"
     ],
     "limitations": [
       "GitHub expression expansion, shell execution and composite action internals are not evaluated.",
