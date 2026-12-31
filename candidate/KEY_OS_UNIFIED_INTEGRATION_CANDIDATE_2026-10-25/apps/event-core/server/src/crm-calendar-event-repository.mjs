@@ -86,6 +86,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
     if(purpose==='showing'){
      responsibleAgentId=principal.role==='agent'?principal.userId:(input.responsibleAgentId||lead.rows[0].responsible_user_id);
      if(!responsibleAgentId)throw invalid('showing_responsible_agent_required');
+     if(responsibleAgentId!==lead.rows[0].responsible_user_id)throw invalid('showing_agent_must_own_lead');
      const valid=await client.query(`SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true`,[responsibleAgentId]);
      if(!valid.rowCount)throw invalid('responsible_agent_not_active_agent');
     }
@@ -111,7 +112,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
    const allowed=['title','description','startsAt','endsAt','location','status','attendeeIds','responsibleAgentId','propertyIds'];
    if(Object.keys(input).some(k=>!['expectedVersion','requestId',...allowed].includes(k))||!allowed.some(k=>k in input))throw invalid('invalid_event_fields');
    const client=await pool.connect();try{await client.query('BEGIN');
-    const q=await client.query(`SELECT e.* FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
+    const q=await client.query(`SELECT e.*,l.responsible_user_id AS lead_responsible_user_id FROM key_calendar_events e JOIN key_leads l ON l.lead_id=e.lead_id
       WHERE e.id=$1::uuid AND ($2::text='manager' OR l.responsible_user_id=$3::uuid OR e.responsible_agent_id=$3::uuid OR
        (e.event_purpose='meeting' AND (e.created_by=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid))))
       FOR UPDATE OF e`,[eventId,principal.role,principal.userId]);
@@ -143,6 +144,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      const valid=await client.query(`SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true`,[responsibleAgentId]);
      if(!valid.rowCount)throw invalid('responsible_agent_not_active_agent');
     }
+    if(showing&&responsibleAgentId!==old.lead_responsible_user_id)throw invalid('showing_agent_must_own_lead');
     const previousAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id FOR UPDATE',[eventId]);
     const previousProperties=await readEventProperties(client,eventId);
     const upd=await client.query(`UPDATE key_calendar_events SET title=$2,description=$3,starts_at=$4::timestamptz,ends_at=$5::timestamptz,location=$6,status=$7,
@@ -187,7 +189,7 @@ export function createCrmCalendarEventRepository(pool,{scheduleReminders=false}=
      const downstream=await client.query(
       `SELECT
          EXISTS(SELECT 1 FROM key_interactions WHERE calendar_event_id=$1::uuid) AS has_linked_interaction,
-         EXISTS(SELECT 1 FROM key_tasks WHERE calendar_event_id=$1::uuid AND status<>'cancelled') AS has_active_event_task`,
+         EXISTS(SELECT 1 FROM key_interactions i JOIN key_tasks t ON t.interaction_id=i.id WHERE i.calendar_event_id=$1::uuid AND t.status<>'cancelled') AS has_active_event_task`,
       [eventId]
      );
      if(downstream.rows[0].has_linked_interaction||downstream.rows[0].has_active_event_task){

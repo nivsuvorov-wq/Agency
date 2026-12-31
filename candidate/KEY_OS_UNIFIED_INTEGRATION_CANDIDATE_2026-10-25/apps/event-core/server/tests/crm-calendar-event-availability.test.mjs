@@ -45,7 +45,7 @@ const command = {
 };
 const principal = { userId: managerId, role: 'manager', active: true };
 
-test('showing creation resolves property identity without reading status or enforcing overlap', async () => {
+test('showing creation requires canonical availability and locks selected inventory rows', async () => {
   const f = fixture({ stopAfterInventoryResolution: true });
   const repository = createCrmCalendarEventRepository(f.pool);
   await assert.rejects(
@@ -54,7 +54,9 @@ test('showing creation resolves property identity without reading status or enfo
   );
   const inventoryLookup = f.calls.find(call => call.sql.includes('FROM key_properties p'));
   assert.ok(inventoryLookup, 'property identity is resolved');
-  assert.equal(/status|FOR UPDATE/i.test(inventoryLookup.sql), false);
+  assert.match(inventoryLookup.sql, /external_availability='available'/);
+  assert.match(inventoryLookup.sql, /pr\.status IN \('active','completed'\) AND d\.status='active'/);
+  assert.match(inventoryLookup.sql, /FOR SHARE OF p,pr,d/);
   assert.equal(f.calls.some(call => call.sql.includes('key_calendar_event_properties') && /SELECT e\\.id/.test(call.sql)), false);
 });
 
@@ -63,7 +65,7 @@ test('showing creation rejects a property id that no longer resolves', async () 
   const repository = createCrmCalendarEventRepository(f.pool);
   await assert.rejects(
     repository.create(principal, command),
-    error => error.status === 400 && error.message === 'unknown_property'
+    error => error.status === 400 && error.message === 'unknown_or_unavailable_property'
   );
   assert.equal(f.calls.some(call => call.sql.includes('INSERT INTO key_calendar_events')), false);
   assert.equal(f.calls.at(-1).sql, 'ROLLBACK');
