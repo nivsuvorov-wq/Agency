@@ -1647,3 +1647,88 @@ test('deal commission basis endpoint accepts only an unconfirmed standard estima
   assert.equal(accepted.status, 201);
   assert.equal(writes, 1);
 });
+
+test('manager records a deal-scoped actual commission receipt only after CSRF and named-action authorization', async () => {
+  const sequence = [];
+  const managerId = otherId;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    verifyMutationRequest: async (_request, principal, requestId) => { sequence.push(['csrf', principal.userId, requestId]); return true; },
+    authorizeAction: async (_principal, action, resource) => { sequence.push(['authorize', action, resource?.resourceId]); return action === 'finance.movement.record'; },
+    financeRepository: { async recordMovement(command) { sequence.push(['write', command]); return { duplicate: false, movementId: taskId }; } }
+  });
+  const body = { movementDate: '2027-01-01', amount: '100000.00', currency: 'RUB', idempotencyKey: 'receipt-1' };
+  const response = await handler({
+    method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-receipts',
+    requestId: 'receipt-request-1', body
+  });
+  assert.equal(response.status, 201);
+  assert.deepEqual(response.body, { item: { movementId: taskId, dealId: leadId, duplicate: false } });
+  assert.deepEqual(sequence, [
+    ['csrf', managerId, 'receipt-request-1'],
+    ['authorize', 'finance.movement.record', leadId],
+    ['write', {
+      actorId: managerId, dealId: leadId, idempotencyKey: 'receipt-1',
+      movementDate: '2027-01-01', movementType: 'commission_receipt', direction: 'inflow',
+      amount: '100000.00', currency: 'RUB', counterpartyRef: null, accountRef: null
+    }]
+  ]);
+});
+
+test('deal commission receipt route rejects agents and untrusted identity or movement fields before repository access', async () => {
+  let writes = 0, integrityChecks = 0;
+  const agent = harness({
+    resolvePrincipal: async () => principal,
+    verifyMutationRequest: async () => { integrityChecks++; return true; },
+    authorizeAction: async () => true,
+    financeRepository: { async recordMovement() { writes++; return {}; } }
+  });
+  const path = '/api/crm/deals/' + leadId + '/finance/commission-receipts';
+  assert.equal((await agent.handler({ method: 'POST', url: path, body: {} })).status, 403);
+  assert.equal(integrityChecks, 0, 'agents are denied before mutation protection and finance access');
+  assert.equal(writes, 0);
+
+  const manager = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: { async recordMovement() { writes++; return {}; } }
+  });
+  for (const patch of [
+    { actorId: agentId }, { dealId: unassignedLeadId }, { movementType: 'other_inflow' },
+    { direction: 'outflow' }, { amount: 100000 }, { unexpected: true }
+  ]) {
+    const response = await manager.handler({
+      method: 'POST', url: path, requestId: 'receipt-invalid-' + writes,
+      body: { movementDate: '2027-01-01', amount: '100000.00', currency: 'RUB', idempotencyKey: 'receipt-invalid-' + writes, ...patch }
+    });
+    assert.equal(response.status, 400);
+    assert.equal(writes, 0);
+  }
+});
+
+test('deal commission receipt reconciliation is deal-scoped, manager-only and evidence-backed', async () => {
+  const sequence = [];
+  const managerId = otherId;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    verifyMutationRequest: async (_request, principal, requestId) => { sequence.push(['csrf', principal.userId, requestId]); return true; },
+    authorizeAction: async (_principal, action, resource) => { sequence.push(['authorize', action, resource?.resourceId]); return action === 'finance.movement.reconcile'; },
+    financeRepository: { async reconcileMovement(command) { sequence.push(['reconcile', command]); return { duplicate: false, movementId: taskId }; } }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/deals/' + leadId + '/finance/commission-receipts/' + taskId + '/reconcile',
+    requestId: 'receipt-reconcile-request',
+    body: { evidenceRef: 'synthetic-bank-row-2027-01-01-001' }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { item: { movementId: taskId, dealId: leadId, duplicate: false } });
+  assert.deepEqual(sequence, [
+    ['csrf', managerId, 'receipt-reconcile-request'],
+    ['authorize', 'finance.movement.reconcile', leadId],
+    ['reconcile', {
+      actorId: managerId, movementId: taskId, dealId: leadId,
+      evidenceRef: 'synthetic-bank-row-2027-01-01-001', requestId: 'receipt-reconcile-request'
+    }]
+  ]);
+});

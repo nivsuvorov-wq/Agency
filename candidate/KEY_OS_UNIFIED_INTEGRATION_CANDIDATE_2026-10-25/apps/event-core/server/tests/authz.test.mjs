@@ -246,3 +246,14 @@ test('employee directory read is an explicit admin-only named capability', async
   assert.equal(await authorize(manager, 'auth.employee.directory.read'), false);
   assert.equal(await authorize(agent, 'auth.employee.directory.read'), false);
 });
+
+test('commission receipt record and reconciliation actions are manager-only', () => {
+  const policy = KEY_OS_FIRST_SLICE_ACTION_POLICY;
+  assert.deepEqual(policy['finance.movement.record'], ['manager']);
+  assert.deepEqual(policy['finance.movement.reconcile'], ['manager']);
+  for (const action of ['finance.movement.record', 'finance.movement.reconcile']) {
+    for (const role of ['agent', 'manager', 'admin', 'operations']) {
+      assert.equal(hasPermission({ userId, role, active: true }, action, policy), role === 'manager', action + ':' + role);
+    }
+  }
+});

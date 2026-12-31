@@ -384,6 +384,32 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.match(await financePanel.innerText(), /не является фактическим поступлением/i);
   assert.equal(await commissionForm.count(), 0, 'saved provisional commission form must disappear');
 
+  const receiptForm = managerDealCard.locator('[data-crm-deal-finance-receipt-form]');
+  await receiptForm.waitFor({ state: 'visible', timeout: 20000 });
+  await receiptForm.locator('input[name="movementDate"]').fill(new Date().toISOString().slice(0, 10));
+  await receiptForm.locator('input[name="amount"]').fill('100000.00');
+  const receiptResponsePromise = managerPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/deals/' + dealId + '/finance/commission-receipts' &&
+    response.request().method() === 'POST'
+  );
+  await receiptForm.locator('button[type="submit"]').click();
+  const receiptResponse = await receiptResponsePromise;
+  assert.equal(receiptResponse.status(), 201, 'manager can record an actual partial commission receipt');
+  const receiptBody = await receiptResponse.json();
+  const receiptId = receiptBody.item?.movementId;
+  assert.ok(receiptId, 'actual receipt response must identify the immutable movement');
+  const reconcileForm = managerDealCard.locator('[data-crm-deal-finance-reconcile-form][data-movement-id="' + receiptId + '"]');
+  await reconcileForm.waitFor({ state: 'visible', timeout: 20000 });
+  await reconcileForm.locator('input[name="evidenceRef"]').fill('synthetic-bank-row-commission-' + receiptId);
+  const reconcileResponsePromise = managerPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/deals/' + dealId + '/finance/commission-receipts/' + receiptId + '/reconcile' &&
+    response.request().method() === 'POST'
+  );
+  await reconcileForm.locator('button[type="submit"]').click();
+  const reconcileResponse = await reconcileResponsePromise;
+  assert.equal(reconcileResponse.status(), 200, 'manager can reconcile the receipt once with documentary evidence');
+  await managerDealCard.locator('[data-crm-deal-finance-panel]').getByText('Сверено', { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
+
   await agentPage.reload({ waitUntil: 'domcontentloaded' });
   const agentDealCard = agentPage.locator('[data-deal-card-id="' + dealId + '"]');
   await agentDealCard.waitFor({ state: 'visible', timeout: 20000 });
@@ -408,10 +434,17 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(persistedCommission.rows[0].partner_terms_version_ref, 'developer-terms-v3');
   assert.equal(persistedCommission.rows[0].created_by, managerId);
   const receipts = await client.query(
-    "SELECT count(*)::int AS count FROM key_finance_movements WHERE deal_id=$1::uuid AND movement_type='commission_receipt'",
+    "SELECT id, movement_date, amount::text, currency, direction, reconciliation_status, evidence_ref, created_by, reconciled_by FROM key_finance_movements WHERE deal_id=$1::uuid AND movement_type='commission_receipt'",
     [dealId]
   );
-  assert.equal(receipts.rows[0].count, 0, 'an expected commission must not create a cash receipt');
+  assert.equal(receipts.rowCount, 1, 'one separately recorded actual cash receipt is persisted');
+  assert.equal(receipts.rows[0].amount, '100000.000000');
+  assert.equal(receipts.rows[0].currency, 'RUB');
+  assert.equal(receipts.rows[0].direction, 'inflow');
+  assert.equal(receipts.rows[0].reconciliation_status, 'reconciled');
+  assert.match(receipts.rows[0].evidence_ref, /^synthetic-bank-row-commission-/);
+  assert.equal(receipts.rows[0].created_by, managerId);
+  assert.equal(receipts.rows[0].reconciled_by, managerId);
   const lifecycleRows = await client.query(
     'SELECT sequence_no,to_status,actor_id,signed_at FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no',
     [dealId]
@@ -425,7 +458,7 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   
   assert.equal((await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId])).rows[0].external_availability,
     availabilityBeforeBooking.rows[0].external_availability, 'confirmed booking must not mutate external property availability');
-  console.log('PASS: Chromium showing lifecycle + manager-confirmed booking + manager-only provisional commission capture, no cash receipt, idempotent replay, scoped agent visibility and unchanged external inventory');
+  console.log('PASS: Chromium showing lifecycle + manager-confirmed booking + provisional commission estimate + separately recorded/reconciled partial cash receipt, idempotent replay, scoped agent visibility and unchanged external inventory');
   return { dealId, propertyId, projectName, idempotencyKey: replayBody.idempotencyKey };
 }
 

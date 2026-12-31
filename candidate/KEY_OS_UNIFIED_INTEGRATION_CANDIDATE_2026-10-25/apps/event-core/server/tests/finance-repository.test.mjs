@@ -262,3 +262,40 @@ test('commission basis rejects a deal whose latest lifecycle state is cancelled 
   );
   assert.equal(inserted, false);
 });
+
+test('reconciliation rejects a movement outside the requested deal before authorization or update', async () => {
+  const calls = [];
+  let policyCalls = 0;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('SELECT * FROM key_finance_movements')) return { rows: [{
+            id: movementId, movement_type: 'commission_receipt', direction: 'inflow',
+            amount: '100000.00', currency: 'RUB', deal_id: dealId, reconciliation_status: 'unreconciled'
+          }], rowCount: 1 };
+          if (sql.includes('UPDATE key_finance_movements')) return { rows: [{ id: movementId }], rowCount: 1 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    authorizeReconcileMovement: async () => { policyCalls++; return true; }
+  });
+  await assert.rejects(
+    repo.reconcileMovement({
+      actorId, movementId, dealId: expenseId,
+      evidenceRef: 'synthetic-row-1', requestId: 'receipt-reconcile-wrong-deal'
+    }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+  assert.equal(policyCalls, 0, 'cross-deal movement IDs must be rejected before the policy callback');
+  assert.equal(calls.some(sql => sql.includes('UPDATE key_finance_movements')), false);
+});
