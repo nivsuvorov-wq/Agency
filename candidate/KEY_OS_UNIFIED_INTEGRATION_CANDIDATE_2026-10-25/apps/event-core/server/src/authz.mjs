@@ -165,6 +165,8 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'deal.booking.confirm': Object.freeze(['manager']),
   'deal.lifecycle.update': Object.freeze(['agent', 'manager']),
   'deal.contract.confirm_signed': Object.freeze(['manager']),
+  'finance.deal.read': Object.freeze(['manager']),
+  'finance.commission_basis.record': Object.freeze(['manager']),
   'auth.employee.directory.read': Object.freeze(['admin']),
   'auth.employee.provision': Object.freeze(['admin']),
   'auth.employee.temporary_password.issue': Object.freeze(['admin']),

@@ -156,6 +156,20 @@ export function createFinanceRepository(pool, {
         );
         const deal = dealResult.rows[0];
         if (!deal) throw invalid('deal_id');
+        const signedContract = await client.query(
+          `SELECT actor.role AS actor_role, lifecycle.signed_at
+           FROM key_deal_lifecycle_events lifecycle
+           JOIN key_users actor ON actor.id = lifecycle.actor_id
+           WHERE lifecycle.deal_id=$1 AND lifecycle.to_status='contract_signed'
+           ORDER BY lifecycle.sequence_no DESC LIMIT 1`,
+          [dealId]
+        );
+        if (!signedContract.rows[0] || signedContract.rows[0].actor_role !== 'manager' ||
+            signedContract.rows[0].signed_at == null) {
+          throw Object.assign(new Error('signed_contract_required'), {
+            code: 'KEY_FINANCE_DEAL_NOT_SIGNED', status: 409
+          });
+        }
         await authorize(authorizeRecordCommissionBasis, { actor: { id: actor.id, role: actor.role }, deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }, dealType });
         const prior = await client.query(
           'SELECT * FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2',
