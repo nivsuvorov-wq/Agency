@@ -554,3 +554,32 @@ test('deal lifecycle is an exact authenticated BFF route with CSRF on transition
   assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
   assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
 });
+
+
+test('deal finance BFF routes are explicit, session-bound and CSRF-protected', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify(options.method === 'POST'
+        ? { item: { commissionBasisId: dealId } }
+        : { item: { deal: { id: dealId }, commissionBasis: null, expenses: [], movements: [] } }), { status: options.method === 'POST' ? 201 : 200 });
+    }
+  });
+  const readPath = '/api/crm/deals/' + dealId + '/finance';
+  assert.equal((await proxy({ method: 'GET', url: readPath, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + readPath);
+  const writePath = readPath + '/commission-basis';
+  const body = { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00', expectedCommissionConfirmed: false, evidenceRefs: [] };
+  assert.equal((await proxy({ method: 'POST', url: writePath, headers: { cookie: sessionCookie }, body })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: writePath, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 201);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787' + writePath);
+  assert.equal(calls[1].options.headers.cookie, sessionCookie);
+  assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
+  assert.equal((await proxy({ method: 'GET', url: readPath + '?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'DELETE', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal((await proxy({ method: 'GET', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/deals/' + dealId + '/finance/other', headers: { cookie: sessionCookie } })).status, 404);
+  assert.equal(calls.length, 2);
+});

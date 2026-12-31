@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, financeReadModel: overrides.financeReadModel, financeRepository: overrides.financeRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -1492,4 +1492,158 @@ test('interaction route accepts and forwards calendarEventId for a meeting follo
   });
   assert.equal(invalid.status, 400);
   assert.equal(crmCalls.length, 1);
+});
+
+
+test('manager deal-finance route reads and records a commission basis through trusted server state', async () => {
+  const managerId = otherId;
+  const sequence = [];
+  const dealFinance = { deal: { id: leadId }, commissionBasis: null, expenses: [], movements: [] };
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    authorizeAction: async (_principal, action, resource) => {
+      sequence.push(['authorize', action, resource?.resourceId ?? null]);
+      return action === 'finance.deal.read' || action === 'finance.commission_basis.record';
+    },
+    verifyMutationRequest: async (_request, principal, requestId) => {
+      sequence.push(['csrf', principal.userId, requestId]);
+      return true;
+    },
+    financeReadModel: {
+      async getDealFinance(query) {
+        sequence.push(['read', query.actorId, query.dealId]);
+        return dealFinance;
+      }
+    },
+    financeRepository: {
+      async recordCommissionBasis(command) {
+        sequence.push(['write', command.actorId, command.dealId, command.idempotencyKey]);
+        return { duplicate: false, commissionBasisId: taskId, dealId: leadId };
+      }
+    }
+  });
+  const read = await handler({ method: 'GET', url: '/api/crm/deals/' + leadId + '/finance' });
+  assert.equal(read.status, 200);
+  assert.deepEqual(read.body, { item: dealFinance });
+  assert.deepEqual(sequence.slice(0, 2), [
+    ['authorize', 'finance.deal.read', leadId], ['read', managerId, leadId]
+  ]);
+
+  const payload = {
+    dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00',
+    expectedCommissionConfirmed: false, evidenceRefs: [],
+    partnerTermsVersionRef: 'terms-v3', idempotencyKey: 'finance-basis-1'
+  };
+  const write = await handler({ method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis', body: payload, requestId: 'finance-basis-1' });
+  assert.equal(write.status, 201);
+  assert.deepEqual(write.body, { item: { commissionBasisId: taskId, dealId: leadId, duplicate: false } });
+  assert.deepEqual(sequence.slice(2), [
+    ['csrf', managerId, 'finance-basis-1'],
+    ['authorize', 'finance.commission_basis.record', leadId],
+    ['write', managerId, leadId, 'finance-basis-1']
+  ]);
+});
+
+
+test('deal finance read route denies an agent before accessing finance data', async () => {
+  let reads = 0;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'agent', active: true }),
+    authorizeAction: async () => false,
+    financeReadModel: { async getDealFinance() { reads += 1; return {}; } }
+  });
+  const response = await handler({ method: 'GET', url: '/api/crm/deals/' + leadId + '/finance' });
+  assert.equal(response.status, 403);
+  assert.equal(reads, 0);
+});
+
+test('deal commission basis route requires CSRF before authorization or repository access', async () => {
+  const calls = [];
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    verifyMutationRequest: async () => { calls.push('csrf'); return false; },
+    authorizeAction: async () => { calls.push('authorize'); return true; },
+    financeRepository: { async recordCommissionBasis() { calls.push('write'); return {}; } }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+    requestId: 'finance-csrf-denied',
+    body: { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00', idempotencyKey: 'finance-csrf-denied' }
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(calls, ['csrf']);
+});
+
+test('deal commission basis route rejects client-supplied actor and deal identity fields', async () => {
+  let writes = 0;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: { async recordCommissionBasis() { writes += 1; return {}; } }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+    requestId: 'finance-unknown-fields',
+    body: {
+      dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00',
+      actorId: agentId, dealId: unassignedLeadId, idempotencyKey: 'finance-unknown-fields'
+    }
+  });
+  assert.equal(response.status, 400);
+  assert.equal(writes, 0);
+});
+
+test('deal commission basis route maps exact idempotent replay to an accepted duplicate response', async () => {
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: {
+      async recordCommissionBasis() {
+        return { duplicate: true, commissionBasisId: taskId, dealId: leadId };
+      }
+    }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+    requestId: 'finance-basis-replay',
+    body: { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00', idempotencyKey: 'finance-basis-replay' }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, {
+    item: { commissionBasisId: taskId, dealId: leadId, duplicate: true }
+  });
+});
+
+
+test('deal commission basis endpoint accepts only an unconfirmed standard estimate without evidence claims', async () => {
+  let writes = 0;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: { async recordCommissionBasis() { writes += 1; return { duplicate: false, commissionBasisId: taskId, dealId: leadId }; } }
+  });
+  const base = { dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00' };
+  for (const patch of [
+    { expectedCommissionConfirmed: true, evidenceRefs: ['unverified-document-ref'] },
+    { evidenceRefs: ['unverified-document-ref'] },
+    { dealType: 'own_client' },
+    { expectedCommission: 250000 },
+    { unexpectedField: 'not-allowed' }
+  ]) {
+    const response = await handler({
+      method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+      requestId: 'finance-basis-boundary-' + writes, body: { ...base, idempotencyKey: 'finance-basis-boundary-' + writes, ...patch }
+    });
+    assert.equal(response.status, 400);
+    assert.equal(writes, 0);
+  }
+  const accepted = await handler({
+    method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis',
+    requestId: 'finance-basis-provisional', body: { ...base, expectedCommissionConfirmed: false, evidenceRefs: [], idempotencyKey: 'finance-basis-provisional' }
+  });
+  assert.equal(accepted.status, 201);
+  assert.equal(writes, 1);
 });

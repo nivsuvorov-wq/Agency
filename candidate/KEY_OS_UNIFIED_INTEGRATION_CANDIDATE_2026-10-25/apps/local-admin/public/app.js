@@ -201,7 +201,7 @@ function crmClearCommandRequestId(element) {
   crmCommandRetryKeys.delete(element);
 }
 
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, deals: { items: [], loading: false, error: '', properties: [], propertiesLoading: false, requestSequence: 0, inboxItems: [], inboxLoading: false, inboxError: '', inboxRequestSequence: 0, lifecycle: {}, lifecycleLoading: {}, lifecycleError: {}, lifecycleRequestSequence: {}, lifecyclePending: {} }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, editingItem: null, editTrigger: null, propertyPicker: { sequence: 0, loading: false, items: [], query: '', selectedIds: [], error: '' }, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, deals: { items: [], loading: false, error: '', properties: [], propertiesLoading: false, requestSequence: 0, inboxItems: [], inboxLoading: false, inboxError: '', inboxRequestSequence: 0, lifecycle: {}, lifecycleLoading: {}, lifecycleError: {}, lifecycleRequestSequence: {}, lifecyclePending: {}, finance: {}, financeLoading: {}, financeError: {}, financeRequestSequence: {} }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, editingItem: null, editTrigger: null, propertyPicker: { sequence: 0, loading: false, items: [], query: '', selectedIds: [], error: '' }, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function readCrmCatalogUrlState() {
   const params = new URLSearchParams(window.location.search);
   const kind = params.get('crmCatalogKind');
@@ -1144,6 +1144,45 @@ async function loadCrmDealLifecycle(dealId, { render = true } = {}) {
     }
   }
 }
+async function loadCrmDealFinance(dealId, { render = true } = {}) {
+  const state = crmState.deals;
+  if (crmState.user?.role !== 'manager') return;
+  const sequence = (state.financeRequestSequence[dealId] || 0) + 1;
+  state.financeRequestSequence[dealId] = sequence;
+  state.financeLoading[dealId] = true;
+  state.financeError[dealId] = '';
+  try {
+    const response = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/finance');
+    if (state.financeRequestSequence[dealId] === sequence) state.finance[dealId] = response.item || null;
+  } catch (error) {
+    if (state.financeRequestSequence[dealId] === sequence) state.financeError[dealId] = error.message;
+  } finally {
+    if (state.financeRequestSequence[dealId] === sequence) {
+      state.financeLoading[dealId] = false;
+      if (render && crmState.selectedLeadId && crmState.recordTab === 'deals') renderCrmWorkspace();
+    }
+  }
+}
+function renderDealFinance(item, currentStatus) {
+  const state = crmState.deals;
+  if (crmState.user?.role !== 'manager') return '';
+  const finance = state.finance[item.id], basis = finance?.commissionBasis;
+  const eligible = ['contract_signed', 'registration', 'completed'].includes(currentStatus);
+  const amount = basis?.expected_commission == null ? 'Не указана' : esc(String(basis.expected_commission)) + ' ' + esc(basis.currency || 'RUB');
+  const form = eligible && !basis ? '<form class="crm-interaction-form" data-crm-deal-finance-form data-deal-id="' + esc(item.id) + '">' +
+    '<h4>Ожидаемая комиссия</h4><div class="crm-form-grid">' +
+    '<label>Сумма, RUB *<input name="expectedCommission" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" required maxlength="25" placeholder="250000.00"></label>' +
+    '<label>Версия условий застройщика<input name="partnerTermsVersionRef" maxlength="200" placeholder="Необязательно"></label></div>' +
+    '<p class="crm-hint">Предварительная оценка без подтверждающих документов; не является фактическим поступлением.</p>' +
+    '<p class="crm-form-error" data-crm-deal-finance-error role="alert"></p><button class="primary-button" type="submit">Сохранить оценку</button></form>' : '';
+  return '<section class="crm-deal-lifecycle crm-deal-finance" data-crm-deal-finance-panel>' +
+    '<div class="crm-panel-heading"><h4>Финансы сделки</h4><span class="crm-status-pill">' + (basis?.expected_commission_confirmed ? 'Подтверждена' : 'Предварительная') + '</span></div>' +
+    (state.financeLoading[item.id] ? '<p class="crm-empty">Загрузка финансов сделки…</p>' : '') +
+    (state.financeError[item.id] ? '<p class="crm-error" role="alert">' + esc(state.financeError[item.id]) + '</p>' : '') +
+    '<p class="crm-hint">Ожидаемая комиссия: <strong>' + amount + '</strong>. Не является фактическим поступлением и не формирует выплату агенту.</p>' +
+    (basis?.partner_terms_version_ref ? '<p class="crm-hint">Версия условий: ' + esc(basis.partner_terms_version_ref) + '</p>' : '') +
+    form + '</section>';
+}
 function renderDealLifecycle(item) {
   const state = crmState.deals;
   const events = state.lifecycle[item.id] || [];
@@ -1165,7 +1204,7 @@ function renderDealLifecycle(item) {
   return '<section class="crm-deal-lifecycle"><div class="crm-panel-heading"><h4>Ход сделки</h4><span class="crm-status-pill">' + esc(crmDealLifecycleLabels[current] || current) + '</span></div>' +
     (state.lifecycleLoading[item.id] ? '<p class="crm-empty">Загрузка истории сделки…</p>' : '') +
     (state.lifecycleError[item.id] ? '<p class="crm-error" role="alert">' + esc(state.lifecycleError[item.id]) + '</p>' : '') +
-    '<ol class="crm-deal-lifecycle-history">' + history + '</ol>' + form + '</section>';
+    '<ol class="crm-deal-lifecycle-history">' + history + '</ol>' + form + renderDealFinance(item, current) + '</section>';
 }
 async function loadCrmDeals(leadId = crmState.selectedLeadId) {
   const state = crmState.deals;
@@ -1176,7 +1215,10 @@ async function loadCrmDeals(leadId = crmState.selectedLeadId) {
     const response = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/deals');
     if (state.requestSequence !== sequence || crmState.selectedLeadId !== leadId) return;
     state.items = Array.isArray(response.items) ? response.items : [];
-    await Promise.all(state.items.map(item => loadCrmDealLifecycle(item.id, { render: false })));
+    await Promise.all(state.items.map(async item => {
+      await loadCrmDealLifecycle(item.id, { render: false });
+      if (crmState.user?.role === 'manager') await loadCrmDealFinance(item.id, { render: false });
+    }));
     if (crmState.user?.role === 'manager' && !state.properties.length && !state.propertiesLoading) {
       state.propertiesLoading = true;
       try {
@@ -1885,6 +1927,41 @@ document.addEventListener('submit', async event => {
     if (button?.isConnected) button.disabled = false;
   }
 });
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-crm-deal-finance-form]')) return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const dealId = form.dataset.dealId;
+  const data = new FormData(form);
+  const expectedCommission = String(data.get('expectedCommission') || '').trim();
+  if (!/^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/.test(expectedCommission) || /^0(?:\.0{1,6})?$/.test(expectedCommission)) {
+    form.querySelector('[data-crm-deal-finance-error]').textContent = 'Укажите положительную сумму в формате 250000.00.';
+    return;
+  }
+  const command = {
+    dealType: 'standard', currency: 'RUB', expectedCommission,
+    expectedCommissionConfirmed: false, evidenceRefs: [],
+    partnerTermsVersionRef: String(data.get('partnerTermsVersionRef') || '').trim() || null
+  };
+  const idempotencyKey = await crmCommandRequestId(form, command, 'deal-finance:' + dealId);
+  const button = form.querySelector('button[type="submit"]');
+  const errorNode = form.querySelector('[data-crm-deal-finance-error]');
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    const result = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/finance/commission-basis', {
+      method: 'POST', body: { ...command, idempotencyKey }
+    });
+    crmClearCommandRequestId(form);
+    toast(result.item?.duplicate ? 'Оценка комиссии уже была сохранена.' : 'Предварительная оценка комиссии сохранена.');
+    await loadCrmDealFinance(dealId);
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
 document.addEventListener('submit', async event => {
   const form = event.target;
   if (!form.matches('[data-crm-deal-lifecycle-form]')) return;
