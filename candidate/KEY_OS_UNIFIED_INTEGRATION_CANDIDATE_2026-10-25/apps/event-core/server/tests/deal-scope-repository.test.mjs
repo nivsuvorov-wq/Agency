@@ -15,7 +15,7 @@ test('agent deal inbox includes current leads and immutable bookings but never u
   assert.equal(items.length, 1);
   assert.deepEqual(calls[0].values, [previousAgent, 25]);
   assert.match(calls[0].sql, /l\.responsible_user_id = \$1::uuid OR d\.booking_agent_id = \$1::uuid/);
-  assert.match(calls[0].sql, /LIMIT \\$2/);
+  assert.match(calls[0].sql, /LIMIT \$2/);
 });
 
 
