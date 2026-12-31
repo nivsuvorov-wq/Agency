@@ -4,10 +4,10 @@ import https from 'node:https';
 import { readFile } from 'node:fs/promises';
 
 const caddyfile = await readFile(new URL('./fixtures/Caddyfile.loopback-ssh', import.meta.url), 'utf8');
-assert.match(caddyfile, /bind\\s+127\\.0\\.0\\.1/, 'test edge must bind only to loopback');
-assert.match(caddyfile, /tls\\s+internal/, 'test edge must use a local TLS certificate');
-assert.match(caddyfile, /reverse_proxy\\s+127\\.0\\.0\\.1:4173/, 'test edge must proxy only to loopback Local Admin');
-assert.match(caddyfile, /header_up\\s+X-Forwarded-For\\s+\\{http\\.request\\.remote\\.host\\}/,
+assert.match(caddyfile, /bind\s+127\.0\.0\.1/, 'test edge must bind only to loopback');
+assert.match(caddyfile, /tls\s+internal/, 'test edge must use a local TLS certificate');
+assert.match(caddyfile, /reverse_proxy\s+127\.0\.0\.1:4173/, 'test edge must proxy only to loopback Local Admin');
+assert.match(caddyfile, /header_up\s+X-Forwarded-For\s+\{http\.request\.remote\.host\}/,
   'test edge must replace all inbound XFF values with its immediate peer address');
 
 const upstreamRequests = [];
