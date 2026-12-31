@@ -206,3 +206,51 @@ This addendum supersedes the earlier sentence stating that no health/readiness e
 - No metrics/Prometheus/OpenTelemetry exporter, distributed tracing, independent monitor, alert-delivery integration, log-retention policy or on-call routing is provisioned. Local Admin's `/api/health` is a `LOCAL_DEMO_ONLY` local-JSON response and is not the Event Core readiness contract.
 
 **Disposition:** source-level liveness/readiness and a staging-only child supervisor exist; external monitoring, worker/scheduler supervision, alerting and provider deployment remain NOT ESTABLISHED. Railway egress 7844 remains unverified because no Railway runtime exists. Do not start worker/scheduler against shared databases or create provider resources without separate explicit approval.
+
+
+## Current-main server-test configuration reconciliation — 2026-12-31
+
+This addendum supersedes conflicting statements in the historical tables and addenda above. It is a source-derived checklist for a disposable synthetic server test, not deployment approval and not a ready-to-copy secret file.
+
+### Event Core (current `apps/event-core/server/src/server.mjs`)
+
+Required base process variables:
+- `DATABASE_URL`
+- `FORM_WEBHOOK_SECRET`
+- `INTERNAL_API_TOKEN`
+
+The process defaults to `HOST=127.0.0.1`, `PORT=8787`; `PGSSL=disable` is the only explicit TLS opt-out, otherwise PostgreSQL TLS certificate validation is enabled. Keep the service on loopback/private networking.
+
+The active first-slice parser requires exactly these 15 authentication-policy variables (no MFA configuration is required because MFA is deferred):
+- `KEY_OS_ALLOWED_ORIGINS`
+- `KEY_OS_ARGON2_MEMORY_COST_KIB`, `KEY_OS_ARGON2_TIME_COST`, `KEY_OS_ARGON2_PARALLELISM`, `KEY_OS_ARGON2_HASH_LENGTH`, `KEY_OS_ARGON2_SALT_LENGTH`
+- `KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET`, `KEY_OS_LOGIN_RATE_WINDOW_SECONDS`, `KEY_OS_LOGIN_RATE_MAX_ATTEMPTS`, `KEY_OS_LOGIN_RATE_BLOCK_SECONDS`, `KEY_OS_LOGIN_RATE_RETENTION_SECONDS`, `KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE`
+- `KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS`, `KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS`, `KEY_OS_LOGIN_MAX_BODY_BYTES`
+
+The current source composes employee login, first-login password change, credential provisioning, employee directory, deactivation, logout, deferred-MFA response, CRM runtime and migration-readiness handlers. Do not follow older statements above that credential runtime or employee deactivation are not mounted. The temporary credential is handled by the admin provisioning flow; no external mail relay is a mandatory Event Core startup dependency. Do not provision relay credentials unless email delivery is separately selected and implemented for this test.
+
+### Local Admin BFF (current `apps/local-admin/src/server.mjs`)
+
+- `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` must be set together. The upstream URL is loopback-only; upstream Origin must be an exact HTTPS origin.
+- Local Admin defaults to `HOST=127.0.0.1`, `PORT=4173` and refuses non-loopback binds.
+- When the proxy is configured, Local JSON demo persistence is not initialized and demo API routes fail closed. Local Admin forwards the approved auth routes (login, logout, first-login change, employee directory/provision/reissue/deactivation) and mounted CRM routes, including `/api/crm/catalog/*`.
+- For a trusted reverse-proxy edge, set both `KEY_LOCAL_ADMIN_PUBLIC_ORIGIN` and `KEY_LOCAL_ADMIN_TRUSTED_PROXY_CIDRS`; the public origin must exactly equal `KEY_EVENT_CORE_ORIGIN`. Edge mode also requires `KEY_EVENT_CORE_CLIENT_IDENTITY_SECRET` (at least 32 bytes).
+- Event Core receives the matching `KEY_OS_BFF_CLIENT_IDENTITY_SECRET`. Its signed client-address assertion is accepted only from a loopback BFF peer. The secret values must match. In a strictly loopback-only local test with no trusted edge, the explicit edge variables and identity secrets may be omitted; do not infer that this permits public exposure.
+
+The source implements a trusted-proxy boundary (CIDR allowlist, one canonical forwarded client IP, exact Origin and signed BFF client-address assertion). This does not approve any particular proxy, host, firewall, TLS certificate or public route. Validate the selected topology and header normalization before remote access.
+
+### Database and migrations
+
+- Active migration manifest: contiguous `001–035`; source checksum/ordering is validated by the runner and read-only `/ready` handler.
+- Run migrations only as a separate, explicitly named non-superuser migration role against an explicitly confirmed `development`, `test` or `staging` database. Runtime and migration roles must be distinct. The runner refuses production-like names, mismatched database/role identity, unsupported PostgreSQL versions and untracked schema adoption.
+- Ordinary Event Core startup does not apply migrations. `GET /ready` is loopback-only and returns ready only when the runtime role can read the complete exact migration ledger; it never mutates schema.
+- `GET /health` is liveness only; it is not database readiness.
+
+### Test-contour operational boundaries
+
+- Use synthetic data and a dedicated disposable PostgreSQL database only. No real client/employee PII, production credentials, shared database, paid provider or external tunnel.
+- For a one-off test instance, a human operator can observe process logs and check `/health` and `/ready`; external alerting and long-term backup infrastructure are not prerequisites if the database is disposable and fully reproducible.
+- If the environment retains valuable test evidence or any non-synthetic data, add independent encrypted backup, restore rehearsal, monitoring/alerting and a named operator before it is treated as a sustained pilot.
+- The historical `Dockerfile.staging` / Quick Tunnel / Railway design is not an authorized launch path. Do not use Railway or create a tunnel. A chosen self-hosted topology requires separate host/network approval and a final-host Argon2 benchmark/policy approval.
+
+**Remaining values that cannot be chosen from source alone:** exact HTTPS Origin for the selected test host, trusted proxy CIDR(s) if remote ingress is used, final host-benchmarked Argon2 parameters, login rate thresholds/session lifetimes if owner review changes them, database endpoint/credentials and the explicit target database name. Keep all secret values outside Git and chat.
