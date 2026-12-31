@@ -136,3 +136,20 @@ test('calendar event provides a scoped path from showing outcome to the existing
   assert.match(calendarApp, /crmState\.recordTab = 'actions'/);
   assert.match(calendarApp, /writeCrmUrlState\(\)/);
 });
+
+
+test('lead relations show developer-confirmed bookings and manager-only record-only form', () => {
+  const panel = sourceBetween('function renderLeadRelationsPanel(lead)', 'function renderLeadStatusPanel');
+  assert.match(panel, /item\.deals/);
+  assert.match(panel, /crmDealBookingForm/);
+  assert.match(panel, /data-deal-booking/);
+  assert.match(panel, /не резервирует/);
+});
+
+test('booking submission uses stable idempotency and canonical property/project IDs only', () => {
+  const submit = sourceBetween("const dealBookingForm = event.target.closest('#crmDealBookingForm');", "const createForm=event.target.closest('form[data-catalog-create]');");
+  assert.match(submit, /crmCommandRequestId/);
+  assert.match(submit, /projectId/);
+  assert.match(submit, /propertyId/);
+  assert.doesNotMatch(submit, /bookingAgentId|actorId/);
+});

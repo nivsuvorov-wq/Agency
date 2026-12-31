@@ -34,3 +34,24 @@ test('deal command validates trusted identity references and booking data before
   );
   assert.equal(connectCalls, 0);
 });
+
+
+test('deal command requires canonical project and property IDs before opening a transaction', async () => {
+  let connectCalls = 0;
+  const repository = createDealRepository({
+    async connect() {
+      connectCalls += 1;
+      throw new Error('database_must_not_be_touched_for_invalid_input');
+    }
+  }, { authorizeCreateDeal: () => true });
+  const command = {
+    actorId: '00000000-0000-4000-8000-000000000001',
+    leadId: '00000000-0000-4000-8000-000000000002',
+    bookingAgentId: '00000000-0000-4000-8000-000000000003',
+    idempotencyKey: 'developer-booking-command',
+    bookedAt: '2026-12-31T10:00:00.000Z'
+  };
+  await assert.rejects(repository.createDeal(command), error => error?.message === 'invalid_project_id');
+  await assert.rejects(repository.createDeal({ ...command, projectId: '00000000-0000-4000-8000-000000000004' }), error => error?.message === 'invalid_property_id');
+  assert.equal(connectCalls, 0, 'invalid canonical references must fail before opening a database transaction');
+});

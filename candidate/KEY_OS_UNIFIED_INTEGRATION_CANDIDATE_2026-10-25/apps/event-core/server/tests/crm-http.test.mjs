@@ -1493,3 +1493,61 @@ test('interaction route accepts and forwards calendarEventId for a meeting follo
   assert.equal(invalid.status, 400);
   assert.equal(crmCalls.length, 1);
 });
+
+
+test('manager can record a developer-confirmed booking without client-controlled actor or booking-agent fields', async () => {
+  const managerId = otherId;
+  const projectId = '11111111-1111-4111-8111-111111111111';
+  const propertyId = '22222222-2222-4222-8222-222222222222';
+  const bookedAt = '2026-12-31T10:00:00.000Z';
+  const calls = [];
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    leadRepository: {
+      async getLeadForManager(_principal, id) {
+        return id === leadId ? { lead_id: id, responsible_user_id: agentId } : null;
+      }
+    },
+    taskRepository: {},
+    dealRepository: {
+      async createDeal(command) {
+        calls.push(command);
+        return { duplicate: false, dealId: taskId, leadId, bookingAgentId: agentId, bookedAt, projectId, propertyId };
+      }
+    },
+    dealScopeRepository: { async listDealsForLead() { return []; } },
+    authorizeAction: async (_principal, action) => action === 'deal.booking.record',
+    verifyMutationRequest: async () => true
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/leads/' + leadId + '/deals',
+    body: { idempotencyKey: 'developer-confirmed-booking-1', bookedAt, projectId, propertyId }
+  });
+  assert.equal(response.status, 201);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0], {
+    actorId: managerId, leadId, bookingAgentId: agentId,
+    idempotencyKey: 'developer-confirmed-booking-1', bookedAt, projectId, propertyId
+  });
+  assert.equal(response.body.item.contactId, undefined, 'booking response must not expose contact identity');
+});
+
+test('deal relation reads are scoped to the lead currently assigned to the agent', async () => {
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => principal,
+    leadRepository: {
+      async getAssignedLead(_principal, id) { return id === leadId ? { lead_id: id } : null; }
+    },
+    taskRepository: {},
+    dealScopeRepository: {
+      async listDealsForLead(_principal, id) { return [{ id: 'deal-1', lead_id: id, project_name: 'Synthetic Project' }]; }
+    },
+    authorizeAction: async (_principal, action) => action === 'lead.read.assigned'
+  });
+  const allowed = await handler({ method: 'GET', url: '/api/crm/leads/' + leadId + '/deals' });
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.body.items.length, 1);
+  const denied = await handler({ method: 'GET', url: '/api/crm/leads/' + unassignedLeadId + '/deals' });
+  assert.equal(denied.status, 404);
+});

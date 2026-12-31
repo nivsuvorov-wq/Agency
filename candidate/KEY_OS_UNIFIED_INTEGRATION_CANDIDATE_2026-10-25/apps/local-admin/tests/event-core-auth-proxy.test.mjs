@@ -504,3 +504,43 @@ test('calendar and showing commands are narrowly allowlisted with CSRF on mutati
   assert.equal((await proxy({ method: 'DELETE', url: create, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal(calls.length, 3);
 });
+
+
+test('BFF allowlist supports scoped deal listing and protected manager booking creation', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify({ item: { dealId: 'deal-1' }, items: [] }), { status: options.method === 'POST' ? 201 : 200 });
+    }
+  });
+  const listing = await proxy({
+    method: 'GET',
+    url: '/api/crm/leads/' + leadId + '/deals',
+    headers: { cookie: sessionCookie }
+  });
+  assert.equal(listing.status, 200);
+  const booking = await proxy({
+    method: 'POST',
+    url: '/api/crm/leads/' + leadId + '/deals',
+    headers: { cookie: sessionCookie, origin: 'http://127.0.0.1:4173', 'x-csrf-token': csrfToken },
+    body: {
+      idempotencyKey: 'developer-confirmed-booking-1',
+      bookedAt: '2026-12-31T10:00:00.000Z',
+      projectId: '11111111-1111-4111-8111-111111111111',
+      propertyId: '22222222-2222-4222-8222-222222222222'
+    }
+  });
+  assert.equal(booking.status, 201);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787/api/crm/leads/' + leadId + '/deals');
+  assert.equal(calls[1].options.headers.cookie, sessionCookie);
+  assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
+  assert.equal((await proxy({
+    method: 'PATCH',
+    url: '/api/crm/leads/' + leadId + '/deals',
+    headers: { cookie: sessionCookie, origin: 'http://127.0.0.1:4173', 'x-csrf-token': csrfToken },
+    body: {}
+  })).status, 405);
+});
