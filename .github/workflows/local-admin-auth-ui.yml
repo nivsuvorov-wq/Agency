@@ -68,6 +68,7 @@ jobs:
             tests/event-core-bff-http-contract.test.mjs \
             tests/catalogue-bff-http-integration.test.mjs \
             tests/local-loopback-origin.integration.test.mjs
+            tests/windows-local-server-test.test.mjs
       - name: Upload Local Admin authentication outcome reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
