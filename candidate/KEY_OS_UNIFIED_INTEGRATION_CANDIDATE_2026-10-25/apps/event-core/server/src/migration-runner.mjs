@@ -62,7 +62,10 @@ export function validateManifest(manifest) {
     "032_buyer_matching_command_idempotency.sql",
     "033_minimized_security_audit_events.sql",
     "034_inbound_lead_round_robin.sql",
-    "035_manual_lead_round_robin.sql"
+    "035_manual_lead_round_robin.sql",
+    "036_crm_calendar_events.sql",
+    "037_crm_showing_integrity.sql",
+    "038_calendar_event_properties.sql"
   ];
   if (manifest.migrations.length !== expected.length ||
       manifest.migrations.some((name, index) => name !== expected[index])) {
