@@ -130,7 +130,7 @@ export function createTimelineScopeRepository(pool) {
                FROM key_calendar_event_properties ep
                JOIN key_properties p ON p.id=ep.property_id
                JOIN key_projects pr ON pr.id=p.project_id
-               WHERE ep.event_id=e.id
+               WHERE ep.event_id=e.id AND ep.removed_at IS NULL
              ),'[]'::jsonb) AS properties
            FROM key_calendar_events e
            JOIN key_leads l ON l.lead_id=e.lead_id
