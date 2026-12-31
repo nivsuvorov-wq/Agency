@@ -30,7 +30,7 @@ test('deal command validates trusted identity references and booking data before
       idempotencyKey: 'deal-command-1',
       bookedAt: '2026-11-01T10:00:00.000Z'
     }),
-    error => error?.code === 'KEY_CRM_VALIDATION_ERROR'
+    error => error?.code === 'KEY_CRM_DEAL_VALIDATION_ERROR'
   );
   assert.equal(connectCalls, 0);
 });
