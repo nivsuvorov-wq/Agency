@@ -283,14 +283,49 @@
       "key-os-source-tree-ci.yml ↔ key-os-lead-record-workspace.yml",
       "key-os-source-tree-ci.yml ↔ lead-operational-status.yml",
       "key-os-source-tree-ci.yml ↔ local-admin-auth-ui.yml",
-      "key-os-first-crm-cycle-integration.yml ↔ key-os-lead-assignment-spike.yml"
+      "key-os-first-crm-cycle-integration.yml ↔ key-os-lead-assignment-spike.yml",
+      "key-os-source-tree-ci.yml ↔ lead-operational-status.yml: both invoke Event Core test:postgres:safe; source-tree adds Node 22/24/26 matrix and backup/restore acceptance on Node 22, while focused workflow runs Node 22.23.4 with Chromium."
     ],
     "proven_duplicate_executions": [],
     "consolidation_authorized": false,
     "limitations": [
       "Path filters remain authoritative in each workflow YAML; manifest is pinned to source_commit.",
-      "Package-script internals (npm test/build) are not expanded unless explicit in workflow.",
-      "No exact-run artifact replay or branch-protection check was used to claim equivalence."
+      "No exact-run artifact replay or branch-protection check was used to claim equivalence.",
+      "Package scripts are expanded in package_scripts_resolved, but npm test suite membership still depends on the checked-out test files at source_commit."
     ]
+  },
+  "package_scripts_resolved": {
+    "candidate/.../apps/event-core/server/package.json": {
+      "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+      "test_postgres": "node scripts/run-postgres16-acceptance.mjs",
+      "test_postgres_safe": "node scripts/run-postgres16-acceptance.mjs",
+      "test_argon2": "node --test tests/argon2-runtime.acceptance.mjs tests/employee-login-runtime.acceptance.mjs",
+      "test_migrations_postgres": "node scripts/run-migration-runner-postgres16-acceptance.mjs",
+      "test_runtime_role_postgres": "node scripts/run-runtime-role-postgres16-acceptance.mjs"
+    },
+    "candidate/.../apps/local-admin/package.json": {
+      "test": "node --test tests/*.test.mjs",
+      "test_postgres": "node --test tests/postgres.integration.test.mjs"
+    },
+    "candidate/.../apps/event-core/package.json": {
+      "test": "python3 tests/test_cleanup_integrity.py && node tests/test_static_analysis.cjs && node tests/test_runtime_smoke.cjs && node tests/test_lead_first_task_regression.cjs && node tests/test_agent_command_regression.cjs && node tests/test_voice_controller.cjs && node tests/test_event_result_sheet.cjs && node tests/test_voice_intelligence.cjs && node tests/test_voice_cloud_client.cjs",
+      "build": "python3 build/build.py"
+    },
+    "spikes/lead-assignment/package.json": {
+      "test": "node --test",
+      "test_postgres": "node tests/postgres-acceptance.mjs"
+    },
+    "spikes/contact-identity-review/package.json": {
+      "test": "node --test",
+      "test_postgres": "node tests/postgres-acceptance.mjs"
+    },
+    "spikes/first-crm-cycle-integration/package.json": {
+      "test": "node --test --test-force-exit --test-concurrency=1 tests/*.test.mjs",
+      "test_postgres": "node tests/postgres-acceptance.mjs"
+    },
+    "spikes/postgres-session-resolver/package.json": {
+      "test": "node --test tests/*.test.mjs",
+      "test_postgres": "node tests/postgres-acceptance.mjs"
+    }
   }
 }
