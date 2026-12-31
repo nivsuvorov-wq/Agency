@@ -12,6 +12,7 @@ test('lead timeline includes canonical calendar events without creating another 
   assert.match(repository, /e\.lead_id=\$1::uuid/);
   assert.match(repository, /l\.responsible_user_id=\$2::uuid/);
   assert.match(repository, /FROM key_calendar_event_properties ep/);
+  assert.match(repository, /ep\.removed_at IS NULL/);
   assert.match(repository, /ORDER BY occurred_at DESC, event_id DESC/);
   assert.doesNotMatch(repository, /CREATE TABLE|INSERT INTO key_timeline/);
 });

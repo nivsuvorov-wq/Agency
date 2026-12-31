@@ -8,6 +8,7 @@ const showingMigration = await readFile(new URL('sql/037_crm_showing_integrity.s
 const migration = await readFile(new URL('sql/038_calendar_event_properties.sql', root), 'utf8');
 const feedbackMigration = await readFile(new URL('sql/deferred/pr154/063_calendar_event_property_feedback.sql', root), 'utf8');
 const repository = await readFile(new URL('src/crm-calendar-event-repository.mjs', root), 'utf8');
+const runtimeRole = await readFile(new URL('scripts/run-runtime-role-postgres16-acceptance.mjs', root), 'utf8');
 
 test('calendar event identity is bound to the canonical lead/contact pair', () => {
   assert.match(baseMigration, /FOREIGN KEY \(lead_id, contact_id\)[\s\S]*REFERENCES key_leads\(lead_id, contact_id\)/);
@@ -43,6 +44,8 @@ test('repository reads canonical availability and exposes transactional property
   assert.doesNotMatch(repository, /DELETE FROM key_calendar_event_properties/);
   assert.match(repository, /UPDATE key_calendar_event_attendees SET removed_at=now\(\)/);
   assert.doesNotMatch(repository, /DELETE FROM key_calendar_event_attendees/);
+  assert.match(runtimeRole, /key_calendar_event_properties: \['linked_by','removed_at'\]/);
+  assert.doesNotMatch(runtimeRole, /GRANT DELETE ON TABLE public\.key_calendar_event_(?:attendees|properties)/);
   assert.match(repository, /readEventProperties\(/);
   assert.match(repository, /p\.external_availability='available'/);
   assert.match(repository, /pr\.status IN \('active','completed'\) AND d\.status='active'/);
