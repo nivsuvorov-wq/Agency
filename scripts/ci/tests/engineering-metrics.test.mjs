@@ -227,3 +227,48 @@ test('test-impact comparisons keep pull_request and push runs for the same SHA s
     '.github/workflows/key-os-source-tree-ci.yml:baseline'
   ]);
 });
+
+test('planner precision and recall aggregates are arithmetic means, not medians', () => {
+  const contractWorkflow = '.github/workflows/engineering-contract-gate.yml';
+  const sourceWorkflow = '.github/workflows/key-os-source-tree-ci.yml';
+  const reports = [];
+  for (let index = 0; index < 3; index++) {
+    const headSha = 'c'.repeat(39) + (index + 1).toString(16);
+    const plan = {
+      baseSha: 'a'.repeat(40),
+      changedPathCount: 1,
+      recommendedAutomaticWorkflows: [contractWorkflow, sourceWorkflow],
+      recommendedTestTargets: [],
+      recommendedChecks: []
+    };
+    const common = {
+      schemaVersion: 1,
+      kind: 'workflow_run_metrics',
+      runAttempt: 1,
+      eventName: 'pull_request',
+      headSha,
+      createdAt: new Date(Date.UTC(2026, 11, 20 + index)).toISOString(),
+      workflowDurationMs: 1000,
+      wallClockMs: 900,
+      totalJobRuntimeMs: 900,
+      workflowQueueWaitMs: 100,
+      conclusion: 'success',
+      testSuites: []
+    };
+    reports.push({
+      ...common,
+      runId: 1000 + index,
+      workflowPath: contractWorkflow,
+      testImpactPlan: plan
+    });
+    if (index < 2) reports.push({
+      ...common,
+      runId: 2000 + index,
+      workflowPath: sourceWorkflow
+    });
+  }
+  const result = aggregateEngineeringMetrics(reports);
+  assert.equal(result.testImpactPlanComparisons.sampleCount, 3);
+  assert.equal(result.testImpactPlanComparisons.meanRecall, 0.833);
+  assert.equal(result.testImpactPlanComparisons.meanPrecision, 1);
+});
