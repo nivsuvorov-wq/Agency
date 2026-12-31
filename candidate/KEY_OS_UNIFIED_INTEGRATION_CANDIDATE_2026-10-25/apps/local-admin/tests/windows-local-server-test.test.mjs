@@ -22,6 +22,7 @@ test('database reset is explicit and app-only restart does not rerun migrations'
   assert.match(script, /Use -StartOnly to restart apps, or -ResetDatabase to explicitly erase and rebuild/);
   assert.match(script, /if \(\$StartOnly\)/);
   assert.match(script, /Run the full setup or -ResetDatabase/);
+  assert.match(script, /A stopped KEY OS database container already exists/);
 });
 
 test('canonical PostgreSQL 16 runtime-role acceptance and manifest migration are reused', () => {
@@ -45,6 +46,7 @@ test('runtime processes are loopback-only and Local Admin must use Event Core au
   assert.match(script, /HOST=127\.0\.0\.1/);
   assert.match(script, /KEY_EVENT_CORE_URL=http:\/\/127\.0\.0\.1:8787/);
   assert.match(script, /KEY_EVENT_CORE_ORIGIN=https:\/\/localhost:4173/);
+  assert.match(script, /KEY_LOCAL_ADMIN_ALLOW_LOOPBACK_HTTP_ORIGIN=true/);
   assert.match(script, /\/health/);
   assert.match(script, /\/ready/);
   assert.match(script, /\/api\/runtime/);
