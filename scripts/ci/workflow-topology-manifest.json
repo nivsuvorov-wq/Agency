@@ -1495,17 +1495,20 @@
             "workflow": "key-os-first-crm-cycle-integration.yml",
             "run_id": 52941486528,
             "artifact_id": 18320121525,
-            "job": "Canonical Event Core plus contact and assignment proofs"
+            "job": "Canonical Event Core plus contact and assignment proofs",
+            "report_payload_sha256": "c8c002e4d4094b0589d98c5e1bb741011a991305c8ea5c180d94641c0db804f5"
           },
           {
             "workflow": "key-os-lead-assignment-spike.yml",
             "run_id": 52941486522,
             "artifact_id": 18319477726,
-            "job": "Lead assignment unit and PostgreSQL 16 acceptance"
+            "job": "Lead assignment unit and PostgreSQL 16 acceptance",
+            "report_payload_sha256": "5c3157107ad9deecfd4d2f61c0ea79cdf114e9bc612f0ce267774272087ebeec"
           }
         ],
         "scope": "Exact repeated unit suite only; complete workflow and PostgreSQL acceptance equivalence is not established.",
-        "disposition": "EXACT_UNIT_SUITE_DUPLICATE_OBSERVED / WHOLE_WORKFLOW_EQUIVALENCE_UNPROVEN / CONSOLIDATION_NOT_AUTHORIZED"
+        "disposition": "EXACT_UNIT_SUITE_DUPLICATE_OBSERVED / WHOLE_WORKFLOW_EQUIVALENCE_UNPROVEN / CONSOLIDATION_NOT_AUTHORIZED",
+        "evidence_capture": "Downloaded exact GitHub artifacts; SHA-256 values cover the uncompressed lead-assignment.jsonl payload."
       }
     ],
     "consolidation_authorized": false,
