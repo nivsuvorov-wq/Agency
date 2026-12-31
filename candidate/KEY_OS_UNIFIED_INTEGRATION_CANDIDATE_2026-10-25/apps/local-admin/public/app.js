@@ -1709,7 +1709,7 @@ document.addEventListener('click', async event => {
   const recordTab = event.target.closest('[data-crm-record-tab]');
   if (recordTab) {
     const tab = recordTab.dataset.crmRecordTab;
-    const allowed = crmState.user?.role === 'agent' ? ['details','actions','matching','relations'] : ['details','actions','timeline','matching','relations'];
+    const allowed = crmState.user?.role === 'agent' ? ['details','actions','matching','relations','deals'] : ['details','actions','timeline','matching','relations','deals'];
     if (!allowed.includes(tab)) return;
     crmState.recordTab = tab;
     writeCrmUrlState();
