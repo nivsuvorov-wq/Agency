@@ -12,11 +12,19 @@ CREATE INDEX key_calendar_event_properties_property_idx
 CREATE OR REPLACE FUNCTION key_calendar_event_property_requires_showing()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM key_calendar_events
-    WHERE id = NEW.event_id AND event_purpose = 'showing'
+  IF NEW.removed_at IS NULL AND NOT EXISTS (
+    SELECT 1
+    FROM key_calendar_events e
+    JOIN key_properties p ON p.id = NEW.property_id
+    JOIN key_projects pr ON pr.id = p.project_id
+    JOIN key_developers d ON d.id = pr.developer_id
+    WHERE e.id = NEW.event_id
+      AND e.event_purpose = 'showing'
+      AND p.external_availability = 'available'
+      AND pr.status IN ('active','completed')
+      AND d.status = 'active'
   ) THEN
-    RAISE EXCEPTION 'calendar_event_properties_require_showing'
+    RAISE EXCEPTION 'calendar_event_properties_require_showing_and_available_property'
       USING ERRCODE = '23514';
   END IF;
   RETURN NEW;
