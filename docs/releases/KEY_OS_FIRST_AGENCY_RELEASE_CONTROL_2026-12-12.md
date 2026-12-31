@@ -3,7 +3,7 @@
 > Startup context only. Read this snapshot and the single active Release Control item; consult historical evidence only when the active task requires it.
 
 - **Product:** first-agency KEY OS, target 10 agents; `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
-- **Repository main:** `8f0f41bcbcbb2e89919e33e80c7224c9f4bffdc5` after PR #548 merge. Open-PR state is checked live before selecting the next task.
+- **Repository main:** `aa5ded2afda799bf859d8ce4be1b8a8f8203abe2` after PR #549 merge. Open-PR state is checked live before selecting the next task.
 - **Repository authority reconciliation — PR #522 MERGED:** merge commit `6868f70e4da1827c749ab1144ec27b9dcf3d141a`; AGENTS.md is serial-first, and the dated branch/PR/workflow inventory is recorded below. No application/runtime or CI workflow changed.
 - **Engineering Efficiency v2 — PR #521 MERGED:** merge commit `9f8cd1068abbdd36a790984270d902b1e668f0ea`; policy and first documentation cleanup are in `main`. Engineering contract gate run `52854885337` passed on merged PR head `8f474ce5cd61b00273051da54344d773beef3885`. No application/runtime or CI workflow changed.
 - **Documentation cleanup — PR #526 MERGED:** merge commit `1a4198bbd9ef6dde1bc76b11cdefb86a4fc414a6`; removed obsolete Developer Feedback Loop and CRM permission pointer documents (the CRM original remains archived), removed stale navigation, and aligned the historical catalog/Engineering Guide. No application/runtime or workflow checks changed.
@@ -4991,3 +4991,13 @@ Source: post-merge main run `52825240660`, structured report-set artifact `18271
 - **Comparator patch-drift regression:** CI tooling run `52941093092` PASS, including synthetic tests proving that same-major/minor patch drift still detects every candidate-only identity, does not claim baseline-only identities as cleared, and rejects minor-version and exact-label mismatches.
 - **Other exact-head checks:** Engineering Contract Gate `52941093025` PASS; lead-assignment spike `52941093069` PASS; first CRM-cycle integration `52941093077` PASS.
 - **Source Tree disposition:** workflow overall remains baseline-red solely because the unchanged Local Admin/Event Core unit suites still produce the known 115 failures. The report validation/comparison job and all PostgreSQL 16, runtime-role, Argon2id and session-resolver jobs passed. This is not recorded as a green full regression run.
+
+
+### PR #549 — lead-assignment overlap telemetry — MERGED — 2026-12-31
+
+- **Disposition:** PR #549 MERGED as `aa5ded2afda799bf859d8ce4be1b8a8f8203abe2` from final reviewed head `21dad4c1308629be9c663c96275111d0b3f3f696`.
+- **Implementation:** duplicate lead-assignment unit-test invocations in the first-CRM-cycle integration and standalone workflows now emit privacy-minimized hashed JSONL reports. Workflow metrics collect both reports; no tests, package scripts, PostgreSQL acceptance scopes or required checks were removed or weakened.
+- **Comparator:** conservative Node patch-drift handling is implemented and covered by CI tooling tests. Candidate-only failures remain blocking; baseline-only identities under patch drift are unverified, never cleared. Exact Node version remains required for EOE performance/flaky comparability.
+- **Post-merge verification:** main push Source Tree run `52942019116` at merge SHA `aa5ded2afda799bf859d8ce4be1b8a8f8203abe2` produced six complete reports and a successful baseline comparison against run `52929226345`: 0 new, 0 cleared, 115 persistent identities (46 Local Admin, 69 Event Core). PostgreSQL 16, runtime-role, Argon2id and session-resolver jobs passed; Source Tree overall remains baseline-red on the same 115 unit failures.
+- **Baseline refresh:** this PR pins Source Tree comparison to post-merge main push run `52942019116`, a complete six-report baseline for the current 115-failure state.
+- **Product/release status:** unchanged. `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`; Full Gate A A-03/A-04 remain FAIL; OPS-03/04/05/06 and staging/live pilot blockers remain open.
