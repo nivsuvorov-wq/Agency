@@ -238,7 +238,18 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(linkedTask.rows[0].assigned_to, agentId);
   assert.equal(linkedTask.rows[0].title, 'Отправить сравнение объектов после показа');
   assert.equal(linkedTask.rows[0].status, 'open');
-  console.log('PASS: Chromium showing lifecycle → held outcome → scoped agent follow-up form → event-linked interaction and atomic next task → PostgreSQL audit');
+  const completeFollowupButton = agentPage.locator('[data-crm-task-status="completed"][data-task-id="' + interactionBody.item.taskId + '"]');
+  await completeFollowupButton.waitFor({ state: 'visible', timeout: 20000 });
+  const taskCompletionPromise = agentPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/tasks/' + interactionBody.item.taskId + '/status' &&
+    response.request().method() === 'PATCH'
+  );
+  await completeFollowupButton.click();
+  const taskCompletionResponse = await taskCompletionPromise;
+  assert.equal(taskCompletionResponse.status(), 200);
+  const completedFollowup = await client.query('SELECT status FROM key_tasks WHERE id=$1::uuid', [interactionBody.item.taskId]);
+  assert.equal(completedFollowup.rows[0].status, 'completed');
+  console.log('PASS: Chromium showing lifecycle → held outcome → scoped agent follow-up form → event-linked interaction → atomic next task → task completion → PostgreSQL audit');
 }
 
 async function assertContactIdentityReviewBrowser(client, page, managerId) {
