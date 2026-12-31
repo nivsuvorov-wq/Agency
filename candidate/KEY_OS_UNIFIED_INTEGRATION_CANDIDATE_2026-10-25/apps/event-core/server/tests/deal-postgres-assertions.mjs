@@ -18,7 +18,7 @@ export async function assertCanonicalDealEntity(client, pool) {
   assert.equal(first.duplicate,false);assert.equal(first.leadId,leadId);assert.equal(first.contactId,contact.rows[0].id);assert.equal(first.bookingAgentId,bookingAgentId);assert.equal(first.propertyId,propertyOne);
   const audit=await client.query("SELECT actor_id,event_type,entity_type,after_state,request_id FROM key_audit_events WHERE entity_type='deal' AND entity_id=$1",[first.dealId]);
   assert.equal(audit.rowCount,1);assert.equal(audit.rows[0].actor_id,actorId);assert.equal(audit.rows[0].event_type,'deal.booked');assert.equal(audit.rows[0].entity_type,'deal');assert.equal(audit.rows[0].request_id,firstCommand.idempotencyKey);
-  assert.equal(audit.rows[0].after_state.bookingAgentId,bookingAgentId);assert.equal(audit.rows[0].after_state.contactId,contact.rows[0].id);assert.equal(audit.rows[0].after_state.propertyId,propertyOne);assert.equal(audit.rows[0].after_state.projectId,project.rows[0].id);
+  assert.equal(audit.rows[0].after_state.bookingAgentId,bookingAgentId);assert.equal(audit.rows[0].after_state.contactId,contact.rows[0].id);assert.equal(audit.rows[0].after_state.propertyId,propertyOne);
   assert.equal(JSON.stringify(audit.rows[0].after_state).includes('Deal Acceptance Contact'),false);
   const replay=await repository.createDeal({...firstCommand,bookedAt:undefined});assert.equal(replay.duplicate,true);assert.equal(replay.dealId,first.dealId);
   await assert.rejects(repository.createDeal({...firstCommand,propertyId:propertyTwo}),e=>e?.code==='KEY_CRM_IDEMPOTENCY_CONFLICT'&&e.status===409);

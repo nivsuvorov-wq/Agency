@@ -732,10 +732,10 @@ async function loadCrmCalendarProperties() {
   state.propertiesLoading = true; state.propertiesError = ''; renderCrmWorkspace();
   try {
     const result = await crmRequest('/api/crm/catalog/properties?limit=100&offset=0&externalAvailability=available');
-    if (requestSequence !== state.propertiesRequestSequence || crmState.view !== 'calendar') return;
+    if (requestSequence !== state.propertiesRequestSequence || !['calendar', 'leads'].includes(crmState.view)) return;
     state.properties = Array.isArray(result.items) ? result.items : [];
-  } catch (error) { if (requestSequence === state.propertiesRequestSequence && crmState.view === 'calendar') state.propertiesError = error.message; }
-  finally { if (requestSequence === state.propertiesRequestSequence && crmState.view === 'calendar') { state.propertiesLoading = false; renderCrmWorkspace(); } }
+  } catch (error) { if (requestSequence === state.propertiesRequestSequence && ['calendar', 'leads'].includes(crmState.view)) state.propertiesError = error.message; }
+  finally { if (requestSequence === state.propertiesRequestSequence && ['calendar', 'leads'].includes(crmState.view)) { state.propertiesLoading = false; renderCrmWorkspace(); } }
 }
 
 function closeShowingEditModal() {
@@ -927,6 +927,27 @@ function renderCrmWorkspace() {
       '<p class="crm-form-error" id="crmInteractionError" role="alert"></p><button class="primary-button" type="submit">' + (showingFeedback ? 'Сохранить впечатление и следующую задачу' : 'Сохранить взаимодействие и задачу') + '</button>' +
       '<p class="crm-hint">Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core.</p></form>';
     } else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
+    const dealPropertyOptions = crmState.calendar.properties.map(property =>
+      '<option value="' + esc(property.id) + '">' +
+      esc([property.unit_number, property.building, property.section].filter(Boolean).join(' · ') || property.id) +
+      ' · источник: ' + esc(property.source_label || property.source_kind || 'не указан') +
+      ' · проверено: ' + esc(fmtDate(property.availability_checked_at, true)) + '</option>'
+    ).join('');
+    const dealCreatePanel = manager && selected.request_type === 'purchase'
+      ? '<section class="crm-panel crm-deal-create"><div class="crm-panel-heading"><div><p class="eyebrow">СЛЕДУЮЩИЙ ЭТАП</p><h3>Создать сделку</h3></div></div>' +
+        (!selected.responsible_user_id
+          ? '<p class="crm-hint">Сначала назначьте ответственного агента этому лиду.</p>'
+          : '<form id="crmCreateDealForm" data-lead-id="' + esc(selected.lead_id) + '">' +
+            '<label>Объект недвижимости<select name="propertyId" required ' + (crmState.calendar.properties.length ? '' : 'disabled') + '>' +
+            '<option value="">Выберите объект</option>' + dealPropertyOptions + '</select></label>' +
+            '<button type="button" class="outline-button" data-deal-load-properties ' + (crmState.calendar.propertiesLoading ? 'disabled' : '') + '>' +
+            (crmState.calendar.propertiesLoading ? 'Загрузка объектов…' : 'Загрузить / обновить доступные объекты') + '</button>' +
+            '<p class="crm-form-error" id="crmCreateDealError" role="alert"></p>' +
+            '<p class="crm-hint">Проверка доступности — внешний снимок; создание сделки не резервирует объект, а доступность объекта не меняется.</p>' +
+            '<p class="crm-hint" data-deal-result role="status"></p>' +
+            '<button class="primary-button" type="submit" ' + (crmState.calendar.properties.length ? '' : 'disabled') + '>Создать сделку</button></form>') +
+        '</section>'
+      : '';
     const detailsPanel = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
       esc((selected.request_type === 'purchase' ? 'Покупка · ' : 'Требует уточнения · ') + (selected.interest || 'Исторический запрос')) + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
       '</span></div><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
@@ -935,7 +956,7 @@ function renderCrmWorkspace() {
         : '<div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div>') + '<div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Потребность покупателя</dt><dd>' +
       esc(selected.interest || 'Не указана') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
-      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></section>';
+      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></section>' + dealCreatePanel;
     const allowedTabs = manager ? ['details','actions','timeline','matching','relations'] : ['details','actions','matching','relations'];
     if (!allowedTabs.includes(crmState.recordTab)) crmState.recordTab = 'details';
     const activeTab = crmState.recordTab;
@@ -1287,6 +1308,7 @@ document.addEventListener('click', async event => {
   if (event.target.closest('[data-calendar-create-toggle]')) { crmState.calendar.showCreate = true; crmState.calendar.formError = ''; renderCrmWorkspace(); if (!crmState.calendar.properties.length && !crmState.calendar.propertiesLoading) loadCrmCalendarProperties(); return; }
   if (event.target.closest('[data-calendar-create-close]')) { crmState.calendar.showCreate = false; crmState.calendar.formError = ''; renderCrmWorkspace(); return; }
   if (event.target.closest('[data-calendar-properties-retry]')) { loadCrmCalendarProperties(); return; }
+  if (event.target.closest('[data-deal-load-properties]')) { await loadCrmCalendarProperties(); return; }
   if (event.target.closest('[data-calendar-refresh]')) { loadCrmCalendar(); return; }
   const weekButton = event.target.closest('[data-calendar-week]');
   if (weekButton) { crmState.calendar.fromDate = weekButton.dataset.calendarWeek === 'today' ? crmCalendarWeekStart() : crmCalendarAddDays(crmState.calendar.fromDate, weekButton.dataset.calendarWeek === 'next' ? 7 : -7); writeCrmCalendarUrlState(); loadCrmCalendar(); return; }
@@ -1400,6 +1422,41 @@ document.addEventListener('submit', async event => {
     } catch (error) { errorNode.textContent = error.message; crmState.calendar.error = error.message; }
     finally { if (button.isConnected) button.disabled = false; }
     return;
+  }
+});
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'crmCreateDealForm') return;
+  event.preventDefault();
+  const leadId = form.dataset.leadId, data = new FormData(form);
+  const propertyId = String(data.get('propertyId') || '');
+  const button = form.querySelector('button[type="submit"]');
+  const errorNode = document.getElementById('crmCreateDealError');
+  const resultNode = form.querySelector('[data-deal-result]');
+  if (!crmState.leads.some(item => item.lead_id === leadId && item.responsible_user_id)) {
+    errorNode.textContent = 'Сначала назначьте ответственного агента.';
+    return;
+  }
+  if (!crmState.calendar.properties.some(item => item.id === propertyId)) {
+    errorNode.textContent = 'Выберите объект из актуального списка доступности.';
+    return;
+  }
+  const command = { propertyId };
+  const idempotencyKey = await crmCommandRequestId(form, command, 'deal-create:' + leadId);
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/deals', {
+      method: 'POST', body: { propertyId, idempotencyKey }
+    });
+    crmClearCommandRequestId(form);
+    resultNode.textContent = (result.item?.duplicate ? 'Эта сделка уже была создана. ' : 'Сделка создана. ') +
+      'ID: ' + String(result.item?.dealId || '—') + '. Объект не зарезервирован.';
+    toast(result.item?.duplicate ? 'Сделка уже существует.' : 'Сделка создана.');
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
   }
 });
 

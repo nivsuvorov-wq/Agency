@@ -16,15 +16,7 @@ CREATE OR REPLACE FUNCTION key_deals_audit_insert()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
-DECLARE
-  property_project_id uuid;
 BEGIN
-  IF NEW.property_id IS NOT NULL THEN
-    SELECT project_id INTO property_project_id
-    FROM key_properties
-    WHERE id = NEW.property_id;
-  END IF;
-
   INSERT INTO key_audit_events
     (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
   VALUES
@@ -39,7 +31,6 @@ BEGIN
         'contactId', NEW.contact_id,
         'bookingAgentId', NEW.booking_agent_id,
         'bookedAt', NEW.booked_at,
-        'projectId', property_project_id,
         'propertyId', NEW.property_id
       ),
       NEW.idempotency_key,

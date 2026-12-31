@@ -1513,7 +1513,7 @@ test('manager can create a canonical deal for the lead owner and selected proper
         dealCommands.push(command);
         return {
           duplicate: false, dealId, leadId: command.leadId, contactId,
-          bookingAgentId: command.bookingAgentId, bookedAt: command.bookedAt
+          bookingAgentId: command.bookingAgentId, propertyId: command.propertyId, bookedAt: '2026-12-31T16:00:00.000Z'
         };
       }
     },
@@ -1533,5 +1533,6 @@ test('manager can create a canonical deal for the lead owner and selected proper
   assert.equal(dealCommands[0].bookingAgentId, agentId);
   assert.equal(dealCommands[0].propertyId, propertyId);
   assert.equal(dealCommands[0].idempotencyKey, 'deal-create-1');
-  assert.equal(typeof dealCommands[0].bookedAt, 'string');
+  assert.equal(dealCommands[0].bookedAt, undefined, 'booking time is assigned by the repository, not the browser');
+  assert.equal(typeof response.body.item.bookedAt, 'string');
 });
