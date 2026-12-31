@@ -292,6 +292,55 @@
       "Path filters remain authoritative in each workflow YAML; manifest is pinned to source_commit.",
       "No exact-run artifact replay or branch-protection check was used to claim equivalence.",
       "Package scripts are expanded in package_scripts_resolved, but npm test suite membership still depends on the checked-out test files at source_commit."
+    ],
+    "execution_comparisons": [
+      {
+        "workflows": [
+          "key-os-source-tree-ci.yml",
+          "lead-operational-status.yml"
+        ],
+        "shared_behavior": [
+          "Both invoke Event Core server npm run test:postgres:safe, resolved to node scripts/run-postgres16-acceptance.mjs.",
+          "Both use the same pinned postgres:16.15-alpine image digest.",
+          "Both enable RUN_CHROMIUM_ACCEPTANCE on Node 22.23.4.",
+          "The focused workflow's Event Core unit files and Local Admin proxy/status files are included in the broader Source Tree tests/*.test.mjs suites."
+        ],
+        "differences": [
+          "Source Tree runs Node 22.23.4, 24 and 26; focused workflow runs Node 22.23.4 only.",
+          "Source Tree enables RUN_BACKUP_RESTORE_ACCEPTANCE on Node 22.23.4; focused workflow does not.",
+          "Source Tree uses a Docker-host-network PostgreSQL container; focused workflow uses a GitHub Actions service container.",
+          "Runner declarations differ (ubuntu-latest versus ubuntu-24.04); exact runner-image equivalence is not pinned."
+        ],
+        "path_coverage": "All lead-operational-status path filters are within candidate/** or .github/workflows/**, both covered by Source Tree pull_request filters.",
+        "disposition": "HIGH_OVERLAP_NOT_EQUIVALENT; retain both until an explicit decision proves the focused signal is unnecessary and exact execution semantics/check consumers are reconciled."
+      },
+      {
+        "workflows": [
+          "key-os-source-tree-ci.yml",
+          "key-os-lead-record-workspace.yml",
+          "local-admin-auth-ui.yml"
+        ],
+        "shared_behavior": [
+          "Focused Event Core/Local Admin test files are included by the broad Source Tree tests/*.test.mjs suites."
+        ],
+        "differences": [
+          "Focused workflows provide isolated check identity and narrower failure attribution; their triggers differ and do not establish redundant required-check semantics."
+        ],
+        "disposition": "SUBSET_OVERLAP; retain until check-consumer and failure-signal equivalence are proven."
+      },
+      {
+        "workflows": [
+          "key-os-first-crm-cycle-integration.yml",
+          "key-os-lead-assignment-spike.yml"
+        ],
+        "shared_behavior": [
+          "Both run lead-assignment spike npm test."
+        ],
+        "differences": [
+          "The first CRM cycle workflow adds contact-identity and integration suites plus PostgreSQL acceptance; the standalone lead-assignment workflow runs its own PostgreSQL acceptance."
+        ],
+        "disposition": "PARTIAL_TEST_OVERLAP; not a duplicate."
+      }
     ]
   },
   "package_scripts_resolved": {
