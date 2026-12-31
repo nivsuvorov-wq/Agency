@@ -477,6 +477,94 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     interpretation: 'A test is classified flaky only when the same hashed test identity has both pass and fail outcomes for the same source SHA, workflow, job, suite and runtime across distinct completed run attempts.'
   };
 
+  const testIdentityOverlapGroups = new Map();
+  for (const report of workflows) {
+    if (report.testReportCoverage?.complete === false) continue;
+    const headSha = report.headSha;
+    const eventName = report.eventName ?? 'unknown';
+    const pullRequestNumbers = pullRequestScopeNumbers(report);
+    if (!/^[0-9a-f]{40}$/i.test(headSha ?? '')) continue;
+    for (const suite of report.testSuites ?? []) {
+      if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes) ||
+          typeof suite.runtimeLabel !== 'string' || suite.runtimeLabel.length === 0 ||
+          typeof suite.suite !== 'string' || suite.suite.length === 0) continue;
+      for (const outcome of suite.testOutcomes) {
+        if (!outcome || typeof outcome.identity !== 'string' || outcome.identity.length === 0 ||
+            !['passed', 'failed'].includes(outcome.outcome)) fail('test identity overlap telemetry contains an invalid identity or outcome');
+        const key = [headSha, eventName, pullRequestNumbers.join(',') || 'unattributed', suite.runtimeLabel, outcome.identity].join('|');
+        const group = testIdentityOverlapGroups.get(key) ?? {
+          headSha,
+          eventName,
+          pullRequestNumbers,
+          runtimeLabel: suite.runtimeLabel,
+          testIdentity: outcome.identity,
+          file: outcome.identity.split('::')[0],
+          executions: new Map()
+        };
+        const executionIdentity = [report.runId, report.runAttempt ?? 1, suite.jobKey ?? report.workflowPath ?? 'unknown', suite.suite].join('|');
+        const previous = group.executions.get(executionIdentity);
+        if (previous && previous.outcome !== outcome.outcome) {
+          fail('test identity overlap observations disagree within the same workflow job and suite');
+        }
+        if (!previous) {
+          group.executions.set(executionIdentity, {
+            runId: report.runId,
+            jobKey: suite.jobKey ?? null,
+            workflowPath: report.workflowPath ?? report.workflowName ?? 'unknown',
+            suite: suite.suite,
+            outcome: outcome.outcome
+          });
+        }
+        testIdentityOverlapGroups.set(key, group);
+      }
+    }
+  }
+  const allTestIdentityGroups = [...testIdentityOverlapGroups.values()];
+  const completeTestIdentityExecutionCount = allTestIdentityGroups.reduce((sum, group) => sum + group.executions.size, 0);
+  const repeatedTestIdentityGroups = allTestIdentityGroups.filter(group =>
+    new Set([...group.executions.values()].map(item => item.workflowPath)).size > 1
+  );
+  const repeatedTestIdentityExecutionCount = repeatedTestIdentityGroups.reduce((sum, group) => sum + group.executions.size - 1, 0);
+  const testIdentityOverlapSamples = [...repeatedTestIdentityGroups]
+    .sort((a, b) => JSON.stringify([a.headSha, a.eventName, a.pullRequestNumbers, a.runtimeLabel, a.testIdentity])
+      .localeCompare(JSON.stringify([b.headSha, b.eventName, b.pullRequestNumbers, b.runtimeLabel, b.testIdentity])))
+    .slice(0, 25)
+    .map(group => {
+      const executions = [...group.executions.values()].sort((a, b) =>
+        String(a.workflowPath).localeCompare(String(b.workflowPath)) ||
+        Number(a.runId) - Number(b.runId) ||
+        String(a.jobKey).localeCompare(String(b.jobKey)) ||
+        String(a.suite).localeCompare(String(b.suite)));
+      return {
+        headSha: group.headSha,
+        eventName: group.eventName,
+        pullRequestNumbers: group.pullRequestNumbers,
+        runtimeLabel: group.runtimeLabel,
+        testIdentity: group.testIdentity,
+        file: group.file,
+        executionCount: executions.length,
+        duplicateExecutionCount: executions.length - 1,
+        outcomeCounts: {
+          passed: executions.filter(item => item.outcome === 'passed').length,
+          failed: executions.filter(item => item.outcome === 'failed').length
+        },
+        executions
+      };
+    });
+  const testIdentityOverlapMetrics = {
+    status: completeTestIdentityExecutionCount ? 'measured' : 'insufficient_evidence',
+    completeTestIdentityExecutionCount,
+    repeatedTestIdentityCount: repeatedTestIdentityGroups.length,
+    candidateRepeatedTestExecutionCount: repeatedTestIdentityExecutionCount,
+    candidateRepeatedTestExecutionRatio: completeTestIdentityExecutionCount
+      ? Number((repeatedTestIdentityExecutionCount / completeTestIdentityExecutionCount).toFixed(3))
+      : null,
+    sampleCount: repeatedTestIdentityGroups.length,
+    sampleLimit: 25,
+    samples: testIdentityOverlapSamples,
+    basis: 'same head SHA, event, pull-request scope, runtime and hashed test identity across distinct workflow/job/suite executions; only complete outcome inventories are eligible, and overlap is a candidate rather than proof that an execution is unnecessary'
+  };
+
   const latestPullRequestClose = new Map();
   for (const report of pullRequestRecords) {
     if (!Number.isInteger(report.pullRequestNumber) || typeof report.closedAt !== 'string') fail('pull request report is missing identity or close timestamp');
@@ -876,6 +964,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       rerunRunRate: rerunMetrics.rerunRate
     },
     duplicateTestExecution: duplicateTestExecutionMetrics,
+    testIdentityOverlap: testIdentityOverlapMetrics,
     pullRequestAssociation: pullRequestAssociationMetrics,
     runnerMinutesPerMergedPullRequest,
     telemetryAvailability: {
