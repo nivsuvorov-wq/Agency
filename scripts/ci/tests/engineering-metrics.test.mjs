@@ -331,3 +331,48 @@ test('test-impact comparisons keep same-SHA pull requests separate', () => {
   assert.deepEqual(jobComparisons.map(item => item.pullRequestNumbers), [[101], [202]]);
   assert.deepEqual(jobComparisons.map(item => item.missedRecommendedChecks), [[], []]);
 });
+
+
+test('flaky and duplicate-execution telemetry isolate event and pull-request identities', () => {
+  const headSha = 'e'.repeat(40);
+  const workflow = (runId, eventName, prNumber, outcome) => ({
+    schemaVersion: 1,
+    kind: 'workflow_run_metrics',
+    runId,
+    runAttempt: 1,
+    workflowPath: '.github/workflows/key-os-source-tree-ci.yml',
+    workflowName: 'KEY OS source tree CI',
+    workflowId: 500,
+    workflowAndEvent: '.github/workflows/key-os-source-tree-ci.yml|' + eventName,
+    eventName,
+    eventPullRequestNumbers: eventName === 'pull_request' ? [prNumber] : [],
+    pullRequestNumbers: eventName === 'pull_request' ? [prNumber] : [],
+    headSha,
+    createdAt: new Date(Date.UTC(2026, 11, 31, 8, runId)).toISOString(),
+    workflowDurationMs: 1000,
+    wallClockMs: 900,
+    totalJobRuntimeMs: 900,
+    workflowQueueWaitMs: 100,
+    conclusion: 'success',
+    testReportCoverage: { complete: true },
+    testSuites: [{
+      suite: 'event-core-unit-contract',
+      runtimeLabel: '22.23.4',
+      jobKey: 'event-core',
+      jobName: 'Event Core unit tests',
+      testOutcomeInventoryComplete: true,
+      testOutcomes: [{ identity: 'test-identity-digest', outcome }],
+      fileInventoryComplete: true,
+      testFiles: ['tests/event-core/example.test.mjs']
+    }]
+  });
+  const result = aggregateEngineeringMetrics([
+    workflow(1, 'pull_request', 101, 'failed'),
+    workflow(2, 'push', 101, 'passed'),
+    workflow(3, 'pull_request', 202, 'passed')
+  ]);
+  assert.equal(result.telemetryAvailability.flakyTestRate.comparableTestIdentityCount, 0);
+  assert.equal(result.telemetryAvailability.flakyTestRate.flakyTestIdentityCount, 0);
+  assert.equal(result.duplicateTestExecution.repeatedInventoryGroupCount, 0);
+  assert.equal(result.duplicateTestExecution.candidateDuplicateExecutionCount, 0);
+});

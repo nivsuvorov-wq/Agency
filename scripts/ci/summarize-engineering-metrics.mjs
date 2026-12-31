@@ -438,7 +438,7 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
     }
     for (const suite of suites) {
       const workflowIdentity = report.workflowPath ?? report.workflowName;
-      const familyParts = [workflowIdentity, suite.jobKey, suite.jobName, suite.suite, suite.runtimeLabel, report.headSha];
+      const familyParts = [workflow.eventName ?? 'unknown', pullRequestScopeNumbers(workflow).join(',') || 'unattributed', workflowIdentity, suite.jobKey, suite.jobName, suite.suite, suite.runtimeLabel, report.headSha];
       if (suite.testOutcomeInventoryComplete !== true || !Array.isArray(suite.testOutcomes) ||
           familyParts.some(value => typeof value !== 'string' || value.length === 0) ||
           !/^[0-9a-f]{40}$/i.test(report.headSha ?? '')) {
@@ -708,7 +708,8 @@ export function aggregateEngineeringMetrics(records, windowSize = 5) {
       if (suite.fileInventoryComplete !== true || !Array.isArray(suite.testFiles)) continue;
       const files = [...new Set(suite.testFiles)].sort();
       if (files.length === 0) continue;
-      const inventoryKey = [workflow.headSha, suite.suite, suite.runtimeLabel, JSON.stringify(files)].join('|');
+      // Different GitHub events or PR identities are not comparable executions, even on the same SHA.
+      const inventoryKey = [workflow.headSha, workflow.eventName ?? 'unknown', pullRequestScopeNumbers(workflow).join(',') || 'unattributed', suite.suite, suite.runtimeLabel, JSON.stringify(files)].join('|');
       const executions = duplicateInventoryGroups.get(inventoryKey) ?? new Map();
       const executionIdentity = [workflow.runId, suite.jobKey ?? workflow.workflowPath ?? 'unknown'].join('|');
       if (!executions.has(executionIdentity)) {
