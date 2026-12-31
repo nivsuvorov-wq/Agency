@@ -570,6 +570,75 @@ test('duplicate-execution telemetry exposes bounded exact-inventory samples', ()
 });
 
 
+test('focused CRM workflow outcome reports require every declared suite/runtime pair', () => {
+  const cases = [
+    {
+      path: '.github/workflows/key-os-lead-record-workspace.yml',
+      suites: ['lead-record-event-core-contract', 'lead-record-local-admin-contract']
+    },
+    {
+      path: '.github/workflows/lead-operational-status.yml',
+      suites: ['lead-operational-event-core-contract', 'lead-operational-local-admin-contract']
+    },
+    {
+      path: '.github/workflows/local-admin-auth-ui.yml',
+      suites: ['local-admin-auth-idempotency', 'local-admin-auth-contract']
+    }
+  ];
+  for (const [index, item] of cases.entries()) {
+    const event = { workflow_run: {
+      id: 900 + index,
+      run_attempt: 1,
+      name: 'Focused CRM workflow',
+      path: item.path,
+      workflow_id: 900 + index,
+      event: 'pull_request',
+      head_sha: sha,
+      status: 'completed',
+      conclusion: 'success',
+      created_at: '2026-12-31T08:00:00Z',
+      run_started_at: '2026-12-31T08:00:01Z',
+      updated_at: '2026-12-31T08:00:02Z',
+      pull_requests: [{ number: 55 }]
+    }};
+    const jobs = { total_count: 1, jobs: [{
+      id: 900 + index,
+      name: 'Focused CRM test job',
+      status: 'completed',
+      conclusion: 'success',
+      created_at: '2026-12-31T08:00:00Z',
+      started_at: '2026-12-31T08:00:01Z',
+      completed_at: '2026-12-31T08:00:02Z'
+    }]};
+    const missing = summarizeWorkflowRun(event, jobs);
+    assert.equal(missing.testReportCoverage.status, 'incomplete');
+    assert.deepEqual(missing.testReportCoverage.missing,
+      item.suites.map(suite => suite + '|22.23.4'));
+    const reports = item.suites.map((suite, suiteIndex) => ({
+      suite,
+      runtimeLabel: '22.23.4',
+      jobKey: 'focused-test-job',
+      jobName: 'Focused CRM test job',
+      nodeVersion: 'v22.23.4',
+      durationMs: 100,
+      testCount: 1,
+      passedCount: 1,
+      failedCount: 0,
+      failureIdentityDigests: [],
+      testOutcomeInventoryComplete: true,
+      testOutcomes: [{ identity: suite + '::' + suiteIndex, outcome: 'passed' }],
+      testFiles: ['tests/example.test.mjs'],
+      fileInventoryComplete: true
+    }));
+    const complete = summarizeWorkflowRun(event, jobs, reports);
+    assert.equal(complete.testReportCoverage.status, 'complete');
+    assert.equal(complete.testReportCoverage.expectedCount, 2);
+    assert.deepEqual(complete.testReportCoverage.missing, []);
+    assert.deepEqual(complete.testReportCoverage.unexpected, []);
+  }
+});
+
+
 test('lead-assignment workflow reports are mandatory for complete focused-run telemetry', () => {
   const paths = [
     '.github/workflows/key-os-first-crm-cycle-integration.yml',

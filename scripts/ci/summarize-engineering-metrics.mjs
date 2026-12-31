@@ -122,6 +122,12 @@ function summarizeTestReportCoverage(run, testReports) {
   } else if (workflowPath.endsWith('/key-os-first-crm-cycle-integration.yml') ||
              workflowPath.endsWith('/key-os-lead-assignment-spike.yml')) {
     expected = ['lead-assignment-unit-contract|22.23.4'];
+  } else if (workflowPath.endsWith('/key-os-lead-record-workspace.yml')) {
+    expected = ['lead-record-event-core-contract|22.23.4', 'lead-record-local-admin-contract|22.23.4'];
+  } else if (workflowPath.endsWith('/lead-operational-status.yml')) {
+    expected = ['lead-operational-event-core-contract|22.23.4', 'lead-operational-local-admin-contract|22.23.4'];
+  } else if (workflowPath.endsWith('/local-admin-auth-ui.yml')) {
+    expected = ['local-admin-auth-idempotency|22.23.4', 'local-admin-auth-contract|22.23.4'];
   }
   const counts = new Map();
   for (const report of testReports) {
