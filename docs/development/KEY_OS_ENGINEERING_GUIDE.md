@@ -263,3 +263,22 @@ The repository engineering-contract gate validates PR metadata before other chec
 - Functional changes declare all impact tiers returned by changed-path classification, including L0/L1 and any required L2/L3. Identify the exact checks; use `AUTHORED_NOT_RUN` for checks not yet executed, never imply they passed.
 - Baseline/evidence includes the exact full base SHA or `NOT_APPLICABLE:` with a concrete reason. Branch/PR reuse starts with `checked`, `none` or `not applicable`.
 - A failed metadata gate is a real blocker. Correct the PR body, then make a meaningful synchronization update if the platform does not emit a new validation event for a metadata-only edit. Never rerun Actions manually where Release Control prohibits it.
+
+
+## CI topology consolidation procedure
+
+The active workflow inventory and current consolidation decision are recorded in the single Release Control. This section defines how to validate and implement the next step; it is not a second roadmap.
+
+For each workflow, capture: event and branch filters; changed-path filters; job IDs and display names; exact test commands and discovered test files; Node/OS/PostgreSQL/browser versions; service and role topology; artifacts and structured report identities; and whether the check is a required merge/release signal or advisory telemetry.
+
+A candidate duplicate is removable only when the exact tested behavior is equivalent across command, suite inventory, runtime, database role, browser coverage, fixtures, report completeness and failure semantics. Shared path filters, similar job labels or overlapping test filenames are insufficient. Preserve separate checks where they cover different runtime or security boundaries.
+
+Before changing triggers or job topology:
+1. Build the workflow → path → job → command/test → runtime/fixture → artifact/check mapping from the workflow files and recent exact-head runs.
+2. Replay representative historical PRs by change class in shadow mode; compare planned versus actual workflow/job/test identities.
+3. Prove 100% recall for mandatory jobs and zero missed L3; unknown or unmapped paths must select the full conservative fallback.
+4. Quantify duplicate execution, queue wait, wall-clock duration and runner minutes across comparable cohorts. Do not claim savings from a single sample or from job-count reduction alone.
+5. Make one bounded topology change in one PR, retain the previous aggregate check contract, and compare exact-head results with the baseline.
+6. Revert if any required job is omitted, report inventories become incomplete, failure identity coverage changes unexpectedly, or measured savings are not established.
+
+The optimizer remains advisory. It cannot alter workflow files, tests, required checks, release gates, branch protection or release status. No selective skipping or matrix reduction is authorized by a recommendation alone.
