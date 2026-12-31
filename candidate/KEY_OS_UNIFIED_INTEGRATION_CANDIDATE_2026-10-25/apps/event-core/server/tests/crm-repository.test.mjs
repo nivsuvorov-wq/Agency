@@ -188,7 +188,9 @@ test('CRM command creates interaction and next task inside one transaction', asy
   const replayLookup = pool.calls.find(call => call.sql.includes('FROM key_interactions i'));
   assert.match(replayLookup.sql, /NULL::uuid AS calendar_event_id/, 'legacy interaction commands must not require calendar migration 037');
   assert.equal(sql[0], 'BEGIN');
-  assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_interactions')));
+  const interactionInsert = pool.calls.find(call => call.sql.includes('INSERT INTO key_interactions'));
+  assert.ok(interactionInsert);
+  assert.doesNotMatch(interactionInsert.sql, /calendar_event_id/, 'legacy commands must not require calendar migration 037');
   assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_tasks')));
   assert.equal(sql.filter((entry) => entry.includes('INSERT INTO key_audit_events')).length, 2);
   assert.equal(sql.at(-1), 'COMMIT');

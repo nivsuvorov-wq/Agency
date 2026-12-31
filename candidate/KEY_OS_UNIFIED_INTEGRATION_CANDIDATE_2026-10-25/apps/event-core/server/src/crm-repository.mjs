@@ -383,14 +383,23 @@ export function createCrmRepository(pool) {
         );
         if (!contact.rowCount) throw badInput('contact_not_found');
 
-        const interaction = await client.query(
-          `INSERT INTO key_interactions
-             (contact_id, lead_id, calendar_event_id, actor_id, idempotency_key, channel, direction,
-              outcome, notes, occurred_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-           RETURNING id`,
-          [contactId, leadId, calendarEventId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
-        );
+        const interaction = calendarEventId
+          ? await client.query(
+              `INSERT INTO key_interactions
+                 (contact_id, lead_id, calendar_event_id, actor_id, idempotency_key, channel, direction,
+                  outcome, notes, occurred_at)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+               RETURNING id`,
+              [contactId, leadId, calendarEventId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
+            )
+          : await client.query(
+              `INSERT INTO key_interactions
+                 (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
+                  outcome, notes, occurred_at)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+               RETURNING id`,
+              [contactId, leadId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
+            );
         const task = await client.query(
           `INSERT INTO key_tasks
              (contact_id, lead_id, interaction_id, title, description,
