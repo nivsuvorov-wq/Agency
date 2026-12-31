@@ -199,20 +199,50 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: { movementId: result.movementId, dealId, duplicate: result.duplicate === true } });
       }
 
-      const dealFinanceMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/finance(?:\/commission-basis)?$/i);
+      const dealFinanceMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/finance(?:\/commission-basis(?:\/confirm)?)?$/i);
       if (dealFinanceMatch) {
         const dealId = dealFinanceMatch[1];
         if (!UUID.test(dealId)) return fail(400, 'invalid_resource_id');
         if (url.search) return fail(400, 'invalid_query');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
         const commissionBasisPath = path.endsWith('/commission-basis');
-        if (method === 'GET' && !commissionBasisPath) {
+        const commissionBasisConfirmPath = path.endsWith('/commission-basis/confirm');
+        if (method === 'GET' && !commissionBasisPath && !commissionBasisConfirmPath) {
           if (!financeReadModel || typeof financeReadModel.getDealFinance !== 'function') return fail(404, 'not_found');
           let allowed = false;
           try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.deal.read', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
           if (!allowed) return fail(403, 'forbidden');
           const item = await financeReadModel.getDealFinance({ actorId: principal.userId, dealId });
           return item ? json(200, { item }) : fail(404, 'not_found');
+        }
+        if (commissionBasisConfirmPath && method === 'POST') {
+          if (!financeRepository || typeof financeRepository.confirmCommissionBasis !== 'function') return fail(404, 'not_found');
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = (await verifyMutationRequest(request, principal, request?.requestId)) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          let actionAllowed = false;
+          try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.confirm', { resourceType: 'deal', resourceId: dealId }) === true; } catch { actionAllowed = false; }
+          if (!actionAllowed) return fail(403, 'forbidden');
+          const body = request?.body;
+          const allowedFields = ['partnerTermsVersionRef', 'evidenceRef', 'managerAttestation', 'idempotencyKey'];
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !allowedFields.includes(key)) ||
+              body.managerAttestation !== true ||
+              typeof body.partnerTermsVersionRef !== 'string' || !body.partnerTermsVersionRef.trim() || body.partnerTermsVersionRef.trim().length > 200 ||
+              typeof body.evidenceRef !== 'string' || !body.evidenceRef.trim() || body.evidenceRef.trim().length > 300 ||
+              !validCommandRequestId(body.idempotencyKey)) return fail(400, 'invalid_commission_basis_confirmation_payload');
+          const result = await financeRepository.confirmCommissionBasis({
+            actorId: principal.userId, dealId,
+            idempotencyKey: body.idempotencyKey,
+            partnerTermsVersionRef: body.partnerTermsVersionRef,
+            evidenceRef: body.evidenceRef
+          });
+          return json(result.duplicate ? 200 : 201, {
+            item: { commissionBasisId: result.commissionBasisId, dealId: result.dealId,
+              version: result.version, duplicate: result.duplicate === true }
+          });
         }
         if (!commissionBasisPath || method !== 'POST') return fail(405, 'method_not_allowed');
         if (!financeRepository || typeof financeRepository.recordCommissionBasis !== 'function') return fail(404, 'not_found');
@@ -991,6 +1021,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.code === 'KEY_FINANCE_VALIDATION_ERROR') return fail(400, 'invalid_finance_payload');
       if (error?.code === 'KEY_FINANCE_PERMISSION_DENIED') return fail(403, 'forbidden');
       if (error?.code === 'KEY_FINANCE_DEAL_NOT_SIGNED') return fail(409, 'signed_contract_required');
+      if (error?.code === 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED') return fail(409, 'commission_basis_not_confirmed');
+      if (error?.code === 'KEY_FINANCE_COMMISSION_BASIS_NOT_FOUND') return fail(404, 'commission_basis_not_found');
       if (error?.code === 'KEY_FINANCE_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT') return fail(409, error.message || 'idempotency_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
