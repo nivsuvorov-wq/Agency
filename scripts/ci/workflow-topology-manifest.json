@@ -376,5 +376,19 @@
       "test": "node --test tests/*.test.mjs",
       "test_postgres": "node tests/postgres-acceptance.mjs"
     }
+  },
+  "engineering_contract": {
+    "changed_path": "scripts/ci/workflow-topology-manifest.json",
+    "classifier": "scripts/ci/** => ci_or_test_infrastructure",
+    "required_tiers": [
+      "L0",
+      "L1",
+      "L2"
+    ],
+    "checks": [
+      "Engineering Contract Gate",
+      "CI tooling syntax and contract tests"
+    ],
+    "product_runtime_tests_changed": false
   }
 }
