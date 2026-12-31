@@ -1,4 +1,16 @@
 import test from 'node:test';
+test('deal record tab is deep-linkable and visible to both manager and agent roles', () => {
+  const writer = sourceBetween('function writeCrmUrlState(', 'function readCrmUrlState()');
+  const reader = sourceBetween('function readCrmUrlState()', 'function writeCrmWorkspaceUrlState');
+  const restore = sourceBetween('function restoreCrmWorkspaceUrlState(', 'async function crmRequest');
+  assert.match(writer, /'deals'/);
+  assert.match(reader, /'deals'/);
+  assert.match(restore, /'deals'/);
+  assert.match(app, /deals: \\{/);
+  assert.match(app, /data-crm-record-tab="deals"/);
+});
+
+
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 

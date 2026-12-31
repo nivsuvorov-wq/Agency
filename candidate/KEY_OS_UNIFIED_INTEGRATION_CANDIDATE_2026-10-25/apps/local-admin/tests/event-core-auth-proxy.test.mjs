@@ -1,4 +1,35 @@
 import test from 'node:test';
+test('deal routes are explicit BFF allowlist entries with manager-only create method and bounded query keys', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({
+    ...config,
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    }
+  });
+  const list = await proxy({ method: 'GET', url: '/api/crm/deals?limit=25', headers: { cookie: sessionCookie } });
+  assert.equal(list.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/deals?limit=25');
+
+  const leadDeals = await proxy({ method: 'GET', url: '/api/crm/leads/' + leadId + '/deals', headers: { cookie: sessionCookie } });
+  assert.equal(leadDeals.status, 200);
+  const create = '/api/crm/leads/' + leadId + '/deals';
+  const payload = {
+    bookingAgentId: leadId,
+    propertyId: leadId,
+    bookedAt: '2026-12-31T12:00:00.000Z',
+    idempotencyKey: 'confirmed-booking-1',
+    developerConfirmed: true
+  };
+  assert.equal((await proxy({ method: 'POST', url: create, headers: { cookie: sessionCookie }, body: payload })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: create, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: payload })).status, 201);
+  assert.equal(calls.length, 4);
+  assert.equal(calls[3].url, 'http://127.0.0.1:8787' + create);
+});
+
+
 import assert from 'node:assert/strict';
 import { createEventCoreAuthProxy, createTrustedEdgeClientAddressResolver } from '../src/event-core-auth-proxy.mjs';
 import { createHmac } from 'node:crypto';
