@@ -57,6 +57,8 @@ test('measured threshold crossings produce bounded human-review recommendations'
       meanPrecision: 0.8,
       meanRecall: 0.99,
       samples: Array.from({ length: 30 }, (_, index) => ({
+        eventName: 'pull_request',
+        pullRequestNumbers: [index + 1],
         recommendedWorkflowCount: 2,
         precision: 0.8,
         recall: index === 0 ? 0.7 : 1,
@@ -66,6 +68,8 @@ test('measured threshold crossings produce bounded human-review recommendations'
       jobLevelMeanPrecision: 0.8,
       jobLevelMeanRecall: 0.99,
       jobLevelSamples: Array.from({ length: 30 }, (_, index) => ({
+        eventName: 'pull_request',
+        pullRequestNumbers: [index + 1],
         recommendedCheckCount: 1,
         precision: 0.8,
         recall: index === 0 ? 0.7 : 1,
@@ -127,6 +131,8 @@ test('planner evidence remains insufficient when job-level observations are miss
       meanPrecision: 1,
       meanRecall: 1,
       samples: Array.from({ length: 30 }, () => ({
+        eventName: 'pull_request',
+        pullRequestNumbers: [index + 1],
         recommendedWorkflowCount: 2,
         precision: 1,
         recall: 1,
@@ -136,6 +142,39 @@ test('planner evidence remains insufficient when job-level observations are miss
       jobLevelMeanPrecision: null,
       jobLevelMeanRecall: null,
       jobLevelSamples: []
+    }
+  }));
+  const evaluation = result.evaluations.find(item => item.id === 'test_impact_planner');
+  assert.equal(evaluation.status, 'insufficient_evidence');
+  assert.equal(result.recommendations.some(item => item.id === 'test_impact_planner'), false);
+});
+
+test('planner evidence remains insufficient when pull-request attribution is ambiguous', () => {
+  const result = recommendEngineeringOptimizations(aggregate({
+    testImpactPlanComparisons: {
+      sampleCount: 30,
+      meanPrecision: 1,
+      meanRecall: 1,
+      samples: Array.from({ length: 30 }, () => ({
+        eventName: 'pull_request',
+        pullRequestNumbers: [101, 202],
+        recommendedWorkflowCount: 2,
+        precision: 1,
+        recall: 1,
+        missedRecommendedWorkflows: []
+      })),
+      jobLevelSampleCount: 30,
+      jobLevelMeanPrecision: 1,
+      jobLevelMeanRecall: 1,
+      jobLevelSamples: Array.from({ length: 30 }, () => ({
+        eventName: 'pull_request',
+        pullRequestNumbers: [101, 202],
+        recommendedCheckCount: 1,
+        precision: 1,
+        recall: 1,
+        mappingComplete: true,
+        missedRecommendedChecks: []
+      }))
     }
   }));
   const evaluation = result.evaluations.find(item => item.id === 'test_impact_planner');
