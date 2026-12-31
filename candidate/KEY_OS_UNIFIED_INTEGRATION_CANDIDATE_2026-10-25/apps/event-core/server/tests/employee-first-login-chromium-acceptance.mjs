@@ -198,7 +198,47 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   await agentPage.locator('#crmInteractionForm').waitFor({ state: 'visible', timeout: 20000 });
   assert.equal(new URL(agentPage.url()).searchParams.get('crmRecord'), leadId);
   assert.equal(new URL(agentPage.url()).searchParams.get('crmRecordTab'), 'actions');
-  console.log('PASS: Chromium manager creates showing → redacted manager projection → assigned-agent visibility → completion → held outcome → PostgreSQL audit');
+  const interactionForm = agentPage.locator('#crmInteractionForm');
+  await interactionForm.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await interactionForm.getAttribute('data-calendar-event-id'), eventId);
+  assert.equal(await interactionForm.locator('select[name="channel"]').inputValue(), 'meeting');
+  await interactionForm.locator('select[name="direction"]').selectOption('outbound');
+  await interactionForm.locator('input[name="outcome"]').fill('Клиент заинтересован, согласовали следующий контакт');
+  const followupDueAt = new Date(Date.now() + 24 * 60 * 60 * 1000); followupDueAt.setSeconds(0, 0);
+  await interactionForm.locator('input[name="dueAt"]').fill(localDateTime(followupDueAt));
+  await interactionForm.locator('textarea[name="notes"]').fill('Повторно связаться и отправить сравнение вариантов.');
+  await interactionForm.locator('input[name="taskTitle"]').fill('Отправить сравнение объектов после показа');
+  const interactionPromise = agentPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/leads/' + leadId + '/interactions' &&
+    response.request().method() === 'POST'
+  );
+  await interactionForm.locator('button[type="submit"]').click();
+  const interactionResponse = await interactionPromise, interactionBody = await interactionResponse.json();
+  assert.equal(interactionResponse.status(), 201);
+  assert.match(interactionBody.item?.interactionId || '', /^[0-9a-f-]{36}$/i);
+  assert.match(interactionBody.item?.taskId || '', /^[0-9a-f-]{36}$/i);
+  const linkedInteraction = await client.query(
+    'SELECT calendar_event_id,lead_id,contact_id,channel,direction,outcome FROM key_interactions WHERE id=$1::uuid',
+    [interactionBody.item.interactionId]
+  );
+  assert.equal(linkedInteraction.rowCount, 1);
+  assert.equal(linkedInteraction.rows[0].calendar_event_id, eventId);
+  assert.equal(linkedInteraction.rows[0].lead_id, leadId);
+  assert.equal(linkedInteraction.rows[0].contact_id, contactId);
+  assert.equal(linkedInteraction.rows[0].channel, 'meeting');
+  assert.equal(linkedInteraction.rows[0].direction, 'outbound');
+  assert.equal(linkedInteraction.rows[0].outcome, 'Клиент заинтересован, согласовали следующий контакт');
+  const linkedTask = await client.query(
+    'SELECT lead_id,interaction_id,assigned_to,title,status FROM key_tasks WHERE id=$1::uuid',
+    [interactionBody.item.taskId]
+  );
+  assert.equal(linkedTask.rowCount, 1);
+  assert.equal(linkedTask.rows[0].lead_id, leadId);
+  assert.equal(linkedTask.rows[0].interaction_id, interactionBody.item.interactionId);
+  assert.equal(linkedTask.rows[0].assigned_to, agentId);
+  assert.equal(linkedTask.rows[0].title, 'Отправить сравнение объектов после показа');
+  assert.equal(linkedTask.rows[0].status, 'open');
+  console.log('PASS: Chromium showing lifecycle → held outcome → scoped agent follow-up form → event-linked interaction and atomic next task → PostgreSQL audit');
 }
 
 async function assertContactIdentityReviewBrowser(client, page, managerId) {
