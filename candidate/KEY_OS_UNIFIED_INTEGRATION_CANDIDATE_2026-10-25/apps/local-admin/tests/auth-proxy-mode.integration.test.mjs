@@ -151,6 +151,16 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.equal(upstreamRequests[2].body, null);
     assert.equal(upstreamRequests.length, 3, 'directory GET is the only additional read-only auth route');
 
+    const deals = await fetch(base + '/api/crm/deals?limit=100', {
+      headers: { cookie: '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf }
+    });
+    assert.equal(deals.status, 200);
+    assert.deepEqual(await deals.json(), { csrfToken: 'C'.repeat(43) });
+    assert.equal(upstreamRequests[3].url, '/api/crm/deals?limit=100');
+    assert.equal(upstreamRequests[3].method, 'GET');
+    assert.equal(upstreamRequests[3].cookie, '__Host-key_os_session=opaque; __Host-key_os_csrf=' + csrf);
+    assert.equal(upstreamRequests.length, 4, 'deal inbox GET is forwarded through the explicit authenticated CRM route');
+
     await assert.rejects(readFile(storePath), { code: 'ENOENT' });
   } catch (error) {
     throw new Error(stderr ? error.message + '\n' + stderr : error.message);
