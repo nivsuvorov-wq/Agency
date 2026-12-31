@@ -1228,6 +1228,14 @@ async function assertManagerCatalogCreateBrowser(client, page, managerId) {
   const onPageError = error => observedPageErrors.push(error.message);
   page.on('request', onCatalogRequest);
   page.on('pageerror', onPageError);
+  const formState = await form.evaluate(element => ({
+    valid: element.checkValidity(),
+    submitDisabled: element.querySelector('button[type="submit"]')?.disabled === true,
+    invalidFields: [...element.elements].filter(field => typeof field.checkValidity === 'function' && !field.checkValidity())
+      .map(field => ({ name: field.name, type: field.type, message: field.validationMessage }))
+  }));
+  assert.equal(formState.valid, true, 'catalog create form must be valid before submission: ' + JSON.stringify(formState));
+  assert.equal(formState.submitDisabled, false, 'catalog create submit must be enabled');
   let responsePromise = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/crm/catalog/developers' &&
     response.request().method() === 'POST', { timeout: 10000 }
