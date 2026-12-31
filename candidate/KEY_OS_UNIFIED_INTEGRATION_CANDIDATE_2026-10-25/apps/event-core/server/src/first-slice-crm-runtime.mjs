@@ -12,6 +12,7 @@ import { createContactIdentityReviewRepository } from './contact-identity-review
 import { createCrmCalendarEventRepository } from './crm-calendar-event-repository.mjs';
 import { createDealRepository } from './deal-repository.mjs';
 import { createDealScopeRepository } from './deal-scope-repository.mjs';
+import { createDealLifecycleRepository } from './deal-lifecycle-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -60,6 +61,9 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
       await authRuntime.authorizeAction({ userId: actor.id, role: actor.role, active: true }, 'deal.booking.confirm') === true
   });
   const dealScopeRepository = createDealScopeRepository(pool);
+  const dealLifecycleRepository = createDealLifecycleRepository(pool, {
+    authorizeConfirmSigned: ({ principal, dealId }) => authRuntime.authorizeAction(principal, 'deal.contract.confirm_signed', { resourceType: 'deal', resourceId: dealId })
+  });
 
   const handler = createCrmHttpHandler({
     resolvePrincipal: authRuntime.resolvePrincipal,
@@ -77,7 +81,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     contactIdentityReviewRepository,
     calendarEventRepository,
     dealRepository,
-    dealScopeRepository
+    dealScopeRepository,
+    dealLifecycleRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });

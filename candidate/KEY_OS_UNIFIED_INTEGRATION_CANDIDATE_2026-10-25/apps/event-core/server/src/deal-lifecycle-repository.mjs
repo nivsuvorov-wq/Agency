@@ -48,7 +48,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
   const result=await client.query(
    `SELECT d.id,d.lead_id,d.property_id,l.responsible_user_id
     FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id
-    WHERE d.id=$1::uuid ${lock?'FOR UPDATE OF d,l':''}`,[dealId]);
+    WHERE d.id=$1::uuid ${lock?'FOR SHARE OF l':''}`,[dealId]);
   const deal=result.rows[0];
   if(!deal||(principal.role==='agent'&&deal.responsible_user_id!==principal.userId))throw denied();
   return deal;
@@ -70,14 +70,16 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
    const note=text(input.note,'note',2000);
    const idempotencyKey=text(input.idempotencyKey,'idempotency_key',200,{required:true});
    const evidenceAttachmentId=input.evidenceAttachmentId==null?null:input.evidenceAttachmentId;
-   if(evidenceAttachmentId!==null&&!UUID.test(evidenceAttachmentId))throw invalid('invalid_evidence_attachment_id');
+
    const signedAt=input.signedAt==null?null:signedTimestamp(input.signedAt);
    if(toStatus==='contract_signed'&&!signedAt)throw invalid('contract_signed_signed_at_required');
    if(toStatus!=='contract_signed'&&(evidenceAttachmentId||signedAt))throw invalid('unexpected_contract_evidence');
+   if(evidenceAttachmentId!==null)throw invalid('contract_evidence_not_supported');
    const client=await pool.connect();
    try{
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-lifecycle:'+principal.userId+':'+idempotencyKey]);
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-lifecycle-deal:'+dealId]);
     const prior=await client.query(SELECT+` WHERE e.actor_id=$1::uuid AND e.idempotency_key=$2`,[principal.userId,idempotencyKey]);
     if(prior.rowCount){
      const event=prior.rows[0];
@@ -93,7 +95,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      await client.query('COMMIT');return {duplicate:true,event};
     }
     const deal=await assertDealScope(client,principal,dealId,{lock:true});
-    const latest=await client.query(`SELECT to_status,sequence_no FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no DESC LIMIT 1 FOR UPDATE`,[dealId]);
+    const latest=await client.query(`SELECT to_status,sequence_no FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no DESC LIMIT 1`,[dealId]);
     const fromStatus=latest.rows[0]?.to_status;
     const sequenceNo=Number(latest.rows[0]?.sequence_no||0)+1;
     if(!fromStatus)throw invalid('deal_lifecycle_not_initialized');
@@ -102,14 +104,6 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      if(principal.role!=='manager'||typeof authorizeConfirmSigned!=='function')throw denied();
      let allowed=false;try{allowed=await authorizeConfirmSigned({principal,dealId})===true;}catch{allowed=false;}
      if(!allowed)throw denied();
-     if(evidenceAttachmentId){
-      const evidence=await client.query(
-       `SELECT id,parent_type,parent_id,state FROM key_crm_attachments
-        WHERE id=$1::uuid AND parent_type='deal' AND parent_id=$2::uuid
-          AND state='available' AND scan_result='clean' AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
-        FOR UPDATE`,[evidenceAttachmentId,dealId]);
-      if(!evidence.rowCount)throw conflict('signed_contract_attachment_not_available');
-     }
     }
     const inserted=await client.query(
      `INSERT INTO key_deal_lifecycle_events(deal_id,sequence_no,actor_id,from_status,to_status,note,idempotency_key,evidence_attachment_id,signed_at)
@@ -117,21 +111,6 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
       RETURNING id,deal_id,sequence_no,actor_id,from_status,to_status,note,evidence_attachment_id,signed_at,created_at`,
      [dealId,sequenceNo,principal.userId,fromStatus,toStatus,note,idempotencyKey,evidenceAttachmentId,signedAt]);
     const event=inserted.rows[0];
-    const inventoryStatus = toStatus === 'completed' ? 'sold' : toStatus === 'cancelled' ? 'available' : null;
-    if (inventoryStatus && (await client.query(
-      "UPDATE key_properties SET status=$2,updated_at=now() WHERE id=$1::uuid AND status='reserved' RETURNING id",
-      [deal.property_id,inventoryStatus]
-    )).rowCount) {
-      const beforeStatus='reserved';
-      await client.query(
-       "INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,'status_changed',$3::jsonb,$4::jsonb)",
-       [deal.property_id,principal.userId,JSON.stringify({status:beforeStatus}),JSON.stringify({status:inventoryStatus,dealId})]);
-      await client.query(
-       "INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,'property.lifecycle_status_changed','property',$2::uuid,$3::jsonb,$4::jsonb,$5,now())",
-       [principal.userId,deal.property_id,JSON.stringify({status:beforeStatus}),JSON.stringify({status:inventoryStatus,dealId}),idempotencyKey]);
-    } else if (inventoryStatus && deal.property_id) {
-      throw conflict('booked_property_not_reserved');
-    }
     await client.query(
      `INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,'deal.lifecycle_changed','deal',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,

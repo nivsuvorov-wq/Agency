@@ -46,6 +46,7 @@ const SELECT = {
   key_sessions: ['id','user_id','token_hash','csrf_token_hash','expires_at','idle_expires_at','revoked_at','last_seen_at'],
   key_login_rate_limit_buckets: ['bucket_hash','window_started_at','attempts','blocked_until','updated_at'],
   key_leads: ['lead_id','contact_id','provider','submission_id','raw_metadata','received_at','request_type','source','channel','property','interest_type','interest','status','lifecycle_version','qualification_status','disqualification_reason','responsible_user_id','next_action','next_action_at','assignment_version'],
+  key_deals: ['id','lead_id','property_id'],
   key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
   key_tasks: ['id','contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority','status','assignment_version','created_at','updated_at'],
@@ -63,6 +64,7 @@ const SELECT = {
   key_calendar_event_attendees: ['event_id','user_id','response','removed_at','added_at'],
   key_calendar_event_properties: ['event_id','property_id','linked_by','removed_at','created_at'],
   key_calendar_event_command_idempotency: ['actor_id','request_id','command_type','event_id','payload_hash','result','created_at'],
+  key_deal_lifecycle_events: ['id','deal_id','sequence_no','actor_id','from_status','to_status','note','idempotency_key','evidence_attachment_id','signed_at','created_at'],
   key_buyer_requirements: ['id','lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','created_by','updated_by','created_at','updated_at','property_type_explicit','criterion_importance'],
   key_buyer_shortlist_items: ['id','requirement_id','property_id','status','position','note','created_by','updated_by','created_at','updated_at'],
   key_schema_migrations: ['version','filename','checksum_sha256']
@@ -94,6 +96,7 @@ const INSERT = {
   key_calendar_event_attendees: ['event_id','user_id'],
   key_calendar_event_properties: ['event_id','property_id','linked_by'],
   key_calendar_event_command_idempotency: ['actor_id','request_id','command_type','event_id','payload_hash','result'],
+  key_deal_lifecycle_events: ['deal_id','sequence_no','actor_id','from_status','to_status','note','idempotency_key','evidence_attachment_id','signed_at'],
   key_property_history: ['property_id','actor_id','event_type','before_state','after_state'],
   key_buyer_requirements: ['lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','created_by','updated_by'],
   key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by']

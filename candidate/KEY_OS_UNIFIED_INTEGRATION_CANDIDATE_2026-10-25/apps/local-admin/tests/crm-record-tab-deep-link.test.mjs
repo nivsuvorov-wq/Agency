@@ -57,6 +57,12 @@ test('record-tab restoration preserves manager-only timeline visibility', () => 
   assert.match(restore, /\['details','actions','matching','relations','deals'\]/);
 });
 
+test('deal tab is accepted by the record-tab click handler for manager and agent roles', () => {
+  const handler = sourceBetween("const recordTab = event.target.closest('[data-crm-record-tab]');", "const reassignButton = event.target.closest('[data-crm-reassign]');");
+  assert.match(handler, /const allowed = crmState\.user\?\.role === 'agent' \? \['details','actions','matching','relations','deals'\] : \['details','actions','timeline','matching','relations','deals'\]/);
+  assert.match(handler, /if \(tab === 'deals'\) loadCrmDeals\(crmState\.selectedLeadId\)/);
+});
+
 test('tab navigation creates a browser-history entry and section navigation clears lead tab state', () => {
   const handler = sourceBetween("const recordTab = event.target.closest('[data-crm-record-tab]')", "const reassignButton = event.target.closest('[data-crm-reassign]')");
   assert.match(handler, /writeCrmUrlState\(\)/);

@@ -113,8 +113,8 @@ try {
   // The active sequence now includes calendar foundations 036–038. The upgrade fixture
   // verifies the final property-link migration on top of the complete 001–038 schema;
   // historical A-08 and round-robin evidence for 033–035 remains independently checked.
-  if (finalVersion !== 40 || finalMigration !== '040_canonical_booking_property_link.sql' || priorMigrationCount !== 39) {
-    throw new Error('Canonical booking property-link fixture must start from the current 001–039 schema and upgrade only migration 040.');
+  if (finalVersion !== 41 || finalMigration !== '041_deal_lifecycle_runtime.sql' || priorMigrationCount !== 40) {
+    throw new Error('Deal lifecycle fixture must start from the current 001–040 schema and upgrade only migration 041.');
   }
 
   // Prove PostgreSQL transaction rollback on the current final migration, including DDL changes.
@@ -164,18 +164,21 @@ try {
         EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_audit_events_automation_actor_guard' AND tgrelid='public.key_audit_events'::regclass AND NOT tgisinternal) AS prior_audit_guard_preserved,
         EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_os_manual_lead_round_robin' AND tgrelid='public.key_leads'::regclass AND NOT tgisinternal) AS manual_trigger_preserved,
         to_regclass('public.key_calendar_event_command_idempotency') IS NOT NULL AS prior_command_table_preserved,
-        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_deals' AND column_name='project_id') AS deal_project_column_rolled_back,
-        NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_deals' AND column_name='property_id') AS deal_property_column_rolled_back,
-        NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_properties_id_project_id_uq') AS property_pair_constraint_rolled_back,
-        to_regclass('public.key_deals_project_booked_at_idx') IS NULL AS deal_project_index_rolled_back,
-        to_regclass('public.key_deals_property_booked_at_idx') IS NULL AS deal_property_index_rolled_back,
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_deals' AND column_name='project_id') AS prior_deal_project_column_preserved,
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_deals' AND column_name='property_id') AS prior_deal_property_column_preserved,
+        EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_properties_id_project_id_uq') AS prior_property_pair_constraint_preserved,
+        to_regclass('public.key_deals_project_booked_at_idx') IS NOT NULL AS prior_deal_project_index_preserved,
+        to_regclass('public.key_deals_property_booked_at_idx') IS NOT NULL AS prior_deal_property_index_preserved,
+        to_regclass('public.key_deal_lifecycle_events') IS NULL AS deal_lifecycle_table_rolled_back,
+        to_regprocedure('public.key_deal_lifecycle_reject_mutation()') IS NULL AS deal_lifecycle_guard_rolled_back,
+        NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_deals_seed_lifecycle_trigger' AND tgrelid='public.key_deals'::regclass AND NOT tgisinternal) AS deal_lifecycle_seed_trigger_rolled_back,
         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_lead_assignments' AND column_name='actor_type') AS prior_assignment_actor_type_preserved,
         to_regclass('public.key_buyer_command_idempotency') IS NOT NULL AS prior_buyer_command_table_preserved,
         to_regprocedure('public.key_buyer_command_prune()') IS NOT NULL AS prior_buyer_command_prune_preserved,
         to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS prior_buyer_command_begin_preserved,
         to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS prior_buyer_command_complete_preserved
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_preserved || !rollbackState.rows[0].prior_command_table_preserved || !rollbackState.rows[0].deal_project_column_rolled_back || !rollbackState.rows[0].deal_property_column_rolled_back || !rollbackState.rows[0].property_pair_constraint_rolled_back || !rollbackState.rows[0].deal_project_index_rolled_back || !rollbackState.rows[0].deal_property_index_rolled_back || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_preserved || !rollbackState.rows[0].prior_command_table_preserved || !rollbackState.rows[0].prior_deal_project_column_preserved || !rollbackState.rows[0].prior_deal_property_column_preserved || !rollbackState.rows[0].prior_property_pair_constraint_preserved || !rollbackState.rows[0].prior_deal_project_index_preserved || !rollbackState.rows[0].prior_deal_property_index_preserved || !rollbackState.rows[0].deal_lifecycle_table_rolled_back || !rollbackState.rows[0].deal_lifecycle_guard_rolled_back || !rollbackState.rows[0].deal_lifecycle_seed_trigger_rolled_back || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
@@ -183,7 +186,7 @@ try {
   }
 
   // Preserve synthetic contact and employee-attributed assignment history from
-  // the supported 001–039 schema while migration 040 is pending. No real data is used.
+  // the supported 001–040 schema while migration 041 is pending. No real data is used.
   const upgradeFixtureBefore = await migrationClient.query(
     `INSERT INTO public.key_contacts (name, phone, email)
      VALUES ('A-08 synthetic upgrade fixture', '+7 999 000-00-08', 'a08-upgrade-fixture@example.test')

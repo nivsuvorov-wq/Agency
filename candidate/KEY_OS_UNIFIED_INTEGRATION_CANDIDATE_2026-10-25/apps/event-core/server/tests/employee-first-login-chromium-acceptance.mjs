@@ -255,8 +255,16 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   const availabilityBeforeBooking = await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId]);
   assert.equal(availabilityBeforeBooking.rowCount, 1);
   await managerPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
+  const dealTab = managerPage.locator('[data-crm-record-tab="deals"]');
+  await dealTab.waitFor({ state: 'visible', timeout: 20000 });
+  await dealTab.click();
   const bookingForm = managerPage.locator('#crmDealCreateForm');
-  await bookingForm.waitFor({ state: 'visible', timeout: 20000 });
+  await bookingForm.waitFor({ state: 'visible', timeout: 20000 }).catch(async error => {
+    const workspace = await managerPage.locator('.crm-workspace').innerText().catch(() => '(workspace unavailable)');
+    const pageText = await managerPage.locator('body').innerText().catch(() => '(body unavailable)');
+    throw new Error('Manager booking form missing after lead navigation. Workspace: ' + workspace.slice(0, 1800) +
+      ' | Body: ' + pageText.slice(0, 2400), { cause: error });
+  });
   await bookingForm.locator('select[name="propertyId"] option[value="' + propertyId + '"]').waitFor({ state: 'attached', timeout: 20000 });
   await bookingForm.locator('select[name="propertyId"]').selectOption(propertyId);
   await bookingForm.locator('input[name="bookedAt"]').fill(localDateTime(new Date()));
@@ -314,7 +322,60 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal((await otherAgentPage.locator('.crm-workspace').innerText()).includes(projectName), false,
     'an unrelated agent must not see the booking before becoming the lead owner');
   await agentPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
-  await agentPage.getByText(projectName, { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
+  const lifecycleCard = agentPage.locator('[data-deal-card-id="' + dealId + '"]');
+  await lifecycleCard.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await lifecycleCard.count(), 1, 'lead workspace must render exactly one card for the confirmed deal');
+  const advanceLifecycle = async (page, toStatus, expectedLabel) => {
+    const card = page.locator('[data-deal-card-id="' + dealId + '"]');
+    const form = card.locator('[data-crm-deal-lifecycle-form]');
+    await form.waitFor({ state: 'visible', timeout: 20000 });
+    await form.locator('select[name="toStatus"]').selectOption(toStatus);
+    const responsePromise = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/crm/deals/' + dealId + '/lifecycle' && response.request().method() === 'POST'
+    );
+    await form.locator('button[type="submit"]').click();
+    const response = await responsePromise;
+    assert.equal(response.status(), 201, 'deal lifecycle transition must be accepted');
+    const body = await response.json();
+    assert.equal(body.item?.to_status, toStatus);
+    await card.locator('.crm-status-pill').getByText(expectedLabel, { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
+  };
+  await advanceLifecycle(agentPage, 'documents_requested', 'Документы запрошены');
+  await advanceLifecycle(agentPage, 'documents_received', 'Документы получены');
+  await advanceLifecycle(agentPage, 'documents_handed_to_developer', 'Передано застройщику');
+  await advanceLifecycle(agentPage, 'contract_preparation', 'Подготовка договора');
+  assert.equal(await lifecycleCard.locator('option[value="contract_signed"]').count(), 0,
+    'agent must not receive the manager-only signed-contract action');
+  await managerPage.goto(origin + '/?crmRecord=' + encodeURIComponent(leadId) + '&crmRecordTab=deals', { waitUntil: 'domcontentloaded' });
+  const managerDealCard = managerPage.locator('[data-deal-card-id="' + dealId + '"]');
+  await managerDealCard.waitFor({ state: 'visible', timeout: 20000 });
+  const managerLifecycleForm = managerDealCard.locator('[data-crm-deal-lifecycle-form]');
+  await managerLifecycleForm.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await managerLifecycleForm.locator('option[value="contract_signed"]').count(), 1,
+    'manager must receive the signed-contract confirmation action');
+  await managerLifecycleForm.locator('select[name="toStatus"]').selectOption('contract_signed');
+  await managerLifecycleForm.locator('input[name="signedAt"]').fill(localDateTime(new Date(Date.now() - 60000)));
+  const signedResponsePromise = managerPage.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/crm/deals/' + dealId + '/lifecycle' && response.request().method() === 'POST'
+  );
+  await managerLifecycleForm.locator('button[type="submit"]').click();
+  const signedResponse = await signedResponsePromise;
+  assert.equal(signedResponse.status(), 201, 'manager signed-contract confirmation must be accepted');
+  const signedBody = await signedResponse.json();
+  assert.equal(signedBody.item?.to_status, 'contract_signed');
+  await advanceLifecycle(managerPage, 'registration', 'Регистрация');
+  await advanceLifecycle(managerPage, 'completed', 'Завершено');
+  const lifecycleRows = await client.query(
+    'SELECT sequence_no,to_status,actor_id,signed_at FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no',
+    [dealId]
+  );
+  assert.deepEqual(lifecycleRows.rows.map(row => row.to_status), [
+    'booking_confirmed','documents_requested','documents_received','documents_handed_to_developer','contract_preparation','contract_signed','registration','completed'
+  ]);
+  const signedContractEvent = lifecycleRows.rows.find(row => row.to_status === 'contract_signed');
+  assert.equal(signedContractEvent?.actor_id, managerId);
+  assert.ok(signedContractEvent?.signed_at, 'signed-contract event must persist the manager-confirmed date');
+  
   assert.equal((await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId])).rows[0].external_availability,
     availabilityBeforeBooking.rows[0].external_availability, 'confirmed booking must not mutate external property availability');
   console.log('PASS: Chromium showing lifecycle + manager-confirmed booking, idempotent replay, scoped agent visibility and unchanged external inventory');
