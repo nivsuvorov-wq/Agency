@@ -274,6 +274,11 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(typeof idempotencyKey!=='string'||idempotencyKey.length<8||idempotencyKey.length>128)throw invalid('invalid_idempotency_key');
    return withTransaction(pool,async client=>{
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[principal.userId+':commission-evidence-link:'+idempotencyKey]);
+    // Bind even idempotent retries to the exact deal before returning prior results.
+    const scopedBasis=await client.query(
+     'SELECT id FROM key_finance_commission_bases WHERE id=$1::uuid AND deal_id=$2::uuid FOR KEY SHARE',
+     [basisId,dealId]);
+    if(!scopedBasis.rowCount)throw notFound();
     const prior=await client.query(
      'SELECT commission_basis_id,attachment_id,request_id FROM key_finance_commission_basis_evidence WHERE linked_by=$1::uuid AND idempotency_key=$2',
      [principal.userId,idempotencyKey]);

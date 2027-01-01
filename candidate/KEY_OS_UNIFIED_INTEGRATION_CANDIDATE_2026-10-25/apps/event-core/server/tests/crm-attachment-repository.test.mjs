@@ -193,6 +193,7 @@ function evidenceFixture({role='manager',basisDealId=dealId,attachmentDealId=dea
   if(sql.includes('pg_advisory_xact_lock'))return {rows:[],rowCount:1};
   if(sql.includes('FROM key_finance_commission_basis_evidence WHERE linked_by'))return existingLink?{rows:[existingLink],rowCount:1}:{rows:[],rowCount:0};
   if(sql.includes('FROM key_finance_commission_basis_evidence_revocations WHERE revoked_by'))return {rows:[],rowCount:0};
+  if(sql.includes('FROM key_finance_commission_bases')&&sql.includes('FOR KEY SHARE'))return values[1]===basis.deal_id?{rows:[{id:basis.id}],rowCount:1}:{rows:[],rowCount:0};
   if(sql.includes('FROM key_finance_commission_bases')&&sql.includes('FOR UPDATE'))return sql.includes('deal_id=$2')&&values[1]===basis.deal_id?{rows:[basis],rowCount:1}:{rows:[],rowCount:0};
   if(sql.includes('FROM key_crm_attachments')&&sql.includes('FOR SHARE'))return {rows:[attachment],rowCount:1};
   if(sql.includes('INSERT INTO key_finance_commission_basis_evidence '))return {rows:[{commission_basis_id:basisId,attachment_id:attachmentId,linked_by:userId,request_id:requestId}],rowCount:1};
@@ -240,6 +241,16 @@ test('commission evidence link idempotency returns the original matching link an
  assert.equal(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence ')),false);
  const other=evidenceFixture({existingLink:{...same,attachment_id:otherPropertyId}});
  await assert.rejects(other.repository.linkCommissionBasisEvidence(other.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-0006'}),e=>e.status===409);
+});
+test('commission evidence link idempotency cannot bypass the deal-to-basis scope check',async()=>{
+ const same={commission_basis_id:basisId,attachment_id:attachmentId,request_id:requestId};
+ const f=evidenceFixture({existingLink:same,basisDealId:otherPropertyId});
+ await assert.rejects(f.repository.linkCommissionBasisEvidence(f.principal,{
+  dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-cross-deal'
+ }),e=>e.status===404);
+ const scope=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_bases')&&x.sql.includes('FOR KEY SHARE'));
+ const prior=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_basis_evidence WHERE linked_by'));
+ assert.ok(scope>=0&&prior>scope);
 });
 test('manager can append an evidence revocation with a controlled reason code',async()=>{
  const f=evidenceFixture();
