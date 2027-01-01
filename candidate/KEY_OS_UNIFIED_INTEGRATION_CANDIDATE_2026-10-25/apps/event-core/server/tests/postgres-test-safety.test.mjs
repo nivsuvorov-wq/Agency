@@ -106,3 +106,11 @@ test('live acceptance guard rejects public server and client addresses', async (
   const publicClient = liveClient({ identity: { client_address: '198.51.100.11' } });
   await assert.rejects(assertLivePostgresTestTarget(publicClient, valid), /client address must be loopback or RFC1918 private/);
 });
+
+test('acceptance target accepts GitHub Actions dynamically allocated loopback PostgreSQL ports', () => {
+  const target = validatePostgresTestTarget({
+    ...valid,
+    connectionString: 'postgres://keyos_test:keyos_test_local_only@127.0.0.1:49153/keyos_test'
+  });
+  assert.deepEqual(target, { database: 'keyos_test', host: '127.0.0.1', port: '49153' });
+});
