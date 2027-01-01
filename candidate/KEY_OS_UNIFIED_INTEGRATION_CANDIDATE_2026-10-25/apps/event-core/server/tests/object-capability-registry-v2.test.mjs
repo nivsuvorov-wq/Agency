@@ -213,3 +213,23 @@ test('registry metadata never embeds authorization policy', () => {
     assert.equal(Object.hasOwn(definition, 'scope'), false);
   }
 });
+
+test('saved-view adapter metadata is immutable and mirrors validator boundaries', () => {
+  assert.ok(Object.isFrozen(SAVED_OBJECTS));
+  assert.ok(Object.isFrozen(OBJECT_VIEW_CONFIG));
+  assert.ok(Object.isFrozen(CRM_SAVED_VIEW_LIMITS));
+  assert.ok(Object.isFrozen(LEAD_SAVED_VIEW_CAPABILITIES));
+  assert.ok(Object.isFrozen(OBJECT_SAVED_VIEW_CAPABILITIES));
+  assert.deepEqual(OBJECT_VIEW_CONFIG.contacts.views, ['table']);
+  assert.deepEqual(OBJECT_VIEW_CONFIG.tasks.views, ['table', 'kanban', 'calendar']);
+  assert.deepEqual(OBJECT_VIEW_CONFIG.deals.views, ['table']);
+  assert.deepEqual(LEAD_SAVED_VIEW_CAPABILITIES.filterModes, ['flat']);
+  assert.deepEqual(LEAD_SAVED_VIEW_CAPABILITIES.extensions.relatedFields, {
+    columns: false, filters: false, sorts: false, groupBy: false
+  });
+  assert.deepEqual(OBJECT_SAVED_VIEW_CAPABILITIES.contacts.filterModes, ['flat', 'nested']);
+  assert.deepEqual(OBJECT_SAVED_VIEW_CAPABILITIES.contacts.nestedFilterGroups.limits, FILTER_GROUP_LIMITS);
+  assert.deepEqual(OBJECT_SAVED_VIEW_CAPABILITIES.contacts.extensions.relatedFields, {
+    columns: true, filters: 'nested_only', sorts: true, groupBy: true
+  });
+});
