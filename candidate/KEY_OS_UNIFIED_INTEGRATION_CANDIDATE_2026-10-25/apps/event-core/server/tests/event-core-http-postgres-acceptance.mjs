@@ -61,7 +61,7 @@ async function countDomainRows(observerPool, actorId) {
  * PostgreSQL acceptance harness. This function never creates or drops schemas.
  */
 async function assertCommissionEvidenceHttpJourney({
-  baseUrl, managerSession, agentSession, otherAgentSession, fixturePool,
+  baseUrl, managerSession, agentSession, otherAgentSession, pool, fixturePool,
   managerId, agentId, otherAgentId, assignedLeadId, otherLeadId, suffix
 }) {
   const manager = { cookie: managerSession.cookie, csrf: managerSession.csrf };
@@ -399,7 +399,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     const otherAgentSession = await login(baseUrl, usernames.otherAgent);
     if (attachmentRepository) {
       await assertCommissionEvidenceHttpJourney({
-        baseUrl, managerSession, agentSession, otherAgentSession, fixturePool,
+        baseUrl, managerSession, agentSession, otherAgentSession, pool, fixturePool,
         managerId, agentId, otherAgentId, assignedLeadId, otherLeadId, suffix
       });
     }
