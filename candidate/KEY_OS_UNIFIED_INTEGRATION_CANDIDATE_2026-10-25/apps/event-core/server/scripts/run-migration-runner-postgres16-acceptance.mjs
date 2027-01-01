@@ -270,6 +270,8 @@ try {
   const attachmentRollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-attachment-migration-rollback-'));
   try {
     await cp(migrationsDir, attachmentRollbackFixtureDir, { recursive: true });
+    const attachmentManifestPath = path.join(attachmentRollbackFixtureDir, 'migrations.manifest.json');
+    await writeFile(attachmentManifestPath, JSON.stringify({ version: manifest.version, migrations: migrationNames }));
     const attachmentMigrationPath = path.join(attachmentRollbackFixtureDir, finalMigration);
     const attachmentMigrationSql = await readFile(attachmentMigrationPath, 'utf8');
     const rollbackFailureSql = attachmentMigrationSql.replace(/\nCOMMIT;\s*$/, '\nCREATE INDEX key_crm_attachments_parent_created_idx ON public.key_crm_attachments(parent_type,parent_id,created_at DESC);\nCOMMIT;\n');
@@ -280,7 +282,7 @@ try {
       await runMigrations({
         client: migrationClient,
         migrationsDir: attachmentRollbackFixtureDir,
-        manifestPath,
+        manifestPath: attachmentManifestPath,
         environment: 'test',
         confirmedDatabase: databaseName,
         expectedMigrationRole: migrationRole,
