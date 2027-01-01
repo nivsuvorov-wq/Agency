@@ -175,6 +175,8 @@ BEGIN
       AND a.sha256_hex IS NOT NULL
       AND a.scanned_at IS NOT NULL
       AND a.review_status='approved'
+      AND a.reviewed_by IS NOT NULL
+      AND a.reviewed_at IS NOT NULL
     FOR SHARE
   ) THEN
     RAISE EXCEPTION 'commission_basis_evidence_requires_clean_attachment_on_same_deal'
@@ -280,6 +282,8 @@ BEGIN
       AND a.sha256_hex IS NOT NULL
       AND a.scanned_at IS NOT NULL
       AND a.review_status='approved'
+      AND a.reviewed_by IS NOT NULL
+      AND a.reviewed_at IS NOT NULL
     FOR SHARE
   ) THEN
     RAISE EXCEPTION 'commission_basis_evidence_requires_clean_attachment_on_same_deal'
