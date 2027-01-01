@@ -278,7 +278,7 @@ test('reconciliation rejects a movement outside the requested deal before author
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
-          if (sql.includes('SELECT * FROM key_finance_movements')) return { rows: [{
+          if (sql.includes('FROM key_finance_movements WHERE id=$1')) return { rows: [{
             id: movementId, movement_type: 'commission_receipt', direction: 'inflow',
             amount: '100000.00', currency: 'RUB', deal_id: dealId, reconciliation_status: 'unreconciled'
           }], rowCount: 1 };
