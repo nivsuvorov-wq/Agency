@@ -158,6 +158,10 @@ test('clean scan enters manager review queue and approval is separate from malwa
   assert.equal(reviewed.review_status, 'approved');
   assert.equal(f.row.state, 'available');
   assert.equal((await f.repository.listReviewQueue(manager)).length, 0);
+  const audit = f.calls.find(call => call[0] === 'db' && call[1].includes("'manager_reviewed'"));
+  assert.ok(audit, 'manager review must be audited');
+  assert.deepEqual(JSON.parse(audit[2][2]), { decision: 'approved' },
+    'immutable audit details must contain only allowlisted review state, never free-text notes');
 });
 
 test('manager review cannot approve an attachment before a clean scan', async () => {
