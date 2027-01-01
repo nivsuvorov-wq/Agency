@@ -13,7 +13,7 @@ function harness({ role = 'manager', allow = () => true } = {}) {
   const principal = { userId: role === 'manager' ? managerId : agentId, role, active: true };
   const attachmentRepository = {
     async createUploadIntent(p, input) { calls.push(['upload', p.role, input]); return { attachment: { id: attachmentId, state: 'pending' }, upload: { url: 'https://storage.invalid/upload', expiresIn: 120, headers: { 'content-type': 'application/pdf', 'x-amz-server-side-encryption': 'AES256' } } }; },
-    async list(p, input) { calls.push(['list', p.role, input]); return [{ id: attachmentId, state: 'available', review_status: 'pending' }]; },
+    async list(p, parentType, parentId, options) { calls.push(['list', p.role, { parentType, parentId, ...options }]); return [{ id: attachmentId, state: 'available', review_status: 'pending' }]; },
     async listReviewQueue(p, input) { calls.push(['queue', p.role, input]); return [{ id: attachmentId, review_status: 'pending' }]; },
     async completeUpload(p, id) { calls.push(['complete', p.role, id]); return { id, state: 'available', scan_result: 'clean', review_status: 'pending' }; },
     async review(p, id, input) { calls.push(['review', p.role, id, input]); return { id, review_status: input.decision }; },

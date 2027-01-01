@@ -160,7 +160,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if (!await allowAction('deal.read', 'deal', dealId)) return fail(403, 'forbidden');
           const limit = parseLimit(url.searchParams.get('limit'));
           if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
-          const items = await attachmentRepository.list(principal, { parentType: 'deal', parentId: dealId, limit });
+          const items = await attachmentRepository.list(principal, 'deal', dealId, { limit });
           return json(200, { items });
         }
         if (method === 'POST') {
