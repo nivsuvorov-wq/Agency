@@ -185,7 +185,7 @@ export function createFinanceRepository(pool, {
         }
         await authorize(authorizeRecordCommissionBasis, { actor: { id: actor.id, role: actor.role }, deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }, dealType });
         const prior = await client.query(
-          'SELECT * FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2',
+          `SELECT id, deal_id, deal_type, currency, expected_commission, expected_commission_confirmed,\n                  evidence_refs, partner_ref, partner_terms_version_ref, ddu_date, act_date\n           FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2`,
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {

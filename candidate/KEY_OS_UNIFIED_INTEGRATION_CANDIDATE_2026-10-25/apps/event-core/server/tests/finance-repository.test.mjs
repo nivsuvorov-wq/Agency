@@ -230,6 +230,9 @@ test('commission basis idempotent replay compares documentary reference arrays b
     partnerTermsVersionRef: 'terms-v3', evidenceRefs: ['signed-commission-agreement', 'booking-document']
   });
   assert.deepEqual(result, { duplicate: true, commissionBasisId: existingId, dealId });
+  const priorRead = calls.find(sql => sql.includes('FROM key_finance_commission_bases'));
+  assert.ok(priorRead && !/SELECT\\s+\\*/i.test(priorRead), 'idempotent replay must read only the runtime-granted commission-basis columns');
+  assert.match(priorRead, /SELECT id, deal_id, deal_type, currency, expected_commission/);
   assert.ok(calls.includes('COMMIT'));
   assert.equal(calls.some(sql => sql.includes('INSERT INTO key_finance_commission_bases')), false);
 });
