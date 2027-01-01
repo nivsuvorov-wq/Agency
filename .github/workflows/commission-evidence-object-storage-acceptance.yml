@@ -6,7 +6,7 @@ on:
       - '.github/workflows/commission-evidence-object-storage-acceptance.yml'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/s3-sigv4-attachment-storage.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/clamav-scanner.mjs'
-      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/server/tests/s3-seaweedfs-clamav-acceptance.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/tests/s3-seaweedfs-clamav-acceptance.mjs'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package.json'
       - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json'
   workflow_dispatch:

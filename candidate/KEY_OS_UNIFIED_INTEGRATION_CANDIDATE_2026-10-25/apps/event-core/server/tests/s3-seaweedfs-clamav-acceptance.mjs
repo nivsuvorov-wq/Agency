@@ -24,12 +24,12 @@ function signingKey(secret,date,region){
  return hmac(serviceKey,'aws4_request');
 }
 async function createBucket(){
- const url=new URL('/'+bucket,endpoint),now=new Date(),amz=now.toISOString().replace(/[:-]|\\.\\d{3}/g,''),date=amz.slice(0,8);
+ const url=new URL('/'+bucket,endpoint),now=new Date(),amz=now.toISOString().replace(/[:-]|\.\d{3}/g,''),date=amz.slice(0,8);
  const payloadHash=sha(Buffer.alloc(0)),scope=date+'/'+region+'/s3/aws4_request';
- const canonicalHeaders='host:'+url.host+'\\n'+'x-amz-content-sha256:'+payloadHash+'\\n'+'x-amz-date:'+amz+'\\n';
+ const canonicalHeaders='host:'+url.host+'\n'+'x-amz-content-sha256:'+payloadHash+'\n'+'x-amz-date:'+amz+'\n';
  const signedHeaders='host;x-amz-content-sha256;x-amz-date';
- const canonicalRequest=['PUT',url.pathname,'',canonicalHeaders,signedHeaders,payloadHash].join('\\n');
- const stringToSign=['AWS4-HMAC-SHA256',amz,scope,sha(canonicalRequest)].join('\\n');
+ const canonicalRequest=['PUT',url.pathname,'',canonicalHeaders,signedHeaders,payloadHash].join('\n');
+ const stringToSign=['AWS4-HMAC-SHA256',amz,scope,sha(canonicalRequest)].join('\n');
  const signature=createHmac('sha256',signingKey(secretAccessKey,date,region)).update(stringToSign).digest('hex');
  const response=await fetch(url,{method:'PUT',headers:{
   'x-amz-content-sha256':payloadHash,'x-amz-date':amz,
@@ -46,7 +46,7 @@ async function upload(id,bytes){
 
 test('SeaweedFS S3 and real ClamAV complete private attachment object lifecycle',async()=>{
  await createBucket();
- const clean=Buffer.from('%PDF-1.7 synthetic commission evidence\\n');
+ const clean=Buffer.from('%PDF-1.7 synthetic commission evidence\n');
  const quarantineKey=await upload(attachmentId,clean);
  const head=await storage.headObject({storageKey:quarantineKey});
  assert.equal(head.ContentLength,clean.length);
