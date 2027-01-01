@@ -315,7 +315,7 @@ async function crmRequest(path, options = {}) {
     const messages = { unauthorized: 'Сессия истекла. Обновите страницу и войдите снова.',
       forbidden: 'У вашей учётной записи нет доступа к этому действию.',
       mutation_request_rejected: 'Проверка безопасности не пройдена. Войдите повторно.',
-      crm_temporarily_unavailable: 'CRM временно недоступна.' };
+      crm_temporarily_unavailable: 'CRM временно недоступна.', attachment_storage_unavailable: 'Приватное файловое хранилище не настроено.', attachment_scanner_unavailable: 'Антивирусная проверка недоступна. Файл не принят.', commission_evidence_schema_unavailable: 'Схема вложений ещё не активирована.', commission_basis_evidence_attachment_required: 'Нужно привязать проверенный и одобренный документ основания комиссии.' };
     const error = new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status))); error.status = response.status; error.code = body.error || ''; throw error;
   }
   return body;
@@ -1163,6 +1163,33 @@ async function loadCrmDealFinance(dealId, { render = true } = {}) {
     }
   }
 }
+async function loadCrmDealAttachments(dealId, { render = true } = {}) {
+  const state = crmState.deals;
+  const sequence = (state.attachmentsRequestSequence[dealId] || 0) + 1;
+  state.attachmentsRequestSequence[dealId] = sequence;
+  state.attachmentsLoading[dealId] = true;
+  state.attachmentsError[dealId] = '';
+  try {
+    const response = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments?limit=100');
+    if (state.attachmentsRequestSequence[dealId] === sequence) state.attachments[dealId] = Array.isArray(response.items) ? response.items : [];
+  } catch (error) {
+    if (state.attachmentsRequestSequence[dealId] === sequence) state.attachmentsError[dealId] = error.message;
+  } finally {
+    if (state.attachmentsRequestSequence[dealId] === sequence) {
+      state.attachmentsLoading[dealId] = false;
+      if (render && crmState.selectedLeadId && crmState.recordTab === 'deals') renderCrmWorkspace();
+    }
+  }
+}
+function crmAttachmentMediaType(file) {
+  const extension = String(file?.name || '').toLowerCase().match(/(\.[a-z0-9]{1,10})$/)?.[1] || '';
+  return ({
+    '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+    '.png': 'image/png', '.txt': 'text/plain',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  })[extension] || '';
+}
 function renderDealFinance(item, currentStatus) {
   const state = crmState.deals;
   if (crmState.user?.role !== 'manager') return '';
@@ -1172,7 +1199,7 @@ function renderDealFinance(item, currentStatus) {
   const form = eligible && !basis ? '<form class="crm-interaction-form" data-crm-deal-finance-form data-deal-id="' + esc(item.id) + '">' +
     '<h4>Ожидаемая комиссия</h4><div class="crm-form-grid">' +
     '<label>Сумма, RUB *<input name="expectedCommission" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" required maxlength="25" placeholder="250000.00"></label>' +
-    '<label>Версия условий застройщика<input name="partnerTermsVersionRef" maxlength="200" placeholder="Необязательно"></label></div>' +
+    '<label>Версия условий застройщика *<input name="partnerTermsVersionRef" maxlength="200" required placeholder="Например, terms-2027-01"></label></div>' +
     '<p class="crm-hint">Предварительная оценка без подтверждающих документов; не является фактическим поступлением.</p>' +
     '<p class="crm-form-error" data-crm-deal-finance-error role="alert"></p><button class="primary-button" type="submit">Сохранить оценку</button></form>' : '';
   const movements = (finance?.movements || []).filter(movement => movement.movement_type === 'commission_receipt');
@@ -1190,7 +1217,6 @@ function renderDealFinance(item, currentStatus) {
   }).join('');
   const receiptForm = basis?.expected_commission_confirmed === true &&
     Number(basis.verified_evidence_count) > 0 &&
-    Array.isArray(basis.evidence_refs) && basis.evidence_refs.length > 0 &&
     typeof basis.partner_terms_version_ref === 'string' && basis.partner_terms_version_ref.length > 0
     ? '<form class="crm-interaction-form" data-crm-deal-finance-receipt-form data-deal-id="' + esc(item.id) + '">' +
     '<h4>Фактическое поступление комиссии</h4><div class="crm-form-grid">' +
@@ -1210,6 +1236,49 @@ function renderDealFinance(item, currentStatus) {
     (receiptForm ? receiptForm : '') +
     '<h4>Фактические поступления</h4>' + (receiptRows ? '<ol class="crm-deal-lifecycle-history">' + receiptRows + '</ol>' : '<p class="crm-empty">Поступления ещё не зарегистрированы.</p>') +
     '</section>';
+}
+function renderDealAttachments(item) {
+  const state = crmState.deals;
+  const manager = crmState.user?.role === 'manager';
+  const attachments = state.attachments[item.id] || [];
+  const finance = state.finance[item.id];
+  const basis = finance?.commissionBasis;
+  const statusLabels = { pending: 'Ожидает загрузки', quarantined: 'В карантине', scanning: 'Проверяется', available: 'Проверен', rejected: 'Отклонён', deleted: 'Удалён' };
+  const reviewLabels = { not_ready: 'Не готов к проверке', pending: 'Ожидает решения менеджера', approved: 'Одобрен менеджером', rejected: 'Отклонён менеджером', changes_requested: 'Нужны исправления' };
+  const rows = attachments.map(attachment => {
+    const id = esc(attachment.id);
+    const reviewNote = manager && attachment.review_note
+      ? '<p class="crm-hint">Комментарий менеджера: ' + esc(attachment.review_note) + '</p>' : '';
+    const download = attachment.state === 'available'
+      ? '<button class="outline-button" type="button" data-crm-attachment-download data-deal-id="' + esc(item.id) + '" data-attachment-id="' + id + '">Скачать</button>' : '';
+    const review = manager && attachment.state === 'available' && attachment.review_status === 'pending'
+      ? '<textarea data-crm-attachment-review-note="' + id + '" rows="2" maxlength="1000" placeholder="Причина отклонения (обязательна для отказа)"></textarea>' +
+        '<div class="crm-inline-actions"><button class="outline-button" type="button" data-crm-attachment-review="approved" data-deal-id="' + esc(item.id) + '" data-attachment-id="' + id + '">Одобрить</button>' +
+        '<button class="outline-button" type="button" data-crm-attachment-review="rejected" data-deal-id="' + esc(item.id) + '" data-attachment-id="' + id + '">Отклонить</button></div>' : '';
+    const link = manager && basis && attachment.review_status === 'approved' && attachment.commission_basis_linked !== true
+      ? '<button class="primary-button" type="button" data-crm-attachment-link data-deal-id="' + esc(item.id) + '" data-attachment-id="' + id + '">Привязать к основанию комиссии</button>' : '';
+    const linked = manager && attachment.commission_basis_linked === true
+      ? '<span class="crm-status-pill">Привязано к основанию комиссии</span>' : '';
+    return '<li class="crm-attachment-row"><div><strong>' + esc(attachment.original_filename || 'Документ') + '</strong>' +
+      '<small>' + esc(statusLabels[attachment.state] || attachment.state) + ' · ' + esc(reviewLabels[attachment.review_status] || attachment.review_status) +
+      (attachment.byte_size ? ' · ' + esc((attachment.byte_size / 1024 / 1024).toFixed(2)) + ' МБ' : '') + '</small>' +
+      reviewNote + '<p class="crm-form-error" data-crm-attachment-error="' + id + '" role="alert"></p></div>' +
+      '<div class="crm-inline-actions">' + download + linked + review + link + '</div></li>';
+  }).join('');
+  const upload = manager
+    ? '<form class="crm-interaction-form" data-crm-deal-attachment-upload data-deal-id="' + esc(item.id) + '">' +
+      '<h4>Документ основания комиссии</h4><label>Файл *<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.txt,.docx,.xlsx" required></label>' +
+      '<p class="crm-hint">PDF, JPG, PNG, TXT, DOCX или XLSX · до 50 МБ. После загрузки файл проходит проверку содержимого и ClamAV, затем ожидает решения менеджера.</p>' +
+      '<p class="crm-form-error" data-crm-deal-attachment-error role="alert"></p><button class="primary-button" type="submit">Загрузить документ</button></form>' : '';
+  const confirm = manager && basis && basis.expected_commission_confirmed !== true && Number(basis.verified_evidence_count) > 0
+    ? '<button class="primary-button" type="button" data-crm-deal-commission-confirm data-deal-id="' + esc(item.id) + '">Подтвердить основание комиссии</button>' : '';
+  const verified = manager && basis
+    ? '<p class="crm-hint">Одобренных действующих документов: ' + esc(String(Number(basis.verified_evidence_count) || 0)) + '</p>' : '';
+  return '<section class="crm-deal-lifecycle crm-deal-attachments"><div class="crm-panel-heading"><h4>Документы сделки</h4></div>' +
+    (state.attachmentsLoading[item.id] ? '<p class="crm-empty">Загрузка документов…</p>' : '') +
+    (state.attachmentsError[item.id] ? '<p class="crm-error" role="alert">' + esc(state.attachmentsError[item.id]) + '</p>' : '') +
+    (rows ? '<ul class="crm-deal-lifecycle-history">' + rows + '</ul>' : '<p class="crm-empty">Документы ещё не загружены.</p>') +
+    upload + verified + confirm + '</section>';
 }
 function renderDealLifecycle(item) {
   const state = crmState.deals;
@@ -1232,7 +1301,7 @@ function renderDealLifecycle(item) {
   return '<section class="crm-deal-lifecycle"><div class="crm-panel-heading"><h4>Ход сделки</h4><span class="crm-status-pill">' + esc(crmDealLifecycleLabels[current] || current) + '</span></div>' +
     (state.lifecycleLoading[item.id] ? '<p class="crm-empty">Загрузка истории сделки…</p>' : '') +
     (state.lifecycleError[item.id] ? '<p class="crm-error" role="alert">' + esc(state.lifecycleError[item.id]) + '</p>' : '') +
-    '<ol class="crm-deal-lifecycle-history">' + history + '</ol>' + form + renderDealFinance(item, current) + '</section>';
+    '<ol class="crm-deal-lifecycle-history">' + history + '</ol>' + form + renderDealFinance(item, current) + renderDealAttachments(item) + '</section>';
 }
 async function loadCrmDeals(leadId = crmState.selectedLeadId) {
   const state = crmState.deals;
@@ -1245,6 +1314,7 @@ async function loadCrmDeals(leadId = crmState.selectedLeadId) {
     state.items = Array.isArray(response.items) ? response.items : [];
     await Promise.all(state.items.map(async item => {
       await loadCrmDealLifecycle(item.id, { render: false });
+      await loadCrmDealAttachments(item.id, { render: false });
       if (crmState.user?.role === 'manager') await loadCrmDealFinance(item.id, { render: false });
     }));
     if (crmState.user?.role === 'manager' && !state.properties.length && !state.propertiesLoading) {
@@ -1990,6 +2060,135 @@ document.addEventListener('submit', async event => {
   }
 });
 
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-crm-deal-attachment-upload]')) return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const dealId = form.dataset.dealId;
+  const file = form.querySelector('input[type="file"]')?.files?.[0];
+  const errorNode = form.querySelector('[data-crm-deal-attachment-error]');
+  const button = form.querySelector('button[type="submit"]');
+  if (!file) { errorNode.textContent = 'Выберите файл.'; return; }
+  if (file.size < 1 || file.size > 50 * 1024 * 1024) { errorNode.textContent = 'Размер файла должен быть от 1 байта до 50 МБ.'; return; }
+  const mediaType = crmAttachmentMediaType(file);
+  if (!mediaType) { errorNode.textContent = 'Разрешены только PDF, JPG, PNG, TXT, DOCX и XLSX.'; return; }
+  const command = { filename: file.name, mediaType, byteSize: file.size };
+  const idempotencyKey = await crmCommandRequestId(form, command, 'deal-attachment-upload:' + dealId);
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    const intent = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments', {
+      method: 'POST', body: { ...command, idempotencyKey }
+    });
+    if (!intent.item?.id || !intent.upload?.url) throw new Error('Сервер не выдал безопасную ссылку загрузки.');
+    const uploaded = await fetch(intent.upload.url, {
+      method: 'PUT', mode: 'cors', credentials: 'omit', cache: 'no-store',
+      headers: intent.upload.headers || { 'content-type': mediaType }, body: file
+    });
+    if (!uploaded.ok) throw new Error('Не удалось передать файл в приватное хранилище.');
+    await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/' + encodeURIComponent(intent.item.id) + '/complete', {
+      method: 'POST', body: {}
+    });
+    crmClearCommandRequestId(form);
+    form.reset();
+    toast('Файл загружен и прошёл проверку. Теперь требуется решение менеджера.');
+    await Promise.all([loadCrmDealAttachments(dealId, { render: false }), loadCrmDealFinance(dealId, { render: false })]);
+    renderCrmWorkspace();
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
+document.addEventListener('click', async event => {
+  const reviewButton = event.target.closest('[data-crm-attachment-review]');
+  if (reviewButton) {
+    if (crmState.user?.role !== 'manager') return;
+    const dealId = reviewButton.dataset.dealId, attachmentId = reviewButton.dataset.attachmentId;
+    const decision = reviewButton.dataset.crmAttachmentReview;
+    const noteNode = document.querySelector('[data-crm-attachment-review-note="' + attachmentId + '"]');
+    const note = String(noteNode?.value || '').trim();
+    const errorNode = document.querySelector('[data-crm-attachment-error="' + attachmentId + '"]');
+    if (decision !== 'approved' && !note) { if (errorNode) errorNode.textContent = 'Для отклонения укажите причину.'; return; }
+    reviewButton.disabled = true;
+    if (errorNode) errorNode.textContent = '';
+    try {
+      await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/' + encodeURIComponent(attachmentId) + '/review', {
+        method: 'POST', body: { decision, note: note || null }
+      });
+      toast(decision === 'approved' ? 'Документ одобрен менеджером.' : 'Документ отклонён.');
+      await Promise.all([loadCrmDealAttachments(dealId, { render: false }), loadCrmDealFinance(dealId, { render: false })]);
+      renderCrmWorkspace();
+    } catch (error) {
+      if (errorNode) errorNode.textContent = error.message;
+    } finally {
+      if (reviewButton.isConnected) reviewButton.disabled = false;
+    }
+    return;
+  }
+
+  const linkButton = event.target.closest('[data-crm-attachment-link]');
+  if (linkButton) {
+    if (crmState.user?.role !== 'manager') return;
+    const dealId = linkButton.dataset.dealId, attachmentId = linkButton.dataset.attachmentId;
+    const command = { attachmentId };
+    const idempotencyKey = await crmCommandRequestId(linkButton, command, 'commission-evidence-link:' + dealId + ':' + attachmentId);
+    linkButton.disabled = true;
+    try {
+      const result = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/commission-basis/evidence', {
+        method: 'POST', body: { attachmentId, idempotencyKey }
+      });
+      crmClearCommandRequestId(linkButton);
+      toast(result.item?.duplicate ? 'Документ уже привязан к основанию комиссии.' : 'Документ привязан к основанию комиссии.');
+      await Promise.all([loadCrmDealAttachments(dealId, { render: false }), loadCrmDealFinance(dealId, { render: false })]);
+      renderCrmWorkspace();
+    } catch (error) {
+      const errorNode = document.querySelector('[data-crm-attachment-error="' + attachmentId + '"]');
+      if (errorNode) errorNode.textContent = error.message;
+    } finally {
+      if (linkButton.isConnected) linkButton.disabled = false;
+    }
+    return;
+  }
+
+  const confirmButton = event.target.closest('[data-crm-deal-commission-confirm]');
+  if (confirmButton) {
+    if (crmState.user?.role !== 'manager') return;
+    const dealId = confirmButton.dataset.dealId;
+    confirmButton.disabled = true;
+    try {
+      const result = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/finance/commission-basis/confirm', {
+        method: 'POST', body: {}
+      });
+      toast(result.item?.duplicate ? 'Основание комиссии уже подтверждено.' : 'Основание комиссии подтверждено.');
+      await loadCrmDealFinance(dealId);
+    } catch (error) {
+      const errorNode = confirmButton.closest('.crm-deal-attachments')?.querySelector('[data-crm-deal-attachment-error]');
+      if (errorNode) errorNode.textContent = error.message;
+    } finally {
+      if (confirmButton.isConnected) confirmButton.disabled = false;
+    }
+    return;
+  }
+
+  const downloadButton = event.target.closest('[data-crm-attachment-download]');
+  if (downloadButton) {
+    const dealId = downloadButton.dataset.dealId, attachmentId = downloadButton.dataset.attachmentId;
+    downloadButton.disabled = true;
+    try {
+      const result = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/' + encodeURIComponent(attachmentId) + '/download');
+      if (!result.item?.url) throw new Error('Ссылка скачивания недоступна.');
+      window.open(result.item.url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      const errorNode = document.querySelector('[data-crm-attachment-error="' + attachmentId + '"]');
+      if (errorNode) errorNode.textContent = error.message;
+    } finally {
+      if (downloadButton.isConnected) downloadButton.disabled = false;
+    }
+  }
+});
 
 document.addEventListener('submit', async event => {
   const form = event.target;
