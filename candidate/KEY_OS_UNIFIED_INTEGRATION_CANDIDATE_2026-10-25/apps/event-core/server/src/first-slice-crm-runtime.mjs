@@ -69,15 +69,15 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   });
 
   async function verifyCommissionBasisEvidence({ client, deal }) {
-    const result = await client.query(
-      `SELECT e.commission_basis_id
-       FROM key_finance_commission_bases b
-       JOIN key_finance_commission_basis_evidence e ON e.commission_basis_id=b.id
-       JOIN key_crm_attachments a ON a.id=e.attachment_id
-       WHERE b.deal_id=$1::uuid
-         AND a.parent_type='deal' AND a.parent_id=b.deal_id
-         AND a.state='available' AND a.scan_result='clean'
-         AND a.sha256_hex ~ '^[0-9a-f]{64}
+    const result = await client.query([
+      "SELECT e.commission_basis_id",
+      "FROM key_finance_commission_bases b",
+      "JOIN key_finance_commission_basis_evidence e ON e.commission_basis_id=b.id",
+      "JOIN key_crm_attachments a ON a.id=e.attachment_id",
+      "WHERE b.deal_id=$1::uuid",
+      "  AND a.parent_type='deal' AND a.parent_id=b.deal_id",
+      "  AND a.state='available' AND a.scan_result='clean'",
+      "  AND a.sha256_hex ~ '^[0-9a-f]{64}
     authorizeRecordCommissionBasis: ({ actor, deal }) =>
       actor.role === 'manager' && authRuntime.authorizeAction(
         { userId: actor.id, role: actor.role, active: true },
@@ -134,18 +134,13 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   });
 
   return Object.freeze({ handleCrmRequest: handler, attachmentRepository });
-} AND a.scanned_at IS NOT NULL
-         AND a.review_status='approved'
-         AND a.reviewed_by IS NOT NULL AND a.reviewed_at IS NOT NULL
-         AND NOT EXISTS (
-           SELECT 1 FROM key_finance_commission_basis_evidence_revocations r
-           WHERE r.commission_basis_id=e.commission_basis_id
-             AND r.attachment_id=e.attachment_id
-         )
-       LIMIT 1
-       FOR SHARE OF b,e,a`,
-      [deal.id]
-    );
+} AND a.scanned_at IS NOT NULL",
+      "  AND a.review_status='approved'",
+      "  AND a.reviewed_by IS NOT NULL AND a.reviewed_at IS NOT NULL",
+      "  AND NOT EXISTS (SELECT 1 FROM key_finance_commission_basis_evidence_revocations r",
+      "    WHERE r.commission_basis_id=e.commission_basis_id AND r.attachment_id=e.attachment_id)",
+      "LIMIT 1 FOR SHARE OF b,e,a"
+    ].join('\n'), [deal.id]);
     return result.rowCount > 0;
   }
 
