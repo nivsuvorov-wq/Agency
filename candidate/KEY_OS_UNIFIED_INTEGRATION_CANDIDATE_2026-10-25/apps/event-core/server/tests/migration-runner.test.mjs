@@ -124,8 +124,8 @@ async function fixture(t, { failAt = null } = {}) {
 test('fresh install applies all 45 migrations and records each checksum', async t => {
   const f = await fixture(t);
   const result = await runMigrations(f.args);
-  assert.equal(result.applied.length, 44);
-  assert.equal(f.state.ledger.length, 44);
+  assert.equal(result.applied.length, 45);
+  assert.equal(f.state.ledger.length, 45);
   assert.equal(f.state.commits, 45);
   assert.equal(f.state.rollbacks, 0);
 });
