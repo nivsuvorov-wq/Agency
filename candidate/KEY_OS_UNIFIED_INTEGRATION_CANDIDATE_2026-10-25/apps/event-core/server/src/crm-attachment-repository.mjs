@@ -255,7 +255,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      `UPDATE key_crm_attachments
       SET review_status=$2,reviewed_by=$3::uuid,reviewed_at=now(),review_note=$4
       WHERE id=$1::uuid AND state='available' AND review_status='pending'
-      RETURNING id,state,review_status,reviewed_by,reviewed_at,review_note`,
+      RETURNING id,state,review_status,reviewed_by,reviewed_at`,
      [attachmentId,decision,principal.userId,note]);
     if(!updated.rowCount)throw Object.assign(new Error('attachment_review_state_changed'),{status:409});
     await client.query(

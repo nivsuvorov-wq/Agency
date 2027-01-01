@@ -184,7 +184,7 @@ export function createFinanceRepository(pool, {
         }
         await authorize(authorizeRecordCommissionBasis, { actor: { id: actor.id, role: actor.role }, deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }, dealType });
         const prior = await client.query(
-          'SELECT * FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2',
+          'SELECT id,deal_id,deal_type,currency,expected_commission,expected_commission_confirmed,evidence_refs,partner_ref,partner_terms_version_ref,ddu_date,act_date,created_by,updated_by,version,last_change_reason,last_request_id,idempotency_key,created_at,updated_at FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
@@ -372,7 +372,7 @@ export function createFinanceRepository(pool, {
           movementType, direction
         });
         const prior = await client.query(
-          'SELECT * FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2',
+          'SELECT id,movement_date,movement_type,direction,amount,currency,deal_id,expense_id,agent_id,compensation_month,transfer_group_id,reversal_of_id,counterparty_ref,purpose,account_ref,evidence_ref,reconciliation_status,reconciled_by,reconciled_at,reconciliation_request_id,created_by,idempotency_key,version,created_at FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
