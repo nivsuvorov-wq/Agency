@@ -219,6 +219,71 @@ export function createFinanceRepository(pool, {
       });
     },
 
+    async confirmCommissionBasis(command = {}) {
+      const actorId = uuid(command.actorId, 'actor_id');
+      const commissionBasisId = uuid(command.commissionBasisId, 'commission_basis_id');
+      const requestId = text(command.requestId, 'request_id', 200);
+      const reason = text(command.reason, 'reason', 500);
+
+      return withTransaction(pool, async client => {
+        await lockCommand(client, actorId, requestId, 'finance-commission-basis-confirmation');
+        const actor = await lockActor(client, actorId);
+        const basisResult = await client.query(
+          'SELECT * FROM key_finance_commission_bases WHERE id=$1 FOR UPDATE',
+          [commissionBasisId]
+        );
+        const basis = basisResult.rows[0];
+        if (!basis) throw invalid('commission_basis_id');
+        const dealResult = await client.query(
+          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE',
+          [basis.deal_id]
+        );
+        const deal = dealResult.rows[0];
+        if (!deal) throw invalid('deal_id');
+
+        await authorize(authorizeRecordCommissionBasis, {
+          actor: { id: actor.id, role: actor.role },
+          deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id },
+          dealType: basis.deal_type
+        });
+
+        let evidenceVerified = false;
+        try {
+          evidenceVerified = (await verifyCommissionBasisEvidence({
+            client, basis,
+            deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }
+          })) === true;
+        } catch { evidenceVerified = false; }
+        if (!evidenceVerified) {
+          throw Object.assign(new Error('commission_basis_evidence_attachment_required'), {
+            code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED',
+            status: 409
+          });
+        }
+
+        if (basis.expected_commission_confirmed === true) {
+          return { duplicate: true, commissionBasisId, dealId: deal.id, confirmed: true };
+        }
+        const updated = await client.query(
+          `UPDATE key_finance_commission_bases
+           SET expected_commission_confirmed=true,
+               updated_by=$2,
+               version=version+1,
+               last_change_reason=$3,
+               last_request_id=$4
+           WHERE id=$1 AND expected_commission_confirmed=false
+           RETURNING id, deal_id, expected_commission_confirmed, version`,
+          [commissionBasisId, actorId, reason, requestId]
+        );
+        if (!updated.rowCount || updated.rows[0].expected_commission_confirmed !== true) {
+          throw Object.assign(new Error('commission_basis_confirmation_conflict'), {
+            code: 'KEY_FINANCE_COMMISSION_BASIS_CONFIRMATION_CONFLICT', status: 409
+          });
+        }
+        return { duplicate: false, commissionBasisId, dealId: deal.id, confirmed: true };
+      });
+    },
+
     async recordExpense(command = {}) {
       const actorId = uuid(command.actorId, 'actor_id');
       const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
