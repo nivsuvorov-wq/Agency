@@ -10,6 +10,7 @@ import { createAttachmentStorageFromEnv } from '../src/attachment-storage-runtim
 import { createAttachmentScannerFromEnv } from '../src/attachment-scanner-runtime.mjs';
 import { createCrmAttachmentRepository } from '../src/crm-attachment-repository.mjs';
 import { createCommissionBasisEvidenceRepository, verifyCommissionBasisEvidence } from '../src/commission-basis-evidence-repository.mjs';
+import { createFinanceRepository } from '../src/finance-repository.mjs';
 
 
 async function expectPermissionDenied(client, label, sql) {
@@ -366,7 +367,7 @@ try {
   );
   const evidenceDealId = evidenceDeal.rows[0].id;
   const evidenceBasis = await migrationClient.query(
-    "INSERT INTO public.key_finance_commission_bases (deal_id,deal_type,currency,expected_commission,expected_commission_confirmed,evidence_refs,created_by,updated_by,idempotency_key,last_request_id) VALUES ($1,'standard','RUB',1000,false,ARRAY[]::text[],$2,$2,$3,$3) RETURNING id",
+    "INSERT INTO public.key_finance_commission_bases (deal_id,deal_type,currency,expected_commission,expected_commission_confirmed,evidence_refs,partner_terms_version_ref,created_by,updated_by,idempotency_key,last_request_id) VALUES ($1,'standard','RUB',1000,false,ARRAY[]::text[],'ci:synthetic-partner-terms-v1',$2,$2,$3,$3) RETURNING id",
     [evidenceDealId, upgradeManager.rows[0].id, 'evidence-basis-' + evidenceRequestSuffix]
   );
   const evidenceBasisId = evidenceBasis.rows[0].id;
@@ -479,8 +480,36 @@ try {
       };
       const attachmentRepository = createCrmAttachmentRepository(repositoryPool, { storage, scanner });
       const evidenceRepository = createCommissionBasisEvidenceRepository(repositoryPool);
+      const financeRepository = createFinanceRepository(repositoryPool, { verifyCommissionBasisEvidence });
       const managerPrincipal = { userId: upgradeManager.rows[0].id, role: 'manager', active: true };
       const runtimeRequestSuffix = randomUUID();
+      await evidenceRepository.revoke(managerPrincipal, {
+        dealId: evidenceDealId,
+        basisId: evidenceBasisId,
+        attachmentId: replacementAttachmentId,
+        reason: 'Switch direct SQL fixture to runtime repository proof.',
+        idempotencyKey: 's3-revoke-' + runtimeRequestSuffix + '-fixture',
+        requestId: 's3-revoke-request-' + runtimeRequestSuffix + '-fixture'
+      });
+      if (await verifyCommissionBasisEvidence({ client: migrationClient, deal: { id: evidenceDealId } })) {
+        throw new Error('Revoking the direct SQL fixture did not clear financial evidence eligibility.');
+      }
+      let receiptBlockedBeforeConfirmation = false;
+      try {
+        await financeRepository.recordMovement({
+          actorId: managerPrincipal.userId,
+          movementDate: '2027-01-01',
+          movementType: 'commission_receipt',
+          direction: 'inflow',
+          amount: '1000.00',
+          currency: 'RUB',
+          dealId: evidenceDealId,
+          idempotencyKey: 's3-receipt-' + runtimeRequestSuffix + '-blocked'
+        });
+      } catch (error) {
+        receiptBlockedBeforeConfirmation = error.code === 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED';
+      }
+      if (!receiptBlockedBeforeConfirmation) throw new Error('Financial receipt was not blocked before runtime evidence confirmation.');
       const uploadAndReview = async (filename, bytes, suffix) => {
         const intent = await attachmentRepository.createUploadIntent(managerPrincipal, {
           parentType: 'deal',
@@ -575,7 +604,18 @@ try {
       if (!await verifyCommissionBasisEvidence({ client: migrationClient, deal: { id: evidenceDealId } })) {
         throw new Error('A reviewed replacement did not restore commission evidence eligibility.');
       }
-
+      const receipt = await financeRepository.recordMovement({
+        actorId: managerPrincipal.userId,
+        movementDate: '2027-01-01',
+        movementType: 'commission_receipt',
+        direction: 'inflow',
+        amount: '1000.00',
+        currency: 'RUB',
+        dealId: evidenceDealId,
+        idempotencyKey: 's3-receipt-' + runtimeRequestSuffix + '-approved'
+      });
+      if (!receipt.movementId || receipt.duplicate) throw new Error('Verified and manager-approved evidence did not enable the commission receipt.');
+      
       const eicar = Buffer.from('%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*\n%%EOF\n');
       const infectedIntent = await attachmentRepository.createUploadIntent(managerPrincipal, {
         parentType: 'deal',
