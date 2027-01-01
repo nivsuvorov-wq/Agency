@@ -42,6 +42,7 @@
     "039_calendar_event_command_idempotency.sql",
     "040_canonical_booking_property_link.sql",
     "041_deal_lifecycle_runtime.sql",
-    "042_finance_commission_basis_audit_allowlist.sql"
+    "042_finance_commission_basis_audit_allowlist.sql",
+    "043_crm_attachments_commission_evidence.sql"
   ]
 }

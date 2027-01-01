@@ -108,6 +108,7 @@ try {
   const lifecycleMigration = migrationNames.find(name => name.startsWith('041_'));
   const lifecycleVersion = Number(lifecycleMigration?.slice(0, 3));
   const lifecyclePriorCount = lifecycleVersion - 1;
+  const auditMigration = migrationNames.find(name => name.startsWith('042_'));
   const finalMigration = migrationNames.at(-1);
   const finalVersion = Number(finalMigration?.slice(0, 3));
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
@@ -115,7 +116,7 @@ try {
 
   // Preserve the 041 lifecycle rollback/upgrade proof and separately prove 042 audit-allowlist rollback/upgrade.
   if (lifecycleVersion !== 41 || lifecycleMigration !== '041_deal_lifecycle_runtime.sql' || lifecyclePriorCount !== 40 ||
-      finalVersion !== 42 || finalMigration !== '042_finance_commission_basis_audit_allowlist.sql' || priorMigrationCount !== 41) {
+      finalVersion !== 43 || finalMigration !== '043_crm_attachments_commission_evidence.sql' || priorMigrationCount !== 42) {
     throw new Error('Migration fixtures must prove the 041 lifecycle and 042 audit-allowlist upgrades on the reviewed 001–042 sequence.');
   }
 
@@ -235,7 +236,7 @@ try {
   const auditRollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-audit-allowlist-rollback-'));
   try {
     await cp(migrationsDir, auditRollbackFixtureDir, { recursive: true });
-    const auditMigrationPath = path.join(auditRollbackFixtureDir, finalMigration);
+    const auditMigrationPath = path.join(auditRollbackFixtureDir, auditMigration);
     const auditMigrationSql = await readFile(auditMigrationPath, 'utf8');
     const rollbackFailureSql = auditMigrationSql.replace(/\nCOMMIT;\s*$/, '\nTHIS IS AN INTENTIONAL AUDIT ALLOWLIST ROLLBACK FAILURE;\nCOMMIT;\n');
     if (rollbackFailureSql === auditMigrationSql) throw new Error('Migration 042 rollback fixture could not locate its transaction boundary.');
@@ -251,7 +252,7 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      auditRollbackRefused = error.message.includes(finalMigration + ' failed; transaction rolled back');
+      auditRollbackRefused = error.message.includes(auditMigration + ' failed; transaction rolled back');
     }
     if (!auditRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 042 audit-allowlist migration.');
     const auditRollbackState = await migrationClient.query(
@@ -276,9 +277,49 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
+  if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== auditMigration) {
     throw new Error(`Migration 042 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
+  const attachmentRollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-attachment-migration-rollback-'));
+  try {
+    await cp(migrationsDir, attachmentRollbackFixtureDir, { recursive: true });
+    const attachmentMigrationPath = path.join(attachmentRollbackFixtureDir, finalMigration);
+    const attachmentMigrationSql = await readFile(attachmentMigrationPath, 'utf8');
+    const rollbackFailureSql = attachmentMigrationSql.replace(/\\nCOMMIT;\\s*$/, '\\nTHIS IS AN INTENTIONAL ATTACHMENT MIGRATION ROLLBACK FAILURE;\\nCOMMIT;\\n');
+    if (rollbackFailureSql === attachmentMigrationSql) throw new Error('Migration 043 rollback fixture could not locate its transaction boundary.');
+    await writeFile(attachmentMigrationPath, rollbackFailureSql, 'utf8');
+    let attachmentRollbackRefused = false;
+    try {
+      await runMigrations({
+        client: migrationClient,
+        migrationsDir: attachmentRollbackFixtureDir,
+        manifestPath,
+        environment: 'test',
+        confirmedDatabase: 'keyos_test',
+        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+        runtimeDatabaseUrl: runtimeUrl
+      });
+    } catch (error) {
+      attachmentRollbackRefused = error.message.includes(finalMigration + ' failed; transaction rolled back');
+    }
+    if (!attachmentRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 043 attachment migration.');
+    const attachmentRollbackState = await migrationClient.query(
+      "SELECT (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows, " +
+      "to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments_present, " +
+      "to_regclass('public.key_crm_attachment_audit') IS NOT NULL AS attachment_audit_present, " +
+      "to_regclass('public.key_finance_commission_basis_evidence') IS NOT NULL AS commission_evidence_present, " +
+      "to_regclass('public.key_finance_commission_basis_evidence_revocations') IS NOT NULL AS commission_evidence_revocations_present, " +
+      "EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_finance_commission_receipt_evidence_guard') AS receipt_guard_present"
+    );
+    const state = attachmentRollbackState.rows[0];
+    if (Number(state.ledger_rows) !== 42 || state.attachments_present || state.attachment_audit_present ||
+        state.commission_evidence_present || state.commission_evidence_revocations_present || state.receipt_guard_present) {
+      throw new Error('043 rollback did not preserve the 001-042 baseline');
+    }
+  } finally {
+    await rm(attachmentRollbackFixtureDir, { recursive: true, force: true });
+  }
+
   const auditAllowlistDefinition = await migrationClient.query(
     `SELECT pg_get_functiondef('public.key_os_audit_state_allowlist(jsonb)'::regprocedure) AS definition`
   );
@@ -606,7 +647,7 @@ const showingDeveloper = await migrationClient.query(
     rollbackRetainedLedgerRows: lifecyclePriorCount,
     auditAllowlistRollbackFailureObserved: auditRollbackRefused,
     upgradeBaseline: '001–041',
-    upgradeApplied: '042_finance_commission_basis_audit_allowlist.sql',
+    auditUpgradeApplied: '042_finance_commission_basis_audit_allowlist.sql', upgradeApplied: '043_crm_attachments_commission_evidence.sql',
     upgradeDataPreserved: true,
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
