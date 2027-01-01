@@ -13,19 +13,19 @@ test('manager deal finance workspace loads and renders only deal-scoped attachme
 
 test('manager can upload a bounded evidence file directly to the short-lived private object URL', () => {
   assert.match(source, /data-crm-deal-attachment-upload/);
-  assert.match(source, /\\/attachments\\/upload-intents/);
+  assert.ok(source.includes('/attachments/upload-intents'));
   assert.match(source, /method:\s*'PUT'/);
   assert.match(source, /credentials:\s*'omit'/);
-  assert.match(source, /\\/api\\/crm\\/attachments\\/.*\\/scan/);
+  assert.ok(source.includes('/api/crm/attachments/') && source.includes('/scan'));
 });
 
 test('manager review and exact-basis linking are explicit steps before commission confirmation', () => {
   assert.match(source, /data-crm-attachment-review/);
-  assert.match(source, /\\/api\\/crm\\/attachments\\/.*\\/review/);
+  assert.ok(source.includes('/api/crm/attachments/') && source.includes('/review'));
   assert.match(source, /data-crm-attachment-link-evidence/);
-  assert.match(source, /\\/commission-evidence/);
+  assert.ok(source.includes('/commission-evidence'));
   assert.match(source, /data-crm-deal-finance-confirm/);
-  assert.match(source, /\\/finance\\/commission-basis\\/confirm/);
+  assert.ok(source.includes('/finance/commission-basis/confirm'));
   assert.match(source, /verified_evidence_count/);
 });
 
