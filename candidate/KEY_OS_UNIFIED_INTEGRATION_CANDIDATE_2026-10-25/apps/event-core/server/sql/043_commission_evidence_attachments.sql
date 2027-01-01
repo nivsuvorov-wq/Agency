@@ -103,8 +103,8 @@ ALTER TABLE key_crm_attachment_audit
     'download_authorized','delete_requested','storage_deleted','manager_reviewed'
   ));
 
--- Commission confirmation requires a real, clean attachment on the same deal.
--- This is an agency evidence link, not a legal review or approval workflow.
+-- Commission confirmation requires a clean, manager-approved attachment on the same deal.
+-- Internal manager review is an explicit evidence gate, not legal advice or legal approval.
 BEGIN;
 
 -- Normalize the lifecycle evidence FK introduced by migration 056.
