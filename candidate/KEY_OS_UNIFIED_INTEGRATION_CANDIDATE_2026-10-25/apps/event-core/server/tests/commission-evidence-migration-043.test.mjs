@@ -8,7 +8,10 @@ function functionBody(name) {
   const marker = `CREATE OR REPLACE FUNCTION ${name}()`;
   const start = sql.indexOf(marker);
   assert.notEqual(start, -1, `missing function ${name}`);
-  const end = sql.indexOf('$$;', start);
+  const tail = sql.slice(start);
+  const delimiter = tail.match(/\\bAS\\s+(\\$[A-Za-z0-9_]*\\$)/);
+  assert.ok(delimiter, `missing dollar quote delimiter for ${name}`);
+  const end = sql.indexOf(delimiter[1] + ';', start);
   assert.notEqual(end, -1, `unterminated function ${name}`);
   return sql.slice(start, end);
 }

@@ -591,7 +591,7 @@ CREATE TRIGGER key_finance_commission_basis_confirmation_guard_trigger
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_before_update()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $commission_basis_update$
 DECLARE actor_role text; actor_active boolean;
 BEGIN
   IF TG_OP='INSERT' THEN
@@ -638,10 +638,10 @@ BEGIN
   NEW.updated_at := now();
   RETURN NEW;
 END;
-$;
+$commission_basis_update$;
 
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_unconfirm_after_evidence_revocation()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $commission_basis_unconfirm$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM key_finance_commission_basis_evidence e
@@ -660,7 +660,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$commission_basis_unconfirm$;
 CREATE TRIGGER key_finance_commission_basis_evidence_unconfirm_trigger
   AFTER INSERT ON key_finance_commission_basis_evidence_revocations
   FOR EACH ROW EXECUTE FUNCTION key_finance_commission_basis_unconfirm_after_evidence_revocation();
