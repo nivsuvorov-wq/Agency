@@ -234,7 +234,8 @@ export async function runMigrations({ client, migrationsDir, manifestPath, envir
         await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK').catch(() => {});
-        throw new Error(`Migration ${migration.filename} failed; transaction rolled back: ${error.message}`, { cause: error });
+        const position = Number.isSafeInteger(Number(error?.position)) ? ` at SQL position ${Number(error.position)}` : '';
+        throw new Error(`Migration ${migration.filename} failed; transaction rolled back: ${error.message}${position}`, { cause: error });
       }
     }
     return { database: db.database_name, role: db.role_name, applied: pending.map(x => x.filename), alreadyApplied: applied.length };
