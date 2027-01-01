@@ -1757,3 +1757,40 @@ test('commission receipt route returns a conflict when clean same-deal attachmen
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'commission_basis_evidence_attachment_required' });
 });
+
+
+test('manager can confirm a commission basis only through a CSRF-protected manager route', async () => {
+  const sequence = [];
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    verifyMutationRequest: async (_request, actor, requestId) => {
+      sequence.push(['csrf', actor.userId, requestId]);
+      return true;
+    },
+    authorizeAction: async (_actor, action, resource) => {
+      sequence.push(['authorize', action, resource?.resourceId]);
+      return action === 'finance.commission_basis.record';
+    },
+    financeRepository: {
+      async confirmCommissionBasis(command) {
+        sequence.push(['confirm', command.actorId, command.commissionBasisId, command.requestId, command.reason]);
+        return { duplicate: false, commissionBasisId: taskId, dealId: leadId, confirmed: true };
+      }
+    }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/commission-bases/' + taskId + '/confirm',
+    requestId: 'basis-confirm-http-1',
+    body: { reason: 'Reviewed the clean attachment and approved the commission basis' }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, {
+    item: { commissionBasisId: taskId, dealId: leadId, confirmed: true, duplicate: false }
+  });
+  assert.deepEqual(sequence, [
+    ['csrf', otherId, 'basis-confirm-http-1'],
+    ['authorize', 'finance.commission_basis.record', taskId],
+    ['confirm', otherId, taskId, 'basis-confirm-http-1', 'Reviewed the clean attachment and approved the commission basis']
+  ]);
+});
