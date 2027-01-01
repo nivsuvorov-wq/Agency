@@ -17,6 +17,8 @@ import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup
 import { createGracefulShutdown } from './graceful-shutdown.mjs';
 import { registerPoolErrorHandler } from './runtime-error-logging.mjs';
 import { createMigrationReadinessHandler, loadExpectedMigrationChecksums } from './migration-readiness.mjs';
+import { createAttachmentStorageFromEnv } from './attachment-storage-runtime.mjs';
+import { createAttachmentScannerFromEnv } from './attachment-scanner-runtime.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -80,7 +82,10 @@ const employeeDeactivationHandler = createEmployeeDeactivationHttpHandler({
     });
   }
 });
-const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
+const attachmentStorageRuntime = await createAttachmentStorageFromEnv(process.env);
+const attachmentStorage = attachmentStorageRuntime.storage ?? attachmentStorageRuntime;
+const attachmentScanner = createAttachmentScannerFromEnv(process.env, { storageEnabled: attachmentStorage.enabled === true });
+const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage, attachmentScanner });
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
 const voiceTranscription = createVoiceTranscriptionHandler();
 const server = createKeyHttpServer({
@@ -115,7 +120,10 @@ server.listen(port, host, () => {
 const shutdown = createGracefulShutdown({
   server,
   pool,
-  stopBackground: () => loginRateLimitCleanupScheduler?.stop()
+  stopBackground: async () => {
+    loginRateLimitCleanupScheduler?.stop();
+    await attachmentStorageRuntime.close?.();
+  }
 });
 const handleShutdownSignal = () => {
   void shutdown().catch(() => {

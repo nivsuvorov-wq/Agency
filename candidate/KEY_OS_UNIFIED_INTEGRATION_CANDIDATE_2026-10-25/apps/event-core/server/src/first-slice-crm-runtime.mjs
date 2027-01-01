@@ -15,6 +15,8 @@ import { createDealScopeRepository } from './deal-scope-repository.mjs';
 import { createDealLifecycleRepository } from './deal-lifecycle-repository.mjs';
 import { createFinanceRepository } from './finance-repository.mjs';
 import { createFinanceReadModel } from './finance-read-model.mjs';
+import { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';
+import { createCommissionBasisEvidenceRepository, verifyCommissionBasisEvidence } from './commission-basis-evidence-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -24,7 +26,7 @@ import { createFinanceReadModel } from './finance-read-model.mjs';
  * The active server entrypoint mounts this handler only after the explicit employee
  * auth runtime has been configured. All record scopes and writes remain in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null, attachmentScanner = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -63,6 +65,12 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
       await authRuntime.authorizeAction({ userId: actor.id, role: actor.role, active: true }, 'deal.booking.confirm') === true
   });
   const dealScopeRepository = createDealScopeRepository(pool);
+  const attachmentRepository = attachmentStorage
+    ? createCrmAttachmentRepository(pool, { storage: attachmentStorage, scanner: attachmentScanner })
+    : null;
+  const commissionBasisEvidenceRepository = createCommissionBasisEvidenceRepository(pool);
+  const attachmentsEnabled = attachmentStorage?.enabled === true &&
+    typeof attachmentScanner?.scanStream === 'function';
   const dealLifecycleRepository = createDealLifecycleRepository(pool, {
     authorizeConfirmSigned: ({ principal, dealId }) => authRuntime.authorizeAction(principal, 'deal.contract.confirm_signed', { resourceType: 'deal', resourceId: dealId })
   });
@@ -74,8 +82,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
         'finance.commission_basis.record',
         { resourceType: 'deal', resourceId: deal.id }
       ),
-    // No active attachment storage/scan verifier is registered; commission receipts fail closed.
-    verifyCommissionBasisEvidence: async () => false,
+    // Receipt eligibility remains fail-closed unless private storage and ClamAV are both active.
+    verifyCommissionBasisEvidence: attachmentsEnabled ? verifyCommissionBasisEvidence : async () => false,
     authorizeRecordExpense: async () => false,
     authorizeRecordMovement: ({ actor, deal, movementType, direction }) =>
       actor.role === 'manager' && movementType === 'commission_receipt' && direction === 'inflow' && authRuntime.authorizeAction(
@@ -119,8 +127,11 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     dealScopeRepository,
     dealLifecycleRepository,
     financeRepository,
-    financeReadModel
+    financeReadModel,
+    attachmentRepository,
+    commissionBasisEvidenceRepository,
+    attachmentsEnabled
   });
 
-  return Object.freeze({ handleCrmRequest: handler });
+  return Object.freeze({ handleCrmRequest: handler, attachmentRepository, commissionBasisEvidenceRepository, attachmentsEnabled });
 }
