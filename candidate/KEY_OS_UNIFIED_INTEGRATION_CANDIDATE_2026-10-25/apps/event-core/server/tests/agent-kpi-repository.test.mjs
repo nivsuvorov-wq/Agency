@@ -9,6 +9,7 @@ const key='kpi-command-123';
 function fixture(priorTargets){
  const statements=[];
  const pool={
+  async query(){throw new Error('pool_query_not_expected_for_transactional_create');},
   async connect(){
    return {
     async query(sql,values=[]){
