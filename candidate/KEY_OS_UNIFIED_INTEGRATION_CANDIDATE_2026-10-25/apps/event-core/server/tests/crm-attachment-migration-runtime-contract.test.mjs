@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../sql/043_crm_attachments_commission_evidence.sql', import.meta.url), 'utf8');
 const repository = await readFile(new URL('../src/crm-attachment-repository.mjs', import.meta.url), 'utf8');
+const reviewGuardMigration = await readFile(new URL('../sql/045_attachment_review_note_immutability.sql', import.meta.url), 'utf8');
 
 test('attachment migration state contract matches repository upload and scan lifecycle', () => {
   assert.match(migration, /state text NOT NULL DEFAULT 'pending'/);
@@ -12,6 +13,10 @@ test('attachment migration state contract matches repository upload and scan lif
   assert.match(migration, /OLD\.state NOT IN \('pending','quarantined','rejected','available'\)/);
   assert.match(migration, /WHERE state IN \('pending','quarantined'\)/);
   assert.match(repository, /state IN \('pending','quarantined'\)/);
+});
+
+test('attachment review guard covers review_note updates after a terminal decision', () => {
+  assert.match(reviewGuardMigration, /CREATE TRIGGER key_crm_attachment_review_guard\\s+BEFORE UPDATE OF review_status,reviewed_by,reviewed_at,review_note\\s+ON public\\.key_crm_attachments/);
 });
 
 test('attachment audit constraint permits every action emitted by repository', () => {

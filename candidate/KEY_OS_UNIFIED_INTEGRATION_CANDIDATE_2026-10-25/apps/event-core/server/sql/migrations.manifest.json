@@ -44,6 +44,7 @@
     "041_deal_lifecycle_runtime.sql",
     "042_finance_commission_basis_audit_allowlist.sql",
     "043_crm_attachments_commission_evidence.sql",
-    "044_commission_evidence_immutable_link_locking.sql"
+    "044_commission_evidence_immutable_link_locking.sql",
+    "045_attachment_review_note_immutability.sql"
   ]
 }
