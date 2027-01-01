@@ -10,6 +10,7 @@ const movementId = '00000000-0000-4000-8000-000000000004';
 const allow = () => true;
 const policies = {
   authorizeRecordCommissionBasis: allow,
+  verifyCommissionBasisEvidence: allow,
   authorizeRecordExpense: allow,
   authorizeRecordMovement: allow,
   authorizeReconcileMovement: allow
@@ -298,4 +299,88 @@ test('reconciliation rejects a movement outside the requested deal before author
   );
   assert.equal(policyCalls, 0, 'cross-deal movement IDs must be rejected before the policy callback');
   assert.equal(calls.some(sql => sql.includes('UPDATE key_finance_movements')), false);
+});
+
+
+test('commission receipt is rejected while the commission basis remains provisional', async () => {
+  let inserted = false;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return {
+            rows: [{ expected_commission_confirmed: false, evidence_refs: [] }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
+          if (sql.includes('INSERT INTO key_finance_movements')) { inserted = true; return { rows: [{ id: movementId }], rowCount: 1 }; }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, policies);
+  await assert.rejects(
+    repo.recordMovement({
+      actorId, dealId, idempotencyKey: 'receipt-provisional-basis',
+      movementDate: '2027-01-01', movementType: 'commission_receipt', direction: 'inflow',
+      amount: '100000.00', currency: 'RUB'
+    }),
+    error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED' && error?.status === 409
+  );
+  assert.equal(inserted, false);
+});
+
+test('commission receipt is rejected when text evidence references have no clean same-deal attachment verification', async () => {
+  let policyCalls = 0, inserted = false;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return {
+            rows: [{ expected_commission_confirmed: true, evidence_refs: ['document-reference-only'] }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
+          if (sql.includes('INSERT INTO key_finance_movements')) { inserted = true; return { rows: [{ id: movementId }], rowCount: 1 }; }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    verifyCommissionBasisEvidence: async () => false,
+    authorizeRecordMovement: async () => { policyCalls += 1; return true; }
+  });
+  await assert.rejects(
+    repo.recordMovement({
+      actorId, dealId, idempotencyKey: 'receipt-unverified-text-reference',
+      movementDate: '2027-01-01', movementType: 'commission_receipt', direction: 'inflow',
+      amount: '100000.00', currency: 'RUB'
+    }),
+    error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED' && error?.status === 409
+  );
+  assert.equal(policyCalls, 0, 'evidence verification must happen before movement authorization');
+  assert.equal(inserted, false, 'a text reference must never create a commission receipt');
+});
+
+test('commission basis cannot be marked confirmed with a plain text evidence reference', async () => {
+  const repo = repository();
+  await assert.rejects(
+    repo.recordCommissionBasis({
+      actorId, dealId, idempotencyKey: 'basis-text-confirmation-not-allowed',
+      dealType: 'standard', currency: 'RUB', expectedCommission: '250000.00',
+      expectedCommissionConfirmed: true, evidenceRefs: ['document-reference-only']
+    }),
+    error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED' && error?.status === 409
+  );
 });
