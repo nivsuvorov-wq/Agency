@@ -53,7 +53,21 @@ export function buildWorkflowTriggerOutboxDispatchCommand(input) {
       typeof event.eventFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(event.eventFingerprint)) {
     throw invalid('invalid_workflow_outbox_event');
   }
-  const normalized = buildWorkflowTriggerOutboxEvent(event.occurrence);
+  const sourceOccurrence = event.occurrence;
+  if (!sourceOccurrence || typeof sourceOccurrence !== 'object' || Array.isArray(sourceOccurrence)) {
+    throw invalid('invalid_workflow_outbox_event');
+  }
+  // The canonical occurrence includes derived schemaVersion/occurrenceId fields.
+  // Re-project only the original input contract before normalizing it again.
+  const normalized = buildWorkflowTriggerOutboxEvent({
+    sourceKind: sourceOccurrence.sourceKind,
+    sourceEventId: sourceOccurrence.sourceEventId,
+    eventType: sourceOccurrence.eventType,
+    entityType: sourceOccurrence.entityType,
+    entityId: sourceOccurrence.entityId,
+    occurredAt: sourceOccurrence.occurredAt,
+    afterState: sourceOccurrence.afterState
+  });
   if (normalized.occurrenceId !== event.occurrenceId || normalized.eventFingerprint !== event.eventFingerprint) {
     throw invalid('workflow_outbox_event_fingerprint_mismatch');
   }
