@@ -25,7 +25,7 @@ import { verifyCommissionBasisEvidence } from './commission-basis-evidence-verif
  * The active server entrypoint mounts this handler only after the explicit employee
  * auth runtime has been configured. All record scopes and writes remain in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentRepository = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -91,6 +91,16 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
         { resourceType: 'deal', resourceId: movement.dealId }
       )
   });
+  if (attachmentRepository != null && (
+    typeof attachmentRepository.createUploadIntent !== 'function' ||
+    typeof attachmentRepository.completeUpload !== 'function' ||
+    typeof attachmentRepository.review !== 'function' ||
+    typeof attachmentRepository.linkCommissionBasisEvidence !== 'function' ||
+    typeof attachmentRepository.revokeCommissionBasisEvidence !== 'function' ||
+    typeof attachmentRepository.createDownload !== 'function' ||
+    typeof attachmentRepository.list !== 'function'
+  )) throw new TypeError('complete_attachment_repository_required');
+
   const financeReadModel = createFinanceReadModel(pool, {
     authorizeReadFinance: async () => false,
     authorizeReadDealFinance: ({ actor, deal }) =>
@@ -120,7 +130,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     dealScopeRepository,
     dealLifecycleRepository,
     financeRepository,
-    financeReadModel
+    financeReadModel,
+    attachmentRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
