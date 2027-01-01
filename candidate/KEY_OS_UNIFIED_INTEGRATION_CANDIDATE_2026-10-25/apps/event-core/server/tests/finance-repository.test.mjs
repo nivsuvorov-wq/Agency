@@ -358,6 +358,7 @@ test('commission basis confirmation requires manager documentary attestation and
   assert.ok(update, 'confirmation must persist the state transition');
   assert.match(update.sql, /expected_commission_confirmed\s*=\s*true/);
   assert.match(update.sql, /version\s*=\s*version\s*\+\s*1/);
+  assert.match(update.sql, /evidence_refs=\$3/);
   assert.equal(update.params[4], 'manager_confirmed_documentary_basis');
   assert.equal(basis.expected_commission_confirmed, true);
   assert.deepEqual(basis.evidence_refs, ['developer-agreement-document-2027-01']);

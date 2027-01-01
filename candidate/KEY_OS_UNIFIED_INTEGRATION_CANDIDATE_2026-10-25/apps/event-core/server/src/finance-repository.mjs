@@ -260,7 +260,7 @@ export function createFinanceRepository(pool, {
         const updated = await client.query(
           `UPDATE key_finance_commission_bases
            SET expected_commission_confirmed=true,
-               evidence_refs=ARRAY[$3]::text[],
+               evidence_refs=$3,
                partner_terms_version_ref=$4,
                updated_by=$2,
                version=version+1,
