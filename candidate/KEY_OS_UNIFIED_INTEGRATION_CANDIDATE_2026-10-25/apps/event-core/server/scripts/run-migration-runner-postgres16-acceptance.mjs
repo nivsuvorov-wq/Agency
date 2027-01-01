@@ -364,9 +364,9 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 2 || first.alreadyApplied !== priorMigrationCount ||
-      first.applied[0] !== attachmentMigration || first.applied[1] !== finalMigration) {
-    throw new Error(`Migration 043/044 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount + 1 ||
+      first.applied[0] !== finalMigration) {
+    throw new Error(`Migration 044 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
   const attachmentSchema = await migrationClient.query(
     "SELECT to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments_present, " +
