@@ -9,6 +9,7 @@ const key='kpi-command-123';
 function fixture(priorTargets){
  const statements=[];
  const pool={
+  async query(){throw new Error('pool_query_not_expected_for_transactional_create');},
   async connect(){
    return {
     async query(sql,values=[]){
@@ -41,4 +42,6 @@ test('KPI plan retry with same key but changed targets is an idempotency conflic
   ()=>f.repository.createPlan(principal,{agentId,periodMonth:'2026-12-01',idempotencyKey:key,targets:[{metric:'leads_received',target:12},{metric:'bookings',target:3}]}),
   error=>error?.status===409&&error?.message==='idempotency_conflict'
  );
+ assert.ok(f.statements.some(({sql})=>sql==='ROLLBACK'),'a changed idempotency payload must roll back');
+ assert.equal(f.statements.some(({sql})=>sql==='COMMIT'),false,'a changed idempotency payload must never commit as a duplicate');
 });
