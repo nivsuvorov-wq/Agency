@@ -57,7 +57,7 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
  };
  const pool={connect:async()=>client,query:async()=>({rowCount:0,rows:[]})};
  const storage={
-  createUploadUrl:async()=>({url:'signed-upload',storageKey:'attachments/'+attachmentId+'/quarantine',expiresIn:120}),createDownloadUrl:async()=>{downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
+  createUploadUrl:async()=>({url:'signed-upload',headers:{'content-type':'application/pdf'},storageKey:'attachments/'+attachmentId+'/quarantine',expiresIn:120}),createDownloadUrl:async()=>{downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
   readObject:async()=>({}),promoteObject:async()=>({}),deleteObject:async()=>({})
  };
  return {repository:createCrmAttachmentRepository(pool,{storage}),calls,get downloadUrlCalls(){return downloadUrlCalls;}};
@@ -104,6 +104,7 @@ test('manager upload intent binds exactly the parameters referenced by its paren
   byteSize:100,idempotencyKey:'manager-upload-intent-1'
  });
  assert.equal(result.attachment.id,attachmentId);
+ assert.deepEqual(result.upload.headers,{'content-type':'application/pdf'},'presigned content-type headers must reach the browser unchanged');
  const scope=f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid'));
  assert.deepEqual(scope.values,[dealId]);
  assert.equal((scope.sql.match(/\\$[0-9]+/g)||[]).length,1);
