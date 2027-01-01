@@ -259,6 +259,10 @@ test('manager can append an evidence revocation with a controlled reason code',a
  assert.equal(result.commissionBasisId,basisId);
  assert.equal(result.attachmentId,attachmentId);
  assert.ok(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence_revocations ')));
+ const basisLockIndex=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_bases')&&x.sql.includes('FOR UPDATE'));
+ const evidenceReadIndex=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_basis_evidence WHERE')&&!x.sql.includes('INSERT'));
+ assert.ok(basisLockIndex>=0&&evidenceReadIndex>basisLockIndex,'basis row is locked before checking append-only evidence link');
+ assert.doesNotMatch(f.calls[evidenceReadIndex].sql,/FOR SHARE|FOR UPDATE/,'append-only evidence links are read without UPDATE privilege');
 });
 test('commission evidence revocation rejects a basis outside the deal authorized by the HTTP route',async()=>{
  const f=evidenceFixture({basisDealId:otherPropertyId});

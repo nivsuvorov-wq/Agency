@@ -167,7 +167,7 @@ export function createFinanceReadModel(pool, {
         );
         const commissionBasis = commission.rows[0] || null;
         const hasVerifiedEvidence = commissionBasis
-          ? await verifyCommissionBasisEvidence({ client, basis: commissionBasis, deal, lock: false })
+          ? await verifyCommissionBasisEvidence({ client, basis: commissionBasis, deal })
           : false;
         return Object.freeze({
           deal: Object.freeze({

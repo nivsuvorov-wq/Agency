@@ -21,6 +21,7 @@ test('commission receipt evidence requires a live, same-deal, clean and manager-
   }), true);
   assert.equal(client.calls.length, 1);
   assert.deepEqual(client.calls[0].values, [basisId, dealId, ['attachment:cccccccc-cccc-4ccc-8ccc-cccccccccccc']]);
+  assert.doesNotMatch(client.calls[0].sql, /FOR SHARE|FOR UPDATE/, 'basis-row lock held by finance repository serializes this immutable evidence read');
   for (const fragment of [
     'key_finance_commission_basis_evidence',
     'key_crm_attachments',
@@ -34,7 +35,6 @@ test('commission receipt evidence requires a live, same-deal, clean and manager-
     'a.reviewed_by IS NOT NULL',
     'a.reviewed_at IS NOT NULL',
     "('attachment:' || e.attachment_id::text)=ANY($3::text[])",
-    'FOR SHARE OF e,a'
   ]) assert.ok(client.calls[0].sql.includes(fragment), 'verifier query must include ' + fragment);
 });
 

@@ -334,7 +334,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      return {duplicate:true,commissionBasisId:row.commission_basis_id,attachmentId:row.attachment_id};
     }
     const linked=await client.query(
-     'SELECT commission_basis_id,attachment_id FROM key_finance_commission_basis_evidence WHERE commission_basis_id=$1::uuid AND attachment_id=$2::uuid FOR SHARE',
+     'SELECT commission_basis_id,attachment_id FROM key_finance_commission_basis_evidence WHERE commission_basis_id=$1::uuid AND attachment_id=$2::uuid',
      [basisId,attachmentId]);
     if(!linked.rowCount)throw notFound();
     const inserted=await client.query(

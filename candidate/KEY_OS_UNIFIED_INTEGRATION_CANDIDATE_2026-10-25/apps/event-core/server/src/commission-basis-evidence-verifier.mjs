@@ -5,12 +5,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * The lock prevents a concurrent unlink/review-state change from racing receipt creation.
  * Database errors and incomplete input deliberately return false.
  */
-export async function verifyCommissionBasisEvidence({ client, basis, deal, lock = true } = {}) {
+export async function verifyCommissionBasisEvidence({ client, basis, deal } = {}) {
   if (!client || typeof client.query !== 'function' ||
       !UUID.test(basis?.id || '') || !UUID.test(deal?.id || '') ||
       !Array.isArray(basis?.evidence_refs) || basis.evidence_refs.length === 0) return false;
   try {
-    const result = await client.query(
+    // The caller serializes confirmation/receipt/revocation on the commission-basis row.
+  // Evidence links are append-only and linked attachments are immutable, so this read takes no row locks.
+  const result = await client.query(
       `SELECT e.attachment_id
        FROM public.key_finance_commission_basis_evidence e
        JOIN public.key_crm_attachments a ON a.id=e.attachment_id
@@ -24,8 +26,7 @@ export async function verifyCommissionBasisEvidence({ client, basis, deal, lock 
          AND ('attachment:' || e.attachment_id::text)=ANY($3::text[])
          AND r.attachment_id IS NULL
        ORDER BY e.linked_at DESC, e.attachment_id
-       LIMIT 1
-       ${lock === false ? '' : 'FOR SHARE OF e,a'}`,
+       LIMIT 1`,
       [basis.id, deal.id, basis.evidence_refs]
     );
     return result.rows.length > 0;
