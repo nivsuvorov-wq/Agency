@@ -97,8 +97,9 @@ test('catalogue query remains partial and does not inherit CRM saved-view capabi
     assert.equal(capabilities.query.status, 'partial');
     assert.equal(capabilities.savedViews.status, objectKey === 'properties' ? 'planned' : 'unsupported');
     assert.equal(capabilities.savedViews.adapter, null);
-    assert.deepEqual(capabilities.query.fields.sorts, []);
-    assert.deepEqual(capabilities.query.fields.groupBy, []);
+    assert.equal(capabilities.query.metadataStatus, 'not_declared_by_adapter');
+    assert.equal(capabilities.query.fields, null);
+    assert.equal(capabilities.query.params, null);
   }
 });
 

@@ -18,7 +18,7 @@ const definitions = {
         columns: ['contact', 'phone', 'source', 'owner', 'status', 'received', 'property', 'interest'],
         filters: ['status', 'source', 'property', 'interest', 'contact_name', 'responsible_user_id'],
         sorts: ['received', 'contact_name', 'status', 'source', 'owner', 'next_action_at'],
-        groupBy: ['status', 'source', 'owner']
+        groupBy: ['none', 'status', 'source', 'owner']
       },
       widgets: 'current', relations: 'partial', commands: ['assign', 'status_change']
     }
@@ -100,7 +100,7 @@ const definitions = {
       list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
       savedViews: 'unsupported', views: ['table'],
       fields: { columns: ['developer_id', 'name', 'city', 'address', 'description', 'website', 'status'], filters: ['status'], sorts: [], groupBy: [] },
-      widgets: 'unsupported', relations: 'partial', commands: ['status_change']
+      widgets: 'unsupported', relations: 'partial', commands: []
     }
   },
   properties: {
@@ -115,7 +115,7 @@ const definitions = {
         sorts: [],
         groupBy: []
       },
-      widgets: 'planned', relations: 'partial', commands: []
+      widgets: 'unsupported', relations: 'partial', commands: []
     }
   }
 };
