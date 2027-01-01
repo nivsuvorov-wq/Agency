@@ -23,6 +23,8 @@ test('043 installs private attachment scan states and explicit manager review me
   assert.match(sql, /CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger/);
   assert.match(sql, /CREATE TRIGGER key_crm_attachment_manager_review_audit_trigger/);
   assert.match(sql, /NEW\.review_status IN \('approved','rejected','changes_requested'\)/);
+  const reviewAudit = functionBody('key_crm_attachment_manager_review_audit');
+  assert.doesNotMatch(reviewAudit, /review_note/);
   assert.match(sql, /'manager_reviewed'/);
   const review = functionBody('key_crm_attachment_manager_review_guard');
   assert.match(review, /reviewer_role IS DISTINCT FROM 'manager'/);
@@ -55,6 +57,9 @@ test('basis confirmation requires active reviewed evidence and an active manager
 });
 
 test('revocation is manager-only, append-only, and removes stale confirmation', () => {
+  const basisUpdate = functionBody('key_finance_commission_basis_before_update');
+  assert.match(basisUpdate, /pg_trigger_depth\(\) > 1/);
+  assert.match(basisUpdate, /commission_evidence_revoked/);
   const revoke = functionBody('key_finance_commission_basis_evidence_revoke_validate');
   assert.match(revoke, /actor_role IS DISTINCT FROM 'manager'/);
   assert.match(revoke, /actor_active IS DISTINCT FROM true/);
