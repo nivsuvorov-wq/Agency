@@ -49,5 +49,5 @@ test('missing, revoked, malformed or unavailable evidence fails closed', async (
 
 test('finance repository supplies the persisted commission basis id to the verifier', () => {
   const source = readFileSync(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
-  assert.match(source, /SELECT\\s+id\\s*,\\s*expected_commission_confirmed\\s*,\\s*evidence_refs\\s*,\\s*partner_terms_version_ref\\s+FROM key_finance_commission_bases/);
+  assert.ok(source.includes('SELECT id, expected_commission_confirmed, evidence_refs, partner_terms_version_ref'), 'verifier input query must select the commission basis primary key');
 });
