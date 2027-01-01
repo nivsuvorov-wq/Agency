@@ -5318,7 +5318,7 @@ Independent verification remains open: the owner may run the Windows launcher an
 
 ### GATE-FULL-PRODUCT-06 — manager-reviewed commission-basis attachment evidence — PR #577 OPEN / DRAFT — 2027-01-01
 
-**Status:** IMPLEMENTED / EXACT-CODE-HEAD INTEGRATION ACCEPTANCE PASS / BROAD SOURCE TREE NOT GREEN / NOT PRODUCTION READY. PR #577 remains Draft at current head `58574da5501ee660cef46b707b56ada4f91a5187`, based on unchanged main `9a2215c7dfe8be1838e57c9837ff3773b58c38ba`. The validated application/test head is `1690eb1dae70c4635a929af38c203caf4ea464ec`; current head `58574da` adds only this Release Control checkpoint.
+**Status:** IMPLEMENTED / EXACT-CODE-HEAD INTEGRATION ACCEPTANCE PASS / BROAD SOURCE TREE NOT GREEN / NOT PRODUCTION READY. PR #577 remains Draft at current head `30a5dd2e51444c77c6335fa730ce75f3639d5486`, based on unchanged main `9a2215c7dfe8be1838e57c9837ff3773b58c38ba`. The validated application/test head is `30a5dd2e51444c77c6335fa730ce75f3639d5486`; it includes the attachment application, exact-head acceptance wiring and restored CI integrity jobs.
 
 **User journey:** an active manager uploads evidence for one exact deal, the object is uploaded to private quarantine storage, content/type/size are verified, ClamAV scans the bytes, a manager reviews the clean file, links it to the exact commission basis and confirms that basis. A receipt becomes eligible only while valid reviewed evidence remains linked. Revocation blocks receipts; a reviewed replacement restores eligibility. Agents cannot access another agent's documents or manager-only controls.
 
@@ -5330,21 +5330,26 @@ Independent verification remains open: the owner may run the Windows launcher an
 - Review and revocation history is append-only. A replacement must itself be clean, reviewed and linked before receipt eligibility returns.
 - Runtime attachment storage remains disabled unless explicitly enabled. No production storage, scanner, credentials, bucket policy or retention service is provisioned by this PR.
 
-**Exact-head evidence — workflow run `53174251801`:**
+**Exact-head evidence — workflow run `53175442367` (PR head `30a5dd2`; tested merge SHA `9808e45ef0e8dee1fb29b3de3398890e58cc2251`):**
 - Real Chromium → SeaweedFS 4.60 browser upload: PASS. The test configures exact-origin bucket CORS, completes the real browser preflight and cross-origin PUT, checks stored size and signed download, rejects a body whose actual Content-Length differs from the signed intent, and rejects an unapproved browser origin.
 - Real SeaweedFS S3 + ClamAV + PostgreSQL 16 authenticated commission evidence journey: PASS — upload, scan, manager review, exact-basis link, confirmation, receipt eligibility, revocation blocks receipt, reviewed replacement restores eligibility, foreign-agent access denied.
 - Event Core committed-source PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
+- Opaque session resolver unit + PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
+- Native Argon2id runtime acceptance: PASS on Node 22.23.4, 24 and 26.
+- Structured CI report validation and pinned-baseline comparison: PASS; zero new failure identities across all six suite/runtime comparisons.
 - Local Admin committed-source PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
 - Runtime-role least-privilege acceptance: PASS.
 - Finance repository contracts, Engineering Contract Gate, first CRM cycle compatibility, lead-record workspace, lead operational status and Local Admin authentication UI: PASS.
 - Focused attachment repository and commission-evidence UI contract tests: PASS.
 
 **Remaining failures — not waived:**
-- Broad Source Integrity/unit/build is FAIL on this exact head: 45 Local Admin failures and 47 Event Core failures remain. Failure identities are concentrated in older UI request-sequence, workflow/outbox, deal-assignment, marketing, object-capability/relation-metadata and record-layout tests. The attachment-specific repository/UI contract defects discovered during this work were corrected as test assertion/fixture issues; no tests were deleted, skipped or weakened.
+- Broad Source Integrity/unit/build is FAIL on this exact head: 44 Local Admin failures and 47 Event Core failures remain (pinned baseline: 46 and 69 respectively). On matching Node 22.23.4/24 runtimes, comparison reports zero new failure identities; 2 Local Admin and 22 Event Core identities cleared. Node 26 reports the same current failure counts, but the pinned baseline used a different Node 26 patch version, so those clears are unverified on Node 26. Failure identities are concentrated in UI request-sequence, workflow/outbox, deal-assignment, marketing, object-capability/relation-metadata and record-layout tests. The attachment-specific repository/UI contract defects discovered during this work were corrected as test assertion/fixture issues; no tests were deleted, skipped or weakened.
 - Do not call overall CI green. Reconcile the remaining failing tests against current implementation and pinned baseline in a separate evidence-based cleanup; do not suppress them or treat this gate's focused acceptance as a waiver.
 
 **Operational boundary:** production still requires an independently provisioned private bucket policy, exact Local Admin HTTPS origin in bucket CORS and CSP, credentials, ClamAV operations, retention/recovery and backup/restore acceptance. CI CORS acceptance does not provision or authorize a production bucket. No shared/live database migration, real client data, paid service, staging or production deployment is authorized.
 
 **Disposition:** GATE-FULL-PRODUCT-06's isolated application journey is proven on the exact PR head, but PR #577 stays Draft and must not merge while the broad Source Tree remains failing and operational controls are unaccepted. This checkpoint does not replace MVP Acceptance Gate or Full Gate A; A-03/A-04 remain FAIL, and the product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
 
-**Next action:** reconcile the 45 Local Admin and 47 Event Core failures without weakening tests, then review PR #577. Keep production provisioning and deployment acceptance separate and unauthorized.
+**CI integrity correction:** the attachment CI expansion had inadvertently removed the existing `session-resolver-spike`, `argon2id-native-runtime` and `failure-report-validation` jobs. Commit `30a5dd2` restored all three. The exact run above executes the session resolver and Argon2id matrices successfully and validates/compares the structured reports against pinned baseline run `52942019116`. Do not remove or skip these gates.
+
+**Next action:** reconcile the 44 Local Admin and 47 Event Core persistent failures without weakening tests, then review PR #577. Keep production provisioning and deployment acceptance separate and unauthorized.
