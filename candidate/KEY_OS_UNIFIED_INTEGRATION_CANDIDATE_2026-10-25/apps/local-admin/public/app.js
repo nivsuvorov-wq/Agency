@@ -1191,8 +1191,8 @@ function renderDealFinance(item, currentStatus) {
   const confirmationForm = eligible && basis && !basis.expected_commission_confirmed
     ? '<form class="crm-interaction-form" data-crm-deal-finance-confirm-form data-deal-id="' + esc(item.id) + '">' +
       '<h4>Подтверждение основания комиссии</h4>' +
-      '<label>Версия условий застройщика *<input name="partnerTermsVersionRef" maxlength="200" required value="' + esc(basis.partner_terms_version_ref || '') + '"></label>' +
-      '<label>Идентификатор подтверждающего документа *<input name="evidenceRef" maxlength="300" required placeholder="Номер договора или ссылка на документ"></label>' +
+      '<label>Версия условий застройщика *<input name="partnerTermsVersionRef" maxlength="80" required value="' + esc(basis.partner_terms_version_ref || '') + '"></label>' +
+      '<label>Идентификатор подтверждающего документа *<input name="evidenceRef" maxlength="80" required placeholder="Идентификатор документа без URL"></label>' +
       '<label><input name="managerAttestation" type="checkbox" required> Подтверждаю, что проверил документ и условия комиссии</label>' +
       '<p class="crm-hint">Подтверждение фиксирует ручную проверку менеджером. KEY OS не проверяет подлинность документа автоматически.</p>' +
       '<p class="crm-form-error" data-crm-deal-finance-confirm-error role="alert"></p><button class="primary-button" type="submit">Подтвердить основание</button></form>' : '';

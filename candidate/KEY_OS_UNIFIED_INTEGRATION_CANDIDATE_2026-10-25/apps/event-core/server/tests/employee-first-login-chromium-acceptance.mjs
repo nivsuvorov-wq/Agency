@@ -458,7 +458,10 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(Number(persistedCommission.rows[0].version), 2);
   const basisAudit = await client.query(
     `SELECT event_type,actor_id,request_id,
-            after_state->>'expectedCommissionConfirmed' AS confirmed
+            after_state->>'expectedCommissionConfirmed' AS confirmed,
+            after_state->>'partnerTermsVersionRef' AS partner_terms_version_ref,
+            after_state->'evidenceRefs' AS evidence_refs,
+            after_state->>'expectedCommission' AS expected_commission
      FROM key_audit_events
      WHERE entity_type='finance_commission_basis' AND entity_id=$1::uuid
      ORDER BY occurred_at,id`,
@@ -469,6 +472,9 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   ]);
   assert.equal(basisAudit.rows[1].actor_id, managerId);
   assert.equal(basisAudit.rows[1].confirmed, 'true');
+  assert.equal(basisAudit.rows[1].partner_terms_version_ref, 'developer-terms-v3');
+  assert.deepEqual(basisAudit.rows[1].evidence_refs, ['developer-agreement-document-2027-01']);
+  assert.equal(Number(basisAudit.rows[1].expected_commission), 250000);
   const receipts = await client.query(
     "SELECT id, movement_date, amount::text, currency, direction, reconciliation_status, evidence_ref, created_by, reconciled_by FROM key_finance_movements WHERE deal_id=$1::uuid AND movement_type='commission_receipt'",
     [dealId]

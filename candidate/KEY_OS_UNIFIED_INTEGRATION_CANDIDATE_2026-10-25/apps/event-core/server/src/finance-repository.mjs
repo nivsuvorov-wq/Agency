@@ -221,6 +221,9 @@ export function createFinanceRepository(pool, {
       const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
       const evidenceRef = text(command.evidenceRef, 'evidence_ref', 300);
       const termsRef = text(command.partnerTermsVersionRef, 'partner_terms_version_ref', 200);
+      const safeReference = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+      if (!safeReference.test(evidenceRef)) throw invalid('evidence_ref');
+      if (!safeReference.test(termsRef)) throw invalid('partner_terms_version_ref');
       if (command.managerAttestation !== true) throw invalid('manager_attestation');
 
       return withTransaction(pool, async client => {
