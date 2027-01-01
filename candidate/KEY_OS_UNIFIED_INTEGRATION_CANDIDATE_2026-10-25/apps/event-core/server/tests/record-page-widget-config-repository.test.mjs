@@ -18,7 +18,7 @@ test('manager saves validated widget instance config and increments version in S
  const repository=createRecordPageWidgetConfigRepository({async query(sql,params){captured={sql,params};return {rows:[{config:JSON.parse(params[3]),version:2,updated_at:'2026-12-10T10:00:00Z'}]};}});
  const config={periodDays:90,metrics:['conversion']};
  const instanceId='123e4567-e89b-42d3-a456-426614174000';
- const result=await repository.upsert(manager,'deals','lifecycle',config,instanceId);
+ const result=await repository.upsert(manager,'deals','lifecycle',config,instanceId,0);
  assert.deepEqual(result.config,config);
  assert.equal(result.version,2);
  assert.equal(captured.params[0],'deals');
@@ -32,8 +32,8 @@ test('manager saves validated widget instance config and increments version in S
 test('widget config rejects agents, unknown fields, invalid options and unsupported object widgets',async()=>{
  const repository=createRecordPageWidgetConfigRepository({async query(){throw new Error('query_must_not_run');}});
  await assert.rejects(()=>repository.upsert(agent,'deals','lifecycle',{periodDays:90}),{status:403});
- await assert.rejects(()=>repository.upsert(manager,'deals','lifecycle',{periodDays:999}),{status:422});
- await assert.rejects(()=>repository.upsert(manager,'deals','lifecycle',{periodDays:30,arbitraryHtml:'<script>'}),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'deals','lifecycle',{periodDays:999},'lifecycle',0),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'deals','lifecycle',{periodDays:30,arbitraryHtml:'<script>'},'lifecycle',0),{status:422});
  await assert.rejects(()=>repository.get(agent,'contacts','lifecycle'),{status:422});
  await assert.rejects(()=>repository.get(agent,'deals','lifecycle','bad id'),{status:422});
 });

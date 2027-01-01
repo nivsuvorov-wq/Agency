@@ -23,7 +23,7 @@ test('record page layout repository returns null when no override exists',async(
 test('record page layout upsert normalizes and persists manager configuration',async()=>{
  let captured;
  const repository=createRecordPageLayoutRepository({async query(sql,params){captured={sql,params};return {rows:[{layout:JSON.parse(params[1]),version:1,updated_at:'2026-12-10T10:00:00Z'}]};}});
- const result=await repository.upsert(manager,'contacts',layout);
+ const result=await repository.upsert(manager,'contacts',layout,0);
  assert.deepEqual(result,{objectKey:'contacts',layout,version:1,updatedAt:'2026-12-10T10:00:00Z'});
  assert.equal(captured.params[0],'contacts');
  assert.equal(captured.params[2],manager.userId);
@@ -33,9 +33,9 @@ test('record page layout upsert normalizes and persists manager configuration',a
 test('record page layout repository rejects agents, unknown widgets and unsafe roles',async()=>{
  const repository=createRecordPageLayoutRepository({async query(){throw new Error('query_must_not_run');}});
  await assert.rejects(()=>repository.upsert(agent,'contacts',layout),{status:403});
- await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'arbitrary_html',roles:['manager']}]}]}),{status:422});
- await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['owner']}]}]}),{status:422});
- await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'custom_fields',roles:['agent']}]}]}),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'arbitrary_html',roles:['manager']}]}]},0),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['owner']}]}]},0),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'custom_fields',roles:['agent']}]}]},0),{status:422});
  await assert.rejects(()=>repository.get(agent,'unknown'),{status:422});
 });
 
@@ -51,7 +51,7 @@ test('record page widget catalog is object-scoped and role-aware',()=>{
 
 test('record page layouts reject widgets outside the object catalog',async()=>{
  const repository=createRecordPageLayoutRepository({async query(){throw new Error('query_must_not_run');}});
- await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'process',label:'Процесс',widgets:[{key:'lifecycle',roles:['manager']}]}]}),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'process',label:'Процесс',widgets:[{key:'lifecycle',roles:['manager']}]}]},0),{status:422});
 });
 
 
@@ -61,21 +61,21 @@ test('record page layout permits repeated widget types with unique instance IDs'
   {key:'lifecycle',instanceId:'lifecycle_30d',roles:['manager','agent']},
   {key:'lifecycle',instanceId:'123e4567-e89b-42d3-a456-426614174000',roles:['manager']}
  ]}]};
- const result=await repository.upsert(manager,'deals',multi);
+ const result=await repository.upsert(manager,'deals',multi,0);
  assert.equal(result.layout.sections[0].widgets.length,2);
  assert.equal(result.layout.sections[0].widgets[0].instanceId,'lifecycle_30d');
  assert.equal(result.layout.sections[0].widgets[1].instanceId,'123e4567-e89b-42d3-a456-426614174000');
  await assert.rejects(()=>repository.upsert(manager,'deals',{sections:[{key:'analytics',label:'Аналитика',widgets:[
   {key:'lifecycle',instanceId:'duplicate_1',roles:['manager']},
   {key:'lifecycle',instanceId:'duplicate_1',roles:['agent']}
- ]}]}),{status:422});
+ ]}]},0),{status:422});
 });
 
 
 test('record page layout accepts instanceId but rejects unknown widget properties',async()=>{
  const repository=createRecordPageLayoutRepository({async query(_sql,params){return {rows:[{layout:JSON.parse(params[1]),version:1,updated_at:null}]};}});
  const valid={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',instanceId:'summary_primary',roles:['manager','agent']}]}]};
- const result=await repository.upsert(manager,'contacts',valid);
+ const result=await repository.upsert(manager,'contacts',valid,0);
  assert.equal(result.layout.sections[0].widgets[0].instanceId,'summary_primary');
  const invalidLayout={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',instanceId:'summary_primary',roles:['manager'],html:'<script>'}]}]};
  await assert.rejects(()=>repository.upsert(manager,'contacts',invalidLayout),{status:422});
