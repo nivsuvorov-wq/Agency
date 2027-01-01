@@ -5314,3 +5314,37 @@ Independent verification remains open: the owner may run the Windows launcher an
 **Disposition:** GATE-FULL-PRODUCT-05 is closed as merged. This does not complete Full Gate A or authorize production: A-03/A-04 remain FAIL; MVP Acceptance Gate remains independent; product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`. No shared/live database, real client data, paid resources, staging or production deployment is authorized.
 
 **Next action:** perform a bounded current-main audit of remaining original Full Gate A requirements and select one independently verifiable vertical slice. Keep deferred baseline failures visible; do not implement deferred modules solely to lower failure counts. The owner-host Windows 11 server-test execution remains NOT RUN and is a separate prerequisite before Server-Test Ready can be claimed. Preserve the independent MVP Acceptance Gate and Full Gate A; A-03/A-04 remain FAIL.
+
+
+### GATE-FULL-PRODUCT-06 — manager-reviewed commission-basis attachment evidence — PR #577 OPEN / DRAFT — 2027-01-01
+
+**Status:** IMPLEMENTED / EXACT-HEAD INTEGRATION ACCEPTANCE PASS / BROAD SOURCE TREE NOT GREEN / NOT PRODUCTION READY. PR #577 remains Draft at reviewed head `1690eb1dae70c4635a929af38c203caf4ea464ec`, based on unchanged main `9a2215c7dfe8be1838e57c9837ff3773b58c38ba`.
+
+**User journey:** an active manager uploads evidence for one exact deal, the object is uploaded to private quarantine storage, content/type/size are verified, ClamAV scans the bytes, a manager reviews the clean file, links it to the exact commission basis and confirms that basis. A receipt becomes eligible only while valid reviewed evidence remains linked. Revocation blocks receipts; a reviewed replacement restores eligibility. Agents cannot access another agent's documents or manager-only controls.
+
+**Acceptance boundary:**
+- S3-compatible private object storage uses short-lived SigV4 URLs, quarantine/blob key separation and exact signed Content-Length. Actual bytes are read, content is validated, SHA-256 is computed and ClamAV scans the stream. Scanner unavailable/error remains fail-closed.
+- Upload, review, link, confirm and revoke are manager-only authenticated HTTP/BFF operations with request-integrity/CSRF protection and named-action authorization.
+- Attachment parent authorization is deal-scoped. Commission-basis linking and revocation bind both basis ID and deal ID; idempotent replay cannot cross deals.
+- Finance confirmation checks same-deal/same-basis evidence, explicit attachment reference, available state, clean verdict, hash, scan timestamp, manager approval and no active revocation. Row locks serialize verification and revocation.
+- Review and revocation history is append-only. A replacement must itself be clean, reviewed and linked before receipt eligibility returns.
+- Runtime attachment storage remains disabled unless explicitly enabled. No production storage, scanner, credentials, bucket policy or retention service is provisioned by this PR.
+
+**Exact-head evidence — workflow run `53174251801`:**
+- Real Chromium → SeaweedFS 4.60 browser upload: PASS. The test configures exact-origin bucket CORS, completes the real browser preflight and cross-origin PUT, checks stored size and signed download, rejects a body whose actual Content-Length differs from the signed intent, and rejects an unapproved browser origin.
+- Real SeaweedFS S3 + ClamAV + PostgreSQL 16 authenticated commission evidence journey: PASS — upload, scan, manager review, exact-basis link, confirmation, receipt eligibility, revocation blocks receipt, reviewed replacement restores eligibility, foreign-agent access denied.
+- Event Core committed-source PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
+- Local Admin committed-source PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
+- Runtime-role least-privilege acceptance: PASS.
+- Finance repository contracts, Engineering Contract Gate, first CRM cycle compatibility, lead-record workspace, lead operational status and Local Admin authentication UI: PASS.
+- Focused attachment repository and commission-evidence UI contract tests: PASS.
+
+**Remaining failures — not waived:**
+- Broad Source Integrity/unit/build is FAIL on this exact head: 45 Local Admin failures and 47 Event Core failures remain. Failure identities are concentrated in older UI request-sequence, workflow/outbox, deal-assignment, marketing, object-capability/relation-metadata and record-layout tests. The attachment-specific repository/UI contract defects discovered during this work were corrected as test assertion/fixture issues; no tests were deleted, skipped or weakened.
+- Do not call overall CI green. Reconcile the remaining failing tests against current implementation and pinned baseline in a separate evidence-based cleanup; do not suppress them or treat this gate's focused acceptance as a waiver.
+
+**Operational boundary:** production still requires an independently provisioned private bucket policy, exact Local Admin HTTPS origin in bucket CORS and CSP, credentials, ClamAV operations, retention/recovery and backup/restore acceptance. CI CORS acceptance does not provision or authorize a production bucket. No shared/live database migration, real client data, paid service, staging or production deployment is authorized.
+
+**Disposition:** GATE-FULL-PRODUCT-06's isolated application journey is proven on the exact PR head, but PR #577 stays Draft and must not merge while the broad Source Tree remains failing and operational controls are unaccepted. This checkpoint does not replace MVP Acceptance Gate or Full Gate A; A-03/A-04 remain FAIL, and the product remains `INTERNAL_PRODUCT / NOT_PRODUCTION_READY`.
+
+**Next action:** reconcile the 45 Local Admin and 47 Event Core failures without weakening tests, then review PR #577. Keep production provisioning and deployment acceptance separate and unauthorized.
