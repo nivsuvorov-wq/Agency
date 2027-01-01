@@ -389,46 +389,9 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
 
   const receiptForm = managerDealCard.locator('[data-crm-deal-finance-receipt-form]');
   const confirmForm = managerDealCard.locator('[data-crm-deal-finance-confirm-form]');
-  await confirmForm.waitFor({ state: 'visible', timeout: 20000 });
-  assert.equal(await receiptForm.count(), 0, 'receipt entry must remain unavailable while the commission basis is provisional');
-  await confirmForm.locator('input[name="partnerTermsVersionRef"]').fill('developer-terms-v3');
-  await confirmForm.locator('input[name="evidenceRef"]').fill('synthetic-developer-commission-agreement-2027-01');
-  await confirmForm.locator('input[name="managerAttestation"]').check();
-  const basisConfirmResponsePromise = managerPage.waitForResponse(response =>
-    new URL(response.url()).pathname === '/api/crm/deals/' + dealId + '/finance/commission-basis/confirm' &&
-    response.request().method() === 'POST'
-  );
-  await confirmForm.locator('button[type="submit"]').click();
-  const basisConfirmResponse = await basisConfirmResponsePromise;
-  assert.equal(basisConfirmResponse.status(), 201, 'manager can confirm a documentary commission basis after explicit attestation');
-  const basisConfirmBody = await basisConfirmResponse.json();
-  assert.equal(basisConfirmBody.item?.commissionBasisId, commissionBasisId);
-  assert.equal(basisConfirmBody.item?.version, 2);
-  await financePanel.getByText('Подтверждена', { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
-  await receiptForm.waitFor({ state: 'visible', timeout: 20000 });
-  await receiptForm.locator('input[name="movementDate"]').fill(new Date().toISOString().slice(0, 10));
-  await receiptForm.locator('input[name="amount"]').fill('100000.00');
-  const receiptResponsePromise = managerPage.waitForResponse(response =>
-    new URL(response.url()).pathname === '/api/crm/deals/' + dealId + '/finance/commission-receipts' &&
-    response.request().method() === 'POST'
-  );
-  await receiptForm.locator('button[type="submit"]').click();
-  const receiptResponse = await receiptResponsePromise;
-  assert.equal(receiptResponse.status(), 201, 'manager can record an actual partial commission receipt');
-  const receiptBody = await receiptResponse.json();
-  const receiptId = receiptBody.item?.movementId;
-  assert.ok(receiptId, 'actual receipt response must identify the immutable movement');
-  const reconcileForm = managerDealCard.locator('[data-crm-deal-finance-reconcile-form][data-movement-id="' + receiptId + '"]');
-  await reconcileForm.waitFor({ state: 'visible', timeout: 20000 });
-  await reconcileForm.locator('input[name="evidenceRef"]').fill('synthetic-bank-row-commission-' + receiptId);
-  const reconcileResponsePromise = managerPage.waitForResponse(response =>
-    new URL(response.url()).pathname === '/api/crm/deals/' + dealId + '/finance/commission-receipts/' + receiptId + '/reconcile' &&
-    response.request().method() === 'POST'
-  );
-  await reconcileForm.locator('button[type="submit"]').click();
-  const reconcileResponse = await reconcileResponsePromise;
-  assert.equal(reconcileResponse.status(), 200, 'manager can reconcile the receipt once with documentary evidence');
-  await managerDealCard.locator('[data-crm-deal-finance-panel]').getByText('Сверено', { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await confirmForm.count(), 0, 'free-text attestation must not confirm documentary commission evidence');
+  assert.equal(await receiptForm.count(), 0, 'receipt entry must remain unavailable without a verified clean same-deal attachment');
+  assert.match(await financePanel.innerText(), /нет проверенного чистого вложения/i);
 
   await agentPage.reload({ waitUntil: 'domcontentloaded' });
   const agentDealCard = agentPage.locator('[data-deal-card-id="' + dealId + '"]');
@@ -450,12 +413,12 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(persistedCommission.rows[0].deal_type, 'standard');
   assert.equal(persistedCommission.rows[0].currency, 'RUB');
   assert.equal(persistedCommission.rows[0].expected_commission, '250000.000000');
-  assert.equal(persistedCommission.rows[0].expected_commission_confirmed, true);
-  assert.deepEqual(persistedCommission.rows[0].evidence_refs, ['synthetic-developer-commission-agreement-2027-01']);
+  assert.equal(persistedCommission.rows[0].expected_commission_confirmed, false);
+  assert.deepEqual(persistedCommission.rows[0].evidence_refs, []);
   assert.equal(persistedCommission.rows[0].partner_terms_version_ref, 'developer-terms-v3');
   assert.equal(persistedCommission.rows[0].created_by, managerId);
   assert.equal(persistedCommission.rows[0].updated_by, managerId);
-  assert.equal(Number(persistedCommission.rows[0].version), 2);
+  assert.equal(Number(persistedCommission.rows[0].version), 1);
   const basisAudit = await client.query(
     `SELECT event_type,actor_id,request_id,
             after_state->>'expectedCommissionConfirmed' AS confirmed,
@@ -467,26 +430,17 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
      ORDER BY occurred_at,id`,
     [commissionBasisId]
   );
-  assert.deepEqual(basisAudit.rows.map(row => row.event_type), [
-    'finance.commission_basis.recorded', 'finance.commission_basis.updated'
-  ]);
-  assert.equal(basisAudit.rows[1].actor_id, managerId);
-  assert.equal(basisAudit.rows[1].confirmed, 'true');
-  assert.equal(basisAudit.rows[1].partner_terms_version_ref, 'developer-terms-v3');
-  assert.deepEqual(basisAudit.rows[1].evidence_refs, ['synthetic-developer-commission-agreement-2027-01']);
-  assert.equal(Number(basisAudit.rows[1].expected_commission), 250000);
+  assert.deepEqual(basisAudit.rows.map(row => row.event_type), ['finance.commission_basis.recorded']);
+  assert.equal(basisAudit.rows[0].actor_id, managerId);
+  assert.equal(basisAudit.rows[0].confirmed, 'false');
+  assert.equal(basisAudit.rows[0].partner_terms_version_ref, 'developer-terms-v3');
+  assert.deepEqual(basisAudit.rows[0].evidence_refs, []);
+  assert.equal(Number(basisAudit.rows[0].expected_commission), 250000);
   const receipts = await client.query(
     "SELECT id, movement_date, amount::text, currency, direction, reconciliation_status, evidence_ref, created_by, reconciled_by FROM key_finance_movements WHERE deal_id=$1::uuid AND movement_type='commission_receipt'",
     [dealId]
   );
-  assert.equal(receipts.rowCount, 1, 'one separately recorded actual cash receipt is persisted');
-  assert.equal(receipts.rows[0].amount, '100000.000000');
-  assert.equal(receipts.rows[0].currency, 'RUB');
-  assert.equal(receipts.rows[0].direction, 'inflow');
-  assert.equal(receipts.rows[0].reconciliation_status, 'reconciled');
-  assert.match(receipts.rows[0].evidence_ref, /^synthetic-bank-row-commission-/);
-  assert.equal(receipts.rows[0].created_by, managerId);
-  assert.equal(receipts.rows[0].reconciled_by, managerId);
+  assert.equal(receipts.rowCount, 0, 'no actual commission receipt may be created without verified clean attachment evidence');
   const lifecycleRows = await client.query(
     'SELECT sequence_no,to_status,actor_id,signed_at FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no',
     [dealId]
@@ -500,7 +454,7 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   
   assert.equal((await client.query('SELECT external_availability FROM key_properties WHERE id=$1::uuid', [propertyId])).rows[0].external_availability,
     availabilityBeforeBooking.rows[0].external_availability, 'confirmed booking must not mutate external property availability');
-  console.log('PASS: Chromium showing lifecycle + manager-confirmed booking + provisional commission estimate → manager documentary confirmation → separately recorded/reconciled partial cash receipt, idempotent replay, scoped agent visibility and unchanged external inventory');
+  console.log('PASS: Chromium showing lifecycle + manager-confirmed booking + provisional commission estimate; receipt capture stays blocked without verified clean same-deal attachment evidence; idempotent replay, scoped agent visibility and unchanged external inventory');
   return { dealId, propertyId, projectName, idempotencyKey: replayBody.idempotencyKey };
 }
 

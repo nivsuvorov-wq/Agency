@@ -36,14 +36,10 @@ test('deal finance panel records immutable commission receipts and exposes one-w
 });
 
 
-test('commission receipts are unavailable until a manager confirms a documentary commission basis', () => {
-  assert.match(source, /data-crm-deal-finance-confirm-form/);
-  assert.match(source, /managerAttestation:\s*true/);
-  assert.match(source, /finance\/commission-basis\/confirm/);
+test('commission receipt entry is hidden until clean same-deal attachment evidence is verified', () => {
+  assert.doesNotMatch(source, /data-crm-deal-finance-confirm-form/);
+  assert.doesNotMatch(source, /finance\/commission-basis\/confirm/);
   assert.match(source, /basis\?\.expected_commission_confirmed === true/);
-  assert.match(source, /typeof basis\.partner_terms_version_ref === 'string'/);
-  assert.match(source, /Фактические поступления доступны только после подтверждения основания комиссии/);
-  assert.match(source, /KEY OS не проверяет подлинность документа автоматически/);
-  assert.match(source, /maxlength="80"/);
-  assert.match(source, /safeReference/);
+  assert.match(source, /Number\(basis\.verified_evidence_count\) > 0/);
+  assert.match(source, /нет проверенного чистого вложения, связанного с этой сделкой/);
 });

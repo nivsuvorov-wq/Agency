@@ -89,7 +89,7 @@ test('deal finance view includes expense-linked cash movements and applies deal 
           calls.push(sql);
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', contact_id: 'contact', booking_agent_id: 'agent', booked_at: new Date('2026-11-01T10:00:00Z') }], rowCount: 1 };
-          if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
+          if (sql.includes('FROM key_finance_commission_bases')) return { rows: [{ id: 'basis', expected_commission_confirmed: true, evidence_refs: ['text-reference-only'] }], rowCount: 1 };
           if (sql.includes('FROM key_finance_expenses')) return { rows: [], rowCount: 0 };
           if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
           if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
@@ -102,6 +102,7 @@ test('deal finance view includes expense-linked cash movements and applies deal 
   const model = createFinanceReadModel(pool, policies);
   const result = await model.getDealFinance({ actorId, dealId });
   assert.equal(result.deal.id, dealId);
+  assert.equal(result.commissionBasis.verified_evidence_count, 0, 'text references never count as verified clean attachments');
   assert.ok(calls.some(sql => sql.includes('m.expense_id IN (SELECT id FROM key_finance_expenses WHERE deal_id=$1)')));
 });
 
