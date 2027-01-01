@@ -5318,7 +5318,7 @@ Independent verification remains open: the owner may run the Windows launcher an
 
 ### GATE-FULL-PRODUCT-06 — manager-reviewed commission-basis attachment evidence — PR #577 OPEN / DRAFT — 2027-01-01
 
-**Status:** IMPLEMENTED / EXACT-HEAD INTEGRATION ACCEPTANCE PASS / BROAD SOURCE TREE NOT GREEN / NOT PRODUCTION READY. PR #577 remains Draft at reviewed head `1690eb1dae70c4635a929af38c203caf4ea464ec`, based on unchanged main `9a2215c7dfe8be1838e57c9837ff3773b58c38ba`.
+**Status:** IMPLEMENTED / EXACT-CODE-HEAD INTEGRATION ACCEPTANCE PASS / BROAD SOURCE TREE NOT GREEN / NOT PRODUCTION READY. PR #577 remains Draft at current head `58574da5501ee660cef46b707b56ada4f91a5187`, based on unchanged main `9a2215c7dfe8be1838e57c9837ff3773b58c38ba`. The validated application/test head is `1690eb1dae70c4635a929af38c203caf4ea464ec`; current head `58574da` adds only this Release Control checkpoint.
 
 **User journey:** an active manager uploads evidence for one exact deal, the object is uploaded to private quarantine storage, content/type/size are verified, ClamAV scans the bytes, a manager reviews the clean file, links it to the exact commission basis and confirms that basis. A receipt becomes eligible only while valid reviewed evidence remains linked. Revocation blocks receipts; a reviewed replacement restores eligibility. Agents cannot access another agent's documents or manager-only controls.
 
