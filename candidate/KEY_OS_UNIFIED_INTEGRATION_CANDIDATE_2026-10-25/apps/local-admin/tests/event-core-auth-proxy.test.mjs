@@ -577,7 +577,8 @@ test('deal finance BFF routes are explicit, session-bound and CSRF-protected', a
   assert.equal(calls[1].url, 'http://127.0.0.1:8787' + writePath);
   assert.equal(calls[1].options.headers.cookie, sessionCookie);
   assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
-  assert.equal((await proxy({ method: 'POST', url: writePath + '/confirm', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: writePath + '/confirm', headers: { cookie: sessionCookie }, body: {} })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: writePath + '/confirm', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 201);
   assert.equal((await proxy({ method: 'GET', url: readPath + '?role=manager', headers: { cookie: sessionCookie } })).status, 400);
   assert.equal((await proxy({ method: 'DELETE', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal((await proxy({ method: 'GET', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
