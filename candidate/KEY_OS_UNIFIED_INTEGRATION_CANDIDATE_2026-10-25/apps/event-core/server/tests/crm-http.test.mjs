@@ -1831,3 +1831,26 @@ test('manager can request scan and review only through the attachment repository
  assert.equal(review.status,200);
  assert.deepEqual(calls,[['scan',otherId,attachmentId],['review',otherId,attachmentId,{decision:'approved',note:null}]]);
 });
+
+test('deal attachment list delegates visibility to the principal-scoped repository',async()=>{
+ const calls=[];
+ const agent=harness({attachmentRepository:{async list(p,input){calls.push({p,input});return [{id:attachmentId,state:'available'}];}}});
+ const response=await agent.handler({method:'GET',url:'/api/crm/deals/'+dealId+'/attachments?limit=10'});
+ assert.equal(response.status,200);
+ assert.equal(calls[0].p.userId,agentId);
+ assert.deepEqual(calls[0].input,{parentType:'deal',parentId:dealId,limit:10});
+});
+test('attachment download URL is issued only through scoped repository authorization',async()=>{
+ const calls=[];
+ const agent=harness({attachmentRepository:{async createDownload(p,id){calls.push([p.userId,id]);return {url:'https://private.example/download',expiresIn:120};}}});
+ const response=await agent.handler({method:'GET',url:'/api/crm/attachments/'+attachmentId+'/download'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[[agentId,attachmentId]]);
+});
+test('manager review queue is manager-only and bounded',async()=>{
+ const calls=[];
+ const manager=harness({resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),authorizeAction:async(_p,a)=>a==='finance.commission_basis.record',attachmentRepository:{async listReviewQueue(p,input){calls.push([p.userId,input]);return [];}}});
+ const response=await manager.handler({method:'GET',url:'/api/crm/attachments/review-queue?limit=25'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[[otherId,{limit:25}]]);
+});
