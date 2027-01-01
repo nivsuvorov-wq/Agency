@@ -353,6 +353,113 @@ try {
     throw new Error('Migration 043 did not install the complete attachment, manager-review and commission-evidence schema.');
   }
 
+  // Exercise the new database invariants with synthetic rows only.
+  // This is a PostgreSQL trigger test, not a claim that the external scanner or object store ran.
+  const evidenceRequestSuffix = randomUUID();
+  const evidenceDeal = await migrationClient.query(
+    "INSERT INTO public.key_deals (lead_id,contact_id,booking_agent_id,booked_at,created_by,idempotency_key) VALUES ($1,$2,$3,clock_timestamp(),$4,$5) RETURNING id",
+    [upgradeLeadId, upgradeFixtureBefore.rows[0].id, upgradeAgent.rows[0].id, upgradeManager.rows[0].id, 'evidence-deal-' + evidenceRequestSuffix]
+  );
+  const evidenceDealId = evidenceDeal.rows[0].id;
+  const evidenceBasis = await migrationClient.query(
+    "INSERT INTO public.key_finance_commission_bases (deal_id,deal_type,currency,expected_commission,expected_commission_confirmed,evidence_refs,created_by,updated_by,idempotency_key,last_request_id) VALUES ($1,'standard','RUB',1000,false,ARRAY[]::text[],$2,$2,$3,$3) RETURNING id",
+    [evidenceDealId, upgradeManager.rows[0].id, 'evidence-basis-' + evidenceRequestSuffix]
+  );
+  const evidenceBasisId = evidenceBasis.rows[0].id;
+  const directApprovalId = randomUUID();
+  let directApprovalRefused = false;
+  try {
+    await migrationClient.query(
+      "INSERT INTO public.key_crm_attachments (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,byte_size,sha256_hex,state,uploaded_by,idempotency_key,scan_result,scanned_at,review_status,reviewed_by,reviewed_at) VALUES ($1,'deal',$2,$3,'synthetic.pdf','application/pdf',64,$4,'available',$5,$6,'clean',clock_timestamp(),'approved',$7,clock_timestamp())",
+      [directApprovalId, evidenceDealId, 'key-os/private/attachments/' + directApprovalId + '/blob', 'a'.repeat(64), upgradeAgent.rows[0].id, 'direct-approval-' + evidenceRequestSuffix, upgradeManager.rows[0].id]
+    );
+  } catch (error) {
+    directApprovalRefused = error.code === '42501';
+  }
+  if (!directApprovalRefused) throw new Error('Database accepted a manager-approved attachment at INSERT without the review transition.');
+  const evidenceAttachmentId = randomUUID();
+  await migrationClient.query(
+    "INSERT INTO public.key_crm_attachments (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,state,uploaded_by,idempotency_key,review_status) VALUES ($1,'deal',$2,$3,'synthetic-commission.pdf','application/pdf','scanning',$4,$5,'not_ready')",
+    [evidenceAttachmentId, evidenceDealId, 'key-os/private/attachments/' + evidenceAttachmentId + '/quarantine', upgradeAgent.rows[0].id, 'scan-intent-' + evidenceRequestSuffix]
+  );
+  await migrationClient.query(
+    "UPDATE public.key_crm_attachments SET state='available',byte_size=64,sha256_hex=$2,scan_result='clean',scanned_at=clock_timestamp(),review_status='pending' WHERE id=$1",
+    [evidenceAttachmentId, 'b'.repeat(64)]
+  );
+  const expectRefusal = async (label, code, work) => {
+    let refused = false;
+    try { await work(); } catch (error) { refused = error.code === code; }
+    if (!refused) throw new Error('PostgreSQL did not refuse ' + label + ' with SQLSTATE ' + code + '.');
+  };
+  await expectRefusal('agent commission-evidence linking', '42501', () => migrationClient.query(
+    "INSERT INTO public.key_finance_commission_basis_evidence (commission_basis_id,attachment_id,linked_by,link_request_id,idempotency_key) VALUES ($1,$2,$3,$4,$5)",
+    [evidenceBasisId, evidenceAttachmentId, upgradeAgent.rows[0].id, 'agent-link-' + evidenceRequestSuffix, 'agent-idem-' + evidenceRequestSuffix]
+  ));
+  await expectRefusal('linking before manager review', '23514', () => migrationClient.query(
+    "INSERT INTO public.key_finance_commission_basis_evidence (commission_basis_id,attachment_id,linked_by,link_request_id,idempotency_key) VALUES ($1,$2,$3,$4,$5)",
+    [evidenceBasisId, evidenceAttachmentId, upgradeManager.rows[0].id, 'pending-link-' + evidenceRequestSuffix, 'pending-idem-' + evidenceRequestSuffix]
+  ));
+  await expectRefusal('basis confirmation without evidence', '23514', () => migrationClient.query(
+    "UPDATE public.key_finance_commission_bases SET expected_commission_confirmed=true,evidence_refs=ARRAY[$2::text],updated_by=$3,version=version+1,last_change_reason='confirmation_without_evidence',last_request_id=$4 WHERE id=$1",
+    [evidenceBasisId, 'attachment:' + evidenceAttachmentId, upgradeManager.rows[0].id, 'premature-confirm-' + evidenceRequestSuffix]
+  ));
+  await migrationClient.query(
+    "UPDATE public.key_crm_attachments SET review_status='approved',reviewed_by=$2,reviewed_at=clock_timestamp(),review_note=NULL WHERE id=$1",
+    [evidenceAttachmentId, upgradeManager.rows[0].id]
+  );
+  await migrationClient.query(
+    "INSERT INTO public.key_finance_commission_basis_evidence (commission_basis_id,attachment_id,linked_by,link_request_id,idempotency_key) VALUES ($1,$2,$3,$4,$5)",
+    [evidenceBasisId, evidenceAttachmentId, upgradeManager.rows[0].id, 'manager-link-' + evidenceRequestSuffix, 'manager-idem-' + evidenceRequestSuffix]
+  );
+  await migrationClient.query(
+    "UPDATE public.key_finance_commission_bases SET expected_commission_confirmed=true,evidence_refs=ARRAY[$2::text],updated_by=$3,version=version+1,last_change_reason='manager_approved_commission_evidence',last_request_id=$4 WHERE id=$1",
+    [evidenceBasisId, 'attachment:' + evidenceAttachmentId, upgradeManager.rows[0].id, 'confirm-' + evidenceRequestSuffix]
+  );
+  const confirmedBasis = await migrationClient.query(
+    "SELECT expected_commission_confirmed FROM public.key_finance_commission_bases WHERE id=$1",
+    [evidenceBasisId]
+  );
+  if (confirmedBasis.rows[0]?.expected_commission_confirmed !== true) throw new Error('Manager-reviewed evidence did not permit commission-basis confirmation.');
+  await expectRefusal('post-link attachment storage-key mutation', '55000', () => migrationClient.query(
+    "UPDATE public.key_crm_attachments SET storage_key=$2 WHERE id=$1",
+    [evidenceAttachmentId, 'key-os/private/attachments/' + evidenceAttachmentId + '/tampered']
+  ));
+  await migrationClient.query(
+    "INSERT INTO public.key_finance_commission_basis_evidence_revocations (commission_basis_id,attachment_id,revoked_by,reason,idempotency_key,request_id) VALUES ($1,$2,$3,$4,$5,$6)",
+    [evidenceBasisId, evidenceAttachmentId, upgradeManager.rows[0].id, 'Synthetic PostgreSQL acceptance revocation.', 'revoke-' + evidenceRequestSuffix, 'revocation-' + evidenceRequestSuffix]
+  );
+  const revokedBasis = await migrationClient.query(
+    "SELECT expected_commission_confirmed FROM public.key_finance_commission_bases WHERE id=$1",
+    [evidenceBasisId]
+  );
+  if (revokedBasis.rows[0]?.expected_commission_confirmed !== false) throw new Error('Revoking the last active evidence did not clear stale commission confirmation.');
+  const replacementAttachmentId = randomUUID();
+  await migrationClient.query(
+    "INSERT INTO public.key_crm_attachments (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,state,uploaded_by,idempotency_key,review_status) VALUES ($1,'deal',$2,$3,'synthetic-replacement.pdf','application/pdf','scanning',$4,$5,'not_ready')",
+    [replacementAttachmentId, evidenceDealId, 'key-os/private/attachments/' + replacementAttachmentId + '/quarantine', upgradeAgent.rows[0].id, 'replacement-scan-' + evidenceRequestSuffix]
+  );
+  await migrationClient.query(
+    "UPDATE public.key_crm_attachments SET state='available',byte_size=64,sha256_hex=$2,scan_result='clean',scanned_at=clock_timestamp(),review_status='pending' WHERE id=$1",
+    [replacementAttachmentId, 'c'.repeat(64)]
+  );
+  await migrationClient.query(
+    "UPDATE public.key_crm_attachments SET review_status='approved',reviewed_by=$2,reviewed_at=clock_timestamp(),review_note=NULL WHERE id=$1",
+    [replacementAttachmentId, upgradeManager.rows[0].id]
+  );
+  await migrationClient.query(
+    "INSERT INTO public.key_finance_commission_basis_evidence (commission_basis_id,attachment_id,linked_by,link_request_id,idempotency_key) VALUES ($1,$2,$3,$4,$5)",
+    [evidenceBasisId, replacementAttachmentId, upgradeManager.rows[0].id, 'replacement-link-' + evidenceRequestSuffix, 'replacement-idem-' + evidenceRequestSuffix]
+  );
+  await migrationClient.query(
+    "UPDATE public.key_finance_commission_bases SET expected_commission_confirmed=true,evidence_refs=ARRAY[$2::text],updated_by=$3,version=version+1,last_change_reason='replacement_evidence_approved',last_request_id=$4 WHERE id=$1",
+    [evidenceBasisId, 'attachment:' + replacementAttachmentId, upgradeManager.rows[0].id, 'replacement-confirm-' + evidenceRequestSuffix]
+  );
+  const replacementBasis = await migrationClient.query(
+    "SELECT expected_commission_confirmed FROM public.key_finance_commission_bases WHERE id=$1",
+    [evidenceBasisId]
+  );
+  if (replacementBasis.rows[0]?.expected_commission_confirmed !== true) throw new Error('A newly reviewed replacement attachment did not permit re-confirmation.');
+
   const calendarSchema = await migrationClient.query(`
     SELECT
       to_regclass('public.key_calendar_events') IS NOT NULL AS events_table,
