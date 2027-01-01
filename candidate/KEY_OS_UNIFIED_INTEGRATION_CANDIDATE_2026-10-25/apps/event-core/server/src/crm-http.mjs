@@ -199,6 +199,43 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: { movementId: result.movementId, dealId, duplicate: result.duplicate === true } });
       }
 
+      const commissionBasisConfirmMatch = path.match(/^\\/api\\/crm\\/commission-bases\\/([0-9a-f-]{36})\\/confirm$/i);
+      if (commissionBasisConfirmMatch) {
+        const commissionBasisId = commissionBasisConfirmMatch[1];
+        if (!UUID.test(commissionBasisId)) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!financeRepository || typeof financeRepository.confirmCommissionBasis !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = validCommandRequestId(request?.requestId) &&
+          (await verifyMutationRequest(request, principal, request.requestId)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try {
+          actionAllowed = typeof authorizeAction === 'function' &&
+            await authorizeAction(principal, 'finance.commission_basis.record', {
+              resourceType: 'commission_basis', resourceId: commissionBasisId
+            }) === true;
+        } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => key !== 'reason') ||
+            typeof body.reason !== 'string' || body.reason.trim().length < 10 ||
+            body.reason.trim().length > 500) return fail(400, 'invalid_commission_basis_confirmation_payload');
+        const result = await financeRepository.confirmCommissionBasis({
+          actorId: principal.userId, commissionBasisId,
+          requestId: request.requestId, reason: body.reason.trim()
+        });
+        return json(200, { item: {
+          commissionBasisId: result.commissionBasisId, dealId: result.dealId,
+          confirmed: result.confirmed === true, duplicate: result.duplicate === true
+        } });
+      }
+
       const dealFinanceMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/finance(?:\/commission-basis)?$/i);
       if (dealFinanceMatch) {
         const dealId = dealFinanceMatch[1];
