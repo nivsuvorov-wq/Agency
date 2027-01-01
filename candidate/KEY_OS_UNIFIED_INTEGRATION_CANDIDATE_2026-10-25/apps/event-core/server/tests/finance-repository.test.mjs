@@ -416,6 +416,6 @@ test('manager confirmation binds a commission basis to the exact active reviewed
  assert.equal(authorizedInput.actor.id,actorId);
  const update=calls.find(x=>x.sql.includes('UPDATE key_finance_commission_bases'));
  assert.ok(update);
- assert.equal(update.values.includes('attachment:'+attachmentId),true);
+ assert.deepEqual(update.values[1],['attachment:'+attachmentId]);
  assert.equal(update.values.includes(idempotencyKey),true);
 });
