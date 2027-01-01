@@ -382,9 +382,10 @@ try {
   }
 
   const reviewGuard = await migrationClient.query(
-    "SELECT pg_get_triggerdef(t.oid) AS definition FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE NOT t.tgisinternal AND n.nspname='public' AND c.relname='key_crm_attachments' AND t.tgname='key_crm_attachment_review_guard'"
+    "SELECT pg_get_triggerdef(t.oid) AS definition, pg_get_functiondef(t.tgfoid) AS function_definition FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE NOT t.tgisinternal AND n.nspname='public' AND c.relname='key_crm_attachments' AND t.tgname='key_crm_attachment_review_guard'"
   );
-  if (reviewGuard.rowCount !== 1 || !reviewGuard.rows[0].definition.toLowerCase().includes('review_note')) {
+  if (reviewGuard.rowCount !== 1 || !reviewGuard.rows[0].definition.toLowerCase().includes('review_note') ||
+      !reviewGuard.rows[0].function_definition.includes('NEW.review_note IS NOT DISTINCT FROM OLD.review_note')) {
     throw new Error('Migration 045 must include review_note in the manager attachment review guard trigger columns.');
   }
 
