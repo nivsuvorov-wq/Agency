@@ -173,6 +173,7 @@ test('policy callback failures fail closed without leaking policy exceptions', a
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2026-12-31T12:00:00.000Z'), current_status: 'contract_signed' }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2027-01-01T10:00:00Z'), current_status: 'contract_signed' }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
           throw new Error('unexpected_query');
         },
@@ -460,4 +461,43 @@ test('commission basis confirmation requires explicit manager attestation before
     error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
   );
   assert.equal(connections, 0);
+});
+
+
+test('commission basis confirmation rejects a cancelled deal before policy or basis update', async () => {
+  let policyCalls = 0, basisReads = 0, updates = 0;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_deal_lifecycle_events')) return {
+            rows: [{ actor_role: 'manager', signed_at: new Date('2027-01-01T10:00:00Z'), current_status: 'cancelled' }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_commission_bases')) { basisReads += 1; return { rows: [], rowCount: 0 }; }
+          if (sql.includes('UPDATE key_finance_commission_bases')) { updates += 1; return { rows: [], rowCount: 0 }; }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    authorizeConfirmCommissionBasis: async () => { policyCalls += 1; return true; }
+  });
+  await assert.rejects(
+    repo.confirmCommissionBasis({
+      actorId, dealId, idempotencyKey: 'commission-basis-cancelled-deal',
+      evidenceRef: 'developer-agreement-document-2027-01',
+      partnerTermsVersionRef: 'terms-v3', managerAttestation: true
+    }),
+    error => error?.code === 'KEY_FINANCE_DEAL_NOT_SIGNED' && error?.status === 409
+  );
+  assert.equal(policyCalls, 0);
+  assert.equal(basisReads, 0);
+  assert.equal(updates, 0);
 });
