@@ -322,6 +322,7 @@ test('commission basis confirmation requires manager documentary attestation and
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: '2027-01-01T00:00:00.000Z', current_status: 'contract_signed' }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return { rows: [{ ...basis, evidence_refs: [...basis.evidence_refs] }], rowCount: 1 };
           if (sql.includes('UPDATE key_finance_commission_bases')) {
             basis.expected_commission_confirmed = true;
