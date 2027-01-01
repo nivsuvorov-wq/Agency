@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createFinanceRepository } from '../src/finance-repository.mjs';
 
 const actorId = '00000000-0000-4000-8000-000000000001';
@@ -418,4 +419,10 @@ test('manager confirmation binds a commission basis to the exact active reviewed
  assert.ok(update);
  assert.deepEqual(update.values[1],['attachment:'+attachmentId]);
  assert.ok(update.sql.includes('last_request_id=$4'));
+});
+
+test('finance repository reads immutable deal rows without UPDATE-dependent row locks', async () => {
+  const source = await readFile(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /FROM key_deals[^\n]*FOR SHARE/,
+    'runtime role intentionally has no UPDATE grant on immutable key_deals');
 });

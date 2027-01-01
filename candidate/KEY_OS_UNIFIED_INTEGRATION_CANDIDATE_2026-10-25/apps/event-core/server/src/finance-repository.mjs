@@ -109,6 +109,7 @@ function payloadEqual(actual, expected) {
  * supplied by the host application; this repository never grants roles itself.
  * No HTTP route is mounted by this module.
  */
+  // key_deals is immutable under the runtime role; do not require UPDATE privilege just to read it.
 export function createFinanceRepository(pool, {
   authorizeRecordCommissionBasis,
   verifyCommissionBasisEvidence,
@@ -156,7 +157,7 @@ export function createFinanceRepository(pool, {
         await lockCommand(client, actorId, idempotencyKey, 'finance-commission-basis');
         const actor = await lockActor(client, actorId);
         const dealResult = await client.query(
-          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE',
+          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1',
           [dealId]
         );
         const deal = dealResult.rows[0];
@@ -231,7 +232,7 @@ export function createFinanceRepository(pool, {
         await lockCommand(client, actorId, idempotencyKey, 'finance-commission-basis-confirm');
         const actor = await lockActor(client, actorId);
         const dealResult = await client.query(
-          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE',
+          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1',
           [dealId]
         );
         const deal = dealResult.rows[0];
@@ -319,7 +320,7 @@ export function createFinanceRepository(pool, {
         const actor = await lockActor(client, actorId);
         let deal = null;
         if (dealId) {
-          const result = await client.query('SELECT id, lead_id FROM key_deals WHERE id=$1 FOR SHARE', [dealId]);
+          const result = await client.query('SELECT id, lead_id FROM key_deals WHERE id=$1', [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
         }
@@ -389,7 +390,7 @@ export function createFinanceRepository(pool, {
         const actor = await lockActor(client, actorId);
         let deal = null, expense = null, agent = null;
         if (dealId) {
-          const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE', [dealId]);
+          const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1', [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
         }
