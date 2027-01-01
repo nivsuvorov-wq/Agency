@@ -1696,7 +1696,7 @@ test('manager documentary commission-basis confirmation requires CSRF, named aut
     ['confirm', {
       actorId: otherId, dealId: leadId, idempotencyKey: 'commission-basis-confirm-1',
       partnerTermsVersionRef: 'developer-terms-v3',
-      evidenceRef: 'developer-agreement-document-2027-01'
+      evidenceRef: 'developer-agreement-document-2027-01', managerAttestation: true
     }]
   ]);
 });
