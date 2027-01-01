@@ -96,7 +96,7 @@ async function canReadLead(principal, authorizeAction) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, dealRepository = null, dealScopeRepository = null, dealLifecycleRepository = null, financeRepository = null, financeReadModel = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, calendarEventRepository = null, dealRepository = null, dealScopeRepository = null, dealLifecycleRepository = null, financeRepository = null, financeReadModel = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -109,7 +109,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/workload' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path.startsWith('/api/crm/contact-identity/') || path === '/api/crm/deals' || path.startsWith('/api/crm/deals/') || path === '/api/crm/calendar' || path === '/api/crm/calendar/events' || path.startsWith('/api/crm/calendar/events/');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path.startsWith('/api/crm/contact-identity/') || path === '/api/crm/deals' || path.startsWith('/api/crm/deals/') || path === '/api/crm/calendar' || path === '/api/crm/calendar/events' || path.startsWith('/api/crm/calendar/events/') || path === '/api/crm/attachments' || path.startsWith('/api/crm/attachments/');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -244,6 +244,150 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           dduDate: body.dduDate, actDate: body.actDate
         });
         return json(result.duplicate ? 200 : 201, { item: { commissionBasisId: result.commissionBasisId, dealId: result.dealId, duplicate: result.duplicate === true } });
+      }
+
+      const attachmentReviewQueuePath = path === '/api/crm/attachments/review-queue';
+      if (attachmentReviewQueuePath) {
+        if (!attachmentRepository || typeof attachmentRepository.listReviewQueue !== 'function') return fail(404, 'not_found');
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => key !== 'limit') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        let allowed = false;
+        try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record') === true; } catch { allowed = false; }
+        if (!allowed) return fail(403, 'forbidden');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
+        return json(200, { items: await attachmentRepository.listReviewQueue(principal, { limit }) });
+      }
+
+      const dealAttachmentMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/attachments(?:\/([0-9a-f-]{36})(?:\/(complete|review|download))?)?$/i);
+      if (dealAttachmentMatch) {
+        const dealId = dealAttachmentMatch[1], attachmentId = dealAttachmentMatch[2] || null, action = dealAttachmentMatch[3] || null;
+        if (!UUID.test(dealId) || (attachmentId && !UUID.test(attachmentId))) return fail(400, 'invalid_resource_id');
+        if (!attachmentRepository) return fail(404, 'not_found');
+        const keys = [...url.searchParams.keys()];
+        if (url.search && !(method === 'GET' && !attachmentId && keys.every(key => key === 'limit') && new Set(keys).size === keys.length)) return fail(400, 'invalid_query');
+
+        if (!attachmentId && method === 'GET') {
+          let allowed = false;
+          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'deal.read', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
+          if (!allowed) return fail(403, 'forbidden');
+          const limit = parseLimit(url.searchParams.get('limit'));
+          if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
+          return json(200, { items: await attachmentRepository.list(principal, { parentType: 'deal', parentId: dealId, limit }) });
+        }
+
+        if (!attachmentId && method === 'POST') {
+          if (attachmentRepository.enabled !== true) return fail(503, 'attachment_storage_unavailable');
+          if (principal.role !== 'manager') return fail(403, 'forbidden');
+          let allowed = false;
+          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
+          if (!allowed) return fail(403, 'forbidden');
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = (await verifyMutationRequest(request, principal, request?.requestId)) === true; } catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const body = request?.body, allowedFields = ['filename', 'mediaType', 'byteSize', 'idempotencyKey'];
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !allowedFields.includes(key)) ||
+              typeof body.filename !== 'string' || typeof body.mediaType !== 'string' ||
+              !Number.isSafeInteger(body.byteSize) || !validCommandRequestId(body.idempotencyKey) ||
+              !validCommandRequestId(request?.requestId)) return fail(400, 'invalid_attachment_upload_payload');
+          const result = await attachmentRepository.createUploadIntent(principal, {
+            parentType: 'deal', parentId: dealId, filename: body.filename, mediaType: body.mediaType,
+            byteSize: body.byteSize, idempotencyKey: body.idempotencyKey
+          });
+          return json(result.duplicate ? 200 : 201, { item: result.attachment, upload: result.upload });
+        }
+
+        if (!attachmentId || !action) return fail(405, 'method_not_allowed');
+        if (action === 'download') {
+          if (method !== 'GET') return fail(405, 'method_not_allowed');
+          if (url.search) return fail(400, 'invalid_query');
+          if (attachmentRepository.enabled !== true) return fail(503, 'attachment_storage_unavailable');
+          let allowed = false;
+          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'deal.read', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
+          if (!allowed) return fail(403, 'forbidden');
+          const result = await attachmentRepository.createDownload(principal, attachmentId);
+          return json(200, { item: result });
+        }
+
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        let allowed = false;
+        try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
+        if (!allowed) return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal, request?.requestId)) === true; } catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+
+        if (action === 'complete') {
+          const body = request?.body;
+          if (body != null && (typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length)) return fail(400, 'invalid_attachment_complete_payload');
+          const result = await attachmentRepository.completeUpload(principal, attachmentId);
+          return json(200, { item: result.attachment || result });
+        }
+        if (action === 'review') {
+          const body = request?.body, allowedFields = ['decision', 'note'];
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !allowedFields.includes(key)) ||
+              !['approved', 'rejected', 'changes_requested'].includes(body.decision) ||
+              (body.note != null && (typeof body.note !== 'string' || body.note.length > 1000))) return fail(400, 'invalid_attachment_review_payload');
+          const result = await attachmentRepository.review(principal, attachmentId, { decision: body.decision, note: body.note });
+          return json(200, { item: result.attachment || result });
+        }
+        return fail(405, 'method_not_allowed');
+      }
+
+      const commissionEvidenceMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/commission-basis\/evidence$/i);
+      if (commissionEvidenceMatch) {
+        const dealId = commissionEvidenceMatch[1];
+        if (!UUID.test(dealId)) return fail(400, 'invalid_resource_id');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!attachmentRepository || typeof attachmentRepository.linkCommissionBasisEvidence !== 'function') return fail(404, 'not_found');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        let allowed = false;
+        try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
+        if (!allowed) return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal, request?.requestId)) === true; } catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['attachmentId', 'idempotencyKey'].includes(key)) ||
+            !UUID.test(body.attachmentId || '') || !validCommandRequestId(body.idempotencyKey) ||
+            !validCommandRequestId(request?.requestId)) return fail(400, 'invalid_commission_evidence_link_payload');
+        const result = await attachmentRepository.linkCommissionBasisEvidence(principal, {
+          dealId, attachmentId: body.attachmentId, idempotencyKey: body.idempotencyKey, requestId: request.requestId
+        });
+        return json(result.duplicate ? 200 : 201, { item: { ...result, dealId } });
+      }
+
+      const commissionBasisConfirmMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/finance\/commission-basis\/confirm$/i);
+      if (commissionBasisConfirmMatch) {
+        const dealId = commissionBasisConfirmMatch[1];
+        if (!UUID.test(dealId)) return fail(400, 'invalid_resource_id');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.confirmCommissionBasis !== 'function') return fail(404, 'not_found');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        let allowed = false;
+        try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
+        if (!allowed) return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal, request?.requestId)) === true; } catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        if (body != null && (typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length)) return fail(400, 'invalid_commission_basis_confirmation_payload');
+        if (!validCommandRequestId(request?.requestId)) return fail(400, 'invalid_commission_basis_confirmation_payload');
+        const result = await financeRepository.confirmCommissionBasis({ actorId: principal.userId, dealId, requestId: request.requestId });
+        return json(result.duplicate ? 200 : 201, { item: { ...result, dealId } });
       }
 
       const dealLifecycleMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/lifecycle$/i);
@@ -977,6 +1121,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     } catch (error) {
       if (error?.status === 400 || error?.status === 422) return fail(400, error.message || 'invalid_catalog_payload');
       if (error?.status === 409 && /lifecycle|idempotency_key|signed_contract|booked_property/.test(String(error?.message || ''))) return fail(409, error.message);
+      if (error?.status === 409 && /^(?:commission_basis_evidence_|attachment_review_)/.test(String(error?.message || ''))) return fail(409, error.message);
+      if (error?.status === 503 && /^(?:attachment_storage_|attachment_scanner_)/.test(String(error?.message || ''))) return fail(503, error.message);
+      if (error?.code === '42P01') return fail(503, 'commission_evidence_schema_unavailable');
       if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
@@ -1007,7 +1154,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, dealLifecycleRepository = null, financeRepository = null, financeReadModel = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, contactIdentityReviewRepository = null, dealLifecycleRepository = null, financeRepository = null, financeReadModel = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null, logger = event => console.error(JSON.stringify(event)) }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, dealLifecycleRepository, financeRepository, financeReadModel, authorizeAction, verifyMutationRequest, logger });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, realEstateCatalogRepository, buyerMatchingRepository, contactIdentityReviewRepository, dealLifecycleRepository, financeRepository, financeReadModel, attachmentRepository, authorizeAction, verifyMutationRequest, logger });
 }
