@@ -1715,7 +1715,9 @@ test('documentary commission-basis confirmation rejects missing attestation and 
   for (const patch of [
     { managerAttestation: false },
     { evidenceRef: ' ' },
+    { evidenceRef: 'https://example.test/contract.pdf' },
     { partnerTermsVersionRef: '' },
+    { partnerTermsVersionRef: 'terms version 3' },
     { actorId: agentId },
     { dealId: unassignedLeadId }
   ]) {

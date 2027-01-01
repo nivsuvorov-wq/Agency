@@ -1,6 +1,7 @@
 import { createPrincipalResolver } from './authz.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SAFE_FINANCE_REFERENCE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 const json = (status, body, headers = {}) => ({ status, body, headers: { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8', ...headers } });
 const fail = (status, error) => json(status, { error });
 function safeCrmLogToken(value) {
@@ -230,8 +231,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if (!body || typeof body !== 'object' || Array.isArray(body) ||
               Object.keys(body).some(key => !allowedFields.includes(key)) ||
               body.managerAttestation !== true ||
-              typeof body.partnerTermsVersionRef !== 'string' || !body.partnerTermsVersionRef.trim() || body.partnerTermsVersionRef.trim().length > 200 ||
-              typeof body.evidenceRef !== 'string' || !body.evidenceRef.trim() || body.evidenceRef.trim().length > 300 ||
+              typeof body.partnerTermsVersionRef !== 'string' || !SAFE_FINANCE_REFERENCE.test(body.partnerTermsVersionRef.trim()) ||
+              typeof body.evidenceRef !== 'string' || !SAFE_FINANCE_REFERENCE.test(body.evidenceRef.trim()) ||
               !validCommandRequestId(body.idempotencyKey)) return fail(400, 'invalid_commission_basis_confirmation_payload');
           const result = await financeRepository.confirmCommissionBasis({
             actorId: principal.userId, dealId,

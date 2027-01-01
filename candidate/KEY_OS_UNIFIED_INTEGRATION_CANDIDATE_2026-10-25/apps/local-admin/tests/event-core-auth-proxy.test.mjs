@@ -591,7 +591,6 @@ test('deal finance BFF routes are explicit, session-bound and CSRF-protected', a
   assert.equal(calls[2].options.headers['x-csrf-token'], csrfToken);
   assert.equal((await proxy({ method: 'GET', url: confirmPath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal((await proxy({ method: 'GET', url: readPath + '?role=manager', headers: { cookie: sessionCookie } })).status, 400);
-  assert.equal((await proxy({ method: 'GET', url: readPath + '?role=manager', headers: { cookie: sessionCookie } })).status, 400);
   assert.equal((await proxy({ method: 'DELETE', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal((await proxy({ method: 'GET', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/deals/' + dealId + '/finance/other', headers: { cookie: sessionCookie } })).status, 404);

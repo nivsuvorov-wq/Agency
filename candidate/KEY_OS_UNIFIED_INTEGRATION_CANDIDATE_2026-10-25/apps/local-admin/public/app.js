@@ -2008,8 +2008,9 @@ document.addEventListener('submit', async event => {
   const evidenceRef = String(data.get('evidenceRef') || '').trim();
   const managerAttestation = data.get('managerAttestation') === 'on';
   const errorNode = form.querySelector('[data-crm-deal-finance-confirm-error]');
-  if (!partnerTermsVersionRef || partnerTermsVersionRef.length > 200 ||
-      !evidenceRef || evidenceRef.length > 300 || !managerAttestation) {
+  const safeReference = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+  if (!safeReference.test(partnerTermsVersionRef) ||
+      !safeReference.test(evidenceRef) || !managerAttestation) {
     errorNode.textContent = 'Укажите версию условий, документ и подтвердите ручную проверку.';
     return;
   }
