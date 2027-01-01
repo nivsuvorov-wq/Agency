@@ -1,3 +1,5 @@
+import { verifyCommissionBasisEvidence } from './commission-basis-evidence-verifier.mjs';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const invalid = (field) => Object.assign(new Error('invalid_' + field), {
@@ -163,12 +165,18 @@ export function createFinanceReadModel(pool, {
            ORDER BY movement_date DESC, id DESC`,
           [dealId]
         );
+        const commissionBasis = commission.rows[0] || null;
+        const hasVerifiedEvidence = commissionBasis
+          ? await verifyCommissionBasisEvidence({ client, basis: commissionBasis, deal, lock: false })
+          : false;
         return Object.freeze({
           deal: Object.freeze({
             id: deal.id, leadId: deal.lead_id, contactId: deal.contact_id,
             bookingAgentId: deal.booking_agent_id, bookedAt: deal.booked_at
           }),
-          commissionBasis: commission.rows[0] ? Object.freeze({ ...commission.rows[0], verified_evidence_count: 0 }) : null,
+          commissionBasis: commissionBasis
+            ? Object.freeze({ ...commissionBasis, verified_evidence_count: hasVerifiedEvidence ? 1 : 0 })
+            : null,
           expenses: expenses.rows,
           movements: movements.rows
         });

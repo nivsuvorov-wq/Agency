@@ -5,7 +5,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * The lock prevents a concurrent unlink/review-state change from racing receipt creation.
  * Database errors and incomplete input deliberately return false.
  */
-export async function verifyCommissionBasisEvidence({ client, basis, deal } = {}) {
+export async function verifyCommissionBasisEvidence({ client, basis, deal, lock = true } = {}) {
   if (!client || typeof client.query !== 'function' ||
       !UUID.test(basis?.id || '') || !UUID.test(deal?.id || '') ||
       !Array.isArray(basis?.evidence_refs) || basis.evidence_refs.length === 0) return false;
@@ -25,7 +25,7 @@ export async function verifyCommissionBasisEvidence({ client, basis, deal } = {}
          AND r.attachment_id IS NULL
        ORDER BY e.linked_at DESC, e.attachment_id
        LIMIT 1
-       FOR SHARE OF e,a`,
+       ${lock === false ? '' : 'FOR SHARE OF e,a'}`,
       [basis.id, deal.id, basis.evidence_refs]
     );
     return result.rows.length > 0;
