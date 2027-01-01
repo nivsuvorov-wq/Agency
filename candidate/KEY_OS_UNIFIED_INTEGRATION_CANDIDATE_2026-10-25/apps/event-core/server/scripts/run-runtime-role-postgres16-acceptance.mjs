@@ -47,7 +47,7 @@ const SELECT = {
   key_login_rate_limit_buckets: ['bucket_hash','window_started_at','attempts','blocked_until','updated_at'],
   key_leads: ['lead_id','contact_id','provider','submission_id','raw_metadata','received_at','request_type','source','channel','property','interest_type','interest','status','lifecycle_version','qualification_status','disqualification_reason','responsible_user_id','next_action','next_action_at','assignment_version'],
   key_deals: ['id','lead_id','property_id'],
-  key_crm_attachments: ['id','parent_type','parent_id','storage_key','original_filename','detected_media_type','byte_size','sha256_hex','state','scan_result','scanned_at','verified_at','uploaded_by','idempotency_key','created_at','deleted_at','deleted_by','review_status','reviewed_by','reviewed_at'],
+  key_crm_attachments: ['id','parent_type','parent_id','storage_key','original_filename','detected_media_type','byte_size','sha256_hex','state','scan_result','scanned_at','verified_at','uploaded_by','idempotency_key','created_at','deleted_at','deleted_by','review_status','reviewed_by','reviewed_at','review_note'],
   key_finance_commission_bases: ['id','deal_id','deal_type','currency','expected_commission','expected_commission_confirmed','evidence_refs','partner_ref','partner_terms_version_ref','ddu_date','act_date','created_by','updated_by','version','last_change_reason','last_request_id','idempotency_key','created_at','updated_at'],
   key_finance_commission_basis_evidence: ['commission_basis_id','attachment_id','linked_by','link_request_id','idempotency_key','created_at'],
   key_finance_commission_basis_evidence_revocations: ['commission_basis_id','attachment_id','revoked_by','idempotency_key'],

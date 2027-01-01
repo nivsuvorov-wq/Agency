@@ -71,8 +71,8 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
    return withTransaction(pool,async client=>{
     await authorizeParent(client,principal,parentType,parentId,false);
-    const agentProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,created_at,scanned_at';
-    const managerProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,uploaded_by,created_at,verified_at,scanned_at';
+    const agentProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,review_note,created_at,scanned_at';
+    const managerProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at';
     const projection=principal.role==='manager'?managerProjection:agentProjection;
     const r=await client.query(`SELECT ${projection}
       FROM key_crm_attachments WHERE parent_type=$1 AND parent_id=$2::uuid AND state<>'deleted'
