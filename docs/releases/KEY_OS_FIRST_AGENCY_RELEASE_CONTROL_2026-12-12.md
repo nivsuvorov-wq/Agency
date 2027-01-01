@@ -5318,7 +5318,7 @@ Independent verification remains open: the owner may run the Windows launcher an
 
 ### GATE-FULL-PRODUCT-06 — manager-reviewed commission-basis attachment evidence — PR #577 OPEN / DRAFT — 2027-01-01
 
-**Status:** IMPLEMENTED / EXACT-CODE-HEAD INTEGRATION ACCEPTANCE PASS / BROAD SOURCE TREE NOT GREEN / NOT PRODUCTION READY. PR #577 remains Draft at current head `91b900354ec0af2b901baf4648ea1a2da2c9b412`, based on unchanged main `9a2215c7dfe8be1838e57c9837ff3773b58c38ba`. The validated application/test head is `91b900354ec0af2b901baf4648ea1a2da2c9b412`; it includes the attachment application, SeaweedFS/ClamAV and Chromium acceptance wiring, restored CI integrity jobs, updated regression fixtures and deterministic Chromium lead-reassignment navigation/diagnostics.
+**Status:** IMPLEMENTED / EXACT-CODE-HEAD INTEGRATION ACCEPTANCE PASS / BROAD SOURCE TREE NOT GREEN / NOT PRODUCTION READY. PR #577 remains Draft; latest validated application/test head `f2ee7c35adc4898ec2705d9dd139366134011a43`; this Release Control checkpoint is documentation-only; based on unchanged main `9a2215c7dfe8be1838e57c9837ff3773b58c38ba`. The validated application/test head is `f2ee7c35adc4898ec2705d9dd139366134011a43`; it includes the attachment application, SeaweedFS/ClamAV and Chromium acceptance wiring, restored CI integrity jobs, deterministic Chromium lead-reassignment navigation/diagnostics, and fail-closed S3/ClamAV runtime composition (invalid enablement aborts startup; enabled storage requires ClamAV).
 
 **User journey:** an active manager uploads evidence for one exact deal, the object is uploaded to private quarantine storage, content/type/size are verified, ClamAV scans the bytes, a manager reviews the clean file, links it to the exact commission basis and confirms that basis. A receipt becomes eligible only while valid reviewed evidence remains linked. Revocation blocks receipts; a reviewed replacement restores eligibility. Agents cannot access another agent's documents or manager-only controls.
 
@@ -5330,7 +5330,7 @@ Independent verification remains open: the owner may run the Windows launcher an
 - Review and revocation history is append-only. A replacement must itself be clean, reviewed and linked before receipt eligibility returns.
 - Runtime attachment storage remains disabled unless explicitly enabled. No production storage, scanner, credentials, bucket policy or retention service is provisioned by this PR.
 
-**Exact-head evidence — workflow run `53179708483` (PR head `91b9003`):**
+**Exact-head evidence — workflow run `53180707056` (PR head `f2ee7c3`):**
 - Real Chromium → SeaweedFS 4.60 browser upload: PASS. The test configures exact-origin bucket CORS, completes the real browser preflight and cross-origin PUT, checks stored size and signed download, rejects a body whose actual Content-Length differs from the signed intent, and rejects an unapproved browser origin.
 - Real SeaweedFS S3 + ClamAV + PostgreSQL 16 authenticated commission evidence journey: PASS — upload, scan, manager review, exact-basis link, confirmation, receipt eligibility, revocation blocks receipt, reviewed replacement restores eligibility, foreign-agent access denied.
 - Event Core committed-source PostgreSQL 16 acceptance: PASS on Node 22.23.4, 24 and 26.
@@ -5352,6 +5352,8 @@ Independent verification remains open: the owner may run the Windows launcher an
 
 **CI integrity correction:** the attachment CI expansion had inadvertently removed the existing `session-resolver-spike`, `argon2id-native-runtime` and `failure-report-validation` jobs. Commit `30a5dd2` restored all three. The exact run above executes the session resolver and Argon2id matrices successfully and validates/compares the structured reports against pinned baseline run `52942019116`. Do not remove or skip these gates.
 
-**Browser acceptance stabilization:** a transient lead-reassignment UI timeout on the documentation-only predecessor was traced to an implicit default view. The browser test now navigates explicitly to `?crmView=leads` and emits sanitized `/api/crm/me`, leads/agents and DOM-count diagnostics if the control is absent. On exact head `91b9003`, the complete Chromium + PostgreSQL 16 acceptance passes.
+**Browser acceptance stabilization:** a transient lead-reassignment UI timeout was traced to an implicit default view. The browser test now navigates explicitly to `?crmView=leads` and emits sanitized `/api/crm/me`, leads/agents and DOM-count diagnostics if the control is absent. The exact-head Chromium + PostgreSQL 16 acceptance passes.
+
+**Fail-closed attachment runtime:** `attachment-runtime.mjs` now resolves private S3 storage and ClamAV as one configuration unit. Invalid enablement values no longer silently disable attachments; enabled storage without a scanner fails startup. `server-wiring.test.mjs` now verifies this composition instead of asserting the former inline environment conditional.
 
 **Next action:** reconcile the 44 Local Admin and 45 Event Core persistent failures without weakening tests, then review PR #577. Keep production provisioning and deployment acceptance separate and unauthorized.
