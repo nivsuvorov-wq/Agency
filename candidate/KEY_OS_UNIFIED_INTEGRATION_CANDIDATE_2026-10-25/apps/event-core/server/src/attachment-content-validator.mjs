@@ -183,6 +183,9 @@ export function validateAttachmentContent({ bytes, filename, declaredMediaType }
   const match = filename.toLowerCase().match(/(\.[a-z0-9]{1,10})$/);
   const extension = match?.[1] || '';
   const actual = detectMime(bytes);
+  if ((extension === '.docx' || extension === '.xlsx') && actual !== 'application/zip') {
+    throw invalid('invalid_ooxml_zip');
+  }
   let normalized = actual;
 
   if (actual === 'application/zip' && extension === '.docx') {
