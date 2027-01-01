@@ -5,6 +5,7 @@ const SHA256 = /^[a-f0-9]{64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const SIGNED_MONEY = /^-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
+const MAX_LINES = 50000;
 
 function invalid(code) {
   return Object.assign(new TypeError(code), { code });
