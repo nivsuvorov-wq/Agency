@@ -229,6 +229,55 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: { commissionBasisId: result.commissionBasisId, dealId: result.dealId, duplicate: result.duplicate === true } });
       }
 
+      const dealAttachmentListMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/attachments$/i);
+      if (dealAttachmentListMatch) {
+        const dealId = dealAttachmentListMatch[1];
+        if (!UUID.test(dealId)) return fail(400, 'invalid_resource_id');
+        const queryKeys = [...url.searchParams.keys()];
+        if (queryKeys.some(key => key !== 'limit') || new Set(queryKeys).size !== queryKeys.length) return fail(400, 'invalid_query');
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!attachmentRepository || typeof attachmentRepository.list !== 'function') return fail(404, 'not_found');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
+        const action = principal.role === 'manager' ? 'finance.deal.read' : 'lead.read.assigned';
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, action, { resourceType: 'deal', resourceId: dealId }) === true; } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const items = await attachmentRepository.list(principal, { parentType: 'deal', parentId: dealId, limit });
+        return json(200, { items: Array.isArray(items) ? items : [] });
+      }
+
+      const attachmentReviewQueueMatch = path === '/api/crm/attachments/review-queue';
+      if (attachmentReviewQueueMatch) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const queryKeys = [...url.searchParams.keys()];
+        if (queryKeys.some(key => key !== 'limit') || new Set(queryKeys).size !== queryKeys.length) return fail(400, 'invalid_query');
+        if (!attachmentRepository || typeof attachmentRepository.listReviewQueue !== 'function') return fail(404, 'not_found');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record') === true; } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const items = await attachmentRepository.listReviewQueue(principal, { limit });
+        return json(200, { items: Array.isArray(items) ? items : [] });
+      }
+
+      const attachmentDownloadMatch = path.match(/^\/api\/crm\/attachments\/([0-9a-f-]{36})\/download$/i);
+      if (attachmentDownloadMatch) {
+        const attachmentId = attachmentDownloadMatch[1];
+        if (!UUID.test(attachmentId)) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!attachmentRepository || typeof attachmentRepository.createDownload !== 'function') return fail(404, 'not_found');
+        const action = principal.role === 'manager' ? 'finance.deal.read' : 'lead.read.assigned';
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, action) === true; } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const result = await attachmentRepository.createDownload(principal, attachmentId);
+        return json(200, { download: { url: result.url, expiresIn: result.expiresIn } });
+      }
+
       const attachmentUploadIntentMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/attachments\/upload-intents$/i);
       if (attachmentUploadIntentMatch) {
         const dealId = attachmentUploadIntentMatch[1];
