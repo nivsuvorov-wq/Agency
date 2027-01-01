@@ -112,7 +112,8 @@ export function createSigV4AttachmentStorage({
    if(typeof contentType!=='string'||!/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(contentType))throw new TypeError('invalid_content_type');
    if(!Number.isSafeInteger(contentLength)||contentLength<1||contentLength>MAX_BYTES)throw new TypeError('invalid_content_length');
    const url=urlForKey(safeKey(attachmentId,'quarantine'));
-   return Object.freeze({url:presign('PUT',url,expiresIn,{'content-type':contentType}),storageKey:safeKey(attachmentId,'quarantine'),expiresIn,headers:{'content-type':contentType}});
+   const signedHeaders={'content-type':contentType,'content-length':String(contentLength)};
+   return Object.freeze({url:presign('PUT',url,expiresIn,signedHeaders),storageKey:safeKey(attachmentId,'quarantine'),expiresIn,headers:{'content-type':contentType}});
   },
   async createDownloadUrl({attachmentId,expiresIn=120}={}){
    const url=urlForKey(safeKey(attachmentId,'blob'));
