@@ -16,10 +16,10 @@ function clientWith(rows) {
 test('commission receipt evidence requires a live, same-deal, clean and manager-approved attachment', async () => {
   const client = clientWith([{ attachment_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }]);
   assert.equal(await verifyCommissionBasisEvidence({
-    client, basis: { id: basisId }, deal: { id: dealId }
+    client, basis: { id: basisId, evidence_refs: ['attachment:cccccccc-cccc-4ccc-8ccc-cccccccccccc'] }, deal: { id: dealId }
   }), true);
   assert.equal(client.calls.length, 1);
-  assert.deepEqual(client.calls[0].values, [basisId, dealId]);
+  assert.deepEqual(client.calls[0].values, [basisId, dealId, ['attachment:cccccccc-cccc-4ccc-8ccc-cccccccccccc']]);
   for (const fragment of [
     'key_finance_commission_basis_evidence',
     'key_crm_attachments',
@@ -32,13 +32,14 @@ test('commission receipt evidence requires a live, same-deal, clean and manager-
     "a.review_status='approved'",
     'a.reviewed_by IS NOT NULL',
     'a.reviewed_at IS NOT NULL',
+    "('attachment:' || e.attachment_id::text)=ANY($3::text[])",
     'FOR SHARE OF e,a'
   ]) assert.ok(client.calls[0].sql.includes(fragment), 'verifier query must include ' + fragment);
 });
 
 test('missing, revoked, malformed or unavailable evidence fails closed', async () => {
   const empty = clientWith([]);
-  assert.equal(await verifyCommissionBasisEvidence({ client: empty, basis: { id: basisId }, deal: { id: dealId } }), false);
+  assert.equal(await verifyCommissionBasisEvidence({ client: empty, basis: { id: basisId, evidence_refs: ['attachment:cccccccc-cccc-4ccc-8ccc-cccccccccccc'] }, deal: { id: dealId } }), false);
   assert.equal(await verifyCommissionBasisEvidence({ client: empty, basis: {}, deal: { id: dealId } }), false);
   assert.equal(await verifyCommissionBasisEvidence({ client: empty, basis: { id: basisId }, deal: {} }), false);
   const broken = { async query() { throw new Error('database_unavailable'); } };

@@ -7,7 +7,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  */
 export async function verifyCommissionBasisEvidence({ client, basis, deal } = {}) {
   if (!client || typeof client.query !== 'function' ||
-      !UUID.test(basis?.id || '') || !UUID.test(deal?.id || '')) return false;
+      !UUID.test(basis?.id || '') || !UUID.test(deal?.id || '') ||
+      !Array.isArray(basis?.evidence_refs) || basis.evidence_refs.length === 0) return false;
   try {
     const result = await client.query(
       `SELECT e.attachment_id
@@ -20,11 +21,12 @@ export async function verifyCommissionBasisEvidence({ client, basis, deal } = {}
          AND a.state='available' AND a.scan_result='clean'
          AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
          AND a.review_status='approved' AND a.reviewed_by IS NOT NULL AND a.reviewed_at IS NOT NULL
+         AND ('attachment:' || e.attachment_id::text)=ANY($3::text[])
          AND r.attachment_id IS NULL
        ORDER BY e.linked_at DESC, e.attachment_id
        LIMIT 1
        FOR SHARE OF e,a`,
-      [basis.id, deal.id]
+      [basis.id, deal.id, basis.evidence_refs]
     );
     return result.rows.length > 0;
   } catch {
