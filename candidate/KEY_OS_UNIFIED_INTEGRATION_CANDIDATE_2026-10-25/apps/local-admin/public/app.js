@@ -1201,11 +1201,15 @@ function renderDealFinance(item, currentStatus) {
     const available = attachment.state === 'available';
     const approved = attachment.review_status === 'approved';
     const status = attachment.state + ' · ' + (attachment.review_status || 'pending');
-    const actions = '<button type="button" class="outline-button" data-crm-attachment-download="' + esc(attachment.id) + '">Открыть файл</button>' +
+    const actions = (available
+        ? '<button type="button" class="outline-button" data-crm-attachment-download="' + esc(attachment.id) + '">Открыть файл</button>'
+        : '') +
       (attachment.state === 'pending' || attachment.state === 'quarantined'
         ? '<button type="button" class="outline-button" data-crm-attachment-scan="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '">Проверить</button>' : '') +
       (available && attachment.review_status === 'pending'
-        ? '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-decision="approved" data-deal-id="' + esc(item.id) + '">Одобрить документ</button>' : '') +
+        ? '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-decision="approved" data-deal-id="' + esc(item.id) + '">Одобрить</button>' +
+          '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-decision="rejected" data-deal-id="' + esc(item.id) + '">Отклонить</button>' +
+          '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-decision="changes_requested" data-deal-id="' + esc(item.id) + '">Запросить исправления</button>' : '') +
       (basis && available && approved && !linked
         ? '<button type="button" class="outline-button" data-crm-attachment-link-evidence="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '" data-basis-id="' + esc(basis.id || '') + '">Привязать к основанию</button>' : '') +
       (basis && linked
@@ -2288,7 +2292,7 @@ document.addEventListener('submit', async event => {
   const button = form.querySelector('button[type="submit"]');
   if (!file) { errorNode.textContent = 'Выберите файл.'; return; }
   if (file.size < 1 || file.size > 50 * 1024 * 1024) { errorNode.textContent = 'Размер файла должен быть от 1 байта до 50 МБ.'; return; }
-  const extension = (file.name.match(/\\.[^.]+$/) || [''])[0].toLowerCase();
+  const extension = (file.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
   const mimeByExtension = {
     '.pdf':'application/pdf','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png',
     '.txt':'text/plain','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -2358,7 +2362,7 @@ document.addEventListener('click', async event => {
       toast('Проверка документа завершена.');
     } else if (review) {
       const decision = review.dataset.decision || 'approved';
-      const note = decision === 'approved' ? null : window.prompt('Укажите причину отклонения документа:');
+      const note = decision === 'approved' ? null : window.prompt(decision === 'changes_requested' ? 'Укажите, что нужно исправить в документе:' : 'Укажите причину отклонения документа:');
       if (decision !== 'approved' && !note?.trim()) return;
       await crmRequest('/api/crm/attachments/' + encodeURIComponent(attachmentId) + '/review', {
         method: 'POST', body: { decision, note: note?.trim() || null }
