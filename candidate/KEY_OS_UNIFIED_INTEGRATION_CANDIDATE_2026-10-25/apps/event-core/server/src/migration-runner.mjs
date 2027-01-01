@@ -71,11 +71,12 @@ export function validateManifest(manifest) {
     "041_deal_lifecycle_runtime.sql",
     "042_finance_commission_basis_audit_allowlist.sql",
     "043_crm_attachments_commission_evidence.sql",
-    "044_commission_evidence_immutable_link_locking.sql"
+    "044_commission_evidence_immutable_link_locking.sql",
+    "045_attachment_review_note_immutability.sql"
   ];
   if (manifest.migrations.length !== expected.length ||
       manifest.migrations.some((name, index) => name !== expected[index])) {
-    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–044.');
+    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–045.');
   }
   if (manifest.migrations.some(name => !/^\d{3}_[a-z0-9_]+\.sql$/.test(name) || /preflight/i.test(name))) {
     throw new Error('Manifest contains an invalid migration filename or a preflight script.');
