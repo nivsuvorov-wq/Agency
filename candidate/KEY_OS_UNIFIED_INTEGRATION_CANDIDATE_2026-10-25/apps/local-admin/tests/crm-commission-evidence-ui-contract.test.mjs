@@ -29,6 +29,17 @@ test('manager review and exact-basis linking are explicit steps before commissio
   assert.match(source, /verified_evidence_count/);
 });
 
+test('attachment controls only offer downloads for scanned files and expose manager rejection decisions', () => {
+  const panel = source.slice(source.indexOf('const attachmentRows ='), source.indexOf('const attachmentPanel ='));
+  assert.match(panel, /attachment\.state === 'available'[^\n]*data-crm-attachment-download/);
+  assert.match(panel, /data-decision="rejected"/);
+  assert.match(panel, /data-decision="changes_requested"/);
+});
+
+test('attachment upload MIME fallback extracts the final filename extension', () => {
+  assert.match(source, /file\.name\.match\(\/\\\.[\^\.\]\+\$\/\)/);
+});
+
 test('agent UI never receives manager upload, review, linking or confirmation controls', () => {
   assert.match(source, /crmState\.user\?\.role !== 'manager'/);
   assert.match(source, /if \(crmState\.user\?\.role !== 'manager'\) return ''/);
