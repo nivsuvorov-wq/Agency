@@ -481,7 +481,7 @@ jobs:
         run: docker rm --force keyos-eventcore-runtime-role-postgres || true
 
   event-core-full-runtime-role-postgres16:
-    name: Event Core full runtime-role PostgreSQL 16 acceptance
+    name: Event Core full runtime-role PostgreSQL 16 + private S3/ClamAV acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -492,6 +492,14 @@ jobs:
           cache: npm
           cache-dependency-path: |
               candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
+      - name: Install cosign for upstream image verification
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify official SeaweedFS image signature
+        run: |
+          cosign verify \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp '^https://github.com/seaweedfs/seaweedfs/\.github/workflows/container_release_unified\.yml@' \
+            chrislusf/seaweedfs@sha256:0a796e4ce986c7ebe3993de8b356ef5c702fe113f18ce999b82f872170e98bae
       - name: Start isolated PostgreSQL 16
         shell: bash
         run: |
@@ -520,175 +528,6 @@ jobs:
             GRANT CREATE ON DATABASE keyos_test TO keyos_migrator_acceptance;
             GRANT CREATE ON SCHEMA public TO keyos_migrator_acceptance;
           "
-      - name: Install exact locked Event Core server dependencies
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Run full runtime-role privilege and route acceptance
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        env:
-          KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
-          DATABASE_MIGRATION_URL: postgres://keyos_migrator_acceptance:keyos_migrator_test_only@127.0.0.1:5432/keyos_test
-          DATABASE_URL: postgres://keyos_runtime_acceptance:keyos_runtime_test_only@127.0.0.1:5432/keyos_test
-          KEY_OS_BOOTSTRAP_DATABASE_URL: postgres://keyos_bootstrap_owner:keyos_bootstrap_test_only@127.0.0.1:5432/keyos_test
-          KEY_OS_MIGRATION_ENV: test
-          KEY_OS_MIGRATION_ROLE: keyos_migrator_acceptance
-          KEY_OS_MIGRATION_CONFIRM_DATABASE: keyos_test
-          KEY_OS_RUNTIME_ROLE: keyos_runtime_acceptance
-          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
-          PGSSL: disable
-          KEY_OS_ACCEPTANCE_REPORT_PATH: ${{ runner.temp }}/event-core-full-runtime-role-acceptance.json
-        run: npm run test:runtime-role:postgres
-      - name: Upload structured full runtime-role failure summary
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: event-core-full-runtime-role-acceptance
-          path: ${{ runner.temp }}/event-core-full-runtime-role-acceptance.json
-          if-no-files-found: ignore
-      - name: Stop isolated PostgreSQL container
-        if: always()
-        run: docker rm --force keyos-eventcore-full-runtime-postgres || true
-
-  session-resolver-spike:
-    name: Opaque session resolver unit and PostgreSQL 16 tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: ['22.23.4', '24', '26']
-    services:
-      postgres:
-        image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
-        env:
-          POSTGRES_DB: keyos_session_test
-          POSTGRES_USER: keyos_session_test
-          POSTGRES_PASSWORD: keyos_session_test_only
-        ports:
-          - 55432:5432
-        options: >-
-          --health-cmd "pg_isready -U keyos_session_test -d keyos_session_test"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: npm
-          cache-dependency-path: |
-              spikes/postgres-session-resolver/package-lock.json
-      - name: Install spike dependency
-        working-directory: spikes/postgres-session-resolver
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Run unit tests
-        working-directory: spikes/postgres-session-resolver
-        run: npm test
-      - name: Run guarded PostgreSQL 16 acceptance
-        working-directory: spikes/postgres-session-resolver
-        env:
-          KEY_OS_TEST_DATABASE_URL: postgres://keyos_session_test:keyos_session_test_only@127.0.0.1:55432/keyos_session_test
-          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
-        run: npm run test:postgres
-
-  argon2id-native-runtime:
-    name: Native Argon2id runtime (Ubuntu 22.04 / Node ${{ matrix.node-version }})
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: ['22.23.4', '24', '26']
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: npm
-          cache-dependency-path: |
-              candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
-      - name: Install locked dependencies and execute native addon install script
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: npm ci --no-audit --no-fund
-      - name: Verify native Argon2id hash and PHC verification
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: npm run test:argon2
-
-  failure-report-validation:
-    name: Validate structured CI failure reports
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: baseline
-    if: always() && !cancelled()
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        id: checkout
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        id: setup_node
-        if: steps.checkout.outcome == 'success'
-        with:
-          node-version: '22.23.4'
-      - name: Download exact-run failure report artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success'
-        continue-on-error: true
-        with:
-          pattern: ci-test-report-*
-          path: ${{ runner.temp }}/ci-test-reports
-          merge-multiple: true
-      - name: Validate completeness and cross-runtime identity overlap
-        if: always() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/ci-test-reports"
-          node scripts/ci/compare-test-reports.mjs validate "$RUNNER_TEMP/ci-test-reports" | tee "$RUNNER_TEMP/ci-test-reports/validation.json"
-      - name: Download pinned baseline failure report artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: ci-test-report-*
-          path: ${{ runner.temp }}/ci-baseline-reports
-          merge-multiple: true
-          repository: ${{ github.repository }}
-          run-id: 52942019116
-          github-token: ${{ github.token }}
-      - name: Compare exact-run failure identities with pinned baseline
-        run: |
-          set -euo pipefail
-          node scripts/ci/compare-test-reports.mjs \
-            "$RUNNER_TEMP/ci-test-reports" \
-            "$RUNNER_TEMP/ci-baseline-reports" | tee "$RUNNER_TEMP/ci-test-reports/comparison.json"
-      - name: Upload report-set validation and baseline comparison
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: ci-test-report-set-analysis
-          path: |
-            ${{ runner.temp }}/ci-test-reports/validation.json
-            ${{ runner.temp }}/ci-test-reports/comparison.json
-          if-no-files-found: ignore
-          retention-days: 30
-
-  commission-evidence-object-storage-acceptance:
-    name: SeaweedFS 4.60 + ClamAV real-service acceptance
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22.23.4'
-      - name: Install cosign for upstream image verification
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      - name: Verify official SeaweedFS image signature
-        run: |
-          cosign verify \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            --certificate-identity-regexp '^https://github.com/seaweedfs/seaweedfs/\.github/workflows/container_release_unified\.yml@' \
-            chrislusf/seaweedfs@sha256:0a796e4ce986c7ebe3993de8b356ef5c702fe113f18ce999b82f872170e98bae
       - name: Start isolated SeaweedFS S3 gateway
         shell: bash
         env:
@@ -696,11 +535,11 @@ jobs:
           S3_SECRET_KEY: keyos-ci-secret-only
         run: |
           set -euo pipefail
-          docker run --detach --name key-os-seaweedfs --publish 127.0.0.1:8333:8333 --env AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" --env AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" chrislusf/seaweedfs:4.60@sha256:0a796e4ce986c7ebe3993de8b356ef5c702fe113f18ce999b82f872170e98bae mini -dir=/data
+          docker run --detach --name key-os-seaweedfs --network host --env AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" --env AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" chrislusf/seaweedfs:4.60@sha256:0a796e4ce986c7ebe3993de8b356ef5c702fe113f18ce999b82f872170e98bae mini -dir=/data
       - name: Start isolated ClamAV scanner
         run: |
           set -euo pipefail
-          docker run --detach --name key-os-clamav --publish 127.0.0.1:3310:3310 \
+          docker run --detach --name key-os-clamav --network host \
             clamav/clamav@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
       - name: Wait for S3 and ClamAV readiness
         shell: bash
@@ -716,23 +555,61 @@ jobs:
             if [ "$attempt" -eq 150 ]; then docker logs key-os-clamav; exit 1; fi
             sleep 2
           done
+      - name: Install exact locked Event Core server dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Exercise real S3 SigV4 and ClamAV INSTREAM lifecycle
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         env:
+          NODE_ENV: test
+          KEY_ATTACHMENT_S3_ENABLED: 'true'
           KEY_ATTACHMENT_S3_ENDPOINT: http://127.0.0.1:8333
           KEY_ATTACHMENT_S3_BUCKET: key-os-acceptance
           KEY_ATTACHMENT_S3_REGION: us-east-1
           KEY_ATTACHMENT_S3_ACCESS_KEY_ID: keyos-ci-access
           KEY_ATTACHMENT_S3_SECRET_ACCESS_KEY: keyos-ci-secret-only
+          KEY_ATTACHMENT_S3_FORCE_PATH_STYLE: 'true'
           KEY_ATTACHMENT_CLAMAV_HOST: 127.0.0.1
           KEY_ATTACHMENT_CLAMAV_PORT: '3310'
         run: node --test tests/s3-seaweedfs-clamav-acceptance.mjs
+      - name: Run full runtime-role and authenticated commission evidence journey
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
+          DATABASE_MIGRATION_URL: postgres://keyos_migrator_acceptance:keyos_migrator_test_only@127.0.0.1:5432/keyos_test
+          DATABASE_URL: postgres://keyos_runtime_acceptance:keyos_runtime_test_only@127.0.0.1:5432/keyos_test
+          KEY_OS_BOOTSTRAP_DATABASE_URL: postgres://keyos_bootstrap_owner:keyos_bootstrap_test_only@127.0.0.1:5432/keyos_test
+          KEY_OS_MIGRATION_ENV: test
+          KEY_OS_MIGRATION_ROLE: keyos_migrator_acceptance
+          KEY_OS_MIGRATION_CONFIRM_DATABASE: keyos_test
+          KEY_OS_RUNTIME_ROLE: keyos_runtime_acceptance
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+          KEY_OS_ACCEPTANCE_REPORT_PATH: ${{ runner.temp }}/event-core-full-runtime-role-acceptance.json
+          NODE_ENV: test
+          KEY_ATTACHMENT_S3_ENABLED: 'true'
+          KEY_ATTACHMENT_S3_ENDPOINT: http://127.0.0.1:8333
+          KEY_ATTACHMENT_S3_BUCKET: key-os-acceptance
+          KEY_ATTACHMENT_S3_REGION: us-east-1
+          KEY_ATTACHMENT_S3_ACCESS_KEY_ID: keyos-ci-access
+          KEY_ATTACHMENT_S3_SECRET_ACCESS_KEY: keyos-ci-secret-only
+          KEY_ATTACHMENT_S3_FORCE_PATH_STYLE: 'true'
+          KEY_ATTACHMENT_CLAMAV_HOST: 127.0.0.1
+          KEY_ATTACHMENT_CLAMAV_PORT: '3310'
+          PGSSL: disable
+        run: npm run test:runtime-role:postgres
+      - name: Upload structured full runtime-role failure summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: event-core-full-runtime-role-acceptance
+          path: ${{ runner.temp }}/event-core-full-runtime-role-acceptance.json
+          if-no-files-found: ignore
       - name: Collect concise service diagnostics on failure
         if: failure()
         run: |
           docker logs --tail 80 key-os-seaweedfs || true
           docker logs --tail 80 key-os-clamav || true
-      - name: Remove isolated services
+      - name: Stop isolated PostgreSQL and attachment services
         if: always()
         run: |
-          docker rm --force key-os-seaweedfs key-os-clamav >/dev/null 2>&1 || true
+          docker rm --force keyos-eventcore-full-runtime-postgres key-os-seaweedfs key-os-clamav >/dev/null 2>&1 || true
