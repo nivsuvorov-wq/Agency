@@ -1197,7 +1197,8 @@ function renderDealFinance(item, currentStatus) {
       '<p class="crm-hint">Подтверждение фиксирует ручную проверку менеджером. KEY OS не проверяет подлинность документа автоматически.</p>' +
       '<p class="crm-form-error" data-crm-deal-finance-confirm-error role="alert"></p><button class="primary-button" type="submit">Подтвердить основание</button></form>' : '';
   const receiptForm = basis?.expected_commission_confirmed === true &&
-    Array.isArray(basis.evidence_refs) && basis.evidence_refs.length > 0
+    Array.isArray(basis.evidence_refs) && basis.evidence_refs.length > 0 &&
+    typeof basis.partner_terms_version_ref === 'string' && basis.partner_terms_version_ref.length > 0
     ? '<form class="crm-interaction-form" data-crm-deal-finance-receipt-form data-deal-id="' + esc(item.id) + '">' +
     '<h4>Фактическое поступление комиссии</h4><div class="crm-form-grid">' +
     '<label>Дата поступления *<input name="movementDate" type="date" required></label>' +

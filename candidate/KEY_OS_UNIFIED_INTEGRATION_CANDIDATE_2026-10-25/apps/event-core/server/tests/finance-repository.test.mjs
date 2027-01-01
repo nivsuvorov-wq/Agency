@@ -173,7 +173,6 @@ test('policy callback failures fail closed without leaking policy exceptions', a
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2026-12-31T12:00:00.000Z'), current_status: 'contract_signed' }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
-          if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: new Date('2027-01-01T10:00:00Z'), current_status: 'contract_signed' }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
           throw new Error('unexpected_query');
         },
@@ -422,7 +421,7 @@ test('commission receipt accepts a confirmed documentary basis and then applies 
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return {
-            rows: [{ expected_commission_confirmed: true, evidence_refs: ['developer-agreement-document-2027-01'] }], rowCount: 1
+            rows: [{ expected_commission_confirmed: true, evidence_refs: ['developer-agreement-document-2027-01'], partner_terms_version_ref: 'terms-v3' }], rowCount: 1
           };
           if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
           if (sql.includes('INSERT INTO key_finance_movements')) {

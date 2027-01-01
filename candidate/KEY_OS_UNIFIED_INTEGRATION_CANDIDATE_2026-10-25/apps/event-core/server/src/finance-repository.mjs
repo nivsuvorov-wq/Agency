@@ -1,4 +1,5 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SAFE_FINANCE_REFERENCE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const CURRENCY = /^[A-Z]{3}$/;
 const MOVEMENT_TYPES = new Set([
@@ -221,9 +222,8 @@ export function createFinanceRepository(pool, {
       const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
       const evidenceRef = text(command.evidenceRef, 'evidence_ref', 80);
       const termsRef = text(command.partnerTermsVersionRef, 'partner_terms_version_ref', 80);
-      const safeReference = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
-      if (!safeReference.test(evidenceRef)) throw invalid('evidence_ref');
-      if (!safeReference.test(termsRef)) throw invalid('partner_terms_version_ref');
+      if (!SAFE_FINANCE_REFERENCE.test(evidenceRef)) throw invalid('evidence_ref');
+      if (!SAFE_FINANCE_REFERENCE.test(termsRef)) throw invalid('partner_terms_version_ref');
       if (command.managerAttestation !== true) throw invalid('manager_attestation');
 
       return withTransaction(pool, async client => {
@@ -407,13 +407,14 @@ export function createFinanceRepository(pool, {
         }
         if (movementType === 'commission_receipt') {
           const basisResult = await client.query(
-            `SELECT expected_commission_confirmed, evidence_refs
+            `SELECT expected_commission_confirmed, evidence_refs, partner_terms_version_ref
              FROM key_finance_commission_bases WHERE deal_id=$1 FOR SHARE`,
             [dealId]
           );
           const basis = basisResult.rows[0];
           if (!basis || basis.expected_commission_confirmed !== true ||
-              !Array.isArray(basis.evidence_refs) || !basis.evidence_refs.some(ref => typeof ref === 'string' && ref.trim())) {
+              !Array.isArray(basis.evidence_refs) || !basis.evidence_refs.some(ref => typeof ref === 'string' && SAFE_FINANCE_REFERENCE.test(ref)) ||
+              !SAFE_FINANCE_REFERENCE.test(basis.partner_terms_version_ref || '')) {
             throw Object.assign(new Error('commission_basis_not_confirmed'), {
               code: 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED', status: 409
             });
