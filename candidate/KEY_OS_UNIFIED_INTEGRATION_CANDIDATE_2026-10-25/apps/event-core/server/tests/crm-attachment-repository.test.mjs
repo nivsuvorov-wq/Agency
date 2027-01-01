@@ -193,7 +193,7 @@ function evidenceFixture({role='manager',basisDealId=dealId,attachmentDealId=dea
   if(sql.includes('pg_advisory_xact_lock'))return {rows:[],rowCount:1};
   if(sql.includes('FROM key_finance_commission_basis_evidence WHERE linked_by'))return existingLink?{rows:[existingLink],rowCount:1}:{rows:[],rowCount:0};
   if(sql.includes('FROM key_finance_commission_basis_evidence_revocations WHERE revoked_by'))return {rows:[],rowCount:0};
-  if(sql.includes('FROM key_finance_commission_bases')&&sql.includes('FOR UPDATE'))return {rows:[basis],rowCount:1};
+  if(sql.includes('FROM key_finance_commission_bases')&&sql.includes('FOR UPDATE'))return sql.includes('deal_id=$2')&&values[1]===basis.deal_id?{rows:[basis],rowCount:1}:{rows:[],rowCount:0};
   if(sql.includes('FROM key_crm_attachments')&&sql.includes('FOR SHARE'))return {rows:[attachment],rowCount:1};
   if(sql.includes('INSERT INTO key_finance_commission_basis_evidence '))return {rows:[{commission_basis_id:basisId,attachment_id:attachmentId,linked_by:userId,request_id:requestId}],rowCount:1};
   if(sql.includes('INSERT INTO key_finance_commission_basis_evidence_revocations '))return {rows:[{commission_basis_id:basisId,attachment_id:attachmentId,revoked_by:userId,reason_code:values[3],request_id:requestId}],rowCount:1};
