@@ -6,6 +6,10 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 import { runMigrations } from '../src/migration-runner.mjs';
+import { createAttachmentStorageFromEnv } from '../src/attachment-storage-runtime.mjs';
+import { createAttachmentScannerFromEnv } from '../src/attachment-scanner-runtime.mjs';
+import { createCrmAttachmentRepository } from '../src/crm-attachment-repository.mjs';
+import { createCommissionBasisEvidenceRepository, verifyCommissionBasisEvidence } from '../src/commission-basis-evidence-repository.mjs';
 
 
 async function expectPermissionDenied(client, label, sql) {
@@ -460,7 +464,156 @@ try {
   );
   if (replacementBasis.rows[0]?.expected_commission_confirmed !== true) throw new Error('A newly reviewed replacement attachment did not permit re-confirmation.');
 
-  const calendarSchema = await migrationClient.query(`
+  if (process.env.KEY_OS_ATTACHMENT_RUNTIME_INTEGRATION === 'true') {
+    acceptanceStage = 'private_s3_clamav_attachment_runtime_integration';
+    const storageRuntime = await createAttachmentStorageFromEnv(process.env);
+    const storage = storageRuntime.storage ?? storageRuntime;
+    try {
+      const scanner = createAttachmentScannerFromEnv(process.env, { storageEnabled: storage.enabled === true });
+      if (storage.enabled !== true || typeof scanner?.scanStream !== 'function') {
+        throw new Error('Attachment integration requires enabled private S3 storage and an active ClamAV scanner.');
+      }
+      const repositoryPool = {
+        async connect() { return migrationClient; },
+        query(sql, values) { return migrationClient.query(sql, values); }
+      };
+      const attachmentRepository = createCrmAttachmentRepository(repositoryPool, { storage, scanner });
+      const evidenceRepository = createCommissionBasisEvidenceRepository(repositoryPool);
+      const managerPrincipal = { userId: upgradeManager.rows[0].id, role: 'manager', active: true };
+      const runtimeRequestSuffix = randomUUID();
+      const uploadAndReview = async (filename, bytes, suffix) => {
+        const intent = await attachmentRepository.createUploadIntent(managerPrincipal, {
+          parentType: 'deal',
+          parentId: evidenceDealId,
+          filename,
+          mediaType: 'application/pdf',
+          byteSize: bytes.length,
+          idempotencyKey: 's3-upload-' + suffix
+        });
+        if (!intent.upload?.headers?.['x-amz-server-side-encryption'] ||
+            intent.upload.headers['x-amz-server-side-encryption'] !== 'AES256') {
+          throw new Error('Presigned upload did not return the required SSE-S3 request header.');
+        }
+        const put = await fetch(intent.upload.url, {
+          method: 'PUT',
+          headers: intent.upload.headers,
+          body: bytes
+        });
+        if (!put.ok) throw new Error('Private S3 upload failed with HTTP ' + put.status + '.');
+        const scanned = await attachmentRepository.completeUpload(managerPrincipal, intent.attachment.id);
+        if (scanned.state !== 'available' || scanned.scan_result !== 'clean' || !scanned.sha256_hex) {
+          throw new Error('ClamAV did not return a clean, hash-verified attachment state.');
+        }
+        const reviewed = await attachmentRepository.review(managerPrincipal, intent.attachment.id, {
+          decision: 'approve',
+          note: 'Synthetic CI manager approval.'
+        });
+        if (reviewed.review_status !== 'approved') throw new Error('Manager review did not approve the clean synthetic attachment.');
+        return { attachmentId: intent.attachment.id, storageKey: (await migrationClient.query(
+          'SELECT storage_key FROM public.key_crm_attachments WHERE id=$1',
+          [intent.attachment.id]
+        )).rows[0].storage_key };
+      };
+
+      const cleanPdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
+      const firstRuntimeEvidence = await uploadAndReview('runtime-commission-evidence.pdf', cleanPdf, runtimeRequestSuffix + '-first');
+      const firstHead = await storage.headObject({ storageKey: firstRuntimeEvidence.storageKey });
+      if (firstHead.serverSideEncryption !== 'AES256') throw new Error('S3 object is not encrypted at rest with SSE-S3.');
+      await evidenceRepository.link(managerPrincipal, {
+        dealId: evidenceDealId,
+        basisId: evidenceBasisId,
+        attachmentId: firstRuntimeEvidence.attachmentId,
+        idempotencyKey: 's3-link-' + runtimeRequestSuffix + '-first',
+        requestId: 's3-link-request-' + runtimeRequestSuffix + '-first'
+      });
+      await evidenceRepository.confirm(managerPrincipal, {
+        dealId: evidenceDealId,
+        basisId: evidenceBasisId,
+        requestId: 's3-confirm-request-' + runtimeRequestSuffix + '-first'
+      });
+      if (!await verifyCommissionBasisEvidence({ client: migrationClient, deal: { id: evidenceDealId } })) {
+        throw new Error('Financial verifier rejected the active clean and manager-approved commission evidence.');
+      }
+      const download = await attachmentRepository.createDownload(managerPrincipal, firstRuntimeEvidence.attachmentId);
+      const downloadedResponse = await fetch(download.url);
+      const downloadedBytes = Buffer.from(await downloadedResponse.arrayBuffer());
+      if (!downloadedResponse.ok || !downloadedBytes.equals(cleanPdf)) {
+        throw new Error('SSE-S3 download did not reproduce the uploaded synthetic PDF.');
+      }
+      let linkedDeleteBlocked = false;
+      try {
+        await attachmentRepository.delete(managerPrincipal, firstRuntimeEvidence.attachmentId);
+      } catch (error) {
+        linkedDeleteBlocked = error.status === 409 && error.message === 'commission_basis_evidence_retention_required';
+      }
+      if (!linkedDeleteBlocked) throw new Error('A linked commission-evidence attachment could be deleted.');
+      await evidenceRepository.revoke(managerPrincipal, {
+        dealId: evidenceDealId,
+        basisId: evidenceBasisId,
+        attachmentId: firstRuntimeEvidence.attachmentId,
+        reason: 'Synthetic CI replacement.',
+        idempotencyKey: 's3-revoke-' + runtimeRequestSuffix + '-first',
+        requestId: 's3-revoke-request-' + runtimeRequestSuffix + '-first'
+      });
+      if (await verifyCommissionBasisEvidence({ client: migrationClient, deal: { id: evidenceDealId } })) {
+        throw new Error('Financial verifier accepted a revoked commission-evidence attachment.');
+      }
+
+      const replacementRuntimeEvidence = await uploadAndReview('runtime-commission-evidence-replacement.pdf', cleanPdf, runtimeRequestSuffix + '-replacement');
+      await evidenceRepository.link(managerPrincipal, {
+        dealId: evidenceDealId,
+        basisId: evidenceBasisId,
+        attachmentId: replacementRuntimeEvidence.attachmentId,
+        idempotencyKey: 's3-link-' + runtimeRequestSuffix + '-replacement',
+        requestId: 's3-link-request-' + runtimeRequestSuffix + '-replacement'
+      });
+      await evidenceRepository.confirm(managerPrincipal, {
+        dealId: evidenceDealId,
+        basisId: evidenceBasisId,
+        requestId: 's3-confirm-request-' + runtimeRequestSuffix + '-replacement'
+      });
+      if (!await verifyCommissionBasisEvidence({ client: migrationClient, deal: { id: evidenceDealId } })) {
+        throw new Error('A reviewed replacement did not restore commission evidence eligibility.');
+      }
+
+      const eicar = Buffer.from('%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*\n%%EOF\n');
+      const infectedIntent = await attachmentRepository.createUploadIntent(managerPrincipal, {
+        parentType: 'deal',
+        parentId: evidenceDealId,
+        filename: 'synthetic-eicar-test.pdf',
+        mediaType: 'application/pdf',
+        byteSize: eicar.length,
+        idempotencyKey: 's3-eicar-' + runtimeRequestSuffix
+      });
+      const infectedPut = await fetch(infectedIntent.upload.url, {
+        method: 'PUT',
+        headers: infectedIntent.upload.headers,
+        body: eicar
+      });
+      if (!infectedPut.ok) throw new Error('EICAR synthetic upload failed with HTTP ' + infectedPut.status + '.');
+      const infected = await attachmentRepository.completeUpload(managerPrincipal, infectedIntent.attachment.id);
+      if (infected.state !== 'rejected' || infected.scan_result !== 'infected') {
+        throw new Error('ClamAV did not reject the synthetic EICAR test signature.');
+      }
+      await attachmentRepository.delete(managerPrincipal, infectedIntent.attachment.id);
+      await evidenceRepository.revoke(managerPrincipal, {
+        dealId: evidenceDealId,
+        basisId: evidenceBasisId,
+        attachmentId: replacementRuntimeEvidence.attachmentId,
+        reason: 'Synthetic CI cleanup after replacement proof.',
+        idempotencyKey: 's3-revoke-' + runtimeRequestSuffix + '-replacement',
+        requestId: 's3-revoke-request-' + runtimeRequestSuffix + '-replacement'
+      });
+      if (await verifyCommissionBasisEvidence({ client: migrationClient, deal: { id: evidenceDealId } })) {
+        throw new Error('Revoking the replacement did not fail-close financial receipt eligibility.');
+      }
+      console.log('ATTACHMENT RUNTIME INTEGRATION PASS: private S3 upload, SSE-S3, ClamAV clean/EICAR, manager review, evidence link/confirm/revoke/replacement and financial verifier.');
+    } finally {
+      await storageRuntime.close?.();
+    }
+  }
+
+  const calendarSchema = await migrationClient.query(\`
     SELECT
       to_regclass('public.key_calendar_events') IS NOT NULL AS events_table,
       to_regclass('public.key_calendar_event_attendees') IS NOT NULL AS attendees_table,
