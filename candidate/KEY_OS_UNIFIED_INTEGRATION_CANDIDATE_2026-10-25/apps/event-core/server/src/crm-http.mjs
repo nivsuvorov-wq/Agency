@@ -365,7 +365,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return fail(400, 'invalid_commission_evidence_revocation_payload');
         }
         const result = await attachmentRepository.revokeCommissionBasisEvidence(principal, {
-          basisId: body.basisId, attachmentId, requestId: request.requestId,
+          dealId, basisId: body.basisId, attachmentId, requestId: request.requestId,
           idempotencyKey: body.idempotencyKey, reasonCode: body.reasonCode
         });
         return json(result.duplicate ? 200 : 201, { item: { commissionBasisId: result.commissionBasisId, attachmentId: result.attachmentId, duplicate: result.duplicate === true } });

@@ -309,14 +309,16 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   async revokeCommissionBasisEvidence(principal,input={}){
    validate(principal);
    if(principal.role!=='manager')throw denied();
-   const basisId=input.basisId,attachmentId=input.attachmentId;
+   const dealId=input.dealId,basisId=input.basisId,attachmentId=input.attachmentId;
    const requestId=input.requestId,idempotencyKey=input.idempotencyKey,reasonCode=input.reasonCode;
-   if(!UUID.test(basisId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_commission_evidence_reference');
+   if(!UUID.test(dealId||'')||!UUID.test(basisId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_commission_evidence_reference');
    if(typeof requestId!=='string'||!requestId.trim()||requestId.trim().length>200||Array.from(requestId).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127))throw invalid('invalid_request_id');
    if(typeof idempotencyKey!=='string'||idempotencyKey.length<8||idempotencyKey.length>128)throw invalid('invalid_idempotency_key');
    if(!['incorrect_document','replaced','expired','duplicate','other'].includes(reasonCode))throw invalid('invalid_revocation_reason');
    return withTransaction(pool,async client=>{
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[principal.userId+':commission-evidence-revoke:'+idempotencyKey]);
+    const basis=await client.query('SELECT id FROM key_finance_commission_bases WHERE id=$1::uuid AND deal_id=$2::uuid FOR UPDATE',[basisId,dealId]);
+    if(!basis.rowCount)throw notFound();
     const prior=await client.query(
      'SELECT commission_basis_id,attachment_id,request_id,reason_code FROM key_finance_commission_basis_evidence_revocations WHERE revoked_by=$1::uuid AND idempotency_key=$2',
      [principal.userId,idempotencyKey]);
@@ -326,8 +328,6 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
       throw Object.assign(new Error('idempotency_conflict'),{status:409});
      return {duplicate:true,commissionBasisId:row.commission_basis_id,attachmentId:row.attachment_id};
     }
-    const basis=await client.query('SELECT id FROM key_finance_commission_bases WHERE id=$1::uuid FOR UPDATE',[basisId]);
-    if(!basis.rowCount)throw notFound();
     const linked=await client.query(
      'SELECT commission_basis_id,attachment_id FROM key_finance_commission_basis_evidence WHERE commission_basis_id=$1::uuid AND attachment_id=$2::uuid FOR SHARE',
      [basisId,attachmentId]);
