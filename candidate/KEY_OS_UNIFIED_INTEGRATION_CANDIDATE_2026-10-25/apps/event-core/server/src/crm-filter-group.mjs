@@ -1,5 +1,7 @@
-const LOGICAL_OPERATORS = new Set(['and', 'or']);
-const FILTER_OPERATORS = new Set(['eq', 'contains', 'empty', 'not_empty', 'has_related', 'not_related']);
+export const FILTER_GROUP_LOGICAL_OPERATORS = Object.freeze(['and', 'or']);
+export const FILTER_GROUP_FILTER_OPERATORS = Object.freeze(['eq', 'contains', 'empty', 'not_empty', 'has_related', 'not_related']);
+const LOGICAL_OPERATORS = new Set(FILTER_GROUP_LOGICAL_OPERATORS);
+const FILTER_OPERATORS = new Set(FILTER_GROUP_FILTER_OPERATORS);
 const RELATION_FIELD = /^relation:[a-z][a-z0-9_]{1,62}(?:\.[a-z][a-z0-9_]{1,62})?$/;
 const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
 
