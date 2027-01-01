@@ -72,9 +72,9 @@ const SELECT = {
   key_buyer_shortlist_items: ['id','requirement_id','property_id','status','position','note','created_by','updated_by','created_at','updated_at'],
   key_crm_attachments: ['id','parent_type','parent_id','storage_key','original_filename','detected_media_type','byte_size','sha256_hex','state','uploaded_by','idempotency_key','scan_provider_ref','scan_result','created_at','verified_at','scanned_at','deleted_at','deleted_by','review_status','reviewed_by','reviewed_at','review_note'],
   key_finance_commission_bases: ['id','deal_id','deal_type','currency','expected_commission','expected_commission_confirmed','evidence_refs','partner_ref','partner_terms_version_ref','ddu_date','act_date','created_by','updated_by','idempotency_key','version','updated_at'],
-  key_finance_commission_basis_evidence: ['commission_basis_id','attachment_id','linked_by','linked_at','idempotency_key'],
-  key_finance_commission_basis_evidence_revocations: ['commission_basis_id','attachment_id','revoked_by','reason_code','revoked_at','idempotency_key'],
-  key_finance_expenses: ['id','deal_id','status','amount','currency','category','incurred_date','planned_date','due_date','cost_type','cost_class','evidence_ref','version','updated_at'],
+  key_finance_commission_basis_evidence: ['commission_basis_id','attachment_id','linked_by','linked_at','request_id','idempotency_key'],
+  key_finance_commission_basis_evidence_revocations: ['commission_basis_id','attachment_id','revoked_by','reason_code','revoked_at','request_id','idempotency_key'],
+  key_finance_expenses: ['id','deal_id','status','amount','currency','category','incurred_date','planned_date','due_date','cost_type','cost_class','evidence_ref','created_by','idempotency_key','version','updated_at'],
   key_finance_movements: ['id','movement_date','movement_type','direction','amount','currency','deal_id','expense_id','agent_id','compensation_month','transfer_group_id','reversal_of_id','counterparty_ref','purpose','account_ref','evidence_ref','reconciliation_status','created_by','idempotency_key','version','created_at'],
   key_schema_migrations: ['version','filename','checksum_sha256']
 };
@@ -137,7 +137,8 @@ const UPDATE = {
   key_buyer_requirements: ['property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','updated_by','updated_at'],
   key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at'],
   key_crm_attachments: ['state','storage_key','scan_result','sha256_hex','scanned_at','verified_at','review_status','reviewed_by','reviewed_at','review_note','deleted_at','deleted_by','scan_provider_ref'],
-  key_finance_commission_bases: ['expected_commission_confirmed','evidence_refs','updated_by','updated_at','version','last_change_reason','last_request_id']
+  key_finance_commission_bases: ['expected_commission_confirmed','evidence_refs','updated_by','updated_at','version','last_change_reason','last_request_id'],
+  key_finance_movements: ['reconciliation_status','evidence_ref','reconciled_by','reconciled_at','reconciliation_request_id','version']
 };
 
 async function grantMap(client, map, kind) {

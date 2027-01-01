@@ -111,7 +111,7 @@ async function assertCommissionEvidenceHttpJourney({
   const basisResponse = await postJson(baseUrl, '/api/crm/deals/' + dealA.dealId + '/finance/commission-basis', {
     dealType: 'standard', currency: 'RUB', expectedCommission: '100000.00',
     expectedCommissionConfirmed: false, evidenceRefs: [], partnerRef: null,
-    partnerTermsVersionRef: null, idempotencyKey: randomUUID()
+    partnerTermsVersionRef: 'standard-commission-v1', idempotencyKey: randomUUID()
   }, manager);
   assert.equal(basisResponse.response.status, 201, 'manager can create only an unconfirmed commission basis: ' + JSON.stringify(basisResponse.payload));
   const basisId = basisResponse.payload?.item?.commissionBasisId;

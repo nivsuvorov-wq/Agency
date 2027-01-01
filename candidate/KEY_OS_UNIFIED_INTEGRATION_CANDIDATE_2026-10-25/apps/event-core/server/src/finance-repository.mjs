@@ -326,7 +326,7 @@ export function createFinanceRepository(pool, {
         }
         await authorize(authorizeRecordExpense, { actor: { id: actor.id, role: actor.role }, deal: deal ? { id: deal.id, leadId: deal.lead_id } : null, costClass, status });
         const prior = await client.query(
-          'SELECT * FROM key_finance_expenses WHERE created_by=$1 AND idempotency_key=$2',
+          'SELECT id,amount,currency,category,status,cost_type,cost_class,deal_id,planned_date,incurred_date,due_date,counterparty_ref,description,evidence_ref FROM key_finance_expenses WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
@@ -423,7 +423,7 @@ export function createFinanceRepository(pool, {
           }
         }
         if (expenseId) {
-          const result = await client.query('SELECT id, deal_id, currency, amount FROM key_finance_expenses WHERE id=$1 FOR SHARE', [expenseId]);
+          const result = await client.query('SELECT id, deal_id, currency, amount FROM key_finance_expenses WHERE id=$1', [expenseId]);
           expense = result.rows[0];
           if (!expense) throw invalid('expense_id');
           if (expense.currency !== moneyCurrency) throw invalid('expense_currency');
@@ -446,7 +446,7 @@ export function createFinanceRepository(pool, {
           movementType, direction
         });
         const prior = await client.query(
-          'SELECT * FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2',
+          'SELECT id,movement_date,movement_type,direction,amount,currency,deal_id,expense_id,agent_id,compensation_month,transfer_group_id,reversal_of_id,counterparty_ref,purpose,account_ref FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
@@ -494,7 +494,7 @@ export function createFinanceRepository(pool, {
         await lockCommand(client, actorId, requestId, 'finance-movement-reconcile');
         const actor = await lockActor(client, actorId);
         const result = await client.query(
-          'SELECT * FROM key_finance_movements WHERE id=$1 FOR UPDATE',
+          'SELECT id,movement_type,direction,amount,currency,deal_id,expense_id,agent_id,reconciliation_status,evidence_ref,version FROM key_finance_movements WHERE id=$1 FOR UPDATE',
           [movementId]
         );
         const movement = result.rows[0];

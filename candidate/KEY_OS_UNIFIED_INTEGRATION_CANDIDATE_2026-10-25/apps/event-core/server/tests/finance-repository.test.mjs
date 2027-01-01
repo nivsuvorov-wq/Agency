@@ -429,3 +429,10 @@ test('finance repository reads immutable deal rows without UPDATE-dependent row 
   assert.doesNotMatch(source, /FROM key_deals[^\n]*FOR SHARE/,
     'runtime role intentionally has no UPDATE grant on immutable key_deals');
 });
+
+test('finance repository uses explicit least-privilege projections for finance idempotency and reconciliation reads', async () => {
+  const source = await readFile(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /SELECT \* FROM key_finance_(commission_bases|expenses|movements)/);
+  assert.doesNotMatch(source, /FROM key_finance_expenses WHERE id=\$1 FOR SHARE/,
+    'expense records are read without requiring UPDATE privileges');
+});
