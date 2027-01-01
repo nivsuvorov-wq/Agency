@@ -109,7 +109,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/workload' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path.startsWith('/api/crm/contact-identity/') || path === '/api/crm/deals' || path.startsWith('/api/crm/deals/') || path === '/api/crm/calendar' || path === '/api/crm/calendar/events' || path.startsWith('/api/crm/calendar/events/');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path.startsWith('/api/crm/contact-identity/') || path === '/api/crm/deals' || path.startsWith('/api/crm/deals/') || path.startsWith('/api/crm/commission-bases/') || path === '/api/crm/calendar' || path === '/api/crm/calendar/events' || path.startsWith('/api/crm/calendar/events/');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
