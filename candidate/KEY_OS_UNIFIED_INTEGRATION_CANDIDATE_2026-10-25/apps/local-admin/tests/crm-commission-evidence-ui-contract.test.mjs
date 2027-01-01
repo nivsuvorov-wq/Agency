@@ -31,7 +31,7 @@ test('manager review and exact-basis linking are explicit steps before commissio
 
 test('attachment controls only offer downloads for scanned files and expose manager rejection decisions', () => {
   const panel = source.slice(source.indexOf('const attachmentRows ='), source.indexOf('const attachmentPanel ='));
-  assert.match(panel, /const actions = \(available \? '<button[^']*data-crm-attachment-download=/);
+  assert.match(panel, /const actions = \(available\s*\? '<button[^']*data-crm-attachment-download=/);
   assert.match(panel, /data-decision="rejected"/);
   assert.match(panel, /data-decision="changes_requested"/);
 });
