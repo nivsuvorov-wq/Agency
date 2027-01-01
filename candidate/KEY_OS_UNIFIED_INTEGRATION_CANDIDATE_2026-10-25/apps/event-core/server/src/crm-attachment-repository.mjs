@@ -71,7 +71,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
    return withTransaction(pool,async client=>{
     await authorizeParent(client,principal,parentType,parentId,false);
-    const agentProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,review_note,created_at,scanned_at';
+    const agentProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,created_at,scanned_at';
     const managerProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at';
     const projection=principal.role==='manager'?managerProjection:agentProjection;
     const r=await client.query(`SELECT ${projection}
@@ -82,7 +82,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      id:row.id,parent_type:row.parent_type,parent_id:row.parent_id,
      original_filename:row.original_filename,detected_media_type:row.detected_media_type,
      byte_size:row.byte_size,state:row.state,review_status:row.review_status,
-     review_note:row.review_note,created_at:row.created_at,scanned_at:row.scanned_at
+     created_at:row.created_at,scanned_at:row.scanned_at
     }));
    });
   },
@@ -258,11 +258,51 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
       RETURNING id,state,review_status,reviewed_by,reviewed_at,review_note`,
      [attachmentId,decision,principal.userId,note]);
     if(!updated.rowCount)throw Object.assign(new Error('attachment_review_state_changed'),{status:409});
-    await client.query(
-     "INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'manager_reviewed',$3::jsonb)",
-     [attachmentId,principal.userId,JSON.stringify({decision,note})]);
     return updated.rows[0];
    });
+  },
+  async linkCommissionBasisEvidence(principal,{dealId,attachmentId,idempotencyKey,requestId}={}){
+   validate(principal);
+   if(principal.role!=='manager')throw denied();
+   if(!UUID.test(dealId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_evidence_reference');
+   if(typeof idempotencyKey!=='string'||idempotencyKey.trim().length<1||idempotencyKey.trim().length>200)throw invalid('invalid_idempotency_key');
+   if(typeof requestId!=='string'||requestId.trim().length<1||requestId.trim().length>200||/[\\u0000-\\u001f\\u007f]/.test(requestId))throw invalid('invalid_request_id');
+   const key=idempotencyKey.trim(),request=requestId.trim();
+   try{
+    return await withTransaction(pool,async client=>{
+     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[principal.userId+':commission-evidence:'+key]);
+     await authorizeParent(client,principal,'deal',dealId,true);
+     const basis=await client.query('SELECT id FROM key_finance_commission_bases WHERE deal_id=$1::uuid FOR SHARE',[dealId]);
+     if(!basis.rowCount)throw notFound();
+     const prior=await client.query(
+      'SELECT commission_basis_id,attachment_id FROM key_finance_commission_basis_evidence WHERE linked_by=$1::uuid AND idempotency_key=$2',
+      [principal.userId,key]);
+     if(prior.rowCount){
+      const row=prior.rows[0];
+      if(String(row.commission_basis_id).toLowerCase()!==String(basis.rows[0].id).toLowerCase()||
+         String(row.attachment_id).toLowerCase()!==attachmentId.toLowerCase()){
+       throw Object.assign(new Error('commission_basis_evidence_idempotency_conflict'),{status:409});
+      }
+      return {duplicate:true,commissionBasisId:row.commission_basis_id,attachmentId:row.attachment_id};
+     }
+     const existing=await client.query(
+      'SELECT linked_by FROM key_finance_commission_basis_evidence WHERE commission_basis_id=$1::uuid AND attachment_id=$2::uuid',
+      [basis.rows[0].id,attachmentId]);
+     if(existing.rowCount)throw Object.assign(new Error('commission_basis_evidence_already_linked'),{status:409});
+     const inserted=await client.query(
+      `INSERT INTO key_finance_commission_basis_evidence
+        (commission_basis_id,attachment_id,linked_by,link_request_id,idempotency_key)
+       VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5)
+       RETURNING commission_basis_id,attachment_id`,
+      [basis.rows[0].id,attachmentId,principal.userId,request,key]);
+     return {duplicate:false,commissionBasisId:inserted.rows[0].commission_basis_id,attachmentId:inserted.rows[0].attachment_id};
+    });
+   }catch(error){
+    if(error?.code==='23514')throw Object.assign(new Error('commission_basis_evidence_requires_approved_attachment'),{status:409});
+    if(error?.code==='42501')throw denied();
+    if(error?.code==='23505')throw Object.assign(new Error('commission_basis_evidence_conflict'),{status:409});
+    throw error;
+   }
   },
   async createDownload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
@@ -284,6 +324,8 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     if(!r.rowCount)throw notFound();
     const row=r.rows[0];await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
     if(row.state==='scanning')throw Object.assign(new Error('attachment_scan_in_progress'),{status:409});
+    const commissionEvidence=await client.query('SELECT 1 FROM key_finance_commission_basis_evidence WHERE attachment_id=$1::uuid LIMIT 1',[attachmentId]);
+    if(commissionEvidence.rowCount)throw Object.assign(new Error('commission_basis_evidence_retention_required'),{status:409});
     const evidence=await client.query('SELECT 1 FROM key_deal_lifecycle_events WHERE evidence_attachment_id=$1::uuid LIMIT 1',[attachmentId]);
     if(evidence.rowCount)throw Object.assign(new Error('signed_contract_evidence_retention_required'),{status:409});
     const updated=await client.query("UPDATE key_crm_attachments SET state='deleted',deleted_at=now(),deleted_by=$2::uuid WHERE id=$1::uuid RETURNING id,state,deleted_at,storage_key",[attachmentId,principal.userId]);
