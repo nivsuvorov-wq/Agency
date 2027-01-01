@@ -404,7 +404,7 @@ try {
     "WHERE NOT t.tgisinternal AND n.nspname='public' AND c.relname='key_finance_commission_bases' " +
     "AND t.tgname='key_finance_commission_basis_confirmation_guard'"
   );
-  const commissionBasisGuardDefinition = commissionBasisGuardTrigger.rows[0]?.definition?.toLowerCase().replace(/\\s+/g, ' ') || '';
+  const commissionBasisGuardDefinition = commissionBasisGuardTrigger.rows[0]?.definition?.toLowerCase().replace(/\s+/g, ' ') || '';
   if (commissionBasisGuardTrigger.rowCount !== 1 ||
       !commissionBasisGuardDefinition.includes('update of expected_commission_confirmed') ||
       !commissionBasisGuardDefinition.includes('expected_commission, evidence_refs') ||
