@@ -334,7 +334,7 @@ test('commission receipt is rejected while the commission basis remains provisio
   assert.equal(inserted, false);
 });
 
-test('commission receipt is rejected when text evidence references have no clean same-deal attachment verification', async () => {
+test('commission receipt is rejected when an attachment verifier cannot confirm same-deal evidence', async () => {
   let policyCalls = 0, inserted = false;
   const pool = {
     async connect() {
@@ -382,4 +382,39 @@ test('commission basis cannot be marked confirmed with a plain text evidence ref
     }),
     error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED' && error?.status === 409
   );
+});
+
+test('commission receipt accepts an approved attachment even when text evidence_refs are empty', async () => {
+  let inserted = false, verifierCalls = 0;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return {
+            rows: [{ expected_commission_confirmed: true, evidence_refs: [], partner_terms_version_ref: 'terms-v3' }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
+          if (sql.includes('INSERT INTO key_finance_movements')) { inserted = true; return { rows: [{ id: movementId }], rowCount: 1 }; }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    verifyCommissionBasisEvidence: async ({ deal }) => { verifierCalls += 1; assert.equal(deal.id, dealId); return true; }
+  });
+  const result = await repo.recordMovement({
+    actorId, dealId, idempotencyKey: 'receipt-approved-attachment-no-text',
+    movementDate: '2027-01-01', movementType: 'commission_receipt', direction: 'inflow',
+    amount: '100000.00', currency: 'RUB'
+  });
+  assert.deepEqual(result, { duplicate: false, movementId });
+  assert.equal(verifierCalls, 1);
+  assert.equal(inserted, true);
 });

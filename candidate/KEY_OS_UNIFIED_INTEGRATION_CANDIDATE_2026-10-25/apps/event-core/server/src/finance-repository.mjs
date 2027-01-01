@@ -384,14 +384,12 @@ export function createFinanceRepository(pool, {
         }
         if (movementType === 'commission_receipt') {
           const basisResult = await client.query(
-            `SELECT expected_commission_confirmed, evidence_refs, partner_terms_version_ref
+            `SELECT expected_commission_confirmed, partner_terms_version_ref
              FROM key_finance_commission_bases WHERE deal_id=$1 FOR SHARE`,
             [dealId]
           );
           const basis = basisResult.rows[0];
           if (!basis || basis.expected_commission_confirmed !== true ||
-              !Array.isArray(basis.evidence_refs) ||
-              !basis.evidence_refs.some(ref => typeof ref === 'string' && SAFE_FINANCE_REFERENCE.test(ref)) ||
               !SAFE_FINANCE_REFERENCE.test(basis.partner_terms_version_ref || '')) {
             throw Object.assign(new Error('commission_basis_not_confirmed'), {
               code: 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED', status: 409
