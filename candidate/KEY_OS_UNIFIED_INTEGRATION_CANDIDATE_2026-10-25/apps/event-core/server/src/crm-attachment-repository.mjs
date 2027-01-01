@@ -299,8 +299,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
        attachment.review_status!=='approved'||!attachment.reviewed_by||!attachment.reviewed_at)
      throw Object.assign(new Error('commission_basis_evidence_requires_manager_approved_clean_attachment'),{status:409});
     const inserted=await client.query(
-     `INSERT INTO key_finance_commission_basis_evidence
-       (commission_basis_id,attachment_id,linked_by,request_id,idempotency_key)
+     `INSERT INTO key_finance_commission_basis_evidence (commission_basis_id,attachment_id,linked_by,request_id,idempotency_key)
       VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5)
       RETURNING commission_basis_id,attachment_id,linked_by,linked_at`,
      [basisId,attachmentId,principal.userId,requestId.trim(),idempotencyKey]);
@@ -334,8 +333,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      [basisId,attachmentId]);
     if(!linked.rowCount)throw notFound();
     const inserted=await client.query(
-     `INSERT INTO key_finance_commission_basis_evidence_revocations
-       (commission_basis_id,attachment_id,revoked_by,reason_code,request_id,idempotency_key)
+     `INSERT INTO key_finance_commission_basis_evidence_revocations (commission_basis_id,attachment_id,revoked_by,reason_code,request_id,idempotency_key)
       VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)
       RETURNING commission_basis_id,attachment_id,revoked_by,revoked_at`,
      [basisId,attachmentId,principal.userId,reasonCode,requestId.trim(),idempotencyKey]);
