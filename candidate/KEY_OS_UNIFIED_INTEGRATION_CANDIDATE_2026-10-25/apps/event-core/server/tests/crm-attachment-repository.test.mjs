@@ -243,9 +243,16 @@ test('commission evidence link idempotency returns the original matching link an
 });
 test('manager can append an evidence revocation with a controlled reason code',async()=>{
  const f=evidenceFixture();
- const result=await f.repository.revokeCommissionBasisEvidence(f.principal,{basisId,attachmentId,requestId,idempotencyKey:'basis-revoke-0001',reasonCode:'replaced'});
+ const result=await f.repository.revokeCommissionBasisEvidence(f.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-revoke-0001',reasonCode:'replaced'});
  assert.equal(result.duplicate,false);
  assert.equal(result.commissionBasisId,basisId);
  assert.equal(result.attachmentId,attachmentId);
  assert.ok(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence_revocations ')));
+});
+test('commission evidence revocation rejects a basis outside the deal authorized by the HTTP route',async()=>{
+ const f=evidenceFixture({basisDealId:otherPropertyId});
+ await assert.rejects(f.repository.revokeCommissionBasisEvidence(f.principal,{
+  dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-revoke-0002',reasonCode:'replaced'
+ }),e=>e.status===404);
+ assert.equal(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence_revocations ')),false);
 });

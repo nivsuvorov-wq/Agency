@@ -1808,7 +1808,7 @@ test('manager can revoke commission evidence with a controlled reason and truste
  });
  const response=await manager.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/attachments/'+attachmentId+'/commission-evidence/revoke',requestId:'revoke-request-01',body:{basisId,reasonCode:'replaced',idempotencyKey:'revoke-basis-01'}});
  assert.equal(response.status,201);
- assert.deepEqual(calls[0].input,{basisId,attachmentId,requestId:'revoke-request-01',idempotencyKey:'revoke-basis-01',reasonCode:'replaced'});
+ assert.deepEqual(calls[0].input,{dealId,basisId,attachmentId,requestId:'revoke-request-01',idempotencyKey:'revoke-basis-01',reasonCode:'replaced'});
 });
 
 test('manager upload intent is deal-scoped and accepts only file metadata',async()=>{
