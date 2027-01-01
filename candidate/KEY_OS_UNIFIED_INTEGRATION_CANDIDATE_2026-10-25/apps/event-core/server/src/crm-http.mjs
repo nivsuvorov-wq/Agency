@@ -270,9 +270,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (url.search && !(method === 'GET' && !attachmentId && keys.every(key => key === 'limit') && new Set(keys).size === keys.length)) return fail(400, 'invalid_query');
 
         if (!attachmentId && method === 'GET') {
-          let allowed = false;
-          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'deal.read', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
-          if (!allowed) return fail(403, 'forbidden');
           const limit = parseLimit(url.searchParams.get('limit'));
           if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
           return json(200, { items: await attachmentRepository.list(principal, { parentType: 'deal', parentId: dealId, limit }) });
@@ -306,9 +303,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if (method !== 'GET') return fail(405, 'method_not_allowed');
           if (url.search) return fail(400, 'invalid_query');
           if (attachmentRepository.enabled !== true) return fail(503, 'attachment_storage_unavailable');
-          let allowed = false;
-          try { allowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'deal.read', { resourceType: 'deal', resourceId: dealId }) === true; } catch { allowed = false; }
-          if (!allowed) return fail(403, 'forbidden');
           const result = await attachmentRepository.createDownload(principal, attachmentId);
           return json(200, { item: result });
         }
