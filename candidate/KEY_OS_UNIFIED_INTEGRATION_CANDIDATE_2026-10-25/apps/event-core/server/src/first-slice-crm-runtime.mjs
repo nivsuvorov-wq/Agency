@@ -142,7 +142,6 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
            WHERE r.commission_basis_id=e.commission_basis_id
              AND r.attachment_id=e.attachment_id
          )
-       ORDER BY e.created_at DESC
        LIMIT 1
        FOR SHARE OF b,e,a`,
       [deal.id]
@@ -153,7 +152,6 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const attachmentRepository = attachmentStorage
     ? createCrmAttachmentRepository(pool, { storage: attachmentStorage, scanner: attachmentScanner })
     : null;
-
   const financeRepository = createFinanceRepository(pool, {
     authorizeRecordCommissionBasis: ({ actor, deal }) =>
       actor.role === 'manager' && authRuntime.authorizeAction(
@@ -162,7 +160,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
         { resourceType: 'deal', resourceId: deal.id }
       ),
     // No active attachment storage/scan verifier is registered; commission receipts fail closed.
-    verifyCommissionBasisEvidence: async () => false,
+    verifyCommissionBasisEvidence,
     authorizeRecordExpense: async () => false,
     authorizeRecordMovement: ({ actor, deal, movementType, direction }) =>
       actor.role === 'manager' && movementType === 'commission_receipt' && direction === 'inflow' && authRuntime.authorizeAction(
