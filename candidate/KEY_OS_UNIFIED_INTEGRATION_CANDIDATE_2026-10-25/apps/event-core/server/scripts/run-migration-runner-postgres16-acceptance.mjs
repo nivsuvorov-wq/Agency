@@ -111,17 +111,19 @@ try {
   const auditMigration = migrationNames.find(name => name.startsWith('042_'));
   const attachmentMigration = migrationNames.find(name => name.startsWith('043_'));
   const immutableLinkMigration = migrationNames.find(name => name.startsWith('044_'));
+  const reviewNoteMigration = migrationNames.find(name => name.startsWith('045_'));
   const finalMigration = migrationNames.at(-1);
   const finalVersion = Number(finalMigration?.slice(0, 3));
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
-  const priorMigrationCount = finalVersion - 3;
+  const priorMigrationCount = finalVersion - 4;
 
-  // Preserve 041 lifecycle and 042 audit-allowlist rollback/upgrade, then prove 043 attachment evidence, 044 immutable linking and 045 review-note immutability.
+  // Preserve 041 lifecycle and 042 audit-allowlist rollback/upgrade, then prove 043 attachment evidence, 044 immutable linking, 045 review-note immutability and 046 confirmed-basis evidence revalidation.
   if (lifecycleVersion !== 41 || lifecycleMigration !== '041_deal_lifecycle_runtime.sql' || lifecyclePriorCount !== 40 ||
       attachmentMigration !== '043_crm_attachments_commission_evidence.sql' ||
       immutableLinkMigration !== '044_commission_evidence_immutable_link_locking.sql' ||
-      finalVersion !== 45 || finalMigration !== '045_attachment_review_note_immutability.sql' || priorMigrationCount !== 42) {
-    throw new Error('Migration fixtures must prove the 041–045 lifecycle, audit, attachment and review-guard upgrades on the reviewed sequence.');
+      reviewNoteMigration !== '045_attachment_review_note_immutability.sql' ||
+      finalVersion !== 46 || finalMigration !== '046_commission_basis_confirmation_evidence_guard.sql' || priorMigrationCount !== 42) {
+    throw new Error('Migration fixtures must prove the 041–046 lifecycle, audit, attachment, review and commission-evidence guard upgrades on the reviewed sequence.');
   }
 
   // Prove PostgreSQL transaction rollback on migration 041, including DDL changes.
@@ -366,9 +368,9 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 2 || first.alreadyApplied !== priorMigrationCount + 1 ||
-      first.applied[0] !== immutableLinkMigration || first.applied[1] !== finalMigration) {
-    throw new Error(`Migration 045 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  if (first.applied.length !== 3 || first.alreadyApplied !== priorMigrationCount + 1 ||
+      first.applied[0] !== immutableLinkMigration || first.applied[1] !== reviewNoteMigration || first.applied[2] !== finalMigration) {
+    throw new Error(`Migrations 044–046 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
   const attachmentSchema = await migrationClient.query(
     "SELECT to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments_present, " +
@@ -395,6 +397,20 @@ try {
       pg_get_functiondef('public.key_finance_commission_basis_confirmation_guard()'::regprocedure) AS confirmation_guard,
       pg_get_functiondef('public.key_finance_commission_receipt_evidence_guard()'::regprocedure) AS receipt_guard
   `);
+
+  const commissionBasisGuardTrigger = await migrationClient.query(
+    "SELECT pg_get_triggerdef(t.oid) AS definition FROM pg_trigger t " +
+    "JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace " +
+    "WHERE NOT t.tgisinternal AND n.nspname='public' AND c.relname='key_finance_commission_bases' " +
+    "AND t.tgname='key_finance_commission_basis_confirmation_guard'"
+  );
+  const commissionBasisGuardDefinition = commissionBasisGuardTrigger.rows[0]?.definition?.toLowerCase().replace(/\\s+/g, ' ') || '';
+  if (commissionBasisGuardTrigger.rowCount !== 1 ||
+      !commissionBasisGuardDefinition.includes('update of expected_commission_confirmed') ||
+      !commissionBasisGuardDefinition.includes('expected_commission, evidence_refs') ||
+      !commissionBasisGuardDefinition.includes('partner_terms_version_ref, updated_by')) {
+    throw new Error('Migration 046 must revalidate confirmed evidence when commission amount, evidence refs, terms or updater changes.');
+  }
   const evidenceGuardSql = Object.values(immutableEvidenceGuards.rows[0]).join('\\n');
   if (evidenceGuardSql.includes('FOR SHARE OF e,a') ||
       !evidenceGuardSql.includes('FOR SHARE OF a') ||
@@ -729,7 +745,7 @@ const showingDeveloper = await migrationClient.query(
     rollbackRetainedLedgerRows: lifecyclePriorCount,
     auditAllowlistRollbackFailureObserved: auditRollbackRefused,
     upgradeBaseline: '001–041',
-    auditUpgradeApplied: '042_finance_commission_basis_audit_allowlist.sql', upgradeApplied: ['043_crm_attachments_commission_evidence.sql','044_commission_evidence_immutable_link_locking.sql','045_attachment_review_note_immutability.sql'],
+    auditUpgradeApplied: '042_finance_commission_basis_audit_allowlist.sql', upgradeApplied: ['043_crm_attachments_commission_evidence.sql','044_commission_evidence_immutable_link_locking.sql','045_attachment_review_note_immutability.sql','046_commission_basis_confirmation_evidence_guard.sql'],
     upgradeDataPreserved: true,
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
