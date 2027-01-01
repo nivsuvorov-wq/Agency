@@ -48,6 +48,12 @@ const OBJECTS = Object.freeze({
   }
 });
 const FIELD_COLUMNS = Object.freeze({
+  contacts: { name:'r.name', phone:'phone_points.display_values[1]', email:'email_points.display_values[1]', created_at:'r.created_at' },
+  tasks: { title:'r.title', description:'r.description', status:'r.status', priority:'r.priority', due_at:'r.due_at', created_at:'r.created_at' },
+  deals: { booked_at:'r.booked_at', project_ref:'r.project_ref', property_ref:'r.property_ref', booking_agent_id:'r.booking_agent_id', created_at:'r.created_at' },
+  interactions: { occurred_at:'r.occurred_at', channel:'r.channel', direction:'r.direction', outcome:'r.outcome' }
+});
+
 export const CRM_RECORD_QUERY_FIELDS = Object.freeze(Object.fromEntries(
   Object.entries(FIELD_COLUMNS).map(([objectKey, fields]) => [objectKey, Object.freeze(Object.keys(fields))])
 ));
@@ -77,12 +83,6 @@ export const CRM_RECORD_QUERY_CAPABILITIES = Object.freeze(Object.fromEntries(
     })];
   })
 ));
-
-  contacts: { name:'r.name', phone:'phone_points.display_values[1]', email:'email_points.display_values[1]', created_at:'r.created_at' },
-  tasks: { title:'r.title', description:'r.description', status:'r.status', priority:'r.priority', due_at:'r.due_at', created_at:'r.created_at' },
-  deals: { booked_at:'r.booked_at', project_ref:'r.project_ref', property_ref:'r.property_ref', booking_agent_id:'r.booking_agent_id', created_at:'r.created_at' },
-  interactions: { occurred_at:'r.occurred_at', channel:'r.channel', direction:'r.direction', outcome:'r.outcome' }
-});
 function relatedValueExpression(field, objectKey, principal, values) {
   const match=field.match(RELATED_SORT_FIELD);
   if(!match) return null;
