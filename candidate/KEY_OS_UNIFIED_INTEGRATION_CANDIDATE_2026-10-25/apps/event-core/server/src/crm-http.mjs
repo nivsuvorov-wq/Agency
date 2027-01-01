@@ -199,7 +199,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: { movementId: result.movementId, dealId, duplicate: result.duplicate === true } });
       }
 
-      const commissionBasisConfirmMatch = path.match(/^\\/api\\/crm\\/commission-bases\\/([0-9a-f-]{36})\\/confirm$/i);
+      const commissionBasisConfirmMatch = path.match(/^\/api\/crm\/commission-bases\/([0-9a-f-]{36})\/confirm$/i);
       if (commissionBasisConfirmMatch) {
         const commissionBasisId = commissionBasisConfirmMatch[1];
         if (!UUID.test(commissionBasisId)) return fail(400, 'invalid_resource_id');
