@@ -211,7 +211,7 @@ test('manager links only clean, approved evidence belonging to the exact deal',a
  assert.equal(result.duplicate,false);
  assert.equal(result.commissionBasisId,basisId);
  assert.equal(result.attachmentId,attachmentId);
- const basisLock=f.calls.find(x=>x.sql.includes('FROM key_finance_commission_bases'));
+ const basisLock=f.calls.find(x=>x.sql.includes('FROM key_finance_commission_bases')&&x.sql.includes('FOR UPDATE'));
  const attachmentLock=f.calls.find(x=>x.sql.includes('FROM key_crm_attachments')&&x.sql.includes('FOR SHARE'));
  const insert=f.calls.find(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence '));
  assert.ok(basisLock.sql.includes('FOR UPDATE'));
@@ -250,7 +250,7 @@ test('commission evidence link idempotency cannot bypass the deal-to-basis scope
  }),e=>e.status===404);
  const scope=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_bases')&&x.sql.includes('FOR KEY SHARE'));
  const prior=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_basis_evidence WHERE linked_by'));
- assert.ok(scope>=0&&prior>scope);
+ assert.ok(scope>=0&&prior===-1);
 });
 test('manager can append an evidence revocation with a controlled reason code',async()=>{
  const f=evidenceFixture();
