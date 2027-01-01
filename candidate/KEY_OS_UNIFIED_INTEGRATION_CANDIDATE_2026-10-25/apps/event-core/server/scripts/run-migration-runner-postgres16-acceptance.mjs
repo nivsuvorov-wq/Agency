@@ -114,13 +114,13 @@ try {
   const finalMigration = migrationNames.at(-1);
   const finalVersion = Number(finalMigration?.slice(0, 3));
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
-  const priorMigrationCount = finalVersion - 2;
+  const priorMigrationCount = finalVersion - 3;
 
   // Preserve 041 lifecycle and 042 audit-allowlist rollback/upgrade, then prove 043 attachment evidence, 044 immutable linking and 045 review-note immutability.
   if (lifecycleVersion !== 41 || lifecycleMigration !== '041_deal_lifecycle_runtime.sql' || lifecyclePriorCount !== 40 ||
       attachmentMigration !== '043_crm_attachments_commission_evidence.sql' ||
       immutableLinkMigration !== '044_commission_evidence_immutable_link_locking.sql' ||
-      finalVersion !== 45 || finalMigration !== '045_attachment_review_note_immutability.sql' || priorMigrationCount !== 43) {
+      finalVersion !== 45 || finalMigration !== '045_attachment_review_note_immutability.sql' || priorMigrationCount !== 42) {
     throw new Error('Migration fixtures must prove the 041–045 lifecycle, audit, attachment and review-guard upgrades on the reviewed sequence.');
   }
 
@@ -366,8 +366,8 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount + 1 ||
-      first.applied[0] !== finalMigration) {
+  if (first.applied.length !== 2 || first.alreadyApplied !== priorMigrationCount + 1 ||
+      first.applied[0] !== immutableLinkMigration || first.applied[1] !== finalMigration) {
     throw new Error(`Migration 045 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
   const attachmentSchema = await migrationClient.query(
