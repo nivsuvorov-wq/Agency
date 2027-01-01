@@ -50,8 +50,5 @@ export async function createAttachmentStorageFromEnv(env = process.env) {
     endpoint, bucket, region, accessKeyId, secretAccessKey, sessionToken,
     forcePathStyle, enabled: true
   });
-  return Object.freeze({
-    storage,
-    async close() { await client.destroy(); }
-  });
+  return Object.freeze({ storage });
 }

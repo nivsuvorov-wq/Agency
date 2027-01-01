@@ -304,7 +304,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           parentType: 'deal', parentId: dealId, filename: body.filename,
           mediaType: body.mediaType, byteSize: body.byteSize, idempotencyKey: body.idempotencyKey
         });
-        return json(result.duplicate ? 200 : 201, { item: result.attachment, upload: result.upload });
+        return json(result.duplicate ? 200 : 201, { item: result.attachment, upload: { url: result.upload.url, expiresIn: result.upload.expiresIn, headers: result.upload.headers ?? {} } });
       }
 
       const attachmentOperationMatch = path.match(/^\/api\/crm\/attachments\/([0-9a-f-]{36})\/(scan|review)$/i);

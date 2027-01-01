@@ -46,3 +46,14 @@ test('invalid boolean settings are rejected instead of interpreted as false', as
     /invalid_attachment_s3_enabled/
   );
 });
+
+test('enabled storage creates the native SigV4 adapter without an undeclared SDK dependency',async()=>{
+ const runtime=await createAttachmentStorageFromEnv({
+  KEY_ATTACHMENT_S3_ENABLED:'true',KEY_ATTACHMENT_S3_BUCKET:'private-test',
+  KEY_ATTACHMENT_S3_REGION:'us-east-1',KEY_ATTACHMENT_S3_ENDPOINT:'http://127.0.0.1:9000',
+  KEY_ATTACHMENT_S3_ACCESS_KEY_ID:'test-access-key',KEY_ATTACHMENT_S3_SECRET_ACCESS_KEY:'test-secret-key',
+  NODE_ENV:'test'
+ });
+ assert.equal(runtime.storage.enabled,true);
+ assert.equal(typeof runtime.storage.createUploadUrl,'function');
+});
