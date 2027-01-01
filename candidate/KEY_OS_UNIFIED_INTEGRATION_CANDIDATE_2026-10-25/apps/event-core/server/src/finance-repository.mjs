@@ -322,7 +322,7 @@ export function createFinanceRepository(pool, {
         }
         if (movementType === 'commission_receipt') {
           const basisResult = await client.query(
-            `SELECT expected_commission_confirmed, evidence_refs, partner_terms_version_ref
+            `SELECT id, expected_commission_confirmed, evidence_refs, partner_terms_version_ref
              FROM key_finance_commission_bases WHERE deal_id=$1 FOR SHARE`,
             [dealId]
           );
