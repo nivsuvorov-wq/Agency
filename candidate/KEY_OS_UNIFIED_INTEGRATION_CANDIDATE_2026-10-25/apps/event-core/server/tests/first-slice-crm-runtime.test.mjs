@@ -247,7 +247,7 @@ test('actual Node HTTP boundary denies manager task status and rejects bad CSRF 
 test('first-slice runtime forwards injected private attachment repository to manager evidence routes',async()=>{
  const attachmentCalls=[];
  const attachmentRepository={
-  async createUploadIntent(){return {};},async completeUpload(){return {};},async review(){return {};},
+  async createUploadIntent(){return {};},async completeUpload(){return {};},async review(){return {};},async listReviewQueue(){return [];},
   async linkCommissionBasisEvidence(principal,input){attachmentCalls.push({principal,input});return {duplicate:false,commissionBasisId:input.basisId,attachmentId:input.attachmentId};},
   async revokeCommissionBasisEvidence(){return {};},async createDownload(){return {};},async list(){return [];}
  };

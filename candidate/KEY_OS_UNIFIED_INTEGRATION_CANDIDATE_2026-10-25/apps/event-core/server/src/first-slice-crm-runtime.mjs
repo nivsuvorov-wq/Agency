@@ -95,6 +95,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentReposi
     typeof attachmentRepository.createUploadIntent !== 'function' ||
     typeof attachmentRepository.completeUpload !== 'function' ||
     typeof attachmentRepository.review !== 'function' ||
+    typeof attachmentRepository.listReviewQueue !== 'function' ||
     typeof attachmentRepository.linkCommissionBasisEvidence !== 'function' ||
     typeof attachmentRepository.revokeCommissionBasisEvidence !== 'function' ||
     typeof attachmentRepository.createDownload !== 'function' ||
