@@ -8,6 +8,9 @@ const leadId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const taskId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 const unassignedLeadId = 'e8b0d1e2-1234-4234-9234-123456789abc';
 const contactId = 'f8b0d1e2-1234-4234-9234-123456789abc';
+const dealId = 'a8b0d1e2-1234-4234-9234-123456789abd';
+const attachmentId = 'b8b0d1e2-1234-4234-9234-123456789abd';
+const basisId = 'c8b0d1e2-1234-4234-9234-123456789abd';
 const principal = { userId: agentId, role: 'agent', active: true };
 
 function harness(overrides = {}) {
@@ -34,7 +37,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, financeReadModel: overrides.financeReadModel, financeRepository: overrides.financeRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, financeReadModel: overrides.financeReadModel, financeRepository: overrides.financeRepository, attachmentRepository: overrides.attachmentRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -1756,4 +1759,98 @@ test('commission receipt route returns a conflict when clean same-deal attachmen
   });
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'commission_basis_evidence_attachment_required' });
+});
+
+test('manager can confirm a commission basis only through the trusted attachment reference route',async()=>{
+ const calls=[];
+ const manager=harness({
+  resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),
+  authorizeAction:async(_p,action)=>action==='finance.commission_basis.record',
+  financeRepository:{async confirmCommissionBasis(command){calls.push(command);return {duplicate:false,commissionBasisId:basisId,dealId};}}
+ });
+ const response=await manager.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/finance/commission-basis/confirm',requestId:'confirm-request-01',body:{commissionBasisId:basisId,attachmentId,idempotencyKey:'confirm-basis-01'}});
+ assert.equal(response.status,201);
+ assert.equal(response.body.item.commissionBasisId,basisId);
+ assert.deepEqual(calls,[{actorId:otherId,dealId,commissionBasisId:basisId,attachmentId,idempotencyKey:'confirm-basis-01'}]);
+});
+test('manager commission evidence link route passes only trusted actor, deal and attachment identities',async()=>{
+ const calls=[];
+ const manager=harness({
+  resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),
+  authorizeAction:async(_p,action)=>action==='finance.commission_basis.record',
+  attachmentRepository:{async linkCommissionBasisEvidence(principal,input){calls.push({principal,input});return {duplicate:false,commissionBasisId:basisId,attachmentId};}}
+ });
+ const response=await manager.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/attachments/'+attachmentId+'/commission-evidence',requestId:'link-request-01',body:{basisId,idempotencyKey:'link-basis-01'}});
+ assert.equal(response.status,201);
+ assert.equal(calls[0].principal.userId,otherId);
+ assert.deepEqual(calls[0].input,{dealId,basisId,attachmentId,requestId:'link-request-01',idempotencyKey:'link-basis-01'});
+});
+test('agent cannot confirm or link commission evidence even when a repository is injected',async()=>{
+ let called=false;
+ const agent=harness({
+  authorizeAction:async()=>true,
+  financeRepository:{async confirmCommissionBasis(){called=true;}},
+  attachmentRepository:{async linkCommissionBasisEvidence(){called=true;}}
+ });
+ const confirm=await agent.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/finance/commission-basis/confirm',requestId:'agent-confirm-01',body:{commissionBasisId:basisId,attachmentId,idempotencyKey:'agent-confirm-01'}});
+ const link=await agent.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/attachments/'+attachmentId+'/commission-evidence',requestId:'agent-link-01',body:{basisId,idempotencyKey:'agent-link-01'}});
+ assert.equal(confirm.status,403);
+ assert.equal(link.status,403);
+ assert.equal(called,false);
+});
+
+test('manager can revoke commission evidence with a controlled reason and trusted request id',async()=>{
+ const calls=[];
+ const manager=harness({
+  resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),
+  authorizeAction:async(_p,action)=>action==='finance.commission_basis.record',
+  attachmentRepository:{async revokeCommissionBasisEvidence(principal,input){calls.push({principal,input});return {duplicate:false,commissionBasisId:basisId,attachmentId};}}
+ });
+ const response=await manager.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/attachments/'+attachmentId+'/commission-evidence/revoke',requestId:'revoke-request-01',body:{basisId,reasonCode:'replaced',idempotencyKey:'revoke-basis-01'}});
+ assert.equal(response.status,201);
+ assert.deepEqual(calls[0].input,{dealId,basisId,attachmentId,requestId:'revoke-request-01',idempotencyKey:'revoke-basis-01',reasonCode:'replaced'});
+});
+
+test('manager upload intent is deal-scoped and accepts only file metadata',async()=>{
+ const calls=[];
+ const manager=harness({resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),authorizeAction:async(_p,a)=>a==='finance.commission_basis.record',attachmentRepository:{async createUploadIntent(p,input){calls.push({p,input});return {attachment:{id:attachmentId,state:'pending'},upload:{url:'https://private.example/upload',expiresIn:120}};}}});
+ const response=await manager.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/attachments/upload-intents',requestId:'upload-intent-01',body:{filename:'commission.pdf',mediaType:'application/pdf',byteSize:1234,idempotencyKey:'upload-intent-01'}});
+ assert.equal(response.status,201);
+ assert.equal(calls[0].p.userId,otherId);
+ assert.deepEqual(calls[0].input,{parentType:'deal',parentId:dealId,filename:'commission.pdf',mediaType:'application/pdf',byteSize:1234,idempotencyKey:'upload-intent-01'});
+});
+test('manager can request scan and review only through the attachment repository',async()=>{
+ const calls=[];
+ const manager=harness({resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),authorizeAction:async(_p,a)=>a==='finance.commission_basis.record',attachmentRepository:{
+  async completeUpload(p,id){calls.push(['scan',p.userId,id]);return {id,state:'available',scanResult:'clean'};},
+  async review(p,id,input){calls.push(['review',p.userId,id,input]);return {id,review_status:input.decision};}
+ }});
+ const scan=await manager.handler({method:'POST',url:'/api/crm/attachments/'+attachmentId+'/scan',requestId:'scan-request-01',body:{}});
+ const review=await manager.handler({method:'POST',url:'/api/crm/attachments/'+attachmentId+'/review',requestId:'review-request-01',body:{decision:'approved'}});
+ assert.equal(scan.status,200);
+ assert.equal(review.status,200);
+ assert.deepEqual(calls,[['scan',otherId,attachmentId],['review',otherId,attachmentId,{decision:'approved',note:null}]]);
+});
+
+test('deal attachment list delegates visibility to the principal-scoped repository',async()=>{
+ const calls=[];
+ const agent=harness({attachmentRepository:{async list(p,input){calls.push({p,input});return [{id:attachmentId,state:'available'}];}}});
+ const response=await agent.handler({method:'GET',url:'/api/crm/deals/'+dealId+'/attachments?limit=10'});
+ assert.equal(response.status,200);
+ assert.equal(calls[0].p.userId,agentId);
+ assert.deepEqual(calls[0].input,{parentType:'deal',parentId:dealId,limit:10});
+});
+test('attachment download URL is issued only through scoped repository authorization',async()=>{
+ const calls=[];
+ const agent=harness({attachmentRepository:{async createDownload(p,id){calls.push([p.userId,id]);return {url:'https://private.example/download',expiresIn:120};}}});
+ const response=await agent.handler({method:'GET',url:'/api/crm/attachments/'+attachmentId+'/download'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[[agentId,attachmentId]]);
+});
+test('manager review queue is manager-only and bounded',async()=>{
+ const calls=[];
+ const manager=harness({resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),authorizeAction:async(_p,a)=>a==='finance.commission_basis.record',attachmentRepository:{async listReviewQueue(p,input){calls.push([p.userId,input]);return [];}}});
+ const response=await manager.handler({method:'GET',url:'/api/crm/attachments/review-queue?limit=25'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[[otherId,{limit:25}]]);
 });

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createFinanceRepository } from '../src/finance-repository.mjs';
 
 const actorId = '00000000-0000-4000-8000-000000000001';
@@ -229,6 +230,9 @@ test('commission basis idempotent replay compares documentary reference arrays b
     partnerTermsVersionRef: 'terms-v3', evidenceRefs: ['signed-commission-agreement', 'booking-document']
   });
   assert.deepEqual(result, { duplicate: true, commissionBasisId: existingId, dealId });
+  const priorRead = calls.find(sql => sql.includes('FROM key_finance_commission_bases'));
+  assert.ok(priorRead && !/SELECT\\s+\\*/i.test(priorRead), 'idempotent replay must read only the runtime-granted commission-basis columns');
+  assert.match(priorRead, /SELECT id, deal_id, deal_type, currency, expected_commission/);
   assert.ok(calls.includes('COMMIT'));
   assert.equal(calls.some(sql => sql.includes('INSERT INTO key_finance_commission_bases')), false);
 });
@@ -274,7 +278,7 @@ test('reconciliation rejects a movement outside the requested deal before author
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
-          if (sql.includes('SELECT * FROM key_finance_movements')) return { rows: [{
+          if (sql.includes('FROM key_finance_movements WHERE id=$1')) return { rows: [{
             id: movementId, movement_type: 'commission_receipt', direction: 'inflow',
             amount: '100000.00', currency: 'RUB', deal_id: dealId, reconciliation_status: 'unreconciled'
           }], rowCount: 1 };
@@ -382,4 +386,53 @@ test('commission basis cannot be marked confirmed with a plain text evidence ref
     }),
     error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED' && error?.status === 409
   );
+});
+
+test('manager confirmation binds a commission basis to the exact active reviewed attachment',async()=>{
+ const attachmentId='00000000-0000-4000-8000-000000000005';
+ const basisId='00000000-0000-4000-8000-000000000006';
+ const idempotencyKey='confirm-basis-attachment-1';
+ const calls=[];
+ let updated=false,verifiedInput=null,authorizedInput=null;
+ const basis={id:basisId,deal_id:dealId,expected_commission:'250000.00',expected_commission_confirmed:false,evidence_refs:[],partner_terms_version_ref:'terms-v1',version:1,last_request_id:'basis-create-1'};
+ const client={async query(sql,values=[]){
+  calls.push({sql,values});
+  if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rows:[],rowCount:0};
+  if(sql.includes('pg_advisory_xact_lock'))return {rows:[],rowCount:1};
+  if(sql.includes('FROM key_users'))return {rows:[{id:actorId,role:'manager',active:true}],rowCount:1};
+  if(sql.includes('FROM key_deals'))return {rows:[{id:dealId,lead_id:'lead-1',booking_agent_id:actorId}],rowCount:1};
+  if(sql.includes('FROM key_finance_commission_bases')&&sql.includes('FOR UPDATE'))return {rows:[basis],rowCount:1};
+  if(sql.includes('UPDATE key_finance_commission_bases')){updated=true;return {rows:[{id:basisId,deal_id:dealId,expected_commission_confirmed:true,evidence_refs:['attachment:'+attachmentId],version:2}],rowCount:1};}
+  throw new Error('unexpected_query:'+sql);
+ },release(){}};
+ const repo=repository({connect:async()=>client},{
+  ...policies,
+  authorizeRecordCommissionBasis:async value=>{authorizedInput=value;return true;},
+  verifyCommissionBasisEvidence:async value=>{verifiedInput=value;return true;}
+ });
+ const result=await repo.confirmCommissionBasis({actorId,dealId,commissionBasisId:basisId,attachmentId,idempotencyKey});
+ assert.equal(result.duplicate,false);
+ assert.equal(result.commissionBasisId,basisId);
+ assert.equal(updated,true);
+ assert.deepEqual(verifiedInput.basis.evidence_refs,['attachment:'+attachmentId]);
+ assert.equal(verifiedInput.basis.expected_commission_confirmed,true);
+ assert.equal(verifiedInput.deal.id,dealId);
+ assert.equal(authorizedInput.actor.id,actorId);
+ const update=calls.find(x=>x.sql.includes('UPDATE key_finance_commission_bases'));
+ assert.ok(update);
+ assert.deepEqual(update.values[1],['attachment:'+attachmentId]);
+ assert.ok(update.sql.includes('last_request_id=$4'));
+});
+
+test('finance repository reads immutable deal rows without UPDATE-dependent row locks', async () => {
+  const source = await readFile(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /FROM key_deals[^\n]*FOR SHARE/,
+    'runtime role intentionally has no UPDATE grant on immutable key_deals');
+});
+
+test('finance repository uses explicit least-privilege projections for finance idempotency and reconciliation reads', async () => {
+  const source = await readFile(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /SELECT \* FROM key_finance_(commission_bases|expenses|movements)/);
+  assert.doesNotMatch(source, /FROM key_finance_expenses WHERE id=\$1 FOR SHARE/,
+    'expense records are read without requiring UPDATE privileges');
 });

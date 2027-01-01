@@ -32,6 +32,10 @@ function mockPool({event={},linked=true}={}){
    const row={id:String(state.audits.length+1),event_type:values[1],entity_type:'calendar_event_property_feedback',entity_id:values[2],occurred_at:new Date('2026-12-11T12:00:00Z'),after_state:JSON.parse(values[4])};
    state.audits.push(row);return {rowCount:1,rows:[row]};
   }
+  if(q.includes('FROM key_audit_event_runtime_projection')){
+   const row=state.audits.find(x=>x.id===values[0]);
+   return {rowCount:row?1:0,rows:row?[{id:row.id,event_type:row.event_type,entity_type:row.entity_type,entity_id:row.entity_id,occurred_at:'2026-12-11T12:00:00.000000Z',after_state:row.after_state}]:[]};
+  }
   if(q.includes('FROM key_audit_events')&&q.includes('WHERE id = $1::bigint')){
    const row=state.audits.find(x=>x.id===values[0]);return {rowCount:row?1:0,rows:row?[row]:[]};
   }

@@ -142,7 +142,18 @@ test('Local Admin BFF forwards authenticated CRM traffic through the real Event 
     }
   });
 
-  assert.equal(received.length, 1, 'requests rejected by the BFF must not reach Event Core');
+  const reviewQueue = await fetch(base + '/api/crm/attachments/review-queue?limit=10', {
+    headers: { origin, cookie }
+  });
+  assert.equal(reviewQueue.status, 201);
+  const scan = await fetch(base + '/api/crm/attachments/123e4567-e89b-42d3-a456-426614174000/scan', {
+    method: 'POST',
+    headers: { origin, cookie, 'x-csrf-token': csrf, 'content-type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(scan.status, 201);
+
+  assert.equal(received.length, 3, 'authenticated attachment routes must reach Event Core while rejected writes do not');
   assert.deepEqual(received[0], {
     method: 'POST',
     url: '/api/crm/leads',

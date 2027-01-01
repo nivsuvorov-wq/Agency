@@ -577,12 +577,13 @@ test('deal finance BFF routes are explicit, session-bound and CSRF-protected', a
   assert.equal(calls[1].url, 'http://127.0.0.1:8787' + writePath);
   assert.equal(calls[1].options.headers.cookie, sessionCookie);
   assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
-  assert.equal((await proxy({ method: 'POST', url: writePath + '/confirm', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: writePath + '/confirm', headers: { cookie: sessionCookie }, body: {} })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: writePath + '/confirm', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 201);
   assert.equal((await proxy({ method: 'GET', url: readPath + '?role=manager', headers: { cookie: sessionCookie } })).status, 400);
   assert.equal((await proxy({ method: 'DELETE', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal((await proxy({ method: 'GET', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/deals/' + dealId + '/finance/other', headers: { cookie: sessionCookie } })).status, 404);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
 });
 
 test('deal commission receipt and reconciliation BFF routes are exact, authenticated and CSRF-protected', async () => {
@@ -610,4 +611,31 @@ test('deal commission receipt and reconciliation BFF routes are exact, authentic
   assert.equal((await proxy({ method: 'POST', url: receiptPath + '?force=true', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: receiptBody })).status, 400);
   assert.equal((await proxy({ method: 'POST', url: receiptPath + '/not-a-uuid/reconcile', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { evidenceRef: 'synthetic-row-1' } })).status, 404);
   assert.equal(calls.length, 2);
+});
+
+test('attachment and commission evidence routes are explicitly allowed by the authenticated Event Core proxy',async()=>{
+ const calls=[];
+ const proxy=createEventCoreAuthProxy({...config,fetchImpl:async(url,options)=>{
+  calls.push({url:String(url),options});
+  return new Response(JSON.stringify({ok:true}),{status:options.method==='GET'?200:201});
+ }});
+ const routes=[
+  ['GET','/api/crm/deals/'+dealId+'/attachments?limit=25'],
+  ['GET','/api/crm/attachments/review-queue?limit=25'],
+  ['GET','/api/crm/attachments/'+leadId+'/download'],
+  ['POST','/api/crm/deals/'+dealId+'/attachments/upload-intents'],
+  ['POST','/api/crm/attachments/'+leadId+'/scan'],
+  ['POST','/api/crm/attachments/'+leadId+'/review'],
+  ['POST','/api/crm/deals/'+dealId+'/attachments/'+leadId+'/commission-evidence'],
+  ['POST','/api/crm/deals/'+dealId+'/attachments/'+leadId+'/commission-evidence/revoke'],
+  ['POST','/api/crm/deals/'+dealId+'/finance/commission-basis/confirm']
+ ];
+ for(const [method,url] of routes){
+  const result=await proxy({method,url,headers:{cookie:sessionCookie,'x-csrf-token':csrfToken},body:method==='POST'?{}:undefined});
+  assert.equal(result.status,method==='GET'?200:201,url);
+ }
+ assert.equal(calls.length,routes.length);
+ assert.equal((await proxy({method:'GET',url:'/api/crm/attachments/'+leadId+'/unknown',headers:{cookie:sessionCookie}})).status,404);
+ assert.equal((await proxy({method:'POST',url:'/api/crm/attachments/'+leadId+'/scan',headers:{cookie:sessionCookie},body:{}})).status,403);
+ assert.equal(calls.length,routes.length);
 });

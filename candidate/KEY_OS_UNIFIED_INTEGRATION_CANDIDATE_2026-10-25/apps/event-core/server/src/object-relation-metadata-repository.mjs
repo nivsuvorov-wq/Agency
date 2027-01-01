@@ -2,7 +2,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const KEY = /^[a-z][a-z0-9_]{1,62}$/;
 const RELATION_TYPES = new Set(['many_to_one','one_to_many','many_to_many']);
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
-const invalid = code => Object.assign(new Error(code || 'invalid_relation'), { status: 422 });
+const invalid = code => { const reason = code || 'invalid_relation'; return Object.assign(new Error(reason), { status: 422, code: reason }); };
 
 function validateManager(principal) {
   if (!principal || principal.active !== true || principal.role !== 'manager' || !UUID.test(principal.userId || '')) throw denied();

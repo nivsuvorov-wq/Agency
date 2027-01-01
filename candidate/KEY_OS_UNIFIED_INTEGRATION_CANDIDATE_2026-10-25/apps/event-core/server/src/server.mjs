@@ -11,6 +11,8 @@ import { createEmployeeDeactivationHttpHandler } from './employee-deactivation-h
 import { createEmployeeDirectoryRepository } from './employee-directory-repository.mjs';
 import { createEmployeeDirectoryHttpHandler } from './employee-directory-http.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
+import { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';
+import { createAttachmentRuntimeFromEnv } from './attachment-runtime.mjs';
 import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first-slice-runtime-config.mjs';
 import { assertSafeEventCoreBinding, assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup-scheduler.mjs';
@@ -80,7 +82,11 @@ const employeeDeactivationHandler = createEmployeeDeactivationHttpHandler({
     });
   }
 });
-const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
+const attachmentRuntime = await createAttachmentRuntimeFromEnv(process.env);
+const attachmentRepository = attachmentRuntime
+  ? createCrmAttachmentRepository(pool, attachmentRuntime)
+  : null;
+const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, attachmentRepository });
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
 const voiceTranscription = createVoiceTranscriptionHandler();
 const server = createKeyHttpServer({
@@ -115,7 +121,10 @@ server.listen(port, host, () => {
 const shutdown = createGracefulShutdown({
   server,
   pool,
-  stopBackground: () => loginRateLimitCleanupScheduler?.stop()
+  stopBackground: async () => {
+    loginRateLimitCleanupScheduler?.stop();
+    await attachmentRuntime?.storage?.close?.();
+  }
 });
 const handleShutdownSignal = () => {
   void shutdown().catch(() => {

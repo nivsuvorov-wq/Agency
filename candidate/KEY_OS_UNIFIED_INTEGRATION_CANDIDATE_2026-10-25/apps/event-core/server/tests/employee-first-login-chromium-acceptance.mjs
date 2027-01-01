@@ -395,7 +395,29 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
 
   await agentPage.reload({ waitUntil: 'domcontentloaded' });
   const agentDealCard = agentPage.locator('[data-deal-card-id="' + dealId + '"]');
-  await agentDealCard.waitFor({ state: 'visible', timeout: 20000 });
+  try {
+    await agentDealCard.waitFor({ state: 'visible', timeout: 20000 });
+  } catch (error) {
+    const diagnostics = await agentPage.evaluate(async ({ leadId, dealId }) => {
+      const read = async path => {
+        try {
+          const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store' });
+          const body = await response.json().catch(() => null);
+          return { status: response.status, itemCount: Array.isArray(body?.items) ? body.items.length : undefined,
+            containsDeal: Array.isArray(body?.items) ? body.items.some(item => item.id === dealId) : undefined,
+            error: typeof body?.error === 'string' ? body.error : undefined };
+        } catch (failure) { return { error: failure?.message || 'request_failed' }; }
+      };
+      return {
+        url: location.href,
+        auth: await read('/api/crm/me'),
+        lead: await read('/api/crm/leads/' + encodeURIComponent(leadId)),
+        deals: await read('/api/crm/leads/' + encodeURIComponent(leadId) + '/deals'),
+        workspaceText: (document.querySelector('.crm-workspace')?.innerText || document.body.innerText || '').slice(0, 1200)
+      };
+    }, { leadId, dealId });
+    throw new Error('Agent deal card missing after reload: ' + JSON.stringify(diagnostics), { cause: error });
+  }
   assert.equal(await agentDealCard.locator('[data-crm-deal-finance-panel]').count(), 0,
     'agents must not receive the manager-only deal finance panel');
   const agentFinanceRead = await agentPage.evaluate(async id => {
@@ -1075,9 +1097,33 @@ async function assertManagerLeadReassignmentBrowser(client, managerPage, formerO
     'existing booked lead must have a positive assignment version before reassignment');
 
   const origin = new URL(managerPage.url()).origin;
-  await managerPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+  await managerPage.goto(origin + '/?crmView=leads', { waitUntil: 'domcontentloaded' });
   const reassignButton = managerPage.locator('button[data-crm-reassign="' + leadId + '"]');
-  await reassignButton.waitFor({ state: 'visible', timeout: 20000 });
+  try {
+    await reassignButton.waitFor({ state: 'visible', timeout: 20000 });
+  } catch (error) {
+    const diagnostics = await managerPage.evaluate(async ({ leadId }) => {
+      const read = async path => {
+        try {
+          const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store' });
+          const body = await response.json().catch(() => null);
+          return { status: response.status, error: typeof body?.error === 'string' ? body.error : undefined,
+            count: Array.isArray(body?.items) ? body.items.length : undefined,
+            targetFound: Array.isArray(body?.items) ? body.items.some(item => item.lead_id === leadId) : undefined,
+            targetAssigned: Array.isArray(body?.items) ? body.items.find(item => item.lead_id === leadId)?.responsible_user_id ?? null : undefined };
+        } catch (failure) { return { error: failure?.message || 'request_failed' }; }
+      };
+      return {
+        url: location.href,
+        me: await read('/api/crm/me'),
+        leads: await read('/api/crm/leads?limit=50'),
+        agents: await read('/api/crm/agents?limit=100'),
+        leadRows: document.querySelectorAll('.crm-lead-entry').length,
+        reassignmentControls: document.querySelectorAll('[data-crm-reassign]').length
+      };
+    }, { leadId });
+    throw new Error('Manager reassignment control missing after lead-view reload: ' + JSON.stringify(diagnostics), { cause: error });
+  }
   await reassignButton.click();
   const form = managerPage.locator('#crmReassignmentForm');
   await form.waitFor({ state: 'visible', timeout: 20000 });

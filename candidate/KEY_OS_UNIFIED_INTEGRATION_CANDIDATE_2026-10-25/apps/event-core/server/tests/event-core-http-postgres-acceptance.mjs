@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
 import { createEmployeeLoginRuntime } from '../src/employee-login-runtime.mjs';
 import { createFirstSliceCrmRuntime } from '../src/first-slice-crm-runtime.mjs';
+import { createDealRepository } from '../src/deal-repository.mjs';
+import { createDealLifecycleRepository } from '../src/deal-lifecycle-repository.mjs';
 import { createKeyHttpServer } from '../src/http-server.mjs';
 import { resolveSocketClientKey } from '../src/first-slice-runtime-config.mjs';
 
@@ -58,7 +60,192 @@ async function countDomainRows(observerPool, actorId) {
  * The caller must pass the isolated schema-scoped pool created by the guarded
  * PostgreSQL acceptance harness. This function never creates or drops schemas.
  */
-export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool = pool, observerPool = pool } = {}) {
+async function assertCommissionEvidenceHttpJourney({
+  baseUrl, managerSession, agentSession, otherAgentSession, pool, fixturePool,
+  managerId, agentId, otherAgentId, assignedLeadId, otherLeadId, suffix
+}) {
+  const manager = { cookie: managerSession.cookie, csrf: managerSession.csrf };
+  const agent = { cookie: agentSession.cookie, csrf: agentSession.csrf };
+  const otherAgent = { cookie: otherAgentSession.cookie, csrf: otherAgentSession.csrf };
+  const developer = await fixturePool.query(
+    'INSERT INTO key_developers(name,created_by,updated_by) VALUES($1,$2,$2) RETURNING id',
+    ['Commission Evidence Developer ' + suffix.slice(0, 8), managerId]
+  );
+  const project = await fixturePool.query(
+    'INSERT INTO key_projects(developer_id,name,created_by,updated_by) VALUES($1,$2,$3,$3) RETURNING id',
+    [developer.rows[0].id, 'Commission Evidence Project ' + suffix.slice(0, 8), managerId]
+  );
+  const propertyA = await fixturePool.query(
+    'INSERT INTO key_properties(project_id,unit_number,created_by,updated_by) VALUES($1,$2,$3,$3) RETURNING id',
+    [project.rows[0].id, 'EVIDENCE-A-' + suffix.slice(0, 8), managerId]
+  );
+  const propertyB = await fixturePool.query(
+    'INSERT INTO key_properties(project_id,unit_number,created_by,updated_by) VALUES($1,$2,$3,$3) RETURNING id',
+    [project.rows[0].id, 'EVIDENCE-B-' + suffix.slice(0, 8), managerId]
+  );
+  const dealRepository = createDealRepository(fixturePool, { authorizeCreateDeal: async () => true });
+  const dealA = await dealRepository.createDeal({
+    actorId: managerId, leadId: assignedLeadId, bookingAgentId: agentId,
+    propertyId: propertyA.rows[0].id, idempotencyKey: randomUUID(),
+    bookedAt: new Date().toISOString(), projectRef: null, propertyRef: null
+  });
+  const dealB = await dealRepository.createDeal({
+    actorId: managerId, leadId: otherLeadId, bookingAgentId: otherAgentId,
+    propertyId: propertyB.rows[0].id, idempotencyKey: randomUUID(),
+    bookedAt: new Date().toISOString(), projectRef: null, propertyRef: null
+  });
+
+  const lifecycle = createDealLifecycleRepository(fixturePool, { authorizeConfirmSigned: async () => true });
+  const lifecyclePrincipal = { userId: managerId, role: 'manager', active: true };
+  for (const toStatus of [
+    'documents_preparation', 'documents_requested', 'documents_received',
+    'documents_handed_to_developer', 'contract_preparation'
+  ]) {
+    await lifecycle.transition(lifecyclePrincipal, dealA.dealId, { toStatus, idempotencyKey: randomUUID() });
+  }
+  await lifecycle.transition(lifecyclePrincipal, dealA.dealId, {
+    toStatus: 'contract_signed', signedAt: new Date(Date.now() - 1000).toISOString(),
+    idempotencyKey: randomUUID()
+  });
+
+  const basisResponse = await postJson(baseUrl, '/api/crm/deals/' + dealA.dealId + '/finance/commission-basis', {
+    dealType: 'standard', currency: 'RUB', expectedCommission: '100000.00',
+    expectedCommissionConfirmed: false, evidenceRefs: [], partnerRef: null,
+    partnerTermsVersionRef: 'standard-commission-v1', idempotencyKey: randomUUID()
+  }, manager);
+  assert.equal(basisResponse.response.status, 201, 'manager can create only an unconfirmed commission basis: ' + JSON.stringify(basisResponse.payload));
+  const basisId = basisResponse.payload?.item?.commissionBasisId;
+  assert.match(basisId || '', /^[0-9a-f-]{36}$/i);
+
+  async function uploadAndScan(dealId, filename) {
+    const bytes = Buffer.from('KOS synthetic commission evidence ' + suffix + ' ' + filename + '\n', 'utf8');
+    const intent = await postJson(baseUrl, '/api/crm/deals/' + dealId + '/attachments/upload-intents', {
+      filename, mediaType: 'text/plain', byteSize: bytes.length, idempotencyKey: randomUUID()
+    }, manager);
+    assert.equal(intent.response.status, 201, 'manager upload intent succeeds: ' + JSON.stringify(intent.payload));
+    const attachmentId = intent.payload?.item?.id;
+    const upload = intent.payload?.upload;
+    assert.match(attachmentId || '', /^[0-9a-f-]{36}$/i);
+    assert.ok(upload?.url, 'upload intent returns a short-lived private S3 URL');
+    const stored = await fetch(upload.url, {
+      method: 'PUT', headers: upload.headers || {}, body: bytes, redirect: 'error'
+    });
+    assert.equal(stored.status, 200, 'synthetic document is uploaded to private object storage');
+    const scanned = await postJson(baseUrl, '/api/crm/attachments/' + attachmentId + '/scan', {}, manager);
+    assert.equal(scanned.response.status, 200, 'ClamAV scan completes: ' + JSON.stringify(scanned.payload));
+    assert.equal(scanned.payload?.item?.state, 'available');
+    assert.equal(scanned.payload?.item?.rejected, false);
+    return attachmentId;
+  }
+
+  async function approve(attachmentId) {
+    const response = await postJson(baseUrl, '/api/crm/attachments/' + attachmentId + '/review', {
+      decision: 'approved', note: 'Synthetic manager review'
+    }, manager);
+    assert.equal(response.response.status, 200, 'manager review succeeds: ' + JSON.stringify(response.payload));
+  }
+
+  async function linkAndConfirm(attachmentId) {
+    const linked = await postJson(
+      baseUrl, '/api/crm/deals/' + dealA.dealId + '/attachments/' + attachmentId + '/commission-evidence',
+      { basisId, idempotencyKey: randomUUID() }, manager
+    );
+    assert.equal(linked.response.status, 201, 'approved attachment links to the exact deal and commission basis: ' + JSON.stringify(linked.payload));
+    const confirmed = await postJson(
+      baseUrl, '/api/crm/deals/' + dealA.dealId + '/finance/commission-basis/confirm',
+      { commissionBasisId: basisId, attachmentId, idempotencyKey: randomUUID() }, manager
+    );
+    assert.equal(confirmed.response.status, 201, 'basis confirmation requires the verified attachment: ' + JSON.stringify(confirmed.payload));
+  }
+
+  async function financeSnapshot(expectedEvidenceCount) {
+    const response = await fetch(baseUrl + '/api/crm/deals/' + dealA.dealId + '/finance', {
+      headers: { cookie: manager.cookie }
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload?.item?.commissionBasis?.verified_evidence_count, expectedEvidenceCount);
+    return payload.item;
+  }
+
+  async function recordReceipt(expectedStatus, key) {
+    const response = await postJson(
+      baseUrl, '/api/crm/deals/' + dealA.dealId + '/finance/commission-receipts',
+      { movementDate: new Date().toISOString().slice(0, 10), amount: '1000.00', currency: 'RUB', idempotencyKey: key || randomUUID() },
+      manager
+    );
+    assert.equal(response.response.status, expectedStatus, 'commission receipt eligibility: ' + JSON.stringify(response.payload));
+    return response.payload;
+  }
+
+  const agentUploadDenied = await postJson(
+    baseUrl, '/api/crm/deals/' + dealA.dealId + '/attachments/upload-intents',
+    { filename: 'agent-forbidden.txt', mediaType: 'text/plain', byteSize: 1, idempotencyKey: randomUUID() },
+    agent
+  );
+  assert.equal(agentUploadDenied.response.status, 403, 'agents cannot create manager attachment upload intents');
+  const firstAttachment = await uploadAndScan(dealA.dealId, 'commission-basis.txt');
+  const reviewQueue = await fetch(baseUrl + '/api/crm/attachments/review-queue?limit=25', {
+    headers: { cookie: manager.cookie }
+  });
+  assert.equal(reviewQueue.status, 200);
+  assert.ok((await reviewQueue.json()).items.some(item => item.id === firstAttachment));
+  const agentReviewDenied = await postJson(
+    baseUrl, '/api/crm/attachments/' + firstAttachment + '/review',
+    { decision: 'approved', note: 'not permitted' }, agent
+  );
+  assert.equal(agentReviewDenied.response.status, 403, 'agents cannot approve commission evidence');
+  await approve(firstAttachment);
+  await linkAndConfirm(firstAttachment);
+  await assert.rejects(
+    pool.query(
+      `UPDATE key_finance_commission_bases
+       SET evidence_refs=$1::text[], version=version+1, updated_by=$2::uuid,
+           last_change_reason='acceptance_invalid_evidence_reference',
+           last_request_id=$3
+       WHERE id=$4::uuid`,
+      [['attachment:' + randomUUID()], managerId, randomUUID(), basisId]
+    ),
+    error => String(error?.message || '').includes('commission_basis_confirmation_requires_active_reviewed_attachment'),
+    'a confirmed basis must revalidate evidence when evidence_refs changes, not only when the confirmation flag changes'
+  );
+  await financeSnapshot(1);
+  await recordReceipt(201);
+
+  const revoked = await postJson(
+    baseUrl, '/api/crm/deals/' + dealA.dealId + '/attachments/' + firstAttachment + '/commission-evidence/revoke',
+    { basisId, reasonCode: 'replaced', idempotencyKey: randomUUID() }, manager
+  );
+  assert.equal(revoked.response.status, 201, 'manager can revoke the linked evidence with a controlled reason');
+  await financeSnapshot(0);
+  await recordReceipt(409);
+
+  const replacementAttachment = await uploadAndScan(dealA.dealId, 'commission-basis-replacement.txt');
+  await approve(replacementAttachment);
+  await linkAndConfirm(replacementAttachment);
+  await financeSnapshot(1);
+  await recordReceipt(201);
+
+  const foreignAttachment = await uploadAndScan(dealB.dealId, 'other-agent-private.txt');
+  const foreignDownload = await fetch(baseUrl + '/api/crm/attachments/' + foreignAttachment + '/download', {
+    headers: { cookie: agent.cookie }
+  });
+  assert.ok(foreignDownload.status === 403 || foreignDownload.status === 404,
+    'an agent cannot download another agent\'s deal attachment');
+  const foreignList = await fetch(baseUrl + '/api/crm/deals/' + dealB.dealId + '/attachments?limit=25', {
+    headers: { cookie: agent.cookie }
+  });
+  assert.ok(foreignList.status === 403 || foreignList.status === 404,
+    'an agent cannot list another agent\'s deal attachments');
+  const ownerDownload = await fetch(baseUrl + '/api/crm/attachments/' + foreignAttachment + '/download', {
+    headers: { cookie: otherAgent.cookie }
+  });
+  assert.equal(ownerDownload.status, 200, 'the assigned agent can access their own deal attachment');
+
+  console.log('PASS: real S3 + ClamAV + PostgreSQL + authenticated HTTP commission evidence journey: upload, scan, manager review, exact-basis link, confirm, receipt enabled, revoke blocks receipt, reviewed replacement restores eligibility, foreign-agent access denied');
+}
+
+export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool = pool, observerPool = pool, attachmentRepository = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function' ||
       !fixturePool || typeof fixturePool.query !== 'function' ||
       !observerPool || typeof observerPool.query !== 'function') {
@@ -172,7 +359,7 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     maxLoginBodyBytes: 4096,
     resolveTrustedClientKey: resolveSocketClientKey
   });
-  const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
+  const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, attachmentRepository });
   const server = createKeyHttpServer({
     ingress: async () => ({ status: 404, body: { error: 'not_found' } }),
     voiceTranscription: async () => ({ status: 404, body: { error: 'not_found' } }),
@@ -210,6 +397,12 @@ export async function assertEventCoreHttpPostgresAcceptance({ pool, fixturePool 
     const managerSession = await login(baseUrl, usernames.manager);
     const agentSession = await login(baseUrl, usernames.agent);
     const otherAgentSession = await login(baseUrl, usernames.otherAgent);
+    if (attachmentRepository) {
+      await assertCommissionEvidenceHttpJourney({
+        baseUrl, managerSession, agentSession, otherAgentSession, pool, fixturePool,
+        managerId, agentId, otherAgentId, assignedLeadId, otherLeadId, suffix
+      });
+    }
 
     // Catalogue write acceptance: role gate, atomic command receipt, replay/conflict,
     // optimistic versioning, minimized audit and append-only property history.

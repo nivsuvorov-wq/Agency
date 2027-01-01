@@ -7,6 +7,9 @@ on:
       - '.agents/skills/**'
       - '.github/workflows/key-os-ci-tools.yml'
       - '.github/workflows/key-os-source-tree-ci.yml'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/.github/workflows/postgres-acceptance.yml'
+      - '.github/workflows/key-os-lead-assignment-spike.yml'
+      - '.github/workflows/key-os-first-crm-cycle-integration.yml'
   push:
     branches:
       - main

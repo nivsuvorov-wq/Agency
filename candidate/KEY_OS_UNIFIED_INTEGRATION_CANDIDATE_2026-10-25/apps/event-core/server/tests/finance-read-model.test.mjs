@@ -106,6 +106,38 @@ test('deal finance view includes expense-linked cash movements and applies deal 
   assert.ok(calls.some(sql => sql.includes('m.expense_id IN (SELECT id FROM key_finance_expenses WHERE deal_id=$1)')));
 });
 
+test('deal finance read model reports a verified active attachment only when the evidence verifier accepts it', async () => {
+  const basisId = '00000000-0000-4000-8000-000000000003';
+  const attachmentId = '00000000-0000-4000-8000-000000000004';
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', contact_id: 'contact', booking_agent_id: 'agent', booked_at: new Date('2026-11-01T10:00:00Z') }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return { rows: [{
+            id: basisId, expected_commission_confirmed: true, evidence_refs: ['attachment:' + attachmentId]
+          }], rowCount: 1 };
+          if (sql.includes('FROM public.key_finance_commission_basis_evidence e')) return { rows: [{ attachment_id: attachmentId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_expenses')) return { rows: [], rowCount: 0 };
+          if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  const result = await model.getDealFinance({ actorId, dealId });
+  assert.equal(result.commissionBasis.verified_evidence_count, 1);
+  const evidenceQuery = calls.find(sql => sql.includes('FROM public.key_finance_commission_basis_evidence e'));
+  assert.ok(evidenceQuery, 'read model must consult the canonical evidence verifier');
+  assert.doesNotMatch(evidenceQuery, /FOR SHARE/, 'read-only snapshot must not acquire write-conflicting row locks');
+});
+
 test('unreconciled queue returns bounded pagination and only unreconciled facts', async () => {
   let captured;
   const pool = {

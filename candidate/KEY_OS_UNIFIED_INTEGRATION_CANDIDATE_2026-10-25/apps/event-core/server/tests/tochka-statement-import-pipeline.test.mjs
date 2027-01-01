@@ -100,11 +100,9 @@ test('pipeline refuses normalized data without original provider response bytes'
 });
 
 test('pipeline rejects duplicate identities and invalid matcher references', async () => {
+  const validTransaction = statement().transactions[0];
   const duplicate = statement({
-    transactions: [
-      { sourceIdentity: 'tochka:account-001:tx-1', sourceTransactionId: 'tx-1', amount: '10', direction: 'inflow' },
-      { sourceIdentity: 'tochka:account-001:tx-1', sourceTransactionId: 'tx-1', amount: '10', direction: 'inflow' }
-    ]
+    transactions: [validTransaction, { ...validTransaction }]
   });
   const first = fixture({ result: duplicate });
   await assert.rejects(first.pipeline.prepareImport({ from: '2026-12-01', to: '2026-12-31' }),

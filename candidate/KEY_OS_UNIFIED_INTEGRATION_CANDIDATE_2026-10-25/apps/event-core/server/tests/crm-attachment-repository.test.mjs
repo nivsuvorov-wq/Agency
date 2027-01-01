@@ -28,6 +28,9 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
    if(sql.includes("FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE")){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
    }
+   if(sql.includes('FROM key_crm_attachments WHERE uploaded_by='))return {rowCount:0,rows:[]};
+   if(sql.includes('SELECT gen_random_uuid()'))return {rowCount:1,rows:[{id:attachmentId}]};
+   if(sql.includes('INSERT INTO key_crm_attachments'))return {rowCount:1,rows:[{id:attachmentId,parent_type:'deal',parent_id:dealId,original_filename:'evidence.pdf',detected_media_type:'application/pdf',byte_size:100,state:'pending',created_at:'2027-01-01T00:00:00.000Z'}]};
    if(sql.includes('INSERT INTO key_crm_attachment_audit'))return {rowCount:1,rows:[]};
    if(sql.includes('FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE')){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
@@ -54,7 +57,7 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
  };
  const pool={connect:async()=>client,query:async()=>({rowCount:0,rows:[]})};
  const storage={
-  createUploadUrl:async()=>({}),createDownloadUrl:async()=>{downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
+  createUploadUrl:async()=>({url:'signed-upload',headers:{'content-type':'application/pdf'},storageKey:'attachments/'+attachmentId+'/quarantine',expiresIn:120}),createDownloadUrl:async()=>{downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
   readObject:async()=>({}),promoteObject:async()=>({}),deleteObject:async()=>({})
  };
  return {repository:createCrmAttachmentRepository(pool,{storage}),calls,get downloadUrlCalls(){return downloadUrlCalls;}};
@@ -94,6 +97,19 @@ test('former booking agent can list and download deal attachments but cannot upl
   error=>error?.status===404
  );
 });
+test('manager upload intent binds exactly the parameters referenced by its parent authorization query',async()=>{
+ const f=fixture('manager');
+ const result=await f.repository.createUploadIntent({userId,role:'manager',active:true},{
+  parentType:'deal',parentId:dealId,filename:'evidence.pdf',mediaType:'application/pdf',
+  byteSize:100,idempotencyKey:'manager-upload-intent-1'
+ });
+ assert.equal(result.attachment.id,attachmentId);
+ assert.deepEqual(result.upload.headers,{'content-type':'application/pdf'},'presigned content-type headers must reach the browser unchanged');
+ const scope=f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid'));
+ assert.deepEqual(scope.values,[dealId]);
+ assert.equal((scope.sql.match(/\$[0-9]+/g)||[]).length,1);
+});
+
 test('manager attachment list preserves the existing review and audit metadata projection',async()=>{
  const f=fixture('manager');
  const result=await f.repository.list({userId,role:'manager',active:true},{parentType:'deal',parentId:dealId});
@@ -179,4 +195,102 @@ test('download authorization locks attachment availability against concurrent de
  assert.ok(download.includes('FOR SHARE'),'download authorization must hold a shared attachment lock');
  assert.ok(download.indexOf('FOR SHARE')<download.indexOf('storage.createDownloadUrl'),'attachment lock must precede URL issuance');
  assert.ok(download.indexOf("row.state!=='available'")<download.indexOf('storage.createDownloadUrl'),'availability must be checked before URL issuance');
+});
+
+const basisId='f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+const requestId='commission-evidence-link-request-1';
+function evidenceFixture({role='manager',basisDealId=dealId,attachmentDealId=dealId,reviewStatus='approved',existingLink=null}={}){
+ const calls=[];
+ const basis={id:basisId,deal_id:basisDealId,expected_commission:'100000.00',partner_terms_version_ref:'terms-v1'};
+ const attachment={id:attachmentId,parent_type:'deal',parent_id:attachmentDealId,state:'available',scan_result:'clean',sha256_hex:'a'.repeat(64),scanned_at:'2027-01-01T10:00:00Z',review_status:reviewStatus,reviewed_by:userId,reviewed_at:'2027-01-01T10:01:00Z'};
+ const client={async query(sql,values=[]){
+  calls.push({sql,values});
+  if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rows:[],rowCount:0};
+  if(sql.includes('pg_advisory_xact_lock'))return {rows:[],rowCount:1};
+  if(sql.includes('FROM key_finance_commission_basis_evidence WHERE linked_by'))return existingLink?{rows:[existingLink],rowCount:1}:{rows:[],rowCount:0};
+  if(sql.includes('FROM key_finance_commission_basis_evidence_revocations WHERE revoked_by'))return {rows:[],rowCount:0};
+  if(sql.includes('FROM key_finance_commission_bases')&&sql.includes('FOR KEY SHARE'))return values[1]===basis.deal_id?{rows:[{id:basis.id}],rowCount:1}:{rows:[],rowCount:0};
+  if(sql.includes('FROM key_finance_commission_bases')&&sql.includes('FOR UPDATE'))return sql.includes('deal_id=$2')&&values[1]===basis.deal_id?{rows:[basis],rowCount:1}:{rows:[],rowCount:0};
+  if(sql.includes('FROM key_crm_attachments')&&sql.includes('FOR SHARE'))return {rows:[attachment],rowCount:1};
+  if(sql.includes('INSERT INTO key_finance_commission_basis_evidence '))return {rows:[{commission_basis_id:basisId,attachment_id:attachmentId,linked_by:userId,request_id:requestId}],rowCount:1};
+  if(sql.includes('INSERT INTO key_finance_commission_basis_evidence_revocations '))return {rows:[{commission_basis_id:basisId,attachment_id:attachmentId,revoked_by:userId,reason_code:values[3],request_id:requestId}],rowCount:1};
+  if(sql.includes('FROM key_finance_commission_basis_evidence WHERE commission_basis_id'))return {rows:[{commission_basis_id:basisId,attachment_id:attachmentId}],rowCount:1};
+  throw new Error('unexpected_sql:'+sql);
+ },release(){}};
+ const pool={connect:async()=>client,query:async()=>({rows:[],rowCount:0})};
+ const storage={createUploadUrl:async()=>({}),createDownloadUrl:async()=>({}),headObject:async()=>({}),readObject:async()=>({}),promoteObject:async()=>({}),deleteObject:async()=>({})};
+ return {repository:createCrmAttachmentRepository(pool,{storage}),calls,principal:{userId,role,active:true}};
+}
+test('commission evidence guards lock mutable attachments, not append-only evidence links',()=>{
+ const migration=readFileSync(new URL('../sql/044_commission_evidence_immutable_link_locking.sql',import.meta.url),'utf8');
+ assert.equal((migration.match(/FOR SHARE OF a;/g)||[]).length,2);
+ assert.doesNotMatch(migration,/FOR SHARE OF e(?:,a)?;/);
+ assert.match(migration,/commission-basis row/);
+});
+
+test('manager links only clean, approved evidence belonging to the exact deal',async()=>{
+ const f=evidenceFixture();
+ const result=await f.repository.linkCommissionBasisEvidence(f.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-0001'});
+ assert.equal(result.duplicate,false);
+ assert.equal(result.commissionBasisId,basisId);
+ assert.equal(result.attachmentId,attachmentId);
+ const basisLock=f.calls.find(x=>x.sql.includes('FROM key_finance_commission_bases')&&x.sql.includes('FOR UPDATE'));
+ const attachmentLock=f.calls.find(x=>x.sql.includes('FROM key_crm_attachments')&&x.sql.includes('FOR SHARE'));
+ const insert=f.calls.find(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence '));
+ assert.ok(basisLock.sql.includes('FOR UPDATE'));
+ assert.ok(attachmentLock.sql.includes('FOR SHARE'));
+ assert.ok(insert);
+});
+test('agent cannot link commission evidence and performs no database work',async()=>{
+ const f=evidenceFixture({role:'agent'});
+ await assert.rejects(f.repository.linkCommissionBasisEvidence(f.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-0002'}),e=>e.status===403);
+ assert.equal(f.calls.length,0);
+});
+test('commission evidence link rejects an attachment from another deal',async()=>{
+ const f=evidenceFixture({attachmentDealId:otherPropertyId});
+ await assert.rejects(f.repository.linkCommissionBasisEvidence(f.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-0003'}),e=>e.status===404||e.status===409);
+ assert.equal(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence ')),false);
+});
+test('commission evidence link rejects files without manager approval',async()=>{
+ const f=evidenceFixture({reviewStatus:'pending'});
+ await assert.rejects(f.repository.linkCommissionBasisEvidence(f.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-0004'}),e=>e.status===409);
+ assert.equal(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence ')),false);
+});
+test('commission evidence link idempotency returns the original matching link and rejects key reuse',async()=>{
+ const same={commission_basis_id:basisId,attachment_id:attachmentId,request_id:requestId};
+ const f=evidenceFixture({existingLink:same});
+ const result=await f.repository.linkCommissionBasisEvidence(f.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-0005'});
+ assert.equal(result.duplicate,true);
+ assert.equal(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence ')),false);
+ const other=evidenceFixture({existingLink:{...same,attachment_id:otherPropertyId}});
+ await assert.rejects(other.repository.linkCommissionBasisEvidence(other.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-0006'}),e=>e.status===409);
+});
+test('commission evidence link idempotency cannot bypass the deal-to-basis scope check',async()=>{
+ const same={commission_basis_id:basisId,attachment_id:attachmentId,request_id:requestId};
+ const f=evidenceFixture({existingLink:same,basisDealId:otherPropertyId});
+ await assert.rejects(f.repository.linkCommissionBasisEvidence(f.principal,{
+  dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-cross-deal'
+ }),e=>e.status===404);
+ const scope=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_bases')&&x.sql.includes('FOR KEY SHARE'));
+ const prior=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_basis_evidence WHERE linked_by'));
+ assert.ok(scope>=0&&prior===-1);
+});
+test('manager can append an evidence revocation with a controlled reason code',async()=>{
+ const f=evidenceFixture();
+ const result=await f.repository.revokeCommissionBasisEvidence(f.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-revoke-0001',reasonCode:'replaced'});
+ assert.equal(result.duplicate,false);
+ assert.equal(result.commissionBasisId,basisId);
+ assert.equal(result.attachmentId,attachmentId);
+ assert.ok(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence_revocations ')));
+ const basisLockIndex=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_bases')&&x.sql.includes('FOR UPDATE'));
+ const evidenceReadIndex=f.calls.findIndex(x=>x.sql.includes('FROM key_finance_commission_basis_evidence WHERE')&&!x.sql.includes('INSERT'));
+ assert.ok(basisLockIndex>=0&&evidenceReadIndex>basisLockIndex,'basis row is locked before checking append-only evidence link');
+ assert.doesNotMatch(f.calls[evidenceReadIndex].sql,/FOR SHARE|FOR UPDATE/,'append-only evidence links are read without UPDATE privilege');
+});
+test('commission evidence revocation rejects a basis outside the deal authorized by the HTTP route',async()=>{
+ const f=evidenceFixture({basisDealId:otherPropertyId});
+ await assert.rejects(f.repository.revokeCommissionBasisEvidence(f.principal,{
+  dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-revoke-0002',reasonCode:'replaced'
+ }),e=>e.status===404);
+ assert.equal(f.calls.some(x=>x.sql.includes('INSERT INTO key_finance_commission_basis_evidence_revocations ')),false);
 });

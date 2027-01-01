@@ -29,7 +29,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
  if(!storage||typeof storage.createUploadUrl!=='function'||typeof storage.createDownloadUrl!=='function'||typeof storage.headObject!=='function'||typeof storage.readObject!=='function'||typeof storage.promoteObject!=='function'||typeof storage.deleteObject!=='function')throw new TypeError('attachment_storage_adapter_required');
  async function authorizeParent(client,principal,parentType,parentId,write=false){
   if(!['lead','contact','deal','property'].includes(parentType)||!UUID.test(parentId||''))throw invalid('invalid_parent_reference');
-  let sql,values=[parentId,principal.userId];
+  let sql,values=principal.role==='manager'?[parentId]:[parentId,principal.userId];
   if(parentType==='lead')sql=principal.role==='manager'
    ? "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid"
    : "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid AND l.responsible_user_id=$2::uuid";
@@ -105,7 +105,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      if(row.parent_type!==parentType||row.parent_id!==parentId||row.original_filename!==filename||row.detected_media_type!==mediaType||Number(row.byte_size)!==byteSize)throw Object.assign(new Error('idempotency_conflict'),{status:409});
      if(row.state!=='pending')throw Object.assign(new Error('upload_intent_already_consumed'),{status:409});
      const signed=await storage.createUploadUrl({attachmentId:row.id,contentType:mediaType,contentLength:byteSize});
-     return {attachment:{id:row.id,filename:row.original_filename,state:row.state},upload:{url:signed.url,expiresIn:signed.expiresIn}};
+     return {attachment:{id:row.id,filename:row.original_filename,state:row.state},upload:{url:signed.url,headers:signed.headers,expiresIn:signed.expiresIn}};
     }
     const created=await client.query('SELECT gen_random_uuid() AS id');
     const attachmentId=created.rows[0].id;
@@ -117,7 +117,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
       [attachmentId,parentType,parentId,signed.storageKey,filename,mediaType,byteSize,principal.userId,idempotencyKey]);
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'intent_created',$3::jsonb)",
       [attachmentId,principal.userId,JSON.stringify({parentType,byteSize,mediaType})]);
-    return {attachment:inserted.rows[0],upload:{url:signed.url,expiresIn:signed.expiresIn}};
+    return {attachment:inserted.rows[0],upload:{url:signed.url,headers:signed.headers,expiresIn:signed.expiresIn}};
    });
   },
   async completeUpload(principal,attachmentId){
@@ -178,7 +178,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
       [attachmentId,scan.providerRef||scan.provider||'clamd',scan.sha256Hex]);
      if(!updated.rowCount)throw Object.assign(new Error('attachment_scan_state_changed'),{status:409});
      await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
-      [attachmentId,principal.userId,JSON.stringify({reason:'malware_detected',provider:scan.provider||'clamd',providerRef:scan.providerRef||null})]);
+      [attachmentId,principal.userId,JSON.stringify({reason:'malware_detected',provider:'clamd'})]);
      return updated.rows[0];
     });
    }
@@ -210,7 +210,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      [attachmentId,destinationKey,scan.sha256Hex,scan.providerRef||'clamd:clean']);
     if(!updated.rowCount)throw Object.assign(new Error('attachment_scan_state_changed'),{status:409});
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_clean',$3::jsonb)",
-     [attachmentId,principal.userId,JSON.stringify({provider:scan.provider||'clamd',providerRef:scan.providerRef||null,sha256Hex:scan.sha256Hex,byteSize:scan.byteSize})]);
+     [attachmentId,principal.userId,JSON.stringify({provider:'clamd',sha256Hex:scan.sha256Hex,byteSize:scan.byteSize})]);
     return updated.rows[0];
    });
    try{
@@ -260,8 +260,89 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     if(!updated.rowCount)throw Object.assign(new Error('attachment_review_state_changed'),{status:409});
     await client.query(
      "INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'manager_reviewed',$3::jsonb)",
-     [attachmentId,principal.userId,JSON.stringify({decision,note})]);
+     [attachmentId,principal.userId,JSON.stringify({decision})]);
     return updated.rows[0];
+   });
+  },
+  async linkCommissionBasisEvidence(principal,input={}){
+   validate(principal);
+   if(principal.role!=='manager')throw denied();
+   const dealId=input.dealId,basisId=input.basisId,attachmentId=input.attachmentId;
+   const requestId=input.requestId,idempotencyKey=input.idempotencyKey;
+   if(!UUID.test(dealId||'')||!UUID.test(basisId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_commission_evidence_reference');
+   if(typeof requestId!=='string'||!requestId.trim()||requestId.trim().length>200||Array.from(requestId).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127))throw invalid('invalid_request_id');
+   if(typeof idempotencyKey!=='string'||idempotencyKey.length<8||idempotencyKey.length>128)throw invalid('invalid_idempotency_key');
+   return withTransaction(pool,async client=>{
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[principal.userId+':commission-evidence-link:'+idempotencyKey]);
+    // Bind even idempotent retries to the exact deal before returning prior results.
+    const scopedBasis=await client.query(
+     'SELECT id FROM key_finance_commission_bases WHERE id=$1::uuid AND deal_id=$2::uuid FOR KEY SHARE',
+     [basisId,dealId]);
+    if(!scopedBasis.rowCount)throw notFound();
+    const prior=await client.query(
+     'SELECT commission_basis_id,attachment_id,request_id FROM key_finance_commission_basis_evidence WHERE linked_by=$1::uuid AND idempotency_key=$2',
+     [principal.userId,idempotencyKey]);
+    if(prior.rowCount){
+     const row=prior.rows[0];
+     if(row.commission_basis_id!==basisId||row.attachment_id!==attachmentId||row.request_id!==requestId)
+      throw Object.assign(new Error('idempotency_conflict'),{status:409});
+     return {duplicate:true,commissionBasisId:row.commission_basis_id,attachmentId:row.attachment_id};
+    }
+    const basisResult=await client.query(
+     'SELECT id,deal_id,expected_commission,partner_terms_version_ref FROM key_finance_commission_bases WHERE id=$1::uuid AND deal_id=$2::uuid FOR UPDATE',
+     [basisId,dealId]);
+    const basis=basisResult.rows[0];
+    if(!basis)throw notFound();
+    if(basis.expected_commission==null||typeof basis.partner_terms_version_ref!=='string'||!basis.partner_terms_version_ref.trim())
+     throw Object.assign(new Error('commission_basis_terms_and_amount_required'),{status:409});
+    const attachmentResult=await client.query(
+     'SELECT id,parent_type,parent_id,state,scan_result,sha256_hex,scanned_at,review_status,reviewed_by,reviewed_at FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE',
+     [attachmentId]);
+    const attachment=attachmentResult.rows[0];
+    if(!attachment||attachment.parent_type!=='deal'||attachment.parent_id!==dealId)throw notFound();
+    if(attachment.state!=='available'||attachment.scan_result!=='clean'||!attachment.sha256_hex||!attachment.scanned_at||
+       attachment.review_status!=='approved'||!attachment.reviewed_by||!attachment.reviewed_at)
+     throw Object.assign(new Error('commission_basis_evidence_requires_manager_approved_clean_attachment'),{status:409});
+    const inserted=await client.query(
+     `INSERT INTO key_finance_commission_basis_evidence (commission_basis_id,attachment_id,linked_by,request_id,idempotency_key)
+      VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5)
+      RETURNING commission_basis_id,attachment_id,linked_by,linked_at`,
+     [basisId,attachmentId,principal.userId,requestId.trim(),idempotencyKey]);
+    return {duplicate:false,commissionBasisId:inserted.rows[0].commission_basis_id,attachmentId:inserted.rows[0].attachment_id};
+   });
+  },
+  async revokeCommissionBasisEvidence(principal,input={}){
+   validate(principal);
+   if(principal.role!=='manager')throw denied();
+   const dealId=input.dealId,basisId=input.basisId,attachmentId=input.attachmentId;
+   const requestId=input.requestId,idempotencyKey=input.idempotencyKey,reasonCode=input.reasonCode;
+   if(!UUID.test(dealId||'')||!UUID.test(basisId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_commission_evidence_reference');
+   if(typeof requestId!=='string'||!requestId.trim()||requestId.trim().length>200||Array.from(requestId).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127))throw invalid('invalid_request_id');
+   if(typeof idempotencyKey!=='string'||idempotencyKey.length<8||idempotencyKey.length>128)throw invalid('invalid_idempotency_key');
+   if(!['incorrect_document','replaced','expired','duplicate','other'].includes(reasonCode))throw invalid('invalid_revocation_reason');
+   return withTransaction(pool,async client=>{
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[principal.userId+':commission-evidence-revoke:'+idempotencyKey]);
+    const basis=await client.query('SELECT id FROM key_finance_commission_bases WHERE id=$1::uuid AND deal_id=$2::uuid FOR UPDATE',[basisId,dealId]);
+    if(!basis.rowCount)throw notFound();
+    const prior=await client.query(
+     'SELECT commission_basis_id,attachment_id,request_id,reason_code FROM key_finance_commission_basis_evidence_revocations WHERE revoked_by=$1::uuid AND idempotency_key=$2',
+     [principal.userId,idempotencyKey]);
+    if(prior.rowCount){
+     const row=prior.rows[0];
+     if(row.commission_basis_id!==basisId||row.attachment_id!==attachmentId||row.request_id!==requestId||row.reason_code!==reasonCode)
+      throw Object.assign(new Error('idempotency_conflict'),{status:409});
+     return {duplicate:true,commissionBasisId:row.commission_basis_id,attachmentId:row.attachment_id};
+    }
+    const linked=await client.query(
+     'SELECT commission_basis_id,attachment_id FROM key_finance_commission_basis_evidence WHERE commission_basis_id=$1::uuid AND attachment_id=$2::uuid',
+     [basisId,attachmentId]);
+    if(!linked.rowCount)throw notFound();
+    const inserted=await client.query(
+     `INSERT INTO key_finance_commission_basis_evidence_revocations (commission_basis_id,attachment_id,revoked_by,reason_code,request_id,idempotency_key)
+      VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)
+      RETURNING commission_basis_id,attachment_id,revoked_by,revoked_at`,
+     [basisId,attachmentId,principal.userId,reasonCode,requestId.trim(),idempotencyKey]);
+    return {duplicate:false,commissionBasisId:inserted.rows[0].commission_basis_id,attachmentId:inserted.rows[0].attachment_id};
    });
   },
   async createDownload(principal,attachmentId){

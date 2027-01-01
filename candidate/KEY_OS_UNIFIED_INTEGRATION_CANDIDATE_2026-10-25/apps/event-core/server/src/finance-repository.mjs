@@ -109,6 +109,7 @@ function payloadEqual(actual, expected) {
  * supplied by the host application; this repository never grants roles itself.
  * No HTTP route is mounted by this module.
  */
+  // key_deals is immutable under the runtime role; do not require UPDATE privilege just to read it.
 export function createFinanceRepository(pool, {
   authorizeRecordCommissionBasis,
   verifyCommissionBasisEvidence,
@@ -156,7 +157,7 @@ export function createFinanceRepository(pool, {
         await lockCommand(client, actorId, idempotencyKey, 'finance-commission-basis');
         const actor = await lockActor(client, actorId);
         const dealResult = await client.query(
-          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE',
+          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1',
           [dealId]
         );
         const deal = dealResult.rows[0];
@@ -184,7 +185,7 @@ export function createFinanceRepository(pool, {
         }
         await authorize(authorizeRecordCommissionBasis, { actor: { id: actor.id, role: actor.role }, deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }, dealType });
         const prior = await client.query(
-          'SELECT * FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2',
+          `SELECT id, deal_id, deal_type, currency, expected_commission, expected_commission_confirmed,\n                  evidence_refs, partner_ref, partner_terms_version_ref, ddu_date, act_date\n           FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2`,
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
@@ -219,6 +220,79 @@ export function createFinanceRepository(pool, {
       });
     },
 
+    async confirmCommissionBasis(command = {}) {
+      const actorId = uuid(command.actorId, 'actor_id');
+      const dealId = uuid(command.dealId, 'deal_id');
+      const commissionBasisId = uuid(command.commissionBasisId, 'commission_basis_id');
+      const attachmentId = uuid(command.attachmentId, 'attachment_id');
+      const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
+      const evidenceRef = 'attachment:' + attachmentId;
+
+      return withTransaction(pool, async client => {
+        await lockCommand(client, actorId, idempotencyKey, 'finance-commission-basis-confirm');
+        const actor = await lockActor(client, actorId);
+        const dealResult = await client.query(
+          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1',
+          [dealId]
+        );
+        const deal = dealResult.rows[0];
+        if (!deal) throw invalid('deal_id');
+        await authorize(authorizeRecordCommissionBasis, {
+          actor: { id: actor.id, role: actor.role },
+          deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id },
+          dealType: null
+        });
+        const basisResult = await client.query(
+          `SELECT id, deal_id, expected_commission, expected_commission_confirmed,
+                  evidence_refs, partner_terms_version_ref, version, last_request_id
+           FROM key_finance_commission_bases
+           WHERE id=$1 AND deal_id=$2 FOR UPDATE`,
+          [commissionBasisId, dealId]
+        );
+        const basis = basisResult.rows[0];
+        if (!basis) throw invalid('commission_basis_id');
+        if (basis.expected_commission == null || !SAFE_FINANCE_REFERENCE.test(basis.partner_terms_version_ref || '')) {
+          throw Object.assign(new Error('commission_basis_terms_and_amount_required'), {
+            code: 'KEY_FINANCE_COMMISSION_BASIS_TERMS_REQUIRED', status: 409
+          });
+        }
+        const candidateBasis = {
+          ...basis,
+          expected_commission_confirmed: true,
+          evidence_refs: [evidenceRef]
+        };
+        let evidenceVerified = false;
+        try {
+          evidenceVerified = (await verifyCommissionBasisEvidence({
+            client, basis: candidateBasis,
+            deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }
+          })) === true;
+        } catch { evidenceVerified = false; }
+        if (!evidenceVerified) {
+          throw Object.assign(new Error('commission_basis_evidence_attachment_required'), {
+            code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED', status: 409
+          });
+        }
+        const alreadySame = basis.expected_commission_confirmed === true &&
+          Array.isArray(basis.evidence_refs) && basis.evidence_refs.length === 1 &&
+          basis.evidence_refs[0] === evidenceRef;
+        if (alreadySame) return { duplicate: true, commissionBasisId, dealId };
+        if (basis.last_request_id === idempotencyKey) throw conflict();
+        const updated = await client.query(
+          `UPDATE key_finance_commission_bases
+           SET expected_commission_confirmed=true, evidence_refs=$2::text[],
+               updated_by=$3, version=version+1,
+               last_change_reason='manager_attachment_evidence_confirmed',
+               last_request_id=$4
+           WHERE id=$1 AND deal_id=$5 AND version=$6
+           RETURNING id, deal_id, version, evidence_refs`,
+          [commissionBasisId, [evidenceRef], actorId, idempotencyKey, dealId, basis.version]
+        );
+        if (!updated.rowCount) throw conflict();
+        return { duplicate: false, commissionBasisId: updated.rows[0].id, dealId: updated.rows[0].deal_id };
+      });
+    },
+
     async recordExpense(command = {}) {
       const actorId = uuid(command.actorId, 'actor_id');
       const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
@@ -246,13 +320,13 @@ export function createFinanceRepository(pool, {
         const actor = await lockActor(client, actorId);
         let deal = null;
         if (dealId) {
-          const result = await client.query('SELECT id, lead_id FROM key_deals WHERE id=$1 FOR SHARE', [dealId]);
+          const result = await client.query('SELECT id, lead_id FROM key_deals WHERE id=$1', [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
         }
         await authorize(authorizeRecordExpense, { actor: { id: actor.id, role: actor.role }, deal: deal ? { id: deal.id, leadId: deal.lead_id } : null, costClass, status });
         const prior = await client.query(
-          'SELECT * FROM key_finance_expenses WHERE created_by=$1 AND idempotency_key=$2',
+          'SELECT id,amount,currency,category,status,cost_type,cost_class,deal_id,planned_date,incurred_date,due_date,counterparty_ref,description,evidence_ref FROM key_finance_expenses WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
@@ -316,13 +390,13 @@ export function createFinanceRepository(pool, {
         const actor = await lockActor(client, actorId);
         let deal = null, expense = null, agent = null;
         if (dealId) {
-          const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE', [dealId]);
+          const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1', [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
         }
         if (movementType === 'commission_receipt') {
           const basisResult = await client.query(
-            `SELECT expected_commission_confirmed, evidence_refs, partner_terms_version_ref
+            `SELECT id, expected_commission_confirmed, evidence_refs, partner_terms_version_ref
              FROM key_finance_commission_bases WHERE deal_id=$1 FOR SHARE`,
             [dealId]
           );
@@ -349,7 +423,7 @@ export function createFinanceRepository(pool, {
           }
         }
         if (expenseId) {
-          const result = await client.query('SELECT id, deal_id, currency, amount FROM key_finance_expenses WHERE id=$1 FOR SHARE', [expenseId]);
+          const result = await client.query('SELECT id, deal_id, currency, amount FROM key_finance_expenses WHERE id=$1', [expenseId]);
           expense = result.rows[0];
           if (!expense) throw invalid('expense_id');
           if (expense.currency !== moneyCurrency) throw invalid('expense_currency');
@@ -372,7 +446,7 @@ export function createFinanceRepository(pool, {
           movementType, direction
         });
         const prior = await client.query(
-          'SELECT * FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2',
+          'SELECT id,movement_date,movement_type,direction,amount,currency,deal_id,expense_id,agent_id,compensation_month,transfer_group_id,reversal_of_id,counterparty_ref,purpose,account_ref FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
@@ -420,7 +494,7 @@ export function createFinanceRepository(pool, {
         await lockCommand(client, actorId, requestId, 'finance-movement-reconcile');
         const actor = await lockActor(client, actorId);
         const result = await client.query(
-          'SELECT * FROM key_finance_movements WHERE id=$1 FOR UPDATE',
+          'SELECT id,movement_type,direction,amount,currency,deal_id,expense_id,agent_id,reconciliation_status,evidence_ref,version FROM key_finance_movements WHERE id=$1 FOR UPDATE',
           [movementId]
         );
         const movement = result.rows[0];

@@ -11,7 +11,7 @@ import { buildWorkflowTriggerOutboxEvent, buildWorkflowTriggerOutboxDispatchComm
  * rolled back; the migration itself is applied idempotently before BEGIN.
  */
 export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
-  const migration = await readFile(new URL('../sql/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../sql/deferred/pr151/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
 

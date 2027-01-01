@@ -1,4 +1,5 @@
 import { compileFilterGroup } from './crm-filter-group-sql.mjs';
+import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from './crm-filter-group.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const SORT_DIRECTIONS = new Set(['asc','desc']);
@@ -52,6 +53,36 @@ const FIELD_COLUMNS = Object.freeze({
   deals: { booked_at:'r.booked_at', project_ref:'r.project_ref', property_ref:'r.property_ref', booking_agent_id:'r.booking_agent_id', created_at:'r.created_at' },
   interactions: { occurred_at:'r.occurred_at', channel:'r.channel', direction:'r.direction', outcome:'r.outcome' }
 });
+
+export const CRM_RECORD_QUERY_FIELDS = Object.freeze(Object.fromEntries(
+  Object.entries(FIELD_COLUMNS).map(([objectKey, fields]) => [objectKey, Object.freeze(Object.keys(fields))])
+));
+export const CRM_RECORD_QUERY_LIMITS = Object.freeze({ maxLimit: 100, maxOffset: 10000 });
+export const CRM_RECORD_QUERY_CAPABILITIES = Object.freeze(Object.fromEntries(
+  Object.entries(FIELD_COLUMNS).map(([objectKey, fields]) => {
+    const columns = CRM_RECORD_QUERY_FIELDS[objectKey];
+    return [objectKey, Object.freeze({
+      fields: Object.freeze({
+        columns,
+        filters: columns,
+        sorts: columns,
+        groupBy: columns
+      }),
+      filterModes: Object.freeze(['flat', 'nested']),
+      flatFilterOperators: Object.freeze(['eq', 'contains', 'empty', 'not_empty']),
+      nestedFilterGroups: Object.freeze({
+        logicalOperators: FILTER_GROUP_LOGICAL_OPERATORS,
+        filterOperators: FILTER_GROUP_FILTER_OPERATORS,
+        limits: FILTER_GROUP_LIMITS
+      }),
+      extensions: Object.freeze({
+        customFields: Object.freeze({ columns: true, filters: true }),
+        relatedFields: Object.freeze({ columns: true, filters: 'nested_only', sorts: true, groupBy: true })
+      }),
+      limits: CRM_RECORD_QUERY_LIMITS
+    })];
+  })
+));
 function relatedValueExpression(field, objectKey, principal, values) {
   const match=field.match(RELATED_SORT_FIELD);
   if(!match) return null;

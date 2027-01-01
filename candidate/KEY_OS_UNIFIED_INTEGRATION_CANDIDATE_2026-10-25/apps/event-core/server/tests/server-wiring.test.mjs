@@ -6,6 +6,7 @@ const serverSource = await readFile(new URL('../src/server.mjs', import.meta.url
 const httpServerSource = await readFile(new URL('../src/http-server.mjs', import.meta.url), 'utf8');
 const runtimeConfigSource = await readFile(new URL('../src/first-slice-runtime-config.mjs', import.meta.url), 'utf8');
 const crmRuntimeSource = await readFile(new URL('../src/first-slice-crm-runtime.mjs', import.meta.url), 'utf8');
+const attachmentRuntimeSource = await readFile(new URL('../src/attachment-runtime.mjs', import.meta.url), 'utf8');
 
 test('live ingress server retains the hardened canonical repository', () => {
   assert.match(serverSource, /import\s*\{\s*createLeadRepository\s*\}\s*from\s*['"]\.\/repository\.mjs['"]/);
@@ -15,7 +16,14 @@ test('live ingress server retains the hardened canonical repository', () => {
 
 test('active Event Core server mounts CRM and employee login through one canonical pool', () => {
   assert.match(serverSource, /createEmployeeLoginRuntime/);
-  assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime\s*\}\)/);
+  assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime,\s*attachmentRepository\s*\}\)/);
+  assert.match(serverSource, /createAttachmentRuntimeFromEnv/);
+  assert.match(serverSource, /createAttachmentRuntimeFromEnv\(process\.env\)/);
+  assert.match(serverSource, /createCrmAttachmentRepository\(pool, attachmentRuntime\)/);
+  assert.match(attachmentRuntimeSource, /createAttachmentStorageFromEnv\(env\)/);
+  assert.match(attachmentRuntimeSource, /storage\.enabled !== true/);
+  assert.match(attachmentRuntimeSource, /createAttachmentScannerFromEnv\(env,\s*\{\s*storageEnabled:\s*true\s*\}\)/);
+  assert.doesNotMatch(serverSource, /KEY_ATTACHMENT_S3_ENABLED\s*===\s*['"]true['"]/);
   assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\.handleLoginRequest/);
   assert.match(serverSource, /employeeFirstLoginHandler:\s*authRuntime\.handleFirstLoginPasswordChange/);
   assert.match(serverSource, /employeeProvisionHandler/);

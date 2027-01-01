@@ -243,8 +243,7 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
     item: { leadId: '123e4567-e89b-42d3-a456-426614174000', assigned: true }
   });
 
-  // Attachments are not part of the active MVP vertical slice. Keep them fail-closed:
-  // unknown routes must not be forwarded even when a caller supplies a valid session/CSRF token.
+  // Unsupported attachment route shapes remain fail-closed even when the caller has a valid session/CSRF token.
   const upstreamCountBeforeUnsupportedRoutes = upstreamRequests.length;
   const unsupportedUploadIntent = base + '/api/crm/attachments/upload-intents';
   const unsupportedWithoutCsrf = await fetch(unsupportedUploadIntent, {
@@ -252,20 +251,20 @@ test('Local Admin BFF carries first-login, one-time employee provisioning, CRM s
     body: JSON.stringify({ parentType: 'deal', parentId: '123e4567-e89b-42d3-a456-426614174000' })
   });
   assert.equal(unsupportedWithoutCsrf.status, 404);
-  assert.deepEqual(await unsupportedWithoutCsrf.json(), { error: 'demo_api_disabled' });
+  assert.deepEqual(await unsupportedWithoutCsrf.json(), { error: 'not_found' });
   const unsupportedWithCsrf = await fetch(unsupportedUploadIntent, {
     method: 'POST',
     headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' },
     body: JSON.stringify({ parentType: 'deal', parentId: '123e4567-e89b-42d3-a456-426614174000' })
   });
   assert.equal(unsupportedWithCsrf.status, 404);
-  assert.deepEqual(await unsupportedWithCsrf.json(), { error: 'demo_api_disabled' });
+  assert.deepEqual(await unsupportedWithCsrf.json(), { error: 'not_found' });
   const unsupportedUploadComplete = await fetch(
     base + '/api/crm/attachments/523e4567-e89b-42d3-a456-426614174000/complete',
     { method: 'POST', headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' }, body: '{}' }
   );
   assert.equal(unsupportedUploadComplete.status, 404);
-  assert.deepEqual(await unsupportedUploadComplete.json(), { error: 'demo_api_disabled' });
+  assert.deepEqual(await unsupportedUploadComplete.json(), { error: 'not_found' });
   assert.equal(upstreamRequests.length, upstreamCountBeforeUnsupportedRoutes,
     'unsupported attachment endpoints are not forwarded to Event Core');
 

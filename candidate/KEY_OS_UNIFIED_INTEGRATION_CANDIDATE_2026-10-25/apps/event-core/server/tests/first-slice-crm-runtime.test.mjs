@@ -243,3 +243,17 @@ test('actual Node HTTP boundary denies manager task status and rejects bad CSRF 
     assert.equal(agentPool.calls.some(x => x.kind === 'client' && x.sql.includes('UPDATE key_tasks')), false);
   });
 });
+
+test('first-slice runtime forwards injected private attachment repository to manager evidence routes',async()=>{
+ const attachmentCalls=[];
+ const attachmentRepository={
+  async createUploadIntent(){return {};},async completeUpload(){return {};},async review(){return {};},async listReviewQueue(){return [];},
+  async linkCommissionBasisEvidence(principal,input){attachmentCalls.push({principal,input});return {duplicate:false,commissionBasisId:input.basisId,attachmentId:input.attachmentId};},
+  async revokeCommissionBasisEvidence(){return {};},async createDownload(){return {};},async list(){return [];}
+ };
+ const runtime=createFirstSliceCrmRuntime({pool:fakePool({actorRole:'manager'}),authRuntime:authRuntime('manager'),attachmentRepository});
+ const response=await runtime.handleCrmRequest({method:'POST',url:'/api/crm/deals/'+leadId+'/attachments/'+taskId+'/commission-evidence',requestId:'runtime-link-01',headers:{origin,'x-csrf-token':'csrf-test'},body:{basisId:leadId,idempotencyKey:'runtime-link-01'}});
+ assert.equal(response.status,201);
+ assert.equal(attachmentCalls.length,1);
+ assert.equal(attachmentCalls[0].principal.userId,agentId);
+});

@@ -6,6 +6,7 @@ const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const SIGNED_MONEY = /^-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const CURRENCY = /^[A-Z]{3}$/;
+const MAX_LINES = 50000;
 const PRIVATE_ARCHIVE_PREFIX = 'key-os/private/bank-statements/tochka/';
 
 function invalid(code) {
@@ -140,7 +141,7 @@ export function buildTochkaStatementRegistryDraft({
     if (!Array.isArray(candidateMovementIds) || candidateMovementIds.length > 100 ||
         candidateMovementIds.some(id => typeof id !== 'string' || !id.trim() || id.trim().length > 120) ||
         new Set(candidateMovementIds).size !== candidateMovementIds.length) {
-      throw invalid('registry_candidate_movement_ids_invalid');
+      throw invalid('invalid_registry_candidate_movement_ids');
     }
     const metadata = Object.freeze({
       lineIdentity: batchIdentity + ':' + transactionFingerprint,

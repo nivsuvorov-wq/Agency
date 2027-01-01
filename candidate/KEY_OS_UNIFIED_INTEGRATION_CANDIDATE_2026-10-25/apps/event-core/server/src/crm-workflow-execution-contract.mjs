@@ -174,6 +174,15 @@ export function normalizeWorkflowExecution(input) {
     errors.push(issue('invalid_workflow_version', 'workflowVersion'));
   }
   validateCompiledPlan(input.plan, errors);
+  const compiledTriggerType = input.plan?.steps?.[0]?.config?.triggerEventType;
+  if (typeof input.triggerEventType === 'string' &&
+      typeof compiledTriggerType === 'string' &&
+      compiledTriggerType !== input.triggerEventType) {
+    errors.push(issue('trigger_type_mismatch', 'triggerEventType', {
+      expected: compiledTriggerType,
+      received: input.triggerEventType
+    }));
+  }
   if (errors.length) {
     const error = new TypeError('invalid_workflow_execution');
     error.code = 'invalid_workflow_execution';

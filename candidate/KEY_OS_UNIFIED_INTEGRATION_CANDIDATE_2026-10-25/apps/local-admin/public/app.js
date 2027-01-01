@@ -201,7 +201,7 @@ function crmClearCommandRequestId(element) {
   crmCommandRetryKeys.delete(element);
 }
 
-const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, deals: { items: [], loading: false, error: '', properties: [], propertiesLoading: false, requestSequence: 0, inboxItems: [], inboxLoading: false, inboxError: '', inboxRequestSequence: 0, lifecycle: {}, lifecycleLoading: {}, lifecycleError: {}, lifecycleRequestSequence: {}, lifecyclePending: {}, finance: {}, financeLoading: {}, financeError: {}, financeRequestSequence: {} }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, editingItem: null, editTrigger: null, propertyPicker: { sequence: 0, loading: false, items: [], query: '', selectedIds: [], error: '' }, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], workload: { summary: null, loading: false, error: '', requestSequence: 0 }, selectedLeadId: null, leadCursor: null, hasMoreLeads: false, loadingMoreLeads: false, recordTab: 'details', timeline: { leadId: null, loading: false, error: '', items: [], requestSequence: 0 }, relations: { leadId: null, loading: false, error: '', item: null, requestSequence: 0 }, deals: { items: [], loading: false, error: '', properties: [], propertiesLoading: false, requestSequence: 0, inboxItems: [], inboxLoading: false, inboxError: '', inboxRequestSequence: 0, lifecycle: {}, lifecycleLoading: {}, lifecycleError: {}, lifecycleRequestSequence: {}, lifecyclePending: {}, finance: {}, financeLoading: {}, financeError: {}, financeRequestSequence: {}, attachments: {}, attachmentsLoading: {}, attachmentsError: {}, attachmentsRequestSequence: {} }, reassignment: { leadId: null, loading: false, error: '', preview: null, requestId: null, needsRefresh: false }, buyerMatching: { leadId: null, loading: false, error: '', requirement: null, shortlist: [], suggestions: [], requestSequence: 0, pendingRequests: {} }, view: 'leads', calendar: { fromDate: crmCalendarWeekStart(), assigneeId: '', events: [], loading: false, error: '', requestSequence: 0, properties: [], propertiesLoading: false, propertiesError: '', propertiesRequestSequence: 0, showCreate: false, editingEventId: null, followUpEventId: null, editingItem: null, editTrigger: null, propertyPicker: { sequence: 0, loading: false, items: [], query: '', selectedIds: [], error: '' }, formError: '', pendingCommands: {} }, contactIdentityReview: { cases: [], merges: [], loading: false, error: '', requestSequence: 0, pendingRequests: {} }, catalog: { kind: 'developers', developers: [], projects: [], properties: [], query: '', status: '', externalAvailability: '', projectId: '', limit: 50, offset: 0, total: 0, requestSequence: 0, loading: false, error: '', selectedId: null }, loading: false, error: '' };
 function readCrmCatalogUrlState() {
   const params = new URLSearchParams(window.location.search);
   const kind = params.get('crmCatalogKind');
@@ -1144,6 +1144,25 @@ async function loadCrmDealLifecycle(dealId, { render = true } = {}) {
     }
   }
 }
+async function loadCrmDealAttachments(dealId, { render = true } = {}) {
+  const state = crmState.deals;
+  if (crmState.user?.role !== 'manager') return;
+  const sequence = (state.attachmentsRequestSequence[dealId] || 0) + 1;
+  state.attachmentsRequestSequence[dealId] = sequence;
+  state.attachmentsLoading[dealId] = true;
+  state.attachmentsError[dealId] = '';
+  try {
+    const response = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments?limit=100');
+    if (state.attachmentsRequestSequence[dealId] === sequence) state.attachments[dealId] = Array.isArray(response.items) ? response.items : [];
+  } catch (error) {
+    if (state.attachmentsRequestSequence[dealId] === sequence) state.attachmentsError[dealId] = error.message;
+  } finally {
+    if (state.attachmentsRequestSequence[dealId] === sequence) {
+      state.attachmentsLoading[dealId] = false;
+      if (render && crmState.selectedLeadId && crmState.recordTab === 'deals') renderCrmWorkspace();
+    }
+  }
+}
 async function loadCrmDealFinance(dealId, { render = true } = {}) {
   const state = crmState.deals;
   if (crmState.user?.role !== 'manager') return;
@@ -1172,9 +1191,42 @@ function renderDealFinance(item, currentStatus) {
   const form = eligible && !basis ? '<form class="crm-interaction-form" data-crm-deal-finance-form data-deal-id="' + esc(item.id) + '">' +
     '<h4>Ожидаемая комиссия</h4><div class="crm-form-grid">' +
     '<label>Сумма, RUB *<input name="expectedCommission" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" required maxlength="25" placeholder="250000.00"></label>' +
-    '<label>Версия условий застройщика<input name="partnerTermsVersionRef" maxlength="200" placeholder="Необязательно"></label></div>' +
+    '<label>Версия условий застройщика *<input name="partnerTermsVersionRef" maxlength="200" required placeholder="Номер или идентификатор редакции"></label></div>' +
     '<p class="crm-hint">Предварительная оценка без подтверждающих документов; не является фактическим поступлением.</p>' +
     '<p class="crm-form-error" data-crm-deal-finance-error role="alert"></p><button class="primary-button" type="submit">Сохранить оценку</button></form>' : '';
+  const attachments = state.attachments[item.id] || [];
+  const evidenceRefs = Array.isArray(basis?.evidence_refs) ? basis.evidence_refs : [];
+  const attachmentRows = attachments.map(attachment => {
+    const linked = evidenceRefs.includes('attachment:' + attachment.id);
+    const available = attachment.state === 'available';
+    const approved = attachment.review_status === 'approved';
+    const status = attachment.state + ' · ' + (attachment.review_status || 'pending');
+    const actions = (available
+        ? '<button type="button" class="outline-button" data-crm-attachment-download="' + esc(attachment.id) + '">Открыть файл</button>'
+        : '') +
+      (attachment.state === 'pending' || attachment.state === 'quarantined'
+        ? '<button type="button" class="outline-button" data-crm-attachment-scan="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '">Проверить</button>' : '') +
+      (available && attachment.review_status === 'pending'
+        ? '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-decision="approved" data-deal-id="' + esc(item.id) + '">Одобрить</button>' +
+          '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-decision="rejected" data-deal-id="' + esc(item.id) + '">Отклонить</button>' +
+          '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-decision="changes_requested" data-deal-id="' + esc(item.id) + '">Запросить исправления</button>' : '') +
+      (basis && available && approved && !linked
+        ? '<button type="button" class="outline-button" data-crm-attachment-link-evidence="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '" data-basis-id="' + esc(basis.id || '') + '">Привязать к основанию</button>' : '') +
+      (basis && linked
+        ? '<span class="crm-status-pill">Привязан к основанию</span><button type="button" class="outline-button" data-crm-attachment-revoke="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '" data-basis-id="' + esc(basis.id || '') + '">Отозвать привязку</button>' : '') +
+      (basis && linked && (!basis.expected_commission_confirmed || Number(basis.verified_evidence_count) < 1)
+        ? '<button type="button" class="primary-button" data-crm-deal-finance-confirm="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '" data-basis-id="' + esc(basis.id || '') + '">Подтвердить основание</button>' : '');
+    return '<li><strong>' + esc(attachment.original_filename || attachment.id) + '</strong><small>' + esc(status) + '</small><div class="crm-inline-actions">' + actions + '</div></li>';
+  }).join('');
+  const attachmentPanel = '<section class="crm-deal-lifecycle" data-crm-deal-attachment-list><h4>Подтверждающие документы</h4>' +
+    (state.attachmentsLoading[item.id] ? '<p class="crm-empty">Загрузка вложений…</p>' : '') +
+    (state.attachmentsError[item.id] ? '<p class="crm-error" role="alert">' + esc(state.attachmentsError[item.id]) + '</p>' : '') +
+    (attachmentRows ? '<ol class="crm-deal-lifecycle-history">' + attachmentRows + '</ol>' : '<p class="crm-empty">Документы к сделке ещё не загружены.</p>') +
+    (basis ? '<form class="crm-interaction-form" data-crm-deal-attachment-upload data-deal-id="' + esc(item.id) + '">' +
+      '<h4>Загрузить основание комиссии</h4><label>Документ (PDF, JPG, PNG, TXT, DOCX, XLSX) *<input name="attachmentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt,.docx,.xlsx,application/pdf,image/jpeg,image/png,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>' +
+      '<p class="crm-hint">Максимум 50 МБ. После загрузки файл проходит проверку содержимого и антивирусное сканирование; до одобрения менеджером он не подтверждает основание.</p>' +
+      '<p class="crm-form-error" data-crm-deal-attachment-error role="alert"></p><button class="primary-button" type="submit">Загрузить и проверить</button></form>' : '<p class="crm-hint">Сначала сохраните предварительную оценку комиссии и версию условий застройщика.</p>') +
+    '</section>';
   const movements = (finance?.movements || []).filter(movement => movement.movement_type === 'commission_receipt');
   const receiptRows = movements.map(movement => {
     const reconciled = movement.reconciliation_status === 'reconciled';
@@ -1204,7 +1256,7 @@ function renderDealFinance(item, currentStatus) {
     (state.financeError[item.id] ? '<p class="crm-error" role="alert">' + esc(state.financeError[item.id]) + '</p>' : '') +
     '<p class="crm-hint">Ожидаемая комиссия: <strong>' + amount + '</strong>. Не является фактическим поступлением и не формирует выплату агенту.</p>' +
     (basis?.partner_terms_version_ref ? '<p class="crm-hint">Версия условий: ' + esc(basis.partner_terms_version_ref) + '</p>' : '') +
-    form +
+    form + attachmentPanel +
     (basis && !(Number(basis.verified_evidence_count) > 0)
       ? '<p class="crm-hint">Фактические поступления заблокированы: нет проверенного чистого вложения, связанного с этой сделкой.</p>' : '') +
     (receiptForm ? receiptForm : '') +
@@ -1246,6 +1298,7 @@ async function loadCrmDeals(leadId = crmState.selectedLeadId) {
     await Promise.all(state.items.map(async item => {
       await loadCrmDealLifecycle(item.id, { render: false });
       if (crmState.user?.role === 'manager') await loadCrmDealFinance(item.id, { render: false });
+      if (crmState.user?.role === 'manager') await loadCrmDealAttachments(item.id, { render: false });
     }));
     if (crmState.user?.role === 'manager' && !state.properties.length && !state.propertiesLoading) {
       state.propertiesLoading = true;
@@ -2226,5 +2279,127 @@ document.addEventListener('submit', async event => {
   } catch (error) {
     errorNode.textContent = error.message;
     button.disabled = false;
+  }
+});
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-crm-deal-attachment-upload]')) return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const dealId = form.dataset.dealId;
+  const file = form.querySelector('input[name="attachmentFile"]')?.files?.[0];
+  const errorNode = form.querySelector('[data-crm-deal-attachment-error]');
+  const button = form.querySelector('button[type="submit"]');
+  if (!file) { errorNode.textContent = 'Выберите файл.'; return; }
+  if (file.size < 1 || file.size > 50 * 1024 * 1024) { errorNode.textContent = 'Размер файла должен быть от 1 байта до 50 МБ.'; return; }
+  const extension = (file.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
+  const mimeByExtension = {
+    '.pdf':'application/pdf','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png',
+    '.txt':'text/plain','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  };
+  const mediaType = file.type || mimeByExtension[extension];
+  if (!mediaType || mimeByExtension[extension] !== mediaType) {
+    errorNode.textContent = 'Тип файла не поддерживается или не совпадает с расширением.';
+    return;
+  }
+  const command = { filename: file.name, mediaType, byteSize: file.size };
+  const idempotencyKey = await crmCommandRequestId(form, command, 'deal-attachment-upload:' + dealId);
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    const intent = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/upload-intents', {
+      method: 'POST', body: { ...command, idempotencyKey }
+    });
+    const upload = await fetch(intent.upload.url, {
+      method: 'PUT', headers: uploadHeaders(intent.upload.headers), body: file,
+      mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error'
+    });
+    if (!upload.ok) throw new Error('Хранилище не приняло файл. Повторите загрузку.');
+    await crmRequest('/api/crm/attachments/' + encodeURIComponent(intent.item.id) + '/scan', { method: 'POST', body: {} });
+    crmClearCommandRequestId(form);
+    form.reset();
+    toast('Файл загружен и прошёл проверку. Требуется решение менеджера.');
+    await Promise.all([loadCrmDealAttachments(dealId), loadCrmDealFinance(dealId)]);
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
+function uploadHeaders(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const allowed = {};
+  if (typeof value['content-type'] === 'string') allowed['content-type'] = value['content-type'];
+  return allowed;
+}
+
+document.addEventListener('click', async event => {
+  const download = event.target.closest('[data-crm-attachment-download]');
+  const scan = event.target.closest('[data-crm-attachment-scan]');
+  const review = event.target.closest('[data-crm-attachment-review]');
+  const link = event.target.closest('[data-crm-attachment-link-evidence]');
+  const confirmBasis = event.target.closest('[data-crm-deal-finance-confirm]');
+  const revoke = event.target.closest('[data-crm-attachment-revoke]');
+  const control = download || scan || review || link || confirmBasis || revoke;
+  if (!control) return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const attachmentId = control.dataset.crmAttachmentDownload || control.dataset.crmAttachmentScan ||
+    control.dataset.crmAttachmentReview || control.dataset.crmAttachmentLinkEvidence ||
+    control.dataset.crmDealFinanceConfirm || control.dataset.crmAttachmentRevoke;
+  const dealId = control.dataset.dealId;
+  const basisId = control.dataset.basisId;
+  control.disabled = true;
+  try {
+    if (download) {
+      const result = await crmRequest('/api/crm/attachments/' + encodeURIComponent(attachmentId) + '/download');
+      window.location.assign(result.download.url);
+      return;
+    }
+    if (scan) {
+      await crmRequest('/api/crm/attachments/' + encodeURIComponent(attachmentId) + '/scan', { method: 'POST', body: {} });
+      toast('Проверка документа завершена.');
+    } else if (review) {
+      const decision = review.dataset.decision || 'approved';
+      const note = decision === 'approved' ? null : window.prompt(decision === 'changes_requested' ? 'Укажите, что нужно исправить в документе:' : 'Укажите причину отклонения документа:');
+      if (decision !== 'approved' && !note?.trim()) return;
+      await crmRequest('/api/crm/attachments/' + encodeURIComponent(attachmentId) + '/review', {
+        method: 'POST', body: { decision, note: note?.trim() || null }
+      });
+      toast(decision === 'approved' ? 'Документ одобрен.' : 'Решение по документу сохранено.');
+    } else if (link) {
+      if (!basisId) throw new Error('Основание комиссии не найдено.');
+      const payload = { basisId };
+      const idempotencyKey = await crmCommandRequestId(control, payload, 'commission-evidence-link:' + dealId + ':' + attachmentId);
+      await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/' + encodeURIComponent(attachmentId) + '/commission-evidence', {
+        method: 'POST', body: { basisId, idempotencyKey }
+      });
+      crmClearCommandRequestId(control);
+      toast('Одобренный документ привязан к основанию комиссии.');
+    } else if (confirmBasis) {
+      if (!basisId) throw new Error('Основание комиссии не найдено.');
+      const payload = { commissionBasisId: basisId, attachmentId };
+      const idempotencyKey = await crmCommandRequestId(control, payload, 'commission-basis-confirm:' + dealId);
+      await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/finance/commission-basis/confirm', {
+        method: 'POST', body: { ...payload, idempotencyKey }
+      });
+      crmClearCommandRequestId(control);
+      toast('Основание комиссии подтверждено.');
+    } else if (revoke) {
+      if (!basisId || !window.confirm('Отозвать привязку документа как заменённую? Поступления комиссии будут заблокированы до подтверждения нового документа.')) return;
+      const payload = { basisId, reasonCode: 'replaced' };
+      const idempotencyKey = await crmCommandRequestId(control, payload, 'commission-evidence-revoke:' + dealId + ':' + attachmentId);
+      await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/' + encodeURIComponent(attachmentId) + '/commission-evidence/revoke', {
+        method: 'POST', body: { ...payload, idempotencyKey }
+      });
+      crmClearCommandRequestId(control);
+      toast('Привязка отозвана. Поступления заблокированы до подтверждения замены.');
+    }
+    if (dealId) await Promise.all([loadCrmDealAttachments(dealId), loadCrmDealFinance(dealId)]);
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    if (control.isConnected) control.disabled = false;
   }
 });
