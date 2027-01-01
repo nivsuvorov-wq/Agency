@@ -254,12 +254,9 @@ try {
       auditRollbackRefused = error.message.includes(finalMigration + ' failed; transaction rolled back');
     }
     if (!auditRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 042 audit-allowlist migration.');
-    const auditRollbackState = await migrationClient.query(\`
-      SELECT
-        (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
-        to_regclass('public.key_deal_lifecycle_events') IS NOT NULL AS prior_041_table_preserved,
-        pg_get_functiondef('public.key_os_audit_state_allowlist(jsonb)'::regprocedure) AS allowlist_definition
-    \`);
+    const auditRollbackState = await migrationClient.query(
+      "SELECT\n        (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,\n        to_regclass('public.key_deal_lifecycle_events') IS NOT NULL AS prior_041_table_preserved,\n        pg_get_functiondef('public.key_os_audit_state_allowlist(jsonb)'::regprocedure) AS allowlist_definition"
+    );
     if (Number(auditRollbackState.rows[0].ledger_rows) !== lifecycleVersion ||
         auditRollbackState.rows[0].prior_041_table_preserved !== true ||
         auditRollbackState.rows[0].allowlist_definition.includes('expectedCommissionConfirmed')) {
