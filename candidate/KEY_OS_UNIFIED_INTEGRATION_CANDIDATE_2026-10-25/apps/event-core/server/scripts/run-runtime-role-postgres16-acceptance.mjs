@@ -49,7 +49,7 @@ const SELECT = {
   key_sessions: ['id','user_id','token_hash','csrf_token_hash','expires_at','idle_expires_at','revoked_at','last_seen_at'],
   key_login_rate_limit_buckets: ['bucket_hash','window_started_at','attempts','blocked_until','updated_at'],
   key_leads: ['lead_id','contact_id','provider','submission_id','raw_metadata','received_at','request_type','source','channel','property','interest_type','interest','status','lifecycle_version','qualification_status','disqualification_reason','responsible_user_id','next_action','next_action_at','assignment_version'],
-  key_deals: ['id','lead_id','property_id'],
+  key_deals: ['id','lead_id','property_id','booking_agent_id'],
   key_lead_status_commands: ['actor_id','request_id','payload_hash','result'],
   key_lead_assignment_commands: ['actor_id','request_id','payload_hash','result'],
   key_tasks: ['id','contact_id','lead_id','interaction_id','title','description','assigned_to','created_by','due_at','priority','status','assignment_version','created_at','updated_at'],
