@@ -688,15 +688,15 @@ jobs:
           S3_SECRET_KEY: keyos-ci-secret-only
         run: |
           set -euo pipefail
-          docker run --detach --name key-os-seaweedfs --publish 127.0.0.1:8333:8333 \\
-            --env AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" \\
-            --env AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" \\
-            chrislusf/seaweedfs@sha256:41ced9696a194ce1007858138227ee514468fbf70474f5838879f0020c5ec78a \\
+          docker run --detach --name key-os-seaweedfs --publish 127.0.0.1:8333:8333 \
+            --env AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" \
+            --env AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" \
+            chrislusf/seaweedfs@sha256:41ced9696a194ce1007858138227ee514468fbf70474f5838879f0020c5ec78a \
             mini -dir=/data
       - name: Start isolated ClamAV scanner
         run: |
           set -euo pipefail
-          docker run --detach --name key-os-clamav --publish 127.0.0.1:3310:3310 \\
+          docker run --detach --name key-os-clamav --publish 127.0.0.1:3310:3310 \
             clamav/clamav@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
       - name: Wait for S3 and ClamAV readiness
         shell: bash
