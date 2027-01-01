@@ -465,6 +465,29 @@ test('commission basis confirmation requires explicit manager attestation before
 });
 
 
+test('commission basis confirmation rejects unsafe document references before DB access', async () => {
+  const repo = repository();
+  const base = {
+    actorId, dealId, managerAttestation: true,
+    evidenceRef: 'developer-agreement-document-2027-01',
+    partnerTermsVersionRef: 'terms-v3'
+  };
+  const invalidReferences = [
+    { evidenceRef: 'https://example.test/contract.pdf' },
+    { partnerTermsVersionRef: 'terms version 3' }
+  ];
+  for (const [index, patch] of invalidReferences.entries()) {
+    await assert.rejects(
+      repo.confirmCommissionBasis({
+        ...base,
+        idempotencyKey: `commission-basis-unsafe-reference-${index}`,
+        ...patch
+      }),
+      error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+    );
+  }
+});
+
 test('commission basis confirmation rejects a cancelled deal before policy or basis update', async () => {
   let policyCalls = 0, basisReads = 0, updates = 0;
   const pool = {

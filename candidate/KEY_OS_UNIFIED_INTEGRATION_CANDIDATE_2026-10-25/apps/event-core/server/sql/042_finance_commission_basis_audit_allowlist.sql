@@ -36,7 +36,7 @@ BEGIN
           AND CASE
             WHEN e.key = 'expectedCommission' THEN
               pg_catalog.jsonb_typeof(e.value) = 'number'
-              AND (e.value #>> '{}') ~ '^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$'
+              AND (e.value #>> '{}') ~ '^(0|[1-9][0-9]{0,15})([.][0-9]{1,6})?$'
             WHEN e.key = 'expectedCommissionConfirmed' THEN
               pg_catalog.jsonb_typeof(e.value) = 'boolean'
             WHEN e.key = 'partnerTermsVersionRef' THEN
