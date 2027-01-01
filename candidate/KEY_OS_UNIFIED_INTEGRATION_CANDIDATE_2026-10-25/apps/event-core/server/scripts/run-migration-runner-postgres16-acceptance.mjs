@@ -109,14 +109,16 @@ try {
   const lifecycleVersion = Number(lifecycleMigration?.slice(0, 3));
   const lifecyclePriorCount = lifecycleVersion - 1;
   const auditMigration = migrationNames.find(name => name.startsWith('042_'));
+  const attachmentMigration = migrationNames.find(name => name.startsWith('043_'));
   const finalMigration = migrationNames.at(-1);
   const finalVersion = Number(finalMigration?.slice(0, 3));
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
-  const priorMigrationCount = finalVersion - 1;
+  const priorMigrationCount = finalVersion - 2;
 
-  // Preserve 041 lifecycle and 042 audit-allowlist rollback/upgrade, then prove 043 attachment-evidence rollback/upgrade.
+  // Preserve 041 lifecycle and 042 audit-allowlist rollback/upgrade, then prove 043 attachment-evidence and 044 immutable-link-locking rollback/upgrades.
   if (lifecycleVersion !== 41 || lifecycleMigration !== '041_deal_lifecycle_runtime.sql' || lifecyclePriorCount !== 40 ||
-      finalVersion !== 43 || finalMigration !== '043_crm_attachments_commission_evidence.sql' || priorMigrationCount !== 42) {
+      attachmentMigration !== '043_crm_attachments_commission_evidence.sql' ||
+      finalVersion !== 44 || finalMigration !== '044_commission_evidence_immutable_link_locking.sql' || priorMigrationCount !== 42) {
     throw new Error('Migration fixtures must prove the 041 lifecycle and 042 audit-allowlist upgrades on the reviewed 001–042 sequence.');
   }
 
@@ -272,7 +274,7 @@ try {
     await cp(migrationsDir, attachmentRollbackFixtureDir, { recursive: true });
     const attachmentManifestPath = path.join(attachmentRollbackFixtureDir, 'migrations.manifest.json');
     await writeFile(attachmentManifestPath, JSON.stringify({ version: manifest.version, migrations: migrationNames }));
-    const attachmentMigrationPath = path.join(attachmentRollbackFixtureDir, finalMigration);
+    const attachmentMigrationPath = path.join(attachmentRollbackFixtureDir, attachmentMigration);
     const attachmentMigrationSql = await readFile(attachmentMigrationPath, 'utf8');
     const rollbackFailureSql = attachmentMigrationSql.replace(/\nCOMMIT;\s*$/, '\nCREATE INDEX keyos_attachment_rollback_probe ON public.key_crm_attachments(keyos_rollback_missing_column);\nCOMMIT;\n');
     if (rollbackFailureSql === attachmentMigrationSql) throw new Error('Migration 043 rollback fixture could not locate its transaction boundary.');
@@ -311,6 +313,47 @@ try {
     await rm(attachmentRollbackFixtureDir, { recursive: true, force: true });
   }
 
+  const evidenceLockRollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-evidence-lock-migration-rollback-'));
+  try {
+    await cp(migrationsDir, evidenceLockRollbackFixtureDir, { recursive: true });
+    const evidenceLockManifestPath = path.join(evidenceLockRollbackFixtureDir, 'migrations.manifest.json');
+    await writeFile(evidenceLockManifestPath, JSON.stringify({ version: manifest.version, migrations: migrationNames }));
+    const evidenceLockMigrationPath = path.join(evidenceLockRollbackFixtureDir, finalMigration);
+    const evidenceLockMigrationSql = await readFile(evidenceLockMigrationPath, 'utf8');
+    const rollbackFailureSql = evidenceLockMigrationSql.replace(/\\nCOMMIT;\\s*$/, '\\nCREATE INDEX keyos_evidence_lock_rollback_probe ON public.key_crm_attachments(keyos_rollback_missing_column);\\nCOMMIT;\\n');
+    if (rollbackFailureSql === evidenceLockMigrationSql) throw new Error('Migration 044 rollback fixture could not locate its transaction boundary.');
+    await writeFile(evidenceLockMigrationPath, rollbackFailureSql, 'utf8');
+    let evidenceLockRollbackRefused = false;
+    let evidenceLockRollbackError = null;
+    try {
+      await runMigrations({
+        client: migrationClient,
+        migrationsDir: evidenceLockRollbackFixtureDir,
+        manifestPath: evidenceLockManifestPath,
+        environment: 'test',
+        confirmedDatabase: 'keyos_test',
+        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+        runtimeDatabaseUrl: runtimeUrl
+      });
+    } catch (error) {
+      evidenceLockRollbackError = error;
+      evidenceLockRollbackRefused = error.cause?.code === '42703' && /keyos_rollback_missing_column/i.test(error.cause?.message || '');
+    }
+    if (!evidenceLockRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 044 immutable-link migration: ' + (evidenceLockRollbackError?.message || 'no database error observed'));
+    const evidenceLockRollbackState = await migrationClient.query(
+      "SELECT (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows, " +
+      "to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments_present, " +
+      "pg_get_functiondef('public.key_finance_commission_basis_confirmation_guard()'::regprocedure) AS confirmation_guard"
+    );
+    const rollbackGuard = evidenceLockRollbackState.rows[0];
+    if (Number(rollbackGuard.ledger_rows) !== 43 || rollbackGuard.attachments_present !== true ||
+        !rollbackGuard.confirmation_guard.includes('FOR SHARE OF e,a')) {
+      throw new Error('044 rollback did not preserve the committed 043 schema and function definition.');
+    }
+  } finally {
+    await rm(evidenceLockRollbackFixtureDir, { recursive: true, force: true });
+  }
+
   acceptanceStage = 'apply_final_migration_and_verify_acl';
   const first = await runMigrations({
     client: migrationClient,
@@ -321,8 +364,9 @@ try {
     expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     runtimeDatabaseUrl: runtimeUrl
   });
-  if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
-    throw new Error(`Migration 043 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  if (first.applied.length !== 2 || first.alreadyApplied !== priorMigrationCount ||
+      first.applied[0] !== attachmentMigration || first.applied[1] !== finalMigration) {
+    throw new Error(`Migration 043/044 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
   const attachmentSchema = await migrationClient.query(
     "SELECT to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments_present, " +
@@ -333,6 +377,19 @@ try {
   );
   if (Object.values(attachmentSchema.rows[0]).some(value => value !== true)) {
     throw new Error('Migration 043 did not install the complete attachment and commission evidence schema.');
+  }
+
+  const immutableEvidenceGuards = await migrationClient.query(`
+    SELECT
+      pg_get_functiondef('public.key_finance_commission_basis_evidence_revocation_validate()'::regprocedure) AS revocation_guard,
+      pg_get_functiondef('public.key_finance_commission_basis_confirmation_guard()'::regprocedure) AS confirmation_guard,
+      pg_get_functiondef('public.key_finance_commission_receipt_evidence_guard()'::regprocedure) AS receipt_guard
+  `);
+  const evidenceGuardSql = Object.values(immutableEvidenceGuards.rows[0]).join('\\n');
+  if (evidenceGuardSql.includes('FOR SHARE OF e,a') ||
+      !evidenceGuardSql.includes('FOR SHARE OF a') ||
+      /key_finance_commission_basis_evidence e[\\s\\S]{0,300}FOR SHARE/.test(evidenceGuardSql)) {
+    throw new Error('Migration 044 must lock mutable attachment rows but never lock append-only evidence-link rows.');
   }
 
   const auditAllowlistDefinition = await migrationClient.query(
@@ -662,7 +719,7 @@ const showingDeveloper = await migrationClient.query(
     rollbackRetainedLedgerRows: lifecyclePriorCount,
     auditAllowlistRollbackFailureObserved: auditRollbackRefused,
     upgradeBaseline: '001–041',
-    auditUpgradeApplied: '042_finance_commission_basis_audit_allowlist.sql', upgradeApplied: '043_crm_attachments_commission_evidence.sql',
+    auditUpgradeApplied: '042_finance_commission_basis_audit_allowlist.sql', upgradeApplied: ['043_crm_attachments_commission_evidence.sql','044_commission_evidence_immutable_link_locking.sql'],
     upgradeDataPreserved: true,
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
