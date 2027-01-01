@@ -1,6 +1,6 @@
 -- Financial evidence must be a clean attachment on the same deal.
--- Once linked, its identity and integrity state cannot silently be invalidated.
--- Manager revocation is recorded separately in migration 069; internal file review is not required.
+-- Once linked, its identity, clean scan, and manager approval cannot silently be invalidated.
+-- Manager revocation is recorded separately in migration 069; a replacement must be separately reviewed.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_evidence_validate()
@@ -30,6 +30,9 @@ BEGIN
       AND a.scan_result='clean'
       AND a.sha256_hex IS NOT NULL
       AND a.scanned_at IS NOT NULL
+      AND a.review_status='approved'
+      AND a.reviewed_by IS NOT NULL
+      AND a.reviewed_at IS NOT NULL
     FOR SHARE
   ) THEN
     RAISE EXCEPTION 'commission_basis_evidence_requires_clean_attachment_on_same_deal'
@@ -60,6 +63,10 @@ BEGIN
        OR NEW.storage_key IS DISTINCT FROM OLD.storage_key
        OR NEW.state IS DISTINCT FROM 'available'
        OR NEW.scan_result IS DISTINCT FROM 'clean'
+       OR NEW.review_status IS DISTINCT FROM 'approved'
+       OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by
+       OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at
+       OR NEW.review_note IS DISTINCT FROM OLD.review_note
        OR NEW.sha256_hex IS DISTINCT FROM OLD.sha256_hex
        OR NEW.scanned_at IS DISTINCT FROM OLD.scanned_at
        OR NEW.byte_size IS DISTINCT FROM OLD.byte_size THEN
