@@ -80,3 +80,17 @@ test('disabled storage remains fail-closed', async () => {
   const storage = createS3CompatibleAttachmentStorage({ enabled: false });
   await assert.rejects(storage.headObject({ storageKey: 'anything' }), /attachment_storage_disabled/);
 });
+
+test('presigned upload contract returns the exact headers required by private SSE-S3 storage', async () => {
+  const { storage } = fixture();
+  const result = await storage.createUploadUrl({
+    attachmentId: 'a4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c',
+    contentType: 'application/pdf',
+    contentLength: 1234
+  });
+  assert.equal(result.url, 'https://storage.invalid/signed');
+  assert.deepEqual(result.headers, {
+    'content-type': 'application/pdf',
+    'x-amz-server-side-encryption': 'AES256'
+  });
+});

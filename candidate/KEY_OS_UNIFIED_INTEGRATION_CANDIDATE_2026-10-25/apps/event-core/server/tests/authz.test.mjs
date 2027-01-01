@@ -260,3 +260,21 @@ test('commission receipt record and reconciliation actions are manager-only', ()
 
 
 
+
+test('commission evidence attachment actions are explicit and least-privilege', () => {
+  const policy = KEY_OS_FIRST_SLICE_ACTION_POLICY;
+  assert.deepEqual(policy['crm.attachment.upload'], ['agent', 'manager']);
+  assert.deepEqual(policy['crm.attachment.delete'], ['agent', 'manager']);
+  assert.deepEqual(policy['crm.attachment.review'], ['manager']);
+  assert.deepEqual(policy['finance.commission_basis.evidence.link'], ['manager']);
+  assert.deepEqual(policy['finance.commission_basis.confirm'], ['manager']);
+  assert.deepEqual(policy['finance.commission_basis.evidence.revoke'], ['manager']);
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  for (const action of ['crm.attachment.review','finance.commission_basis.evidence.link','finance.commission_basis.confirm','finance.commission_basis.evidence.revoke']) {
+    assert.equal(hasPermission(agent, action, policy), false, action);
+    assert.equal(hasPermission(manager, action, policy), true, action);
+  }
+  assert.equal(hasPermission(agent, 'crm.attachment.upload', policy), true);
+  assert.equal(hasPermission(manager, 'crm.attachment.upload', policy), true);
+});
