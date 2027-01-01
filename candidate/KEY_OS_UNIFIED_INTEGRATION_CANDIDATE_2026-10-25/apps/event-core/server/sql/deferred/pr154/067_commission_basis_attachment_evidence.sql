@@ -67,6 +67,7 @@ BEGIN
       AND a.scan_result='clean'
       AND a.sha256_hex IS NOT NULL
       AND a.scanned_at IS NOT NULL
+      AND a.review_status='approved'
     FOR SHARE
   ) THEN
     RAISE EXCEPTION 'commission_basis_evidence_requires_clean_attachment_on_same_deal'

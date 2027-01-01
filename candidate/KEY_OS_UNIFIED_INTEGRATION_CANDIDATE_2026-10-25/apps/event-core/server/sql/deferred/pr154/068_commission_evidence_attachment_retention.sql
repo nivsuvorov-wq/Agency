@@ -1,6 +1,6 @@
 -- Financial evidence must be a clean attachment on the same deal.
 -- Once linked, its identity and integrity state cannot silently be invalidated.
--- Manager revocation is recorded separately in migration 069; internal file review is not required.
+-- Manager approval is separate from malware scanning and is required before financial evidence can be linked.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_evidence_validate()
@@ -30,6 +30,7 @@ BEGIN
       AND a.scan_result='clean'
       AND a.sha256_hex IS NOT NULL
       AND a.scanned_at IS NOT NULL
+      AND a.review_status='approved'
     FOR SHARE
   ) THEN
     RAISE EXCEPTION 'commission_basis_evidence_requires_clean_attachment_on_same_deal'
