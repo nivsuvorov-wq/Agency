@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 90); do
-            if curl --silent --fail http://127.0.0.1:8333/ >/dev/null 2>&1; then break; fi
+            if timeout 1 bash -c '</dev/tcp/127.0.0.1/8333' >/dev/null 2>&1; then break; fi
             if [ "$attempt" -eq 90 ]; then docker logs key-os-seaweedfs; exit 1; fi
             sleep 2
           done
