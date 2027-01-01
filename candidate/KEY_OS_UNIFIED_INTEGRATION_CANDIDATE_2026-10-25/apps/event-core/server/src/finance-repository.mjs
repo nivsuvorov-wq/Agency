@@ -420,7 +420,7 @@ export function createFinanceRepository(pool, {
         await lockCommand(client, actorId, requestId, 'finance-movement-reconcile');
         const actor = await lockActor(client, actorId);
         const result = await client.query(
-          'SELECT * FROM key_finance_movements WHERE id=$1 FOR UPDATE',
+          'SELECT id,movement_date,movement_type,direction,amount,currency,deal_id,expense_id,agent_id,compensation_month,transfer_group_id,reversal_of_id,counterparty_ref,purpose,account_ref,evidence_ref,reconciliation_status,reconciled_by,reconciled_at,reconciliation_request_id,created_by,idempotency_key,version,created_at FROM key_finance_movements WHERE id=$1 FOR UPDATE',
           [movementId]
         );
         const movement = result.rows[0];
