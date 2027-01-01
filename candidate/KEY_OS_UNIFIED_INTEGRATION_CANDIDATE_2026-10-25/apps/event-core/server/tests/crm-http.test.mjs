@@ -1731,6 +1731,7 @@ test('documentary commission-basis confirmation rejects missing attestation and 
 
 test('commission receipt route exposes the repository confirmed-basis conflict without writing', async () => {
   const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
     authorizeAction: async () => true,
     financeRepository: {
       async recordMovement() {
