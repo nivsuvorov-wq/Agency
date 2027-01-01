@@ -285,7 +285,7 @@ export function createEventCoreAuthProxy({
     }
   };
 }), methods: new Set(['POST']), query: new Set() },
-  { pattern: /^\\/api\\/crm\\/attachments\\/review-queue$/, methods: new Set(['GET']), query: new Set(['limit']) },
+  { pattern: new RegExp('^/api/crm/attachments/review-queue$'), methods: new Set(['GET']), query: new Set(['limit']) },
   { pattern: new RegExp('^/api/crm/deals/(' + CRM_UUID + ')/attachments
   { pattern: new RegExp('^/api/crm/deals/(' + CRM_UUID + ')/finance/commission-receipts$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/deals/(' + CRM_UUID + ')/finance/commission-receipts/(' + CRM_UUID + ')/reconcile$'), methods: new Set(['POST']), query: new Set() },
