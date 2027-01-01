@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const migration = await readFile(new URL('../sql/043_crm_attachments_commission_evidence.sql', import.meta.url), 'utf8');
+const repository = await readFile(new URL('../src/crm-attachment-repository.mjs', import.meta.url), 'utf8');
+
+test('attachment migration state contract matches repository upload and scan lifecycle', () => {
+  assert.match(migration, /state text NOT NULL DEFAULT 'pending'/);
+  assert.match(migration, /state IN \('pending','quarantined','scanning','available','rejected','deleted'\)/);
+  assert.match(migration, /OLD\.state NOT IN \('pending','quarantined'\)/);
+  assert.match(migration, /OLD\.state NOT IN \('pending','quarantined','rejected','available'\)/);
+  assert.match(migration, /WHERE state IN \('pending','quarantined'\)/);
+  assert.match(repository, /state IN \('pending','quarantined'\)/);
+});
+
+test('attachment audit constraint permits every action emitted by repository', () => {
+  const emitted = [...repository.matchAll(/'([a-z_]+)'\s*,\s*\$3::jsonb/g)].map(match => match[1]);
+  const check = migration.match(/action text NOT NULL CHECK \(action IN \(([^)]*)\)\)/)?.[1] || '';
+  const allowed = new Set([...check.matchAll(/'([a-z_]+)'/g)].map(match => match[1]));
+  assert.ok(emitted.length > 0, 'repository audit actions must be discoverable');
+  for (const action of emitted) assert.ok(allowed.has(action), 'migration audit constraint must allow repository action: ' + action);
+});
