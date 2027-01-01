@@ -24,6 +24,9 @@ function fixture() {
 test('storage metadata and deletion accept only canonical attachment object keys', async () => {
   const { storage, calls } = fixture();
   const id = 'a4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+  const upload = await storage.createUploadUrl({ attachmentId: id, contentType: 'application/pdf', contentLength: 12 });
+  assert.deepEqual(upload.headers, { 'content-type': 'application/pdf', 'x-amz-server-side-encryption': 'AES256' });
+  assert.equal(upload.storageKey, 'key-os/private/attachments/' + id + '/quarantine');
   await storage.headObject({ storageKey: 'key-os/private/attachments/' + id + '/quarantine' });
   await storage.deleteObject({ storageKey: 'key-os/private/attachments/' + id + '/blob' });
   assert.equal(calls.length, 2);
