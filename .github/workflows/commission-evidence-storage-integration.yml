@@ -1,0 +1,62 @@
+name: Commission evidence S3 and ClamAV integration
+
+on:
+  pull_request:
+    paths:
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/**'
+      - '.github/workflows/commission-evidence-storage-integration.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  private-storage-and-malware-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Start isolated S3-compatible MinIO fork
+        run: |
+          docker run -d --name silo -p 9000:9000 -e MINIO_ROOT_USER=keyos-ci -e MINIO_ROOT_PASSWORD=keyos-ci-secret-2027 docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z@sha256:4689ceceda2aa0fd266c3c25036442a5c3af47abff78598a29c6df567c0942b8 server /data --console-address :9001
+          ready=0
+          for i in {1..90}; do
+            if docker exec silo silo healthcheck ready >/dev/null 2>&1; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+      - name: Start isolated ClamAV daemon
+        run: |
+          docker run -d --name clamav -p 3310:3310 docker.io/clamav/clamav:1.5.5-debian13-slim@sha256:e079692100c1c8b4d615dcecf9f198f192193cd384c66575680859823868676a
+          ready=0
+          for i in {1..180}; do
+            status=$(docker inspect --format='{{.State.Health.Status}}' clamav 2>/dev/null || echo starting)
+            if [ "$status" = healthy ]; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+      - name: Install locked server dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci
+      - name: Verify private S3 and ClamAV end-to-end
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        env:
+          NODE_ENV: test
+          KEY_ATTACHMENT_S3_ENABLED: 'true'
+          KEY_ATTACHMENT_S3_ENDPOINT: http://127.0.0.1:9000
+          KEY_ATTACHMENT_S3_REGION: us-east-1
+          KEY_ATTACHMENT_S3_BUCKET: keyos-ci-attachments
+          KEY_ATTACHMENT_S3_ACCESS_KEY_ID: keyos-ci
+          KEY_ATTACHMENT_S3_SECRET_ACCESS_KEY: keyos-ci-secret-2027
+          KEY_ATTACHMENT_S3_FORCE_PATH_STYLE: 'true'
+          KEY_ATTACHMENT_CLAMAV_HOST: 127.0.0.1
+          KEY_ATTACHMENT_CLAMAV_PORT: '3310'
+          KEY_ATTACHMENT_CLAMAV_TIMEOUT_MS: '120000'
+        run: node --test integration/commission-evidence-storage-clamav.test.mjs
+      - name: Capture service diagnostics on failure
+        if: failure()
+        run: |
+          docker logs silo || true
+          docker logs clamav || true
