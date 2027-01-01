@@ -129,7 +129,7 @@ export function createSigV4AttachmentStorage({
   },
   async promoteObject({sourceKey,destinationKey,sourceETag}={}){
    const source=assertKey(sourceKey),destination=assertKey(destinationKey);
-   if(!source.endsWith('/quarantine')||!destination.endsWith('/blob')||source.slice(0,-10)!==destination.slice(0,-5))throw new TypeError('invalid_attachment_promotion');
+   if(!source.endsWith('/quarantine')||!destination.endsWith('/blob')||source.slice(0,-11)!==destination.slice(0,-5))throw new TypeError('invalid_attachment_promotion');
    if(typeof sourceETag!=='string'||!sourceETag.trim()||/[\\r\\n]/.test(sourceETag))throw new TypeError('attachment_source_etag_required');
    const copySource='/'+encode(bucketName)+'/'+encodePath(source);
    await request('PUT',destination,{headers:{'x-amz-copy-source':copySource,'x-amz-copy-source-if-match':sourceETag}});

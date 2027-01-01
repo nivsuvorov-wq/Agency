@@ -1,4 +1,5 @@
 import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-storage.mjs';
+import { createSigV4AttachmentStorage } from './s3-sigv4-attachment-storage.mjs';
 
 function readBoolean(value, name) {
   if (value === 'true') return true;
@@ -44,22 +45,10 @@ export async function createAttachmentStorageFromEnv(env = process.env) {
     }
   }
 
-  const [{ S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, CopyObjectCommand, DeleteObjectCommand }, { getSignedUrl }] = await Promise.all([
-    import('@aws-sdk/client-s3'),
-    import('@aws-sdk/s3-request-presigner')
-  ]);
-  const client = new S3Client({
-    region,
-    ...(endpoint ? { endpoint } : {}),
-    forcePathStyle,
-    ...(accessKeyId ? { credentials: { accessKeyId, secretAccessKey, ...(sessionToken ? { sessionToken } : {}) } } : {})
-  });
-  const storage = createS3CompatibleAttachmentStorage({
-    enabled: true,
-    client,
-    bucket,
-    commands: { PutObjectCommand, GetObjectCommand, HeadObjectCommand, CopyObjectCommand, DeleteObjectCommand },
-    getSignedUrl
+  if (!accessKeyId || !secretAccessKey) throw new TypeError('attachment_s3_static_credentials_required');
+  const storage = createSigV4AttachmentStorage({
+    endpoint, bucket, region, accessKeyId, secretAccessKey, sessionToken,
+    forcePathStyle, enabled: true
   });
   return Object.freeze({
     storage,
