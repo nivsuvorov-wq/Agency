@@ -221,6 +221,7 @@ export function createFinanceRepository(pool, {
       const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
       const evidenceRef = text(command.evidenceRef, 'evidence_ref', 300);
       const termsRef = text(command.partnerTermsVersionRef, 'partner_terms_version_ref', 200);
+      if (command.managerAttestation !== true) throw invalid('manager_attestation');
 
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, idempotencyKey, 'finance-commission-basis-confirm');
@@ -388,7 +389,7 @@ export function createFinanceRepository(pool, {
           );
           const basis = basisResult.rows[0];
           if (!basis || basis.expected_commission_confirmed !== true ||
-              !Array.isArray(basis.evidence_refs) || basis.evidence_refs.length === 0) {
+              !Array.isArray(basis.evidence_refs) || !basis.evidence_refs.some(ref => typeof ref === 'string' && ref.trim())) {
             throw Object.assign(new Error('commission_basis_not_confirmed'), {
               code: 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED', status: 409
             });

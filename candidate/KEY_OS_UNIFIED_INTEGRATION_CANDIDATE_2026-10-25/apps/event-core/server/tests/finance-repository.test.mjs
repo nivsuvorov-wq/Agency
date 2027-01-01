@@ -348,7 +348,7 @@ test('commission basis confirmation requires manager documentary attestation and
   const command = {
     actorId, dealId, idempotencyKey: 'commission-basis-confirm-1',
     evidenceRef: 'developer-agreement-document-2027-01',
-    partnerTermsVersionRef: 'terms-v3'
+    partnerTermsVersionRef: 'terms-v3', managerAttestation: true
   };
   const result = await repo.confirmCommissionBasis(command);
   assert.deepEqual(result, { duplicate: false, commissionBasisId: basisId, dealId, version: 2 });
@@ -445,4 +445,19 @@ test('commission receipt accepts a confirmed documentary basis and then applies 
   assert.deepEqual(result, { duplicate: false, movementId });
   assert.equal(policyCalls, 1);
   assert.equal(inserted, true);
+});
+
+
+test('commission basis confirmation requires explicit manager attestation before opening a transaction', async () => {
+  let connections = 0;
+  const repo = repository({ async connect() { connections += 1; throw new Error('transaction_must_not_start'); } }, policies);
+  await assert.rejects(
+    repo.confirmCommissionBasis({
+      actorId, dealId, idempotencyKey: 'commission-basis-no-attestation',
+      evidenceRef: 'developer-agreement-document-2027-01',
+      partnerTermsVersionRef: 'terms-v3', managerAttestation: false
+    }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+  assert.equal(connections, 0);
 });

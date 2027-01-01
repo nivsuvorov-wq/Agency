@@ -237,7 +237,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             actorId: principal.userId, dealId,
             idempotencyKey: body.idempotencyKey,
             partnerTermsVersionRef: body.partnerTermsVersionRef,
-            evidenceRef: body.evidenceRef
+            evidenceRef: body.evidenceRef,
+            managerAttestation: body.managerAttestation
           });
           return json(result.duplicate ? 200 : 201, {
             item: { commissionBasisId: result.commissionBasisId, dealId: result.dealId,
