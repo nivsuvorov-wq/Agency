@@ -623,7 +623,7 @@ CREATE TRIGGER key_finance_commission_basis_confirmation_guard_trigger
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_before_update()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.created_by IS DISTINCT FROM NEW.updated_by OR
@@ -656,7 +656,7 @@ BEGIN
   NEW.updated_at := now();
   RETURN NEW;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_unconfirm_after_evidence_revocation()
 RETURNS trigger LANGUAGE plpgsql AS $$
