@@ -25,12 +25,12 @@ function canonicalQuery(params){
 async function signedBucketRequest(method,subresource='',body=''){
  const url=new URL('/'+encodeURIComponent(bucket),endpoint);
  if(subresource)url.searchParams.set(subresource,'');
- const amz=new Date().toISOString().replace(/[:-]|\\.\\d{3}/g,''),date=amz.slice(0,8);
+ const amz=new Date().toISOString().replace(/[:-]|\.\d{3}/g,''),date=amz.slice(0,8);
  const payloadHash=sha(Buffer.from(body)),scope=date+'/'+region+'/s3/aws4_request';
- const canonicalHeaders='host:'+url.host+'\\n'+'x-amz-content-sha256:'+payloadHash+'\\n'+'x-amz-date:'+amz+'\\n';
+ const canonicalHeaders='host:'+url.host+'\n'+'x-amz-content-sha256:'+payloadHash+'\n'+'x-amz-date:'+amz+'\n';
  const signedHeaders='host;x-amz-content-sha256;x-amz-date';
- const canonicalRequest=[method,url.pathname,canonicalQuery(url.searchParams),canonicalHeaders,signedHeaders,payloadHash].join('\\n');
- const stringToSign=['AWS4-HMAC-SHA256',amz,scope,sha(canonicalRequest)].join('\\n');
+ const canonicalRequest=[method,url.pathname,canonicalQuery(url.searchParams),canonicalHeaders,signedHeaders,payloadHash].join('\n');
+ const stringToSign=['AWS4-HMAC-SHA256',amz,scope,sha(canonicalRequest)].join('\n');
  const signature=createHmac('sha256',signingKey(secretAccessKey,date,region)).update(stringToSign).digest('hex');
  return fetch(url,{method,headers:{
   'x-amz-content-sha256':payloadHash,'x-amz-date':amz,
