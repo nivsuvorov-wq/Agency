@@ -52,7 +52,7 @@ export const CRM_SAVED_VIEW_LIMITS = Object.freeze({
 
 const LEAD_SAVED_VIEW_FILTERS = Object.freeze([...FILTER_FIELDS]);
 const LEAD_SAVED_VIEW_SORTS = Object.freeze([...SORT_FIELDS]);
-const LEAD_SAVED_VIEW_GROUPS = Object.freeze(['status','source','owner']);
+const LEAD_SAVED_VIEW_GROUPS = Object.freeze(['none','status','source','owner']);
 const LEAD_SAVED_VIEW_COLUMNS = Object.freeze(['contact','phone','source','owner','status','received','property','interest']);
 
 export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({
