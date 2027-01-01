@@ -110,6 +110,7 @@ function payloadEqual(actual, expected) {
  */
 export function createFinanceRepository(pool, {
   authorizeRecordCommissionBasis,
+  verifyCommissionBasisEvidence,
   authorizeRecordExpense,
   authorizeRecordMovement,
   authorizeReconcileMovement
@@ -118,8 +119,8 @@ export function createFinanceRepository(pool, {
     throw new TypeError('transaction_capable_pool_required');
   }
   for (const policy of [
-    authorizeRecordCommissionBasis, authorizeRecordExpense,
-    authorizeRecordMovement, authorizeReconcileMovement
+    authorizeRecordCommissionBasis, verifyCommissionBasisEvidence,
+    authorizeRecordExpense, authorizeRecordMovement, authorizeReconcileMovement
   ]) {
     if (typeof policy !== 'function') throw new TypeError('explicit_finance_policy_required');
   }
@@ -141,7 +142,9 @@ export function createFinanceRepository(pool, {
         throw invalid('evidence_refs');
       }
       const evidence = [...new Set(evidenceRefs.map(x => x.trim()))];
-      if (confirmed && (!expectedCommission || evidence.length === 0)) throw invalid('confirmed_commission_evidence');
+      if (confirmed) throw Object.assign(new Error('commission_basis_requires_clean_attachment'), {
+        code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED', status: 409
+      });
       const partnerRef = optionalText(command.partnerRef, 'partner_ref', 200);
       const termsRef = optionalText(command.partnerTermsVersionRef, 'partner_terms_version_ref', 200);
       const dduDate = command.dduDate == null ? null : date(command.dduDate, 'ddu_date');
@@ -314,6 +317,33 @@ export function createFinanceRepository(pool, {
           const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE', [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
+        }
+        if (movementType === 'commission_receipt') {
+          const basisResult = await client.query(
+            `SELECT expected_commission_confirmed, evidence_refs
+             FROM key_finance_commission_bases WHERE deal_id=$1 FOR SHARE`,
+            [dealId]
+          );
+          const basis = basisResult.rows[0];
+          if (!basis || basis.expected_commission_confirmed !== true ||
+              !Array.isArray(basis.evidence_refs) ||
+              !basis.evidence_refs.some(ref => typeof ref === 'string' && ref.trim())) {
+            throw Object.assign(new Error('commission_basis_not_confirmed'), {
+              code: 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED', status: 409
+            });
+          }
+          let evidenceVerified = false;
+          try {
+            evidenceVerified = (await verifyCommissionBasisEvidence({
+              client, basis,
+              deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }
+            })) === true;
+          } catch { evidenceVerified = false; }
+          if (!evidenceVerified) {
+            throw Object.assign(new Error('commission_basis_evidence_attachment_required'), {
+              code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED', status: 409
+            });
+          }
         }
         if (expenseId) {
           const result = await client.query('SELECT id, deal_id, currency, amount FROM key_finance_expenses WHERE id=$1 FOR SHARE', [expenseId]);

@@ -74,6 +74,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
         'finance.commission_basis.record',
         { resourceType: 'deal', resourceId: deal.id }
       ),
+    // No active attachment storage/scan verifier is registered; commission receipts fail closed.
+    verifyCommissionBasisEvidence: async () => false,
     authorizeRecordExpense: async () => false,
     authorizeRecordMovement: ({ actor, deal, movementType, direction }) =>
       actor.role === 'manager' && movementType === 'commission_receipt' && direction === 'inflow' && authRuntime.authorizeAction(

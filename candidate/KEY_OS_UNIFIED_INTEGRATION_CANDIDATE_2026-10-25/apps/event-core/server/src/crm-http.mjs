@@ -991,6 +991,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.code === 'KEY_FINANCE_VALIDATION_ERROR') return fail(400, 'invalid_finance_payload');
       if (error?.code === 'KEY_FINANCE_PERMISSION_DENIED') return fail(403, 'forbidden');
       if (error?.code === 'KEY_FINANCE_DEAL_NOT_SIGNED') return fail(409, 'signed_contract_required');
+      if (error?.code === 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED') return fail(409, 'commission_basis_not_confirmed');
+      if (error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED') return fail(409, 'commission_basis_evidence_attachment_required');
       if (error?.code === 'KEY_FINANCE_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_BUYER_MATCHING_IDEMPOTENCY_CONFLICT') return fail(409, error.message || 'idempotency_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');

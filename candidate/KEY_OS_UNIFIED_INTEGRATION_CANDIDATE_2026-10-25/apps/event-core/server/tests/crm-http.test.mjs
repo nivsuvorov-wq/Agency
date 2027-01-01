@@ -1732,3 +1732,28 @@ test('deal commission receipt reconciliation is deal-scoped, manager-only and ev
     }]
   ]);
 });
+
+
+test('commission receipt route returns a conflict when clean same-deal attachment evidence is unavailable', async () => {
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: {
+      async recordMovement() {
+        throw Object.assign(new Error('commission_basis_evidence_attachment_required'), {
+          code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED', status: 409
+        });
+      }
+    }
+  });
+  const response = await handler({
+    method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-receipts',
+    requestId: 'receipt-without-clean-attachment', body: {
+      movementDate: '2027-01-01', amount: '100000.00', currency: 'RUB',
+      idempotencyKey: 'receipt-without-clean-attachment'
+    },
+    headers: { 'x-csrf-token': 'valid' }
+  });
+  assert.equal(response.status, 409);
+  assert.deepEqual(response.body, { error: 'commission_basis_evidence_attachment_required' });
+});
