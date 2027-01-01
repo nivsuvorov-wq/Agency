@@ -7,6 +7,13 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const script = await readFile(path.resolve(here, '../scripts/windows-local-server-test.ps1'), 'utf8').catch(() => '');
 const ignore = await readFile(path.resolve(here, '../.gitignore'), 'utf8');
+const compose = await readFile(path.resolve(here, '../../event-core/server/docker-compose.postgres-test.yml'), 'utf8');
+
+
+test('local server-test PostgreSQL uses the same immutable PostgreSQL 16 image as CI', () => {
+  assert.match(compose, /^    image: postgres:16\\.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab$/m);
+  assert.match(script, /if \\(\\$image -ne 'postgres:16\\.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab'\\)/);
+});
 
 test('Windows runner targets only the existing loopback PostgreSQL 16 disposable fixture', () => {
   assert.match(script, /docker-compose\.postgres-test\.yml/);
