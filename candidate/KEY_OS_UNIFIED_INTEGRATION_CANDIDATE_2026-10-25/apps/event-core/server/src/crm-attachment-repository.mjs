@@ -178,7 +178,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
       [attachmentId,scan.providerRef||scan.provider||'clamd',scan.sha256Hex]);
      if(!updated.rowCount)throw Object.assign(new Error('attachment_scan_state_changed'),{status:409});
      await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
-      [attachmentId,principal.userId,JSON.stringify({reason:'malware_detected',provider:scan.provider||'clamd',providerRef:scan.providerRef||null})]);
+      [attachmentId,principal.userId,JSON.stringify({reason:'malware_detected',provider:'clamd'})]);
      return updated.rows[0];
     });
    }
@@ -210,7 +210,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      [attachmentId,destinationKey,scan.sha256Hex,scan.providerRef||'clamd:clean']);
     if(!updated.rowCount)throw Object.assign(new Error('attachment_scan_state_changed'),{status:409});
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_clean',$3::jsonb)",
-     [attachmentId,principal.userId,JSON.stringify({provider:scan.provider||'clamd',providerRef:scan.providerRef||null,sha256Hex:scan.sha256Hex,byteSize:scan.byteSize})]);
+     [attachmentId,principal.userId,JSON.stringify({provider:'clamd',sha256Hex:scan.sha256Hex,byteSize:scan.byteSize})]);
     return updated.rows[0];
    });
    try{
