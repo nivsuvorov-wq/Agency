@@ -383,3 +383,39 @@ test('commission basis cannot be marked confirmed with a plain text evidence ref
     error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED' && error?.status === 409
   );
 });
+
+test('manager confirmation binds a commission basis to the exact active reviewed attachment',async()=>{
+ const attachmentId='00000000-0000-4000-8000-000000000005';
+ const basisId='00000000-0000-4000-8000-000000000006';
+ const idempotencyKey='confirm-basis-attachment-1';
+ const calls=[];
+ let updated=false,verifiedInput=null,authorizedInput=null;
+ const basis={id:basisId,deal_id:dealId,expected_commission:'250000.00',expected_commission_confirmed:false,evidence_refs:[],partner_terms_version_ref:'terms-v1',version:1,last_request_id:'basis-create-1'};
+ const client={async query(sql,values=[]){
+  calls.push({sql,values});
+  if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rows:[],rowCount:0};
+  if(sql.includes('pg_advisory_xact_lock'))return {rows:[],rowCount:1};
+  if(sql.includes('FROM key_users'))return {rows:[{id:actorId,role:'manager',active:true}],rowCount:1};
+  if(sql.includes('FROM key_deals'))return {rows:[{id:dealId,lead_id:'lead-1',booking_agent_id:actorId}],rowCount:1};
+  if(sql.includes('FROM key_finance_commission_bases')&&sql.includes('FOR UPDATE'))return {rows:[basis],rowCount:1};
+  if(sql.includes('UPDATE key_finance_commission_bases')){updated=true;return {rows:[{id:basisId,deal_id:dealId,expected_commission_confirmed:true,evidence_refs:['attachment:'+attachmentId],version:2}],rowCount:1};}
+  throw new Error('unexpected_query:'+sql);
+ },release(){}};
+ const repo=repository({connect:async()=>client},{
+  ...policies,
+  authorizeRecordCommissionBasis:async value=>{authorizedInput=value;return true;},
+  verifyCommissionBasisEvidence:async value=>{verifiedInput=value;return true;}
+ });
+ const result=await repo.confirmCommissionBasis({actorId,dealId,commissionBasisId:basisId,attachmentId,idempotencyKey});
+ assert.equal(result.duplicate,false);
+ assert.equal(result.commissionBasisId,basisId);
+ assert.equal(updated,true);
+ assert.deepEqual(verifiedInput.basis.evidence_refs,['attachment:'+attachmentId]);
+ assert.equal(verifiedInput.basis.expected_commission_confirmed,true);
+ assert.equal(verifiedInput.deal.id,dealId);
+ assert.equal(authorizedInput.actor.id,actorId);
+ const update=calls.find(x=>x.sql.includes('UPDATE key_finance_commission_bases'));
+ assert.ok(update);
+ assert.equal(update.values.includes('attachment:'+attachmentId),true);
+ assert.equal(update.values.includes(idempotencyKey),true);
+});
