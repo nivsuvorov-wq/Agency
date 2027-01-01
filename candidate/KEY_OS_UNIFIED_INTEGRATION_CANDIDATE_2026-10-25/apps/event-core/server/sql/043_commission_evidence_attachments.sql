@@ -541,7 +541,8 @@ CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger
 CREATE OR REPLACE FUNCTION key_crm_attachment_manager_review_audit()
 RETURNS trigger LANGUAGE plpgsql AS $
 BEGIN
-  IF NEW.review_status IS DISTINCT FROM OLD.review_status THEN
+  IF NEW.review_status IS DISTINCT FROM OLD.review_status
+     AND NEW.review_status IN ('approved','rejected','changes_requested') THEN
     INSERT INTO key_crm_attachment_audit
       (attachment_id,actor_id,action,details,created_at)
     VALUES

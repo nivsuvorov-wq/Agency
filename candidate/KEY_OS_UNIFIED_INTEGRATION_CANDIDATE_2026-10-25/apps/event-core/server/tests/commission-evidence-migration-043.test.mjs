@@ -21,6 +21,7 @@ test('043 installs private attachment scan states and explicit manager review me
   assert.match(sql, /CREATE INDEX IF NOT EXISTS key_crm_attachments_review_queue_idx/);
   assert.match(sql, /CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger/);
   assert.match(sql, /CREATE TRIGGER key_crm_attachment_manager_review_audit_trigger/);
+  assert.match(sql, /NEW\.review_status IN \('approved','rejected','changes_requested'\)/);
   assert.match(sql, /'manager_reviewed'/);
   const review = functionBody('key_crm_attachment_manager_review_guard');
   assert.match(review, /reviewer_role IS DISTINCT FROM 'manager'/);
