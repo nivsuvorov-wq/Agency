@@ -60,15 +60,15 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
  return {repository:createCrmAttachmentRepository(pool,{storage}),calls,get downloadUrlCalls(){return downloadUrlCalls;}};
 }
 
-test('agent attachment list keeps actionable review feedback but omits internal reviewer/uploader metadata',async()=>{
+test('agent attachment list hides manager review notes and internal reviewer/uploader metadata',async()=>{
  const f=fixture('agent');
  const result=await f.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId});
  assert.equal(result.length,1);
  assert.equal(result[0].review_status,'changes_requested');
- assert.equal(result[0].review_note,baseRow.review_note);
+ assert.equal(Object.hasOwn(result[0],'review_note'),false,'manager review notes remain private');
  assert.equal(result[0].original_filename,baseRow.original_filename);
  assert.equal(result[0].scanned_at,baseRow.scanned_at);
- for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(Object.hasOwn(result[0],key),false,key+' must not be returned to agents');
+ for(const key of ['reviewed_by','reviewed_at','review_note','uploaded_by','verified_at'])assert.equal(Object.hasOwn(result[0],key),false,key+' must not be returned to agents');
  const sql=f.calls.find(call=>call.sql.includes('FROM key_crm_attachments WHERE parent_type=')).sql;
  for(const key of ['reviewed_by','reviewed_at','uploaded_by','verified_at'])assert.equal(sql.includes(key),false,key+' must not be selected for agents');
  const dealScopeQuery=f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid'));
