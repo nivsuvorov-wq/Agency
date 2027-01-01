@@ -136,7 +136,7 @@ test('rejects a plan pinned to a different trigger occurrence type', () => {
 
 test('rejects unsupported compiled plan fields', () => {
   const input = executionInput();
-  input.plan.debug = true;
+  input.plan = { ...input.plan, debug: true };
   assert.throws(() => normalizeWorkflowExecution(input), error =>
     error.validation.errors.some(issue => issue.code === 'unsupported_compiled_plan_field'));
 });
