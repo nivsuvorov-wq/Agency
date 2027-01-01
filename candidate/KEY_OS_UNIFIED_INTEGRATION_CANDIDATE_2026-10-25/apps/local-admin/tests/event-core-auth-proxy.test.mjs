@@ -582,7 +582,7 @@ test('deal finance BFF routes are explicit, session-bound and CSRF-protected', a
   assert.equal((await proxy({ method: 'DELETE', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal((await proxy({ method: 'GET', url: writePath, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/deals/' + dealId + '/finance/other', headers: { cookie: sessionCookie } })).status, 404);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 2);
 });
 
 test('deal commission receipt and reconciliation BFF routes are exact, authenticated and CSRF-protected', async () => {

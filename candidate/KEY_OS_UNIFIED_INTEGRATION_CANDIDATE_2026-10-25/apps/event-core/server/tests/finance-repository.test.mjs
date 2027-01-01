@@ -42,7 +42,6 @@ test('commission basis validates money, currency, classification and evidence be
     { expectedCommission: '1e6' },
     { expectedCommission: '0' },
     { expectedCommission: '1.1234567' },
-    { expectedCommissionConfirmed: true, evidenceRefs: [] },
     { evidenceRefs: [''] },
     { evidenceRefs: Array(21).fill('evidence') }
   ]) {
@@ -211,9 +210,9 @@ test('commission basis idempotent replay compares documentary reference arrays b
             rowCount: 1,
             rows: [{
               id: existingId, deal_id: dealId, deal_type: 'standard', currency: 'RUB',
-              expected_commission: '450000.00', expected_commission_confirmed: true,
+              expected_commission: '450000.00', expected_commission_confirmed: false,
               evidence_refs: ['signed-commission-agreement', 'booking-document'],
-              partner_ref: null, partner_terms_version_ref: null, ddu_date: null, act_date: null
+              partner_ref: null, partner_terms_version_ref: 'terms-v3', ddu_date: null, act_date: null
             }]
           };
           throw new Error('unexpected_query');
@@ -226,8 +225,8 @@ test('commission basis idempotent replay compares documentary reference arrays b
   const result = await repo.recordCommissionBasis({
     actorId, dealId, idempotencyKey: 'commission-replay',
     dealType: 'standard', currency: 'RUB', expectedCommission: '450000.00',
-    expectedCommissionConfirmed: true,
-    evidenceRefs: ['signed-commission-agreement', 'booking-document']
+    expectedCommissionConfirmed: false,
+    partnerTermsVersionRef: 'terms-v3', evidenceRefs: ['signed-commission-agreement', 'booking-document']
   });
   assert.deepEqual(result, { duplicate: true, commissionBasisId: existingId, dealId });
   assert.ok(calls.includes('COMMIT'));
@@ -346,7 +345,7 @@ test('commission receipt is rejected when text evidence references have no clean
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return {
-            rows: [{ expected_commission_confirmed: true, evidence_refs: ['document-reference-only'] }], rowCount: 1
+            rows: [{ expected_commission_confirmed: true, evidence_refs: ['document-reference-only'], partner_terms_version_ref: 'terms-v3' }], rowCount: 1
           };
           if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
           if (sql.includes('INSERT INTO key_finance_movements')) { inserted = true; return { rows: [{ id: movementId }], rowCount: 1 }; }

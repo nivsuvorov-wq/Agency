@@ -138,8 +138,11 @@ export function createFinanceRepository(pool, {
         ? null : money(command.expectedCommission, 'expected_commission');
       const confirmed = command.expectedCommissionConfirmed === true;
       const evidenceRefs = command.evidenceRefs ?? [];
-      if (!Array.isArray(evidenceRefs) || evidenceRefs.length !== 0) throw invalid('evidence_refs');
-      const evidence = [];
+      if (!Array.isArray(evidenceRefs) || evidenceRefs.length > 20 ||
+          evidenceRefs.some(x => typeof x !== 'string' || !x.trim() || x.trim().length > 300)) {
+        throw invalid('evidence_refs');
+      }
+      const evidence = [...new Set(evidenceRefs.map(x => x.trim()))];
       if (confirmed) throw Object.assign(new Error('commission_basis_requires_clean_attachment'), {
         code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED', status: 409
       });
