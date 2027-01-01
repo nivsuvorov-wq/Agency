@@ -272,7 +272,7 @@ try {
     await cp(migrationsDir, attachmentRollbackFixtureDir, { recursive: true });
     const attachmentMigrationPath = path.join(attachmentRollbackFixtureDir, finalMigration);
     const attachmentMigrationSql = await readFile(attachmentMigrationPath, 'utf8');
-    const rollbackFailureSql = attachmentMigrationSql.replace(/\nCOMMIT;\s*$/, '\nCREATE TABLE public.key_crm_attachments(id integer);\nCOMMIT;\n');
+    const rollbackFailureSql = attachmentMigrationSql.replace(/\nCOMMIT;\s*$/, '\nCREATE INDEX key_crm_attachments_parent_created_idx ON public.key_crm_attachments(parent_type,parent_id,created_at DESC);\nCOMMIT;\n');
     if (rollbackFailureSql === attachmentMigrationSql) throw new Error('Migration 043 rollback fixture could not locate its transaction boundary.');
     await writeFile(attachmentMigrationPath, rollbackFailureSql, 'utf8');
     let attachmentRollbackRefused = false;
@@ -287,7 +287,7 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      attachmentRollbackRefused = /already exists/i.test(error.message) && /key_crm_attachments/i.test(error.message);
+      attachmentRollbackRefused = /already exists/i.test(error.message) && /key_crm_attachments_parent_created_idx/i.test(error.message);
     }
     if (!attachmentRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 043 attachment migration.');
     const attachmentRollbackState = await migrationClient.query(
