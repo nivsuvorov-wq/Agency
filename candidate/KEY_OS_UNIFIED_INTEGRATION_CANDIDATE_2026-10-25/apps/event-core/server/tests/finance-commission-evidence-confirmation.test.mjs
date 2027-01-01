@@ -78,3 +78,9 @@ test('commission basis confirmation validates actor, deal and request identity b
  await assert.rejects(f.repository.confirmCommissionBasis({...command,requestId:' '}),error=>error.code==='KEY_FINANCE_VALIDATION_ERROR');
  assert.equal(f.calls.length,0);
 });
+
+test('an agent cannot confirm commission basis even when an evidence verifier returns true',async()=>{
+ const f=fixture({role:'agent'});
+ await assert.rejects(f.repository.confirmCommissionBasis(command),error=>error.code==='KEY_FINANCE_PERMISSION_DENIED');
+ assert.equal(f.calls.some(x=>x.sql.includes('UPDATE key_finance_commission_bases')),false);
+});

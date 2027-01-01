@@ -74,7 +74,7 @@ test('database rejects unapproved or cross-deal evidence and repository returns 
 
 test('commission-linked attachments are retained even after revocation',()=>{
  const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
- assert.match(source,/SELECT 1 FROM key_finance_commission_basis_evidence WHERE attachment_id=\\$1::uuid LIMIT 1/);
+ assert.ok(source.includes('SELECT 1 FROM key_finance_commission_basis_evidence WHERE attachment_id=$1::uuid LIMIT 1'));
  assert.match(source,/commission_basis_evidence_retention_required/);
 });
 
@@ -82,5 +82,5 @@ test('agent attachment projections never return manager review notes and review 
  const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
  const agentProjection=source.match(/const agentProjection='([^']+)'/)?.[1]||'';
  assert.equal(agentProjection.includes('review_note'),false);
- assert.doesNotMatch(source,/JSON\\.stringify\\(\\{decision,note\\}\\)/);
+ assert.equal(source.includes('JSON.stringify({decision,note})'),false);
 });
