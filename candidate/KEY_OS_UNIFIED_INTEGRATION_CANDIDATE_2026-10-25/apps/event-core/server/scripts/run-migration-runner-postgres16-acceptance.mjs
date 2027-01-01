@@ -110,16 +110,18 @@ try {
   const lifecyclePriorCount = lifecycleVersion - 1;
   const auditMigration = migrationNames.find(name => name.startsWith('042_'));
   const attachmentMigration = migrationNames.find(name => name.startsWith('043_'));
+  const immutableLinkMigration = migrationNames.find(name => name.startsWith('044_'));
   const finalMigration = migrationNames.at(-1);
   const finalVersion = Number(finalMigration?.slice(0, 3));
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 2;
 
-  // Preserve 041 lifecycle and 042 audit-allowlist rollback/upgrade, then prove 043 attachment-evidence and 044 immutable-link-locking rollback/upgrades.
+  // Preserve 041 lifecycle and 042 audit-allowlist rollback/upgrade, then prove 043 attachment evidence, 044 immutable linking and 045 review-note immutability.
   if (lifecycleVersion !== 41 || lifecycleMigration !== '041_deal_lifecycle_runtime.sql' || lifecyclePriorCount !== 40 ||
       attachmentMigration !== '043_crm_attachments_commission_evidence.sql' ||
-      finalVersion !== 44 || finalMigration !== '044_commission_evidence_immutable_link_locking.sql' || priorMigrationCount !== 42) {
-    throw new Error('Migration fixtures must prove the 041 lifecycle and 042 audit-allowlist upgrades on the reviewed 001–042 sequence.');
+      immutableLinkMigration !== '044_commission_evidence_immutable_link_locking.sql' ||
+      finalVersion !== 45 || finalMigration !== '045_attachment_review_note_immutability.sql' || priorMigrationCount !== 43) {
+    throw new Error('Migration fixtures must prove the 041–045 lifecycle, audit, attachment and review-guard upgrades on the reviewed sequence.');
   }
 
   // Prove PostgreSQL transaction rollback on migration 041, including DDL changes.
@@ -318,7 +320,7 @@ try {
     await cp(migrationsDir, evidenceLockRollbackFixtureDir, { recursive: true });
     const evidenceLockManifestPath = path.join(evidenceLockRollbackFixtureDir, 'migrations.manifest.json');
     await writeFile(evidenceLockManifestPath, JSON.stringify({ version: manifest.version, migrations: migrationNames }));
-    const evidenceLockMigrationPath = path.join(evidenceLockRollbackFixtureDir, finalMigration);
+    const evidenceLockMigrationPath = path.join(evidenceLockRollbackFixtureDir, immutableLinkMigration);
     const evidenceLockMigrationSql = await readFile(evidenceLockMigrationPath, 'utf8');
     const rollbackFailureSql = evidenceLockMigrationSql.replace(/\nCOMMIT;\s*$/, '\nCREATE INDEX keyos_evidence_lock_rollback_probe ON public.key_crm_attachments(keyos_rollback_missing_column);\nCOMMIT;\n');
     if (rollbackFailureSql === evidenceLockMigrationSql) throw new Error('Migration 044 rollback fixture could not locate its transaction boundary.');
@@ -366,7 +368,7 @@ try {
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount + 1 ||
       first.applied[0] !== finalMigration) {
-    throw new Error(`Migration 044 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+    throw new Error(`Migration 045 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
   const attachmentSchema = await migrationClient.query(
     "SELECT to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments_present, " +
@@ -377,6 +379,13 @@ try {
   );
   if (Object.values(attachmentSchema.rows[0]).some(value => value !== true)) {
     throw new Error('Migration 043 did not install the complete attachment and commission evidence schema.');
+  }
+
+  const reviewGuard = await migrationClient.query(
+    "SELECT pg_get_triggerdef(t.oid) AS definition FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE NOT t.tgisinternal AND n.nspname='public' AND c.relname='key_crm_attachments' AND t.tgname='key_crm_attachment_review_guard'"
+  );
+  if (reviewGuard.rowCount !== 1 || !reviewGuard.rows[0].definition.toLowerCase().includes('review_note')) {
+    throw new Error('Migration 045 must include review_note in the manager attachment review guard trigger columns.');
   }
 
   const immutableEvidenceGuards = await migrationClient.query(`
@@ -719,7 +728,7 @@ const showingDeveloper = await migrationClient.query(
     rollbackRetainedLedgerRows: lifecyclePriorCount,
     auditAllowlistRollbackFailureObserved: auditRollbackRefused,
     upgradeBaseline: '001–041',
-    auditUpgradeApplied: '042_finance_commission_basis_audit_allowlist.sql', upgradeApplied: ['043_crm_attachments_commission_evidence.sql','044_commission_evidence_immutable_link_locking.sql'],
+    auditUpgradeApplied: '042_finance_commission_basis_audit_allowlist.sql', upgradeApplied: ['043_crm_attachments_commission_evidence.sql','044_commission_evidence_immutable_link_locking.sql','045_attachment_review_note_immutability.sql'],
     upgradeDataPreserved: true,
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,
