@@ -36,9 +36,9 @@ test('deal finance panel records immutable commission receipts and exposes one-w
 });
 
 
-test('commission receipt entry is hidden until clean same-deal attachment evidence is verified', () => {
-  assert.doesNotMatch(source, /data-crm-deal-finance-confirm-form/);
-  assert.doesNotMatch(source, /finance\/commission-basis\/confirm/);
+test('commission receipt entry is hidden until manager-confirmed clean same-deal evidence is verified', () => {
+  assert.match(source, /data-crm-deal-finance-confirm/);
+  assert.match(source, /finance\/commission-basis\/confirm/);
   assert.match(source, /basis\?\.expected_commission_confirmed === true/);
   assert.match(source, /Number\(basis\.verified_evidence_count\) > 0/);
   assert.match(source, /нет проверенного чистого вложения, связанного с этой сделкой/);
