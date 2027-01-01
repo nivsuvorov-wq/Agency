@@ -80,6 +80,11 @@ test('linked attachment identity, integrity and manager decision cannot be rewri
   assert.match(guard, /commission_basis_evidence_attachment_retention_required/);
 });
 
+test('confirmation no longer relies on free-text evidence references', () => {
+  assert.match(sql, /CHECK \(NOT expected_commission_confirmed OR expected_commission IS NOT NULL\)/);
+  assert.doesNotMatch(sql, /cardinality\(evidence_refs\)\s*>\s*0/);
+});
+
 test('migration does not require every commission basis to be confirmed on insert', () => {
   assert.doesNotMatch(sql, /key_finance_commission_basis_must_be_confirmed_ck/);
   assert.doesNotMatch(sql, /CHECK\s*\(\s*expected_commission_confirmed\s*=\s*true/i);

@@ -1,4 +1,15 @@
 -- Canonical attachment, scan, manager-review and commission-evidence schema.
+-- The original finance table accepted free-text evidence references as proof.
+-- From 043 onward, confirmation is guarded by the linked, clean, manager-approved attachment below.
+ALTER TABLE key_finance_commission_bases
+  DROP CONSTRAINT IF EXISTS key_finance_commission_confirmed_evidence_check;
+ALTER TABLE key_finance_commission_bases
+  ADD CONSTRAINT key_finance_commission_confirmed_evidence_check
+  CHECK (NOT expected_commission_confirmed OR expected_commission IS NOT NULL) NOT VALID;
+ALTER TABLE key_finance_commission_bases
+  VALIDATE CONSTRAINT key_finance_commission_confirmed_evidence_check;
+
+
 
 -- One atomic migration: no runtime route is enabled by schema installation alone.
 
