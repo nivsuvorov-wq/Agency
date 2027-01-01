@@ -231,8 +231,7 @@ test('former booking agent can read deal document history but cannot change docu
     repository.linkAttachment(former, dealId, itemId, '33333333-3333-4333-8333-333333333333', 'former-agent-link-1'),
     error => error?.status === 403
   );
-  assert.deepEqual(
-    await repository.list({ userId: currentAgent, role: 'agent', active: true }, dealId),
-    []
-  );
+  const currentAgentItems = await repository.list({ userId: currentAgent, role: 'agent', active: true }, dealId);
+  assert.equal(currentAgentItems.length, 1, 'current lead owner retains read access after reassignment');
+  assert.equal(currentAgentItems[0].id, itemId);
 });

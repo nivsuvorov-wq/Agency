@@ -18,7 +18,7 @@ test('manager saves validated widget instance config and increments version in S
  const repository=createRecordPageWidgetConfigRepository({async query(sql,params){captured={sql,params};return {rows:[{config:JSON.parse(params[3]),version:2,updated_at:'2026-12-10T10:00:00Z'}]};}});
  const config={periodDays:90,metrics:['conversion']};
  const instanceId='123e4567-e89b-42d3-a456-426614174000';
- const result=await repository.upsert(manager,'deals','lifecycle',config,instanceId);
+ const result=await repository.upsert(manager,'deals','lifecycle',config,instanceId,0);
  assert.deepEqual(result.config,config);
  assert.equal(result.version,2);
  assert.equal(captured.params[0],'deals');
