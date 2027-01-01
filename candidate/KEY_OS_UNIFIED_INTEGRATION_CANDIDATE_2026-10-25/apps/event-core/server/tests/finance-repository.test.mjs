@@ -383,3 +383,101 @@ test('commission basis cannot be marked confirmed with a plain text evidence ref
     error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED' && error?.status === 409
   );
 });
+
+
+test('commission basis confirmation requires verified manager-reviewed evidence and records an audited state transition', async () => {
+  const basisId = '00000000-0000-4000-8000-000000000099';
+  const calls = [];
+  let updated = false;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params = []) {
+          calls.push({ sql, params });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases') && sql.includes('FOR UPDATE')) {
+            return { rows: [{
+              id: basisId, deal_id: dealId, deal_type: 'standard', currency: 'RUB',
+              expected_commission: '250000.00', expected_commission_confirmed: false,
+              evidence_refs: ['document-reference-only'], partner_terms_version_ref: 'terms-v3',
+              version: 1
+            }], rowCount: 1 };
+          }
+          if (sql.includes('FROM key_deals')) return {
+            rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1
+          };
+          if (sql.includes('UPDATE key_finance_commission_bases')) {
+            updated = true;
+            return { rows: [{ id: basisId, deal_id: dealId, expected_commission_confirmed: true, version: 2 }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  let verificationContext;
+  const repo = repository(pool, {
+    ...policies,
+    verifyCommissionBasisEvidence: async context => {
+      verificationContext = context;
+      return true;
+    }
+  });
+  assert.equal(typeof repo.confirmCommissionBasis, 'function');
+  const result = await repo.confirmCommissionBasis({
+    actorId, commissionBasisId: basisId, requestId: 'basis-confirm-1',
+    reason: 'Manager reviewed the verified commission evidence'
+  });
+  assert.deepEqual(result, { duplicate: false, commissionBasisId: basisId, dealId, confirmed: true });
+  assert.equal(verificationContext.basis.id, basisId);
+  assert.equal(verificationContext.deal.id, dealId);
+  assert.ok(calls.some(({ sql }) => sql.includes('FOR UPDATE')));
+  assert.ok(calls.some(({ sql }) => sql.includes('UPDATE key_finance_commission_bases')));
+  assert.equal(updated, true);
+});
+
+test('commission basis confirmation fails closed when evidence verification is unavailable or negative', async () => {
+  const basisId = '00000000-0000-4000-8000-000000000099';
+  let updated = false;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases') && sql.includes('FOR UPDATE')) return {
+            rows: [{ id: basisId, deal_id: dealId, deal_type: 'standard',
+              expected_commission_confirmed: false, version: 1 }], rowCount: 1
+          };
+          if (sql.includes('FROM key_deals')) return {
+            rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1
+          };
+          if (sql.includes('UPDATE key_finance_commission_bases')) {
+            updated = true;
+            return { rows: [{ id: basisId }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    verifyCommissionBasisEvidence: async () => false
+  });
+  assert.equal(typeof repo.confirmCommissionBasis, 'function');
+  await assert.rejects(
+    repo.confirmCommissionBasis({
+      actorId, commissionBasisId: basisId, requestId: 'basis-confirm-unverified',
+      reason: 'Evidence was not verified'
+    }),
+    error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED' &&
+      error?.status === 409
+  );
+  assert.equal(updated, false);
+});
