@@ -197,6 +197,18 @@ async function assertCommissionEvidenceHttpJourney({
   assert.equal(agentReviewDenied.response.status, 403, 'agents cannot approve commission evidence');
   await approve(firstAttachment);
   await linkAndConfirm(firstAttachment);
+  await assert.rejects(
+    fixturePool.query(
+      `UPDATE key_finance_commission_bases
+       SET evidence_refs=$1::text[], version=version+1, updated_by=$2::uuid,
+           last_change_reason='acceptance_invalid_evidence_reference',
+           last_request_id=$3
+       WHERE id=$4::uuid`,
+      [['attachment:' + randomUUID()], managerId, randomUUID(), basisId]
+    ),
+    error => String(error?.message || '').includes('commission_basis_confirmation_requires_active_reviewed_attachment'),
+    'a confirmed basis must revalidate evidence when evidence_refs changes, not only when the confirmation flag changes'
+  );
   await financeSnapshot(1);
   await recordReceipt(201);
 
