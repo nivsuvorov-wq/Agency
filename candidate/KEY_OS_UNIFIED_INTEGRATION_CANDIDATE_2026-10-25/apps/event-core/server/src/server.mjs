@@ -12,8 +12,7 @@ import { createEmployeeDirectoryRepository } from './employee-directory-reposito
 import { createEmployeeDirectoryHttpHandler } from './employee-directory-http.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';
-import { createAttachmentStorageFromEnv } from './attachment-storage-runtime.mjs';
-import { createAttachmentScannerFromEnv } from './attachment-scanner-runtime.mjs';
+import { createAttachmentRuntimeFromEnv } from './attachment-runtime.mjs';
 import { readFirstSliceRuntimeConfig, createBffClientKeyResolver } from './first-slice-runtime-config.mjs';
 import { assertSafeEventCoreBinding, assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { createLoginRateLimitCleanupScheduler } from './login-rate-limit-cleanup-scheduler.mjs';
@@ -83,13 +82,10 @@ const employeeDeactivationHandler = createEmployeeDeactivationHttpHandler({
     });
   }
 });
-let attachmentStorageRuntime = null;
-let attachmentRepository = null;
-if (process.env.KEY_ATTACHMENT_S3_ENABLED === 'true') {
-  attachmentStorageRuntime = await createAttachmentStorageFromEnv(process.env);
-  const attachmentScanner = createAttachmentScannerFromEnv(process.env, { storageEnabled: true });
-  attachmentRepository = createCrmAttachmentRepository(pool, { storage: attachmentStorageRuntime.storage, scanner: attachmentScanner });
-}
+const attachmentRuntime = await createAttachmentRuntimeFromEnv(process.env);
+const attachmentRepository = attachmentRuntime
+  ? createCrmAttachmentRepository(pool, attachmentRuntime)
+  : null;
 const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, attachmentRepository });
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
 const voiceTranscription = createVoiceTranscriptionHandler();
@@ -127,7 +123,7 @@ const shutdown = createGracefulShutdown({
   pool,
   stopBackground: async () => {
     loginRateLimitCleanupScheduler?.stop();
-    await attachmentStorageRuntime?.close?.();
+    await attachmentRuntime?.storage?.close?.();
   }
 });
 const handleShutdownSignal = () => {
