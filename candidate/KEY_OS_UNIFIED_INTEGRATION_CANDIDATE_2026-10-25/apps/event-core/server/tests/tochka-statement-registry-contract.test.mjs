@@ -132,6 +132,10 @@ test('rejects line identity, period, amount, direction and currency mismatches',
   }
 });
 
+test('rejects registry drafts above the shared 50000-line import limit', () => {
+  assert.throws(() => build(prepared({ lines: new Array(50001) })), /registry_line_count_out_of_range/);
+});
+
 test('rejects invalid timestamp, balance diagnostics and invalid candidate list', () => {
   assert.throws(() => build(prepared(), { importedAt: '2026-12-13T10:00:00' }), /invalid_registry_imported_at/);
   assert.throws(() => build(prepared(), { actorRef: null }), /invalid_registry_actor_ref/);

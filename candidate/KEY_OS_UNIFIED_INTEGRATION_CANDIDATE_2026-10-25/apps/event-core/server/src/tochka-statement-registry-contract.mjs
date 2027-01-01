@@ -6,6 +6,7 @@ const MONEY = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const SIGNED_MONEY = /^-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const CURRENCY = /^[A-Z]{3}$/;
+const MAX_LINES = 50000;
 const PRIVATE_ARCHIVE_PREFIX = 'key-os/private/bank-statements/tochka/';
 
 function invalid(code) {
