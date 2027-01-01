@@ -31,6 +31,6 @@ test('attachment audit constraint permits every action emitted by repository', (
 
 test('confirmed commission basis revalidates evidence on every mutable evidence or terms field update', () => {
   assert.match(commissionBasisGuardMigration, /DROP TRIGGER IF EXISTS key_finance_commission_basis_confirmation_guard/);
-  assert.match(commissionBasisGuardMigration, /BEFORE INSERT OR UPDATE OF\\s+expected_commission_confirmed,\\s+expected_commission,\\s+evidence_refs,\\s+partner_terms_version_ref,\\s+updated_by/);
-  assert.match(commissionBasisGuardMigration, /EXECUTE FUNCTION public\\.key_finance_commission_basis_confirmation_guard\\(\\)/);
+  assert.match(commissionBasisGuardMigration, /BEFORE INSERT OR UPDATE OF\s+expected_commission_confirmed,\s+expected_commission,\s+evidence_refs,\s+partner_terms_version_ref,\s+updated_by/);
+  assert.match(commissionBasisGuardMigration, /EXECUTE FUNCTION public\.key_finance_commission_basis_confirmation_guard\(\)/);
 });
