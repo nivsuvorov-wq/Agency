@@ -9,9 +9,13 @@ function functionBody(name) {
   const start = sql.indexOf(marker);
   assert.notEqual(start, -1, `missing function ${name}`);
   const tail = sql.slice(start);
-  const delimiter = tail.match(/\\bAS\\s+(\\$[A-Za-z0-9_]*\\$)/);
-  assert.ok(delimiter, `missing dollar quote delimiter for ${name}`);
-  const end = sql.indexOf(delimiter[1] + ';', start);
+  const asIndex = tail.indexOf(' AS ');
+  assert.notEqual(asIndex, -1, `missing AS delimiter for ${name}`);
+  const delimiterStart = tail.indexOf('$', asIndex + 4);
+  const delimiterEnd = tail.indexOf('$', delimiterStart + 1);
+  assert.ok(delimiterStart >= 0 && delimiterEnd > delimiterStart, `missing dollar quote delimiter for ${name}`);
+  const delimiter = tail.slice(delimiterStart, delimiterEnd + 1);
+  const end = sql.indexOf(delimiter + ';', start);
   assert.notEqual(end, -1, `unterminated function ${name}`);
   return sql.slice(start, end);
 }
@@ -22,6 +26,8 @@ test('043 installs private attachment scan states and explicit manager review me
   assert.match(sql, /CHECK \(state <> 'available' OR review_status <> 'not_ready'\)/);
   assert.match(sql, /CREATE INDEX IF NOT EXISTS key_crm_attachments_review_queue_idx/);
   assert.match(sql, /CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger/);
+  assert.match(sql, /BEFORE INSERT OR UPDATE OF review_status ON key_crm_attachments/);
+  assert.match(sql, /crm_attachment_review_insert_must_start_not_ready/);
   const review = functionBody('key_crm_attachment_manager_review_guard');
   assert.match(review, /reviewer_role IS DISTINCT FROM 'manager'/);
   assert.match(review, /reviewer_active IS DISTINCT FROM true/);

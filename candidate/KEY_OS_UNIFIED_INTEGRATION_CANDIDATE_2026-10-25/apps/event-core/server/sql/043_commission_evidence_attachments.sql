@@ -497,6 +497,12 @@ CREATE OR REPLACE FUNCTION key_crm_attachment_manager_review_guard()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE reviewer_role text; reviewer_active boolean;
 BEGIN
+  IF TG_OP='INSERT' THEN
+    IF NEW.review_status<>'not_ready' OR NEW.reviewed_by IS NOT NULL OR NEW.reviewed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'crm_attachment_review_insert_must_start_not_ready' USING ERRCODE='42501';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF NEW.review_status IS NOT DISTINCT FROM OLD.review_status THEN
     RETURN NEW;
   END IF;
@@ -521,7 +527,7 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger
-  BEFORE UPDATE OF review_status ON key_crm_attachments
+  BEFORE INSERT OR UPDATE OF review_status ON key_crm_attachments
   FOR EACH ROW EXECUTE FUNCTION key_crm_attachment_manager_review_guard();
 
 
