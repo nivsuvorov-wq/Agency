@@ -20,6 +20,8 @@ test('043 installs private attachment scan states and explicit manager review me
   assert.match(sql, /CHECK \(state <> 'available' OR review_status <> 'not_ready'\)/);
   assert.match(sql, /CREATE INDEX IF NOT EXISTS key_crm_attachments_review_queue_idx/);
   assert.match(sql, /CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger/);
+  assert.match(sql, /CREATE TRIGGER key_crm_attachment_manager_review_audit_trigger/);
+  assert.match(sql, /'manager_reviewed'/);
   const review = functionBody('key_crm_attachment_manager_review_guard');
   assert.match(review, /reviewer_role IS DISTINCT FROM 'manager'/);
   assert.match(review, /reviewer_active IS DISTINCT FROM true/);
@@ -37,6 +39,8 @@ test('commission evidence links require manager-approved clean bytes on the same
   assert.match(sql, /commission_basis_id uuid NOT NULL/);
   assert.match(sql, /UNIQUE INDEX IF NOT EXISTS key_finance_commission_basis_evidence_link_idempotency_uq/);
   assert.match(sql, /commission_basis_evidence_manager_required/);
+  assert.match(sql, /'commission_evidence_linked'/);
+  assert.match(sql, /INSERT INTO key_crm_attachment_audit/);
 });
 
 test('basis confirmation requires active reviewed evidence and an active manager', () => {
@@ -53,6 +57,7 @@ test('revocation is manager-only, append-only, and removes stale confirmation', 
   assert.match(revoke, /actor_role IS DISTINCT FROM 'manager'/);
   assert.match(revoke, /actor_active IS DISTINCT FROM true/);
   assert.match(sql, /CREATE TRIGGER key_finance_commission_basis_evidence_revocation_no_mutation_trigger/);
+  assert.match(sql, /'commission_evidence_revoked'/);
   const unconfirm = functionBody('key_finance_commission_basis_unconfirm_after_evidence_revocation');
   assert.match(unconfirm, /expected_commission_confirmed=false/);
   assert.match(unconfirm, /last_request_id=NEW\.request_id/);

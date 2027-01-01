@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS key_crm_attachment_audit (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   attachment_id uuid NOT NULL REFERENCES key_crm_attachments(id),
   actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
-  action text NOT NULL CHECK (action IN ('intent_created','verified','quarantined','scan_clean','scan_rejected','download_authorized','delete_requested','storage_deleted','manager_reviewed')),
+  action text NOT NULL CHECK (action IN ('intent_created','verified','quarantined','scan_clean','scan_rejected','download_authorized','delete_requested','storage_deleted','manager_reviewed','commission_evidence_linked','commission_evidence_revoked')),
   details jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(details) = 'object'),
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -102,7 +102,7 @@ ALTER TABLE key_crm_attachment_audit
   ADD CONSTRAINT key_crm_attachment_audit_action_check
   CHECK (action IN (
     'intent_created','verified','quarantined','scan_clean','scan_rejected',
-    'download_authorized','delete_requested','storage_deleted','manager_reviewed'
+    'download_authorized','delete_requested','storage_deleted','manager_reviewed','commission_evidence_linked','commission_evidence_revoked'
   ));
 
 -- Commission confirmation requires a clean, manager-approved attachment on the same deal.
@@ -198,6 +198,13 @@ BEGIN
     INTO basis_deal_id,basis_request_id
   FROM key_finance_commission_bases
   WHERE id=NEW.commission_basis_id;
+
+  INSERT INTO key_crm_attachment_audit
+    (attachment_id,actor_id,action,details,created_at)
+  VALUES
+    (NEW.attachment_id,NEW.linked_by,'commission_evidence_linked',
+     jsonb_build_object('commissionBasisId',NEW.commission_basis_id,'dealId',basis_deal_id),
+     NEW.created_at);
 
   INSERT INTO key_audit_events
     (actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
@@ -405,6 +412,13 @@ BEGIN
   FROM key_finance_commission_bases
   WHERE id=NEW.commission_basis_id;
 
+  INSERT INTO key_crm_attachment_audit
+    (attachment_id,actor_id,action,details,created_at)
+  VALUES
+    (NEW.attachment_id,NEW.revoked_by,'commission_evidence_revoked',
+     jsonb_build_object('commissionBasisId',NEW.commission_basis_id,'dealId',basis_deal_id),
+     NEW.revoked_at);
+
   INSERT INTO key_audit_events
     (actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
   VALUES
@@ -523,6 +537,24 @@ $$;
 CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger
   BEFORE UPDATE OF review_status ON key_crm_attachments
   FOR EACH ROW EXECUTE FUNCTION key_crm_attachment_manager_review_guard();
+
+CREATE OR REPLACE FUNCTION key_crm_attachment_manager_review_audit()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NEW.review_status IS DISTINCT FROM OLD.review_status THEN
+    INSERT INTO key_crm_attachment_audit
+      (attachment_id,actor_id,action,details,created_at)
+    VALUES
+      (NEW.id,NEW.reviewed_by,'manager_reviewed',
+       jsonb_build_object('reviewStatus',NEW.review_status),
+       COALESCE(NEW.reviewed_at,now()));
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER key_crm_attachment_manager_review_audit_trigger
+  AFTER UPDATE OF review_status ON key_crm_attachments
+  FOR EACH ROW EXECUTE FUNCTION key_crm_attachment_manager_review_audit();
 
 
 
