@@ -74,7 +74,7 @@ export function createS3CompatibleAttachmentStorage({
         ContentLength: contentLength,
         ServerSideEncryption: 'AES256'
       });
-      return Object.freeze({ url, storageKey: key, expiresIn });
+      return Object.freeze({ url, storageKey: key, expiresIn, headers: Object.freeze({ 'content-type': contentType, 'x-amz-server-side-encryption': 'AES256' }) });
     },
     async createDownloadUrl({ attachmentId, expiresIn = 120 } = {}) {
       const key = safeObjectKey(attachmentId);

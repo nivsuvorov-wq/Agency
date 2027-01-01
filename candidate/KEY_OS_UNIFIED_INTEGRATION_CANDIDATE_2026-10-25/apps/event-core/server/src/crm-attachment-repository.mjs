@@ -105,7 +105,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      if(row.parent_type!==parentType||row.parent_id!==parentId||row.original_filename!==filename||row.detected_media_type!==mediaType||Number(row.byte_size)!==byteSize)throw Object.assign(new Error('idempotency_conflict'),{status:409});
      if(row.state!=='pending')throw Object.assign(new Error('upload_intent_already_consumed'),{status:409});
      const signed=await storage.createUploadUrl({attachmentId:row.id,contentType:mediaType,contentLength:byteSize});
-     return {attachment:{id:row.id,filename:row.original_filename,state:row.state},upload:{url:signed.url,expiresIn:signed.expiresIn}};
+     return {attachment:{id:row.id,filename:row.original_filename,state:row.state},upload:{url:signed.url,expiresIn:signed.expiresIn,headers:signed.headers}};
     }
     const created=await client.query('SELECT gen_random_uuid() AS id');
     const attachmentId=created.rows[0].id;
@@ -117,7 +117,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
       [attachmentId,parentType,parentId,signed.storageKey,filename,mediaType,byteSize,principal.userId,idempotencyKey]);
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'intent_created',$3::jsonb)",
       [attachmentId,principal.userId,JSON.stringify({parentType,byteSize,mediaType})]);
-    return {attachment:inserted.rows[0],upload:{url:signed.url,expiresIn:signed.expiresIn}};
+    return {attachment:inserted.rows[0],upload:{url:signed.url,expiresIn:signed.expiresIn,headers:signed.headers}};
    });
   },
   async completeUpload(principal,attachmentId){
