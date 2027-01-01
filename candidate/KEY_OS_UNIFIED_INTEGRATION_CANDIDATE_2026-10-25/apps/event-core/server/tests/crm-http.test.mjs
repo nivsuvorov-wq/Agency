@@ -1648,6 +1648,113 @@ test('deal commission basis endpoint accepts only an unconfirmed standard estima
   assert.equal(writes, 1);
 });
 
+
+test('manager documentary commission-basis confirmation requires CSRF, named authorization and explicit attestation', async () => {
+  const sequence = [];
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    verifyMutationRequest: async request => {
+      sequence.push(['csrf', request?.requestId]);
+      return request?.headers?.['x-csrf-token'] === 'valid';
+    },
+    authorizeAction: async (_principal, action, resource) => {
+      sequence.push(['authorize', action, resource?.resourceId]);
+      return action === 'finance.commission_basis.confirm';
+    },
+    financeRepository: {
+      async confirmCommissionBasis(command) {
+        sequence.push(['confirm', command]);
+        return { duplicate: false, commissionBasisId: taskId, dealId: leadId, version: 2 };
+      }
+    }
+  });
+  const body = {
+    partnerTermsVersionRef: 'developer-terms-v3',
+    evidenceRef: 'developer-agreement-document-2027-01',
+    managerAttestation: true,
+    idempotencyKey: 'commission-basis-confirm-1'
+  };
+  const denied = await handler({
+    method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis/confirm',
+    requestId: 'commission-basis-confirm-request', body
+  });
+  assert.equal(denied.status, 403);
+  assert.deepEqual(sequence, [['csrf', 'commission-basis-confirm-request']]);
+  const accepted = await handler({
+    method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis/confirm',
+    requestId: 'commission-basis-confirm-request', body,
+    headers: { 'x-csrf-token': 'valid' }
+  });
+  assert.equal(accepted.status, 201);
+  assert.deepEqual(accepted.body, {
+    item: { commissionBasisId: taskId, dealId: leadId, version: 2, duplicate: false }
+  });
+  assert.deepEqual(sequence, [
+    ['csrf', 'commission-basis-confirm-request'],
+    ['csrf', 'commission-basis-confirm-request'],
+    ['authorize', 'finance.commission_basis.confirm', leadId],
+    ['confirm', {
+      actorId: otherId, dealId: leadId, idempotencyKey: 'commission-basis-confirm-1',
+      partnerTermsVersionRef: 'developer-terms-v3',
+      evidenceRef: 'developer-agreement-document-2027-01', managerAttestation: true
+    }]
+  ]);
+});
+
+test('documentary commission-basis confirmation rejects missing attestation and caller-controlled identity', async () => {
+  let writes = 0;
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: { async confirmCommissionBasis() { writes += 1; return {}; } }
+  });
+  const base = {
+    partnerTermsVersionRef: 'terms-v3', evidenceRef: 'document-1',
+    managerAttestation: true, idempotencyKey: 'basis-confirm-validation'
+  };
+  for (const patch of [
+    { managerAttestation: false },
+    { evidenceRef: ' ' },
+    { evidenceRef: 'https://example.test/contract.pdf' },
+    { partnerTermsVersionRef: '' },
+    { partnerTermsVersionRef: 'terms version 3' },
+    { actorId: agentId },
+    { dealId: unassignedLeadId }
+  ]) {
+    const response = await handler({
+      method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-basis/confirm',
+      requestId: 'basis-confirm-validation', body: { ...base, ...patch },
+      headers: { 'x-csrf-token': 'valid' }
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.equal(writes, 0);
+});
+
+test('commission receipt route exposes the repository confirmed-basis conflict without writing', async () => {
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    financeRepository: {
+      async recordMovement() {
+        throw Object.assign(new Error('commission_basis_not_confirmed'), {
+          code: 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED', status: 409
+        });
+      }
+    }
+  });
+  const response = await handler({
+    method: 'POST', url: '/api/crm/deals/' + leadId + '/finance/commission-receipts',
+    requestId: 'receipt-before-basis', body: {
+      movementDate: '2027-01-01', amount: '100000.00', currency: 'RUB',
+      idempotencyKey: 'receipt-before-basis'
+    },
+    headers: { 'x-csrf-token': 'valid' }
+  });
+  assert.equal(response.status, 409);
+  assert.deepEqual(response.body, { error: 'commission_basis_not_confirmed' });
+});
+
 test('manager records a deal-scoped actual commission receipt only after CSRF and named-action authorization', async () => {
   const sequence = [];
   const managerId = otherId;

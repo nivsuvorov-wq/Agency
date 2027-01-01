@@ -10,6 +10,7 @@ const movementId = '00000000-0000-4000-8000-000000000004';
 const allow = () => true;
 const policies = {
   authorizeRecordCommissionBasis: allow,
+  authorizeConfirmCommissionBasis: allow,
   authorizeRecordExpense: allow,
   authorizeRecordMovement: allow,
   authorizeReconcileMovement: allow
@@ -298,4 +299,228 @@ test('reconciliation rejects a movement outside the requested deal before author
   );
   assert.equal(policyCalls, 0, 'cross-deal movement IDs must be rejected before the policy callback');
   assert.equal(calls.some(sql => sql.includes('UPDATE key_finance_movements')), false);
+});
+
+
+test('commission basis confirmation requires manager documentary attestation and records an audited versioned update', async () => {
+  const basisId = '00000000-0000-4000-8000-000000000099';
+  const calls = [];
+  const basis = {
+    id: basisId, deal_id: dealId, expected_commission: '250000.00',
+    expected_commission_confirmed: false, evidence_refs: [],
+    partner_terms_version_ref: 'terms-v3', version: 1,
+    last_request_id: 'commission-basis-create'
+  };
+  let policyCalls = 0;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params = []) {
+          calls.push({ sql, params });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [{ actor_role: 'manager', signed_at: '2027-01-01T00:00:00.000Z', current_status: 'contract_signed' }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return { rows: [{ ...basis, evidence_refs: [...basis.evidence_refs] }], rowCount: 1 };
+          if (sql.includes('UPDATE key_finance_commission_bases')) {
+            basis.expected_commission_confirmed = true;
+            basis.evidence_refs = params[2];
+            basis.partner_terms_version_ref = params[3];
+            basis.version += 1;
+            basis.last_request_id = params[5];
+            return { rows: [{ id: basisId, deal_id: dealId, version: basis.version }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    authorizeConfirmCommissionBasis: async context => {
+      policyCalls += 1;
+      assert.deepEqual(context.actor, { id: actorId, role: 'manager' });
+      assert.deepEqual(context.deal, { id: dealId, leadId: 'lead', bookingAgentId: actorId });
+      return true;
+    }
+  });
+  const command = {
+    actorId, dealId, idempotencyKey: 'commission-basis-confirm-1',
+    evidenceRef: 'developer-agreement-document-2027-01',
+    partnerTermsVersionRef: 'terms-v3', managerAttestation: true
+  };
+  const result = await repo.confirmCommissionBasis(command);
+  assert.deepEqual(result, { duplicate: false, commissionBasisId: basisId, dealId, version: 2 });
+  assert.equal(policyCalls, 1);
+  assert.ok(calls.some(call => call.sql.includes('FOR UPDATE')), 'confirmation must lock the basis row');
+  const update = calls.find(call => call.sql.includes('UPDATE key_finance_commission_bases'));
+  assert.ok(update, 'confirmation must persist the state transition');
+  assert.match(update.sql, /expected_commission_confirmed\s*=\s*true/);
+  assert.match(update.sql, /version\s*=\s*version\s*\+\s*1/);
+  assert.match(update.sql, /evidence_refs=\$3/);
+  assert.equal(update.params[4], 'manager_confirmed_documentary_basis');
+  assert.equal(basis.expected_commission_confirmed, true);
+  assert.deepEqual(basis.evidence_refs, ['developer-agreement-document-2027-01']);
+});
+
+test('commission receipts are rejected before authorization or insert unless the deal has a confirmed evidence-backed commission basis', async () => {
+  const calls = [];
+  let policyCalls = 0, inserted = false;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return {
+            rows: [{ expected_commission_confirmed: false, evidence_refs: [] }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
+          if (sql.includes('INSERT INTO key_finance_movements')) {
+            inserted = true;
+            return { rows: [{ id: movementId }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    authorizeRecordMovement: async () => { policyCalls += 1; return true; }
+  });
+  await assert.rejects(
+    repo.recordMovement({
+      actorId, dealId, idempotencyKey: 'receipt-before-confirmed-basis',
+      movementDate: '2027-01-01', movementType: 'commission_receipt', direction: 'inflow',
+      amount: '100000.00', currency: 'RUB'
+    }),
+    error => error?.code === 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED' && error?.status === 409
+  );
+  assert.equal(policyCalls, 0, 'unconfirmed basis must fail before movement authorization');
+  assert.equal(inserted, false, 'no cash movement may be inserted without confirmed documentary basis');
+  assert.ok(calls.some(sql => sql.includes('FOR SHARE')), 'receipt creation must lock the confirmed basis row');
+});
+
+test('commission receipt accepts a confirmed documentary basis and then applies normal movement policy', async () => {
+  const calls = [];
+  let policyCalls = 0, inserted = false;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return {
+            rows: [{ expected_commission_confirmed: true, evidence_refs: ['developer-agreement-document-2027-01'], partner_terms_version_ref: 'terms-v3' }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
+          if (sql.includes('INSERT INTO key_finance_movements')) {
+            inserted = true;
+            return { rows: [{ id: movementId }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    authorizeRecordMovement: async () => { policyCalls += 1; return true; }
+  });
+  const result = await repo.recordMovement({
+    actorId, dealId, idempotencyKey: 'receipt-after-confirmed-basis',
+    movementDate: '2027-01-01', movementType: 'commission_receipt', direction: 'inflow',
+    amount: '100000.00', currency: 'RUB'
+  });
+  assert.deepEqual(result, { duplicate: false, movementId });
+  assert.equal(policyCalls, 1);
+  assert.equal(inserted, true);
+});
+
+
+test('commission basis confirmation requires explicit manager attestation before opening a transaction', async () => {
+  let connections = 0;
+  const repo = repository({ async connect() { connections += 1; throw new Error('transaction_must_not_start'); } }, policies);
+  await assert.rejects(
+    repo.confirmCommissionBasis({
+      actorId, dealId, idempotencyKey: 'commission-basis-no-attestation',
+      evidenceRef: 'developer-agreement-document-2027-01',
+      partnerTermsVersionRef: 'terms-v3', managerAttestation: false
+    }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+  assert.equal(connections, 0);
+});
+
+
+test('commission basis confirmation rejects unsafe document references before DB access', async () => {
+  const repo = repository();
+  const base = {
+    actorId, dealId, managerAttestation: true,
+    evidenceRef: 'developer-agreement-document-2027-01',
+    partnerTermsVersionRef: 'terms-v3'
+  };
+  const invalidReferences = [
+    { evidenceRef: 'https://example.test/contract.pdf' },
+    { partnerTermsVersionRef: 'terms version 3' }
+  ];
+  for (const [index, patch] of invalidReferences.entries()) {
+    await assert.rejects(
+      repo.confirmCommissionBasis({
+        ...base,
+        idempotencyKey: `commission-basis-unsafe-reference-${index}`,
+        ...patch
+      }),
+      error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+    );
+  }
+});
+
+test('commission basis confirmation rejects a cancelled deal before policy or basis update', async () => {
+  let policyCalls = 0, basisReads = 0, updates = 0;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_deal_lifecycle_events')) return {
+            rows: [{ actor_role: 'manager', signed_at: new Date('2027-01-01T10:00:00Z'), current_status: 'cancelled' }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_commission_bases')) { basisReads += 1; return { rows: [], rowCount: 0 }; }
+          if (sql.includes('UPDATE key_finance_commission_bases')) { updates += 1; return { rows: [], rowCount: 0 }; }
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    authorizeConfirmCommissionBasis: async () => { policyCalls += 1; return true; }
+  });
+  await assert.rejects(
+    repo.confirmCommissionBasis({
+      actorId, dealId, idempotencyKey: 'commission-basis-cancelled-deal',
+      evidenceRef: 'developer-agreement-document-2027-01',
+      partnerTermsVersionRef: 'terms-v3', managerAttestation: true
+    }),
+    error => error?.code === 'KEY_FINANCE_DEAL_NOT_SIGNED' && error?.status === 409
+  );
+  assert.equal(policyCalls, 0);
+  assert.equal(basisReads, 0);
+  assert.equal(updates, 0);
 });

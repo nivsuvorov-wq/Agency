@@ -105,16 +105,18 @@ try {
   const manifestPath = path.resolve(serverRoot, 'sql/migrations.manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   const migrationNames = manifest.migrations;
+  const lifecycleMigration = migrationNames.find(name => name.startsWith('041_'));
+  const lifecycleVersion = Number(lifecycleMigration?.slice(0, 3));
+  const lifecyclePriorCount = lifecycleVersion - 1;
   const finalMigration = migrationNames.at(-1);
   const finalVersion = Number(finalMigration?.slice(0, 3));
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 1;
 
-  // The active sequence now includes calendar foundations 036–038. The upgrade fixture
-  // verifies the final property-link migration on top of the complete 001–038 schema;
-  // historical A-08 and round-robin evidence for 033–035 remains independently checked.
-  if (finalVersion !== 41 || finalMigration !== '041_deal_lifecycle_runtime.sql' || priorMigrationCount !== 40) {
-    throw new Error('Deal lifecycle fixture must start from the current 001–040 schema and upgrade only migration 041.');
+  // Preserve the 041 lifecycle rollback/upgrade proof and separately prove 042 audit-allowlist rollback/upgrade.
+  if (lifecycleVersion !== 41 || lifecycleMigration !== '041_deal_lifecycle_runtime.sql' || lifecyclePriorCount !== 40 ||
+      finalVersion !== 42 || finalMigration !== '042_finance_commission_basis_audit_allowlist.sql' || priorMigrationCount !== 41) {
+    throw new Error('Migration fixtures must prove the 041 lifecycle and 042 audit-allowlist upgrades on the reviewed 001–042 sequence.');
   }
 
   // Prove PostgreSQL transaction rollback on the current final migration, including DDL changes.
@@ -123,11 +125,11 @@ try {
   let rollbackRefused = false;
   try {
     await cp(migrationsDir, rollbackFixtureDir, { recursive: true });
-    const finalMigrationPath = path.join(rollbackFixtureDir, finalMigration);
-    const finalMigrationSql = await readFile(finalMigrationPath, 'utf8');
-    const rollbackFailureSql = finalMigrationSql + '\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n';
-    if (rollbackFailureSql === finalMigrationSql) throw new Error('Could not append the intentional rollback failure to the final migration fixture.');
-    await writeFile(finalMigrationPath, rollbackFailureSql, 'utf8');
+    const lifecycleMigrationPath = path.join(rollbackFixtureDir, lifecycleMigration);
+    const lifecycleMigrationSql = await readFile(lifecycleMigrationPath, 'utf8');
+    const rollbackFailureSql = lifecycleMigrationSql + '\nTHIS IS AN INTENTIONAL POSTGRESQL ROLLBACK TEST FAILURE;\n';
+    if (rollbackFailureSql === lifecycleMigrationSql) throw new Error('Could not append the intentional rollback failure to the 041 lifecycle migration fixture.');
+    await writeFile(lifecycleMigrationPath, rollbackFailureSql, 'utf8');
     try {
       await runMigrations({
         client: migrationClient,
@@ -139,9 +141,9 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      rollbackRefused = error.message.includes(`${finalMigration} failed; transaction rolled back`);
+      rollbackRefused = error.message.includes(`${lifecycleMigration} failed; transaction rolled back`);
     }
-    if (!rollbackRefused) throw new Error('Runner did not report the deliberately failing final migration.');
+    if (!rollbackRefused) throw new Error('Runner did not report the deliberately failing 041 lifecycle migration.');
     const rollbackState = await migrationClient.query(`
       SELECT
         (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
@@ -178,7 +180,7 @@ try {
         to_regprocedure('public.key_buyer_command_begin(uuid,uuid,text,text,text)') IS NOT NULL AS prior_buyer_command_begin_preserved,
         to_regprocedure('public.key_buyer_command_complete(uuid,uuid,text,text,text,jsonb)') IS NOT NULL AS prior_buyer_command_complete_preserved
     `);
-    if (Number(rollbackState.rows[0].ledger_rows) !== priorMigrationCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_preserved || !rollbackState.rows[0].prior_command_table_preserved || !rollbackState.rows[0].prior_deal_project_column_preserved || !rollbackState.rows[0].prior_deal_property_column_preserved || !rollbackState.rows[0].prior_property_pair_constraint_preserved || !rollbackState.rows[0].prior_deal_project_index_preserved || !rollbackState.rows[0].prior_deal_property_index_preserved || !rollbackState.rows[0].deal_lifecycle_table_rolled_back || !rollbackState.rows[0].deal_lifecycle_guard_rolled_back || !rollbackState.rows[0].deal_lifecycle_seed_trigger_rolled_back || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
+    if (Number(rollbackState.rows[0].ledger_rows) !== lifecyclePriorCount || !rollbackState.rows[0].prior_contact_points_preserved || !rollbackState.rows[0].prior_review_cases_preserved || !rollbackState.rows[0].prior_contact_merge_columns_preserved || !rollbackState.rows[0].bootstrap_actor_ddl_preserved || !rollbackState.rows[0].bootstrap_actor_nullable_preserved || !rollbackState.rows[0].prior_stage4_projection_preserved || !rollbackState.rows[0].prior_stage4_retention_columns_preserved || !rollbackState.rows[0].prior_stage4_prune_routine_preserved || !rollbackState.rows[0].prior_scoped_replay_routine_preserved || !rollbackState.rows[0].prior_scoped_activity_routine_preserved || !rollbackState.rows[0].prior_security_audit_function_preserved || !rollbackState.rows[0].prior_rotation_table_preserved || !rollbackState.rows[0].prior_rotation_function_preserved || !rollbackState.rows[0].prior_actor_guard_function_preserved || !rollbackState.rows[0].prior_inbound_trigger_preserved || !rollbackState.rows[0].prior_history_guard_preserved || !rollbackState.rows[0].prior_audit_guard_preserved || !rollbackState.rows[0].manual_trigger_preserved || !rollbackState.rows[0].prior_command_table_preserved || !rollbackState.rows[0].prior_deal_project_column_preserved || !rollbackState.rows[0].prior_deal_property_column_preserved || !rollbackState.rows[0].prior_property_pair_constraint_preserved || !rollbackState.rows[0].prior_deal_project_index_preserved || !rollbackState.rows[0].prior_deal_property_index_preserved || !rollbackState.rows[0].deal_lifecycle_table_rolled_back || !rollbackState.rows[0].deal_lifecycle_guard_rolled_back || !rollbackState.rows[0].deal_lifecycle_seed_trigger_rolled_back || !rollbackState.rows[0].prior_assignment_actor_type_preserved || !rollbackState.rows[0].prior_buyer_command_table_preserved || !rollbackState.rows[0].prior_buyer_command_prune_preserved || !rollbackState.rows[0].prior_buyer_command_begin_preserved || !rollbackState.rows[0].prior_buyer_command_complete_preserved) {
       throw new Error('PostgreSQL rollback failed: final migration DDL or ledger row remained after rollback.');
     }
   } finally {
@@ -228,6 +230,42 @@ try {
     [upgradeManager.rows[0].id, upgradeLeadId, upgradeAgent.rows[0].id]
   );
 
+  acceptanceStage = 'rollback_commission_basis_audit_allowlist';
+  let auditRollbackRefused = false;
+  const auditRollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-audit-allowlist-rollback-'));
+  try {
+    await cp(migrationsDir, auditRollbackFixtureDir, { recursive: true });
+    const auditMigrationPath = path.join(auditRollbackFixtureDir, finalMigration);
+    const auditMigrationSql = await readFile(auditMigrationPath, 'utf8');
+    const rollbackFailureSql = auditMigrationSql.replace(/\nCOMMIT;\s*$/, '\nTHIS IS AN INTENTIONAL AUDIT ALLOWLIST ROLLBACK FAILURE;\nCOMMIT;\n');
+    if (rollbackFailureSql === auditMigrationSql) throw new Error('Migration 042 rollback fixture could not locate its transaction boundary.');
+    await writeFile(auditMigrationPath, rollbackFailureSql, 'utf8');
+    try {
+      await runMigrations({
+        client: migrationClient,
+        migrationsDir: auditRollbackFixtureDir,
+        manifestPath,
+        environment: 'test',
+        confirmedDatabase: 'keyos_test',
+        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+        runtimeDatabaseUrl: runtimeUrl
+      });
+    } catch (error) {
+      auditRollbackRefused = error.message.includes(finalMigration + ' failed; transaction rolled back');
+    }
+    if (!auditRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 042 audit-allowlist migration.');
+    const auditRollbackState = await migrationClient.query(
+      "SELECT\n        (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,\n        to_regclass('public.key_deal_lifecycle_events') IS NOT NULL AS prior_041_table_preserved,\n        pg_get_functiondef('public.key_os_audit_state_allowlist(jsonb)'::regprocedure) AS allowlist_definition"
+    );
+    if (Number(auditRollbackState.rows[0].ledger_rows) !== lifecycleVersion ||
+        auditRollbackState.rows[0].prior_041_table_preserved !== true ||
+        auditRollbackState.rows[0].allowlist_definition.includes('expectedCommissionConfirmed')) {
+      throw new Error('Migration 042 rollback changed the applied 041 lifecycle state or leaked partial audit-allowlist DDL.');
+    }
+  } finally {
+    await rm(auditRollbackFixtureDir, { recursive: true, force: true });
+  }
+
   acceptanceStage = 'apply_final_migration_and_verify_acl';
   const first = await runMigrations({
     client: migrationClient,
@@ -239,7 +277,14 @@ try {
     runtimeDatabaseUrl: runtimeUrl
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
-    throw new Error(`Migration 040 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+    throw new Error(`Migration 042 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  }
+  const auditAllowlistDefinition = await migrationClient.query(
+    `SELECT pg_get_functiondef('public.key_os_audit_state_allowlist(jsonb)'::regprocedure) AS definition`
+  );
+  const auditAllowlistSql = auditAllowlistDefinition.rows[0]?.definition || '';
+  if (!auditAllowlistSql.includes('expectedCommissionConfirmed') || !auditAllowlistSql.includes('evidenceRefs') || !auditAllowlistSql.includes('partnerTermsVersionRef')) {
+    throw new Error('Migration 042 did not install the minimal commission confirmation audit allowlist.');
   }
 
   const calendarSchema = await migrationClient.query(`
@@ -558,9 +603,10 @@ const showingDeveloper = await migrationClient.query(
     database: 'keyos_test',
     migrationRole: process.env.KEY_OS_MIGRATION_ROLE,
     rollbackFailureObserved: rollbackRefused,
-    rollbackRetainedLedgerRows: priorMigrationCount,
-    upgradeBaseline: '001–034 (main at PR base 6823ccbc)',
-    upgradeApplied: '035_manual_lead_round_robin.sql',
+    rollbackRetainedLedgerRows: lifecyclePriorCount,
+    auditAllowlistRollbackFailureObserved: auditRollbackRefused,
+    upgradeBaseline: '001–041',
+    upgradeApplied: '042_finance_commission_basis_audit_allowlist.sql',
     upgradeDataPreserved: true,
     recoveryApplied: first.applied.length,
     secondRunApplied: second.applied.length,

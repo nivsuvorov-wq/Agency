@@ -68,11 +68,12 @@ export function validateManifest(manifest) {
     "038_calendar_event_properties.sql",
     "039_calendar_event_command_idempotency.sql",
     "040_canonical_booking_property_link.sql",
-    "041_deal_lifecycle_runtime.sql"
+    "041_deal_lifecycle_runtime.sql",
+    "042_finance_commission_basis_audit_allowlist.sql"
   ];
   if (manifest.migrations.length !== expected.length ||
       manifest.migrations.some((name, index) => name !== expected[index])) {
-    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–041.');
+    throw new Error('Migration manifest must contain the reviewed, contiguous sequence 001–042.');
   }
   if (manifest.migrations.some(name => !/^\d{3}_[a-z0-9_]+\.sql$/.test(name) || /preflight/i.test(name))) {
     throw new Error('Manifest contains an invalid migration filename or a preflight script.');
