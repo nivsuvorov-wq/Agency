@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const sql = readFileSync(new URL('../sql/043_commission_evidence_attachments.sql', import.meta.url), 'utf8');
 assert.equal(sql.split('\n').filter(line => /^(BEGIN|COMMIT);$/.test(line.trim())).length, 0, 'migration runner owns the single transaction boundary');
+assert.equal((sql.match(/\$\$/g) || []).length, (sql.match(/CREATE OR REPLACE FUNCTION/g) || []).length * 2, 'every function body has a balanced dollar-quote pair');
 
 function functionBody(name) {
   const marker = `CREATE OR REPLACE FUNCTION ${name}()`;

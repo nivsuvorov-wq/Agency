@@ -539,7 +539,7 @@ CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger
   FOR EACH ROW EXECUTE FUNCTION key_crm_attachment_manager_review_guard();
 
 CREATE OR REPLACE FUNCTION key_crm_attachment_manager_review_audit()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.review_status IS DISTINCT FROM OLD.review_status
      AND NEW.review_status IN ('approved','rejected','changes_requested') THEN
@@ -552,7 +552,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER key_crm_attachment_manager_review_audit_trigger
   AFTER UPDATE OF review_status ON key_crm_attachments
   FOR EACH ROW EXECUTE FUNCTION key_crm_attachment_manager_review_audit();
