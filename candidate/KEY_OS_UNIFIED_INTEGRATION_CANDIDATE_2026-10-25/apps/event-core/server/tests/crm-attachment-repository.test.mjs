@@ -107,7 +107,7 @@ test('manager upload intent binds exactly the parameters referenced by its paren
  assert.deepEqual(result.upload.headers,{'content-type':'application/pdf'},'presigned content-type headers must reach the browser unchanged');
  const scope=f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid'));
  assert.deepEqual(scope.values,[dealId]);
- assert.equal((scope.sql.match(/\\$[0-9]+/g)||[]).length,1);
+ assert.equal((scope.sql.match(/\$[0-9]+/g)||[]).length,1);
 });
 
 test('manager attachment list preserves the existing review and audit metadata projection',async()=>{
