@@ -53,7 +53,16 @@ export function buildWorkflowTriggerOutboxDispatchCommand(input) {
       typeof event.eventFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(event.eventFingerprint)) {
     throw invalid('invalid_workflow_outbox_event');
   }
-  const normalized = buildWorkflowTriggerOutboxEvent(event.occurrence);
+  const occurrenceInput = event.occurrence;
+  const normalized = buildWorkflowTriggerOutboxEvent({
+    sourceKind: occurrenceInput.sourceKind,
+    sourceEventId: occurrenceInput.sourceEventId,
+    eventType: occurrenceInput.eventType,
+    entityType: occurrenceInput.entityType,
+    entityId: occurrenceInput.entityId,
+    occurredAt: occurrenceInput.occurredAt,
+    afterState: occurrenceInput.afterState
+  });
   if (normalized.occurrenceId !== event.occurrenceId || normalized.eventFingerprint !== event.eventFingerprint) {
     throw invalid('workflow_outbox_event_fingerprint_mismatch');
   }
