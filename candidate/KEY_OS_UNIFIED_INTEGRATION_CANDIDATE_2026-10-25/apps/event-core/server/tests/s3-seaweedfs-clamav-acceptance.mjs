@@ -56,7 +56,11 @@ test('SeaweedFS S3 and real ClamAV complete private attachment object lifecycle'
  assert.equal(verdict.result,'clean');
  assert.equal(verdict.sha256Hex,sha(clean));
  assert.equal(verdict.byteSize,clean.length);
- await storage.promoteObject({sourceKey:quarantineKey,destinationKey:quarantineKey.replace('/quarantine','/blob'),sourceETag:head.ETag});
+ const blobKey=quarantineKey.replace('/quarantine','/blob');
+ await storage.promoteObject({sourceKey:quarantineKey,destinationKey:blobKey,sourceETag:head.ETag});
+ const anonymous=await fetch(new URL('/'+bucket+'/'+blobKey,endpoint));
+ assert.ok(anonymous.status===403||anonymous.status===404,
+  'promoted evidence must not be readable without a signed URL; received '+anonymous.status);
  const download=await storage.createDownloadUrl({attachmentId});
  const downloaded=await fetch(download.url);
  assert.equal(downloaded.status,200);
