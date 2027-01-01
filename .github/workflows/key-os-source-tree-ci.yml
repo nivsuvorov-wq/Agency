@@ -687,7 +687,7 @@ jobs:
         run: |
           cosign verify \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            --certificate-identity-regexp '^https://github.com/seaweedfs/seaweedfs/\\.github/workflows/container_release_unified\\.yml@' \
+            --certificate-identity-regexp '^https://github.com/seaweedfs/seaweedfs/\.github/workflows/container_release_unified\.yml@' \
             chrislusf/seaweedfs@sha256:0a796e4ce986c7ebe3993de8b356ef5c702fe113f18ce999b82f872170e98bae
       - name: Start isolated SeaweedFS S3 gateway
         shell: bash
