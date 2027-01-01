@@ -146,7 +146,7 @@ export function createCommissionBasisEvidenceRepository(pool){
    const actorId=manager(principal);
    dealId=uuid(dealId,'deal_id');basisId=uuid(basisId,'commission_basis_id');attachmentId=uuid(attachmentId,'attachment_id');
    idempotencyKey=key(idempotencyKey,'idempotency_key');const requestId=request(requestIdValue);
-   if(typeof reason!=='string'||!reason.trim()||reason.trim().length>500)throw invalid('invalid_revocation_reason');
+   if(typeof reason!=='string'||reason.trim().length<10||reason.trim().length>2000)throw invalid('invalid_revocation_reason');
    return withTransaction(pool,async client=>{
     const basis=await client.query('SELECT id FROM key_finance_commission_bases WHERE id=$1 AND deal_id=$2 FOR UPDATE',[basisId,dealId]);
     if(!basis.rowCount)throw notFound();
