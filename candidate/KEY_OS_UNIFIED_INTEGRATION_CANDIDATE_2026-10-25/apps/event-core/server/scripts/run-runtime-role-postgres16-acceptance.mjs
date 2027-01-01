@@ -67,6 +67,12 @@ const SELECT = {
   key_deal_lifecycle_events: ['id','deal_id','sequence_no','actor_id','from_status','to_status','note','idempotency_key','evidence_attachment_id','signed_at','created_at'],
   key_buyer_requirements: ['id','lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','created_by','updated_by','created_at','updated_at','property_type_explicit','criterion_importance'],
   key_buyer_shortlist_items: ['id','requirement_id','property_id','status','position','note','created_by','updated_by','created_at','updated_at'],
+  key_crm_attachments: ['id','parent_type','parent_id','storage_key','original_filename','detected_media_type','byte_size','sha256_hex','state','uploaded_by','idempotency_key','scan_provider_ref','scan_result','created_at','verified_at','scanned_at','deleted_at','deleted_by','review_status','reviewed_by','reviewed_at','review_note'],
+  key_finance_commission_bases: ['id','deal_id','deal_type','currency','expected_commission','expected_commission_confirmed','evidence_refs','partner_ref','partner_terms_version_ref','ddu_date','act_date','created_by','updated_by','idempotency_key','version','updated_at'],
+  key_finance_commission_basis_evidence: ['commission_basis_id','attachment_id','linked_by','linked_at','idempotency_key'],
+  key_finance_commission_basis_evidence_revocations: ['commission_basis_id','attachment_id','revoked_by','reason_code','revoked_at','idempotency_key'],
+  key_finance_expenses: ['id','deal_id','status','amount','currency','category','incurred_date','planned_date','due_date','cost_type','cost_class','evidence_ref','version','updated_at'],
+  key_finance_movements: ['id','movement_date','movement_type','direction','amount','currency','deal_id','expense_id','agent_id','compensation_month','transfer_group_id','reversal_of_id','counterparty_ref','purpose','account_ref','evidence_ref','reconciliation_status','created_by','idempotency_key','version','created_at'],
   key_schema_migrations: ['version','filename','checksum_sha256']
 };
 const INSERT = {
@@ -99,7 +105,13 @@ const INSERT = {
   key_deal_lifecycle_events: ['deal_id','sequence_no','actor_id','from_status','to_status','note','idempotency_key','evidence_attachment_id','signed_at'],
   key_property_history: ['property_id','actor_id','event_type','before_state','after_state'],
   key_buyer_requirements: ['lead_id','property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','created_by','updated_by'],
-  key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by']
+  key_buyer_shortlist_items: ['requirement_id','property_id','position','note','created_by','updated_by'],
+  key_crm_attachments: ['id','parent_type','parent_id','storage_key','original_filename','detected_media_type','byte_size','state','uploaded_by','idempotency_key'],
+  key_crm_attachment_audit: ['attachment_id','actor_id','action','details'],
+  key_finance_commission_bases: ['deal_id','deal_type','currency','expected_commission','expected_commission_confirmed','evidence_refs','partner_ref','partner_terms_version_ref','ddu_date','act_date','created_by','updated_by','idempotency_key','last_request_id'],
+  key_finance_commission_basis_evidence: ['commission_basis_id','attachment_id','linked_by','request_id','idempotency_key'],
+  key_finance_commission_basis_evidence_revocations: ['commission_basis_id','attachment_id','revoked_by','reason_code','request_id','idempotency_key'],
+  key_finance_movements: ['movement_date','movement_type','direction','amount','currency','deal_id','expense_id','agent_id','compensation_month','transfer_group_id','reversal_of_id','counterparty_ref','purpose','account_ref','created_by','idempotency_key']
 };
 const UPDATE = {
   key_users: ['active','updated_at'],
@@ -120,7 +132,9 @@ const UPDATE = {
   key_calendar_event_command_idempotency: ['result'],
   key_properties: ['project_id','building','section','unit_number','rooms','area_sqm','floor','floors_total','price','currency','finishing','layout_url','description','external_availability','source_kind','source_label','source_note','availability_checked_at','price_checked_at','updated_by','updated_at','version'],
   key_buyer_requirements: ['property_type','city','districts','budget_min','budget_max','rooms_min','rooms_max','area_min_sqm','area_max_sqm','payment_methods','mortgage_preferred','desired_move_in','notes','status','property_type_explicit','criterion_importance','updated_by','updated_at'],
-  key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at']
+  key_buyer_shortlist_items: ['status','position','note','updated_by','updated_at'],
+  key_crm_attachments: ['state','storage_key','scan_result','sha256_hex','scanned_at','verified_at','review_status','reviewed_by','reviewed_at','review_note','deleted_at','deleted_by','scan_provider_ref'],
+  key_finance_commission_bases: ['expected_commission_confirmed','evidence_refs','updated_by','updated_at','version','last_change_reason','last_request_id']
 };
 
 async function grantMap(client, map, kind) {
@@ -318,6 +332,14 @@ async function assertAcl(client) {
 
   await expectDenied(client,'runtime cannot read Buyer Matching command ledger','SELECT actor_id FROM public.key_buyer_command_idempotency LIMIT 1');
   await expectDenied(client,'runtime cannot mutate Buyer Matching command ledger',"UPDATE public.key_buyer_command_idempotency SET response_snapshot=NULL");
+  await expectDenied(client,'runtime cannot read attachment audit payload','SELECT details FROM public.key_crm_attachment_audit LIMIT 1');
+  await expectDenied(client,'runtime cannot delete attachments','DELETE FROM public.key_crm_attachments');
+  await expectDenied(client,'runtime cannot update commission evidence links','UPDATE public.key_finance_commission_basis_evidence SET linked_at=now()');
+  await expectDenied(client,'runtime cannot delete commission evidence links','DELETE FROM public.key_finance_commission_basis_evidence');
+  await expectDenied(client,'runtime cannot update commission evidence revocations',"UPDATE public.key_finance_commission_basis_evidence_revocations SET reason_code='other'");
+  await expectDenied(client,'runtime cannot delete commission evidence revocations','DELETE FROM public.key_finance_commission_basis_evidence_revocations');
+  await expectDenied(client,'runtime cannot update attachment audit',"UPDATE public.key_crm_attachment_audit SET details='{}'::jsonb");
+  await expectDenied(client,'runtime cannot delete attachment audit','DELETE FROM public.key_crm_attachment_audit');
   return { identity: row, views: views.rows, sequences: s, baseTablesChecked: tables.rowCount };
 }
 
