@@ -455,7 +455,7 @@ async function assertManagerCalendarShowingBrowser(client, managerPage, agentPag
   assert.equal(persistedCommission.rows[0].partner_terms_version_ref, 'developer-terms-v3');
   assert.equal(persistedCommission.rows[0].created_by, managerId);
   assert.equal(persistedCommission.rows[0].updated_by, managerId);
-  assert.equal(persistedCommission.rows[0].version, 2);
+  assert.equal(Number(persistedCommission.rows[0].version), 2);
   const basisAudit = await client.query(
     `SELECT event_type,actor_id,request_id,after_state
      FROM key_audit_events
