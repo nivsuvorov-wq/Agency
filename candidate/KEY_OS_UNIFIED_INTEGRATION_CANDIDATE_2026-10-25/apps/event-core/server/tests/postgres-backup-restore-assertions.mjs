@@ -192,6 +192,7 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
     application_name: 'key-os-backup-restore-admin'
   });
   let targetPool;
+  let targetPoolTeardownStarted = false;
   let databaseCreated = false;
   try {
     await assertConnectedTarget(sourcePool, 'keyos_test');
@@ -255,6 +256,15 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
       max: 2,
       application_name: 'key-os-backup-restore-target'
     });
+    // DROP DATABASE ... WITH (FORCE) below deliberately terminates any
+    // remaining target-database sessions. pg-pool reports an idle-client
+    // termination through its pool-level error event; handle that expected
+    // teardown signal while still failing on errors during the acceptance.
+    targetPool.on('error', error => {
+      if (targetPoolTeardownStarted && error?.code === '57P01') return;
+      console.error('Unexpected backup/restore target pool error:', error?.message || error);
+      process.exitCode = 1;
+    });
     await assertConnectedTarget(targetPool, targetDatabase);
     const [sourceManifest, targetManifest] = await Promise.all([
       snapshotDatabase(sourcePool),
@@ -270,7 +280,11 @@ export async function assertPostgresBackupRestore({ connectionString, schema, co
       `PASS: disposable PostgreSQL logical backup/restore; schemas=${targetManifest.schemas.length}; tables=${targetManifest.tables.length}; rows=${targetManifest.totalRows}; sequences=${targetManifest.sequences.length}; archiveBytes=${dump.length}`
     );
   } finally {
-    await targetPool?.end().catch(() => {});
+    targetPoolTeardownStarted = true;
+    await targetPool?.end().catch(error => {
+      console.error('WARNING: disposable restore pool shutdown failed:', error?.message || error);
+      process.exitCode = 1;
+    });
     await sourcePool.end().catch(() => {});
     if (databaseCreated) {
       await adminPool.query(`DROP DATABASE IF EXISTS ${quoteIdentifier(targetDatabase)} WITH (FORCE)`).catch(error => {
