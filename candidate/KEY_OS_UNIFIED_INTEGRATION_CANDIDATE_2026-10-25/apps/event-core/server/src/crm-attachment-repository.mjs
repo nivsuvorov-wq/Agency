@@ -270,7 +270,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    const dealId=input.dealId,basisId=input.basisId,attachmentId=input.attachmentId;
    const requestId=input.requestId,idempotencyKey=input.idempotencyKey;
    if(!UUID.test(dealId||'')||!UUID.test(basisId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_commission_evidence_reference');
-   if(typeof requestId!=='string'||!requestId.trim()||requestId.trim().length>200||/[\\u0000-\\u001f\\u007f]/.test(requestId))throw invalid('invalid_request_id');
+   if(typeof requestId!=='string'||!requestId.trim()||requestId.trim().length>200||Array.from(requestId).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127))throw invalid('invalid_request_id');
    if(typeof idempotencyKey!=='string'||idempotencyKey.length<8||idempotencyKey.length>128)throw invalid('invalid_idempotency_key');
    return withTransaction(pool,async client=>{
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[principal.userId+':commission-evidence-link:'+idempotencyKey]);
@@ -312,7 +312,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    const basisId=input.basisId,attachmentId=input.attachmentId;
    const requestId=input.requestId,idempotencyKey=input.idempotencyKey,reasonCode=input.reasonCode;
    if(!UUID.test(basisId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_commission_evidence_reference');
-   if(typeof requestId!=='string'||!requestId.trim()||requestId.trim().length>200||/[\\u0000-\\u001f\\u007f]/.test(requestId))throw invalid('invalid_request_id');
+   if(typeof requestId!=='string'||!requestId.trim()||requestId.trim().length>200||Array.from(requestId).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127))throw invalid('invalid_request_id');
    if(typeof idempotencyKey!=='string'||idempotencyKey.length<8||idempotencyKey.length>128)throw invalid('invalid_idempotency_key');
    if(!['incorrect_document','replaced','expired','duplicate','other'].includes(reasonCode))throw invalid('invalid_revocation_reason');
    return withTransaction(pool,async client=>{
