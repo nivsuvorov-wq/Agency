@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, financeReadModel: overrides.financeReadModel, financeRepository: overrides.financeRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, buyerMatchingRepository: overrides.buyerMatchingRepository, realEstateCatalogRepository: overrides.realEstateCatalogRepository, financeReadModel: overrides.financeReadModel, financeRepository: overrides.financeRepository, attachmentRepository: overrides.attachmentRepository, authorizeAction: Object.hasOwn(overrides, 'authorizeAction') ? overrides.authorizeAction : (async (_principal, action) => ['lead.read.assigned', 'lead.read.agency'].includes(action)), verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), logger: overrides.logger }) };
 }
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
@@ -1756,4 +1756,111 @@ test('commission receipt route returns a conflict when clean same-deal attachmen
   });
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'commission_basis_evidence_attachment_required' });
+});
+
+
+const attachmentDealId = 'a1b0d1e2-1234-4234-9234-123456789abc';
+const attachmentId = 'b1b0d1e2-1234-4234-9234-123456789abc';
+const managerPrincipal = { userId: otherId, role: 'manager', active: true };
+
+function attachmentHarness({ principal = managerPrincipal, enabled = true, confirmationError = null } = {}) {
+  const calls = [], actions = [], mutations = [];
+  const attachmentRepository = {
+    enabled,
+    async list(p, options) { calls.push(['list', p.role, options]); return [{ id: attachmentId }]; },
+    async listReviewQueue(p, options) { calls.push(['queue', p.role, options]); return [{ id: attachmentId }]; },
+    async createUploadIntent(p, command) { calls.push(['upload', p.role, command]); return { duplicate: false, attachment: { id: attachmentId }, upload: { url: 'https://storage.invalid/upload', headers: { 'content-type': command.mediaType }, expiresIn: 300 } }; },
+    async completeUpload(p, id) { calls.push(['complete', p.role, id]); return { attachment: { id, state: 'available' } }; },
+    async review(p, id, command) { calls.push(['review', p.role, id, command]); return { attachment: { id, review_status: command.decision } }; },
+    async createDownload(p, id) { calls.push(['download', p.role, id]); return { url: 'https://storage.invalid/download', expiresIn: 300 }; },
+    async linkCommissionBasisEvidence(p, command) { calls.push(['link', p.role, command]); return { duplicate: false, commissionBasisId: 'c1b0d1e2-1234-4234-9234-123456789abc', attachmentId }; }
+  };
+  const financeRepository = {
+    async confirmCommissionBasis(command) {
+      calls.push(['confirm', command]);
+      if (confirmationError) throw confirmationError;
+      return { duplicate: false, commissionBasisId: 'c1b0d1e2-1234-4234-9234-123456789abc', dealId: attachmentDealId };
+    }
+  };
+  const h = harness({
+    resolvePrincipal: async () => principal,
+    authorizeAction: async (p, action, resource) => { actions.push([p.role, action, resource]); return true; },
+    verifyMutationRequest: async (request, p, requestId) => { mutations.push([p.role, requestId]); return true; },
+    attachmentRepository,
+    financeRepository
+  });
+  return { ...h, calls, actions, mutations, attachmentRepository };
+}
+
+test('manager can upload, scan-complete, review, link and confirm same-deal commission evidence through HTTP routes', async () => {
+  const h = attachmentHarness();
+  const requestId = 'commission-evidence-request-123456';
+  const base = '/api/crm/deals/' + attachmentDealId;
+  const list = await h.handler({ method: 'GET', url: base + '/attachments?limit=10' });
+  assert.equal(list.status, 200);
+  assert.equal(list.body.items[0].id, attachmentId);
+
+  const upload = await h.handler({ method: 'POST', url: base + '/attachments', requestId, body: {
+    filename: 'commission-basis.pdf', mediaType: 'application/pdf', byteSize: 1234, idempotencyKey: 'attachment-upload-123456'
+  } });
+  assert.equal(upload.status, 201);
+  assert.equal(upload.body.upload.headers['content-type'], 'application/pdf');
+
+  const complete = await h.handler({ method: 'POST', url: base + '/attachments/' + attachmentId + '/complete', requestId, body: {} });
+  assert.equal(complete.status, 200);
+  const review = await h.handler({ method: 'POST', url: base + '/attachments/' + attachmentId + '/review', requestId, body: { decision: 'approved' } });
+  assert.equal(review.status, 200);
+  const download = await h.handler({ method: 'GET', url: base + '/attachments/' + attachmentId + '/download' });
+  assert.equal(download.status, 200);
+  const link = await h.handler({ method: 'POST', url: base + '/commission-basis/evidence', requestId, body: {
+    attachmentId, idempotencyKey: 'commission-evidence-link-123456'
+  } });
+  assert.equal(link.status, 201);
+  const confirm = await h.handler({ method: 'POST', url: base + '/finance/commission-basis/confirm', requestId, body: {} });
+  assert.equal(confirm.status, 201);
+  const queue = await h.handler({ method: 'GET', url: '/api/crm/attachments/review-queue?limit=10' });
+  assert.equal(queue.status, 200);
+
+  assert.deepEqual(h.calls.map(x => x[0]), ['list', 'upload', 'complete', 'review', 'download', 'link', 'confirm', 'queue']);
+  assert.equal(h.mutations.length, 5);
+  assert.ok(h.actions.some(x => x[1] === 'finance.commission_basis.record'));
+});
+
+test('agent cannot upload, review, link or confirm commission evidence and cannot enumerate review queue', async () => {
+  const h = attachmentHarness({ principal });
+  const base = '/api/crm/deals/' + attachmentDealId;
+  const requestId = 'commission-evidence-request-123456';
+  const upload = await h.handler({ method: 'POST', url: base + '/attachments', requestId, body: {
+    filename: 'commission-basis.pdf', mediaType: 'application/pdf', byteSize: 1234, idempotencyKey: 'attachment-upload-123456'
+  } });
+  const review = await h.handler({ method: 'POST', url: base + '/attachments/' + attachmentId + '/review', requestId, body: { decision: 'approved' } });
+  const link = await h.handler({ method: 'POST', url: base + '/commission-basis/evidence', requestId, body: {
+    attachmentId, idempotencyKey: 'commission-evidence-link-123456'
+  } });
+  const confirm = await h.handler({ method: 'POST', url: base + '/finance/commission-basis/confirm', requestId, body: {} });
+  const queue = await h.handler({ method: 'GET', url: '/api/crm/attachments/review-queue' });
+  assert.deepEqual([upload.status, review.status, link.status, confirm.status, queue.status], [403, 403, 403, 403, 403]);
+  assert.equal(h.calls.length, 0);
+});
+
+test('disabled object storage blocks upload and download but keeps scoped metadata listing available', async () => {
+  const h = attachmentHarness({ enabled: false });
+  const base = '/api/crm/deals/' + attachmentDealId;
+  const list = await h.handler({ method: 'GET', url: base + '/attachments' });
+  const upload = await h.handler({ method: 'POST', url: base + '/attachments', requestId: 'commission-evidence-request-123456', body: {
+    filename: 'commission-basis.pdf', mediaType: 'application/pdf', byteSize: 1234, idempotencyKey: 'attachment-upload-123456'
+  } });
+  const download = await h.handler({ method: 'GET', url: base + '/attachments/' + attachmentId + '/download' });
+  assert.deepEqual([list.status, upload.status, download.status], [200, 503, 503]);
+  assert.deepEqual(h.calls.map(x => x[0]), ['list']);
+});
+
+test('commission confirmation fails closed when no approved attachment exists', async () => {
+  const h = attachmentHarness({ confirmationError: Object.assign(new Error('commission_basis_evidence_attachment_required'), {
+    code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED', status: 409
+  }) });
+  const response = await h.handler({ method: 'POST', url: '/api/crm/deals/' + attachmentDealId + '/finance/commission-basis/confirm',
+    requestId: 'commission-evidence-request-123456', body: {} });
+  assert.equal(response.status, 409);
+  assert.equal(response.body.error, 'commission_basis_evidence_attachment_required');
 });
