@@ -17,6 +17,7 @@ $localAdminRoot = Split-Path -Parent $PSScriptRoot
 $appsRoot = Split-Path -Parent $localAdminRoot
 $eventCoreRoot = Join-Path $appsRoot 'event-core/server'
 $composeFile = Join-Path $eventCoreRoot 'docker-compose.postgres-test.yml'
+$postgresImage = 'postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab'
 $stateRoot = Join-Path $localAdminRoot '.local-test'
 $pidFile = Join-Path $stateRoot 'processes.json'
 $eventCoreEnv = Join-Path $stateRoot 'event-core.env'
@@ -176,6 +177,10 @@ if ($StartOnly) {
     if ($LASTEXITCODE -ne 0 -or $container -ne 'true') {
         throw 'The local PostgreSQL container is not running. Run the full setup or -ResetDatabase; do not start an empty database with -StartOnly.'
     }
+    $image = & $docker inspect --format '{{.Config.Image}}' 'key-os-postgres-acceptance' 2>$null
+    if ($LASTEXITCODE -ne 0 -or $image -ne $postgresImage) {
+        throw 'The running KEY OS database container does not use the exact pinned PostgreSQL 16 image.'
+    }
     Start-LocalApps
     exit 0
 }
@@ -200,7 +205,7 @@ else {
     if ($LASTEXITCODE -ne 0) { throw 'Could not inspect Docker containers.' }
     if ($existing) {
         $image = & $docker inspect --format '{{.Config.Image}}' 'key-os-postgres-acceptance'
-        if ($image -ne 'postgres:16-alpine') { throw 'A container with the KEY OS test container name exists but is not the expected PostgreSQL 16 fixture.' }
+        if ($image -ne $postgresImage) { throw 'A container with the KEY OS test container name exists but is not the exact pinned PostgreSQL 16 fixture.' }
         $running = & $docker inspect --format '{{.State.Running}}' 'key-os-postgres-acceptance'
         if ($running -eq 'true') {
             throw 'The disposable KEY OS database is already running. Use -StartOnly to restart apps, or -ResetDatabase to explicitly erase and rebuild the test database.'
