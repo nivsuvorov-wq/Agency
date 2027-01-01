@@ -1810,3 +1810,24 @@ test('manager can revoke commission evidence with a controlled reason and truste
  assert.equal(response.status,201);
  assert.deepEqual(calls[0].input,{basisId,attachmentId,requestId:'revoke-request-01',idempotencyKey:'revoke-basis-01',reasonCode:'replaced'});
 });
+
+test('manager upload intent is deal-scoped and accepts only file metadata',async()=>{
+ const calls=[];
+ const manager=harness({resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),authorizeAction:async(_p,a)=>a==='finance.commission_basis.record',attachmentRepository:{async createUploadIntent(p,input){calls.push({p,input});return {attachment:{id:attachmentId,state:'pending'},upload:{url:'https://private.example/upload',expiresIn:120}};}}});
+ const response=await manager.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/attachments/upload-intents',requestId:'upload-intent-01',body:{filename:'commission.pdf',mediaType:'application/pdf',byteSize:1234,idempotencyKey:'upload-intent-01'}});
+ assert.equal(response.status,201);
+ assert.equal(calls[0].p.userId,otherId);
+ assert.deepEqual(calls[0].input,{parentType:'deal',parentId:dealId,filename:'commission.pdf',mediaType:'application/pdf',byteSize:1234,idempotencyKey:'upload-intent-01'});
+});
+test('manager can request scan and review only through the attachment repository',async()=>{
+ const calls=[];
+ const manager=harness({resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),authorizeAction:async(_p,a)=>a==='finance.commission_basis.record',attachmentRepository:{
+  async completeUpload(p,id){calls.push(['scan',p.userId,id]);return {id,state:'available',scanResult:'clean'};},
+  async review(p,id,input){calls.push(['review',p.userId,id,input]);return {id,review_status:input.decision};}
+ }});
+ const scan=await manager.handler({method:'POST',url:'/api/crm/attachments/'+attachmentId+'/scan',requestId:'scan-request-01',body:{}});
+ const review=await manager.handler({method:'POST',url:'/api/crm/attachments/'+attachmentId+'/review',requestId:'review-request-01',body:{decision:'approved'}});
+ assert.equal(scan.status,200);
+ assert.equal(review.status,200);
+ assert.deepEqual(calls,[['scan',otherId,attachmentId],['review',otherId,attachmentId,{decision:'approved',note:null}]]);
+});
