@@ -7,12 +7,22 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const script = await readFile(path.resolve(here, '../scripts/windows-local-server-test.ps1'), 'utf8').catch(() => '');
 const ignore = await readFile(path.resolve(here, '../.gitignore'), 'utf8');
+const compose = await readFile(path.resolve(here, '../../event-core/server/docker-compose.postgres-test.yml'), 'utf8');
+const expectedPostgresImage = 'postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab';
+
+
+
+test('local server-test PostgreSQL uses the same immutable PostgreSQL 16 image as CI', () => {
+  assert.ok(compose.includes('image: ' + expectedPostgresImage));
+  assert.ok(script.includes("$postgresImage = '" + expectedPostgresImage + "'"));
+  assert.ok(script.includes('if ($LASTEXITCODE -ne 0 -or $image -ne $postgresImage)'));
+  assert.ok(script.includes('if ($image -ne $postgresImage)'));
+});
 
 test('Windows runner targets only the existing loopback PostgreSQL 16 disposable fixture', () => {
   assert.match(script, /docker-compose\.postgres-test\.yml/);
   assert.match(script, /keyos_test/);
   assert.match(script, /127\.0\.0\.1:55432/);
-  assert.match(script, /postgres:16-alpine/);
   assert.match(script, /Docker Desktop must be running in Linux containers mode/);
   assert.match(script, /KEY_OS_ALLOW_DESTRUCTIVE_TESTS = '1'/);
 });
