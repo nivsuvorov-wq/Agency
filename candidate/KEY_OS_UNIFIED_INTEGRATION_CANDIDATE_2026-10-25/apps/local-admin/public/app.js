@@ -1205,7 +1205,7 @@ function renderDealFinance(item, currentStatus) {
       (attachment.state === 'pending' || attachment.state === 'quarantined'
         ? '<button type="button" class="outline-button" data-crm-attachment-scan="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '">Проверить</button>' : '') +
       (available && attachment.review_status === 'pending'
-        ? '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '">Одобрить документ</button>' : '') +
+        ? '<button type="button" class="outline-button" data-crm-attachment-review="' + esc(attachment.id) + '" data-decision="approved" data-deal-id="' + esc(item.id) + '">Одобрить документ</button>' : '') +
       (basis && available && approved && !linked
         ? '<button type="button" class="outline-button" data-crm-attachment-link-evidence="' + esc(attachment.id) + '" data-deal-id="' + esc(item.id) + '" data-basis-id="' + esc(basis.id || '') + '">Привязать к основанию</button>' : '') +
       (basis && linked
@@ -2275,5 +2275,127 @@ document.addEventListener('submit', async event => {
   } catch (error) {
     errorNode.textContent = error.message;
     button.disabled = false;
+  }
+});
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-crm-deal-attachment-upload]')) return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const dealId = form.dataset.dealId;
+  const file = form.querySelector('input[name="attachmentFile"]')?.files?.[0];
+  const errorNode = form.querySelector('[data-crm-deal-attachment-error]');
+  const button = form.querySelector('button[type="submit"]');
+  if (!file) { errorNode.textContent = 'Выберите файл.'; return; }
+  if (file.size < 1 || file.size > 50 * 1024 * 1024) { errorNode.textContent = 'Размер файла должен быть от 1 байта до 50 МБ.'; return; }
+  const extension = (file.name.match(/\\.[^.]+$/) || [''])[0].toLowerCase();
+  const mimeByExtension = {
+    '.pdf':'application/pdf','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png',
+    '.txt':'text/plain','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  };
+  const mediaType = file.type || mimeByExtension[extension];
+  if (!mediaType || mimeByExtension[extension] !== mediaType) {
+    errorNode.textContent = 'Тип файла не поддерживается или не совпадает с расширением.';
+    return;
+  }
+  const command = { filename: file.name, mediaType, byteSize: file.size };
+  const idempotencyKey = await crmCommandRequestId(form, command, 'deal-attachment-upload:' + dealId);
+  button.disabled = true; errorNode.textContent = '';
+  try {
+    const intent = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/upload-intents', {
+      method: 'POST', body: { ...command, idempotencyKey }
+    });
+    const upload = await fetch(intent.upload.url, {
+      method: 'PUT', headers: uploadHeaders(intent.upload.headers), body: file,
+      mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error'
+    });
+    if (!upload.ok) throw new Error('Хранилище не приняло файл. Повторите загрузку.');
+    await crmRequest('/api/crm/attachments/' + encodeURIComponent(intent.item.id) + '/scan', { method: 'POST', body: {} });
+    crmClearCommandRequestId(form);
+    form.reset();
+    toast('Файл загружен и прошёл проверку. Требуется решение менеджера.');
+    await Promise.all([loadCrmDealAttachments(dealId), loadCrmDealFinance(dealId)]);
+  } catch (error) {
+    errorNode.textContent = error.message;
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
+function uploadHeaders(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const allowed = {};
+  if (typeof value['content-type'] === 'string') allowed['content-type'] = value['content-type'];
+  return allowed;
+}
+
+document.addEventListener('click', async event => {
+  const download = event.target.closest('[data-crm-attachment-download]');
+  const scan = event.target.closest('[data-crm-attachment-scan]');
+  const review = event.target.closest('[data-crm-attachment-review]');
+  const link = event.target.closest('[data-crm-attachment-link-evidence]');
+  const confirmBasis = event.target.closest('[data-crm-deal-finance-confirm]');
+  const revoke = event.target.closest('[data-crm-attachment-revoke]');
+  const control = download || scan || review || link || confirmBasis || revoke;
+  if (!control) return;
+  event.preventDefault();
+  if (crmState.user?.role !== 'manager') return;
+  const attachmentId = control.dataset.crmAttachmentDownload || control.dataset.crmAttachmentScan ||
+    control.dataset.crmAttachmentReview || control.dataset.crmAttachmentLinkEvidence ||
+    control.dataset.crmDealFinanceConfirm || control.dataset.crmAttachmentRevoke;
+  const dealId = control.dataset.dealId;
+  const basisId = control.dataset.basisId;
+  control.disabled = true;
+  try {
+    if (download) {
+      const result = await crmRequest('/api/crm/attachments/' + encodeURIComponent(attachmentId) + '/download');
+      window.location.assign(result.download.url);
+      return;
+    }
+    if (scan) {
+      await crmRequest('/api/crm/attachments/' + encodeURIComponent(attachmentId) + '/scan', { method: 'POST', body: {} });
+      toast('Проверка документа завершена.');
+    } else if (review) {
+      const decision = review.dataset.decision || 'approved';
+      const note = decision === 'approved' ? null : window.prompt('Укажите причину отклонения документа:');
+      if (decision !== 'approved' && !note?.trim()) return;
+      await crmRequest('/api/crm/attachments/' + encodeURIComponent(attachmentId) + '/review', {
+        method: 'POST', body: { decision, note: note?.trim() || null }
+      });
+      toast(decision === 'approved' ? 'Документ одобрен.' : 'Решение по документу сохранено.');
+    } else if (link) {
+      if (!basisId) throw new Error('Основание комиссии не найдено.');
+      const payload = { basisId };
+      const idempotencyKey = await crmCommandRequestId(control, payload, 'commission-evidence-link:' + dealId + ':' + attachmentId);
+      await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/' + encodeURIComponent(attachmentId) + '/commission-evidence', {
+        method: 'POST', body: { basisId, idempotencyKey }
+      });
+      crmClearCommandRequestId(control);
+      toast('Одобренный документ привязан к основанию комиссии.');
+    } else if (confirmBasis) {
+      if (!basisId) throw new Error('Основание комиссии не найдено.');
+      const payload = { commissionBasisId: basisId, attachmentId };
+      const idempotencyKey = await crmCommandRequestId(control, payload, 'commission-basis-confirm:' + dealId);
+      await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/finance/commission-basis/confirm', {
+        method: 'POST', body: { ...payload, idempotencyKey }
+      });
+      crmClearCommandRequestId(control);
+      toast('Основание комиссии подтверждено.');
+    } else if (revoke) {
+      if (!basisId || !window.confirm('Отозвать привязку документа как заменённую? Поступления комиссии будут заблокированы до подтверждения нового документа.')) return;
+      const payload = { basisId, reasonCode: 'replaced' };
+      const idempotencyKey = await crmCommandRequestId(control, payload, 'commission-evidence-revoke:' + dealId + ':' + attachmentId);
+      await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/attachments/' + encodeURIComponent(attachmentId) + '/commission-evidence/revoke', {
+        method: 'POST', body: { ...payload, idempotencyKey }
+      });
+      crmClearCommandRequestId(control);
+      toast('Привязка отозвана. Поступления заблокированы до подтверждения замены.');
+    }
+    if (dealId) await Promise.all([loadCrmDealAttachments(dealId), loadCrmDealFinance(dealId)]);
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    if (control.isConnected) control.disabled = false;
   }
 });
