@@ -1,5 +1,5 @@
 -- Financial evidence must be a clean attachment on the same deal.
--- Once linked, its identity and integrity state cannot silently be invalidated.
+-- Once linked, its identity, integrity state and manager-review decision cannot silently be invalidated.
 -- Manager approval is separate from malware scanning and is required before financial evidence can be linked.
 BEGIN;
 
@@ -63,7 +63,11 @@ BEGIN
        OR NEW.scan_result IS DISTINCT FROM 'clean'
        OR NEW.sha256_hex IS DISTINCT FROM OLD.sha256_hex
        OR NEW.scanned_at IS DISTINCT FROM OLD.scanned_at
-       OR NEW.byte_size IS DISTINCT FROM OLD.byte_size THEN
+       OR NEW.byte_size IS DISTINCT FROM OLD.byte_size
+       OR NEW.review_status IS DISTINCT FROM OLD.review_status
+       OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by
+       OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at
+       OR NEW.review_note IS DISTINCT FROM OLD.review_note THEN
       RAISE EXCEPTION 'commission_basis_evidence_attachment_is_locked'
         USING ERRCODE = '55000';
     END IF;
