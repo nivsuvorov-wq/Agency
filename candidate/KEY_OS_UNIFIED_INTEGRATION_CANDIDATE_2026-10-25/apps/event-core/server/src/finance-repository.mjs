@@ -1,7 +1,7 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SAFE_FINANCE_REFERENCE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const CURRENCY = /^[A-Z]{3}$/;
+const SAFE_FINANCE_REFERENCE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 const MOVEMENT_TYPES = new Set([
   'commission_receipt', 'commission_refund', 'agent_payout',
   'expense_payment', 'tax_payment', 'owner_distribution',
@@ -111,7 +111,7 @@ function payloadEqual(actual, expected) {
  */
 export function createFinanceRepository(pool, {
   authorizeRecordCommissionBasis,
-  authorizeConfirmCommissionBasis,
+  verifyCommissionBasisEvidence,
   authorizeRecordExpense,
   authorizeRecordMovement,
   authorizeReconcileMovement
@@ -120,7 +120,7 @@ export function createFinanceRepository(pool, {
     throw new TypeError('transaction_capable_pool_required');
   }
   for (const policy of [
-    authorizeRecordCommissionBasis, authorizeConfirmCommissionBasis,
+    authorizeRecordCommissionBasis, verifyCommissionBasisEvidence,
     authorizeRecordExpense, authorizeRecordMovement, authorizeReconcileMovement
   ]) {
     if (typeof policy !== 'function') throw new TypeError('explicit_finance_policy_required');
@@ -138,14 +138,14 @@ export function createFinanceRepository(pool, {
         ? null : money(command.expectedCommission, 'expected_commission');
       const confirmed = command.expectedCommissionConfirmed === true;
       const evidenceRefs = command.evidenceRefs ?? [];
-      if (!Array.isArray(evidenceRefs) || evidenceRefs.length > 20 ||
-          evidenceRefs.some(x => typeof x !== 'string' || !x.trim() || x.trim().length > 300)) {
-        throw invalid('evidence_refs');
-      }
-      const evidence = [...new Set(evidenceRefs.map(x => x.trim()))];
-      if (confirmed && (!expectedCommission || evidence.length === 0)) throw invalid('confirmed_commission_evidence');
+      if (!Array.isArray(evidenceRefs) || evidenceRefs.length !== 0) throw invalid('evidence_refs');
+      const evidence = [];
+      if (confirmed) throw Object.assign(new Error('commission_basis_requires_clean_attachment'), {
+        code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED', status: 409
+      });
       const partnerRef = optionalText(command.partnerRef, 'partner_ref', 200);
-      const termsRef = optionalText(command.partnerTermsVersionRef, 'partner_terms_version_ref', 200);
+      const termsRef = optionalText(command.partnerTermsVersionRef, 'partner_terms_version_ref', 80);
+      if (termsRef && !SAFE_FINANCE_REFERENCE.test(termsRef)) throw invalid('partner_terms_version_ref');
       const dduDate = command.dduDate == null ? null : date(command.dduDate, 'ddu_date');
       const actDate = command.actDate == null ? null : date(command.actDate, 'act_date');
 
@@ -213,94 +213,6 @@ export function createFinanceRepository(pool, {
             partnerRef, termsRef, dduDate, actDate, actorId, idempotencyKey]
         );
         return { duplicate: false, commissionBasisId: inserted.rows[0].id, dealId: inserted.rows[0].deal_id };
-      });
-    },
-
-    async confirmCommissionBasis(command = {}) {
-      const actorId = uuid(command.actorId, 'actor_id');
-      const dealId = uuid(command.dealId, 'deal_id');
-      const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
-      const evidenceRef = text(command.evidenceRef, 'evidence_ref', 80);
-      const termsRef = text(command.partnerTermsVersionRef, 'partner_terms_version_ref', 80);
-      if (!SAFE_FINANCE_REFERENCE.test(evidenceRef)) throw invalid('evidence_ref');
-      if (!SAFE_FINANCE_REFERENCE.test(termsRef)) throw invalid('partner_terms_version_ref');
-      if (command.managerAttestation !== true) throw invalid('manager_attestation');
-
-      return withTransaction(pool, async client => {
-        await lockCommand(client, actorId, idempotencyKey, 'finance-commission-basis-confirm');
-        const actor = await lockActor(client, actorId);
-        const dealResult = await client.query(
-          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE',
-          [dealId]
-        );
-        const deal = dealResult.rows[0];
-        if (!deal) throw invalid('deal_id');
-        const signedContract = await client.query(
-          `SELECT signed.actor_role, signed.signed_at, current.to_status AS current_status
-           FROM (
-             SELECT actor.role AS actor_role, lifecycle.signed_at
-             FROM key_deal_lifecycle_events lifecycle
-             JOIN key_users actor ON actor.id = lifecycle.actor_id
-             WHERE lifecycle.deal_id=$1 AND lifecycle.to_status='contract_signed'
-             ORDER BY lifecycle.sequence_no DESC LIMIT 1
-           ) signed
-           CROSS JOIN LATERAL (
-             SELECT to_status FROM key_deal_lifecycle_events
-             WHERE deal_id=$1 ORDER BY sequence_no DESC LIMIT 1
-           ) current`,
-          [dealId]
-        );
-        if (!signedContract.rows[0] || signedContract.rows[0].actor_role !== 'manager' ||
-            signedContract.rows[0].signed_at == null || signedContract.rows[0].current_status === 'cancelled') {
-          throw Object.assign(new Error('signed_contract_required'), {
-            code: 'KEY_FINANCE_DEAL_NOT_SIGNED', status: 409
-          });
-        }
-        const basisResult = await client.query(
-          `SELECT id, deal_id, expected_commission, expected_commission_confirmed,
-                  evidence_refs, partner_terms_version_ref, version, last_request_id
-           FROM key_finance_commission_bases WHERE deal_id=$1 FOR UPDATE`,
-          [dealId]
-        );
-        const basis = basisResult.rows[0];
-        if (!basis) throw Object.assign(new Error('commission_basis_not_found'), {
-          code: 'KEY_FINANCE_COMMISSION_BASIS_NOT_FOUND', status: 404
-        });
-        await authorize(authorizeConfirmCommissionBasis, {
-          actor: { id: actor.id, role: actor.role },
-          deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }
-        });
-        if (basis.expected_commission == null) throw invalid('expected_commission');
-        if (basis.expected_commission_confirmed === true) {
-          const sameEvidence = Array.isArray(basis.evidence_refs) && basis.evidence_refs.includes(evidenceRef);
-          if (sameEvidence && basis.partner_terms_version_ref === termsRef) {
-            return {
-              duplicate: true, commissionBasisId: basis.id, dealId: basis.deal_id,
-              version: Number(basis.version)
-            };
-          }
-          throw conflict();
-        }
-        if (basis.last_request_id === idempotencyKey) throw conflict();
-        const updated = await client.query(
-          `UPDATE key_finance_commission_bases
-           SET expected_commission_confirmed=true,
-               evidence_refs=$3,
-               partner_terms_version_ref=$4,
-               updated_by=$2,
-               version=version+1,
-               last_change_reason=$5,
-               last_request_id=$6
-           WHERE id=$1 AND expected_commission_confirmed=false
-           RETURNING id, deal_id, version`,
-          [basis.id, actorId, [evidenceRef], termsRef,
-            'manager_confirmed_documentary_basis', idempotencyKey]
-        );
-        if (!updated.rowCount) throw conflict();
-        return {
-          duplicate: false, commissionBasisId: updated.rows[0].id,
-          dealId: updated.rows[0].deal_id, version: Number(updated.rows[0].version)
-        };
       });
     },
 
@@ -413,10 +325,23 @@ export function createFinanceRepository(pool, {
           );
           const basis = basisResult.rows[0];
           if (!basis || basis.expected_commission_confirmed !== true ||
-              !Array.isArray(basis.evidence_refs) || !basis.evidence_refs.some(ref => typeof ref === 'string' && SAFE_FINANCE_REFERENCE.test(ref)) ||
+              !Array.isArray(basis.evidence_refs) ||
+              !basis.evidence_refs.some(ref => typeof ref === 'string' && SAFE_FINANCE_REFERENCE.test(ref)) ||
               !SAFE_FINANCE_REFERENCE.test(basis.partner_terms_version_ref || '')) {
             throw Object.assign(new Error('commission_basis_not_confirmed'), {
               code: 'KEY_FINANCE_COMMISSION_BASIS_NOT_CONFIRMED', status: 409
+            });
+          }
+          let evidenceVerified = false;
+          try {
+            evidenceVerified = (await verifyCommissionBasisEvidence({
+              client, basis,
+              deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }
+            })) === true;
+          } catch { evidenceVerified = false; }
+          if (!evidenceVerified) {
+            throw Object.assign(new Error('commission_basis_evidence_attachment_required'), {
+              code: 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED', status: 409
             });
           }
         }
