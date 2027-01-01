@@ -46,3 +46,15 @@ test('invalid boolean settings are rejected instead of interpreted as false', as
     /invalid_attachment_s3_enabled/
   );
 });
+
+test('enabled storage requires explicit exact browser origins for signed upload CORS', async () => {
+  const base = {
+    KEY_ATTACHMENT_S3_ENABLED: 'true',
+    KEY_ATTACHMENT_S3_BUCKET: 'private',
+    KEY_ATTACHMENT_S3_REGION: 'eu-central-1',
+    NODE_ENV: 'production'
+  };
+  await assert.rejects(createAttachmentStorageFromEnv(base), /attachment_s3_cors_origins_required/);
+  await assert.rejects(createAttachmentStorageFromEnv({ ...base, KEY_ATTACHMENT_S3_CORS_ORIGINS: '*' }), /invalid_attachment_s3_cors_origin/);
+  await assert.rejects(createAttachmentStorageFromEnv({ ...base, KEY_ATTACHMENT_S3_CORS_ORIGINS: 'https://agency.example.com/path' }), /invalid_attachment_s3_cors_origin/);
+});
