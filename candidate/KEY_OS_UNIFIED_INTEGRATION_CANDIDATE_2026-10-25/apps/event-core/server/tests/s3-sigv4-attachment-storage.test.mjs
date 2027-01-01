@@ -11,7 +11,9 @@ test('presigned upload and download URLs are short-lived, scoped to private obje
  const u=new URL(upload.url);
  assert.equal(u.pathname,'/private-test/key-os/private/attachments/'+attachmentId+'/quarantine');
  assert.equal(u.searchParams.get('X-Amz-Expires'),'120');
- assert.equal(u.searchParams.get('X-Amz-SignedHeaders'),'content-type;host');
+ assert.equal(u.searchParams.get('X-Amz-SignedHeaders'),'content-length;content-type;host');
+ const oversized=await storage.createUploadUrl({attachmentId,contentType:'application/pdf',contentLength:1235});
+ assert.notEqual(new URL(oversized.url).searchParams.get('X-Amz-Signature'),u.searchParams.get('X-Amz-Signature'),'the presigned PUT signature must bind the exact declared content length');
  assert.ok(/^[0-9a-f]{64}$/.test(u.searchParams.get('X-Amz-Signature')));
  assert.equal(u.toString().includes(base.secretAccessKey),false);
  assert.deepEqual(upload.headers,{'content-type':'application/pdf'});
