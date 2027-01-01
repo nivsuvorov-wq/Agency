@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyCommissionBasisEvidence } from '../src/commission-basis-evidence-verifier.mjs';
@@ -44,4 +45,9 @@ test('missing, revoked, malformed or unavailable evidence fails closed', async (
   assert.equal(await verifyCommissionBasisEvidence({ client: empty, basis: { id: basisId }, deal: {} }), false);
   const broken = { async query() { throw new Error('database_unavailable'); } };
   assert.equal(await verifyCommissionBasisEvidence({ client: broken, basis: { id: basisId }, deal: { id: dealId } }), false);
+});
+
+test('finance repository supplies the persisted commission basis id to the verifier', () => {
+  const source = readFileSync(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+  assert.match(source, /SELECT\\s+id\\s*,\\s*expected_commission_confirmed\\s*,\\s*evidence_refs\\s*,\\s*partner_terms_version_ref\\s+FROM key_finance_commission_bases/);
 });
