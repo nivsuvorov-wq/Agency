@@ -119,8 +119,8 @@ test('existing document attachment links still reserve their idempotency key', a
       if (sql.includes('SELECT i.* FROM key_deal_document_items')) {
         return { rows: [{ id: itemId, deal_id: dealId }], rowCount: 1 };
       }
-      if (sql.includes('SELECT d.id,l.responsible_user_id FROM key_deals')) {
-        return { rows: [{ id: dealId, responsible_user_id: manager.userId }], rowCount: 1 };
+      if (sql.includes('SELECT d.id,d.booking_agent_id,l.responsible_user_id FROM key_deals')) {
+        return { rows: [{ id: dealId, booking_agent_id: manager.userId, responsible_user_id: manager.userId }], rowCount: 1 };
       }
       if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
       if (sql.includes('SELECT e.* FROM key_deal_document_item_events')) {
@@ -190,7 +190,15 @@ test('former booking agent can read deal document history but cannot change docu
       if (sql.includes('SELECT d.id,d.booking_agent_id,l.responsible_user_id FROM key_deals')) {
         return { rows: [{ id: dealId, booking_agent_id: previousAgent, responsible_user_id: currentAgent }], rowCount: 1 };
       }
-      if (sql.includes('FROM key_deal_document_items i')) return { rows: [], rowCount: 0 };
+      if (sql.includes('SELECT i.* FROM key_deal_document_items')) {
+        return { rows: [{ id: itemId, deal_id: dealId, title: 'Паспорт покупателя' }], rowCount: 1 };
+      }
+      if (sql.includes('FROM key_deal_document_items i') && sql.includes('WHERE i.deal_id')) {
+        return { rows: [{ id: itemId, deal_id: dealId, title: 'Паспорт покупателя' }], rowCount: 1 };
+      }
+      if (sql.includes('FROM key_deal_document_items i') && sql.includes('WHERE i.id')) {
+        return { rows: [{ id: itemId, deal_id: dealId, title: 'Паспорт покупателя' }], rowCount: 1 };
+      }
       if (sql.includes('SELECT e.*,u.display_name AS actor_name')) return { rows: [], rowCount: 0 };
       if (sql.includes('FROM key_deal_document_item_attachments')) return { rows: [], rowCount: 0 };
       if (sql.includes('pg_advisory_xact_lock') || /^(BEGIN|COMMIT|ROLLBACK)$/.test(sql.trim())) return { rows: [], rowCount: 0 };
@@ -204,9 +212,11 @@ test('former booking agent can read deal document history but cannot change docu
     async connect() { return client; }
   });
   const former = { userId: previousAgent, role: 'agent', active: true };
-  assert.deepEqual(await repository.list(former, dealId), []);
+  const visibleItems = await repository.list(former, dealId);
+  assert.equal(visibleItems.length, 1, 'former booking agent retains read-only access to the deal document register');
+  assert.equal(visibleItems[0].id, itemId);
   const detail = await repository.detail(former, dealId, itemId);
-  assert.equal(detail.item, undefined);
+  assert.equal(detail.item.id, itemId);
   assert.deepEqual(detail.events, []);
   assert.deepEqual(detail.attachments, []);
   await assert.rejects(
