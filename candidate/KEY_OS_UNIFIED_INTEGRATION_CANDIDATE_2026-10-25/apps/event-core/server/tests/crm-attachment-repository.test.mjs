@@ -221,6 +221,13 @@ function evidenceFixture({role='manager',basisDealId=dealId,attachmentDealId=dea
  const storage={createUploadUrl:async()=>({}),createDownloadUrl:async()=>({}),headObject:async()=>({}),readObject:async()=>({}),promoteObject:async()=>({}),deleteObject:async()=>({})};
  return {repository:createCrmAttachmentRepository(pool,{storage}),calls,principal:{userId,role,active:true}};
 }
+test('commission evidence guards lock mutable attachments, not append-only evidence links',()=>{
+ const migration=readFileSync(new URL('../sql/044_commission_evidence_immutable_link_locking.sql',import.meta.url),'utf8');
+ assert.equal((migration.match(/FOR SHARE OF a;/g)||[]).length,2);
+ assert.doesNotMatch(migration,/FOR SHARE OF e(?:,a)?;/);
+ assert.match(migration,/commission-basis row/);
+});
+
 test('manager links only clean, approved evidence belonging to the exact deal',async()=>{
  const f=evidenceFixture();
  const result=await f.repository.linkCommissionBasisEvidence(f.principal,{dealId,basisId,attachmentId,requestId,idempotencyKey:'basis-link-0001'});
