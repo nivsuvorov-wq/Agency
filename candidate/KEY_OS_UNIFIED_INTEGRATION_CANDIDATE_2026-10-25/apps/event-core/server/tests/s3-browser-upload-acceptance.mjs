@@ -34,8 +34,9 @@ async function signedBucketRequest(method,subresource='',body=''){
  const signature=createHmac('sha256',signingKey(secretAccessKey,date,region)).update(stringToSign).digest('hex');
  return fetch(url,{method,headers:{
   'x-amz-content-sha256':payloadHash,'x-amz-date':amz,
-  Authorization:'AWS4-HMAC-SHA256 Credential='+accessKeyId+'/'+scope+', SignedHeaders='+signedHeaders+', Signature='+signature
- },...(body?{body,'content-type':'application/xml'}:{})});
+  Authorization:'AWS4-HMAC-SHA256 Credential='+accessKeyId+'/'+scope+', SignedHeaders='+signedHeaders+', Signature='+signature,
+  ...(body?{'content-type':'application/xml'}:{})
+ },...(body?{body}:{})});
 }
 async function listen(port){
  const server=createServer((_request,response)=>{
@@ -61,9 +62,10 @@ test('real Chromium uploads to private SeaweedFS with exact-origin CORS and sign
  const corsResponse=await signedBucketRequest('PUT','cors',corsXml);
  assert.equal(corsResponse.status,200,'bucket CORS policy must be accepted: '+corsResponse.status+' '+(await corsResponse.text()).slice(0,300));
  const allowedOrigin=await listen(4173),deniedOrigin=await listen(4174);
- const browser=await chromium.launch({headless:true});
+ let browser;
+ t.after(async()=>{if(browser)await browser.close();await Promise.all([allowedOrigin,deniedOrigin].map(server=>new Promise(resolve=>server.close(resolve))));});
+ browser=await chromium.launch({headless:true});
  const attachmentId=randomUUID(),deniedAttachmentId=randomUUID();
- t.after(async()=>{await browser.close();await Promise.all([allowedOrigin,deniedOrigin].map(server=>new Promise(resolve=>server.close(resolve))));});
  const page=await browser.newPage();
  await page.goto('http://127.0.0.1:4173/');
  const payload=Buffer.from('KOS browser upload verifies exact bytes '+randomUUID());
