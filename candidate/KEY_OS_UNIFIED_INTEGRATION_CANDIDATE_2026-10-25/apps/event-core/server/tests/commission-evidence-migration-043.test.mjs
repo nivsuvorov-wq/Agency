@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const sql = readFileSync(new URL('../sql/043_commission_evidence_attachments.sql', import.meta.url), 'utf8');
+assert.doesNotMatch(sql, /^\\s*(?:BEGIN|COMMIT);\\s*$/m, 'migration runner owns the single transaction boundary');
 
 function functionBody(name) {
   const marker = `CREATE OR REPLACE FUNCTION ${name}()`;

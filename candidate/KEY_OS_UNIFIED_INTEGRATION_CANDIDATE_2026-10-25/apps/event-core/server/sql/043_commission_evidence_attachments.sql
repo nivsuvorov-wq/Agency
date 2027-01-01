@@ -107,7 +107,6 @@ ALTER TABLE key_crm_attachment_audit
 
 -- Commission confirmation requires a clean, manager-approved attachment on the same deal.
 -- Internal manager review is an explicit evidence gate, not legal advice or legal approval.
-BEGIN;
 
 -- Normalize the lifecycle evidence FK introduced by migration 056.
 -- Remove only the duplicate auto-generated FK before retaining the stable named FK.
@@ -252,7 +251,6 @@ CREATE TRIGGER key_finance_commission_basis_evidence_no_truncate_trigger
 -- Financial evidence must be a clean attachment on the same deal.
 -- Once linked, its identity, integrity state and manager-review decision cannot silently be invalidated.
 -- Manager approval is separate from malware scanning and is required before financial evidence can be linked.
-BEGIN;
 
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_evidence_validate()
 RETURNS trigger
@@ -344,7 +342,6 @@ CREATE TRIGGER key_finance_commission_evidence_attachment_guard_trigger
 
 -- Financial evidence revocation is a separate, auditable event.
 -- The original evidence link remains immutable; revocation never deletes history.
-BEGIN;
 
 CREATE TABLE IF NOT EXISTS key_finance_commission_basis_evidence_revocations (
   commission_basis_id uuid NOT NULL,
@@ -462,7 +459,6 @@ CREATE TRIGGER key_finance_commission_basis_evidence_revocation_no_truncate_trig
 -- Append-only repair path for commission basis evidence.
 -- A revoked attachment remains historical; a new clean attachment may be linked
 -- to the existing immutable basis without rewriting the original basis or revocation.
-BEGIN;
 
 CREATE UNIQUE INDEX IF NOT EXISTS key_finance_commission_basis_evidence_link_idempotency_uq
   ON key_finance_commission_basis_evidence(linked_by,idempotency_key)
