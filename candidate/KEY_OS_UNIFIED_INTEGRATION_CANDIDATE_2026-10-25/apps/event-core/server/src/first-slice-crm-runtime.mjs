@@ -78,6 +78,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
       "  AND a.parent_type='deal' AND a.parent_id=b.deal_id",
       "  AND a.state='available' AND a.scan_result='clean'",
       "  AND char_length(a.sha256_hex)=64 AND a.sha256_hex ~ '^[0-9a-f]+',
+      "  AND a.detected_media_type IS NOT NULL AND a.verified_at IS NOT NULL",
       "  AND a.scanned_at IS NOT NULL AND a.review_status='approved'",
       "  AND a.reviewed_by IS NOT NULL AND a.reviewed_at IS NOT NULL",
       "  AND NOT EXISTS (SELECT 1 FROM key_finance_commission_basis_evidence_revocations r",

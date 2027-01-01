@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS key_crm_attachments (
   review_note text CHECK (review_note IS NULL OR length(review_note) <= 1000),
   UNIQUE (uploaded_by, idempotency_key),
   CHECK ((state <> 'available') OR
-    (byte_size IS NOT NULL AND sha256_hex IS NOT NULL AND scan_result = 'clean' AND scanned_at IS NOT NULL)),
+    (byte_size IS NOT NULL AND detected_media_type IS NOT NULL AND verified_at IS NOT NULL AND sha256_hex IS NOT NULL AND scan_result = 'clean' AND scanned_at IS NOT NULL)),
   CHECK ((state <> 'deleted') OR (deleted_at IS NOT NULL AND deleted_by IS NOT NULL)),
   CHECK ((review_status IN ('not_ready','pending') AND reviewed_by IS NULL AND reviewed_at IS NULL) OR
          (review_status IN ('approved','rejected','changes_requested') AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)),
@@ -183,6 +183,8 @@ BEGIN
       AND a.state='available'
       AND a.scan_result='clean'
       AND a.sha256_hex IS NOT NULL
+      AND a.detected_media_type IS NOT NULL
+      AND a.verified_at IS NOT NULL
       AND a.scanned_at IS NOT NULL
       AND a.review_status='approved'
       AND a.reviewed_by IS NOT NULL
@@ -296,6 +298,8 @@ BEGIN
       AND a.state='available'
       AND a.scan_result='clean'
       AND a.sha256_hex IS NOT NULL
+      AND a.detected_media_type IS NOT NULL
+      AND a.verified_at IS NOT NULL
       AND a.scanned_at IS NOT NULL
       AND a.review_status='approved'
       AND a.reviewed_by IS NOT NULL
@@ -528,6 +532,7 @@ BEGIN
   IF OLD.review_status='not_ready' AND NEW.review_status='pending'
      AND OLD.state='scanning' AND NEW.state='available'
      AND NEW.scan_result='clean' AND NEW.sha256_hex IS NOT NULL
+     AND NEW.detected_media_type IS NOT NULL AND NEW.verified_at IS NOT NULL
      AND NEW.scanned_at IS NOT NULL THEN
     RETURN NEW;
   END IF;
@@ -614,7 +619,8 @@ BEGIN
         ON r.commission_basis_id=e.commission_basis_id AND r.attachment_id=e.attachment_id
       WHERE e.commission_basis_id=NEW.id AND r.attachment_id IS NULL
         AND a.state='available' AND a.scan_result='clean'
-        AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
+        AND a.sha256_hex IS NOT NULL AND a.detected_media_type IS NOT NULL
+        AND a.verified_at IS NOT NULL AND a.scanned_at IS NOT NULL
         AND a.review_status='approved' AND a.reviewed_by IS NOT NULL AND a.reviewed_at IS NOT NULL
     ) THEN
       RAISE EXCEPTION 'commission_basis_confirmation_requires_reviewed_attachment'

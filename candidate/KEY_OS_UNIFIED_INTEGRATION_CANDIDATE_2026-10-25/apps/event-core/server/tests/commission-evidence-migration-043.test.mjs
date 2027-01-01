@@ -37,7 +37,7 @@ test('commission evidence links require manager-approved clean bytes on the same
   const validate = functionBody('key_finance_commission_basis_evidence_validate');
   for (const predicate of [
     /a\.parent_type='deal'/, /a\.parent_id=basis_deal_id/, /a\.state='available'/,
-    /a\.scan_result='clean'/, /a\.sha256_hex IS NOT NULL/, /a\.scanned_at IS NOT NULL/,
+    /a\.scan_result='clean'/, /a\.sha256_hex IS NOT NULL/, /a\.detected_media_type IS NOT NULL/, /a\.verified_at IS NOT NULL/, /a\.scanned_at IS NOT NULL/,
     /a\.review_status='approved'/, /a\.reviewed_by IS NOT NULL/, /a\.reviewed_at IS NOT NULL/
   ]) assert.match(validate, predicate);
   assert.match(sql, /commission_basis_id uuid NOT NULL/);
