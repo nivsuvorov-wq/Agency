@@ -16,6 +16,7 @@ function functionBody(name) {
 test('043 installs private attachment scan states and explicit manager review metadata', () => {
   assert.match(sql, /state IN \('pending','quarantined','scanning','available','rejected','deleted'\)/);
   assert.match(sql, /review_status text NOT NULL DEFAULT 'not_ready'/);
+  assert.match(sql, /CHECK \(state <> 'available' OR review_status <> 'not_ready'\)/);
   assert.match(sql, /CREATE INDEX IF NOT EXISTS key_crm_attachments_review_queue_idx/);
   assert.match(sql, /CREATE TRIGGER key_crm_attachment_manager_review_guard_trigger/);
   const review = functionBody('key_crm_attachment_manager_review_guard');

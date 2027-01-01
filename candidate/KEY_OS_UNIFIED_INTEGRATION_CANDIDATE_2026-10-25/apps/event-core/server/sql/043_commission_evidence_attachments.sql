@@ -34,7 +34,9 @@ CREATE TABLE IF NOT EXISTS key_crm_attachments (
   CHECK ((state <> 'deleted') OR (deleted_at IS NOT NULL AND deleted_by IS NOT NULL)),
   CHECK ((review_status IN ('not_ready','pending') AND reviewed_by IS NULL AND reviewed_at IS NULL) OR
          (review_status IN ('approved','rejected','changes_requested') AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)),
-  CHECK (review_status NOT IN ('rejected','changes_requested') OR (review_note IS NOT NULL AND length(btrim(review_note)) BETWEEN 1 AND 1000))
+  CHECK (review_status NOT IN ('rejected','changes_requested') OR (review_note IS NOT NULL AND length(btrim(review_note)) BETWEEN 1 AND 1000)),
+  CHECK (state <> 'available' OR review_status <> 'not_ready'),
+  CHECK (review_status = 'not_ready' OR state IN ('available','deleted'))
 );
 
 CREATE INDEX IF NOT EXISTS key_crm_attachments_parent_idx
