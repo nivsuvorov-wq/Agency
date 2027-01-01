@@ -20,8 +20,11 @@ function fixture({ existingLink = null, activeEvidence = true, confirmed = false
       if (sql.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
       if (sql.includes('FROM key_finance_commission_bases') && sql.includes('FOR UPDATE')) return { rowCount: 1, rows: [{ id: basisId, deal_id: dealId, expected_commission_confirmed: state.confirmed, evidence_refs: [], version: 1, last_request_id: 'basis-create-01' }] };
       if (sql.includes('FROM key_finance_commission_basis_evidence WHERE linked_by')) return existingLink ? { rowCount: 1, rows: [existingLink] } : { rowCount: 0, rows: [] };
+      if (sql.includes('FROM key_finance_commission_basis_evidence e LEFT JOIN')) return { rowCount: 0, rows: [] };
+      if (sql.includes('FROM key_finance_commission_basis_evidence e') && sql.includes('JOIN key_finance_commission_bases')) return { rowCount: state.evidence.length, rows: state.evidence };
       if (sql.includes('FROM key_finance_commission_basis_evidence WHERE commission_basis_id')) return { rowCount: state.evidence.length, rows: state.evidence };
       if (sql.includes('FROM key_finance_commission_basis_evidence_revocations WHERE revoked_by')) return { rowCount: 0, rows: [] };
+      if (sql.includes('FROM key_finance_commission_basis_evidence_revocations WHERE commission_basis_id')) return { rowCount: state.revocations.length, rows: state.revocations };
       if (sql.includes('INSERT INTO key_finance_commission_basis_evidence ')) return { rowCount: 1, rows: [{ commission_basis_id: basisId, attachment_id: attachmentId, linked_by: managerId, link_request_id: values[3], idempotency_key: values[4] }] };
       if (sql.includes('INSERT INTO key_finance_commission_basis_evidence_revocations')) return { rowCount: 1, rows: [{ commission_basis_id: basisId, attachment_id: attachmentId, revoked_by: managerId }] };
       if (sql.includes('UPDATE key_finance_commission_bases')) { state.confirmed = true; return { rowCount: 1, rows: [{ id: basisId, expected_commission_confirmed: true, evidence_refs: values[1], version: 2 }] }; }
