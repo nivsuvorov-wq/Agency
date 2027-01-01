@@ -518,7 +518,7 @@ try {
       const cleanPdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
       const firstRuntimeEvidence = await uploadAndReview('runtime-commission-evidence.pdf', cleanPdf, runtimeRequestSuffix + '-first');
       const firstHead = await storage.headObject({ storageKey: firstRuntimeEvidence.storageKey });
-      if (firstHead.serverSideEncryption !== 'AES256') throw new Error('S3 object is not encrypted at rest with SSE-S3.');
+      if (firstHead.ServerSideEncryption !== 'AES256') throw new Error('S3 object is not encrypted at rest with SSE-S3.');
       await evidenceRepository.link(managerPrincipal, {
         dealId: evidenceDealId,
         basisId: evidenceBasisId,
