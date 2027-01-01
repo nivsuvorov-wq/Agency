@@ -74,10 +74,13 @@ test('real Chromium uploads to private SeaweedFS with exact-origin CORS and sign
  assert.deepEqual(uploaded,{status:200,ok:true},'Chromium must pass the real cross-origin preflight and signed PUT');
  const head=await storage.headObject({storageKey:intent.storageKey});
  assert.equal(head.ContentLength,payload.length);
+ const blobKey=intent.storageKey.replace('/quarantine','/blob');
+ await storage.promoteObject({sourceKey:intent.storageKey,destinationKey:blobKey,sourceETag:head.ETag});
  const downloaded=await storage.createDownloadUrl({attachmentId});
  const read=await fetch(downloaded.url);
  assert.equal(read.status,200);
  assert.equal(sha(Buffer.from(await read.arrayBuffer())),sha(payload));
+ await storage.deleteObject({storageKey:blobKey});
  await storage.deleteObject({storageKey:intent.storageKey});
 
  const wrongPayload=Buffer.from('browser byte limit');
