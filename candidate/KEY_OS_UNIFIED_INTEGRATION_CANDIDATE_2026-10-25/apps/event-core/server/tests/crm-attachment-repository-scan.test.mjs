@@ -74,6 +74,11 @@ test('clean ClamAV result plus exact byte count promotes attachment and records 
   assert.equal(result.scan_result, 'clean');
   assert.equal(result.sha256_hex, createHash('sha256').update(bytes).digest('hex'));
   assert.equal(f.row.storage_key, blobKey);
+  const audit = f.calls.find(call => call[0] === 'db' && call[1].includes("'scan_clean'"));
+  assert.ok(audit, 'clean scan must be audited');
+  assert.deepEqual(JSON.parse(audit[2][2]), {
+    provider: 'clamd', sha256Hex: result.sha256_hex, byteSize: bytes.length
+  }, 'scan audit must not persist provider-supplied free text');
   assert.ok(f.calls.some(call => call[0] === 'promote' && call[1].sourceKey === quarantineKey && call[1].destinationKey === blobKey && call[1].sourceETag === 'fixture-etag'));
   assert.ok(f.calls.some(call => call[0] === 'delete' && call[1].storageKey === quarantineKey));
 });
@@ -85,6 +90,10 @@ test('infected ClamAV result rejects the attachment without promoting or deletin
   assert.equal(result.scan_result, 'infected');
   assert.equal(f.calls.some(call => call[0] === 'promote'), false);
   assert.equal(f.calls.some(call => call[0] === 'delete'), false);
+  const audit = f.calls.find(call => call[0] === 'db' && call[1].includes("'scan_rejected'"));
+  assert.ok(audit, 'infected scan must be audited');
+  assert.deepEqual(JSON.parse(audit[2][2]), { reason: 'malware_detected', provider: 'clamd' },
+    'malware audit must retain the categorical verdict without provider text');
 });
 
 test('scanner outage returns the attachment to quarantine and fails closed', async () => {
