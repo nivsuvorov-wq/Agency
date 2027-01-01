@@ -141,7 +141,7 @@ export function buildTochkaStatementRegistryDraft({
     if (!Array.isArray(candidateMovementIds) || candidateMovementIds.length > 100 ||
         candidateMovementIds.some(id => typeof id !== 'string' || !id.trim() || id.trim().length > 120) ||
         new Set(candidateMovementIds).size !== candidateMovementIds.length) {
-      throw invalid('registry_candidate_movement_ids_invalid');
+      throw invalid('invalid_registry_candidate_movement_ids');
     }
     const metadata = Object.freeze({
       lineIdentity: batchIdentity + ':' + transactionFingerprint,
