@@ -66,6 +66,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   if(!result.rowCount)throw notFound();
  }
  return Object.freeze({
+  enabled: storage.enabled !== false,
   async list(principal,{parentType,parentId,limit=50}={}){
    validate(principal);
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
@@ -105,7 +106,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      if(row.parent_type!==parentType||row.parent_id!==parentId||row.original_filename!==filename||row.detected_media_type!==mediaType||Number(row.byte_size)!==byteSize)throw Object.assign(new Error('idempotency_conflict'),{status:409});
      if(row.state!=='pending')throw Object.assign(new Error('upload_intent_already_consumed'),{status:409});
      const signed=await storage.createUploadUrl({attachmentId:row.id,contentType:mediaType,contentLength:byteSize});
-     return {attachment:{id:row.id,filename:row.original_filename,state:row.state},upload:{url:signed.url,expiresIn:signed.expiresIn}};
+     return {attachment:{id:row.id,filename:row.original_filename,state:row.state},upload:{url:signed.url,headers:signed.headers||{'content-type':mediaType},expiresIn:signed.expiresIn}};
     }
     const created=await client.query('SELECT gen_random_uuid() AS id');
     const attachmentId=created.rows[0].id;
