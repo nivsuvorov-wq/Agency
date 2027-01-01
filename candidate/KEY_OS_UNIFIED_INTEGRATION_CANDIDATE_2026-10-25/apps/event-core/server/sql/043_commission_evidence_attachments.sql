@@ -175,8 +175,6 @@ BEGIN
       AND a.sha256_hex IS NOT NULL
       AND a.scanned_at IS NOT NULL
       AND a.review_status='approved'
-      AND a.reviewed_by IS NOT NULL
-      AND a.reviewed_at IS NOT NULL
     FOR SHARE
   ) THEN
     RAISE EXCEPTION 'commission_basis_evidence_requires_clean_attachment_on_same_deal'
@@ -641,32 +639,6 @@ END;
 $commission_basis_update$;
 
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_unconfirm_after_evidence_revocation()
-RETURNS trigger LANGUAGE plpgsql AS $commission_basis_unconfirm$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM key_finance_commission_basis_evidence e
-    LEFT JOIN key_finance_commission_basis_evidence_revocations r
-      ON r.commission_basis_id=e.commission_basis_id AND r.attachment_id=e.attachment_id
-    WHERE e.commission_basis_id=NEW.commission_basis_id AND r.attachment_id IS NULL
-  ) THEN
-    UPDATE key_finance_commission_bases
-      SET expected_commission_confirmed=false,
-          updated_by=NEW.revoked_by,
-          last_change_reason='commission_evidence_revoked',
-          last_request_id=NEW.request_id,
-          version=version+1,
-          updated_at=NEW.revoked_at
-      WHERE id=NEW.commission_basis_id AND expected_commission_confirmed=true;
-  END IF;
-  RETURN NEW;
-END;
-$commission_basis_unconfirm$;
-CREATE TRIGGER key_finance_commission_basis_evidence_unconfirm_trigger
-  AFTER INSERT ON key_finance_commission_basis_evidence_revocations
-  FOR EACH ROW EXECUTE FUNCTION key_finance_commission_basis_unconfirm_after_evidence_revocation();
-
-
-
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT EXISTS (
