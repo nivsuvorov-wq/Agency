@@ -28,6 +28,9 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
    if(sql.includes("FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE")){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
    }
+   if(sql.includes('FROM key_crm_attachments WHERE uploaded_by='))return {rowCount:0,rows:[]};
+   if(sql.includes('SELECT gen_random_uuid()'))return {rowCount:1,rows:[{id:attachmentId}]};
+   if(sql.includes('INSERT INTO key_crm_attachments'))return {rowCount:1,rows:[{id:attachmentId,parent_type:'deal',parent_id:dealId,original_filename:'evidence.pdf',detected_media_type:'application/pdf',byte_size:100,state:'pending',created_at:'2027-01-01T00:00:00.000Z'}]};
    if(sql.includes('INSERT INTO key_crm_attachment_audit'))return {rowCount:1,rows:[]};
    if(sql.includes('FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE')){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
@@ -54,7 +57,7 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
  };
  const pool={connect:async()=>client,query:async()=>({rowCount:0,rows:[]})};
  const storage={
-  createUploadUrl:async()=>({}),createDownloadUrl:async()=>{downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
+  createUploadUrl:async()=>({url:'signed-upload',storageKey:'attachments/'+attachmentId+'/quarantine',expiresIn:120}),createDownloadUrl:async()=>{downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
   readObject:async()=>({}),promoteObject:async()=>({}),deleteObject:async()=>({})
  };
  return {repository:createCrmAttachmentRepository(pool,{storage}),calls,get downloadUrlCalls(){return downloadUrlCalls;}};
@@ -94,6 +97,18 @@ test('former booking agent can list and download deal attachments but cannot upl
   error=>error?.status===404
  );
 });
+test('manager upload intent binds exactly the parameters referenced by its parent authorization query',async()=>{
+ const f=fixture('manager');
+ const result=await f.repository.createUploadIntent({userId,role:'manager',active:true},{
+  parentType:'deal',parentId:dealId,filename:'evidence.pdf',mediaType:'application/pdf',
+  byteSize:100,idempotencyKey:'manager-upload-intent-1'
+ });
+ assert.equal(result.attachment.id,attachmentId);
+ const scope=f.calls.find(call=>call.sql.includes('FROM key_deals d')&&call.sql.includes('WHERE d.id=$1::uuid'));
+ assert.deepEqual(scope.values,[dealId]);
+ assert.equal((scope.sql.match(/\\$[0-9]+/g)||[]).length,1);
+});
+
 test('manager attachment list preserves the existing review and audit metadata projection',async()=>{
  const f=fixture('manager');
  const result=await f.repository.list({userId,role:'manager',active:true},{parentType:'deal',parentId:dealId});

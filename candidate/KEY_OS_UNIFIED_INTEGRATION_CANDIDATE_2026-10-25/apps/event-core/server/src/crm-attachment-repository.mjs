@@ -29,7 +29,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
  if(!storage||typeof storage.createUploadUrl!=='function'||typeof storage.createDownloadUrl!=='function'||typeof storage.headObject!=='function'||typeof storage.readObject!=='function'||typeof storage.promoteObject!=='function'||typeof storage.deleteObject!=='function')throw new TypeError('attachment_storage_adapter_required');
  async function authorizeParent(client,principal,parentType,parentId,write=false){
   if(!['lead','contact','deal','property'].includes(parentType)||!UUID.test(parentId||''))throw invalid('invalid_parent_reference');
-  let sql,values=[parentId,principal.userId];
+  let sql,values=principal.role==='manager'?[parentId]:[parentId,principal.userId];
   if(parentType==='lead')sql=principal.role==='manager'
    ? "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid"
    : "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid AND l.responsible_user_id=$2::uuid";
