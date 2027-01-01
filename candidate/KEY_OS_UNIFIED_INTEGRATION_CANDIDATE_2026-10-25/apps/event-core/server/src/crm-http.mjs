@@ -1123,7 +1123,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 409 && /lifecycle|idempotency_key|signed_contract|booked_property/.test(String(error?.message || ''))) return fail(409, error.message);
       if (error?.status === 409 && /^(?:commission_basis_evidence_|attachment_review_)/.test(String(error?.message || ''))) return fail(409, error.message);
       if (error?.status === 503 && /^(?:attachment_storage_|attachment_scanner_)/.test(String(error?.message || ''))) return fail(503, error.message);
-      if (error?.code === '42P01') return fail(503, 'commission_evidence_schema_unavailable');
+      if (error?.code === 'KEY_FINANCE_COMMISSION_BASIS_EVIDENCE_ATTACHMENT_REQUIRED') return fail(409, 'commission_basis_evidence_attachment_required');
+      if (error?.code === '42P01' && /key_crm_attachments|key_finance_commission_basis_evidence/.test(String(error?.message || ''))) return fail(503, 'commission_evidence_schema_unavailable');
       if (error?.status === 409 && String(error?.message || '').startsWith('catalog_')) return fail(409, error.message);
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
