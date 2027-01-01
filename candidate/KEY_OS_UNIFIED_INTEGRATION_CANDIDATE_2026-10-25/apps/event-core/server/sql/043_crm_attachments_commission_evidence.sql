@@ -8,7 +8,7 @@ CREATE TABLE public.key_crm_attachments (
   detected_media_type text NOT NULL CHECK (detected_media_type IN ('application/pdf','image/jpeg','image/png','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')),
   byte_size bigint NOT NULL CHECK (byte_size BETWEEN 1 AND 52428800),
   sha256_hex text CHECK (sha256_hex IS NULL OR sha256_hex ~ '^[0-9a-f]{64}$'),
-  state text NOT NULL DEFAULT 'pending_upload' CHECK (state IN ('pending_upload','quarantined','scanning','available','rejected','deleted')),
+  state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','quarantined','scanning','available','rejected','deleted')),
   uploaded_by uuid NOT NULL REFERENCES public.key_users(id) ON DELETE RESTRICT,
   idempotency_key text NOT NULL CHECK (length(idempotency_key) BETWEEN 8 AND 128),
   scan_provider_ref text,
@@ -29,14 +29,14 @@ CREATE TABLE public.key_crm_attachments (
   CONSTRAINT key_crm_attachments_review_scan_ck CHECK (review_status NOT IN ('approved','rejected','changes_requested') OR (scan_result='clean' AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL))
 );
 CREATE INDEX key_crm_attachments_parent_created_idx ON public.key_crm_attachments(parent_type,parent_id,created_at DESC);
-CREATE INDEX key_crm_attachments_scan_queue_idx ON public.key_crm_attachments(created_at,id) WHERE state IN ('pending_upload','quarantined');
+CREATE INDEX key_crm_attachments_scan_queue_idx ON public.key_crm_attachments(created_at,id) WHERE state IN ('pending','quarantined');
 CREATE INDEX key_crm_attachments_review_queue_idx ON public.key_crm_attachments(created_at,id) WHERE state='available' AND review_status='pending';
 
 CREATE TABLE public.key_crm_attachment_audit (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   attachment_id uuid NOT NULL REFERENCES public.key_crm_attachments(id) ON DELETE RESTRICT,
   actor_id uuid NOT NULL REFERENCES public.key_users(id) ON DELETE RESTRICT,
-  action text NOT NULL CHECK (action IN ('upload_intent_created','upload_verified','scan_started','scan_completed','scan_rejected','manager_reviewed','download_authorized','delete_requested','delete_completed')),
+  action text NOT NULL CHECK (action IN ('intent_created','verified','scan_rejected','scan_clean','storage_deleted','manager_reviewed','download_authorized','delete_requested')),
   details jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(details)='object'),
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -51,10 +51,10 @@ CREATE TRIGGER key_crm_attachment_audit_no_truncate BEFORE TRUNCATE ON public.ke
 CREATE FUNCTION public.key_crm_attachment_state_transition_guard() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
   IF NEW.state IS DISTINCT FROM OLD.state THEN
-    IF NEW.state='scanning' AND OLD.state NOT IN ('pending_upload','quarantined') THEN RAISE EXCEPTION 'crm_attachment_invalid_scan_transition';
+    IF NEW.state='scanning' AND OLD.state NOT IN ('pending','quarantined') THEN RAISE EXCEPTION 'crm_attachment_invalid_scan_transition';
     ELSIF NEW.state='available' AND OLD.state<>'scanning' THEN RAISE EXCEPTION 'crm_attachment_available_requires_scan';
     ELSIF NEW.state IN ('quarantined','rejected') AND OLD.state<>'scanning' THEN RAISE EXCEPTION 'crm_attachment_scan_result_requires_claim';
-    ELSIF NEW.state='deleted' AND OLD.state NOT IN ('pending_upload','quarantined','rejected','available') THEN RAISE EXCEPTION 'crm_attachment_invalid_delete_transition';
+    ELSIF NEW.state='deleted' AND OLD.state NOT IN ('pending','quarantined','rejected','available') THEN RAISE EXCEPTION 'crm_attachment_invalid_delete_transition';
     END IF;
   END IF;
   IF OLD.state='available' AND (NEW.scan_result IS DISTINCT FROM OLD.scan_result OR NEW.sha256_hex IS DISTINCT FROM OLD.sha256_hex OR NEW.scanned_at IS DISTINCT FROM OLD.scanned_at) THEN
