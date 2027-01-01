@@ -204,3 +204,16 @@ test('local disposable test migrations retain explicit opt-in TLS disable', () =
     pgssl: 'disable'
   }), true);
 });
+
+test('manifest accepts exactly the reviewed 043 commission-evidence migration without permitting gaps or unknown successors', () => {
+  const names = [...MIGRATIONS, '043_crm_commission_evidence.sql'];
+  assert.deepEqual(validateManifest({ version: 1, migrations: names }), names);
+  assert.throws(
+    () => validateManifest({ version: 1, migrations: [...names, '045_unreviewed.sql'] }),
+    /contiguous/
+  );
+  assert.throws(
+    () => validateManifest({ version: 1, migrations: [...MIGRATIONS, '044_unreviewed.sql'] }),
+    /contiguous/
+  );
+});
