@@ -287,7 +287,7 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      attachmentRollbackRefused = /already exists/i.test(error.message) && /key_crm_attachments_parent_created_idx/i.test(error.message);
+      attachmentRollbackRefused = error.cause?.code === '42P07' && /key_crm_attachments_parent_created_idx/i.test(error.cause?.message || '');
     }
     if (!attachmentRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 043 attachment migration.');
     const attachmentRollbackState = await migrationClient.query(
