@@ -320,7 +320,7 @@ try {
     await writeFile(evidenceLockManifestPath, JSON.stringify({ version: manifest.version, migrations: migrationNames }));
     const evidenceLockMigrationPath = path.join(evidenceLockRollbackFixtureDir, finalMigration);
     const evidenceLockMigrationSql = await readFile(evidenceLockMigrationPath, 'utf8');
-    const rollbackFailureSql = evidenceLockMigrationSql.replace(/\\nCOMMIT;\\s*$/, '\\nCREATE INDEX keyos_evidence_lock_rollback_probe ON public.key_crm_attachments(keyos_rollback_missing_column);\\nCOMMIT;\\n');
+    const rollbackFailureSql = evidenceLockMigrationSql.replace(/\nCOMMIT;\s*$/, '\nCREATE INDEX keyos_evidence_lock_rollback_probe ON public.key_crm_attachments(keyos_rollback_missing_column);\nCOMMIT;\n');
     if (rollbackFailureSql === evidenceLockMigrationSql) throw new Error('Migration 044 rollback fixture could not locate its transaction boundary.');
     await writeFile(evidenceLockMigrationPath, rollbackFailureSql, 'utf8');
     let evidenceLockRollbackRefused = false;
