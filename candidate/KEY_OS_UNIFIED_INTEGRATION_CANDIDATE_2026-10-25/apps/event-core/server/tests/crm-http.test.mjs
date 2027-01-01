@@ -1798,3 +1798,15 @@ test('agent cannot confirm or link commission evidence even when a repository is
  assert.equal(link.status,403);
  assert.equal(called,false);
 });
+
+test('manager can revoke commission evidence with a controlled reason and trusted request id',async()=>{
+ const calls=[];
+ const manager=harness({
+  resolvePrincipal:async()=>({userId:otherId,role:'manager',active:true}),
+  authorizeAction:async(_p,action)=>action==='finance.commission_basis.record',
+  attachmentRepository:{async revokeCommissionBasisEvidence(principal,input){calls.push({principal,input});return {duplicate:false,commissionBasisId:basisId,attachmentId};}}
+ });
+ const response=await manager.handler({method:'POST',url:'/api/crm/deals/'+dealId+'/attachments/'+attachmentId+'/commission-evidence/revoke',requestId:'revoke-request-01',body:{basisId,reasonCode:'replaced',idempotencyKey:'revoke-basis-01'}});
+ assert.equal(response.status,201);
+ assert.deepEqual(calls[0].input,{basisId,attachmentId,requestId:'revoke-request-01',idempotencyKey:'revoke-basis-01',reasonCode:'replaced'});
+});
