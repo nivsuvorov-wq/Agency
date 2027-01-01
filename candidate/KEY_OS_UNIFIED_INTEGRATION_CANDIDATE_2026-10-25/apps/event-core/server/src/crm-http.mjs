@@ -229,6 +229,36 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: { commissionBasisId: result.commissionBasisId, dealId: result.dealId, duplicate: result.duplicate === true } });
       }
 
+      const commissionEvidenceRevokeMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/attachments\/([0-9a-f-]{36})\/commission-evidence\/revoke$/i);
+      if (commissionEvidenceRevokeMatch) {
+        const dealId = commissionEvidenceRevokeMatch[1], attachmentId = commissionEvidenceRevokeMatch[2];
+        if (!UUID.test(dealId) || !UUID.test(attachmentId)) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (!attachmentRepository || typeof attachmentRepository.revokeCommissionBasisEvidence !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal, request?.requestId)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record', { resourceType: 'deal', resourceId: dealId }) === true; } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['basisId','reasonCode','idempotencyKey'].includes(key)) ||
+            !UUID.test(body.basisId || '') || !['incorrect_document','replaced','expired','duplicate','other'].includes(body.reasonCode) ||
+            !validCommandRequestId(body.idempotencyKey) || !validCommandRequestId(request?.requestId)) {
+          return fail(400, 'invalid_commission_evidence_revocation_payload');
+        }
+        const result = await attachmentRepository.revokeCommissionBasisEvidence(principal, {
+          basisId: body.basisId, attachmentId, requestId: request.requestId,
+          idempotencyKey: body.idempotencyKey, reasonCode: body.reasonCode
+        });
+        return json(result.duplicate ? 200 : 201, { item: { commissionBasisId: result.commissionBasisId, attachmentId: result.attachmentId, duplicate: result.duplicate === true } });
+      }
+
       const commissionEvidenceLinkMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/attachments\/([0-9a-f-]{36})\/commission-evidence$/i);
       if (commissionEvidenceLinkMatch) {
         const dealId = commissionEvidenceLinkMatch[1], attachmentId = commissionEvidenceLinkMatch[2];
