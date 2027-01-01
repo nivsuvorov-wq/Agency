@@ -16,7 +16,7 @@ test('attachment migration state contract matches repository upload and scan lif
 });
 
 test('attachment review guard covers review_note updates after a terminal decision', () => {
-  assert.match(reviewGuardMigration, /CREATE TRIGGER key_crm_attachment_review_guard\\s+BEFORE UPDATE OF review_status,reviewed_by,reviewed_at,review_note\\s+ON public\\.key_crm_attachments/);
+  assert.match(reviewGuardMigration, /CREATE TRIGGER key_crm_attachment_review_guard\s+BEFORE UPDATE OF review_status,reviewed_by,reviewed_at,review_note\s+ON public\.key_crm_attachments/);
 });
 
 test('attachment audit constraint permits every action emitted by repository', () => {
