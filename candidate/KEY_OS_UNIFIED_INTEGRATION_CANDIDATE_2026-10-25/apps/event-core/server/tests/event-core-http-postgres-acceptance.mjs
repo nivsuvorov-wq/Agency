@@ -198,7 +198,7 @@ async function assertCommissionEvidenceHttpJourney({
   await approve(firstAttachment);
   await linkAndConfirm(firstAttachment);
   await assert.rejects(
-    fixturePool.query(
+    pool.query(
       `UPDATE key_finance_commission_bases
        SET evidence_refs=$1::text[], version=version+1, updated_by=$2::uuid,
            last_change_reason='acceptance_invalid_evidence_reference',
