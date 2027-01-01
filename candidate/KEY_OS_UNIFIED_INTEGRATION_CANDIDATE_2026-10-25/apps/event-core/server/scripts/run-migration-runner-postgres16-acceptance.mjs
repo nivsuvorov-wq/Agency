@@ -285,8 +285,8 @@ try {
         migrationsDir: attachmentRollbackFixtureDir,
         manifestPath: attachmentManifestPath,
         environment: 'test',
-        confirmedDatabase: databaseName,
-        expectedMigrationRole: migrationRole,
+        confirmedDatabase: 'keyos_test',
+        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
