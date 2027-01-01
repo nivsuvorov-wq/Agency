@@ -1188,15 +1188,8 @@ function renderDealFinance(item, currentStatus) {
     return '<li><strong>' + esc(dateLabel) + ' · ' + esc(String(movement.amount)) + ' ' + esc(movement.currency || 'RUB') + '</strong>' +
       '<small>' + (reconciled ? 'Сверено' : 'Ожидает сверки') + '</small>' + reconciliation + '</li>';
   }).join('');
-  const confirmationForm = eligible && basis && !basis.expected_commission_confirmed
-    ? '<form class="crm-interaction-form" data-crm-deal-finance-confirm-form data-deal-id="' + esc(item.id) + '">' +
-      '<h4>Подтверждение основания комиссии</h4>' +
-      '<label>Версия условий застройщика *<input name="partnerTermsVersionRef" maxlength="80" required value="' + esc(basis.partner_terms_version_ref || '') + '"></label>' +
-      '<label>Идентификатор подтверждающего документа *<input name="evidenceRef" maxlength="80" required placeholder="Идентификатор документа без URL"></label>' +
-      '<label><input name="managerAttestation" type="checkbox" required> Подтверждаю, что проверил документ и условия комиссии</label>' +
-      '<p class="crm-hint">Подтверждение фиксирует ручную проверку менеджером. KEY OS не проверяет подлинность документа автоматически.</p>' +
-      '<p class="crm-form-error" data-crm-deal-finance-confirm-error role="alert"></p><button class="primary-button" type="submit">Подтвердить основание</button></form>' : '';
   const receiptForm = basis?.expected_commission_confirmed === true &&
+    Number(basis.verified_evidence_count) > 0 &&
     Array.isArray(basis.evidence_refs) && basis.evidence_refs.length > 0 &&
     typeof basis.partner_terms_version_ref === 'string' && basis.partner_terms_version_ref.length > 0
     ? '<form class="crm-interaction-form" data-crm-deal-finance-receipt-form data-deal-id="' + esc(item.id) + '">' +
@@ -1211,9 +1204,9 @@ function renderDealFinance(item, currentStatus) {
     (state.financeError[item.id] ? '<p class="crm-error" role="alert">' + esc(state.financeError[item.id]) + '</p>' : '') +
     '<p class="crm-hint">Ожидаемая комиссия: <strong>' + amount + '</strong>. Не является фактическим поступлением и не формирует выплату агенту.</p>' +
     (basis?.partner_terms_version_ref ? '<p class="crm-hint">Версия условий: ' + esc(basis.partner_terms_version_ref) + '</p>' : '') +
-    form + (confirmationForm ? confirmationForm : '') +
-    (basis && !basis.expected_commission_confirmed
-      ? '<p class="crm-hint">Фактические поступления доступны только после подтверждения основания комиссии по документам.</p>' : '') +
+    form +
+    (basis && !(Number(basis.verified_evidence_count) > 0)
+      ? '<p class="crm-hint">Фактические поступления заблокированы: нет проверенного чистого вложения, связанного с этой сделкой.</p>' : '') +
     (receiptForm ? receiptForm : '') +
     '<h4>Фактические поступления</h4>' + (receiptRows ? '<ol class="crm-deal-lifecycle-history">' + receiptRows + '</ol>' : '<p class="crm-empty">Поступления ещё не зарегистрированы.</p>') +
     '</section>';
@@ -1997,41 +1990,6 @@ document.addEventListener('submit', async event => {
   }
 });
 
-
-document.addEventListener('submit', async event => {
-  const form = event.target;
-  if (!form.matches('[data-crm-deal-finance-confirm-form]')) return;
-  event.preventDefault();
-  if (crmState.user?.role !== 'manager') return;
-  const dealId = form.dataset.dealId;
-  const data = new FormData(form);
-  const partnerTermsVersionRef = String(data.get('partnerTermsVersionRef') || '').trim();
-  const evidenceRef = String(data.get('evidenceRef') || '').trim();
-  const managerAttestation = data.get('managerAttestation') === 'on';
-  const errorNode = form.querySelector('[data-crm-deal-finance-confirm-error]');
-  const safeReference = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
-  if (!safeReference.test(partnerTermsVersionRef) ||
-      !safeReference.test(evidenceRef) || !managerAttestation) {
-    errorNode.textContent = 'Укажите версию условий, документ и подтвердите ручную проверку.';
-    return;
-  }
-  const command = { partnerTermsVersionRef, evidenceRef, managerAttestation: true };
-  const idempotencyKey = await crmCommandRequestId(form, command, 'deal-finance-confirm:' + dealId);
-  const button = form.querySelector('button[type="submit"]');
-  button.disabled = true; errorNode.textContent = '';
-  try {
-    const result = await crmRequest('/api/crm/deals/' + encodeURIComponent(dealId) + '/finance/commission-basis/confirm', {
-      method: 'POST', body: { ...command, idempotencyKey }
-    });
-    crmClearCommandRequestId(form);
-    toast(result.item?.duplicate ? 'Основание комиссии уже подтверждено.' : 'Основание комиссии подтверждено по документу.');
-    await loadCrmDealFinance(dealId);
-  } catch (error) {
-    errorNode.textContent = error.message;
-  } finally {
-    if (button.isConnected) button.disabled = false;
-  }
-});
 
 document.addEventListener('submit', async event => {
   const form = event.target;

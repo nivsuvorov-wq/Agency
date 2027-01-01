@@ -168,7 +168,7 @@ export function createFinanceReadModel(pool, {
             id: deal.id, leadId: deal.lead_id, contactId: deal.contact_id,
             bookingAgentId: deal.booking_agent_id, bookedAt: deal.booked_at
           }),
-          commissionBasis: commission.rows[0] ?? null,
+          commissionBasis: commission.rows[0] ? Object.freeze({ ...commission.rows[0], verified_evidence_count: 0 }) : null,
           expenses: expenses.rows,
           movements: movements.rows
         });

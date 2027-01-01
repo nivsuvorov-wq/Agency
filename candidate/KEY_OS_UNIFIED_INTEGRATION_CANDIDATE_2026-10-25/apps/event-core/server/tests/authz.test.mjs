@@ -259,14 +259,4 @@ test('commission receipt record and reconciliation actions are manager-only', ()
 });
 
 
-test('documentary commission-basis confirmation is a manager-only named action', () => {
-  const policy = KEY_OS_FIRST_SLICE_ACTION_POLICY;
-  assert.deepEqual(policy['finance.commission_basis.confirm'], ['manager']);
-  for (const role of ['agent', 'manager', 'admin', 'operations']) {
-    assert.equal(
-      hasPermission({ userId, role, active: true }, 'finance.commission_basis.confirm', policy),
-      role === 'manager',
-      role
-    );
-  }
-});
+
