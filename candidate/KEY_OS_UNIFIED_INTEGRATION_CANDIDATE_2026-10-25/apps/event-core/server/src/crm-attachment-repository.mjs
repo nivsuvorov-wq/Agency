@@ -71,7 +71,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
    return withTransaction(pool,async client=>{
     await authorizeParent(client,principal,parentType,parentId,false);
-    const agentProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,review_note,created_at,scanned_at';
+    const agentProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,created_at,scanned_at';
     const managerProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at';
     const projection=principal.role==='manager'?managerProjection:agentProjection;
     const r=await client.query(`SELECT ${projection}
@@ -82,7 +82,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      id:row.id,parent_type:row.parent_type,parent_id:row.parent_id,
      original_filename:row.original_filename,detected_media_type:row.detected_media_type,
      byte_size:row.byte_size,state:row.state,review_status:row.review_status,
-     review_note:row.review_note,created_at:row.created_at,scanned_at:row.scanned_at
+     created_at:row.created_at,scanned_at:row.scanned_at
     }));
    });
   },
@@ -127,7 +127,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    activeAttachmentProcessing+=1;
    try{
    const claimed=await withTransaction(pool,async client=>{
-    const found=await client.query("SELECT * FROM key_crm_attachments WHERE id=$1::uuid AND state IN ('pending','quarantined') FOR UPDATE",[attachmentId]);
+    const found=await client.query("SELECT id,parent_type,parent_id,storage_key,original_filename,detected_media_type,byte_size,state FROM key_crm_attachments WHERE id=$1::uuid AND state IN ('pending','quarantined') FOR UPDATE",[attachmentId]);
     if(!found.rowCount)throw notFound();
     const row=found.rows[0];
     await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
@@ -245,7 +245,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    const note=input.note==null?null:textNote(input.note);
    if(decision!=='approved'&&!note)throw invalid('review_note_required');
    return withTransaction(pool,async client=>{
-    const found=await client.query("SELECT * FROM key_crm_attachments WHERE id=$1::uuid FOR UPDATE",[attachmentId]);
+    const found=await client.query("SELECT id,parent_type,parent_id,state,review_status FROM key_crm_attachments WHERE id=$1::uuid FOR UPDATE",[attachmentId]);
     if(!found.rowCount)throw notFound();
     const row=found.rows[0];
     await authorizeParent(client,principal,row.parent_type,row.parent_id,false);
@@ -280,12 +280,14 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   async delete(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
    const deleted=await withTransaction(pool,async client=>{
-    const r=await client.query("SELECT * FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE",[attachmentId]);
+    const r=await client.query("SELECT id,parent_type,parent_id,state,storage_key FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE",[attachmentId]);
     if(!r.rowCount)throw notFound();
     const row=r.rows[0];await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
     if(row.state==='scanning')throw Object.assign(new Error('attachment_scan_in_progress'),{status:409});
     const evidence=await client.query('SELECT 1 FROM key_deal_lifecycle_events WHERE evidence_attachment_id=$1::uuid LIMIT 1',[attachmentId]);
     if(evidence.rowCount)throw Object.assign(new Error('signed_contract_evidence_retention_required'),{status:409});
+    const commissionEvidence=await client.query('SELECT 1 FROM key_finance_commission_basis_evidence WHERE attachment_id=$1::uuid LIMIT 1',[attachmentId]);
+    if(commissionEvidence.rowCount)throw Object.assign(new Error('commission_basis_evidence_retention_required'),{status:409});
     const updated=await client.query("UPDATE key_crm_attachments SET state='deleted',deleted_at=now(),deleted_by=$2::uuid WHERE id=$1::uuid RETURNING id,state,deleted_at,storage_key",[attachmentId,principal.userId]);
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'delete_requested','{}'::jsonb)",[attachmentId,principal.userId]);
     return updated.rows[0];

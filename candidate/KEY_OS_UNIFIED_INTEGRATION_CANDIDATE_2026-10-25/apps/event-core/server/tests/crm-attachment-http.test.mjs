@@ -16,7 +16,7 @@ function harness({ role = 'manager', allow = () => true } = {}) {
     async list(p, input) { calls.push(['list', p.role, input]); return [{ id: attachmentId, state: 'available', review_status: 'pending' }]; },
     async listReviewQueue(p, input) { calls.push(['queue', p.role, input]); return [{ id: attachmentId, review_status: 'pending' }]; },
     async completeUpload(p, id) { calls.push(['complete', p.role, id]); return { id, state: 'available', scan_result: 'clean', review_status: 'pending' }; },
-    async review(p, id, input) { calls.push(['review', p.role, id, input]); return { id, review_status: input.reviewStatus }; },
+    async review(p, id, input) { calls.push(['review', p.role, id, input]); return { id, review_status: input.decision }; },
     async createDownload(p, id) { calls.push(['download', p.role, id]); return { url: 'https://storage.invalid/download', expiresIn: 120 }; },
     async delete(p, id) { calls.push(['delete', p.role, id]); return { id, state: 'deleted' }; }
   };

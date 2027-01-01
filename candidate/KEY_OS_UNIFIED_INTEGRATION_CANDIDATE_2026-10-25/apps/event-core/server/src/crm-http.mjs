@@ -212,7 +212,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if (!await allowAction('crm.attachment.review')) return fail(403, 'forbidden');
           if (!await mutationAllowed()) return fail(403, 'mutation_request_rejected');
           const item = await attachmentRepository.review(principal, attachmentId, {
-            reviewStatus: request.body.reviewStatus, reviewNote: request.body.reviewNote
+            decision: request.body.reviewStatus, note: request.body.reviewNote
           });
           return json(200, { item });
         }
