@@ -199,7 +199,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: { movementId: result.movementId, dealId, duplicate: result.duplicate === true } });
       }
 
-      const commissionBasisConfirmMatch = path.match(/^\\/api\\/crm\\/deals\\/([0-9a-f-]{36})\\/finance\\/commission-basis\\/confirm$/i);
+      const commissionBasisConfirmMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/finance\/commission-basis\/confirm$/i);
       if (commissionBasisConfirmMatch) {
         const dealId = commissionBasisConfirmMatch[1];
         if (!UUID.test(dealId)) return fail(400, 'invalid_resource_id');
@@ -229,7 +229,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(result.duplicate ? 200 : 201, { item: { commissionBasisId: result.commissionBasisId, dealId: result.dealId, duplicate: result.duplicate === true } });
       }
 
-      const commissionEvidenceLinkMatch = path.match(/^\\/api\\/crm\\/deals\\/([0-9a-f-]{36})\\/attachments\\/([0-9a-f-]{36})\\/commission-evidence$/i);
+      const commissionEvidenceLinkMatch = path.match(/^\/api\/crm\/deals\/([0-9a-f-]{36})\/attachments\/([0-9a-f-]{36})\/commission-evidence$/i);
       if (commissionEvidenceLinkMatch) {
         const dealId = commissionEvidenceLinkMatch[1], attachmentId = commissionEvidenceLinkMatch[2];
         if (!UUID.test(dealId) || !UUID.test(attachmentId)) return fail(400, 'invalid_resource_id');
