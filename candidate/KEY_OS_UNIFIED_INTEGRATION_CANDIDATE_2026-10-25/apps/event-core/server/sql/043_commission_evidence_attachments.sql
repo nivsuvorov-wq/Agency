@@ -588,7 +588,85 @@ CREATE TRIGGER key_finance_commission_basis_confirmation_guard_trigger
 
 
 
+CREATE OR REPLACE FUNCTION key_finance_commission_basis_before_update()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE actor_role text; actor_active boolean;
+BEGIN
+  IF TG_OP='INSERT' THEN
+    IF NEW.created_by IS DISTINCT FROM NEW.updated_by OR
+       NEW.last_request_id IS DISTINCT FROM NEW.idempotency_key OR NEW.version <> 1 THEN
+      RAISE EXCEPTION 'new commission basis must be attributed to its creator and initial request';
+    END IF;
+    NEW.updated_at := NEW.created_at;
+    RETURN NEW;
+  END IF;
+  IF NEW.id IS DISTINCT FROM OLD.id OR
+     NEW.deal_id IS DISTINCT FROM OLD.deal_id OR
+     NEW.created_by IS DISTINCT FROM OLD.created_by OR
+     NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key OR
+     NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'commission basis identity is immutable'
+      USING ERRCODE = '55000';
+  END IF;
+  IF NEW.version <> OLD.version + 1 OR NEW.updated_by IS NULL OR
+     length(trim(NEW.last_change_reason)) = 0 OR
+     length(trim(NEW.last_request_id)) = 0 OR
+     NEW.last_request_id IS NOT DISTINCT FROM OLD.last_request_id THEN
+    RAISE EXCEPTION 'commission basis update requires next version, actor, request id and reason'
+      USING ERRCODE = '23514';
+  END IF;
+  IF OLD.expected_commission_confirmed AND NOT NEW.expected_commission_confirmed THEN
+    SELECT role,active INTO actor_role,actor_active
+      FROM key_users WHERE id=NEW.updated_by FOR SHARE;
+    IF actor_active IS DISTINCT FROM true OR actor_role IS DISTINCT FROM 'manager' THEN
+      RAISE EXCEPTION 'confirmed commission basis unconfirmation requires an active manager'
+        USING ERRCODE = '42501';
+    END IF;
+    IF EXISTS (
+      SELECT 1
+      FROM key_finance_commission_basis_evidence e
+      LEFT JOIN key_finance_commission_basis_evidence_revocations r
+        ON r.commission_basis_id=e.commission_basis_id AND r.attachment_id=e.attachment_id
+      WHERE e.commission_basis_id=NEW.id AND r.attachment_id IS NULL
+    ) THEN
+      RAISE EXCEPTION 'confirmed commission basis cannot be unconfirmed while active evidence exists'
+        USING ERRCODE = '55000';
+    END IF;
+  END IF;
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$;
+
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_unconfirm_after_evidence_revocation()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM key_finance_commission_basis_evidence e
+    LEFT JOIN key_finance_commission_basis_evidence_revocations r
+      ON r.commission_basis_id=e.commission_basis_id AND r.attachment_id=e.attachment_id
+    WHERE e.commission_basis_id=NEW.commission_basis_id AND r.attachment_id IS NULL
+  ) THEN
+    UPDATE key_finance_commission_bases
+      SET expected_commission_confirmed=false,
+          updated_by=NEW.revoked_by,
+          last_change_reason='commission_evidence_revoked',
+          last_request_id=NEW.request_id,
+          version=version+1,
+          updated_at=NEW.revoked_at
+      WHERE id=NEW.commission_basis_id AND expected_commission_confirmed=true;
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER key_finance_commission_basis_evidence_unconfirm_trigger
+  AFTER INSERT ON key_finance_commission_basis_evidence_revocations
+  FOR EACH ROW EXECUTE FUNCTION key_finance_commission_basis_unconfirm_after_evidence_revocation();
+
+
+
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT EXISTS (

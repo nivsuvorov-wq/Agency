@@ -45,6 +45,10 @@ test('basis confirmation requires active reviewed evidence and an active manager
   assert.match(confirm, /r\.attachment_id IS NULL/);
   assert.match(confirm, /a\.review_status='approved'/);
   assert.match(sql, /CREATE TRIGGER key_finance_commission_basis_confirmation_guard_trigger/);
+  const updateGuard = functionBody('key_finance_commission_basis_before_update');
+  assert.match(updateGuard, /actor_role IS DISTINCT FROM 'manager'/);
+  assert.match(updateGuard, /actor_active IS DISTINCT FROM true/);
+  assert.match(updateGuard, /active evidence exists/);
 });
 
 test('revocation is manager-only, append-only, and removes stale confirmation', () => {
