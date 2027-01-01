@@ -33,9 +33,9 @@ test('record page layout upsert normalizes and persists manager configuration',a
 test('record page layout repository rejects agents, unknown widgets and unsafe roles',async()=>{
  const repository=createRecordPageLayoutRepository({async query(){throw new Error('query_must_not_run');}});
  await assert.rejects(()=>repository.upsert(agent,'contacts',layout),{status:403});
- await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'arbitrary_html',roles:['manager']}]}]}),{status:422});
- await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['owner']}]}]}),{status:422});
- await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'custom_fields',roles:['agent']}]}]}),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'arbitrary_html',roles:['manager']}]}]},0),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['owner']}]}]},0),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'custom_fields',roles:['agent']}]}]},0),{status:422});
  await assert.rejects(()=>repository.get(agent,'unknown'),{status:422});
 });
 
@@ -51,7 +51,7 @@ test('record page widget catalog is object-scoped and role-aware',()=>{
 
 test('record page layouts reject widgets outside the object catalog',async()=>{
  const repository=createRecordPageLayoutRepository({async query(){throw new Error('query_must_not_run');}});
- await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'process',label:'Процесс',widgets:[{key:'lifecycle',roles:['manager']}]}]}),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'process',label:'Процесс',widgets:[{key:'lifecycle',roles:['manager']}]}]},0),{status:422});
 });
 
 
@@ -68,7 +68,7 @@ test('record page layout permits repeated widget types with unique instance IDs'
  await assert.rejects(()=>repository.upsert(manager,'deals',{sections:[{key:'analytics',label:'Аналитика',widgets:[
   {key:'lifecycle',instanceId:'duplicate_1',roles:['manager']},
   {key:'lifecycle',instanceId:'duplicate_1',roles:['agent']}
- ]}]}),{status:422});
+ ]}]},0),{status:422});
 });
 
 
@@ -78,7 +78,7 @@ test('record page layout accepts instanceId but rejects unknown widget propertie
  const result=await repository.upsert(manager,'contacts',valid,0);
  assert.equal(result.layout.sections[0].widgets[0].instanceId,'summary_primary');
  const invalidLayout={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',instanceId:'summary_primary',roles:['manager'],html:'<script>'}]}]};
- await assert.rejects(()=>repository.upsert(manager,'contacts',invalidLayout),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',invalidLayout,0),{status:422});
 });
 
 test('legacy layout entries receive stable widget-key instance IDs',async()=>{

@@ -32,8 +32,8 @@ test('manager saves validated widget instance config and increments version in S
 test('widget config rejects agents, unknown fields, invalid options and unsupported object widgets',async()=>{
  const repository=createRecordPageWidgetConfigRepository({async query(){throw new Error('query_must_not_run');}});
  await assert.rejects(()=>repository.upsert(agent,'deals','lifecycle',{periodDays:90}),{status:403});
- await assert.rejects(()=>repository.upsert(manager,'deals','lifecycle',{periodDays:999}),{status:422});
- await assert.rejects(()=>repository.upsert(manager,'deals','lifecycle',{periodDays:30,arbitraryHtml:'<script>'}),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'deals','lifecycle',{periodDays:999},undefined,0),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'deals','lifecycle',{periodDays:30,arbitraryHtml:'<script>'},undefined,0),{status:422});
  await assert.rejects(()=>repository.get(agent,'contacts','lifecycle'),{status:422});
  await assert.rejects(()=>repository.get(agent,'deals','lifecycle','bad id'),{status:422});
 });
