@@ -65,7 +65,7 @@ END;
 $fn$;
 CREATE TRIGGER key_crm_attachment_state_transition_guard BEFORE UPDATE OF state,scan_result,sha256_hex,scanned_at ON public.key_crm_attachments FOR EACH ROW EXECUTE FUNCTION public.key_crm_attachment_state_transition_guard();
 
-CREATE FUNCTION public.key_crm_attachment_review_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+CREATE FUNCTION public.key_crm_attachment_review_guard() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
   IF NEW.review_status IS NOT DISTINCT FROM OLD.review_status AND NEW.reviewed_by IS NOT DISTINCT FROM OLD.reviewed_by AND NEW.reviewed_at IS NOT DISTINCT FROM OLD.reviewed_at THEN RETURN NEW; END IF;
   IF OLD.review_status='not_ready' AND NEW.review_status='pending' THEN
@@ -111,7 +111,7 @@ CREATE TABLE public.key_finance_commission_basis_evidence_revocations (
 );
 CREATE INDEX key_finance_commission_basis_evidence_revocations_basis_idx ON public.key_finance_commission_basis_evidence_revocations(commission_basis_id,revoked_at DESC);
 
-CREATE FUNCTION public.key_finance_commission_basis_evidence_validate() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+CREATE FUNCTION public.key_finance_commission_basis_evidence_validate() RETURNS trigger LANGUAGE plpgsql AS $fn$
 DECLARE v_deal_id uuid; v_expected_commission numeric; v_terms_ref text;
 BEGIN
   SELECT b.deal_id,b.expected_commission,b.partner_terms_version_ref INTO v_deal_id,v_expected_commission,v_terms_ref
@@ -135,12 +135,12 @@ END;
 $fn$;
 CREATE TRIGGER key_finance_commission_basis_evidence_validate BEFORE INSERT ON public.key_finance_commission_basis_evidence FOR EACH ROW EXECUTE FUNCTION public.key_finance_commission_basis_evidence_validate();
 
-CREATE FUNCTION public.key_finance_commission_basis_evidence_audit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+CREATE FUNCTION public.key_finance_commission_basis_evidence_audit() RETURNS trigger LANGUAGE plpgsql AS $fn$
 DECLARE v_deal_id uuid;
 BEGIN
   SELECT b.deal_id INTO v_deal_id FROM public.key_finance_commission_bases b WHERE b.id=NEW.commission_basis_id;
-  INSERT INTO public.key_audit_events(actor_type,actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
-  VALUES ('employee',NEW.linked_by,'finance.commission_basis.evidence_linked','finance_commission_basis',NEW.commission_basis_id,'{}'::jsonb,
+  INSERT INTO public.key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+  VALUES (NEW.linked_by,'finance.commission_basis.evidence_linked','finance_commission_basis',NEW.commission_basis_id,'{}'::jsonb,
     jsonb_build_object('dealId',v_deal_id,'attachmentId',NEW.attachment_id),NEW.request_id,NEW.linked_at);
   RETURN NEW;
 END;
@@ -153,7 +153,7 @@ $fn$;
 CREATE TRIGGER key_finance_commission_basis_evidence_no_update_delete BEFORE UPDATE OR DELETE ON public.key_finance_commission_basis_evidence FOR EACH ROW EXECUTE FUNCTION public.key_finance_commission_basis_evidence_reject_mutation();
 CREATE TRIGGER key_finance_commission_basis_evidence_no_truncate BEFORE TRUNCATE ON public.key_finance_commission_basis_evidence FOR EACH STATEMENT EXECUTE FUNCTION public.key_finance_commission_basis_evidence_reject_mutation();
 
-CREATE FUNCTION public.key_finance_commission_basis_evidence_revocation_validate() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+CREATE FUNCTION public.key_finance_commission_basis_evidence_revocation_validate() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
   PERFORM 1 FROM public.key_finance_commission_bases b WHERE b.id=NEW.commission_basis_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'commission_basis_not_found'; END IF;
@@ -170,12 +170,12 @@ END;
 $fn$;
 CREATE TRIGGER key_finance_commission_basis_evidence_revocation_validate BEFORE INSERT ON public.key_finance_commission_basis_evidence_revocations FOR EACH ROW EXECUTE FUNCTION public.key_finance_commission_basis_evidence_revocation_validate();
 
-CREATE FUNCTION public.key_finance_commission_basis_evidence_revocation_audit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+CREATE FUNCTION public.key_finance_commission_basis_evidence_revocation_audit() RETURNS trigger LANGUAGE plpgsql AS $fn$
 DECLARE v_deal_id uuid;
 BEGIN
   SELECT b.deal_id INTO v_deal_id FROM public.key_finance_commission_bases b WHERE b.id=NEW.commission_basis_id;
-  INSERT INTO public.key_audit_events(actor_type,actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
-  VALUES ('employee',NEW.revoked_by,'finance.commission_basis.evidence_revoked','finance_commission_basis',NEW.commission_basis_id,
+  INSERT INTO public.key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+  VALUES (NEW.revoked_by,'finance.commission_basis.evidence_revoked','finance_commission_basis',NEW.commission_basis_id,
     jsonb_build_object('dealId',v_deal_id,'attachmentId',NEW.attachment_id),
     jsonb_build_object('dealId',v_deal_id,'attachmentId',NEW.attachment_id),NEW.request_id,NEW.revoked_at);
   RETURN NEW;
@@ -189,7 +189,7 @@ $fn$;
 CREATE TRIGGER key_finance_commission_basis_evidence_revocations_no_update_delete BEFORE UPDATE OR DELETE ON public.key_finance_commission_basis_evidence_revocations FOR EACH ROW EXECUTE FUNCTION public.key_finance_commission_basis_evidence_revocation_reject_mutation();
 CREATE TRIGGER key_finance_commission_basis_evidence_revocations_no_truncate BEFORE TRUNCATE ON public.key_finance_commission_basis_evidence_revocations FOR EACH STATEMENT EXECUTE FUNCTION public.key_finance_commission_basis_evidence_revocation_reject_mutation();
 
-CREATE FUNCTION public.key_finance_commission_basis_confirmation_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+CREATE FUNCTION public.key_finance_commission_basis_confirmation_guard() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
   IF NEW.expected_commission_confirmed=true THEN
     IF NOT EXISTS (SELECT 1 FROM public.key_users u WHERE u.id=NEW.updated_by AND u.role='manager' AND u.active=true) THEN
@@ -213,7 +213,7 @@ END;
 $fn$;
 CREATE TRIGGER key_finance_commission_basis_confirmation_guard BEFORE INSERT OR UPDATE OF expected_commission_confirmed ON public.key_finance_commission_bases FOR EACH ROW EXECUTE FUNCTION public.key_finance_commission_basis_confirmation_guard();
 
-CREATE FUNCTION public.key_finance_commission_receipt_evidence_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+CREATE FUNCTION public.key_finance_commission_receipt_evidence_guard() RETURNS trigger LANGUAGE plpgsql AS $fn$
 DECLARE v_basis_id uuid; v_confirmed boolean; v_evidence_refs text[]; v_terms_ref text;
 BEGIN
   IF NEW.movement_type<>'commission_receipt' THEN RETURN NEW; END IF;
@@ -237,7 +237,7 @@ END;
 $fn$;
 CREATE TRIGGER key_finance_commission_receipt_evidence_guard BEFORE INSERT ON public.key_finance_movements FOR EACH ROW EXECUTE FUNCTION public.key_finance_commission_receipt_evidence_guard();
 
-CREATE FUNCTION public.key_crm_attachment_commission_evidence_retention_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+CREATE FUNCTION public.key_crm_attachment_commission_evidence_retention_guard() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.key_finance_commission_basis_evidence e WHERE e.attachment_id=OLD.id) THEN
     RAISE EXCEPTION 'commission_basis_evidence_attachment_is_immutable';
