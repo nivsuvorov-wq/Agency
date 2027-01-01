@@ -108,6 +108,8 @@ try {
   const lifecycleMigration = migrationNames.find(name => name.startsWith('041_'));
   const lifecycleVersion = Number(lifecycleMigration?.slice(0, 3));
   const lifecyclePriorCount = lifecycleVersion - 1;
+  const auditMigration = migrationNames.find(name => name.startsWith('042_'));
+  const auditVersion = Number(auditMigration?.slice(0, 3));
   const finalMigration = migrationNames.at(-1);
   const finalVersion = Number(finalMigration?.slice(0, 3));
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
@@ -115,8 +117,9 @@ try {
 
   // Preserve the 041 lifecycle rollback/upgrade proof and separately prove 042 audit-allowlist rollback/upgrade.
   if (lifecycleVersion !== 41 || lifecycleMigration !== '041_deal_lifecycle_runtime.sql' || lifecyclePriorCount !== 40 ||
-      finalVersion !== 42 || finalMigration !== '042_finance_commission_basis_audit_allowlist.sql' || priorMigrationCount !== 41) {
-    throw new Error('Migration fixtures must prove the 041 lifecycle and 042 audit-allowlist upgrades on the reviewed 001–042 sequence.');
+      auditVersion !== 42 || auditMigration !== '042_finance_commission_basis_audit_allowlist.sql' ||
+      finalVersion !== 43 || finalMigration !== '043_commission_evidence_attachments.sql' || priorMigrationCount !== 42) {
+    throw new Error('Migration fixtures must prove 041 lifecycle, 042 audit-allowlist and 043 attachment-evidence upgrades on the reviewed 001–043 sequence.');
   }
 
   // Prove PostgreSQL transaction rollback on the current final migration, including DDL changes.
@@ -235,7 +238,7 @@ try {
   const auditRollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-audit-allowlist-rollback-'));
   try {
     await cp(migrationsDir, auditRollbackFixtureDir, { recursive: true });
-    const auditMigrationPath = path.join(auditRollbackFixtureDir, finalMigration);
+    const auditMigrationPath = path.join(auditRollbackFixtureDir, auditMigration);
     const auditMigrationSql = await readFile(auditMigrationPath, 'utf8');
     const rollbackFailureSql = auditMigrationSql.replace(/\nCOMMIT;\s*$/, '\nTHIS IS AN INTENTIONAL AUDIT ALLOWLIST ROLLBACK FAILURE;\nCOMMIT;\n');
     if (rollbackFailureSql === auditMigrationSql) throw new Error('Migration 042 rollback fixture could not locate its transaction boundary.');
@@ -251,7 +254,7 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      auditRollbackRefused = error.message.includes(finalMigration + ' failed; transaction rolled back');
+      auditRollbackRefused = error.message.includes(auditMigration + ' failed; transaction rolled back');
     }
     if (!auditRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 042 audit-allowlist migration.');
     const auditRollbackState = await migrationClient.query(
@@ -266,6 +269,53 @@ try {
     await rm(auditRollbackFixtureDir, { recursive: true, force: true });
   }
 
+  // Prove 043 DDL and ledger insertion roll back after 042 has committed.
+  acceptanceStage = 'rollback_attachment_evidence_migration';
+  const attachmentRollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-attachment-evidence-rollback-'));
+  let attachmentRollbackRefused = false;
+  try {
+    await cp(migrationsDir, attachmentRollbackFixtureDir, { recursive: true });
+    const attachmentMigrationPath = path.join(attachmentRollbackFixtureDir, finalMigration);
+    const attachmentMigrationSql = await readFile(attachmentMigrationPath, 'utf8');
+    const rollbackFailureSql = attachmentMigrationSql + '\\nTHIS IS AN INTENTIONAL ATTACHMENT EVIDENCE ROLLBACK FAILURE;\\n';
+    await writeFile(attachmentMigrationPath, rollbackFailureSql, 'utf8');
+    try {
+      await runMigrations({
+        client: migrationClient,
+        migrationsDir: attachmentRollbackFixtureDir,
+        manifestPath,
+        environment: 'test',
+        confirmedDatabase: 'keyos_test',
+        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+        runtimeDatabaseUrl: runtimeUrl
+      });
+    } catch (error) {
+      attachmentRollbackRefused = error.message.includes(finalMigration + ' failed; transaction rolled back');
+    }
+    if (!attachmentRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 043 attachment-evidence migration.');
+    const rollbackState = await migrationClient.query(`
+      SELECT
+        (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows,
+        to_regclass('public.key_crm_attachments') IS NULL AS attachment_table_rolled_back,
+        to_regclass('public.key_crm_attachment_audit') IS NULL AS attachment_audit_rolled_back,
+        to_regclass('public.key_finance_commission_basis_evidence') IS NULL AS commission_evidence_rolled_back,
+        to_regclass('public.key_finance_commission_basis_evidence_revocations') IS NULL AS revocations_rolled_back,
+        to_regprocedure('public.key_finance_commission_basis_confirmation_guard()') IS NULL AS confirmation_guard_rolled_back,
+        to_regprocedure('public.key_os_audit_state_allowlist(jsonb)') IS NOT NULL AS prior_042_allowlist_preserved
+    `);
+    if (Number(rollbackState.rows[0].ledger_rows) !== 42 ||
+        !rollbackState.rows[0].attachment_table_rolled_back ||
+        !rollbackState.rows[0].attachment_audit_rolled_back ||
+        !rollbackState.rows[0].commission_evidence_rolled_back ||
+        !rollbackState.rows[0].revocations_rolled_back ||
+        !rollbackState.rows[0].confirmation_guard_rolled_back ||
+        !rollbackState.rows[0].prior_042_allowlist_preserved) {
+      throw new Error('PostgreSQL rollback failed: 043 attachment/evidence DDL remained or 042 state was lost.');
+    }
+  } finally {
+    await rm(attachmentRollbackFixtureDir, { recursive: true, force: true });
+  }
+
   acceptanceStage = 'apply_final_migration_and_verify_acl';
   const first = await runMigrations({
     client: migrationClient,
@@ -277,7 +327,7 @@ try {
     runtimeDatabaseUrl: runtimeUrl
   });
   if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
-    throw new Error(`Migration 042 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+    throw new Error(`Migration 043 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
   }
   const auditAllowlistDefinition = await migrationClient.query(
     `SELECT pg_get_functiondef('public.key_os_audit_state_allowlist(jsonb)'::regprocedure) AS definition`
@@ -285,6 +335,22 @@ try {
   const auditAllowlistSql = auditAllowlistDefinition.rows[0]?.definition || '';
   if (!auditAllowlistSql.includes('expectedCommissionConfirmed') || !auditAllowlistSql.includes('evidenceRefs') || !auditAllowlistSql.includes('partnerTermsVersionRef')) {
     throw new Error('Migration 042 did not install the minimal commission confirmation audit allowlist.');
+  }
+
+  const attachmentEvidenceSchema = await migrationClient.query(`
+    SELECT
+      to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments,
+      to_regclass('public.key_crm_attachment_audit') IS NOT NULL AS attachment_audit,
+      to_regclass('public.key_finance_commission_basis_evidence') IS NOT NULL AS commission_evidence,
+      to_regclass('public.key_finance_commission_basis_evidence_revocations') IS NOT NULL AS revocations,
+      to_regprocedure('public.key_crm_attachment_manager_review_guard()') IS NOT NULL AS manager_review_guard,
+      to_regprocedure('public.key_finance_commission_basis_confirmation_guard()') IS NOT NULL AS basis_confirmation_guard,
+      to_regprocedure('public.key_finance_commission_evidence_attachment_guard()') IS NOT NULL AS evidence_retention_guard,
+      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='key_crm_attachments' AND column_name='review_status') AS review_state,
+      EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_finance_commission_basis_evidence_validate_trigger') AS evidence_validation_trigger
+  `);
+  if (Object.values(attachmentEvidenceSchema.rows[0]).some(value => value !== true)) {
+    throw new Error('Migration 043 did not install the complete attachment, manager-review and commission-evidence schema.');
   }
 
   const calendarSchema = await migrationClient.query(`
