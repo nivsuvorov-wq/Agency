@@ -114,13 +114,13 @@ try {
   if (!Number.isSafeInteger(finalVersion) || finalVersion < 1) throw new Error('Migration manifest has no final version.');
   const priorMigrationCount = finalVersion - 1;
 
-  // Preserve the 041 lifecycle rollback/upgrade proof and separately prove 042 audit-allowlist rollback/upgrade.
+  // Preserve 041 lifecycle and 042 audit-allowlist rollback/upgrade, then prove 043 attachment-evidence rollback/upgrade.
   if (lifecycleVersion !== 41 || lifecycleMigration !== '041_deal_lifecycle_runtime.sql' || lifecyclePriorCount !== 40 ||
       finalVersion !== 43 || finalMigration !== '043_crm_attachments_commission_evidence.sql' || priorMigrationCount !== 42) {
     throw new Error('Migration fixtures must prove the 041 lifecycle and 042 audit-allowlist upgrades on the reviewed 001–042 sequence.');
   }
 
-  // Prove PostgreSQL transaction rollback on the current final migration, including DDL changes.
+  // Prove PostgreSQL transaction rollback on migration 041, including DDL changes.
   acceptanceStage = 'rollback_final_migration';
   const rollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-migration-rollback-'));
   let rollbackRefused = false;
@@ -267,25 +267,12 @@ try {
     await rm(auditRollbackFixtureDir, { recursive: true, force: true });
   }
 
-  acceptanceStage = 'apply_final_migration_and_verify_acl';
-  const first = await runMigrations({
-    client: migrationClient,
-    migrationsDir,
-    manifestPath,
-    environment: 'test',
-    confirmedDatabase: 'keyos_test',
-    expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
-    runtimeDatabaseUrl: runtimeUrl
-  });
-  if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== auditMigration) {
-    throw new Error(`Migration 042 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
-  }
   const attachmentRollbackFixtureDir = await mkdtemp(path.join(os.tmpdir(), 'keyos-attachment-migration-rollback-'));
   try {
     await cp(migrationsDir, attachmentRollbackFixtureDir, { recursive: true });
     const attachmentMigrationPath = path.join(attachmentRollbackFixtureDir, finalMigration);
     const attachmentMigrationSql = await readFile(attachmentMigrationPath, 'utf8');
-    const rollbackFailureSql = attachmentMigrationSql.replace(/\\nCOMMIT;\\s*$/, '\\nTHIS IS AN INTENTIONAL ATTACHMENT MIGRATION ROLLBACK FAILURE;\\nCOMMIT;\\n');
+    const rollbackFailureSql = attachmentMigrationSql.replace(/\nCOMMIT;\s*$/, '\nTHIS IS AN INTENTIONAL ATTACHMENT MIGRATION ROLLBACK FAILURE;\nCOMMIT;\n');
     if (rollbackFailureSql === attachmentMigrationSql) throw new Error('Migration 043 rollback fixture could not locate its transaction boundary.');
     await writeFile(attachmentMigrationPath, rollbackFailureSql, 'utf8');
     let attachmentRollbackRefused = false;
@@ -295,8 +282,8 @@ try {
         migrationsDir: attachmentRollbackFixtureDir,
         manifestPath,
         environment: 'test',
-        confirmedDatabase: 'keyos_test',
-        expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+        confirmedDatabase: databaseName,
+        expectedMigrationRole: migrationRole,
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
@@ -318,6 +305,30 @@ try {
     }
   } finally {
     await rm(attachmentRollbackFixtureDir, { recursive: true, force: true });
+  }
+
+  acceptanceStage = 'apply_final_migration_and_verify_acl';
+  const first = await runMigrations({
+    client: migrationClient,
+    migrationsDir,
+    manifestPath,
+    environment: 'test',
+    confirmedDatabase: 'keyos_test',
+    expectedMigrationRole: process.env.KEY_OS_MIGRATION_ROLE,
+    runtimeDatabaseUrl: runtimeUrl
+  });
+  if (first.applied.length !== 1 || first.alreadyApplied !== priorMigrationCount || first.applied[0] !== finalMigration) {
+    throw new Error(`Migration 043 upgrade expectation failed: applied=${first.applied.length}, alreadyApplied=${first.alreadyApplied}.`);
+  }
+  const attachmentSchema = await migrationClient.query(
+    "SELECT to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments_present, " +
+    "to_regclass('public.key_crm_attachment_audit') IS NOT NULL AS attachment_audit_present, " +
+    "to_regclass('public.key_finance_commission_basis_evidence') IS NOT NULL AS commission_evidence_present, " +
+    "to_regclass('public.key_finance_commission_basis_evidence_revocations') IS NOT NULL AS commission_evidence_revocations_present, " +
+    "EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='key_finance_commission_receipt_evidence_guard') AS receipt_guard_present"
+  );
+  if (Object.values(attachmentSchema.rows[0]).some(value => value !== true)) {
+    throw new Error('Migration 043 did not install the complete attachment and commission evidence schema.');
   }
 
   const auditAllowlistDefinition = await migrationClient.query(
