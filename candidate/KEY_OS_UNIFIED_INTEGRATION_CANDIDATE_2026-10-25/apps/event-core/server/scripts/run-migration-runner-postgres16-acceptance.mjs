@@ -274,10 +274,11 @@ try {
     await writeFile(attachmentManifestPath, JSON.stringify({ version: manifest.version, migrations: migrationNames }));
     const attachmentMigrationPath = path.join(attachmentRollbackFixtureDir, finalMigration);
     const attachmentMigrationSql = await readFile(attachmentMigrationPath, 'utf8');
-    const rollbackFailureSql = attachmentMigrationSql.replace(/\nCOMMIT;\s*$/, '\nCREATE INDEX key_crm_attachments_parent_created_idx ON public.key_crm_attachments(parent_type,parent_id,created_at DESC);\nCOMMIT;\n');
+    const rollbackFailureSql = attachmentMigrationSql.replace(/\nCOMMIT;\s*$/, '\nCREATE INDEX keyos_attachment_rollback_probe ON public.key_crm_attachments(keyos_rollback_missing_column);\nCOMMIT;\n');
     if (rollbackFailureSql === attachmentMigrationSql) throw new Error('Migration 043 rollback fixture could not locate its transaction boundary.');
     await writeFile(attachmentMigrationPath, rollbackFailureSql, 'utf8');
     let attachmentRollbackRefused = false;
+    let attachmentRollbackError = null;
     try {
       await runMigrations({
         client: migrationClient,
@@ -289,9 +290,10 @@ try {
         runtimeDatabaseUrl: runtimeUrl
       });
     } catch (error) {
-      attachmentRollbackRefused = error.cause?.code === '42P07' && /key_crm_attachments_parent_created_idx/i.test(error.cause?.message || '');
+      attachmentRollbackError = error;
+      attachmentRollbackRefused = error.cause?.code === '42703' && /keyos_rollback_missing_column/i.test(error.cause?.message || '');
     }
-    if (!attachmentRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 043 attachment migration.');
+    if (!attachmentRollbackRefused) throw new Error('Runner did not roll back the deliberately failing 043 attachment migration: ' + (attachmentRollbackError?.message || 'no database error observed') + '; cause=' + (attachmentRollbackError?.cause?.message || 'none'));
     const attachmentRollbackState = await migrationClient.query(
       "SELECT (SELECT count(*)::integer FROM public.key_schema_migrations) AS ledger_rows, " +
       "to_regclass('public.key_crm_attachments') IS NOT NULL AS attachments_present, " +
