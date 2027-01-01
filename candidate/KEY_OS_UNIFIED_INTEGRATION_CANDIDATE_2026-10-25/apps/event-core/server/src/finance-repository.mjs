@@ -228,6 +228,7 @@ export function createFinanceRepository(pool, {
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, requestId, 'finance-commission-basis-confirm');
         const actor = await lockActor(client, actorId);
+        if (actor.role !== 'manager') throw forbidden();
         const dealResult = await client.query(
           'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE',
           [dealId]
