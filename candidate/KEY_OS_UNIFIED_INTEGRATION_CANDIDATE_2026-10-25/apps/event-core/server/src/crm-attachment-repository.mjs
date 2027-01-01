@@ -260,7 +260,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     if(!updated.rowCount)throw Object.assign(new Error('attachment_review_state_changed'),{status:409});
     await client.query(
      "INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'manager_reviewed',$3::jsonb)",
-     [attachmentId,principal.userId,JSON.stringify({decision,note})]);
+     [attachmentId,principal.userId,JSON.stringify({decision})]);
     return updated.rows[0];
    });
   },
