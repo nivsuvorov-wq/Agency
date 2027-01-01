@@ -1651,7 +1651,8 @@ test('deal commission basis endpoint accepts only an unconfirmed standard estima
 
 test('manager documentary commission-basis confirmation requires CSRF, named authorization and explicit attestation', async () => {
   const sequence = [];
-  const handler = makeHandler({
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
     verifyMutationRequest: async request => {
       sequence.push(['csrf', request?.requestId]);
       return request?.headers?.['x-csrf-token'] === 'valid';
@@ -1693,7 +1694,7 @@ test('manager documentary commission-basis confirmation requires CSRF, named aut
     ['csrf', 'commission-basis-confirm-request'],
     ['authorize', 'finance.commission_basis.confirm', leadId],
     ['confirm', {
-      actorId: managerId, dealId: leadId, idempotencyKey: 'commission-basis-confirm-1',
+      actorId: otherId, dealId: leadId, idempotencyKey: 'commission-basis-confirm-1',
       partnerTermsVersionRef: 'developer-terms-v3',
       evidenceRef: 'developer-agreement-document-2027-01'
     }]
@@ -1702,7 +1703,8 @@ test('manager documentary commission-basis confirmation requires CSRF, named aut
 
 test('documentary commission-basis confirmation rejects missing attestation and caller-controlled identity', async () => {
   let writes = 0;
-  const handler = makeHandler({
+  const { handler } = harness({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
     authorizeAction: async () => true,
     financeRepository: { async confirmCommissionBasis() { writes += 1; return {}; } }
   });
@@ -1728,7 +1730,7 @@ test('documentary commission-basis confirmation rejects missing attestation and 
 });
 
 test('commission receipt route exposes the repository confirmed-basis conflict without writing', async () => {
-  const handler = makeHandler({
+  const { handler } = harness({
     authorizeAction: async () => true,
     financeRepository: {
       async recordMovement() {

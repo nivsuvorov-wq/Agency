@@ -346,7 +346,7 @@ test('commission basis confirmation requires manager documentary attestation and
     }
   });
   const command = {
-    actorId, dealId, requestId: 'commission-basis-confirm-1',
+    actorId, dealId, idempotencyKey: 'commission-basis-confirm-1',
     evidenceRef: 'developer-agreement-document-2027-01',
     partnerTermsVersionRef: 'terms-v3'
   };
