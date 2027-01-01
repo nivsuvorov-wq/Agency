@@ -15,6 +15,9 @@ import { assertRealEstateCatalog } from '../tests/real-estate-catalog-postgres-a
 import { assertEventCoreHttpPostgresAcceptance } from '../tests/event-core-http-postgres-acceptance.mjs';
 import { createBuyerMatchingRepository } from '../src/buyer-matching-repository.mjs';
 import { createContactIdentityReviewRepository } from '../src/contact-identity-review-repository.mjs';
+import { createCrmAttachmentRepository } from '../src/crm-attachment-repository.mjs';
+import { createAttachmentStorageFromEnv } from '../src/attachment-storage-runtime.mjs';
+import { createAttachmentScannerFromEnv } from '../src/attachment-scanner-runtime.mjs';
 
 const runtimeRole = 'keyos_runtime_acceptance';
 const migrationRole = 'keyos_migrator_acceptance';
@@ -578,7 +581,18 @@ async function main() {
     await contactIdentityRuntime(ownerPool,runtimePool);
     acceptanceStage='node_http_crm_runtime_role_acceptance';
     console.log('RUN: Node HTTP CRM lifecycle/assignment/handoff');
-    await assertEventCoreHttpPostgresAcceptance({pool:runtimePool,fixturePool:ownerPool,observerPool:ownerPool});
+    let attachmentRepository = null;
+    if (process.env.KEY_ATTACHMENT_S3_ENABLED === 'true') {
+      const { storage } = await createAttachmentStorageFromEnv(process.env);
+      if (!storage?.enabled) throw new Error('real-service attachment acceptance requires enabled private S3 storage');
+      const scanner = createAttachmentScannerFromEnv(process.env, { storageEnabled: storage.enabled });
+      if (!scanner || scanner.provider !== 'clamd') throw new Error('real-service attachment acceptance requires ClamAV');
+      attachmentRepository = createCrmAttachmentRepository(runtimePool, { storage, scanner });
+      console.log('RUN: authenticated commission evidence journey with private S3 and ClamAV');
+    }
+    await assertEventCoreHttpPostgresAcceptance({
+      pool: runtimePool, fixturePool: ownerPool, observerPool: ownerPool, attachmentRepository
+    });
 
     await expectDenied(runtime,'runtime cannot read inactive deals','SELECT * FROM public.key_deals LIMIT 0');
     await expectDenied(runtime,'runtime cannot read inactive finance','SELECT * FROM public.key_finance_movements LIMIT 0');
