@@ -15,7 +15,7 @@ test('live ingress server retains the hardened canonical repository', () => {
 
 test('active Event Core server mounts CRM and employee login through one canonical pool', () => {
   assert.match(serverSource, /createEmployeeLoginRuntime/);
-  assert.match(serverSource, /createFirstSliceCrmRuntime\\(\\{\\s*pool,\\s*authRuntime,\\s*attachmentRepository\\s*\\}\\)/);
+  assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime,\s*attachmentRepository\s*\}\)/);
   assert.match(serverSource, /KEY_ATTACHMENT_S3_ENABLED === 'true'/);
   assert.match(serverSource, /createAttachmentStorageFromEnv/);
   assert.match(serverSource, /createAttachmentScannerFromEnv/);
