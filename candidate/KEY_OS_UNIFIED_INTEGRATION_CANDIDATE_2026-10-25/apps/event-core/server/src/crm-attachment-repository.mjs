@@ -266,7 +266,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(principal.role!=='manager')throw denied();
    if(!UUID.test(dealId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_evidence_reference');
    if(typeof idempotencyKey!=='string'||idempotencyKey.trim().length<1||idempotencyKey.trim().length>200)throw invalid('invalid_idempotency_key');
-   if(typeof requestId!=='string'||requestId.trim().length<1||requestId.trim().length>200||/[\\u0000-\\u001f\\u007f]/.test(requestId))throw invalid('invalid_request_id');
+   if(typeof requestId!=='string'||requestId.trim().length<1||requestId.trim().length>200||[...requestId].some(char=>char.charCodeAt(0)<32||char.charCodeAt(0)===127))throw invalid('invalid_request_id');
    const key=idempotencyKey.trim(),request=requestId.trim();
    try{
     return await withTransaction(pool,async client=>{
