@@ -403,10 +403,18 @@ jobs:
             -e WEED_S3_SSE_KEY=0123456789abcdef0123456789abcdef \
             chrislusf/seaweedfs:4.60 \
             server -dir=/tmp/seaweedfs -s3 -s3.config=/etc/seaweedfs/s3.json -s3.ip.bind=127.0.0.1 -s3.port=8333
+          s3_ready=false
           for attempt in $(seq 1 60); do
-            if curl -sS -o /dev/null http://127.0.0.1:8333/; then break; fi
+            if curl -sS -o /dev/null http://127.0.0.1:8333/; then
+              s3_ready=true
+              break
+            fi
             sleep 2
           done
+          if [ "$s3_ready" != true ]; then
+            docker logs keyos-eventcore-seaweedfs
+            exit 1
+          fi
           node --input-type=module <<'JS'
           import { S3Client, CreateBucketCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
           const client = new S3Client({
@@ -423,7 +431,8 @@ jobs:
             clamav/clamav@sha256:b3270869eb25ca2d1688186d10b6a5d0552bb7c675216eab7c41c5b1d3c8ae08
           clamav_ready=false
           for attempt in $(seq 1 90); do
-            if docker exec keyos-eventcore-clamav clamdscan --ping 2 >/dev/null 2>&1; then
+            health=$(docker inspect --format='{{.State.Health.Status}}' keyos-eventcore-clamav 2>/dev/null || true)
+            if [ "$health" = healthy ]; then
               clamav_ready=true
               break
             fi
@@ -531,7 +540,6 @@ jobs:
           KEY_ATTACHMENT_S3_ACCESS_KEY_ID: keyos-app
           KEY_ATTACHMENT_S3_SECRET_ACCESS_KEY: keyos-ci-app-secret
           KEY_ATTACHMENT_S3_FORCE_PATH_STYLE: 'true'
-          KEY_ATTACHMENT_CLAMAV_ENABLED: 'true'
           KEY_ATTACHMENT_CLAMAV_HOST: 127.0.0.1
           KEY_ATTACHMENT_CLAMAV_PORT: '3310'
           KEY_ATTACHMENT_CLAMAV_TIMEOUT_MS: '120000'
