@@ -73,7 +73,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    return withTransaction(pool,async client=>{
     await authorizeParent(client,principal,parentType,parentId,false);
     const agentProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,created_at,scanned_at';
-    const managerProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at';
+    const managerProjection='id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at,(EXISTS (SELECT 1 FROM key_finance_commission_basis_evidence e WHERE e.attachment_id=key_crm_attachments.id)) AS commission_basis_linked';
     const projection=principal.role==='manager'?managerProjection:agentProjection;
     const r=await client.query(`SELECT ${projection}
       FROM key_crm_attachments WHERE parent_type=$1 AND parent_id=$2::uuid AND state<>'deleted'

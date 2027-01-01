@@ -90,6 +90,7 @@ test('deal finance view includes expense-linked cash movements and applies deal 
           if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', contact_id: 'contact', booking_agent_id: 'agent', booked_at: new Date('2026-11-01T10:00:00Z') }], rowCount: 1 };
           if (sql.includes('FROM key_finance_commission_bases')) return { rows: [{ id: 'basis', expected_commission_confirmed: true, evidence_refs: ['text-reference-only'] }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_basis_evidence')) return { rows: [{ verified_evidence_count: 0 }], rowCount: 1 };
           if (sql.includes('FROM key_finance_expenses')) return { rows: [], rowCount: 0 };
           if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
           if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
@@ -128,4 +129,34 @@ test('unreconciled queue returns bounded pagination and only unreconciled facts'
   const result = await model.listUnreconciledMovements({ actorId, limit: 25, offset: 50 });
   assert.equal(result.items.length, 1);
   assert.deepEqual(captured.params, [25, 50]);
+});
+
+test('deal finance read model counts only active same-deal clean scanned and manager-approved attachments', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', contact_id: 'contact', booking_agent_id: 'agent', booked_at: new Date('2026-11-01T10:00:00Z') }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return { rows: [{ id: 'basis', expected_commission_confirmed: false, evidence_refs: [] }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_basis_evidence')) return { rows: [{ verified_evidence_count: 1 }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_expenses')) return { rows: [], rowCount: 0 };
+          if (sql.includes('FROM key_finance_movements')) return { rows: [], rowCount: 0 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  const result = await model.getDealFinance({ actorId, dealId });
+  assert.equal(result.commissionBasis.verified_evidence_count, 1);
+  const query = calls.find(call => call.sql.includes('FROM key_finance_commission_basis_evidence'));
+  assert.deepEqual(query.params, ['basis', dealId]);
+  for (const predicate of ["a.parent_id=$2::uuid", "a.verified_at IS NOT NULL", "a.review_status='approved'", "r.attachment_id IS NULL"]) {
+    assert.ok(query.sql.includes(predicate), 'missing evidence predicate: ' + predicate);
+  }
 });
