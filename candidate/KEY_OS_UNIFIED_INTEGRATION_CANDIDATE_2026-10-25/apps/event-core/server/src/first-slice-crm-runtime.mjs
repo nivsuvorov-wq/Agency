@@ -15,6 +15,7 @@ import { createDealScopeRepository } from './deal-scope-repository.mjs';
 import { createDealLifecycleRepository } from './deal-lifecycle-repository.mjs';
 import { createFinanceRepository } from './finance-repository.mjs';
 import { createFinanceReadModel } from './finance-read-model.mjs';
+import { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -24,7 +25,7 @@ import { createFinanceReadModel } from './finance-read-model.mjs';
  * The active server entrypoint mounts this handler only after the explicit employee
  * auth runtime has been configured. All record scopes and writes remain in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null, attachmentScanner = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -66,6 +67,92 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const dealLifecycleRepository = createDealLifecycleRepository(pool, {
     authorizeConfirmSigned: ({ principal, dealId }) => authRuntime.authorizeAction(principal, 'deal.contract.confirm_signed', { resourceType: 'deal', resourceId: dealId })
   });
+
+  async function verifyCommissionBasisEvidence({ client, deal }) {
+    const result = await client.query(
+      `SELECT e.commission_basis_id
+       FROM key_finance_commission_bases b
+       JOIN key_finance_commission_basis_evidence e ON e.commission_basis_id=b.id
+       JOIN key_crm_attachments a ON a.id=e.attachment_id
+       WHERE b.deal_id=$1::uuid
+         AND a.parent_type='deal' AND a.parent_id=b.deal_id
+         AND a.state='available' AND a.scan_result='clean'
+         AND a.sha256_hex ~ '^[0-9a-f]{64}
+    authorizeRecordCommissionBasis: ({ actor, deal }) =>
+      actor.role === 'manager' && authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.commission_basis.record',
+        { resourceType: 'deal', resourceId: deal.id }
+      ),
+    // No active attachment storage/scan verifier is registered; commission receipts fail closed.
+    verifyCommissionBasisEvidence,
+    authorizeRecordExpense: async () => false,
+    authorizeRecordMovement: ({ actor, deal, movementType, direction }) =>
+      actor.role === 'manager' && movementType === 'commission_receipt' && direction === 'inflow' && authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.movement.record',
+        { resourceType: 'deal', resourceId: deal.id }
+      ),
+    authorizeReconcileMovement: ({ actor, movement }) =>
+      actor.role === 'manager' && movement.movementType === 'commission_receipt' && Boolean(movement.dealId) && authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.movement.reconcile',
+        { resourceType: 'deal', resourceId: movement.dealId }
+      )
+  });
+  const financeReadModel = createFinanceReadModel(pool, {
+    authorizeReadFinance: async () => false,
+    authorizeReadDealFinance: ({ actor, deal }) =>
+      actor.role === 'manager' && authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.deal.read',
+        { resourceType: 'deal', resourceId: deal.id }
+      )
+  });
+
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: authRuntime.resolvePrincipal,
+    authorizeAction: authRuntime.authorizeAction,
+    verifyMutationRequest: authRuntime.verifyMutationRequest,
+    leadRepository,
+    taskRepository,
+    contactRepository,
+    crmRepository,
+    assignmentRuntime,
+    manualLeadRepository,
+    employeeDirectoryRepository,
+    realEstateCatalogRepository,
+    buyerMatchingRepository,
+    contactIdentityReviewRepository,
+    calendarEventRepository,
+    dealRepository,
+    dealScopeRepository,
+    dealLifecycleRepository,
+    financeRepository,
+    financeReadModel,
+    attachmentRepository
+  });
+
+  return Object.freeze({ handleCrmRequest: handler, attachmentRepository });
+} AND a.scanned_at IS NOT NULL
+         AND a.review_status='approved'
+         AND a.reviewed_by IS NOT NULL AND a.reviewed_at IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM key_finance_commission_basis_evidence_revocations r
+           WHERE r.commission_basis_id=e.commission_basis_id
+             AND r.attachment_id=e.attachment_id
+         )
+       ORDER BY e.created_at DESC
+       LIMIT 1
+       FOR SHARE OF b,e,a`,
+      [deal.id]
+    );
+    return result.rowCount > 0;
+  }
+
+  const attachmentRepository = attachmentStorage
+    ? createCrmAttachmentRepository(pool, { storage: attachmentStorage, scanner: attachmentScanner })
+    : null;
 
   const financeRepository = createFinanceRepository(pool, {
     authorizeRecordCommissionBasis: ({ actor, deal }) =>
