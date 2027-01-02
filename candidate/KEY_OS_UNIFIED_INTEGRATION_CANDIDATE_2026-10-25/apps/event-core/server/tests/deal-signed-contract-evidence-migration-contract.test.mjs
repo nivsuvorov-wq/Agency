@@ -25,6 +25,11 @@ test('database validation requires an active manager and approved clean evidence
   assert.match(validation, /a\.review_status\s*=\s*'approved'/);
   assert.match(validation, /a\.reviewed_by\s+IS\s+NOT\s+NULL/);
   assert.match(validation, /a\.reviewed_at\s+IS\s+NOT\s+NULL/);
+  assert.match(validation, /CREATE TRIGGER key_deal_signed_evidence_attachment_insert_guard_trigger[\s\S]*BEFORE INSERT ON key_crm_attachments/);
+  assert.match(validation, /NEW\.review_status\s+IS\s+DISTINCT\s+FROM\s+'not_ready'/);
+  assert.match(validation, /NEW\.reviewed_by\s+IS\s+NOT\s+NULL/);
+  assert.match(validation, /NEW\.reviewed_at\s+IS\s+NOT\s+NULL/);
+  assert.match(validation, /NEW\.review_note\s+IS\s+NOT\s+NULL/);
   assert.match(validation, /FOR SHARE/);
 });
 
