@@ -24,7 +24,12 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF NEW.evidence_attachment_id IS NOT NULL AND NOT EXISTS (
+  IF NEW.evidence_attachment_id IS NULL THEN
+    RAISE EXCEPTION 'signed_contract_evidence_attachment_required'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1
     FROM key_crm_attachments a
     WHERE a.id=NEW.evidence_attachment_id
@@ -34,6 +39,9 @@ BEGIN
       AND a.scan_result='clean'
       AND a.sha256_hex IS NOT NULL
       AND a.scanned_at IS NOT NULL
+      AND a.review_status='approved'
+      AND a.reviewed_by IS NOT NULL
+      AND a.reviewed_at IS NOT NULL
     FOR SHARE
   ) THEN
     RAISE EXCEPTION 'signed_contract_evidence_requires_clean_attachment_on_same_deal'
