@@ -11,6 +11,7 @@ ALTER TABLE key_deal_lifecycle_events
 ALTER TABLE key_deal_lifecycle_events
   DROP CONSTRAINT IF EXISTS key_deal_lifecycle_events_to_status_check,
   DROP CONSTRAINT IF EXISTS key_deal_lifecycle_to_status_ck,
+  DROP CONSTRAINT IF EXISTS key_deal_lifecycle_from_status_ck,
   DROP CONSTRAINT IF EXISTS key_deal_lifecycle_initial_status_ck,
   DROP CONSTRAINT IF EXISTS key_deal_lifecycle_signed_evidence_ck;
 

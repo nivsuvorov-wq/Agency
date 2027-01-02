@@ -12,6 +12,7 @@ test('schema alignment preserves the original signed-contract evidence requireme
   const requiredEvidence = /to_status\s*=\s*'contract_signed'\s+AND\s+evidence_attachment_id\s+IS\s+NOT\s+NULL\s+AND\s+signed_at\s+IS\s+NOT\s+NULL/i;
   assert.match(original, requiredEvidence);
   assert.match(aligned, requiredEvidence);
+  assert.match(aligned, /DROP CONSTRAINT IF EXISTS key_deal_lifecycle_from_status_ck[\s\S]*ADD CONSTRAINT key_deal_lifecycle_from_status_ck/);
   assert.match(aligned, /Required clean, manager-reviewed deal attachment/);
   assert.doesNotMatch(aligned, /Optional clean, available deal attachment/);
 });
