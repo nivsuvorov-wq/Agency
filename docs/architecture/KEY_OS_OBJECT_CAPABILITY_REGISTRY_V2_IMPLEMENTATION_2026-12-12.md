@@ -141,3 +141,15 @@ Added `object-capability-client-metadata-v2.mjs` as a pure projection over the s
 The projection returns defensive copies, so a client cannot mutate the server registry through a returned object. Its contract tests cover omitted internal keys, undeclared catalogue/command boundaries, unknown objects and copy isolation.
 
 This is not an HTTP endpoint and is not wired into Local Admin or any client yet. It is the safe serialization boundary to use when the first authenticated metadata endpoint is designed. The projection is UI guidance only; server-side action authorization and record scope remain authoritative.
+
+## Current-main adapter metadata repair — 2027-01-01
+
+A current-main source-integrity audit found that the adapter metadata exports described above were absent from the checked-in query, saved-view, filter-group and record-page widget modules, while the v2 registry and parity tests still imported them. This caused module-load failures before the registry contract tests could execute.
+
+PR #575 restores the adapter-owned exports and keeps runtime validation tied to the same exported declarations:
+- generic CRM query fields, query capabilities and limits derive from the native query field map; query validation consumes the exported limits;
+- flat/nested filter operator arrays are exported from the filter-group validator and used to construct its internal validation Sets;
+- lead/generic saved-view capabilities, presentation modes, limits and saved-object membership derive from the saved-view validator; the runtime retains a private Set for membership checks;
+- record-page object coverage is exported from the widget registry's existing allowlist.
+
+This is a source-parity repair only. The v2 registry remains descriptive and unwired; no HTTP/UI integration, permission change, row-scope change, database change or migration is included. The exact-head CI result for PR #575 must be recorded before this repair is considered validated.

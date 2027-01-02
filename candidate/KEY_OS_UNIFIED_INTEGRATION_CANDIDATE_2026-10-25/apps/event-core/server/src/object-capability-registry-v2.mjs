@@ -181,7 +181,7 @@ const definitions = {
         extensions: null
       },
       savedViews: { status: 'planned', adapter: null, views: [], fields: null, extensions: null },
-      recordPage: { status: 'planned', adapter: null },
+      recordPage: { status: 'unsupported', adapter: null },
     }
   }
 };
