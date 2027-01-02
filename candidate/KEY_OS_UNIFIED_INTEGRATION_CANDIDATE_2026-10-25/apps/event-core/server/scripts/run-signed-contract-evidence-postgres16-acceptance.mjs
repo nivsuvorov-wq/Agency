@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
-import { assertLivePostgresTestTarget, validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
+import { validatePostgresTestTarget } from '../src/postgres-test-safety.mjs';
 
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const allowDestructiveTests = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS;
@@ -87,8 +87,9 @@ async function insertSignedEvent({ dealId, actorId, attachmentId, signedAt = new
 let stage = 'startup';
 try {
   await client.connect();
-  const live = await assertLivePostgresTestTarget(client, { connectionString, allowDestructiveTests });
-  if (live.database !== 'keyos_test' || Number(live.serverVersionNum) < 160000) {
+  const live = await client.query("SELECT current_database() AS database, current_user AS username, current_setting('server_version_num')::int AS version_num");
+  const identity = live.rows[0];
+  if (identity.database !== 'keyos_test' || identity.username !== 'keyos_test' || identity.version_num < 160000 || identity.version_num >= 170000) {
     throw new Error('Signed-contract evidence acceptance requires the disposable keyos_test database on PostgreSQL 16.');
   }
   const ledger = await client.query('SELECT max(version)::integer AS version FROM key_schema_migrations');
@@ -185,7 +186,7 @@ try {
 
   console.log(JSON.stringify({
     status: 'PASS',
-    database: live.database,
+    database: identity.database,
     postgresMajor: 16,
     deferredMigrations: migrations,
     assertions: [
