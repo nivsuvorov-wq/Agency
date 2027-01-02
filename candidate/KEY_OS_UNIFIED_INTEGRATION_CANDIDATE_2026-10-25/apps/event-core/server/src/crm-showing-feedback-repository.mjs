@@ -1,4 +1,3 @@
-import { createWorkflowTriggerOutboxRepository } from './crm-workflow-trigger-outbox-repository.mjs';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const reactions=new Set(['interested','considering','not_interested','wants_another_showing']);
@@ -21,7 +20,6 @@ function validateInput(input){
  };
 }
 export function createCrmShowingFeedbackRepository(pool){
- const outbox=createWorkflowTriggerOutboxRepository();
  return {
   async list(principal,eventId){
    principalOk(principal);
@@ -115,7 +113,8 @@ export function createCrmShowingFeedbackRepository(pool){
       JSON.stringify(current.rowCount?{version:current.rows[0].version,reaction:current.rows[0].reaction}:{}),
       JSON.stringify({eventId,propertyId,version,reaction:value.reaction,correctionReasonProvided:Boolean(value.correctionReason)}),
       value.idempotencyKey]);
-    await outbox.appendAuditOccurrence({auditEvent:audit.rows[0],transactionClient:client});
+    // Property feedback is audited, but its event type is not an enabled workflow trigger.
+    // Do not send it to the workflow outbox until that trigger is explicitly registered.
     await client.query('COMMIT');
     return {id:inserted.rows[0].id,eventId,propertyId,version,reaction:inserted.rows[0].reaction,duplicate:false};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
