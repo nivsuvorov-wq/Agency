@@ -80,7 +80,7 @@ test('does not expose caller-controlled queue type or idempotency key', () => {
 test('base PostgreSQL Outbox allowlist mirrors enabled triggers while deferred feedback stays inactive', async () => {
   const migration = await readFile(new URL('../sql/deferred/pr151/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
   const feedbackExtension = await readFile(new URL('../sql/deferred/pr154/064_workflow_outbox_property_feedback_events.sql', import.meta.url), 'utf8');
-  const allowlist = migration.match(/event_type IN \\(([\\s\\S]*?)\\)\\)/s)?.[1];
+  const allowlist = migration.match(/event_type IN \(([\s\S]*?)\)\)/s)?.[1];
   assert.ok(allowlist, 'base migration must declare a database-level event type allowlist');
   const databaseTypes = [...allowlist.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
   const registryTypes = WORKFLOW_TRIGGER_REGISTRY.filter(item => item.enabled).map(item => item.id).sort();
@@ -94,6 +94,6 @@ test('base PostgreSQL Outbox allowlist mirrors enabled triggers while deferred f
     'deferred extension must retain both property-feedback event types');
   assert.equal(registryTypes.some(type => feedbackTypes.includes(type)), false,
     'deferred feedback events must not become dispatchable before their runtime/HTTP feature is implemented');
-  assert.match(feedbackExtension,/event_type IN \\([\\s\\S]*'calendar_event\\.property_feedback_recorded'[\\s\\S]*'calendar_event\\.property_feedback_corrected'[\\s\\S]*\\)\\s+AND entity_type='calendar_event_property_feedback'/,
+  assert.match(feedbackExtension,/event_type IN \([\s\S]*'calendar_event\.property_feedback_recorded'[\s\S]*'calendar_event\.property_feedback_corrected'[\s\S]*\)\s+AND entity_type='calendar_event_property_feedback'/,
     'deferred feedback event types must be bound to the feedback entity type');
 });
