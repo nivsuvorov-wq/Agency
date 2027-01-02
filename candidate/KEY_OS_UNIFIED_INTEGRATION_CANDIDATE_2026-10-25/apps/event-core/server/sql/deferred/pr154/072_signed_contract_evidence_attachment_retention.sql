@@ -1,5 +1,5 @@
 -- Preserve the identity and integrity of any attachment recorded as signed-contract evidence.
--- The contract copy remains optional; when one is recorded, its bytes and trust attributes are immutable.
+-- A contract copy is required for contract_signed; its bytes and trust attributes remain immutable.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION key_deal_signed_evidence_attachment_guard()
@@ -29,7 +29,11 @@ BEGIN
        OR NEW.scan_result IS DISTINCT FROM 'clean'
        OR NEW.sha256_hex IS DISTINCT FROM OLD.sha256_hex
        OR NEW.scanned_at IS DISTINCT FROM OLD.scanned_at
-       OR NEW.byte_size IS DISTINCT FROM OLD.byte_size THEN
+       OR NEW.byte_size IS DISTINCT FROM OLD.byte_size
+       OR NEW.review_status IS DISTINCT FROM OLD.review_status
+       OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by
+       OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at
+       OR NEW.review_note IS DISTINCT FROM OLD.review_note THEN
       RAISE EXCEPTION 'signed_contract_evidence_attachment_is_locked'
         USING ERRCODE = '55000';
     END IF;
