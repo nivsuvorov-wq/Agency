@@ -104,8 +104,9 @@ try {
     'sql/deferred/pr154/073_signed_contract_evidence_database_validation.sql'
   ];
   for (const relativePath of migrations) {
+    stage = 'apply_deferred_migration:' + relativePath;
     const sql = await readFile(path.resolve(serverRoot, relativePath), 'utf8');
-    await client.query(sql);
+    await client.query({ text: sql, queryMode: 'simple' });
   }
 
   stage = 'seed_synthetic_actors_and_deals';
@@ -208,6 +209,7 @@ try {
       code: error?.code || null,
       message: String(error?.message || error),
       constraint: error?.constraint || null,
+      position: error?.position || null,
       detail: error?.detail || null,
       table: error?.table || null,
       routine: error?.routine || null
