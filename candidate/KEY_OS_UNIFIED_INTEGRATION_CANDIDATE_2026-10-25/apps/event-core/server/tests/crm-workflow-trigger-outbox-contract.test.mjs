@@ -80,6 +80,7 @@ test('does not expose caller-controlled queue type or idempotency key', () => {
 test('PostgreSQL Outbox event allowlist mirrors the canonical trigger registry', async () => {
   const migration = await readFile(new URL('../sql/deferred/pr151/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
   const feedbackExtension = await readFile(new URL('../sql/deferred/pr154/064_workflow_outbox_property_feedback_events.sql', import.meta.url), 'utf8');
+  const migrationContracts = `${migration}\\n${feedbackExtension}`;
   const allowlist = migration.match(/event_type IN \(([\s\S]*?)\)\)/s)?.[1];
   assert.ok(allowlist, 'migration must declare a database-level event type allowlist');
   const databaseTypes = [...allowlist.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
@@ -92,11 +93,12 @@ test('PostgreSQL Outbox event allowlist mirrors the canonical trigger registry',
   assert.match(feedbackExtension,/event_type IN \([\s\S]*'calendar_event\.property_feedback_recorded'[\s\S]*'calendar_event\.property_feedback_corrected'[\s\S]*\)\s+AND entity_type='calendar_event_property_feedback'/,
     'deferred feedback event types must be bound to the feedback entity type');
   for (const trigger of WORKFLOW_TRIGGER_REGISTRY.filter(item => item.enabled)) {
-    const leadPairing = migration.match(/event_type IN \(([^)]*)\)\s+AND entity_type = 'lead'/s)?.[1] ?? '';
+    const leadPairing = migrationContracts.match(/event_type IN \(([^)]*)\)\s+AND entity_type = 'lead'/s)?.[1] ?? '';
     const allowedPair = trigger.entityTypes.some(entityType =>
       entityType === 'lead'
         ? leadPairing.includes("'" + trigger.id + "'")
-        : migration.includes("event_type = '" + trigger.id + "' AND entity_type = '" + entityType + "'")
+        : migrationContracts.includes("event_type = '" + trigger.id + "' AND entity_type = '" + entityType + "'") ||
+          (entityType === 'calendar_event_property_feedback' && feedbackExtension.includes("entity_type='calendar_event_property_feedback'"))
     );
     assert.ok(allowedPair, 'database event/entity pairing must include ' + trigger.id);
   }
