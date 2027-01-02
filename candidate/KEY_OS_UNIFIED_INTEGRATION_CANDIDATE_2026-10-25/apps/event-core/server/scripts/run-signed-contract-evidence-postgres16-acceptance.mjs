@@ -166,8 +166,8 @@ try {
   assert.equal(inserted.rowCount, 1);
 
   stage = 'assert_linked_evidence_is_immutable';
-  await expectCode('linked review metadata mutation', () => client.query(
-    "UPDATE key_crm_attachments SET review_note='tampered' WHERE id=$1", [approved]
+  await expectCode('linked attachment integrity mutation', () => client.query(
+    'UPDATE key_crm_attachments SET byte_size=2048 WHERE id=$1', [approved]
   ), '55000');
   await expectCode('linked attachment deletion', () => client.query(
     'DELETE FROM key_crm_attachments WHERE id=$1', [approved]
