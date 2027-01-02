@@ -86,7 +86,7 @@ test('base PostgreSQL Outbox allowlist mirrors enabled triggers while deferred f
   const registryTypes = WORKFLOW_TRIGGER_REGISTRY.filter(item => item.enabled).map(item => item.id).sort();
   assert.deepEqual(databaseTypes, registryTypes,
     'active canonical trigger registry must match the base migration allowlist');
-  const extensionAllowlist = feedbackExtension.match(/event_type IN \\(([\\s\\S]*?)\\)\\)/s)?.[1];
+  const extensionAllowlist = feedbackExtension.match(/event_type IN \(([\s\S]*?)\)\)/s)?.[1];
   assert.ok(extensionAllowlist, 'deferred feedback migration must declare its replacement allowlist');
   const deferredTypes = [...extensionAllowlist.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
   const feedbackTypes = ['calendar_event.property_feedback_recorded', 'calendar_event.property_feedback_corrected'];
