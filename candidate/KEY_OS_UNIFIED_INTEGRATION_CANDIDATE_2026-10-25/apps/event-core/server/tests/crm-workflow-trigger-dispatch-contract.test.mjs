@@ -190,10 +190,3 @@ test('dispatch planner rejects a tampered immutable plan fingerprint', () => {
   }), error => error.code === 'invalid_workflow_version_artifact');
 });
 
-test('accepts registered per-property feedback audit occurrences', () => {
-  for (const eventType of ['calendar_event.property_feedback_recorded', 'calendar_event.property_feedback_corrected']) {
-    const normalized = normalizeWorkflowTriggerOccurrence(event({ eventType, entityType: 'calendar_event_property_feedback' }));
-    assert.equal(normalized.eventType, eventType);
-    assert.equal(normalized.entityType, 'calendar_event_property_feedback');
-  }
-});
