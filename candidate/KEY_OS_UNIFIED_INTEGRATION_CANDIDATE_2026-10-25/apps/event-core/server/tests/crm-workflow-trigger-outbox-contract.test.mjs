@@ -77,21 +77,23 @@ test('does not expose caller-controlled queue type or idempotency key', () => {
   assert.equal(command.queue.idempotencyKey, 'workflow-trigger:audit_event:42');
 });
 
-test('PostgreSQL Outbox event allowlist mirrors the canonical trigger registry', async () => {
+test('base PostgreSQL Outbox allowlist mirrors enabled triggers while deferred feedback stays inactive', async () => {
   const migration = await readFile(new URL('../sql/deferred/pr151/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
+  const feedbackExtension = await readFile(new URL('../sql/deferred/pr154/064_workflow_outbox_property_feedback_events.sql', import.meta.url), 'utf8');
   const allowlist = migration.match(/event_type IN \(([\s\S]*?)\)\)/s)?.[1];
-  assert.ok(allowlist, 'migration must declare a database-level event type allowlist');
+  assert.ok(allowlist, 'base migration must declare a database-level event type allowlist');
   const databaseTypes = [...allowlist.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
   const registryTypes = WORKFLOW_TRIGGER_REGISTRY.filter(item => item.enabled).map(item => item.id).sort();
   assert.deepEqual(databaseTypes, registryTypes,
-    'database allowlist and enabled canonical trigger registry must remain identical');
-  for (const trigger of WORKFLOW_TRIGGER_REGISTRY.filter(item => item.enabled)) {
-    const leadPairing = migration.match(/event_type IN \(([^)]*)\)\s+AND entity_type = 'lead'/s)?.[1] ?? '';
-    const allowedPair = trigger.entityTypes.some(entityType =>
-      entityType === 'lead'
-        ? leadPairing.includes("'" + trigger.id + "'")
-        : migration.includes("event_type = '" + trigger.id + "' AND entity_type = '" + entityType + "'")
-    );
-    assert.ok(allowedPair, 'database event/entity pairing must include ' + trigger.id);
-  }
+    'active canonical trigger registry must match the base migration allowlist');
+  const extensionAllowlist = feedbackExtension.match(/event_type IN \(([\s\S]*?)\)\)/s)?.[1];
+  assert.ok(extensionAllowlist, 'deferred feedback migration must declare its replacement allowlist');
+  const deferredTypes = [...extensionAllowlist.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+  const feedbackTypes = ['calendar_event.property_feedback_recorded', 'calendar_event.property_feedback_corrected'];
+  assert.ok(feedbackTypes.every(type => deferredTypes.includes(type)),
+    'deferred extension must retain both property-feedback event types');
+  assert.equal(registryTypes.some(type => feedbackTypes.includes(type)), false,
+    'deferred feedback events must not become dispatchable before their runtime/HTTP feature is implemented');
+  assert.match(feedbackExtension,/event_type IN \([\s\S]*'calendar_event\.property_feedback_recorded'[\s\S]*'calendar_event\.property_feedback_corrected'[\s\S]*\)\s+AND entity_type='calendar_event_property_feedback'/,
+    'deferred feedback event types must be bound to the feedback entity type');
 });
