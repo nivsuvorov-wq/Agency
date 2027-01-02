@@ -45,12 +45,12 @@ function mockPool({event={},linked=true}={}){
  return {state,async connect(){return client;}};
 }
 
-test('records independent per-property feedback and an outbox occurrence',async()=>{
+test('records independent per-property feedback without dispatching an unregistered workflow trigger',async()=>{
  const pool=mockPool(),repo=createCrmShowingFeedbackRepository(pool);
  const result=await repo.record(principal,leadId,eventId,propertyId,base);
  assert.equal(result.version,1);assert.equal(result.reaction,'interested');assert.equal(result.duplicate,false);
  assert.equal(pool.state.history.length,1);assert.equal(pool.state.audits[0].event_type,'calendar_event.property_feedback_recorded');
- assert.equal(pool.state.calls.some(x=>x.sql.includes('INSERT INTO key_workflow_trigger_outbox')),true);
+ assert.equal(pool.state.calls.some(x=>x.sql.includes('INSERT INTO key_workflow_trigger_outbox')),false);
  assert.equal(pool.state.commits,1);
 });
 
