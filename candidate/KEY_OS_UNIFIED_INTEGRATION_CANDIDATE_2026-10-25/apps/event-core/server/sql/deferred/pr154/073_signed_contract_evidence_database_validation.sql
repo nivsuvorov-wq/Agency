@@ -7,7 +7,7 @@ BEGIN;
 CREATE OR REPLACE FUNCTION key_deal_signed_evidence_attachment_insert_guard()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $signed_guard$
 BEGIN
   IF NEW.review_status IS DISTINCT FROM 'not_ready'
      OR NEW.reviewed_by IS NOT NULL
@@ -18,7 +18,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$signed_guard$;
 
 DROP TRIGGER IF EXISTS key_deal_signed_evidence_attachment_insert_guard_trigger
   ON key_crm_attachments;
