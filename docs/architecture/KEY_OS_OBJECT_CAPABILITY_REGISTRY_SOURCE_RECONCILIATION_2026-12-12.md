@@ -114,7 +114,7 @@ A first non-behavioral metadata-export slice is now authored:
 - `record-page-widget-registry.mjs` exports `RECORD_PAGE_WIDGET_OBJECTS`, derived from its existing object allowlist.
 - `object-capability-registry.test.mjs` now compares the capability registry with those live source exports for lead fields, generic saved-view fields and view modes, native query fields, saved-view object membership, and widget object coverage. It also permits an explicitly null command adapter where no separate command handler exists.
 
-The lead saved-view column declaration was corrected: `email` is not an allowed lead saved-view column. This parity test is intended to make such drift fail visibly when tests are run.
+The current lead saved-view validator includes `email` in its native column allowlist. Registry metadata must mirror that checked-in validator; removing `email` would be a separate user-visible validation change and must not be inferred from an older audit note. This parity test is intended to make such drift fail visibly when tests are run.
 
 This is still a server-source parity layer, not a central registry migration. The existing source modules remain authoritative for their own behavior. The registry does not yet drive HTTP allowlists, saved-view validation, Local Admin, or permissions.
 
